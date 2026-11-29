@@ -233,6 +233,15 @@ jobs:
       pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
       log_name: company-campus-smoke.log
 
+  api-client-session-smoke:
+    name: Device login session persistence and expiry
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Device login session persistence and expiry
+      script_path: scripts/tests/api_client_session_smoke.gd
+      pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
+      log_name: api-client-session-smoke.log
+
 
   main-scene-startup:
     name: Main scene startup
