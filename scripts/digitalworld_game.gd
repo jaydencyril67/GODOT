@@ -3285,8 +3285,8 @@ func _return_from_os_creation_worksite() -> void:
 		for child in os_creation_worksite.get_children():
 			if child is CanvasLayer:
 				child.hide()
-	if _resume_company_campus_after_phone_app():
-		return
+	# Return to the Create access page. Keep the campus suspended until
+	# the player explicitly presses BACK on that parent page.
 	if is_instance_valid(create_ui_layer):
 		create_ui_layer.show()
 		ui_layer = create_ui_layer
@@ -3483,8 +3483,8 @@ func _return_from_camera_creation_worksite() -> void:
 		for child in camera_creation_worksite.get_children():
 			if child is CanvasLayer:
 				child.hide()
-	if _resume_company_campus_after_phone_app():
-		return
+	# Return to the Create access page. Keep the campus suspended until
+	# the player explicitly presses BACK on that parent page.
 	if is_instance_valid(create_ui_layer):
 		create_ui_layer.show()
 		ui_layer = create_ui_layer
@@ -3584,8 +3584,8 @@ func _return_from_processor_creation_worksite() -> void:
 		for child in processor_creation_worksite.get_children():
 			if child is CanvasLayer:
 				child.hide()
-	if _resume_company_campus_after_phone_app():
-		return
+	# Return to the Create access page. Keep the campus suspended until
+	# the player explicitly presses BACK on that parent page.
 	if is_instance_valid(create_ui_layer):
 		create_ui_layer.show()
 		ui_layer = create_ui_layer
@@ -3657,8 +3657,8 @@ func _return_from_phone_creation_worksite() -> void:
 		for child in phone_creation_worksite.get_children():
 			if child is CanvasLayer:
 				child.hide()
-	if _resume_company_campus_after_phone_app():
-		return
+	# Return to the Create access page. Keep the campus suspended until
+	# the player explicitly presses BACK on that parent page.
 	if is_instance_valid(create_ui_layer):
 		create_ui_layer.show()
 		ui_layer = create_ui_layer
