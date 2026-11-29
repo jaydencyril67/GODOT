@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 var _pending_action: Callable
+var _pending_cancel_action: Callable
 var _root: Control
 var _shade: ColorRect
 var _content: VBoxContainer
@@ -22,6 +23,7 @@ func _ready() -> void:
 func show_confirmation(title_text: String, message_text: String, action_text: String, action: Callable) -> void:
 	_clear_custom_content()
 	_pending_action = action
+	_pending_cancel_action = Callable()
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -33,6 +35,7 @@ func show_confirmation(title_text: String, message_text: String, action_text: St
 func show_action_prompt(title_text: String, message_text: String, action_text: String, action: Callable) -> void:
 	_clear_custom_content()
 	_pending_action = action
+	_pending_cancel_action = Callable()
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -64,6 +67,7 @@ func show_action_prompt(title_text: String, message_text: String, action_text: S
 func show_notice(title_text: String, message_text: String) -> void:
 	_clear_custom_content()
 	_pending_action = Callable()
+	_pending_cancel_action = Callable()
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = "GOT IT"
@@ -71,9 +75,17 @@ func show_notice(title_text: String, message_text: String) -> void:
 	_open_overlay()
 
 
-func show_custom_prompt(title_text: String, message_text: String, custom_content: Control, action_text: String, action: Callable) -> void:
+func show_custom_prompt(
+	title_text: String,
+	message_text: String,
+	custom_content: Control,
+	action_text: String,
+	action: Callable,
+	cancel_action: Callable = Callable()
+) -> void:
 	_clear_custom_content()
 	_pending_action = action
+	_pending_cancel_action = cancel_action
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -347,6 +359,7 @@ func _style_button(button: Button, primary: bool) -> void:
 func _confirm() -> void:
 	var action := _pending_action
 	_pending_action = Callable()
+	_pending_cancel_action = Callable()
 	_clear_custom_content()
 	hide()
 	if action.is_valid():
@@ -354,6 +367,10 @@ func _confirm() -> void:
 
 
 func _cancel() -> void:
+	var cancel_action := _pending_cancel_action
 	_pending_action = Callable()
+	_pending_cancel_action = Callable()
 	_clear_custom_content()
 	hide()
+	if cancel_action.is_valid():
+		cancel_action.call()
