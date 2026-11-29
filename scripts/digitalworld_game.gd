@@ -1135,7 +1135,7 @@ func _link_google_account() -> void:
 
 
 func _sign_out_account() -> void:
-	api_client.sign_out()
+	await api_client.sign_out()
 	career = {}
 	_show_auth_screen()
 
