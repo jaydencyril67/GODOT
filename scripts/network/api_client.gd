@@ -6,12 +6,14 @@ const API_BASE_URL := "https://api-godot.onrender.com/api"
 const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
 const REQUEST_TIMEOUT_SECONDS := 25.0
 const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
+const SESSION_MAX_AGE_SECONDS := 7 * 24 * 60 * 60
 
 var access_token := ""
 var refresh_token := ""
 var user_id := ""
 var user_email := ""
 var career_id := ""
+var session_started_at := 0
 
 var _save_worker_running := false
 var _save_pending := false
@@ -33,6 +35,15 @@ func restore_session() -> bool:
 	refresh_token = str(config.get_value("auth", "refresh_token", ""))
 	if refresh_token.is_empty():
 		return false
+	session_started_at = int(config.get_value("auth", "session_started_at", 0))
+	if session_started_at <= 0:
+		# Existing installations created before the seven-day policy get a fresh window.
+		session_started_at = int(Time.get_unix_time_from_system())
+		config.set_value("auth", "session_started_at", session_started_at)
+		config.save(AUTH_SESSION_PATH)
+	if int(Time.get_unix_time_from_system()) - session_started_at >= SESSION_MAX_AGE_SECONDS:
+		_clear_session()
+		return false
 	var response: Dictionary = await _request_json(
 		"/auth/refresh",
 		HTTPClient.METHOD_POST,
@@ -40,7 +51,13 @@ func restore_session() -> bool:
 		false
 	)
 	if not bool(response.get("ok", false)):
-		_clear_session()
+		var status := int(response.get("status", 0))
+		# Only credential rejection should destroy a saved session. Network errors,
+		# sleeping-host timeouts, and server errors must not log the player out.
+		if status == 400 or status == 401 or status == 403:
+			_clear_session()
+		else:
+			push_warning("Session refresh could not reach the auth service; saved login was retained.")
 		return false
 	_store_session(response.get("data", {}))
 	return is_authenticated()
@@ -238,8 +255,11 @@ func _store_session(payload_value: Variant) -> void:
 		user_email = str(user_value.get("email", user_email))
 	if access_token.is_empty() or refresh_token.is_empty() or user_id.is_empty():
 		return
+	if session_started_at <= 0:
+		session_started_at = int(Time.get_unix_time_from_system())
 	var config := ConfigFile.new()
 	config.set_value("auth", "refresh_token", refresh_token)
+	config.set_value("auth", "session_started_at", session_started_at)
 	config.set_value("auth", "user_id", user_id)
 	config.set_value("auth", "email", user_email)
 	var save_error := config.save(AUTH_SESSION_PATH)
@@ -253,6 +273,7 @@ func _clear_session() -> void:
 	user_id = ""
 	user_email = ""
 	career_id = ""
+	session_started_at = 0
 	_save_pending = false
 	_pending_career_snapshot.clear()
 	if FileAccess.file_exists(AUTH_SESSION_PATH):
