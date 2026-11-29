@@ -500,7 +500,7 @@ func _build_environment_batched() -> void:
 func _build_terrain_batched() -> void:
 	var terrain := MeshInstance3D.new()
 	terrain.name = "Terrain"
-	terrain.set_meta("ground_layout", "black_non_plot_with_grass_inside_16_plots")
+	terrain.set_meta("ground_layout", "asphalt_grey_non_plot_with_grass_inside_16_plots")
 	terrain.set_meta("grass_layout", "grass_inside_plot_footprints_only")
 	var terrain_mesh := PlaneMesh.new()
 	terrain_mesh.size = Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH)
