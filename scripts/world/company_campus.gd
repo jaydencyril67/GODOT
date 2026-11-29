@@ -1254,6 +1254,7 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	rng.seed = 260911
 	var maintained_count := int(float(GRASS_INSTANCE_COUNT) * MAINTAINED_GRASS_RATIO)
 	var plot_safe_instance_count := 0
+	var plot_bounds_violation_count := 0
 	var road_safe_instance_count := 0
 	for index in range(GRASS_INSTANCE_COUNT):
 		var is_maintained := index < maintained_count
@@ -1265,6 +1266,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		var x: float = float(SECTION_COLUMN_CENTERS[column_index]) + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
 		var z: float = float(SECTION_ROW_CENTERS[row_index]) + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
 		plot_safe_instance_count += 1
+		if not _is_inside_plot_area(x, z, 1.0):
+			plot_bounds_violation_count += 1
 		if not _is_on_asphalt_road(x, z):
 			road_safe_instance_count += 1
 
@@ -1288,7 +1291,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	grass.set_meta("maintained_plot_instance_count", maintained_count)
 	grass.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
 	grass.set_meta("plot_safe_instance_count", plot_safe_instance_count)
-	grass.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT)
+	grass.set_meta("plot_bounds_violation_count", plot_bounds_violation_count)
+	grass.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
 	grass.set_meta("road_safe_instance_count", road_safe_instance_count)
 	grass.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
 	add_child(grass)
