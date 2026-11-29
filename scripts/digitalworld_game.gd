@@ -1135,6 +1135,8 @@ func _sign_out_account() -> void:
 	await api_client.sign_out()
 	auth_request_pending = false
 	career = {}
+	if is_instance_valid(confirm_modal):
+		confirm_modal.hide()
 	_show_auth_screen()
 
 
