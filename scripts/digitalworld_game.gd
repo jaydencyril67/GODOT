@@ -112,6 +112,13 @@ var sound_enabled := true
 var auth_mode := "signin"
 var auth_request_pending := false
 var auth_error_message := ""
+var auth_email_draft := ""
+var auth_password_draft := ""
+var auth_confirm_password_draft := ""
+var pending_authenticated_action := ""
+var account_state_ready := false
+var landing_reveal_finished := false
+var landing_menu_buttons: Array[Button] = []
 var auth_email_input: LineEdit
 var auth_password_input: LineEdit
 var auth_confirm_password_input: LineEdit
@@ -131,12 +138,14 @@ func _ready() -> void:
 	_remove_legacy_local_career()
 	if not api_client.career_save_failed.is_connected(_on_cloud_save_failed):
 		api_client.career_save_failed.connect(_on_cloud_save_failed)
-	_show_auth_screen()
+	# Always enter through the main landing experience. Buttons remain disabled
+	# until the saved online session and cloud career have been checked.
+	_show_menu()
 	var session_restored: bool = await api_client.restore_session()
 	if session_restored:
 		await _finish_authenticated_startup()
-	else:
-		_show_auth_screen()
+	account_state_ready = true
+	_update_landing_button_states()
 	print("[DigitalWorld] Online account startup completed")
 
 
@@ -250,8 +259,10 @@ func _finish_authenticated_startup() -> void:
 	var response: Dictionary = await api_client.load_career()
 	if not bool(response.get("ok", false)):
 		career = {}
+		pending_authenticated_action = ""
+		if current_screen != "menu":
+			_show_menu()
 		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
-		_show_menu()
 		return
 	var wrapper: Dictionary = response.get("data", {})
 	var rows: Variant = wrapper.get("data", [])
@@ -273,7 +284,25 @@ func _finish_authenticated_startup() -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-	_show_menu()
+	if current_screen != "menu":
+		_show_menu()
+	if is_instance_valid(confirm_modal):
+		confirm_modal.hide()
+	_resume_pending_authenticated_action()
+
+
+func _resume_pending_authenticated_action() -> void:
+	var action := pending_authenticated_action
+	pending_authenticated_action = ""
+	match action:
+		"new_game":
+			_start_new_game()
+		"continue":
+			_load_game_pressed()
+
+
+func _cancel_pending_authenticated_action() -> void:
+	pending_authenticated_action = ""
 
 
 func _normalize_land_parcel_state() -> void:
@@ -427,6 +456,8 @@ func _new_screen() -> Control:
 
 func _show_menu() -> void:
 	current_screen = "menu"
+	landing_reveal_finished = false
+	landing_menu_buttons.clear()
 	_clear_world()
 
 	# The curtains, camera, buildings and atmospheric motion are all real 3D.
@@ -537,6 +568,7 @@ func _show_menu() -> void:
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	var landing_buttons: Array[Button] = [new_game, continue_game, account, settings, exit_game]
+	landing_menu_buttons = landing_buttons
 	for button in landing_buttons:
 		button.custom_minimum_size = Vector2(0, 48 if compact else 56)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -812,6 +844,13 @@ func _show_world_globe() -> void:
 	add_child(world_globe)
 
 
+func _update_landing_button_states() -> void:
+	var enabled := account_state_ready and landing_reveal_finished and current_screen == "menu"
+	for button in landing_menu_buttons:
+		if is_instance_valid(button):
+			button.disabled = not enabled
+
+
 func _animate_landing_menu(root: Control, welcome: Control, command_area: Control, command_panel: Control, buttons: Array[Button]) -> void:
 	if not is_instance_valid(root) or not is_instance_valid(welcome) or not is_instance_valid(command_panel):
 		return
@@ -826,11 +865,10 @@ func _animate_landing_menu(root: Control, welcome: Control, command_area: Contro
 	_run_landing_copy_cycle(welcome)
 
 	command_panel.pivot_offset = command_panel.size * 0.5
-	# Make the commands interactive as soon as the cinematic reveal completes.
-	# The panel entrance remains purely visual and must not block Continue.
-	for button in buttons:
-		if is_instance_valid(button):
-			button.disabled = false
+	# The landing actions become active only after both the cinematic and
+	# the initial online-session check have completed.
+	landing_reveal_finished = true
+	_update_landing_button_states()
 
 	var intro := create_tween().set_parallel(true)
 	intro.tween_property(command_area, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -968,74 +1006,85 @@ func _style_command_menu_button(button: Button, primary: bool) -> void:
 	button.add_theme_constant_override("shadow_offset_y", 0)
 
 func _show_auth_screen() -> void:
-	current_screen = "auth"
-	_clear_world()
-	var root := _new_screen()
-	root.name = "DigitalWorldAccountAccess"
-	_add_plain_background(root, Color("#111518"))
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(center)
-	var panel := _panel(Color("#1B2022"), Color("#88643A"), 18)
-	panel.custom_minimum_size = Vector2(420, 0)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	center.add_child(panel)
-	var margin := _margin(panel, 24, 24, 24, 24)
+	# Authentication is collected inside the existing shared alert modal.
+	# The landing scene stays alive underneath it; no sign-in page is created.
+	if not is_instance_valid(confirm_modal) or current_screen != "menu":
+		return
+	var compact := get_viewport().get_visible_rect().size.x < 600.0
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 12)
-	margin.add_child(stack)
-	stack.add_child(_label("DIGITAL WORLD MOBILES", 10, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER))
-	stack.add_child(_label("YOUR ACCOUNT", 25, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER))
-	stack.add_child(_label("Sign in or create an account to keep your company online.", 13, Color("#CFC7BA"), HORIZONTAL_ALIGNMENT_CENTER))
-	var rule := ColorRect.new()
-	rule.custom_minimum_size.y = 1
-	rule.color = Color(0.72, 0.49, 0.20, 0.65)
-	stack.add_child(rule)
+	stack.name = "AccountAccessForm"
+	stack.add_theme_constant_override("separation", 7 if compact else 10)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
 	stack.add_child(_label("EMAIL ADDRESS", 10, Color("#C8BCA9")))
 	auth_email_input = LineEdit.new()
 	auth_email_input.placeholder_text = "Enter your email"
-	auth_email_input.custom_minimum_size.y = 50
+	auth_email_input.text = auth_email_draft
+	auth_email_input.custom_minimum_size.y = 42 if compact else 48
 	auth_email_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auth_email_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	auth_email_input.text_changed.connect(_on_auth_email_changed)
 	_style_line_edit(auth_email_input)
 	stack.add_child(auth_email_input)
+
 	stack.add_child(_label("PASSWORD", 10, Color("#C8BCA9")))
 	auth_password_input = LineEdit.new()
 	auth_password_input.placeholder_text = "At least 8 characters"
+	auth_password_input.text = auth_password_draft
 	auth_password_input.secret = true
-	auth_password_input.custom_minimum_size.y = 50
+	auth_password_input.custom_minimum_size.y = 42 if compact else 48
 	auth_password_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auth_password_input.text_changed.connect(_on_auth_password_changed)
 	_style_line_edit(auth_password_input)
 	stack.add_child(auth_password_input)
+
 	if auth_mode == "signup":
 		stack.add_child(_label("CONFIRM PASSWORD", 10, Color("#C8BCA9")))
 		auth_confirm_password_input = LineEdit.new()
 		auth_confirm_password_input.placeholder_text = "Enter your password again"
+		auth_confirm_password_input.text = auth_confirm_password_draft
 		auth_confirm_password_input.secret = true
-		auth_confirm_password_input.custom_minimum_size.y = 50
+		auth_confirm_password_input.custom_minimum_size.y = 42 if compact else 48
 		auth_confirm_password_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		auth_confirm_password_input.text_changed.connect(_on_auth_confirm_password_changed)
 		_style_line_edit(auth_confirm_password_input)
 		stack.add_child(auth_confirm_password_input)
 	else:
 		auth_confirm_password_input = null
-	var submit_text := "CREATE ACCOUNT" if auth_mode == "signup" else "SIGN IN"
-	var submit := _add_action_button(stack, submit_text, true, _submit_auth)
-	submit.custom_minimum_size.y = 52
+
 	var google := _add_action_button(stack, "CONTINUE WITH GOOGLE", false, _start_google_sign_in)
-	google.custom_minimum_size.y = 50
-	var mode_text := "Already have an account? SIGN IN" if auth_mode == "signup" else "New to Digital World? CREATE ACCOUNT"
+	google.custom_minimum_size.y = 42 if compact else 48
+	var mode_text := "HAVE AN ACCOUNT? SIGN IN" if auth_mode == "signup" else "NEW HERE? CREATE AN ACCOUNT"
 	var switch_mode := _add_action_button(stack, mode_text, false, _switch_auth_mode)
-	switch_mode.custom_minimum_size.y = 44
-	auth_status_label = _label("", 11, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
+	switch_mode.custom_minimum_size.y = 38 if compact else 44
+	auth_status_label = _label(auth_error_message, 10, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
 	auth_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(auth_status_label)
-	if not auth_error_message.is_empty():
-		auth_status_label.text = auth_error_message
-		auth_error_message = ""
+	auth_error_message = ""
 
+	var prompt_title := "CREATE YOUR ACCOUNT" if auth_mode == "signup" else "SIGN IN TO DIGITAL WORLD"
+	var prompt_message := "Create an account to save your company online." if auth_mode == "signup" else "Sign in to continue with your company."
+	var submit_text := "CREATE ACCOUNT" if auth_mode == "signup" else "SIGN IN"
+	confirm_modal.show_custom_prompt(
+		prompt_title,
+		prompt_message,
+		stack,
+		submit_text,
+		Callable(self, "_submit_auth"),
+		Callable(self, "_cancel_pending_authenticated_action")
+	)
+
+
+func _on_auth_email_changed(value: String) -> void:
+	auth_email_draft = value
+
+
+func _on_auth_password_changed(value: String) -> void:
+	auth_password_draft = value
+
+
+func _on_auth_confirm_password_changed(value: String) -> void:
+	auth_confirm_password_draft = value
 
 func _switch_auth_mode() -> void:
 	auth_mode = "signup" if auth_mode == "signin" else "signin"
@@ -1045,16 +1094,17 @@ func _switch_auth_mode() -> void:
 func _submit_auth() -> void:
 	if auth_request_pending:
 		return
-	var email := auth_email_input.text.strip_edges() if is_instance_valid(auth_email_input) else ""
-	var password := auth_password_input.text if is_instance_valid(auth_password_input) else ""
+	var email := auth_email_draft.strip_edges()
+	var password := auth_password_draft
 	if email.is_empty() or not email.contains("@") or password.length() < 8:
-		auth_status_label.text = "Enter a valid email address and a password with at least 8 characters."
+		auth_error_message = "Enter a valid email address and a password with at least 8 characters."
+		_show_auth_screen()
 		return
-	if auth_mode == "signup" and (not is_instance_valid(auth_confirm_password_input) or auth_confirm_password_input.text != password):
-		auth_status_label.text = "Your passwords do not match."
+	if auth_mode == "signup" and auth_confirm_password_draft != password:
+		auth_error_message = "Your passwords do not match."
+		_show_auth_screen()
 		return
 	auth_request_pending = true
-	auth_status_label.text = "Connecting securely..."
 	var response: Dictionary
 	if auth_mode == "signup":
 		response = await api_client.sign_up(email, password, "")
@@ -1062,12 +1112,18 @@ func _submit_auth() -> void:
 		response = await api_client.sign_in(email, password)
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
-		auth_status_label.text = str(response.get("error", "Authentication failed."))
+		auth_error_message = str(response.get("error", "Authentication failed."))
+		_show_auth_screen()
 		return
 	if bool(response.get("confirmation_required", false)):
-		auth_status_label.text = "Account created. Verify your email, then return here and sign in."
 		auth_mode = "signin"
+		auth_password_draft = ""
+		auth_confirm_password_draft = ""
+		pending_authenticated_action = ""
+		_show_notice("VERIFY YOUR EMAIL", "Your account has been created. Verify the email address, then choose NEW GAME or CONTINUE and sign in.")
 		return
+	auth_password_draft = ""
+	auth_confirm_password_draft = ""
 	await _finish_authenticated_startup()
 
 
@@ -1075,11 +1131,14 @@ func _start_google_sign_in() -> void:
 	if auth_request_pending:
 		return
 	auth_request_pending = true
-	auth_status_label.text = "Opening Google sign-in..."
+	if is_instance_valid(auth_status_label):
+		auth_status_label.text = "Opening Google sign-in..."
 	var response: Dictionary = await api_client.google_authenticate(false)
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
-		auth_status_label.text = str(response.get("error", "Google sign-in failed."))
+		auth_error_message = str(response.get("error", "Google sign-in failed."))
+		if is_instance_valid(auth_status_label):
+			auth_status_label.text = auth_error_message
 		return
 	await _finish_authenticated_startup()
 
@@ -1087,6 +1146,11 @@ func _start_google_sign_in() -> void:
 func _show_account_screen() -> void:
 	# Reuse the shared alert modal; do not create a second overlay or page.
 	if not is_instance_valid(confirm_modal) or current_screen != "menu":
+		return
+	if not api_client.is_authenticated():
+		pending_authenticated_action = ""
+		auth_mode = "signin"
+		_show_auth_screen()
 		return
 	var compact := get_viewport().get_visible_rect().size.x < 600.0
 	var actions := VBoxContainer.new()
@@ -1135,12 +1199,29 @@ func _sign_out_account() -> void:
 	await api_client.sign_out()
 	auth_request_pending = false
 	career = {}
+	auth_email_draft = ""
+	auth_password_draft = ""
+	auth_confirm_password_draft = ""
+	pending_authenticated_action = ""
 	if is_instance_valid(confirm_modal):
 		confirm_modal.hide()
+	if current_screen != "menu":
+		_show_menu()
+
+
+func _ensure_account_for_landing_action(action: String) -> bool:
+	if api_client.is_authenticated():
+		return true
+	pending_authenticated_action = action
+	auth_mode = "signin"
+	auth_error_message = ""
 	_show_auth_screen()
+	return false
 
 
 func _start_new_game() -> void:
+	if not _ensure_account_for_landing_action("new_game"):
+		return
 	if not career.is_empty():
 		_show_confirmation(
 			"START A NEW COMPANY?",
@@ -1805,6 +1886,8 @@ func _show_city() -> void:
 
 
 func _load_game_pressed() -> void:
+	if not _ensure_account_for_landing_action("continue"):
+		return
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
 		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
 		return
