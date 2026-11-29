@@ -1232,6 +1232,22 @@ func _sign_out_account() -> void:
 func _ensure_account_for_landing_action(action: String) -> bool:
 	if api_client.is_authenticated():
 		return true
+
+	# A previous startup may have timed out while Render was waking up. Retry the
+	# saved device session before ever asking the player to enter credentials again.
+	if api_client.has_saved_session():
+		var restored: bool = await api_client.restore_session()
+		if restored:
+			pending_authenticated_action = ""
+			await _finish_authenticated_startup()
+			return api_client.is_authenticated()
+		if api_client.has_saved_session():
+			_show_notice(
+				"SAVED LOGIN PRESERVED",
+				"Your login is still saved on this device. The game could not reach the online server yet, which may be waking after inactivity. Check your connection and try again. You do not need to enter your password again unless your seven-day session has expired."
+			)
+			return false
+
 	pending_authenticated_action = action
 	auth_mode = "signin"
 	auth_error_message = ""
@@ -1240,7 +1256,7 @@ func _ensure_account_for_landing_action(action: String) -> bool:
 
 
 func _start_new_game() -> void:
-	if not _ensure_account_for_landing_action("new_game"):
+	if not await _ensure_account_for_landing_action("new_game"):
 		return
 	if not career.is_empty():
 		_show_confirmation(
@@ -1906,7 +1922,7 @@ func _show_city() -> void:
 
 
 func _load_game_pressed() -> void:
-	if not _ensure_account_for_landing_action("continue"):
+	if not await _ensure_account_for_landing_action("continue"):
 		return
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
 		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
