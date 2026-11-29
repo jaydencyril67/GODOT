@@ -2,7 +2,7 @@ extends Node
 
 signal career_save_failed(message: String)
 
-const API_BASE_URL := "https://api-godot.go.altare.global/api"
+const API_BASE_URL := "https://api-godot.onrender.com/api"
 const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
 const REQUEST_TIMEOUT_SECONDS := 25.0
 const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
