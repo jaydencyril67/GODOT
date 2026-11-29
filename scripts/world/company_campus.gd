@@ -141,6 +141,7 @@ var _property_gate_mesh: Mesh
 var _property_gate_material: StandardMaterial3D
 var _plot_grass_material: StandardMaterial3D
 var _plot_ground_mesh: PlaneMesh
+var _asphalt_texture: Texture2D
 
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.0
@@ -507,14 +508,20 @@ func _build_terrain_batched() -> void:
 	terrain_mesh.subdivide_depth = 1
 	terrain.mesh = terrain_mesh
 
-	# The full campus floor is black. Green ground is added separately inside
-	# each of the sixteen plot footprints, leaving all roads and shared land black.
+	# Shared ground is a dark, slightly textured asphalt grey rather than pure black.
+	# The actual road corridors are a little lighter, with centre-line markings.
+	_asphalt_texture = _create_asphalt_texture()
 	var base_ground_material := StandardMaterial3D.new()
-	base_ground_material.albedo_color = Color("#000000")
-	base_ground_material.roughness = 1.0
+	base_ground_material.albedo_color = Color("#303438")
+	base_ground_material.albedo_texture = _asphalt_texture
+	base_ground_material.uv1_scale = Vector3(CAMPUS_WIDTH / 10.0, CAMPUS_DEPTH / 10.0, 1.0)
+	base_ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	base_ground_material.roughness = 0.99
 	base_ground_material.metallic = 0.0
 	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	terrain.material_override = base_ground_material
+	terrain.set_meta("ground_surface_style", "fine_grain_asphalt_grey")
+	terrain.set_meta("ground_base_color", "#303438")
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(terrain)
@@ -549,6 +556,26 @@ func _build_terrain_batched() -> void:
 	await _add_grass_instances_batched(18.0, 65.0)
 	await _build_campus_trees_batched(65.0, 72.0)
 	await _build_campus_sections_batched(72.0, 100.0)
+
+
+func _create_asphalt_texture() -> Texture2D:
+	const TEXTURE_SIZE := 128
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGB8)
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = 31987
+	broad_noise.frequency = 0.035
+	broad_noise.fractal_octaves = 2
+	var grain_noise := FastNoiseLite.new()
+	grain_noise.seed = 84721
+	grain_noise.frequency = 0.62
+	for y in range(TEXTURE_SIZE):
+		for x in range(TEXTURE_SIZE):
+			var broad := broad_noise.get_noise_2d(float(x), float(y))
+			var grain := grain_noise.get_noise_2d(float(x), float(y))
+			var aggregate := clampf(0.955 + broad * 0.035 + grain * 0.025, 0.87, 1.0)
+			image.set_pixel(x, y, Color(aggregate, aggregate, aggregate))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 func _add_plot_ground_surface(section: Node3D) -> void:
@@ -699,11 +726,14 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 func _build_asphalt_road_network() -> void:
 	var asphalt_material := StandardMaterial3D.new()
-	# True black, matte asphalt across every generated road corridor.
-	asphalt_material.albedo_color = Color("#000000")
-	asphalt_material.roughness = 1.0
+	# A road-grey finish with fine aggregate grain; slightly lighter than the
+	# shared ground so the main traffic corridors remain visually legible.
+	asphalt_material.albedo_color = Color("#3B3F43")
+	asphalt_material.albedo_texture = _asphalt_texture
+	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
 	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	asphalt_material.set_meta("asphalt_style", "fine_grain_dark_road_grey")
 
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -796,11 +826,17 @@ func _append_road_quad(surface: SurfaceTool, min_x: float, max_x: float, min_z: 
 	var b := Vector3(min_x, 0.035, max_z)
 	var c := Vector3(max_x, 0.035, max_z)
 	var d := Vector3(max_x, 0.035, min_z)
+	surface.set_uv(Vector2(min_x / 10.0, min_z / 10.0))
 	surface.add_vertex(a)
+	surface.set_uv(Vector2(min_x / 10.0, max_z / 10.0))
 	surface.add_vertex(b)
+	surface.set_uv(Vector2(max_x / 10.0, max_z / 10.0))
 	surface.add_vertex(c)
+	surface.set_uv(Vector2(min_x / 10.0, min_z / 10.0))
 	surface.add_vertex(a)
+	surface.set_uv(Vector2(max_x / 10.0, max_z / 10.0))
 	surface.add_vertex(c)
+	surface.set_uv(Vector2(max_x / 10.0, min_z / 10.0))
 	surface.add_vertex(d)
 
 
