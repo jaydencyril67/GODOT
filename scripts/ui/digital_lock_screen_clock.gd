@@ -55,6 +55,15 @@ func prepare_all_styles(batch_size: int = 3, progress_callback: Callable = Calla
 		push_warning("XMorph clock styles could not be prepared because the clock has no usable size.")
 		return false
 
+	# A hidden DigitalClock child does not receive Control layout passes, even
+	# when its parent host is visible. Temporarily expose this renderer while
+	# keeping it fully transparent so cached layouts can be measured safely.
+	var restore_visibility := visible
+	var restore_modulate := modulate
+	if not visible:
+		visible = true
+		modulate.a = 0.0
+
 	var selected_index := _style_index
 	var total := get_style_count()
 	var safe_batch_size := maxi(1, batch_size)
@@ -68,6 +77,8 @@ func prepare_all_styles(batch_size: int = 3, progress_callback: Callable = Calla
 	_faces_initialized = _face_variants.size() == total
 	if not _faces_initialized:
 		push_error("XMorph clock preparation did not construct all %d styles." % total)
+		visible = restore_visibility
+		modulate = restore_modulate
 		return false
 
 	# Drive normalization from this coroutine instead of _process(). The OS
@@ -91,10 +102,14 @@ func prepare_all_styles(batch_size: int = 3, progress_callback: Callable = Calla
 
 	if not are_all_styles_normalized():
 		push_error("XMorph clock preparation ended before every cached face was normalized.")
+		visible = restore_visibility
+		modulate = restore_modulate
 		return false
 
 	_select_cached_face(selected_index)
 	_refresh_all_cached_time_labels()
+	visible = restore_visibility
+	modulate = restore_modulate
 	if progress_callback.is_valid():
 		progress_callback.call("Preparing lock-screen clock styles", 100.0)
 	return true
