@@ -1168,6 +1168,20 @@ func _show_account_screen() -> void:
 	if not is_instance_valid(confirm_modal) or current_screen != "menu":
 		return
 	if not api_client.is_authenticated():
+		if api_client.has_saved_session():
+			var restored: bool = await api_client.restore_session()
+			if restored:
+				pending_authenticated_action = ""
+				await _finish_authenticated_startup()
+				if api_client.is_authenticated():
+					_show_account_screen()
+				return
+			if api_client.has_saved_session():
+				_show_notice(
+					"SAVED LOGIN PRESERVED",
+					"Your login is still saved on this device. The online server could not be reached yet. Check your connection and try again; you do not need to enter your password again unless the seven-day session has expired."
+				)
+				return
 		pending_authenticated_action = ""
 		auth_mode = "signin"
 		_show_auth_screen()
