@@ -1256,7 +1256,8 @@ func _ensure_account_for_landing_action(action: String) -> bool:
 
 
 func _start_new_game() -> void:
-	if not await _ensure_account_for_landing_action("new_game"):
+	var account_ready: bool = await _ensure_account_for_landing_action("new_game")
+	if not account_ready:
 		return
 	if not career.is_empty():
 		_show_confirmation(
@@ -1922,7 +1923,8 @@ func _show_city() -> void:
 
 
 func _load_game_pressed() -> void:
-	if not await _ensure_account_for_landing_action("continue"):
+	var account_ready: bool = await _ensure_account_for_landing_action("continue")
+	if not account_ready:
 		return
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
 		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
