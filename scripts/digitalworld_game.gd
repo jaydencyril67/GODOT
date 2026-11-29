@@ -14,6 +14,7 @@ const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tsc
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
+const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const STARTING_COMPANY_BALANCE := 900000000.0
 const FENCE_UPGRADE_FULL_COSTS := {
@@ -122,6 +123,7 @@ func _ready() -> void:
 	confirm_modal = ConfirmModalScript.new()
 	confirm_modal.name = "DigitalWorld_Confirm_Modal"
 	add_child(confirm_modal)
+	_remove_legacy_local_career()
 	if not APIClient.career_save_failed.is_connected(_on_cloud_save_failed):
 		APIClient.career_save_failed.connect(_on_cloud_save_failed)
 	_show_auth_screen()
@@ -131,6 +133,14 @@ func _ready() -> void:
 	else:
 		_show_auth_screen()
 	print("[DigitalWorld] Online account startup completed")
+
+
+func _remove_legacy_local_career() -> void:
+	if not FileAccess.file_exists(LEGACY_LOCAL_CAREER_PATH):
+		return
+	var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_LOCAL_CAREER_PATH))
+	if remove_error != OK:
+		push_warning("The retired local career save could not be removed from this device.")
 
 
 func _on_cloud_save_failed(message: String) -> void:
@@ -984,7 +994,7 @@ func _show_auth_screen() -> void:
 	auth_email_input.placeholder_text = "Enter your email"
 	auth_email_input.custom_minimum_size.y = 50
 	auth_email_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	auth_email_input.keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	auth_email_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
 	_style_line_edit(auth_email_input)
 	stack.add_child(auth_email_input)
 	stack.add_child(_label("PASSWORD", 10, Color("#C8BCA9")))
