@@ -2,6 +2,7 @@ extends CanvasLayer
 
 var _pending_action: Callable
 var _pending_cancel_action: Callable
+var _keep_open_on_confirm := false
 var _root: Control
 var _shade: ColorRect
 var _content: VBoxContainer
@@ -24,6 +25,7 @@ func show_confirmation(title_text: String, message_text: String, action_text: St
 	_clear_custom_content()
 	_pending_action = action
 	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -36,6 +38,7 @@ func show_action_prompt(title_text: String, message_text: String, action_text: S
 	_clear_custom_content()
 	_pending_action = action
 	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -68,6 +71,7 @@ func show_notice(title_text: String, message_text: String) -> void:
 	_clear_custom_content()
 	_pending_action = Callable()
 	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = "GOT IT"
@@ -81,11 +85,13 @@ func show_custom_prompt(
 	custom_content: Control,
 	action_text: String,
 	action: Callable,
-	cancel_action: Callable = Callable()
+	cancel_action: Callable = Callable(),
+	keep_open_on_confirm: bool = false
 ) -> void:
 	_clear_custom_content()
 	_pending_action = action
 	_pending_cancel_action = cancel_action
+	_keep_open_on_confirm = keep_open_on_confirm
 	_title.text = title_text.to_upper()
 	_message.text = message_text
 	_confirm_button.text = action_text.to_upper()
@@ -362,12 +368,16 @@ func _style_button(button: Button, primary: bool) -> void:
 func dismiss() -> void:
 	_pending_action = Callable()
 	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
 	_clear_custom_content()
 	hide()
 
 
 func _confirm() -> void:
 	var action := _pending_action
+	if _keep_open_on_confirm and action.is_valid():
+		action.call()
+		return
 	_pending_action = Callable()
 	_pending_cancel_action = Callable()
 	_clear_custom_content()
@@ -380,6 +390,7 @@ func _cancel() -> void:
 	var cancel_action := _pending_cancel_action
 	_pending_action = Callable()
 	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
 	_clear_custom_content()
 	hide()
 	if cancel_action.is_valid():
