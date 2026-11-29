@@ -14,7 +14,9 @@ func _initialize() -> void:
 func _run_test() -> void:
 	_backup_existing_session()
 
-	var constants: Dictionary = APIClientScript.get_script_constant_map()
+	var client := APIClientScript.new()
+	var client_script: Script = client.get_script()
+	var constants: Dictionary = client_script.get_script_constant_map()
 	if int(constants.get("SESSION_MAX_AGE_SECONDS", 0)) != 7 * 24 * 60 * 60:
 		_fail("The saved device session must expire after exactly seven days.")
 		return
@@ -25,7 +27,6 @@ func _run_test() -> void:
 		_fail("Session restoration must retry transient server/network failures.")
 		return
 
-	var client := APIClientScript.new()
 	client.name = "SessionPersistenceSmokeClient"
 	root.add_child(client)
 
