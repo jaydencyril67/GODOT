@@ -315,7 +315,7 @@ func _run_test() -> void:
 	if terrain == null or terrain.mesh == null:
 		_fail("The campus grass terrain did not load.")
 		return
-	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "black_non_plot_with_grass_inside_16_plots":
+	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "asphalt_grey_non_plot_with_grass_inside_16_plots":
 		_fail("The campus ground must be black everywhere outside the sixteen plot footprints.")
 		return
 	var grass := campus.get_node_or_null("Campus_Plot_Grass_Clumps") as MultiMeshInstance3D
