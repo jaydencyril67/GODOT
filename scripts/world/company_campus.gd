@@ -512,7 +512,7 @@ func _build_terrain_batched() -> void:
 	# The actual road corridors are a little lighter, with centre-line markings.
 	_asphalt_texture = _create_asphalt_texture()
 	var base_ground_material := StandardMaterial3D.new()
-	base_ground_material.albedo_color = Color("#303438")
+	base_ground_material.albedo_color = Color("#383C40")
 	base_ground_material.albedo_texture = _asphalt_texture
 	base_ground_material.uv1_scale = Vector3(CAMPUS_WIDTH / 10.0, CAMPUS_DEPTH / 10.0, 1.0)
 	base_ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -521,7 +521,7 @@ func _build_terrain_batched() -> void:
 	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	terrain.material_override = base_ground_material
 	terrain.set_meta("ground_surface_style", "fine_grain_asphalt_grey")
-	terrain.set_meta("ground_base_color", "#303438")
+	terrain.set_meta("ground_base_color", "#383C40")
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(terrain)
@@ -728,7 +728,7 @@ func _build_asphalt_road_network() -> void:
 	var asphalt_material := StandardMaterial3D.new()
 	# A road-grey finish with fine aggregate grain; slightly lighter than the
 	# shared ground so the main traffic corridors remain visually legible.
-	asphalt_material.albedo_color = Color("#3B3F43")
+	asphalt_material.albedo_color = Color("#44494E")
 	asphalt_material.albedo_texture = _asphalt_texture
 	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
@@ -768,7 +768,7 @@ func _build_asphalt_road_network() -> void:
 	road_instance.set_meta("asphalt_surface_quad_count", 15)
 	road_instance.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
 	road_instance.set_meta("asphalt_style", "fine_grain_dark_road_grey")
-	road_instance.set_meta("asphalt_base_color", "#3B3F43")
+	road_instance.set_meta("asphalt_base_color", "#44494E")
 	add_child(road_instance)
 
 	var marking_material := StandardMaterial3D.new()
