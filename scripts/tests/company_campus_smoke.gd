@@ -348,13 +348,23 @@ func _run_test() -> void:
 		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
-	if road_material == null or road_material.albedo_color != Color("#000000") or road_material.roughness < 0.99 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
-		_fail("Campus roads must render as deep black, matte asphalt.")
+	if road_material == null or road_material.albedo_color != Color("#3B3F43") or road_material.albedo_texture == null or road_material.roughness < 0.98 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("Campus roads must use a textured, matte road-grey asphalt finish rather than pure black.")
+		return
+	if str(road_surface.get_meta("asphalt_style", "")) != "fine_grain_dark_road_grey" or str(road_surface.get_meta("asphalt_base_color", "")) != "#3B3F43":
+		_fail("The campus road mesh is missing its explicit road-grey asphalt style metadata.")
 		return
 	var terrain_surface := campus.get_node_or_null("Terrain") as MeshInstance3D
 	var terrain_material := terrain_surface.material_override as StandardMaterial3D if terrain_surface != null else null
-	if terrain_material == null or terrain_material.albedo_color != Color("#000000") or terrain_material.albedo_texture != null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
-		_fail("The full-canvas campus base must render as untextured, true black shared ground.")
+	if terrain_material == null or terrain_material.albedo_color != Color("#303438") or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("The shared campus ground must use a textured dark asphalt-grey surface, not black charcoal.")
+		return
+	if str(terrain_surface.get_meta("ground_surface_style", "")) != "fine_grain_asphalt_grey" or str(terrain_surface.get_meta("ground_base_color", "")) != "#303438":
+		_fail("The shared campus floor is missing its asphalt-grey surface style metadata.")
+		return
+	var asphalt_image := (terrain_material.albedo_texture as ImageTexture).get_image()
+	if asphalt_image == null or asphalt_image.get_width() != 128 or asphalt_image.get_height() != 128:
+		_fail("The shared ground and road corridors must use the lightweight 128-by-128 asphalt grain texture.")
 		return
 	if not bool(campus.call("_is_inside_plot_area", -300.0, 225.0)) or bool(campus.call("_is_inside_plot_area", 0.0, 150.0)) or bool(campus.call("_is_inside_plot_area", 400.0, 0.0)):
 		_fail("The campus plot-boundary mask does not distinguish plot interiors from shared road/perimeter land.")
