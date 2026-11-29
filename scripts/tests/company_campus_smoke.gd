@@ -336,7 +336,7 @@ func _run_test() -> void:
 		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
-	if road_material == null or road_material.albedo_color != Color("#17191b") or road_material.roughness < 0.99:
+	if road_material == null or road_material.albedo_color != Color("#000000") or road_material.roughness < 0.99:
 		_fail("Campus roads must render as deep black, matte asphalt.")
 		return
 	var terrain_surface := campus.get_node_or_null("Terrain") as MeshInstance3D
