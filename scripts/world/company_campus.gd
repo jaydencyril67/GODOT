@@ -1262,8 +1262,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		var plot_index := rng.randi_range(0, LAND_PARCEL_COUNT - 1)
 		var row_index := floori(float(plot_index) / 4.0)
 		var column_index := plot_index % 4
-		var x := SECTION_COLUMN_CENTERS[column_index] + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
-		var z := SECTION_ROW_CENTERS[row_index] + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
+		var x: float = float(SECTION_COLUMN_CENTERS[column_index]) + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
+		var z: float = float(SECTION_ROW_CENTERS[row_index]) + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
 		plot_safe_instance_count += 1
 		if not _is_on_asphalt_road(x, z):
 			road_safe_instance_count += 1
