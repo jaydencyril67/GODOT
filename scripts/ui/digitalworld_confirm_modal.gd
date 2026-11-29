@@ -235,10 +235,12 @@ func _build_modal() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var short_viewport := viewport_size.y < 560.0
 	center.add_theme_constant_override("margin_left", 26)
 	center.add_theme_constant_override("margin_right", 26)
-	center.add_theme_constant_override("margin_top", 24)
-	center.add_theme_constant_override("margin_bottom", 24)
+	center.add_theme_constant_override("margin_top", 8 if short_viewport else 24)
+	center.add_theme_constant_override("margin_bottom", 8 if short_viewport else 24)
 	_root.add_child(center)
 
 	_content = VBoxContainer.new()
@@ -246,7 +248,7 @@ func _build_modal() -> void:
 	_content.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_content.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_content.custom_minimum_size.x = minf(720.0, maxf(220.0, get_viewport().get_visible_rect().size.x - 52.0))
-	_content.add_theme_constant_override("separation", 16)
+	_content.add_theme_constant_override("separation", 8 if short_viewport else 16)
 	_content.alignment = BoxContainer.ALIGNMENT_CENTER
 	_content.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(_content)
@@ -271,7 +273,7 @@ func _build_modal() -> void:
 	_message.custom_minimum_size.y = 28
 	_content.add_child(_message)
 
-	var compact := get_viewport().get_visible_rect().size.x < 600.0
+	var compact := get_viewport().get_visible_rect().size.x < 600.0 or short_viewport
 	var actions: BoxContainer
 	if compact:
 		actions = VBoxContainer.new()
@@ -312,7 +314,8 @@ func _make_label(text_value: String, font_size: int, color: Color) -> Label:
 
 func _refresh_responsive_type() -> void:
 	var width := get_viewport().get_visible_rect().size.x
-	var compact := width < 760.0
+	var short_viewport := get_viewport().get_visible_rect().size.y < 560.0
+	var compact := width < 760.0 or short_viewport
 	var font := FontVariation.new()
 	font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
 	font.variation_embolden = 0.85
@@ -323,7 +326,7 @@ func _refresh_responsive_type() -> void:
 	for button in [_cancel_button, _confirm_button]:
 		button.add_theme_font_override("font", font)
 		button.add_theme_font_size_override("font_size", 17 if compact else 19)
-		button.custom_minimum_size.y = 52 if compact else 60
+		button.custom_minimum_size.y = (44 if short_viewport else 52) if compact else 60
 
 
 func _style_button(button: Button, primary: bool) -> void:
@@ -355,6 +358,13 @@ func _style_button(button: Button, primary: bool) -> void:
 		style.content_margin_top = 10
 		style.content_margin_bottom = 10
 		button.add_theme_stylebox_override(state, style)
+
+func dismiss() -> void:
+	_pending_action = Callable()
+	_pending_cancel_action = Callable()
+	_clear_custom_content()
+	hide()
+
 
 func _confirm() -> void:
 	var action := _pending_action
