@@ -5,6 +5,9 @@ signal career_save_failed(message: String)
 const API_BASE_URL := "https://api-godot.onrender.com/api"
 const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
 const REQUEST_TIMEOUT_SECONDS := 25.0
+const SESSION_RESTORE_TIMEOUT_SECONDS := 90.0
+const SESSION_RESTORE_ATTEMPTS := 2
+const SESSION_RESTORE_RETRY_DELAY_SECONDS := 1.5
 const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
 const SESSION_MAX_AGE_SECONDS := 7 * 24 * 60 * 60
 
@@ -28,6 +31,13 @@ func is_authenticated() -> bool:
 	return not access_token.is_empty() and not user_id.is_empty()
 
 
+func has_saved_session() -> bool:
+	var config := ConfigFile.new()
+	if config.load(AUTH_SESSION_PATH) != OK:
+		return false
+	return not str(config.get_value("auth", "refresh_token", "")).is_empty()
+
+
 func restore_session() -> bool:
 	var config := ConfigFile.new()
 	if config.load(AUTH_SESSION_PATH) != OK:
@@ -40,27 +50,39 @@ func restore_session() -> bool:
 		# Existing installations created before the seven-day policy get a fresh window.
 		session_started_at = int(Time.get_unix_time_from_system())
 		config.set_value("auth", "session_started_at", session_started_at)
-		config.save(AUTH_SESSION_PATH)
+		var migration_save_error := config.save(AUTH_SESSION_PATH)
+		if migration_save_error != OK:
+			push_warning("The existing saved login expiry could not be updated on this device.")
 	if int(Time.get_unix_time_from_system()) - session_started_at >= SESSION_MAX_AGE_SECONDS:
 		_clear_session()
 		return false
-	var response: Dictionary = await _request_json(
-		"/auth/refresh",
-		HTTPClient.METHOD_POST,
-		{"refresh_token": refresh_token},
-		false
-	)
-	if not bool(response.get("ok", false)):
+
+	# Render free services can sleep while idle. Give the first refresh enough time
+	# to wake the API, then retry transient network/server failures without deleting
+	# the device's saved refresh token. Only a rejected/expired token clears it.
+	for attempt in range(SESSION_RESTORE_ATTEMPTS):
+		var response: Dictionary = await _request_json(
+			"/auth/refresh",
+			HTTPClient.METHOD_POST,
+			{"refresh_token": refresh_token},
+			false,
+			SESSION_RESTORE_TIMEOUT_SECONDS
+		)
+		if bool(response.get("ok", false)):
+			_store_session(response.get("data", {}))
+			return is_authenticated()
+
 		var status := int(response.get("status", 0))
-		# Only credential rejection should destroy a saved session. Network errors,
-		# sleeping-host timeouts, and server errors must not log the player out.
 		if status == 400 or status == 401 or status == 403:
 			_clear_session()
-		else:
-			push_warning("Session refresh could not reach the auth service; saved login was retained.")
+			return false
+		if attempt + 1 < SESSION_RESTORE_ATTEMPTS and (status == 0 or status >= 500):
+			await get_tree().create_timer(SESSION_RESTORE_RETRY_DELAY_SECONDS).timeout
+			continue
+		push_warning("Saved login is still on this device, but the API could not refresh it. No credentials were cleared.")
 		return false
-	_store_session(response.get("data", {}))
-	return is_authenticated()
+	push_warning("Saved login could not be refreshed after the retry limit. It remains stored on this device.")
+	return false
 
 
 func sign_up(email: String, password: String, full_name: String) -> Dictionary:
@@ -286,10 +308,11 @@ func _request_json(
 	path: String,
 	method: int,
 	payload: Dictionary = {},
-	authenticated: bool = true
+	authenticated: bool = true,
+	timeout_seconds: float = REQUEST_TIMEOUT_SECONDS
 ) -> Dictionary:
 	var request := HTTPRequest.new()
-	request.timeout = REQUEST_TIMEOUT_SECONDS
+	request.timeout = maxf(timeout_seconds, 1.0)
 	request.body_size_limit = 8 * 1024 * 1024
 	add_child(request)
 
