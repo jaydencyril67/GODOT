@@ -76,7 +76,7 @@ func restore_session() -> bool:
 		if status == 400 or status == 401 or status == 403:
 			_clear_session()
 			return false
-		if attempt + 1 < SESSION_RESTORE_ATTEMPTS and (status == 0 or status >= 500):
+		if attempt + 1 < SESSION_RESTORE_ATTEMPTS and (status == 0 or status == 408 or status == 429 or status >= 500):
 			await get_tree().create_timer(SESSION_RESTORE_RETRY_DELAY_SECONDS).timeout
 			continue
 		push_warning("Saved login is still on this device, but the API could not refresh it. No credentials were cleared.")
