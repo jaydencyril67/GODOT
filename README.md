@@ -70,7 +70,7 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 
 ## Online accounts and career data
 
-Players create an account or sign in using email and password, or use Google sign-in. A signed-in player can also link a Google identity from the account screen. Supabase Auth issues the player session; API-GODOT verifies the session before loading or writing the player's career in Supabase PostgreSQL. Career data is not written to a local career save file. The client stores only the Supabase refresh token and non-game account metadata in its private app data directory so it can restore the session.
+Players create an account or sign in using email and password, or use Google sign-in. A signed-in player can also link a Google identity from the account screen. Supabase Auth issues the player session; API-GODOT verifies the session before loading or writing the player's career in Supabase PostgreSQL. Career data is not written to a local career save file. The client stores only the Supabase refresh token and non-game account metadata in its private app data directory so it can restore the session. Device sessions last up to seven days; access tokens are refreshed from the saved device token on launch. Temporary API cold starts, rate limits, and server errors do not erase the saved login or trigger a password prompt. A new sign-in is required only when the seven-day session expires or the refresh token is actually rejected.
 
 ## Build and validation
 
