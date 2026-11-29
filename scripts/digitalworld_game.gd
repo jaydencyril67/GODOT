@@ -14,6 +14,7 @@ const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tsc
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
+const api_clientScript = preload("res://scripts/network/api_client.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const STARTING_COMPANY_BALANCE := 900000000.0
@@ -80,6 +81,7 @@ var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
 var career: Dictionary = {}
+var api_client
 var current_screen := "menu"
 var full_name_input: LineEdit
 var company_name_input: LineEdit
@@ -123,11 +125,14 @@ func _ready() -> void:
 	confirm_modal = ConfirmModalScript.new()
 	confirm_modal.name = "DigitalWorld_Confirm_Modal"
 	add_child(confirm_modal)
+	api_client = APIClientScript.new()
+	api_client.name = "DigitalWorld_API_Client"
+	add_child(api_client)
 	_remove_legacy_local_career()
-	if not APIClient.career_save_failed.is_connected(_on_cloud_save_failed):
-		APIClient.career_save_failed.connect(_on_cloud_save_failed)
+	if not api_client.career_save_failed.is_connected(_on_cloud_save_failed):
+		api_client.career_save_failed.connect(_on_cloud_save_failed)
 	_show_auth_screen()
-	var session_restored: bool = await APIClient.restore_session()
+	var session_restored: bool = await api_client.restore_session()
 	if session_restored:
 		await _finish_authenticated_startup()
 	else:
@@ -242,7 +247,7 @@ func _apply_android_fullscreen() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func _finish_authenticated_startup() -> void:
-	var response: Dictionary = await APIClient.load_career()
+	var response: Dictionary = await api_client.load_career()
 	if not bool(response.get("ok", false)):
 		career = {}
 		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
@@ -371,14 +376,14 @@ func _normalize_phone_identity() -> void:
 
 
 func _save_career() -> bool:
-	if career.is_empty() or not APIClient.is_authenticated() or APIClient.career_id.is_empty():
+	if career.is_empty() or not api_client.is_authenticated() or api_client.career_id.is_empty():
 		return false
 	_normalize_land_parcel_state()
 	_normalize_phone_identity()
 	career["game_date_unix"] = game_date_unix
 	career["game_clock_paused"] = game_clock_paused
 	career["last_opened_at"] = Time.get_datetime_string_from_system(true)
-	return APIClient.queue_career_save(career)
+	return api_client.queue_career_save(career)
 
 
 func _clear_world() -> void:
@@ -1052,9 +1057,9 @@ func _submit_auth() -> void:
 	auth_status_label.text = "Connecting securely..."
 	var response: Dictionary
 	if auth_mode == "signup":
-		response = await APIClient.sign_up(email, password, "")
+		response = await api_client.sign_up(email, password, "")
 	else:
-		response = await APIClient.sign_in(email, password)
+		response = await api_client.sign_in(email, password)
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
 		auth_status_label.text = str(response.get("error", "Authentication failed."))
@@ -1071,7 +1076,7 @@ func _start_google_sign_in() -> void:
 		return
 	auth_request_pending = true
 	auth_status_label.text = "Opening Google sign-in..."
-	var response: Dictionary = await APIClient.google_authenticate(false)
+	var response: Dictionary = await api_client.google_authenticate(false)
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
 		auth_status_label.text = str(response.get("error", "Google sign-in failed."))
@@ -1099,7 +1104,7 @@ func _show_account_screen() -> void:
 	stack.add_child(_label("DIGITAL WORLD ACCOUNT", 11, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER))
 	stack.add_child(_label("ACCOUNT & SECURITY", 23, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER))
 	stack.add_child(_label("SIGNED IN AS", 10, Color("#C8BCA9")))
-	var email_label := _label(APIClient.user_email, 15, Color("#F4F6FA"))
+	var email_label := _label(api_client.user_email, 15, Color("#F4F6FA"))
 	email_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(email_label)
 	var link_google := _add_action_button(stack, "LINK GOOGLE ACCOUNT", true, _link_google_account)
@@ -1121,7 +1126,7 @@ func _link_google_account() -> void:
 		return
 	auth_request_pending = true
 	auth_status_label.text = "Opening Google to link your account..."
-	var response: Dictionary = await APIClient.google_authenticate(true)
+	var response: Dictionary = await api_client.google_authenticate(true)
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
 		auth_status_label.text = str(response.get("error", "Google account linking failed."))
@@ -1130,7 +1135,7 @@ func _link_google_account() -> void:
 
 
 func _sign_out_account() -> void:
-	APIClient.sign_out()
+	api_client.sign_out()
 	career = {}
 	_show_auth_screen()
 
@@ -1148,7 +1153,7 @@ func _start_new_game() -> void:
 
 
 func _reset_saved_game_and_start() -> void:
-	var response: Dictionary = await APIClient.delete_career()
+	var response: Dictionary = await api_client.delete_career()
 	if not bool(response.get("ok", false)):
 		_show_notice("CLOUD CAREER RESET FAILED", "Your existing online company has not been deleted. " + str(response.get("error", "")))
 		return
@@ -1776,7 +1781,7 @@ func _create_company() -> void:
 	if str(career.get("created_at", "")).is_empty():
 		career["created_at"] = Time.get_datetime_string_from_system(true)
 	profile_status.text = "Creating your company online..."
-	var response: Dictionary = await APIClient.create_career(career)
+	var response: Dictionary = await api_client.create_career(career)
 	if not bool(response.get("ok", false)):
 		profile_status.text = "Your company could not be saved online. " + str(response.get("error", "Check your connection and try again."))
 		return
@@ -1784,7 +1789,7 @@ func _create_company() -> void:
 	var rows: Variant = wrapper.get("data", [])
 	if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
 		career["career_id"] = str(rows[0].get("id", ""))
-	if APIClient.career_id.is_empty():
+	if api_client.career_id.is_empty():
 		profile_status.text = "The server did not confirm your new company record. Please try again."
 		return
 	_show_city()
