@@ -78,6 +78,8 @@ func sign_in(email: String, password: String) -> Dictionary:
 
 
 func sign_out() -> void:
+	if not access_token.is_empty():
+		await _request_json("/auth/signout", HTTPClient.METHOD_POST, {}, true)
 	_clear_session()
 
 
