@@ -1085,7 +1085,8 @@ func _show_auth_screen() -> void:
 		auth_content,
 		submit_text,
 		Callable(self, "_submit_auth"),
-		Callable(self, "_cancel_pending_authenticated_action")
+		Callable(self, "_cancel_pending_authenticated_action"),
+		true
 	)
 
 
@@ -1101,6 +1102,8 @@ func _on_auth_confirm_password_changed(value: String) -> void:
 	auth_confirm_password_draft = value
 
 func _switch_auth_mode() -> void:
+	if auth_request_pending:
+		return
 	auth_mode = "signup" if auth_mode == "signin" else "signin"
 	_show_auth_screen()
 
@@ -1111,14 +1114,16 @@ func _submit_auth() -> void:
 	var email := auth_email_draft.strip_edges()
 	var password := auth_password_draft
 	if email.is_empty() or not email.contains("@") or password.length() < 8:
-		auth_error_message = "Enter a valid email address and a password with at least 8 characters."
-		_show_auth_screen()
+		if is_instance_valid(auth_status_label):
+			auth_status_label.text = "Enter a valid email address and a password with at least 8 characters."
 		return
 	if auth_mode == "signup" and auth_confirm_password_draft != password:
-		auth_error_message = "Your passwords do not match."
-		_show_auth_screen()
+		if is_instance_valid(auth_status_label):
+			auth_status_label.text = "Your passwords do not match."
 		return
 	auth_request_pending = true
+	if is_instance_valid(auth_status_label):
+		auth_status_label.text = "Connecting securely..."
 	var response: Dictionary
 	if auth_mode == "signup":
 		response = await api_client.sign_up(email, password, "")
@@ -1127,7 +1132,8 @@ func _submit_auth() -> void:
 	auth_request_pending = false
 	if not bool(response.get("ok", false)):
 		auth_error_message = str(response.get("error", "Authentication failed."))
-		_show_auth_screen()
+		if is_instance_valid(auth_status_label):
+			auth_status_label.text = auth_error_message
 		return
 	if bool(response.get("confirmation_required", false)):
 		auth_mode = "signin"
