@@ -1,0 +1,301 @@
+extends Node
+
+signal career_save_failed(message: String)
+
+const API_BASE_URL := "https://api-godot.go.altare.global/api"
+const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
+const REQUEST_TIMEOUT_SECONDS := 25.0
+const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
+
+var access_token := ""
+var refresh_token := ""
+var user_id := ""
+var user_email := ""
+var career_id := ""
+
+var _save_worker_running := false
+var _save_pending := false
+var _pending_career_snapshot: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func is_authenticated() -> bool:
+	return not access_token.is_empty() and not user_id.is_empty()
+
+
+func restore_session() -> bool:
+	var config := ConfigFile.new()
+	if config.load(AUTH_SESSION_PATH) != OK:
+		return false
+	refresh_token = str(config.get_value("auth", "refresh_token", ""))
+	if refresh_token.is_empty():
+		return false
+	var response: Dictionary = await _request_json(
+		"/auth/refresh",
+		HTTPClient.METHOD_POST,
+		{"refresh_token": refresh_token},
+		false
+	)
+	if not bool(response.get("ok", false)):
+		_clear_session()
+		return false
+	_store_session(response.get("data", {}))
+	return is_authenticated()
+
+
+func sign_up(email: String, password: String, full_name: String) -> Dictionary:
+	var response: Dictionary = await _request_json(
+		"/auth/signup",
+		HTTPClient.METHOD_POST,
+		{"email": email.strip_edges(), "password": password, "full_name": full_name.strip_edges()},
+		false
+	)
+	if not bool(response.get("ok", false)):
+		return response
+	var payload: Dictionary = response.get("data", {})
+	if payload.has("access_token") and payload.has("refresh_token"):
+		_store_session(payload)
+	else:
+		response["confirmation_required"] = true
+	return response
+
+
+func sign_in(email: String, password: String) -> Dictionary:
+	var response: Dictionary = await _request_json(
+		"/auth/signin",
+		HTTPClient.METHOD_POST,
+		{"email": email.strip_edges(), "password": password},
+		false
+	)
+	if bool(response.get("ok", false)):
+		_store_session(response.get("data", {}))
+		if not is_authenticated():
+			return {"ok": false, "error": "Supabase did not return a valid sign-in session."}
+	return response
+
+
+func sign_out() -> void:
+	_clear_session()
+
+
+func google_authenticate(link_existing_account: bool = false) -> Dictionary:
+	var start_path := "/auth/google/start"
+	if link_existing_account:
+		start_path = "/auth/google/link/start"
+	var start_response: Dictionary = await _request_json(
+		start_path,
+		HTTPClient.METHOD_POST,
+		{},
+		link_existing_account
+	)
+	if not bool(start_response.get("ok", false)):
+		return start_response
+
+	var start_data: Dictionary = start_response.get("data", {})
+	var flow_id := str(start_data.get("flow_id", ""))
+	var authorization_url := str(start_data.get("authorization_url", ""))
+	if flow_id.is_empty() or authorization_url.is_empty():
+		return {"ok": false, "error": "The server returned an incomplete Google authorization request."}
+
+	var open_error := OS.shell_open(authorization_url)
+	if open_error != OK:
+		return {"ok": false, "error": "The Google sign-in page could not be opened on this device."}
+
+	var deadline := Time.get_ticks_msec() + int(GOOGLE_AUTH_TIMEOUT_SECONDS * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().create_timer(1.0).timeout
+		var poll_response: Dictionary = await _request_json(
+			"/auth/google/result/" + flow_id.uri_encode(),
+			HTTPClient.METHOD_GET,
+			{},
+			false
+		)
+		if not bool(poll_response.get("ok", false)):
+			return poll_response
+		var result_data: Dictionary = poll_response.get("data", {})
+		if str(result_data.get("status", "")) == "pending":
+			continue
+		if not bool(result_data.get("success", false)):
+			return {"ok": false, "error": str(result_data.get("error", "Google authentication failed."))}
+		if link_existing_account:
+			return {"ok": true, "linked": bool(result_data.get("linked", false)), "data": result_data}
+		_store_session(result_data)
+		if not is_authenticated():
+			return {"ok": false, "error": "Google completed, but the server did not return a valid account session."}
+		return {"ok": true, "data": result_data}
+
+	return {"ok": false, "error": "Google sign-in timed out. Please try again."}
+
+
+func load_career() -> Dictionary:
+	if not is_authenticated():
+		return {"ok": false, "error": "Sign in before loading a career."}
+	var response: Dictionary = await _request_json(
+		"/careers/me",
+		HTTPClient.METHOD_GET,
+		{},
+		true
+	)
+	if bool(response.get("ok", false)):
+		var wrapper: Dictionary = response.get("data", {})
+		var rows: Variant = wrapper.get("data", [])
+		if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
+			career_id = str(rows[0].get("id", ""))
+		else:
+			career_id = ""
+	return response
+
+
+func create_career(snapshot: Dictionary) -> Dictionary:
+	if not is_authenticated():
+		return {"ok": false, "error": "Sign in before creating a career."}
+	var founder_name := str(snapshot.get("full_name", "")).strip_edges()
+	var company_name := str(snapshot.get("company_name", "")).strip_edges()
+	var insignia_id := int(snapshot.get("logo_id", 1))
+	var response: Dictionary = await _request_json(
+		"/careers",
+		HTTPClient.METHOD_POST,
+		{
+			"founder_name": founder_name,
+			"company_name": company_name,
+			"insignia_id": insignia_id,
+			"career_data": snapshot
+		},
+		true
+	)
+	if bool(response.get("ok", false)):
+		var wrapper: Dictionary = response.get("data", {})
+		var rows: Variant = wrapper.get("data", [])
+		if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
+			career_id = str(rows[0].get("id", ""))
+		if career_id.is_empty():
+			return {"ok": false, "error": "The server saved no career record. Please try again."}
+	return response
+
+
+func delete_career() -> Dictionary:
+	if not is_authenticated():
+		return {"ok": false, "error": "Sign in before deleting a career."}
+	var response: Dictionary = await _request_json(
+		"/careers/me",
+		HTTPClient.METHOD_DELETE,
+		{},
+		true
+	)
+	if bool(response.get("ok", false)):
+		career_id = ""
+	return response
+
+
+func queue_career_save(snapshot: Dictionary) -> bool:
+	if not is_authenticated() or career_id.is_empty():
+		return false
+	_pending_career_snapshot = snapshot.duplicate(true)
+	_save_pending = true
+	if not _save_worker_running:
+		_save_worker_running = true
+		_flush_career_saves()
+	return true
+
+
+func _flush_career_saves() -> void:
+	while _save_pending:
+		_save_pending = false
+		var snapshot := _pending_career_snapshot.duplicate(true)
+		var response: Dictionary = await _request_json(
+			"/careers/me",
+			HTTPClient.METHOD_PUT,
+			{
+				"founder_name": str(snapshot.get("full_name", "")),
+				"company_name": str(snapshot.get("company_name", "")),
+				"insignia_id": int(snapshot.get("logo_id", 1)),
+				"career_data": snapshot
+			},
+			true
+		)
+		if not bool(response.get("ok", false)):
+			career_save_failed.emit(str(response.get("error", "Cloud career save failed.")))
+	_save_worker_running = false
+	if _save_pending:
+		_save_worker_running = true
+		_flush_career_saves()
+
+
+func _store_session(payload_value: Variant) -> void:
+	if not (payload_value is Dictionary):
+		return
+	var payload: Dictionary = payload_value
+	access_token = str(payload.get("access_token", access_token))
+	refresh_token = str(payload.get("refresh_token", refresh_token))
+	var user_value: Variant = payload.get("user", {})
+	if user_value is Dictionary:
+		user_id = str(user_value.get("id", user_id))
+		user_email = str(user_value.get("email", user_email))
+	if access_token.is_empty() or refresh_token.is_empty() or user_id.is_empty():
+		return
+	var config := ConfigFile.new()
+	config.set_value("auth", "refresh_token", refresh_token)
+	config.set_value("auth", "user_id", user_id)
+	config.set_value("auth", "email", user_email)
+	var save_error := config.save(AUTH_SESSION_PATH)
+	if save_error != OK:
+		push_warning("The sign-in refresh token could not be saved on this device.")
+
+
+func _clear_session() -> void:
+	access_token = ""
+	refresh_token = ""
+	user_id = ""
+	user_email = ""
+	career_id = ""
+	_save_pending = false
+	_pending_career_snapshot.clear()
+	if FileAccess.file_exists(AUTH_SESSION_PATH):
+		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(AUTH_SESSION_PATH))
+		if remove_error != OK:
+			push_warning("The local authentication session could not be removed.")
+
+
+func _request_json(
+	path: String,
+	method: int,
+	payload: Dictionary = {},
+	authenticated: bool = true
+) -> Dictionary:
+	var request := HTTPRequest.new()
+	request.timeout = REQUEST_TIMEOUT_SECONDS
+	request.body_size_limit = 8 * 1024 * 1024
+	add_child(request)
+
+	var headers := PackedStringArray(["Content-Type: application/json", "Accept: application/json"])
+	if authenticated:
+		if access_token.is_empty():
+			request.queue_free()
+			return {"ok": false, "status": 0, "error": "Your session has expired. Please sign in again."}
+		headers.append("Authorization: Bearer " + access_token)
+
+	var body := "" if method == HTTPClient.METHOD_GET or method == HTTPClient.METHOD_DELETE else JSON.stringify(payload)
+	var request_error := request.request(API_BASE_URL + path, headers, method, body)
+	if request_error != OK:
+		request.queue_free()
+		return {"ok": false, "status": 0, "error": "The request could not be started. Check your internet connection."}
+
+	var completed: Array = await request.request_completed
+	request.queue_free()
+	var result_code := int(completed[0])
+	var response_code := int(completed[1])
+	var response_body: PackedByteArray = completed[3]
+	var response_text := response_body.get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(response_text) if not response_text.is_empty() else {}
+	var data: Dictionary = parsed if parsed is Dictionary else {"raw": response_text}
+	if result_code != HTTPRequest.RESULT_SUCCESS:
+		return {"ok": false, "status": response_code, "error": "Could not reach the Digital World server. Check your connection and try again."}
+	if response_code < 200 or response_code >= 300:
+		var message := str(data.get("message", data.get("error_description", "The server rejected the request.")))
+		if data.get("message") is Array:
+			message = "; ".join(PackedStringArray(data.get("message")))
+		return {"ok": false, "status": response_code, "error": message, "data": data}
+	return {"ok": true, "status": response_code, "data": data}

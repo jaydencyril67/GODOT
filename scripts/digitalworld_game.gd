@@ -14,7 +14,8 @@ const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tsc
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
-const SAVE_PATH := "user://digitalworld_save.cfg"
+const APIClientScript = preload("res://scripts/network/api_client.gd")
+const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const STARTING_COMPANY_BALANCE := 900000000.0
 const FENCE_UPGRADE_FULL_COSTS := {
@@ -80,6 +81,7 @@ var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
 var career: Dictionary = {}
+var api_client
 var current_screen := "menu"
 var full_name_input: LineEdit
 var company_name_input: LineEdit
@@ -107,19 +109,48 @@ var campus_loading_finish_started := false
 var campus_loading_progress_value := 0.0
 var graphics_quality := "High"
 var sound_enabled := true
+var auth_mode := "signin"
+var auth_request_pending := false
+var auth_error_message := ""
+var auth_email_input: LineEdit
+var auth_password_input: LineEdit
+var auth_confirm_password_input: LineEdit
+var auth_status_label: Label
 
 func _ready() -> void:
 	print("[DigitalWorld] Main scene _ready reached")
-	# Start in Android immersive fullscreen after the display window is initialized.
 	set_process(true)
 	if OS.has_feature("android"):
 		call_deferred("_apply_android_fullscreen")
 	confirm_modal = ConfirmModalScript.new()
 	confirm_modal.name = "DigitalWorld_Confirm_Modal"
 	add_child(confirm_modal)
-	_load_career()
-	_show_menu()
-	print("[DigitalWorld] Initial menu construction completed")
+	api_client = APIClientScript.new()
+	api_client.name = "DigitalWorld_API_Client"
+	add_child(api_client)
+	_remove_legacy_local_career()
+	if not api_client.career_save_failed.is_connected(_on_cloud_save_failed):
+		api_client.career_save_failed.connect(_on_cloud_save_failed)
+	_show_auth_screen()
+	var session_restored: bool = await api_client.restore_session()
+	if session_restored:
+		await _finish_authenticated_startup()
+	else:
+		_show_auth_screen()
+	print("[DigitalWorld] Online account startup completed")
+
+
+func _remove_legacy_local_career() -> void:
+	if not FileAccess.file_exists(LEGACY_LOCAL_CAREER_PATH):
+		return
+	var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(LEGACY_LOCAL_CAREER_PATH))
+	if remove_error != OK:
+		push_warning("The retired local career save could not be removed from this device.")
+
+
+func _on_cloud_save_failed(message: String) -> void:
+	push_error("[DigitalWorld] Cloud career save failed: " + message)
+	_show_notice("CLOUD SAVE FAILED", "Your latest company changes could not be confirmed by the server. Check your internet connection before continuing. " + message)
 
 
 func _process(delta: float) -> void:
@@ -215,66 +246,34 @@ func _apply_android_fullscreen() -> void:
 	if OS.has_feature("android"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
-func _load_career() -> bool:
-	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+func _finish_authenticated_startup() -> void:
+	var response: Dictionary = await api_client.load_career()
+	if not bool(response.get("ok", false)):
 		career = {}
-		return false
-
-	# Migrate existing careers by deleting saved data used only by the retired
-	# ten-level headquarters and rent system.
-	var removed_legacy_headquarters_data := false
-	for legacy_key in ["upgrade_level", "last_rent_billed_month"]:
-		if config.has_section_key("career", legacy_key):
-			config.erase_section_key("career", legacy_key)
-			removed_legacy_headquarters_data = true
-	if removed_legacy_headquarters_data and config.save(SAVE_PATH) != OK:
-		push_warning("The old headquarters upgrade and rent fields could not be removed from the career save.")
-
-	career = {
-		"full_name": str(config.get_value("career", "full_name", "")),
-		"company_name": str(config.get_value("career", "company_name", "")),
-		"logo_id": int(config.get_value("career", "logo_id", 1)),
-		"phone_name": config.get_value("career", "phone_name", ""),
-		"phone_model": config.get_value("career", "phone_model", ""),
-		"fingerprint_sensor_available": bool(config.get_value("career", "fingerprint_sensor_available", true)),
-		"created_at": str(config.get_value("career", "created_at", "")),
-		"last_opened_at": str(config.get_value("career", "last_opened_at", "")),
-		"balance": float(config.get_value("career", "balance", STARTING_COMPANY_BALANCE)),
-		"fence_level": clampi(int(config.get_value("career", "fence_level", 1)), 1, 4),
-		"pending_fence_upgrade": config.get_value("career", "pending_fence_upgrade", {}),
-		"development_start_balance_applied": bool(config.get_value("career", "development_start_balance_applied", false)),
-		"game_date_unix": float(config.get_value("career", "game_date_unix", GAME_START_DATE_UNIX)),
-		"game_clock_paused": bool(config.get_value("career", "game_clock_paused", false)),
-		"last_payroll_billed_month": str(config.get_value("career", "last_payroll_billed_month", _get_game_month_key(float(config.get_value("career", "game_date_unix", GAME_START_DATE_UNIX))))),
-		"staff_candidates": config.get_value("career", "staff_candidates", []),
-		"staff_employees": config.get_value("career", "staff_employees", []),
-		"next_staff_candidate_id": int(config.get_value("career", "next_staff_candidate_id", 1)),
-		"last_candidate_refresh_month": str(config.get_value("career", "last_candidate_refresh_month", _get_game_month_key(float(config.get_value("career", "game_date_unix", GAME_START_DATE_UNIX))))),
-		"staff_market_initialized": bool(config.get_value("career", "staff_market_initialized", false)),
-		"research_history": config.get_value("career", "research_history", []),
-		"research_projects": config.get_value("career", "research_projects", []),
-		"research_technologies": config.get_value("career", "research_technologies", {}),
-		"research_component_levels": config.get_value("career", "research_component_levels", {}),
-		"processor_design": config.get_value("career", "processor_design", {}),
-		"next_research_project_id": int(config.get_value("career", "next_research_project_id", 1)),
-		"land_parcels": config.get_value("career", "land_parcels", []),
-		"active_land_parcel_id": str(config.get_value("career", "active_land_parcel_id", "LAND-01"))
-	}
-	_normalize_land_parcel_state()
-	_normalize_phone_identity()
-	ResearchManagerScript.ensure_state(career)
-	game_date_unix = float(career.get("game_date_unix", GAME_START_DATE_UNIX))
-	game_clock_paused = bool(career.get("game_clock_paused", false))
-	last_saved_game_day = floori(game_date_unix / 86400.0)
-	if not str(career.get("company_name", "")).is_empty():
-		_ensure_staff_data()
-	if not bool(career.get("development_start_balance_applied", false)):
-		career["balance"] = maxf(float(career.get("balance", STARTING_COMPANY_BALANCE)), STARTING_COMPANY_BALANCE)
-		career["development_start_balance_applied"] = true
-		if not _save_career():
-			push_warning("The one-time $900M development testing balance could not be saved.")
-	return not str(career.get("company_name", "")).is_empty()
+		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
+		_show_menu()
+		return
+	var wrapper: Dictionary = response.get("data", {})
+	var rows: Variant = wrapper.get("data", [])
+	career = {}
+	if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
+		var row: Dictionary = rows[0]
+		var saved_value: Variant = row.get("career_data", {})
+		if saved_value is Dictionary:
+			career = saved_value.duplicate(true)
+			career["full_name"] = str(row.get("founder_name", career.get("full_name", "")))
+			career["company_name"] = str(row.get("company_name", career.get("company_name", "")))
+			career["logo_id"] = int(row.get("insignia_id", career.get("logo_id", 1)))
+			career["career_id"] = str(row.get("id", ""))
+			_normalize_land_parcel_state()
+			_normalize_phone_identity()
+			ResearchManagerScript.ensure_state(career)
+			game_date_unix = float(career.get("game_date_unix", GAME_START_DATE_UNIX))
+			game_clock_paused = bool(career.get("game_clock_paused", false))
+			last_saved_game_day = floori(game_date_unix / 86400.0)
+			if not str(career.get("company_name", "")).is_empty():
+				_ensure_staff_data()
+	_show_menu()
 
 
 func _normalize_land_parcel_state() -> void:
@@ -377,39 +376,15 @@ func _normalize_phone_identity() -> void:
 
 
 func _save_career() -> bool:
+	if career.is_empty() or not api_client.is_authenticated() or api_client.career_id.is_empty():
+		return false
 	_normalize_land_parcel_state()
 	_normalize_phone_identity()
-	var config := ConfigFile.new()
-	config.set_value("career", "full_name", str(career.get("full_name", "")))
-	config.set_value("career", "company_name", str(career.get("company_name", "")))
-	config.set_value("career", "logo_id", int(career.get("logo_id", 1)))
-	config.set_value("career", "phone_name", str(career["phone_name"]))
-	config.set_value("career", "phone_model", str(career["phone_model"]))
-	config.set_value("career", "fingerprint_sensor_available", bool(career.get("fingerprint_sensor_available", true)))
-	config.set_value("career", "created_at", str(career.get("created_at", "")))
-	config.set_value("career", "last_opened_at", Time.get_datetime_string_from_system(true))
-	config.set_value("career", "balance", float(career.get("balance", STARTING_COMPANY_BALANCE)))
-	config.set_value("career", "fence_level", clampi(int(career.get("fence_level", 1)), 1, 4))
-	config.set_value("career", "pending_fence_upgrade", career.get("pending_fence_upgrade", {}))
-	config.set_value("career", "development_start_balance_applied", bool(career.get("development_start_balance_applied", true)))
-	config.set_value("career", "game_date_unix", game_date_unix)
-	config.set_value("career", "game_clock_paused", game_clock_paused)
-	config.set_value("career", "last_payroll_billed_month", str(career.get("last_payroll_billed_month", _get_game_month_key(game_date_unix))))
-	config.set_value("career", "staff_candidates", career.get("staff_candidates", []))
-	config.set_value("career", "staff_employees", career.get("staff_employees", []))
-	config.set_value("career", "next_staff_candidate_id", int(career.get("next_staff_candidate_id", 1)))
-	config.set_value("career", "last_candidate_refresh_month", str(career.get("last_candidate_refresh_month", _get_game_month_key(game_date_unix))))
-	config.set_value("career", "staff_market_initialized", bool(career.get("staff_market_initialized", false)))
-	config.set_value("career", "research_history", career.get("research_history", []))
-	config.set_value("career", "research_projects", career.get("research_projects", []))
-	config.set_value("career", "research_technologies", career.get("research_technologies", {}))
-	config.set_value("career", "research_component_levels", career.get("research_component_levels", {}))
-	config.set_value("career", "processor_design", career.get("processor_design", {}))
-	config.set_value("career", "next_research_project_id", int(career.get("next_research_project_id", 1)))
-	config.set_value("career", "land_parcels", career.get("land_parcels", []))
-	config.set_value("career", "active_land_parcel_id", str(career.get("active_land_parcel_id", "LAND-01")))
-	var error := config.save(SAVE_PATH)
-	return error == OK
+	career["game_date_unix"] = game_date_unix
+	career["game_clock_paused"] = game_clock_paused
+	career["last_opened_at"] = Time.get_datetime_string_from_system(true)
+	return api_client.queue_career_save(career)
+
 
 func _clear_world() -> void:
 	if is_instance_valid(landing_world):
@@ -558,9 +533,10 @@ func _show_menu() -> void:
 
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
+	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
-	var landing_buttons: Array[Button] = [new_game, continue_game, settings, exit_game]
+	var landing_buttons: Array[Button] = [new_game, continue_game, account, settings, exit_game]
 	for button in landing_buttons:
 		button.custom_minimum_size = Vector2(0, 48 if compact else 56)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -991,13 +967,185 @@ func _style_command_menu_button(button: Button, primary: bool) -> void:
 	button.add_theme_constant_override("shadow_offset_x", 0)
 	button.add_theme_constant_override("shadow_offset_y", 0)
 
+func _show_auth_screen() -> void:
+	current_screen = "auth"
+	_clear_world()
+	var root := _new_screen()
+	root.name = "DigitalWorldAccountAccess"
+	_add_plain_background(root, Color("#111518"))
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(center)
+	var panel := _panel(Color("#1B2022"), Color("#88643A"), 18)
+	panel.custom_minimum_size = Vector2(420, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	center.add_child(panel)
+	var margin := _margin(panel, 24, 24, 24, 24)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	margin.add_child(stack)
+	stack.add_child(_label("DIGITAL WORLD MOBILES", 10, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER))
+	stack.add_child(_label("YOUR ACCOUNT", 25, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER))
+	stack.add_child(_label("Sign in or create an account to keep your company online.", 13, Color("#CFC7BA"), HORIZONTAL_ALIGNMENT_CENTER))
+	var rule := ColorRect.new()
+	rule.custom_minimum_size.y = 1
+	rule.color = Color(0.72, 0.49, 0.20, 0.65)
+	stack.add_child(rule)
+	stack.add_child(_label("EMAIL ADDRESS", 10, Color("#C8BCA9")))
+	auth_email_input = LineEdit.new()
+	auth_email_input.placeholder_text = "Enter your email"
+	auth_email_input.custom_minimum_size.y = 50
+	auth_email_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auth_email_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	_style_line_edit(auth_email_input)
+	stack.add_child(auth_email_input)
+	stack.add_child(_label("PASSWORD", 10, Color("#C8BCA9")))
+	auth_password_input = LineEdit.new()
+	auth_password_input.placeholder_text = "At least 8 characters"
+	auth_password_input.secret = true
+	auth_password_input.custom_minimum_size.y = 50
+	auth_password_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_line_edit(auth_password_input)
+	stack.add_child(auth_password_input)
+	if auth_mode == "signup":
+		stack.add_child(_label("CONFIRM PASSWORD", 10, Color("#C8BCA9")))
+		auth_confirm_password_input = LineEdit.new()
+		auth_confirm_password_input.placeholder_text = "Enter your password again"
+		auth_confirm_password_input.secret = true
+		auth_confirm_password_input.custom_minimum_size.y = 50
+		auth_confirm_password_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_line_edit(auth_confirm_password_input)
+		stack.add_child(auth_confirm_password_input)
+	else:
+		auth_confirm_password_input = null
+	var submit_text := "CREATE ACCOUNT" if auth_mode == "signup" else "SIGN IN"
+	var submit := _add_action_button(stack, submit_text, true, _submit_auth)
+	submit.custom_minimum_size.y = 52
+	var google := _add_action_button(stack, "CONTINUE WITH GOOGLE", false, _start_google_sign_in)
+	google.custom_minimum_size.y = 50
+	var mode_text := "Already have an account? SIGN IN" if auth_mode == "signup" else "New to Digital World? CREATE ACCOUNT"
+	var switch_mode := _add_action_button(stack, mode_text, false, _switch_auth_mode)
+	switch_mode.custom_minimum_size.y = 44
+	auth_status_label = _label("", 11, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
+	auth_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(auth_status_label)
+	if not auth_error_message.is_empty():
+		auth_status_label.text = auth_error_message
+		auth_error_message = ""
+
+
+func _switch_auth_mode() -> void:
+	auth_mode = "signup" if auth_mode == "signin" else "signin"
+	_show_auth_screen()
+
+
+func _submit_auth() -> void:
+	if auth_request_pending:
+		return
+	var email := auth_email_input.text.strip_edges() if is_instance_valid(auth_email_input) else ""
+	var password := auth_password_input.text if is_instance_valid(auth_password_input) else ""
+	if email.is_empty() or not email.contains("@") or password.length() < 8:
+		auth_status_label.text = "Enter a valid email address and a password with at least 8 characters."
+		return
+	if auth_mode == "signup" and (not is_instance_valid(auth_confirm_password_input) or auth_confirm_password_input.text != password):
+		auth_status_label.text = "Your passwords do not match."
+		return
+	auth_request_pending = true
+	auth_status_label.text = "Connecting securely..."
+	var response: Dictionary
+	if auth_mode == "signup":
+		response = await api_client.sign_up(email, password, "")
+	else:
+		response = await api_client.sign_in(email, password)
+	auth_request_pending = false
+	if not bool(response.get("ok", false)):
+		auth_status_label.text = str(response.get("error", "Authentication failed."))
+		return
+	if bool(response.get("confirmation_required", false)):
+		auth_status_label.text = "Account created. Verify your email, then return here and sign in."
+		auth_mode = "signin"
+		return
+	await _finish_authenticated_startup()
+
+
+func _start_google_sign_in() -> void:
+	if auth_request_pending:
+		return
+	auth_request_pending = true
+	auth_status_label.text = "Opening Google sign-in..."
+	var response: Dictionary = await api_client.google_authenticate(false)
+	auth_request_pending = false
+	if not bool(response.get("ok", false)):
+		auth_status_label.text = str(response.get("error", "Google sign-in failed."))
+		return
+	await _finish_authenticated_startup()
+
+
+func _show_account_screen() -> void:
+	current_screen = "account"
+	_clear_world()
+	var root := _new_screen()
+	root.name = "DigitalWorldAccountSettings"
+	_add_plain_background(root, Color("#111518"))
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var panel := _panel(Color("#1B2022"), Color("#88643A"), 18)
+	panel.custom_minimum_size = Vector2(420, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.add_child(panel)
+	var margin := _margin(panel, 24, 24, 24, 24)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 13)
+	margin.add_child(stack)
+	stack.add_child(_label("DIGITAL WORLD ACCOUNT", 11, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER))
+	stack.add_child(_label("ACCOUNT & SECURITY", 23, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER))
+	stack.add_child(_label("SIGNED IN AS", 10, Color("#C8BCA9")))
+	var email_label := _label(api_client.user_email, 15, Color("#F4F6FA"))
+	email_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(email_label)
+	var link_google := _add_action_button(stack, "LINK GOOGLE ACCOUNT", true, _link_google_account)
+	link_google.custom_minimum_size.y = 52
+	var sign_out := _add_action_button(stack, "SIGN OUT", false, _sign_out_account)
+	sign_out.custom_minimum_size.y = 48
+	var back := _add_action_button(stack, "BACK TO GAME MENU", false, _show_menu)
+	back.custom_minimum_size.y = 48
+	auth_status_label = _label("", 11, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
+	auth_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(auth_status_label)
+	if not auth_error_message.is_empty():
+		auth_status_label.text = auth_error_message
+		auth_error_message = ""
+
+
+func _link_google_account() -> void:
+	if auth_request_pending:
+		return
+	auth_request_pending = true
+	auth_status_label.text = "Opening Google to link your account..."
+	var response: Dictionary = await api_client.google_authenticate(true)
+	auth_request_pending = false
+	if not bool(response.get("ok", false)):
+		auth_status_label.text = str(response.get("error", "Google account linking failed."))
+		return
+	auth_status_label.text = "Google account linked successfully."
+
+
+func _sign_out_account() -> void:
+	api_client.sign_out()
+	career = {}
+	_show_auth_screen()
+
+
 func _start_new_game() -> void:
-	# Never overwrite an existing career without the player's explicit approval.
-	if FileAccess.file_exists(SAVE_PATH):
+	if not career.is_empty():
 		_show_confirmation(
-			"START A NEW GAME?",
-			"Starting a new game will permanently erase your saved company, money, office, employees, research and all other game progress. This cannot be undone.\n\nDo you want to reset your saved data and start again?",
-			"START NEW GAME",
+			"START A NEW COMPANY?",
+			"Starting a new company will permanently delete your current cloud career, including your company, balance, employees, research and all other progress. This cannot be undone.\n\nDo you want to delete it and start again?",
+			"DELETE CLOUD CAREER",
 			Callable(self, "_reset_saved_game_and_start")
 		)
 		return
@@ -1005,17 +1153,14 @@ func _start_new_game() -> void:
 
 
 func _reset_saved_game_and_start() -> void:
-	# Delete the persistent save only after the reusable confirmation modal confirms.
-	if FileAccess.file_exists(SAVE_PATH):
-		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
-		if remove_error != OK:
-			_show_notice("SAVE RESET FAILED", "Your existing game data could not be erased. Your saved company has been kept safe.")
-			return
+	var response: Dictionary = await api_client.delete_career()
+	if not bool(response.get("ok", false)):
+		_show_notice("CLOUD CAREER RESET FAILED", "Your existing online company has not been deleted. " + str(response.get("error", "")))
+		return
 	_begin_fresh_game()
 
 
 func _begin_fresh_game() -> void:
-	# Clear every in-memory value that belongs to the previous career as well.
 	career = {}
 	selected_logo_id = 1
 	game_date_unix = GAME_START_DATE_UNIX
@@ -1635,8 +1780,17 @@ func _create_company() -> void:
 	ResearchManagerScript.ensure_state(career)
 	if str(career.get("created_at", "")).is_empty():
 		career["created_at"] = Time.get_datetime_string_from_system(true)
-	if not _save_career():
-		profile_status.text = "The company could not be saved. Check device storage."
+	profile_status.text = "Creating your company online..."
+	var response: Dictionary = await api_client.create_career(career)
+	if not bool(response.get("ok", false)):
+		profile_status.text = "Your company could not be saved online. " + str(response.get("error", "Check your connection and try again."))
+		return
+	var wrapper: Dictionary = response.get("data", {})
+	var rows: Variant = wrapper.get("data", [])
+	if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
+		career["career_id"] = str(rows[0].get("id", ""))
+	if api_client.career_id.is_empty():
+		profile_status.text = "The server did not confirm your new company record. Please try again."
 		return
 	_show_city()
 
@@ -1651,13 +1805,11 @@ func _show_city() -> void:
 
 
 func _load_game_pressed() -> void:
-	# _ready() already loaded the save before presenting the landing page.
-	# Re-reading and migrating the same file on button press only blocks the
-	# first visible frame of the transition, so use the prepared in-memory career.
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
-		_show_notice("NO SAVED COMPANY", "No saved Digital World Mobiles company was found on this device. Choose NEW GAME to establish one.")
+		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
 		return
 	_show_city()
+
 
 func _apply_home_bold_typography(control: Control, font_size: int) -> void:
 	var stix_font := FontVariation.new()
@@ -4113,7 +4265,7 @@ func _close_settings_overlay(shade: Control, center: Control) -> void:
 		center.queue_free()
 
 func _confirm_exit() -> void:
-	_show_confirmation("EXIT DIGITAL WORLD MOBILES", "Are you sure you want to leave Digital World Mobiles? Your saved company data will remain on this device.", "EXIT", Callable(self, "_exit_digitalworld"))
+	_show_confirmation("EXIT DIGITAL WORLD MOBILES", "Are you sure you want to leave Digital World Mobiles? Your online company data will remain in your account.", "EXIT", Callable(self, "_exit_digitalworld"))
 
 
 func _exit_digitalworld() -> void:
