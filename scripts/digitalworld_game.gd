@@ -287,7 +287,7 @@ func _finish_authenticated_startup() -> void:
 	if current_screen != "menu":
 		_show_menu()
 	if is_instance_valid(confirm_modal):
-		confirm_modal.hide()
+		confirm_modal.dismiss()
 	_resume_pending_authenticated_action()
 
 
@@ -582,7 +582,7 @@ func _show_menu() -> void:
 	var footer := _label("POWERED BY KINGSHALL", 8 if compact else 9, Color("#A19A8F"), HORIZONTAL_ALIGNMENT_CENTER)
 	menu.add_child(footer)
 
-	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel, landing_buttons))
+	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
 
 
 func _suspend_company_campus_for_phone_app() -> void:
@@ -851,7 +851,7 @@ func _update_landing_button_states() -> void:
 			button.disabled = not enabled
 
 
-func _animate_landing_menu(root: Control, welcome: Control, command_area: Control, command_panel: Control, buttons: Array[Button]) -> void:
+func _animate_landing_menu(root: Control, welcome: Control, command_area: Control, command_panel: Control) -> void:
 	if not is_instance_valid(root) or not is_instance_valid(welcome) or not is_instance_valid(command_panel):
 		return
 
@@ -1010,7 +1010,9 @@ func _show_auth_screen() -> void:
 	# The landing scene stays alive underneath it; no sign-in page is created.
 	if not is_instance_valid(confirm_modal) or current_screen != "menu":
 		return
-	var compact := get_viewport().get_visible_rect().size.x < 600.0
+	var viewport_size := get_viewport().get_visible_rect().size
+	var short_viewport := viewport_size.y < 560.0
+	var compact := viewport_size.x < 600.0 or short_viewport
 	var stack := VBoxContainer.new()
 	stack.name = "AccountAccessForm"
 	stack.add_theme_constant_override("separation", 7 if compact else 10)
@@ -1062,13 +1064,25 @@ func _show_auth_screen() -> void:
 	stack.add_child(auth_status_label)
 	auth_error_message = ""
 
+	var auth_content: Control = stack
+	if short_viewport:
+		var scroll := ScrollContainer.new()
+		scroll.name = "AccountAccessScroll"
+		scroll.custom_minimum_size.y = 172.0
+		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.follow_focus = true
+		scroll.add_child(stack)
+		auth_content = scroll
+
 	var prompt_title := "CREATE YOUR ACCOUNT" if auth_mode == "signup" else "SIGN IN TO DIGITAL WORLD"
 	var prompt_message := "Create an account to save your company online." if auth_mode == "signup" else "Sign in to continue with your company."
 	var submit_text := "CREATE ACCOUNT" if auth_mode == "signup" else "SIGN IN"
 	confirm_modal.show_custom_prompt(
 		prompt_title,
 		prompt_message,
-		stack,
+		auth_content,
 		submit_text,
 		Callable(self, "_submit_auth"),
 		Callable(self, "_cancel_pending_authenticated_action")
@@ -1204,7 +1218,7 @@ func _sign_out_account() -> void:
 	auth_confirm_password_draft = ""
 	pending_authenticated_action = ""
 	if is_instance_valid(confirm_modal):
-		confirm_modal.hide()
+		confirm_modal.dismiss()
 	if current_screen != "menu":
 		_show_menu()
 
