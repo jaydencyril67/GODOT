@@ -155,6 +155,15 @@ func _run_test() -> void:
 		if section.position.distance_to(Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])) > 0.001:
 			_fail("Campus plot %d is not in its expected 4 by 4 grid position." % section_index)
 			return
+		var plot_ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D
+		var plot_ground_mesh := plot_ground.mesh as PlaneMesh if plot_ground != null else null
+		var plot_ground_material := plot_ground.material_override as StandardMaterial3D if plot_ground != null else null
+		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(188.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
+			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
+			return
+		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "grass_plot":
+			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
+			return
 		if bool(section.get_meta("access_granted", false)) != (section_index == 1):
 			_fail("Only Plot 1 should have starter access when a new career begins.")
 			return
@@ -306,22 +315,30 @@ func _run_test() -> void:
 	if terrain == null or terrain.mesh == null:
 		_fail("The campus grass terrain did not load.")
 		return
-	if terrain.get_meta("grass_layout", "") != "hybrid_maintained_core_natural_perimeter":
-		_fail("The campus terrain is not configured for hybrid grass zones.")
+	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "black_non_plot_with_grass_inside_16_plots":
+		_fail("The campus ground must be black everywhere outside the sixteen plot footprints.")
 		return
-	var grass := campus.get_node_or_null("Hybrid_Grass_Clumps") as MultiMeshInstance3D
+	var grass := campus.get_node_or_null("Campus_Plot_Grass_Clumps") as MultiMeshInstance3D
 	if grass == null or grass.multimesh == null:
-		_fail("The hybrid grass instances are missing.")
+		_fail("The plot-only grass instances are missing.")
 		return
 	if int(grass.get_meta("instance_count", 0)) != 7600:
-		_fail("The hybrid grass instance budget changed unexpectedly.")
+		_fail("The plot grass instance budget changed unexpectedly.")
 		return
-	if int(grass.get_meta("maintained_core_instance_count", 0)) != 5472 or int(grass.get_meta("natural_edge_instance_count", 0)) != 2128:
-		_fail("The maintained and natural grass zone counts are incorrect.")
+	if int(grass.get_meta("maintained_plot_instance_count", 0)) != 5472 or int(grass.get_meta("natural_plot_instance_count", 0)) != 2128:
+		_fail("The maintained and natural plot grass instance counts are incorrect.")
+		return
+	if int(grass.get_meta("plot_safe_instance_count", 0)) != 7600 or not bool(grass.get_meta("plot_exclusion_enabled", false)):
+		_fail("The campus grass generator placed one or more clumps outside plot interiors.")
 		return
 	if int(grass.get_meta("road_safe_instance_count", 0)) != 7600 or not bool(grass.get_meta("road_exclusion_enabled", false)):
-		_fail("The campus grass generator did not keep every generated clump clear of asphalt corridors.")
+		_fail("The campus grass generator did not keep every plot clump clear of asphalt corridors.")
 		return
+	for grass_index in range(grass.multimesh.instance_count):
+		var grass_position := grass.multimesh.get_instance_transform(grass_index).origin
+		if not bool(campus.call("_is_inside_plot_area", grass_position.x, grass_position.z, 1.0)):
+			_fail("Grass clump %d escaped the land-plot footprints onto shared black ground." % grass_index)
+			return
 	if int(grass.get_meta("blade_count_per_instance", 0)) != 6:
 		_fail("The mobile grass mesh must use the optimized six-blade clump geometry.")
 		return
@@ -336,13 +353,16 @@ func _run_test() -> void:
 		return
 	var road_surface := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_material := road_surface.material_override as StandardMaterial3D if road_surface != null else null
-	if road_material == null or road_material.albedo_color != Color("#000000") or road_material.roughness < 0.99:
+	if road_material == null or road_material.albedo_color != Color("#000000") or road_material.roughness < 0.99 or road_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
 		_fail("Campus roads must render as deep black, matte asphalt.")
 		return
 	var terrain_surface := campus.get_node_or_null("Terrain") as MeshInstance3D
 	var terrain_material := terrain_surface.material_override as StandardMaterial3D if terrain_surface != null else null
-	if terrain_material == null or terrain_material.albedo_texture == null:
-		_fail("The campus plot ground must retain its green grass texture beneath the asphalt road network.")
+	if terrain_material == null or terrain_material.albedo_color != Color("#000000") or terrain_material.albedo_texture != null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("The full-canvas campus base must render as untextured, true black shared ground.")
+		return
+	if not bool(campus.call("_is_inside_plot_area", -300.0, 225.0)) or bool(campus.call("_is_inside_plot_area", 0.0, 150.0)) or bool(campus.call("_is_inside_plot_area", 400.0, 0.0)):
+		_fail("The campus plot-boundary mask does not distinguish plot interiors from shared road/perimeter land.")
 		return
 	for road_x in [-200.0, 0.0, 200.0]:
 		if not bool(campus.call("_is_on_asphalt_road", road_x, 100.0)):
