@@ -665,8 +665,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 func _build_asphalt_road_network() -> void:
 	var asphalt_material := StandardMaterial3D.new()
-	# Deep charcoal-black, matte asphalt that stays visually distinct from the green plots.
-	asphalt_material.albedo_color = Color("#17191b")
+	# True black, matte asphalt across every generated road corridor.
+	asphalt_material.albedo_color = Color("#000000")
 	asphalt_material.roughness = 1.0
 	asphalt_material.metallic = 0.0
 
