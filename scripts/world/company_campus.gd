@@ -733,7 +733,6 @@ func _build_asphalt_road_network() -> void:
 	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
 	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	asphalt_material.set_meta("asphalt_style", "fine_grain_dark_road_grey")
 
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -768,6 +767,8 @@ func _build_asphalt_road_network() -> void:
 	road_instance.set_meta("road_corridor_count", 6)
 	road_instance.set_meta("asphalt_surface_quad_count", 15)
 	road_instance.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
+	road_instance.set_meta("asphalt_style", "fine_grain_dark_road_grey")
+	road_instance.set_meta("asphalt_base_color", "#3B3F43")
 	add_child(road_instance)
 
 	var marking_material := StandardMaterial3D.new()
