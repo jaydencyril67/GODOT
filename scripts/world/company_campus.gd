@@ -139,6 +139,8 @@ var career_date_label: Label
 var career_clock_button: Button
 var _property_gate_mesh: Mesh
 var _property_gate_material: StandardMaterial3D
+var _plot_grass_material: StandardMaterial3D
+var _plot_ground_mesh: PlaneMesh
 
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.0
@@ -497,24 +499,41 @@ func _build_environment_batched() -> void:
 func _build_terrain_batched() -> void:
 	var terrain := MeshInstance3D.new()
 	terrain.name = "Terrain"
-	terrain.set_meta("grass_layout", "hybrid_maintained_core_natural_perimeter")
+	terrain.set_meta("ground_layout", "black_non_plot_with_grass_inside_16_plots")
+	terrain.set_meta("grass_layout", "grass_inside_plot_footprints_only")
 	var terrain_mesh := PlaneMesh.new()
 	terrain_mesh.size = Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH)
-	# This ground is flat and texture-driven; dense subdivisions add vertices
-	# without providing visible surface detail.
 	terrain_mesh.subdivide_width = 1
 	terrain_mesh.subdivide_depth = 1
 	terrain.mesh = terrain_mesh
 
-	var grass_material := StandardMaterial3D.new()
-	grass_material.albedo_texture = await _create_grass_texture_batched(0.0, 18.0)
-	grass_material.roughness = 1.0
-	grass_material.uv1_scale = Vector3(42.0, 32.0, 1.0)
-	grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	terrain.material_override = grass_material
+	# The full campus floor is black. Green ground is added separately inside
+	# each of the sixteen plot footprints, leaving all roads and shared land black.
+	var base_ground_material := StandardMaterial3D.new()
+	base_ground_material.albedo_color = Color("#000000")
+	base_ground_material.roughness = 1.0
+	base_ground_material.metallic = 0.0
+	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	terrain.material_override = base_ground_material
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(terrain)
+
+	_plot_grass_material = StandardMaterial3D.new()
+	_plot_grass_material.albedo_texture = await _create_grass_texture_batched(0.0, 18.0)
+	_plot_grass_material.roughness = 1.0
+	# Match the former whole-campus texture density on each individual plot.
+	_plot_grass_material.uv1_scale = Vector3(
+		42.0 * SECTION_HALF_WIDTH * 2.0 / CAMPUS_WIDTH,
+		32.0 * SECTION_HALF_DEPTH * 2.0 / CAMPUS_DEPTH,
+		1.0
+	)
+	_plot_grass_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	_plot_ground_mesh = PlaneMesh.new()
+	_plot_ground_mesh.size = Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0)
+	_plot_ground_mesh.subdivide_width = 1
+	_plot_ground_mesh.subdivide_depth = 1
 
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "GroundCollider"
@@ -531,6 +550,20 @@ func _build_terrain_batched() -> void:
 	await _build_campus_trees_batched(65.0, 72.0)
 	await _build_campus_sections_batched(72.0, 100.0)
 
+
+func _add_plot_ground_surface(section: Node3D) -> void:
+	if _plot_ground_mesh == null or _plot_grass_material == null:
+		return
+	var plot_ground := MeshInstance3D.new()
+	plot_ground.name = "Plot_Ground"
+	plot_ground.mesh = _plot_ground_mesh
+	plot_ground.position = Vector3(0.0, 0.02, 0.0)
+	plot_ground.material_override = _plot_grass_material
+	plot_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plot_ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	plot_ground.set_meta("ground_type", "grass_plot")
+	plot_ground.set_meta("plot_ground_surface", true)
+	section.add_child(plot_ground)
 
 
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
@@ -625,6 +658,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		section.set_meta("tenure_status", parcel_tenure)
 		section.set_meta("section_bounds_local", Vector4(-SECTION_HALF_WIDTH, -SECTION_HALF_DEPTH, SECTION_HALF_WIDTH, SECTION_HALF_DEPTH))
 		section_root.add_child(section)
+		_add_plot_ground_surface(section)
 
 		var west_start := center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH)
 		var east_start := center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH)
@@ -669,6 +703,7 @@ func _build_asphalt_road_network() -> void:
 	asphalt_material.albedo_color = Color("#000000")
 	asphalt_material.roughness = 1.0
 	asphalt_material.metallic = 0.0
+	asphalt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	var road_surface := SurfaceTool.new()
 	road_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -777,6 +812,20 @@ func _is_on_asphalt_road(x: float, z: float) -> bool:
 	for road_z in ROAD_HORIZONTAL_CENTERS:
 		if absf(z - road_z) < road_clearance:
 			return true
+	return false
+
+
+func _is_inside_plot_area(x: float, z: float, margin: float = 0.0) -> bool:
+	var plot_half_width := SECTION_HALF_WIDTH - maxf(margin, 0.0)
+	var plot_half_depth := SECTION_HALF_DEPTH - maxf(margin, 0.0)
+	if plot_half_width <= 0.0 or plot_half_depth <= 0.0:
+		return false
+	for plot_x in SECTION_COLUMN_CENTERS:
+		if absf(x - plot_x) > plot_half_width:
+			continue
+		for plot_z in SECTION_ROW_CENTERS:
+			if absf(z - plot_z) <= plot_half_depth:
+				return true
 	return false
 
 
@@ -1204,35 +1253,24 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 260911
 	var maintained_count := int(float(GRASS_INSTANCE_COUNT) * MAINTAINED_GRASS_RATIO)
+	var plot_safe_instance_count := 0
 	var road_safe_instance_count := 0
 	for index in range(GRASS_INSTANCE_COUNT):
 		var is_maintained := index < maintained_count
-		var edge := -1 if is_maintained else rng.randi_range(0, 3)
-		var x: float
-		var z: float
-		while true:
-			if is_maintained:
-				x = rng.randf_range(-HALF_WIDTH * 0.38, HALF_WIDTH * 0.38)
-				z = rng.randf_range(-HALF_DEPTH * 0.38, HALF_DEPTH * 0.38)
-			elif edge == 0:
-				x = rng.randf_range(-HALF_WIDTH + 2.0, HALF_WIDTH - 2.0)
-				z = rng.randf_range(-HALF_DEPTH + 2.0, -HALF_DEPTH * 0.34)
-			elif edge == 1:
-				x = rng.randf_range(-HALF_WIDTH + 2.0, HALF_WIDTH - 2.0)
-				z = rng.randf_range(HALF_DEPTH * 0.34, HALF_DEPTH - 2.0)
-			elif edge == 2:
-				x = rng.randf_range(-HALF_WIDTH + 2.0, -HALF_WIDTH * 0.38)
-				z = rng.randf_range(-HALF_DEPTH * 0.34, HALF_DEPTH * 0.34)
-			else:
-				x = rng.randf_range(HALF_WIDTH * 0.38, HALF_WIDTH - 2.0)
-				z = rng.randf_range(-HALF_DEPTH * 0.34, HALF_DEPTH * 0.34)
-			if not _is_on_asphalt_road(x, z):
-				break
-		road_safe_instance_count += 1
+		# Every grass clump is sampled from one of the sixteen plot interiors.
+		# No decorative grass is allowed to leak into shared black road/aisle land.
+		var plot_index := rng.randi_range(0, LAND_PARCEL_COUNT - 1)
+		var row_index := floori(float(plot_index) / 4.0)
+		var column_index := plot_index % 4
+		var x := SECTION_COLUMN_CENTERS[column_index] + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
+		var z := SECTION_ROW_CENTERS[row_index] + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
+		plot_safe_instance_count += 1
+		if not _is_on_asphalt_road(x, z):
+			road_safe_instance_count += 1
 
 		var scale_value := rng.randf_range(0.72, 0.98) if is_maintained else rng.randf_range(1.25, 2.05)
 		var grass_transform_basis := Basis.IDENTITY.scaled(Vector3(scale_value, scale_value, scale_value))
-		multi.set_instance_transform(index, Transform3D(grass_transform_basis, Vector3(x, 0.012, z)))
+		multi.set_instance_transform(index, Transform3D(grass_transform_basis, Vector3(x, 0.026, z)))
 		var shade := rng.randf_range(0.90, 1.08) if is_maintained else rng.randf_range(0.72, 1.12)
 		var tint := Color(0.78, 0.94, 0.68, 1.0) if is_maintained else Color(0.74, 0.91, 0.61, 1.0)
 		multi.set_instance_color(index, Color(tint.r * shade, tint.g * shade, tint.b * shade, 1.0))
@@ -1241,14 +1279,16 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 			await get_tree().process_frame
 
 	var grass := MultiMeshInstance3D.new()
-	grass.name = "Hybrid_Grass_Clumps"
+	grass.name = "Campus_Plot_Grass_Clumps"
 	grass.multimesh = multi
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grass.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	grass.set_meta("instance_count", GRASS_INSTANCE_COUNT)
 	grass.set_meta("blade_count_per_instance", GRASS_BLADE_COUNT)
-	grass.set_meta("maintained_core_instance_count", maintained_count)
-	grass.set_meta("natural_edge_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
+	grass.set_meta("maintained_plot_instance_count", maintained_count)
+	grass.set_meta("natural_plot_instance_count", GRASS_INSTANCE_COUNT - maintained_count)
+	grass.set_meta("plot_safe_instance_count", plot_safe_instance_count)
+	grass.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT)
 	grass.set_meta("road_safe_instance_count", road_safe_instance_count)
 	grass.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
 	add_child(grass)
