@@ -116,7 +116,6 @@ var auth_email_input: LineEdit
 var auth_password_input: LineEdit
 var auth_confirm_password_input: LineEdit
 var auth_status_label: Label
-var account_status_label: Label
 
 func _ready() -> void:
 	print("[DigitalWorld] Main scene _ready reached")
@@ -1086,103 +1085,56 @@ func _start_google_sign_in() -> void:
 
 
 func _show_account_screen() -> void:
-	# Keep the landing page and its 3D world in place; Account is a modal overlay,
-	# matching the dark-screen treatment used by the Settings command.
-	if not is_instance_valid(ui_root) or current_screen != "menu":
+	# Reuse the shared alert modal; do not create a second overlay or page.
+	if not is_instance_valid(confirm_modal) or current_screen != "menu":
 		return
-	if ui_root.has_node("Account_Dim_Backdrop"):
-		return
+	var compact := get_viewport().get_visible_rect().size.x < 600.0
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var compact := get_viewport().get_visible_rect().size.y < 520.0
-	var shade := ColorRect.new()
-	shade.name = "Account_Dim_Backdrop"
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.002, 0.008, 0.025, 0.88)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	ui_root.add_child(shade)
+	var email := _label("SIGNED IN AS  " + api_client.user_email, 14 if compact else 16, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
+	email.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	actions.add_child(email)
 
-	var center := CenterContainer.new()
-	center.name = "Account_Direct_Content"
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.add_theme_constant_override("margin_left", 28)
-	center.add_theme_constant_override("margin_right", 28)
-	center.add_theme_constant_override("margin_top", 16 if compact else 24)
-	center.add_theme_constant_override("margin_bottom", 16 if compact else 24)
-	ui_root.add_child(center)
+	var link_google := _add_action_button(actions, "LINK GOOGLE ACCOUNT", true, _link_google_account)
+	link_google.custom_minimum_size.y = 52
+	link_google.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.custom_minimum_size.x = minf(560.0, maxf(260.0, get_viewport().get_visible_rect().size.x - 56.0))
-	stack.add_theme_constant_override("separation", 11 if compact else 18)
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_child(stack)
+	var sign_out := _add_action_button(actions, "SIGN OUT", false, _sign_out_account)
+	sign_out.custom_minimum_size.y = 52
+	sign_out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	var accent := ColorRect.new()
-	accent.custom_minimum_size = Vector2(96, 4)
-	accent.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	accent.color = Color("#D2A15C")
-	stack.add_child(accent)
-	var eyebrow := _label("DIGITAL WORLD MOBILES", 13 if compact else 16, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
-	stack.add_child(eyebrow)
-	var heading := _label("ACCOUNT", 28 if compact else 34, Color("#f4f6fa"), HORIZONTAL_ALIGNMENT_CENTER)
-	_apply_menu_3d_label(heading, 2)
-	stack.add_child(heading)
-	var description := _label("Manage the account connected to your company.", 16 if compact else 20, Color("#D6D0C5"), HORIZONTAL_ALIGNMENT_CENTER)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(description)
-
-	var signed_in_label := _label("SIGNED IN AS", 13 if compact else 15, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
-	stack.add_child(signed_in_label)
-	var email_label := _label(api_client.user_email, 16 if compact else 19, Color("#F4F6FA"), HORIZONTAL_ALIGNMENT_CENTER)
-	email_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(email_label)
-
-	var link_google := _add_action_button(stack, "LINK GOOGLE ACCOUNT", true, _link_google_account)
-	link_google.custom_minimum_size = Vector2(0, 52 if compact else 62)
-	_style_landing_command_button(link_google, true)
-	_apply_shared_page_typography(link_google, 18 if compact else 21)
-
-	var sign_out := _add_action_button(stack, "SIGN OUT", false, _sign_out_account)
-	sign_out.custom_minimum_size = Vector2(0, 48 if compact else 58)
-	_style_landing_command_button(sign_out, false)
-	_apply_shared_page_typography(sign_out, 18 if compact else 21)
-
-	var back := _add_action_button(stack, "BACK TO GAME", false, Callable())
-	back.custom_minimum_size = Vector2(0, 48 if compact else 58)
-	_style_landing_command_button(back, false)
-	_apply_shared_page_typography(back, 18 if compact else 21)
-	back.pressed.connect(_close_settings_overlay.bind(shade, center))
-
-	account_status_label = _label("", 12 if compact else 14, Color("#D2A15C"), HORIZONTAL_ALIGNMENT_CENTER)
-	account_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(account_status_label)
+	confirm_modal.show_custom_prompt(
+		"ACCOUNT & SECURITY",
+		"Manage the account connected to your company.",
+		actions,
+		"BACK TO GAME",
+		Callable()
+	)
 
 
 func _link_google_account() -> void:
 	if auth_request_pending:
 		return
-	if not is_instance_valid(account_status_label):
-		return
 	auth_request_pending = true
-	account_status_label.text = "Opening Google to link your account..."
 	var response: Dictionary = await api_client.google_authenticate(true)
 	auth_request_pending = false
-	if not is_instance_valid(account_status_label):
+	if not is_instance_valid(confirm_modal):
 		return
 	if not bool(response.get("ok", false)):
-		account_status_label.text = str(response.get("error", "Google account linking failed."))
+		confirm_modal.show_notice("GOOGLE LINK FAILED", str(response.get("error", "Google account linking failed.")))
 		return
-	account_status_label.text = "Google account linked successfully."
+	confirm_modal.show_notice("GOOGLE ACCOUNT LINKED", "Your Google account has been linked successfully.")
 
 
 func _sign_out_account() -> void:
 	if auth_request_pending:
 		return
-	if is_instance_valid(account_status_label):
-		account_status_label.text = "Signing out..."
+	auth_request_pending = true
 	await api_client.sign_out()
+	auth_request_pending = false
 	career = {}
-	account_status_label = null
 	_show_auth_screen()
 
 
