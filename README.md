@@ -1,6 +1,6 @@
 # DigitalWorld — Native Godot Game
 
-DigitalWorld is an offline-first company-building and operations game implemented with **Godot 4 and GDScript**.
+DigitalWorld is an online company-building and operations game implemented with **Godot 4 and GDScript**. Player accounts and career records are stored through API-GODOT and Supabase; the client keeps only the authentication refresh token locally.
 
 This repository contains the game itself, not a website wrapper. The running game uses native Godot Node3D, MeshInstance3D, Camera3D, WorldEnvironment, Control, and CanvasLayer nodes. It does not embed React, a browser, or Three.js.
 
@@ -61,18 +61,16 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 
 - **scenes/main.tscn** — Godot startup scene.
 - **scenes/company_campus.tscn** — generated career home world.
-- **scripts/digitalworld_game.gd** — main menu, founder setup, local career save/load, campus generation, phone routing, worksite and staff/research integration.
+- **scripts/digitalworld_game.gd** — main menu, founder setup, online account flow and cloud career loading/saving, campus generation, phone routing, worksite and staff/research integration.
 - **scripts/world/company_campus.gd** — campus world, first-person controls, career HUD, and in-phone app system.
 - **scripts/world/digitalworld_staff_market.gd** — staff recruitment and management scenes.
 - **scripts/digitalworld_research_manager.gd** — project funding, research staffing, engineering-work progress, and technical validation records.
 - **scripts/research_allocation_dashboard.gd** — the R&D management centre interface (the filename is retained for scene compatibility).
 - **assets/** — locally bundled image, insignia, font, and PBR texture resources.
 
-## Local save data
+## Online accounts and career data
 
-Career information is stored in a Godot ConfigFile at **user://digitalworld_save.cfg**. It includes the founder and company identity, balance, game date, staff records, research projects and approved technology results, and product/worksite design data. Legacy headquarters-tier and rent fields are no longer read or written.
-
-On Android, this is in the app's private user-data directory. It is not stored in a browser database or browser local storage.
+Players create an account or sign in using email and password, or use Google sign-in. A signed-in player can also link a Google identity from the account screen. Supabase Auth issues the player session; API-GODOT verifies the session before loading or writing the player's career in Supabase PostgreSQL. Career data is not written to a local career save file. The client stores only the Supabase refresh token and non-game account metadata in its private app data directory so it can restore the session.
 
 ## Build and validation
 
