@@ -261,7 +261,7 @@ func _clear_session() -> void:
 
 func _request_json(
 	path: String,
-	method: HTTPClient.Method,
+	method: int,
 	payload: Dictionary = {},
 	authenticated: bool = true
 ) -> Dictionary:
@@ -296,6 +296,6 @@ func _request_json(
 	if response_code < 200 or response_code >= 300:
 		var message := str(data.get("message", data.get("error_description", "The server rejected the request.")))
 		if data.get("message") is Array:
-			message = "; ".join(data.get("message"))
+			message = "; ".join(PackedStringArray(data.get("message")))
 		return {"ok": false, "status": response_code, "error": message, "data": data}
 	return {"ok": true, "status": response_code, "data": data}
