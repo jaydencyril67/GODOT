@@ -3157,8 +3157,8 @@ func _return_from_research_allocation_dashboard() -> void:
 						child.show()
 			current_screen = "phone_creation_worksite"
 		return
-	if _resume_company_campus_after_phone_app():
-		return
+	# The Research dashboard is opened on top of the Research access page.
+	# Leave the campus suspended; the parent page owns the next BACK action.
 	current_screen = "research"
 
 
