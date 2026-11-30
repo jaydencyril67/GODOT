@@ -122,8 +122,8 @@ func _process(delta: float) -> void:
 		_crew_segment_cursor_display = move_toward(_crew_segment_cursor_display, _crew_segment_cursor_target, delta * route_speed * 1.2)
 		_move_crew_along_active_segment(_crew_segment_cursor_display, _phase)
 	elif _phase == "finishing":
-		var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
-		var exit_duration_seconds := maxf(duration_days * 3.0 * FINISHING_SHARE, 1.0)
+		var finishing_duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
+		var exit_duration_seconds := maxf(finishing_duration_days * 3.0 * FINISHING_SHARE, 1.0)
 		_crew_exit_progress_display = move_toward(_crew_exit_progress_display, _crew_exit_progress_target, delta / exit_duration_seconds * 1.2)
 		_move_crew_to_exit(_crew_exit_progress_display)
 	for wheel in _delivery_truck_wheels:
@@ -770,6 +770,7 @@ func _move_crew_to_exit(exit_progress: float) -> void:
 	if is_instance_valid(_excavator):
 		_excavator.visible = false
 	if is_instance_valid(_material_pallet):
+		_material_pallet.position = destination + Vector3(3.0, 0.0, 0.0)
 		_material_pallet.visible = true
 	if is_instance_valid(_status_board):
 		_status_board.position = destination + Vector3(0.0, 4.8, 0.0)
