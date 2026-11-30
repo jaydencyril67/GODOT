@@ -390,8 +390,10 @@ func _build_worker_hardhat() -> void:
 	var hardhat := MeshInstance3D.new()
 	hardhat.name = "Worker_Hardhat"
 	hardhat.mesh = _create_worker_hardhat_mesh()
-	hardhat.position = Vector3(0.0, 0.105, 0.0)
-	hardhat.scale = Vector3(0.88, 0.72, 0.88)
+	# MakeHuman's head joint sits around 1.515 m on this rig. The brim is
+	# positioned above the brow, with a practical 28 cm overall shell width.
+	hardhat.position = Vector3(0.0, 0.24, 0.0)
+	hardhat.scale = Vector3(0.64, 0.78, 0.64)
 	var helmet_material := StandardMaterial3D.new()
 	helmet_material.albedo_color = Color(str(_profile.get("helmet_color", "#E6B83E")))
 	helmet_material.roughness = 0.58
