@@ -210,25 +210,47 @@ func _build_information_panel(root: Control) -> void:
 	copy.add_theme_constant_override("separation", 5)
 	info.add_child(copy)
 
-	var status := Label.new()
-	status.text = "STEP 02  ·  CHARACTER REFINEMENT"
-	status.add_theme_font_size_override("font_size", 11)
-	status.add_theme_color_override("font_color", AMBER)
-	copy.add_child(status)
+	status_label = Label.new()
+	status_label.name = "CharacterAssetStatus"
+	status_label.text = "REALISTIC HUMAN · INITIALIZING"
+	status_label.add_theme_font_size_override("font_size", 11)
+	status_label.add_theme_color_override("font_color", AMBER)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	copy.add_child(status_label)
 
 	var description := Label.new()
-	description.text = "Inspect the base anatomy from every angle.\nThe body remains separate from future clothing."
+	description.text = "High-detail human body with PBR skin, facial assets, a deformation rig and fitted shorts."
 	description.add_theme_font_size_override("font_size", 12)
 	description.add_theme_color_override("font_color", TEXT)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.add_child(description)
 
 	var note := Label.new()
-	note.text = "DRAG TO ROTATE  ·  PINCH / WHEEL TO ZOOM"
+	note.text = "FIRST DOWNLOAD IS CACHED ON THIS DEVICE"
 	note.add_theme_font_size_override("font_size", 9)
 	note.add_theme_color_override("font_color", MUTED)
 	copy.add_child(note)
 
+
+func _start_character_asset_loading() -> void:
+	if not is_instance_valid(preview_character):
+		_on_character_load_failed("The character assembly scene is unavailable.")
+		return
+	if skip_character_download:
+		_on_character_status_changed("TEST MODE · CHARACTER DOWNLOAD SKIPPED")
+		return
+	preview_character.call("begin_loading")
+
+
+func _on_character_status_changed(message: String) -> void:
+	if is_instance_valid(status_label):
+		status_label.text = message
+
+
+func _on_character_load_failed(message: String) -> void:
+	if is_instance_valid(status_label):
+		status_label.text = "ASSET LOAD FAILED · " + message
+		status_label.add_theme_color_override("font_color", Color("#E2A16C"))
 
 func _build_view_controls(root: Control) -> void:
 	var panel := PanelContainer.new()
