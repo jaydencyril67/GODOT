@@ -41,6 +41,8 @@ var _clock_paused := false
 var _gate_visual_roots: Dictionary = {}
 var _status_board: Label3D
 var _pending_multimesh_transforms: Dictionary = {}
+var _worker_removed_pickets: Dictionary = {}
+var _pending_worker_picket_removals: Array[Dictionary] = []
 var _machinery_root: Node3D
 var _excavator_root: Node3D
 var _telehandler_root: Node3D
@@ -242,6 +244,7 @@ func _build_machine_route() -> void:
 
 func _process(delta: float) -> void:
 	_animation_clock += delta
+	_update_worker_picket_removals(delta)
 	_update_machinery(delta)
 	if _workers.is_empty():
 		return
@@ -332,7 +335,13 @@ func _set_ordered_instance_range(
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
-		if local_index < removed_count:
+		if _worker_removed_pickets.has(index):
+			if str(_worker_removed_pickets[index]) == "completed":
+				next_transform = _collapsed_transform(originals[index])
+			else:
+				# The worker's animated pull owns this stick until it has fallen clear.
+				continue
+		elif local_index < removed_count:
 			next_transform = _collapsed_transform(originals[index])
 		elif local_index == removed_count and removed_count < range_count and active_fraction > 0.0:
 			# Each stick visibly bends out of its socket before it is removed.
@@ -791,7 +800,8 @@ func _create_construction_crew() -> void:
 	set_meta("worker_profile_count", _worker_profiles.size())
 	set_meta("worker_model_source", "Grab3D_CC0_rigged_construction_worker")
 	set_meta("worker_geometry_style", "complete_rigged_worker_asset_with_integrated_hardhat_and_uniform")
-	set_meta("worker_physics_mode", "character_body_ignores_fence_and_gate_colliders")
+	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
+	set_meta("worker_demolition_interaction", "outside_approach_two_hand_grip_timed_pull_sequential_pickets")
 	set_meta("worker_asset_status", "waiting_for_fence_upgrade")
 
 
@@ -822,15 +832,6 @@ func _ensure_workers_ready() -> void:
 	if is_instance_valid(_status_board):
 		_status_board.text = "PREPARING 10 CONSTRUCTION WORKERS"
 	_worker_asset_loader.call("begin_loading")
-
-
-func _ignore_fence_collision_tree(worker: CharacterBody3D, branch: Node) -> void:
-	if not is_instance_valid(worker) or not is_instance_valid(branch):
-		return
-	if branch is PhysicsBody3D:
-		worker.call("ignore_collision_body", branch as PhysicsBody3D)
-	for child in branch.get_children():
-		_ignore_fence_collision_tree(worker, child)
 
 
 func _on_worker_asset_status(message: String) -> void:
@@ -874,7 +875,7 @@ func _on_worker_assets_loaded() -> void:
 		worker.visible = not _pending.is_empty() and _phase != "idle"
 		worker.reset_physics_interpolation()
 		worker.call("set_work_target", spawn_target, _phase, _worker_role_for_index(worker_index, _phase))
-		_ignore_fence_collision_tree(worker, _fence_root)
+		worker.connect("fence_picket_pull_completed", Callable(self, "_on_worker_fence_picket_pull_completed"))
 		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
 		_workers.append(worker)
 	_worker_assets_loading = false
@@ -899,9 +900,11 @@ func _position_workers_at_current_worksite() -> void:
 			continue
 		var target := _get_worker_world_target(worker_index)
 		worker.global_position = target
+		var demolition_spot := _get_worker_demolition_spot(worker_index) if _phase == "demolition" else {}
 		worker.call(
 			"set_fence_work_target", target, _get_worker_fence_world_target(worker_index),
-			_phase, _worker_role_for_index(worker_index, _phase), _get_worker_fence_direction(worker_index)
+			_phase, _worker_role_for_index(worker_index, _phase), _get_worker_fence_direction(worker_index),
+			int(demolition_spot.get("segment_index", -1))
 		)
 	if _phase == "demolition":
 		_crew_demolition_targets_set = true
@@ -924,11 +927,14 @@ func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
 		side_normal = -side_normal
 	var along_distance := minf(float(along_distances[worker_index % along_distances.size()]), float(segment.get("length", 0.0)) - 1.0)
 	var fence_position_local := start + direction * along_distance + Vector3.UP * 0.76
-	var work_position_local := fence_position_local - Vector3.UP * 0.76 + side_normal * 1.05
+	# The perpendicular points into the plot. Workers stand on its opposite side,
+	# outside the fence, with enough clearance for their CharacterBody3D capsule.
+	var work_position_local := fence_position_local - Vector3.UP * 0.76 - side_normal * 0.82
 	return {
 		"work_position": _fence_root.to_global(work_position_local),
 		"fence_position": _fence_root.to_global(fence_position_local),
-		"direction": direction
+		"direction": direction,
+		"segment_index": segment_index
 	}
 
 
@@ -1050,15 +1056,17 @@ func _update_machinery(delta: float) -> void:
 	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
 	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta)
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
-	_place_machine_on_route(_excavator_root, _machine_route, route_distance, 3.2, _excavator_yaw_offset)
+	_place_machine_on_route(_excavator_root, _machine_route, route_distance, -3.2, _excavator_yaw_offset)
+	_update_machine_fence_contact(_excavator_root)
 	var telehandler_speed := _telehandler_route_length / demolition_seconds
 	var telehandler_target_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
 	_telehandler_distance = move_toward(_telehandler_distance, telehandler_target_distance, telehandler_speed * delta)
 	_place_machine_on_route(
 		_telehandler_root, _telehandler_route,
 		clampf(_telehandler_distance, 0.0, _telehandler_route_length),
-		-3.2, _telehandler_yaw_offset
+		3.2, _telehandler_yaw_offset
 	)
+	_update_machine_fence_contact(_telehandler_root)
 	_animate_excavator()
 	_animate_telehandler()
 	set_meta("machinery_state", "working_demolition")
@@ -1098,9 +1106,106 @@ func _place_machine_on_route(
 		distance_ratio = 1.0 - distance_ratio
 	var start: Vector3 = chosen.get("start", Vector3.ZERO)
 	var side_normal := Vector3(travel_direction.z, 0.0, -travel_direction.x)
-	var local_position := start + segment_direction * (float(chosen.get("length", 0.0)) * distance_ratio) + side_normal * side_offset
+	var fence_line_position := start + segment_direction * (float(chosen.get("length", 0.0)) * distance_ratio)
+	var local_position := fence_line_position + side_normal * side_offset
 	machine.global_position = _fence_root.to_global(local_position)
 	machine.global_rotation.y = atan2(-travel_direction.x, -travel_direction.z) + yaw_offset
+	machine.set_meta("fence_contact_point_world", _fence_root.to_global(fence_line_position + Vector3.UP * 0.76))
+	machine.set_meta("fence_contact_segment_index", int(chosen.get("segment_index", -1)))
+
+
+func _update_machine_fence_contact(machine: Node3D) -> void:
+	if not is_instance_valid(machine) or not is_instance_valid(_old_collisions):
+		return
+	var contact_target: Vector3 = machine.get_meta("fence_contact_point_world", machine.global_position)
+	var ray_origin := machine.global_position + Vector3.UP * 0.76
+	if ray_origin.distance_to(contact_target) < 0.25:
+		machine.set_meta("fence_contact_detected", false)
+		return
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, contact_target)
+	query.collision_mask = 1
+	var machine_collision := machine.get_node_or_null("Machine_Collision") as StaticBody3D
+	if is_instance_valid(machine_collision):
+		query.exclude = [machine_collision.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var contacted := not hit.is_empty() and hit.get("collider") == _old_collisions
+	machine.set_meta("fence_contact_detected", contacted)
+	machine.set_meta("fence_contact_point", hit.get("position", Vector3.ZERO) if contacted else Vector3.ZERO)
+	machine.set_meta("fence_contact_state", "touching_fence" if contacted else "approaching_fence")
+
+
+func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: int, fence_target: Vector3) -> void:
+	if _phase != "demolition" or _installed_level != 1:
+		return
+	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
+		return
+	if segment_index < 0 or segment_index >= _segments.size():
+		return
+	var segment: Dictionary = _segments[segment_index]
+	var first := maxi(int(segment.get("picket_start", 0)), 0)
+	var last := mini(first + int(segment.get("picket_count", 0)), _old_picket_transforms.size())
+	var local_target := _fence_root.to_local(fence_target)
+	var nearest_index := -1
+	var nearest_distance_squared := INF
+	for picket_index in range(first, last):
+		if _worker_removed_pickets.has(picket_index):
+			continue
+		var picket_position := _old_picket_transforms[picket_index].origin
+		var distance_squared := Vector2(
+			picket_position.x - local_target.x,
+			picket_position.z - local_target.z
+		).length_squared()
+		if distance_squared < nearest_distance_squared:
+			nearest_distance_squared = distance_squared
+			nearest_index = picket_index
+	if nearest_index < 0 or nearest_distance_squared > 0.24 * 0.24:
+		return
+	_worker_removed_pickets[nearest_index] = "pending"
+	_pending_worker_picket_removals.append({
+		"index": nearest_index,
+		"worker_index": worker_index,
+		"segment_index": segment_index,
+		"progress": 0.0
+	})
+	set_meta("last_worker_removed_picket_index", nearest_index)
+	set_meta("last_worker_removed_by", worker_index)
+
+
+func _update_worker_picket_removals(delta: float) -> void:
+	if _pending_worker_picket_removals.is_empty():
+		return
+	var remaining_events: Array[Dictionary] = []
+	for event_value in _pending_worker_picket_removals:
+		var event: Dictionary = event_value
+		var picket_index := int(event.get("index", -1))
+		if picket_index < 0 or picket_index >= _old_picket_transforms.size():
+			continue
+		var progress := clampf(float(event.get("progress", 0.0)) + delta / 0.42, 0.0, 1.0)
+		var original := _old_picket_transforms[picket_index]
+		var segment_index := int(event.get("segment_index", -1))
+		var segment: Dictionary = _segments[segment_index] if segment_index >= 0 and segment_index < _segments.size() else {}
+		var axis: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+		if str(segment.get("side", "")) == "east":
+			axis = -axis
+		var next_transform := original
+		if progress >= 1.0:
+			next_transform = _collapsed_transform(original)
+			_worker_removed_pickets[picket_index] = "completed"
+		else:
+			var eased := 0.5 - 0.5 * cos(progress * PI)
+			var rotation_basis := Basis(axis, -1.12 * eased)
+			var pivot := original.origin - Vector3.UP * 0.59
+			next_transform.origin = pivot + rotation_basis * (original.origin - pivot)
+			next_transform.basis = rotation_basis * original.basis
+			event["progress"] = progress
+			remaining_events.append(event)
+		var update_key := "%d:%d" % [_old_pickets.get_instance_id(), picket_index]
+		_pending_multimesh_transforms[update_key] = {
+			"instance": _old_pickets,
+			"index": picket_index,
+			"transform": next_transform
+		}
+	_pending_worker_picket_removals = remaining_events
 
 
 func _animate_excavator() -> void:
