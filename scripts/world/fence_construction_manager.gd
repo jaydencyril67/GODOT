@@ -1004,6 +1004,10 @@ func _worker_position_offset(worker_index: int, direction: Vector3, side_normal:
 
 func _set_machinery_work_enabled(enabled: bool) -> void:
 	var active := enabled and is_instance_valid(_machinery_root)
+	if is_instance_valid(_machinery_root):
+		_machinery_root.set_meta("work_enabled", active)
+		_machinery_root.set_meta("machinery_state", "working_demolition" if active else "parked_idle")
+		_machinery_root.set_meta("animation_playback_enabled", active)
 	for machine in [_excavator_root, _telehandler_root]:
 		if not is_instance_valid(machine):
 			continue
