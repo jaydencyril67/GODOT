@@ -675,7 +675,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		_add_plot_ground_surface(section)
 
 		var side_specs: Array[Dictionary] = [
-			{"side": "south", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3.LEFT, "length": SECTION_HALF_WIDTH * 2.0}
+			{"side": "south", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3.LEFT, "length": SECTION_HALF_WIDTH * 2.0},
 			{"side": "east", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
 			{"side": "north", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, SECTION_HALF_DEPTH), "direction": Vector3.RIGHT, "length": SECTION_HALF_WIDTH * 2.0},
 			{"side": "west", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
