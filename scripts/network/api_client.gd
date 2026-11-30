@@ -271,8 +271,15 @@ func _flush_career_saves() -> void:
 			if _save_pending:
 				break
 			if attempt + 1 < CAREER_SAVE_ATTEMPTS and _is_transient_api_failure(response):
-				push_warning("[DigitalWorld] Cloud save did not connect (status %d); retrying after the API wake-up window." % int(response.get("status", 0)))
+				push_warning("[DigitalWorld] Cloud save attempt %d/%d failed (HTTP %d, network result %d); retrying after the API wake-up window." % [
+					attempt + 1,
+					CAREER_SAVE_ATTEMPTS,
+					int(response.get("status", 0)),
+					int(response.get("network_result", -1))
+				])
 				await get_tree().create_timer(CAREER_SAVE_RETRY_DELAY_SECONDS).timeout
+				if _save_pending:
+					break
 		if saved:
 			continue
 		if _save_pending:
@@ -353,7 +360,13 @@ func _request_json(
 	var request_error := request.request(API_BASE_URL + path, headers, method, body)
 	if request_error != OK:
 		request.queue_free()
-		return {"ok": false, "status": 0, "error": "The request could not be started. Check your internet connection."}
+		return {
+			"ok": false,
+			"status": 0,
+			"network_result": -1,
+			"request_start_error": request_error,
+			"error": "The request could not be started (Godot error %d). Check your internet connection." % request_error
+		}
 
 	var completed: Array = await request.request_completed
 	request.queue_free()
@@ -364,7 +377,12 @@ func _request_json(
 	var parsed: Variant = JSON.parse_string(response_text) if not response_text.is_empty() else {}
 	var data: Dictionary = parsed if parsed is Dictionary else {"raw": response_text}
 	if result_code != HTTPRequest.RESULT_SUCCESS:
-		return {"ok": false, "status": response_code, "error": "Could not reach the Digital World server. Check your connection and try again."}
+		return {
+			"ok": false,
+			"status": response_code,
+			"network_result": result_code,
+			"error": "Could not reach the Digital World server (network result %d, HTTP %d). Check your connection and try again." % [result_code, response_code]
+		}
 	if response_code < 200 or response_code >= 300:
 		var message := str(data.get("message", data.get("error_description", "The server rejected the request.")))
 		if data.get("message") is Array:
