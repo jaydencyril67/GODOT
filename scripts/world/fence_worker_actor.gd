@@ -12,10 +12,10 @@ const MATERIAL_COLLISION_LAYER := 128
 var _worker_index := 0
 var _profile: Dictionary = {}
 var _visual_root: Node3D
-var _workwear_root: Node3D
 var _carry_anchor: Node3D
 var _worker_model: Node3D
 var _skeleton: Skeleton3D
+var _hardhat_attachment: BoneAttachment3D
 var _bone_indices: Dictionary = {}
 var _ignored_collision_ids: Dictionary = {}
 var _physics_parent: Node3D
@@ -75,8 +75,12 @@ func initialize(
 		_visual_root.add_child(_worker_model)
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
+		_build_worker_hardhat()
+		set_meta("has_rigged_construction_workwear", bool(_worker_model.get_meta("has_rigged_construction_workwear", false)))
+		set_meta("construction_shorts_hidden", bool(_worker_model.get_meta("construction_shorts_hidden", false)))
 
-	_build_workwear()
+	set_meta("workwear_geometry_style", "rigged_character_garment_meshes")
+	set_meta("hardhat_attached_to_head_bone", is_instance_valid(_hardhat_attachment))
 	_build_carry_anchor()
 	_build_physical_work_load()
 	set_meta("worker_profile_id", str(profile.get("id", "")))
@@ -362,114 +366,82 @@ func _apply_mobile_crowd_render_budget(node: Node) -> void:
 		_apply_mobile_crowd_render_budget(child)
 
 
-func _build_workwear() -> void:
-	_workwear_root = Node3D.new()
-	_workwear_root.name = "Workwear"
-	_visual_root.add_child(_workwear_root)
-	var jacket_color := Color(str(_profile.get("uniform_color", "#D97825")))
-	var trouser_color := Color(str(_profile.get("trouser_color", "#26323B")))
-	var helmet_color := Color(str(_profile.get("helmet_color", "#E7B83D")))
-	var fabric := _make_fabric_material(jacket_color)
-	var trousers := _make_fabric_material(trouser_color)
-	var reflective := _make_fabric_material(Color("#D6D5C8"))
-	var dark := _make_fabric_material(Color("#20272D"))
-	var helmet := _make_fabric_material(helmet_color)
+func _build_worker_hardhat() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	var head_bone_index := _skeleton.find_bone("head")
+	if head_bone_index < 0:
+		for bone_index in range(_skeleton.get_bone_count()):
+			if _skeleton.get_bone_name(bone_index).to_lower().contains("head"):
+				head_bone_index = bone_index
+				break
+	if head_bone_index < 0:
+		push_warning("[FenceWorker] The human rig has no head bone for its hard hat.")
+		return
 
-	var jacket_rings: Array[Vector3] = [
-		Vector3(0.88, 0.155, 0.110),
-		Vector3(0.96, 0.194, 0.132),
-		Vector3(1.12, 0.202, 0.136),
-		Vector3(1.31, 0.225, 0.142),
-		Vector3(1.43, 0.203, 0.128),
-		Vector3(1.49, 0.145, 0.105)
+	var previous_attachment := _skeleton.get_node_or_null("Worker_Hardhat_Attachment")
+	if is_instance_valid(previous_attachment):
+		previous_attachment.queue_free()
+	_hardhat_attachment = BoneAttachment3D.new()
+	_hardhat_attachment.name = "Worker_Hardhat_Attachment"
+	_hardhat_attachment.bone_idx = head_bone_index
+	_skeleton.add_child(_hardhat_attachment)
+
+	var hardhat := MeshInstance3D.new()
+	hardhat.name = "Worker_Hardhat"
+	hardhat.mesh = _create_worker_hardhat_mesh()
+	hardhat.position = Vector3(0.0, 0.105, 0.0)
+	hardhat.scale = Vector3(0.88, 0.72, 0.88)
+	var helmet_material := StandardMaterial3D.new()
+	helmet_material.albedo_color = Color(str(_profile.get("helmet_color", "#E6B83E")))
+	helmet_material.roughness = 0.58
+	helmet_material.metallic = 0.0
+	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hardhat.material_override = helmet_material
+	hardhat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hardhat.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	_hardhat_attachment.add_child(hardhat)
+
+
+func _create_worker_hardhat_mesh() -> ArrayMesh:
+	# A single shaped shell with a rolled safety brim. It stays attached to the
+	# character's head bone, rather than floating at a fixed actor/world height.
+	var profile: Array[Vector2] = [
+		Vector2(0.000, 0.178),
+		Vector2(0.040, 0.176),
+		Vector2(0.080, 0.164),
+		Vector2(0.118, 0.140),
+		Vector2(0.148, 0.108),
+		Vector2(0.169, 0.070),
+		Vector2(0.178, 0.047),
+		Vector2(0.197, 0.045),
+		Vector2(0.216, 0.035),
+		Vector2(0.219, 0.024),
+		Vector2(0.208, 0.016),
+		Vector2(0.184, 0.024)
 	]
-	_add_loft_mesh(_workwear_root, "HighVisibility_WorkJacket", jacket_rings, fabric, 28)
-
-	var vest_rings: Array[Vector3] = [
-		Vector3(0.94, 0.199, 0.140),
-		Vector3(1.04, 0.207, 0.145),
-		Vector3(1.30, 0.232, 0.151),
-		Vector3(1.43, 0.208, 0.137)
-	]
-	_add_loft_mesh(_workwear_root, "HighVisibility_SafetyVest", vest_rings, fabric, 28)
-	_add_reflective_band(_workwear_root, "Chest_Reflective_Band", 1.31, 0.238, 0.155, reflective)
-	_add_reflective_band(_workwear_root, "Waist_Reflective_Band", 1.02, 0.211, 0.148, reflective)
-
-	for side in [-1.0, 1.0]:
-		var hip := Vector3(side * 0.115, 0.91, 0.0)
-		var knee := Vector3(side * 0.132, 0.52, 0.005)
-		var ankle := Vector3(side * 0.135, 0.14, 0.015)
-		_add_capsule_between(_workwear_root, "Work_Trousers_Thigh", hip, knee, 0.118, trousers)
-		_add_capsule_between(_workwear_root, "Work_Trousers_LowerLeg", knee, ankle, 0.088, trousers)
-
-		var boot := MeshInstance3D.new()
-		boot.name = "Safety_Boot"
-		var boot_mesh := SphereMesh.new()
-		boot_mesh.radius = 0.15
-		boot_mesh.height = 0.22
-		boot.mesh = boot_mesh
-		boot.scale = Vector3(1.0, 0.72, 1.45)
-		boot.position = Vector3(side * 0.14, 0.105, -0.035)
-		boot.material_override = dark
-		boot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_workwear_root.add_child(boot)
-
-		_add_capsule_between(
-			_workwear_root,
-			"Long_Workwear_Sleeve",
-			Vector3(side * 0.235, 1.39, 0.0),
-			Vector3(side * 0.355, 1.05, -0.01),
-			0.078,
-			fabric
-		)
-		_add_capsule_between(
-			_workwear_root,
-			"Protective_Glove",
-			Vector3(side * 0.355, 1.05, -0.01),
-			Vector3(side * 0.365, 0.96, -0.055),
-			0.064,
-			dark
-		)
-
-	var hardhat_dome := MeshInstance3D.new()
-	hardhat_dome.name = "Hard_Hat_Dome"
-	var dome_mesh := SphereMesh.new()
-	dome_mesh.radius = 0.205
-	dome_mesh.height = 0.19
-	dome_mesh.radial_segments = 20
-	dome_mesh.rings = 8
-	hardhat_dome.mesh = dome_mesh
-	hardhat_dome.scale = Vector3(1.0, 0.60, 1.0)
-	hardhat_dome.position = Vector3(0.0, 1.735, 0.0)
-	hardhat_dome.material_override = helmet
-	hardhat_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_workwear_root.add_child(hardhat_dome)
-
-	var hardhat_brim := MeshInstance3D.new()
-	hardhat_brim.name = "Hard_Hat_Brim"
-	var brim_mesh := CylinderMesh.new()
-	brim_mesh.top_radius = 0.225
-	brim_mesh.bottom_radius = 0.225
-	brim_mesh.height = 0.035
-	brim_mesh.radial_segments = 24
-	hardhat_brim.mesh = brim_mesh
-	hardhat_brim.position = Vector3(0.0, 1.695, 0.0)
-	hardhat_brim.material_override = helmet
-	hardhat_brim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_workwear_root.add_child(hardhat_brim)
-
-	var helmet_trim := MeshInstance3D.new()
-	helmet_trim.name = "Hardhat_Reflective_Trim"
-	var trim_mesh := TorusMesh.new()
-	trim_mesh.inner_radius = 0.174
-	trim_mesh.outer_radius = 0.183
-	trim_mesh.rings = 6
-	trim_mesh.ring_segments = 24
-	helmet_trim.mesh = trim_mesh
-	helmet_trim.position = Vector3(0.0, 1.70, 0.0)
-	helmet_trim.material_override = reflective
-	helmet_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_workwear_root.add_child(helmet_trim)
+	const RADIAL_SEGMENTS := 32
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(profile.size() - 1):
+		var upper := profile[row]
+		var lower := profile[row + 1]
+		for segment in range(RADIAL_SEGMENTS):
+			var angle_a := TAU * float(segment) / float(RADIAL_SEGMENTS)
+			var angle_b := TAU * float(segment + 1) / float(RADIAL_SEGMENTS)
+			var a := Vector3(cos(angle_a) * upper.x, upper.y, sin(angle_a) * upper.x)
+			var b := Vector3(cos(angle_b) * upper.x, upper.y, sin(angle_b) * upper.x)
+			var c := Vector3(cos(angle_a) * lower.x, lower.y, sin(angle_a) * lower.x)
+			var d := Vector3(cos(angle_b) * lower.x, lower.y, sin(angle_b) * lower.x)
+			surface.add_vertex(a)
+			surface.add_vertex(b)
+			surface.add_vertex(c)
+			surface.add_vertex(b)
+			surface.add_vertex(d)
+			surface.add_vertex(c)
+	surface.index()
+	surface.generate_normals()
+	return surface.commit()
 
 
 func _make_fabric_material(color: Color) -> StandardMaterial3D:
@@ -481,87 +453,6 @@ func _make_fabric_material(color: Color) -> StandardMaterial3D:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	return material
-
-
-func _add_capsule_between(
-	parent: Node3D,
-	node_name: String,
-	start: Vector3,
-	finish: Vector3,
-	radius: float,
-	material: Material
-) -> void:
-	var direction := finish - start
-	var length := direction.length()
-	if length <= 0.001:
-		return
-	var instance := MeshInstance3D.new()
-	instance.name = node_name
-	var capsule := CapsuleMesh.new()
-	capsule.radius = radius
-	capsule.height = length + radius * 1.6
-	capsule.radial_segments = 14
-	capsule.rings = 6
-	instance.mesh = capsule
-	instance.position = (start + finish) * 0.5
-	instance.basis = Basis(Quaternion(Vector3.UP, direction.normalized()))
-	instance.material_override = material
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	parent.add_child(instance)
-
-
-func _add_loft_mesh(
-	parent: Node3D,
-	node_name: String,
-	rings: Array[Vector3],
-	material: Material,
-	segments: int
-) -> void:
-	if rings.size() < 2:
-		return
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(material)
-	for row in range(rings.size() - 1):
-		var lower: Vector3 = rings[row]
-		var upper: Vector3 = rings[row + 1]
-		for segment in range(segments):
-			var angle_a := TAU * float(segment) / float(segments)
-			var angle_b := TAU * float(segment + 1) / float(segments)
-			var a := Vector3(cos(angle_a) * lower.y, lower.x, sin(angle_a) * lower.z)
-			var b := Vector3(cos(angle_b) * lower.y, lower.x, sin(angle_b) * lower.z)
-			var c := Vector3(cos(angle_a) * upper.y, upper.x, sin(angle_a) * upper.z)
-			var d := Vector3(cos(angle_b) * upper.y, upper.x, sin(angle_b) * upper.z)
-			surface.add_vertex(a)
-			surface.add_vertex(c)
-			surface.add_vertex(b)
-			surface.add_vertex(b)
-			surface.add_vertex(c)
-			surface.add_vertex(d)
-	surface.generate_normals()
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	mesh_instance.mesh = surface.commit()
-	mesh_instance.material_override = material
-	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	parent.add_child(mesh_instance)
-
-
-func _add_reflective_band(
-	parent: Node3D,
-	node_name: String,
-	center_y: float,
-	radius_x: float,
-	radius_z: float,
-	material: Material
-) -> void:
-	var band_rings: Array[Vector3] = [
-		Vector3(center_y - 0.012, radius_x * 0.995, radius_z * 0.995),
-		Vector3(center_y + 0.012, radius_x * 1.005, radius_z * 1.005)
-	]
-	_add_loft_mesh(parent, node_name, band_rings, material, 28)
 
 
 func _build_carry_anchor() -> void:
