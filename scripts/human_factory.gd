@@ -5,12 +5,12 @@ signal back_requested
 const AMBER := Color("#C58A3A")
 const TEXT := Color("#F0ECE4")
 const MUTED := Color("#A9A297")
-const CAMERA_TARGET := Vector3(0.0, 1.05, 0.0)
+const CAMERA_TARGET := Vector3(0.0, 0.95, 0.0)
 const CAMERA_ORBIT_DIRECTION := Vector3(0.39, 0.23, 0.89)
-const DEFAULT_ZOOM := 5.6
-const MIN_ZOOM := 3.2
-const MAX_ZOOM := 9.5
-const BaseHumanScene: PackedScene = preload("res://scenes/human_base_character.tscn")
+const DEFAULT_ZOOM := 4.4
+const MIN_ZOOM := 2.5
+const MAX_ZOOM := 8.5
+const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 
 var camera: Camera3D
 var preview_pivot: Node3D
@@ -22,6 +22,8 @@ var mouse_drag_active := false
 var touch_points: Dictionary = {}
 var pinch_start_distance := 0.0
 var pinch_start_zoom := DEFAULT_ZOOM
+var status_label: Label
+@export var skip_character_download := false
 
 
 func _process(delta: float) -> void:
@@ -48,7 +50,7 @@ func _build_studio() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "HumanFactory_Camera"
-	camera.fov = 38.0
+	camera.fov = 36.0
 	add_child(camera)
 	_update_camera_transform()
 	camera.current = true
