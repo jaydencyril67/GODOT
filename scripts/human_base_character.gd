@@ -245,7 +245,7 @@ func _build_head_and_face() -> void:
 
 	# Eye whites, warm irises, pupils and brow ridges.
 	for side in [-1.0, 1.0]:
-		var eye_x := side * 0.043
+		var eye_x: float = side * 0.043
 		_append_uv_sphere("white", Vector3(eye_x, 1.758, 0.101), Vector3(0.022, 0.015, 0.010), 20, 12)
 		_append_uv_sphere("iris", Vector3(eye_x, 1.758, 0.110), Vector3(0.010, 0.011, 0.006), 16, 10)
 		_append_uv_sphere("pupil", Vector3(eye_x, 1.758, 0.115), Vector3(0.005, 0.007, 0.003), 12, 8)
