@@ -110,6 +110,8 @@ func initialize(
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("demolition_method", "direct_hand_contact_static_hold_then_release")
 	set_meta("demolition_state_machine", "walk_check_grip_hold_release_step")
+	set_meta("installation_method", "crouch_lift_carry_lay_align_and_fastening")
+	set_meta("installation_pose_sequence", "crouching_lifting_carrying_laying_panel_aligning_panel_tool_work_inspect")
 	set_meta("visual_forward_correction_radians", PI)
 	set_meta("hand_contact_enabled", true)
 	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
@@ -287,6 +289,22 @@ func _get_action_for_time(time_value: float) -> String:
 		if demolition_cycle < 3.55:
 			return "standing"
 		return "step_to_next"
+	if _work_phase == "installation":
+		if time_value < 1.05:
+			return "crouching"
+		if time_value < 1.95:
+			return "lifting"
+		if time_value < 4.35:
+			return "carrying"
+		if time_value < 5.15:
+			return "laying_panel"
+		if time_value < 6.20:
+			return "aligning_panel"
+		if time_value < 7.35:
+			return "tool_work"
+		if time_value < 8.15:
+			return "inspect"
+		return "settle"
 	if _work_role in ["measuring", "level_check", "inspection", "quality_check"]:
 		if time_value < 1.5:
 			return "inspect"
@@ -374,6 +392,22 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 			left_forearm = 0.16
 			right_forearm = 0.18
 			spine = 0.12
+		"laying_panel":
+			left_arm = -0.34
+			right_arm = -0.38
+			left_forearm = 0.26
+			right_forearm = 0.24
+			left_leg = 0.24
+			right_leg = 0.22
+			spine = 0.20
+		"aligning_panel":
+			left_arm = -0.62
+			right_arm = -0.66
+			left_forearm = -0.38
+			right_forearm = -0.36
+			left_leg = 0.10
+			right_leg = 0.10
+			spine = 0.10
 		"checking_fence":
 			left_arm = -0.68
 			right_arm = -0.72
@@ -453,6 +487,8 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 		finger_curl = 0.88
 	elif action == "holding_fence":
 		finger_curl = 0.96
+	elif action in ["lifting", "carrying", "laying_panel", "aligning_panel"]:
+		finger_curl = 0.72
 	_apply_hand_grip("left", finger_curl)
 	_apply_hand_grip("right", finger_curl)
 
