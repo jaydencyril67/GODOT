@@ -325,6 +325,25 @@ func _run_test() -> void:
 	if expected_machine_speed <= 0.0 or not is_equal_approx(float(construction_manager.get_meta("machinery_speed_metres_per_second", -1.0)), expected_machine_speed):
 		_fail("Machine travel speed must be calculated from the 40-percent demolition time budget.")
 		return
+	var excavator_position_before_drive := parked_excavator.global_position
+	var telehandler_position_before_drive := parked_telehandler.global_position
+	construction_manager.call("_update_machinery", 1.0)
+	var excavator_distance_moved := parked_excavator.global_position.distance_to(excavator_position_before_drive)
+	var telehandler_distance_moved := parked_telehandler.global_position.distance_to(telehandler_position_before_drive)
+	if excavator_distance_moved < expected_machine_speed * 0.80 or telehandler_distance_moved < expected_machine_speed * 0.80:
+		_fail("Both construction machines must physically advance along their demolition routes at the scheduled speed.")
+		return
+	if excavator_distance_moved > expected_machine_speed * 1.20 or telehandler_distance_moved > expected_machine_speed * 1.20:
+		_fail("Demolition machinery must not exceed its time-budgeted travel speed.")
+		return
+	var excavator_players := parked_excavator.find_children("*", "AnimationPlayer", true, false)
+	var telehandler_players := parked_telehandler.find_children("*", "AnimationPlayer", true, false)
+	if excavator_players.is_empty() or telehandler_players.is_empty():
+		_fail("Both imported construction machines must expose their animation players during demolition.")
+		return
+	if not (excavator_players[0] as AnimationPlayer).is_playing() or not (telehandler_players[0] as AnimationPlayer).is_playing():
+		_fail("The excavator boom/bucket and telehandler wheel animations must be active while the machines drive.")
+		return
 	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 15.0 * 86400.0)
 	var installation_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(installation_snapshot.get("phase", "")) != "installation" or not is_equal_approx(float(installation_snapshot.get("progress", 0.0)), 0.50):
