@@ -706,6 +706,19 @@ func _on_worker_assets_loaded() -> void:
 	_worker_asset_loader.queue_free()
 	_worker_asset_loader = null
 	_update_construction_visuals()
+	# Reposition once more after the phase has been recalculated. This also
+	# handles a cached-asset load that completes synchronously during setup.
+	_position_workers_at_current_worksite()
+
+
+func _position_workers_at_current_worksite() -> void:
+	for worker_index in range(_workers.size()):
+		var worker := _workers[worker_index]
+		if not is_instance_valid(worker):
+			continue
+		var target := _get_worker_world_target(worker_index)
+		worker.global_position = target
+		worker.call("set_work_target", target, _phase, _worker_role_for_index(worker_index, _phase))
 
 
 func _get_worker_world_target(worker_index: int) -> Vector3:
