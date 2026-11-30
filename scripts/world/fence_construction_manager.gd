@@ -132,8 +132,8 @@ func _set_instance_range(instance: MultiMeshInstance3D, originals: Array[Transfo
 	var visible_count := clampi(roundi(float(range_count) * clampf(visible_ratio, 0.0, 1.0)), 0, range_count)
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
-		var transform := originals[index] if local_index < visible_count else _collapsed_transform(originals[index])
-		instance.multimesh.set_instance_transform(index, transform)
+		var instance_transform := originals[index] if local_index < visible_count else _collapsed_transform(originals[index])
+		instance.multimesh.set_instance_transform(index, instance_transform)
 
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
