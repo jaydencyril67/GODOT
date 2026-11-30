@@ -6,6 +6,9 @@ const DEMOLITION_SHARE := 0.40
 const INSTALLATION_SHARE := 0.50
 const FINISHING_SHARE := 0.10
 const PANEL_LENGTH := 3.0
+const INSTALL_POSTS_STAGE := Vector2(0.0, 0.54)
+const INSTALL_PANELS_STAGE := Vector2(0.26, 0.86)
+const INSTALL_DETAILS_STAGE := Vector2(0.70, 1.0)
 const EXPECTED_WORKER_COUNT := 10
 const EXCAVATOR_FENCE_STANDOFF := 2.0
 const TELEHANDLER_FENCE_STANDOFF := 2.0
@@ -115,6 +118,10 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	set_meta("demolition_share", DEMOLITION_SHARE)
 	set_meta("installation_share", INSTALLATION_SHARE)
 	set_meta("finishing_share", FINISHING_SHARE)
+	set_meta("installation_method", "lay_flat_on_ground_then_raise_align_and_secure")
+	set_meta("installation_stage_posts", INSTALL_POSTS_STAGE)
+	set_meta("installation_stage_panels", INSTALL_PANELS_STAGE)
+	set_meta("installation_stage_details", INSTALL_DETAILS_STAGE)
 	_create_construction_crew()
 	configure_state(installed_level, pending_upgrade, game_date_unix)
 
@@ -573,6 +580,103 @@ func _set_level_group_progress(level: int, segment_index: int, visible_ratio: fl
 	_set_instance_range(level_set.get("details_node") as MultiMeshInstance3D, level_set.get("details", []), int(range_data.get("detail_start", 0)), int(range_data.get("detail_count", 0)), visible_ratio)
 
 
+func _set_level_installation_progress(level: int, segment_index: int, segment_progress: float) -> void:
+	if not _level_sets.has(level):
+		return
+	var level_set: Dictionary = _level_sets[level]
+	var ranges: Array = level_set.get("ranges", [])
+	if segment_index < 0 or segment_index >= ranges.size():
+		return
+	var range_data: Dictionary = ranges[segment_index]
+	_set_installation_instance_range(
+		level_set.get("posts_node") as MultiMeshInstance3D,
+		level_set.get("posts", []),
+		int(range_data.get("post_start", 0)),
+		int(range_data.get("post_count", 0)),
+		segment_index,
+		segment_progress,
+		INSTALL_POSTS_STAGE
+	)
+	_set_installation_instance_range(
+		level_set.get("panels_node") as MultiMeshInstance3D,
+		level_set.get("panels", []),
+		int(range_data.get("panel_start", 0)),
+		int(range_data.get("panel_count", 0)),
+		segment_index,
+		segment_progress,
+		INSTALL_PANELS_STAGE
+	)
+	_set_installation_instance_range(
+		level_set.get("details_node") as MultiMeshInstance3D,
+		level_set.get("details", []),
+		int(range_data.get("detail_start", 0)),
+		int(range_data.get("detail_count", 0)),
+		segment_index,
+		segment_progress,
+		INSTALL_DETAILS_STAGE
+	)
+
+
+func _set_installation_instance_range(
+	instance: MultiMeshInstance3D,
+	originals: Array,
+	range_start: int,
+	range_count: int,
+	segment_index: int,
+	segment_progress: float,
+	stage: Vector2
+) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	var safe_start := maxi(range_start, 0)
+	var end_index := mini(range_start + range_count, originals.size())
+	var safe_progress := clampf(segment_progress, 0.0, 1.0)
+	var stage_progress := 0.0
+	if safe_progress >= stage.x:
+		stage_progress = clampf(inverse_lerp(stage.x, stage.y, safe_progress), 0.0, 1.0)
+	for index in range(safe_start, end_index):
+		var original: Transform3D = originals[index]
+		var next_transform := _collapsed_transform(original)
+		if safe_progress >= stage.x:
+			next_transform = _get_installation_component_transform(original, segment_index, stage_progress)
+		var update_key := "%d:%d" % [instance.get_instance_id(), index]
+		_pending_multimesh_transforms[update_key] = {
+			"instance": instance,
+			"index": index,
+			"transform": next_transform
+		}
+
+
+func _get_installation_component_transform(
+	original: Transform3D,
+	segment_index: int,
+	progress: float
+) -> Transform3D:
+	if segment_index < 0 or segment_index >= _segments.size():
+		return original
+	var segment: Dictionary = _segments[segment_index]
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+	direction = direction.normalized()
+	var inward_normal := Vector3(direction.z, 0.0, -direction.x)
+	if str(segment.get("side", "")) == "east":
+		inward_normal = -inward_normal
+	if inward_normal.length_squared() <= 0.001:
+		return original
+	var rotation_axis := Vector3.UP.cross(inward_normal.normalized()).normalized()
+	if rotation_axis.length_squared() <= 0.001:
+		return original
+	var eased_progress := 0.5 - 0.5 * cos(clampf(progress, 0.0, 1.0) * PI)
+	var lay_angle := deg_to_rad(90.0) * (1.0 - eased_progress)
+	var lay_rotation := Basis(rotation_axis, lay_angle)
+	# Rotate each new component around its foot so it begins flat on the plot,
+	# then rises smoothly into the exact transform used by the finished fence.
+	var ground_pivot := Vector3(original.origin.x, 0.035, original.origin.z)
+	var result := original
+	result.origin = ground_pivot + lay_rotation * (original.origin - ground_pivot)
+	result.basis = lay_rotation * original.basis
+	return result
+
+
 func _set_level_set_visible(level: int, should_be_visible: bool) -> void:
 	if not _level_sets.has(level):
 		return
@@ -658,7 +762,7 @@ func _update_construction_visuals() -> void:
 		var segment_cursor := _phase_progress * float(_segments.size())
 		for index in range(_segments.size()):
 			var local_built := clampf(segment_cursor - float(index), 0.0, 1.0)
-			_set_level_group_progress(target_level, index, local_built)
+			_set_level_installation_progress(target_level, index, local_built)
 			_set_collision_group_visible(index, local_built >= 0.98)
 			_update_gate_for_segment(index, 0, 0.0, target_level, local_built)
 		_set_crew_visible(true)
