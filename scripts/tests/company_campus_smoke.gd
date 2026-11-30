@@ -253,6 +253,40 @@ func _run_test() -> void:
 	if campus.find_child("Fence_Construction_Worker_01", true, false) != null or campus.find_child("Fence_Demolition_Excavator", true, false) != null or campus.find_child("Fence_Material_Delivery_Truck", true, false) != null:
 		_fail("The retired box-built construction figures or placeholder machinery are still present.")
 		return
+
+	var machinery_root := campus.get_node_or_null("Campus_Construction_Machinery") as Node3D
+	var parked_excavator := campus.get_node_or_null("Campus_Construction_Machinery/Parked_Tracked_Excavator") as Node3D
+	var parked_telehandler := campus.get_node_or_null("Campus_Construction_Machinery/Parked_Telehandler") as Node3D
+	if machinery_root == null or int(machinery_root.get_meta("machinery_count", 0)) != 2 or str(machinery_root.get_meta("machinery_state", "")) != "parked_idle":
+		_fail("The campus must contain exactly two parked construction machines.")
+		return
+	if parked_excavator == null or parked_telehandler == null or not parked_excavator.visible or not parked_telehandler.visible:
+		_fail("The imported excavator and telehandler must both be visible on the starter plot.")
+		return
+	for machine in [parked_excavator, parked_telehandler]:
+		if str(machine.get_meta("construction_state", "")) != "idle_parked" or bool(machine.get_meta("work_enabled", true)) or bool(machine.get_meta("animation_playback_enabled", true)):
+			_fail("Parked machinery must remain idle with work and animation playback disabled.")
+			return
+		var imported_model := machine.get_node_or_null("Imported_Model") as Node3D
+		if imported_model == null:
+			_fail("A parked machine is missing its imported 3D model: " + machine.name)
+			return
+		var stopped_clip_count := 0
+		for player_value in imported_model.find_children("*", "AnimationPlayer", true, false):
+			var animation_player := player_value as AnimationPlayer
+			if animation_player == null:
+				continue
+			stopped_clip_count += animation_player.get_animation_list().size()
+			if animation_player.is_playing() or not animation_player.autoplay.is_empty() or animation_player.is_processing() or animation_player.is_physics_processing():
+				_fail("A parked machine has an enabled animation player: " + machine.name)
+				return
+		var expected_clip_count := 4 if machine == parked_excavator else 5
+		if stopped_clip_count < expected_clip_count:
+			_fail("The imported machine animation clips were lost during scene setup: " + machine.name)
+			return
+	if parked_excavator.position.distance_to(Vector3(-245.0, 0.0, 225.0)) > 0.01 or parked_telehandler.position.distance_to(Vector3(-231.0, 0.0, 225.0)) > 0.01:
+		_fail("The idle machinery is not parked at the approved starter-plot staging locations.")
+		return
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
 	if construction_manager.is_processing():
 		_fail("The construction crew must pause its movement and machinery animations with the in-game clock.")
