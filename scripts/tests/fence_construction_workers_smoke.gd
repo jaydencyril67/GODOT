@@ -111,14 +111,19 @@ func _run_test() -> void:
 
 	var mock_model := _make_mock_rigged_worker()
 	mock_model.visible = false
+	var mock_renderable := MeshInstance3D.new()
+	mock_renderable.name = "Mock_Worker_Renderable"
+	mock_renderable.mesh = SphereMesh.new()
+	mock_renderable.visible = false
+	mock_model.add_child(mock_renderable)
 	var worker := FenceWorkerActorScript.new() as CharacterBody3D
 	if worker == null:
 		_fail("The physics-driven Grab3D worker actor could not be instantiated.")
 		return
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
 	construction_root.add_child(worker)
-	if not worker.visible or not mock_model.visible:
-		_fail("The worker actor did not restore visibility after receiving a hidden asset template.")
+	if not worker.visible or not mock_model.visible or not mock_renderable.visible or mock_renderable.layers != 1:
+		_fail("The worker actor did not restore visibility on the model and its renderable meshes.")
 		return
 	worker.call("ignore_collision_body", fence)
 
