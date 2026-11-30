@@ -176,6 +176,7 @@ func _run_test() -> void:
 	# picket inside that span is gone, its matching player collider must open.
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "Segmented_Fence_Collision_Test"
+	collision_body.position = Vector3(20.0, 0.0, 0.0)
 	var span_collision := CollisionShape3D.new()
 	span_collision.name = "Fence_Wall_Collision_0000"
 	var span_box := BoxShape3D.new()
@@ -197,11 +198,21 @@ func _run_test() -> void:
 	if span_collision.disabled:
 		_fail("One removed fence picket must not open a gap before the complete collision span is demolished.")
 		return
+	await physics_frame
+	var span_query := PhysicsRayQueryParameters3D.create(Vector3(18.0, 1.0, 0.0), Vector3(22.0, 1.0, 0.0))
+	span_query.collision_mask = 1
+	if world.get_world_3d().direct_space_state.intersect_ray(span_query).is_empty():
+		_fail("The remaining fence collision span must still block passage until all of its pickets are removed.")
+		return
 	machine_picket_states[0] = "completed"
 	machine_picket_states[2] = "completed"
 	construction_manager.call("_set_collision_group_visible", 0, true)
 	if not span_collision.disabled:
 		_fail("A fully demolished fence span must disable its matching player collision so the player can pass through.")
+		return
+	await physics_frame
+	if not world.get_world_3d().direct_space_state.intersect_ray(span_query).is_empty():
+		_fail("The completed fence opening must be physically clear, not merely invisible.")
 		return
 	construction_manager.set("_phase", "installation")
 	construction_manager.call("_set_collision_group_visible", 0, true)
