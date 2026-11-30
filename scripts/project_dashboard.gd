@@ -146,7 +146,7 @@ void fragment() {
 	var vignette_material := ShaderMaterial.new()
 	vignette_material.shader = vignette_shader
 	page_vignette.material = vignette_material
-	add_child(vignette)
+	add_child(page_vignette)
 
 	frame_container = MarginContainer.new()
 	frame_container.name = "ProjectDevelopmentFrame"
