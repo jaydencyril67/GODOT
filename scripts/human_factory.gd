@@ -55,15 +55,15 @@ const LINEUP_PROFILES := [
 		}
 	},
 	{
-		"id": "tall_lean",
-		"node_name": "Human_04_TallLean",
-		"label": "TALL LEAN",
+		"id": "slender",
+		"node_name": "Human_04_Slender",
+		"label": "SLENDER",
 		"skin_tint": "#5E3828",
 		"hair_tint": "#151312",
 		"morphs": {
-			"height_tall": 0.24,
-			"weight_min": 0.50,
-			"muscle_min": 0.22,
+			"weight_min": 0.44,
+			"muscle_min": 0.42,
+			"proportions_uncommon": 0.16,
 			"face_forehead_incr": 0.20,
 			"face_eye_spacing_incr": 0.14
 		}
@@ -89,9 +89,9 @@ const LINEUP_PROFILES := [
 		"skin_tint": "#70442F",
 		"hair_tint": "#21140F",
 		"morphs": {
-			"height_short": 0.14,
 			"weight_max": 0.54,
-			"muscle_max": 0.24,
+			"muscle_min": 0.32,
+			"proportions_ideal": 0.22,
 			"face_nose_length_incr": 0.18,
 			"face_mouth_width_decr": 0.18
 		}
