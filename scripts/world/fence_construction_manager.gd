@@ -211,7 +211,7 @@ func configure_machinery(machinery_root: Node3D) -> void:
 	set_meta("machinery_count", int(is_instance_valid(_excavator_root)) + int(is_instance_valid(_telehandler_root)))
 	set_meta("machinery_route_length_metres", _machine_route_length)
 	set_meta("telehandler_route_length_metres", _telehandler_route_length)
-	set_meta("machinery_control_mode", "time_scaled_slow_demolition_drive")
+	set_meta("machinery_control_mode", "time_scaled_fence_edge_demolition_drive")
 	_set_machinery_work_enabled(not _clock_paused and _phase == "demolition")
 	_update_machinery(0.0)
 
@@ -1067,7 +1067,11 @@ func _update_machinery(delta: float) -> void:
 	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
 	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta)
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
-	_place_machine_on_route(_excavator_root, _machine_route, route_distance, -3.2, _excavator_yaw_offset)
+	# Keep the excavator tight to the outside face of the active fence.
+	# A 3.2 m stand-off placed the machine out in the roadway, beyond bucket reach.
+	const EXCAVATOR_FENCE_STANDOFF := 1.55
+	const TELEHANDLER_FENCE_STANDOFF := 1.55
+	_place_machine_on_route(_excavator_root, _machine_route, route_distance, -EXCAVATOR_FENCE_STANDOFF, _excavator_yaw_offset)
 	_update_machine_fence_contact(_excavator_root)
 	var telehandler_speed := _telehandler_route_length / demolition_seconds
 	var telehandler_target_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
@@ -1075,7 +1079,7 @@ func _update_machinery(delta: float) -> void:
 	_place_machine_on_route(
 		_telehandler_root, _telehandler_route,
 		clampf(_telehandler_distance, 0.0, _telehandler_route_length),
-		3.2, _telehandler_yaw_offset
+		TELEHANDLER_FENCE_STANDOFF, _telehandler_yaw_offset
 	)
 	_update_machine_fence_contact(_telehandler_root)
 	_animate_excavator()
@@ -1085,6 +1089,7 @@ func _update_machinery(delta: float) -> void:
 	set_meta("machinery_speed_metres_per_second", required_speed)
 	set_meta("telehandler_speed_metres_per_second", telehandler_speed)
 	set_meta("demolition_time_budget_seconds", demolition_seconds)
+	set_meta("machinery_fence_standoff_metres", 1.55)
 
 
 func _place_machine_on_route(
