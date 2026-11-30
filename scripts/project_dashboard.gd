@@ -808,6 +808,22 @@ func _style_marketplace_action_button(button: Button, primary: bool, font_size: 
 	button.add_theme_constant_override("outline_size", 1)
 
 
+func _apply_shared_page_typography(control: Control, font_size: int) -> void:
+	var stix_font := FontVariation.new()
+	stix_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
+	stix_font.variation_embolden = 0.7
+	control.add_theme_font_override("font", stix_font)
+	control.add_theme_font_size_override("font_size", font_size)
+
+
+func _apply_menu_3d_label(label: Label, depth: int = 3) -> void:
+	label.add_theme_color_override("font_outline_color", Color("#2D261C"))
+	label.add_theme_constant_override("outline_size", 2)
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.025, 0.012, 0.92))
+	label.add_theme_constant_override("shadow_offset_x", depth)
+	label.add_theme_constant_override("shadow_offset_y", depth + 2)
+
+
 func _make_panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = CARD_BACKGROUND
