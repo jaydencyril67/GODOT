@@ -287,14 +287,14 @@ func _apply_work_pose(action: String, delta: float) -> void:
 			right_arm = -0.04
 			left_leg = 0.0
 			right_leg = 0.0
-		_apply_bone_rotation("upperarm_left", Vector3.RIGHT, left_arm)
-		_apply_bone_rotation("upperarm_right", Vector3.RIGHT, right_arm)
-		_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, left_forearm)
-		_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, right_forearm)
-		_apply_bone_rotation("thigh_left", Vector3.RIGHT, left_leg)
-		_apply_bone_rotation("thigh_right", Vector3.RIGHT, right_leg)
-		_apply_bone_rotation("spine", Vector3.RIGHT, spine)
-		_apply_bone_rotation("neck", Vector3.RIGHT, neck)
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, left_arm)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, right_arm)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, left_forearm)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, right_forearm)
+	_apply_bone_rotation("thigh_left", Vector3.RIGHT, left_leg)
+	_apply_bone_rotation("thigh_right", Vector3.RIGHT, right_leg)
+	_apply_bone_rotation("spine", Vector3.RIGHT, spine)
+	_apply_bone_rotation("neck", Vector3.RIGHT, neck)
 	if action == "walking":
 		_last_walk_distance += delta * WALK_SPEED
 
