@@ -478,7 +478,7 @@ func _cache_worker_skeleton() -> void:
 		else:
 			for finger_name in ["thumb", "index", "middle", "ring", "pinky"]:
 				for joint_index in range(1, 4):
-					var finger_key := "hand" + finger_name + str(joint_index)
+					var finger_key: String = "hand" + str(finger_name) + str(joint_index)
 					if bone_name.contains(finger_key):
 						_bone_indices["finger_%s_%s_%d" % [side, finger_name, joint_index]] = bone_index
 
