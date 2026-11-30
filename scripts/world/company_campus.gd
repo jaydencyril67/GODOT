@@ -1126,11 +1126,10 @@ func _append_fence_side_batched(
 			post_transforms.append(Transform3D(post_basis, post_position))
 		# Keep each four-picket collider independent so completed demolition
 		# spans can be disabled without leaving an invisible full-length wall.
-		const PICKETS_PER_COLLISION_SPAN := 4
-		var collision_span_count := ceili(float(picket_count) / float(PICKETS_PER_COLLISION_SPAN))
+		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
 		for collision_span_index in range(collision_span_count):
-			var local_picket_start := collision_span_index * PICKETS_PER_COLLISION_SPAN
-			var local_picket_end := mini(local_picket_start + PICKETS_PER_COLLISION_SPAN, picket_count)
+			var local_picket_start := collision_span_index * FENCE_COLLISION_PICKETS_PER_SPAN
+			var local_picket_end := mini(local_picket_start + FENCE_COLLISION_PICKETS_PER_SPAN, picket_count)
 			var span_start_distance := segment_start + segment_length * float(local_picket_start) / float(picket_count)
 			var span_end_distance := segment_start + segment_length * float(local_picket_end) / float(picket_count)
 			var span_length := span_end_distance - span_start_distance
