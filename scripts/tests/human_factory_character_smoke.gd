@@ -54,6 +54,8 @@ func _run() -> void:
 		_fail("The realistic human loader did not register its character assembly.")
 		return
 	character.queue_free()
+	await process_frame
+	character = null
 
 	var factory_packed := load(FACTORY_SCENE) as PackedScene
 	if factory_packed == null:
@@ -98,6 +100,19 @@ func _run() -> void:
 			return
 
 	print("HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS | shorts_meshes=%d | rig_bones=%d | orbit=verified | zoom=verified" % [shorts_meshes.size(), maximum_bones])
+	factory.queue_free()
+	shorts_scene.free()
+	await process_frame
+	await process_frame
+	factory = null
+	preview = null
+	pivot = null
+	camera = null
+	shorts_scene = null
+	gltf_state = null
+	gltf_document = null
+	character_packed = null
+	factory_packed = null
 	quit(0)
 
 
