@@ -288,6 +288,13 @@ func _run_test() -> void:
 	if level_two_posts == null or not level_two_posts.visible or old_wooden_posts == null or old_wooden_posts.multimesh.get_instance_transform(0).basis.get_scale().length() > 0.01:
 		_fail("Completing construction must leave the concrete fence installed and the old wooden fence removed.")
 		return
+	var upgraded_gate := property_gates.get_node_or_null("PropertyGate_02_West") as StaticBody3D
+	var wooden_gate_mesh := upgraded_gate.get_node_or_null("GateMesh") as MeshInstance3D if is_instance_valid(upgraded_gate) else null
+	var concrete_gate_style := upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") as Node3D if is_instance_valid(upgraded_gate) else null
+	var concrete_gate_mesh := concrete_gate_style.get_node_or_null("GateStyleMesh") as MeshInstance3D if is_instance_valid(concrete_gate_style) else null
+	if wooden_gate_mesh == null or wooden_gate_mesh.visible or concrete_gate_style == null or not concrete_gate_style.visible or concrete_gate_mesh == null or concrete_gate_mesh.mesh == null:
+		_fail("The plot gates must adopt the selected concrete gate design while preserving their existing access and collision nodes.")
+		return
 
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
 	if property_gates == null or property_gates.get_child_count() != 48 or int(property_gates.get_meta("gate_count", 0)) != 48 or int(property_gates.get_meta("locked_gate_count", 0)) != 46:
