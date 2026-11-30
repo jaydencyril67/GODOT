@@ -747,7 +747,7 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 	camera.name = "MarketplaceEmptyShowroomCamera"
 	camera.position = Vector3(4.8, 3.2, 6.5)
 	camera.fov = 42.0
-	camera.look_at(Vector3(0.0, 0.55, 0.0), Vector3.UP)
+	camera.look_at_from_position(camera.position, Vector3(0.0, 0.55, 0.0), Vector3.UP)
 	viewport.add_child(camera)
 	camera.current = true
 	return container
