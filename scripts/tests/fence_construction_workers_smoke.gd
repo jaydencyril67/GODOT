@@ -297,6 +297,48 @@ func _run_test() -> void:
 		_fail("The source walk animation and actual physics displacement were not exercised.")
 		return
 
+	var second_fence := StaticBody3D.new()
+	second_fence.name = "Fence_For_Grip_Cycle"
+	second_fence.collision_layer = 1
+	var second_fence_shape := CollisionShape3D.new()
+	var second_fence_box := BoxShape3D.new()
+	second_fence_box.size = Vector3(0.18, 2.2, 8.0)
+	second_fence_shape.shape = second_fence_box
+	second_fence.position = Vector3(1.0, 1.1, 10.0)
+	second_fence.add_child(second_fence_shape)
+	world.add_child(second_fence)
+
+	var second_model := _make_mock_rigged_worker()
+	var second_worker := FenceWorkerActorScript.new() as CharacterBody3D
+	if second_worker == null:
+		_fail("A second worker could not be created for the real grip-cycle test.")
+		return
+	second_worker.call("initialize", second_model, profiles[1], 1, construction_root)
+	construction_root.add_child(second_worker)
+	second_worker.global_position = Vector3(0.0, 0.0, 10.0)
+	var pull_event := {"completed": false, "segment_index": -1}
+	second_worker.fence_picket_pull_completed.connect(func(_worker_index: int, segment_index: int, _fence_target: Vector3):
+		pull_event["completed"] = true
+		pull_event["segment_index"] = segment_index
+	)
+	second_worker.call(
+		"set_fence_work_target",
+		Vector3(0.58, 0.0, 10.0),
+		Vector3(1.0, 0.76, 10.0),
+		"demolition",
+		"picket_removal",
+		Vector3.RIGHT,
+		0
+	)
+	for frame_index in range(300):
+		await physics_frame
+	if not bool(pull_event["completed"]) or int(pull_event["segment_index"]) != 0:
+		_fail("A worker who reaches the fence must hold and pull the stick before emitting its removal event.")
+		return
+	if str(second_worker.call("get_action_state")) not in ["releasing_fence", "standing", "step_to_next", "walking"]:
+		_fail("The worker did not complete the expected grip-and-pull state sequence.")
+		return
+
 	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_pull=verified | grip_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
