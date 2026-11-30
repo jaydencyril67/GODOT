@@ -31,6 +31,7 @@ var _crew_segment_cursor_target := 0.0
 var _crew_segment_cursor_display := 0.0
 var _crew_exit_progress_target := 0.0
 var _crew_exit_progress_display := 0.0
+var _crew_demolition_targets_set := false
 var _workers: Array[CharacterBody3D] = []
 var _worker_profiles: Array[Dictionary] = []
 var _worker_asset_loader: Node3D
@@ -242,6 +243,8 @@ func _process(delta: float) -> void:
 func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 	if _crew_motion_phase != phase_name:
 		_crew_segment_cursor_display = segment_cursor
+		if phase_name == "demolition":
+			_crew_demolition_targets_set = false
 	_crew_motion_phase = phase_name
 	_crew_segment_cursor_target = segment_cursor
 
@@ -876,13 +879,45 @@ func _position_workers_at_current_worksite() -> void:
 		worker.global_position = target
 		worker.call(
 			"set_fence_work_target", target, _get_worker_fence_world_target(worker_index),
-			_phase, _worker_role_for_index(worker_index, _phase)
+			_phase, _worker_role_for_index(worker_index, _phase), _get_worker_fence_direction(worker_index)
 		)
+	if _phase == "demolition":
+		_crew_demolition_targets_set = true
+
+
+func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
+	if not is_instance_valid(_fence_root) or _segments.is_empty():
+		return {"work_position": global_position, "fence_position": global_position, "direction": Vector3.FORWARD}
+	# Ten workers are spread over four sides of the owned starter plot, with
+	# different working distances instead of lining up shoulder-to-shoulder.
+	var segment_indices := [0, 0, 0, 3, 3, 2, 2, 2, 1, 1]
+	var along_distances := [12.0, 48.0, 88.0, 24.0, 70.0, 18.0, 62.0, 112.0, 32.0, 95.0]
+	var segment_index := clampi(int(segment_indices[worker_index % segment_indices.size()]), 0, _segments.size() - 1)
+	var segment: Dictionary = _segments[segment_index]
+	var start: Vector3 = segment.get("start", Vector3.ZERO)
+	var direction: Vector3 = (segment.get("direction", Vector3.RIGHT) as Vector3).normalized()
+	var side_normal := Vector3(direction.z, 0.0, -direction.x)
+	if str(segment.get("side", "")) == "east":
+		side_normal = -side_normal
+	var along_distance := minf(float(along_distances[worker_index % along_distances.size()]), float(segment.get("length", 0.0)) - 1.0)
+	var fence_position_local := start + direction * along_distance + Vector3.UP * 0.76
+	var work_position_local := fence_position_local - Vector3.UP * 0.76 + side_normal * 1.05
+	return {
+		"work_position": _fence_root.to_global(work_position_local),
+		"fence_position": _fence_root.to_global(fence_position_local),
+		"direction": direction
+	}
+
+
+func _get_worker_fence_direction(worker_index: int) -> Vector3:
+	return _get_worker_demolition_spot(worker_index).get("direction", Vector3.FORWARD)
 
 
 func _get_worker_fence_world_target(worker_index: int) -> Vector3:
 	if not is_instance_valid(_fence_root) or _segments.is_empty():
 		return global_position
+	if _phase == "demolition":
+		return _get_worker_demolition_spot(worker_index).get("fence_position", global_position)
 	var segment_index := clampi(floori(_crew_segment_cursor_display), 0, _segments.size() - 1)
 	var segment: Dictionary = _segments[segment_index]
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
@@ -896,6 +931,8 @@ func _get_worker_fence_world_target(worker_index: int) -> Vector3:
 func _get_worker_world_target(worker_index: int) -> Vector3:
 	if not is_instance_valid(_fence_root):
 		return global_position
+	if _phase == "demolition":
+		return _get_worker_demolition_spot(worker_index).get("work_position", _fence_root.global_position)
 	if _phase == "finishing":
 		var depot := Vector3(-360.0, 0.0, -260.0)
 		var last_segment: Dictionary = _segments[_segments.size() - 1] if not _segments.is_empty() else {}
@@ -1078,6 +1115,14 @@ func _set_crew_visible(should_be_visible: bool) -> void:
 func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) -> void:
 	if _segments.is_empty():
 		return
+	if phase_name == "demolition":
+		if not _crew_demolition_targets_set:
+			_position_workers_at_current_worksite()
+		if is_instance_valid(_status_board) and not _segments.is_empty():
+			var first_segment: Dictionary = _segments[0]
+			var first_start: Vector3 = first_segment.get("start", Vector3.ZERO)
+			_status_board.global_position = _fence_root.to_global(first_start + Vector3(0.0, 4.8, 0.0))
+		return
 	var segment_index := clampi(floori(segment_cursor), 0, _segments.size() - 1)
 	var segment: Dictionary = _segments[segment_index]
 	var local_progress := clampf(segment_cursor - float(segment_index), 0.0, 1.0)
@@ -1093,7 +1138,7 @@ func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) 
 		var fence_contact := _fence_root.to_global(
 			work_position + direction * _worker_along_offset(index) + Vector3.UP * 0.76
 		)
-		worker.call("set_fence_work_target", target, fence_contact, phase_name, _worker_role_for_index(index, phase_name))
+		worker.call("set_fence_work_target", target, fence_contact, phase_name, _worker_role_for_index(index, phase_name), direction)
 	if is_instance_valid(_status_board):
 		_status_board.global_position = _fence_root.to_global(work_position + Vector3(0.0, 4.8, 0.0))
 		var stage_title := "DEMOLITION" if phase_name == "demolition" else "INSTALLATION"
