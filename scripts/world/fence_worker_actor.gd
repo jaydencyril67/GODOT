@@ -87,6 +87,12 @@ func initialize(
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
 		_cache_worker_animations()
+		var finger_count := 0
+		for bone_key in _bone_indices.keys():
+			if str(bone_key).begins_with("finger_"):
+				finger_count += 1
+		set_meta("finger_grip_bone_count", finger_count)
+		set_meta("finger_grip_animation_enabled", finger_count >= 20)
 		set_meta("integrated_head_protection", bool(_worker_model.get_meta("integrated_head_protection", false)))
 		set_meta("complete_construction_uniform", bool(_worker_model.get_meta("complete_construction_uniform", false)))
 
