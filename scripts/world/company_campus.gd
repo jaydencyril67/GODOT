@@ -67,24 +67,6 @@ const CAMPUS_SECTION_SHORT_NAMES := [
 	"Global Business Hub",
 	"Special Projects"
 ]
-const CAMPUS_SECTION_SIGN_TEXT := [
-	"PLOT 01\nMAIN ENTRANCE & RECEPTION",
-	"PLOT 02\nCORPORATE OFFICES",
-	"PLOT 03\nSTAFF & RECREATION",
-	"PLOT 04\nPARKING & TRANSPORT",
-	"PLOT 05\nRESEARCH & TECHNOLOGY",
-	"PLOT 06\nPRODUCTION & OPERATIONS",
-	"PLOT 07\nLOGISTICS & WAREHOUSES",
-	"PLOT 08\nGREEN SPACES & UTILITIES",
-	"PLOT 09\nEXPANSION ZONE A",
-	"PLOT 10\nEXPANSION ZONE B",
-	"PLOT 11\nINNOVATION HUB",
-	"PLOT 12\nFUTURE PROJECTS",
-	"PLOT 13\nR&D EXTENSION",
-	"PLOT 14\nMANUFACTURING EXPANSION",
-	"PLOT 15\nGLOBAL BUSINESS HUB",
-	"PLOT 16\nSPECIAL PROJECTS"
-]
 const SECTION_COLUMN_CENTERS := [-300.0, -100.0, 100.0, 300.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 const SECTION_HALF_WIDTH := 94.0
@@ -627,12 +609,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	var post_material := StandardMaterial3D.new()
 	post_material.albedo_color = Color("#67452e")
 	post_material.roughness = 0.94
-	var sign_board_material := StandardMaterial3D.new()
-	sign_board_material.albedo_color = Color("#503522")
-	sign_board_material.roughness = 0.92
-	var sign_support_material := StandardMaterial3D.new()
-	sign_support_material.albedo_color = Color("#69452d")
-	sign_support_material.roughness = 0.94
 
 	var post_mesh := BoxMesh.new()
 	post_mesh.size = Vector3.ONE
@@ -704,7 +680,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		if not parcel_accessible:
 			locked_gate_count += internal_sides.size()
 
-		_build_section_sign(section, CAMPUS_SECTION_SIGN_TEXT[section_index], sign_board_material, sign_support_material)
 		await get_tree().process_frame
 
 	var picket_material := StandardMaterial3D.new()
@@ -1214,11 +1189,7 @@ func _build_section_sign(
 	label.outline_modulate = Color("#2d2118")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.position = Vector3(0.0, 2.43, sign_z + 0.13)
-	sign_root.add_child(label)
-
-
-func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
+	label.position = Vector3(0.0, 2.43, func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
 	var image := Image.create(512, 512, false, Image.FORMAT_RGB8)
 	var broad_noise := FastNoiseLite.new()
 	broad_noise.seed = 4817
