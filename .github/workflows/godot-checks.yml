@@ -234,10 +234,10 @@ jobs:
       log_name: company-campus-smoke.log
  
   fence-construction-workers-smoke:
-    name: Physics-driven 15-worker fence construction crew
+    name: Physics-driven 10-worker fence construction crew
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Physics-driven 15-worker fence construction crew
+      test_name: Physics-driven 10-worker fence construction crew
       script_path: scripts/tests/fence_construction_workers_smoke.gd
       pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
       log_name: fence-construction-workers-smoke.log
