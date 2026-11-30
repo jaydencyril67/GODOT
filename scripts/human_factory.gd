@@ -251,8 +251,8 @@ func _build_view_controls(root: Control) -> void:
 	stack.add_child(rotation_row)
 	_add_view_button(rotation_row, "RotateLeftButton", "↶", Callable(self, "rotate_preview").bind(-PI / 12.0))
 	_add_view_button(rotation_row, "RotateRightButton", "↷", Callable(self, "rotate_preview").bind(PI / 12.0))
-	_add_view_button(rotation_row, "ZoomOutButton", "−", Callable(self, "set_zoom_distance").bind(zoom_distance + 0.55))
-	_add_view_button(rotation_row, "ZoomInButton", "+", Callable(self, "set_zoom_distance").bind(zoom_distance - 0.55))
+	_add_view_button(rotation_row, "ZoomOutButton", "−", Callable(self, "zoom_out"))
+	_add_view_button(rotation_row, "ZoomInButton", "+", Callable(self, "zoom_in"))
 	_add_view_button(rotation_row, "ResetViewButton", "RESET", Callable(self, "reset_preview_view"))
 
 	var auto_row := HBoxContainer.new()
@@ -313,6 +313,14 @@ func rotate_preview(radians: float) -> void:
 func set_zoom_distance(distance: float) -> void:
 	zoom_distance = clampf(distance, MIN_ZOOM, MAX_ZOOM)
 	_update_camera_transform()
+
+
+func zoom_in() -> void:
+	set_zoom_distance(zoom_distance - 0.55)
+
+
+func zoom_out() -> void:
+	set_zoom_distance(zoom_distance + 0.55)
 
 
 func reset_preview_view() -> void:
