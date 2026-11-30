@@ -235,6 +235,9 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_physics_mode", "")) != "character_body_respects_fence_and_gate_colliders":
 		_fail("The worker must use solid CharacterBody3D collision against fence and gate bodies.")
 		return
+	if int(worker.get_meta("finger_grip_bone_count", 0)) < 20:
+		_fail("The worker rig must expose hand and finger joints for visible two-handed fence gripping.")
+		return
 	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
 		_fail("The worker actor has no capsule physics body.")
 		return
