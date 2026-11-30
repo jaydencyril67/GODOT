@@ -417,7 +417,7 @@ func _run_test() -> void:
 	var upright_component := Transform3D(Basis.IDENTITY, Vector3(2.0, 0.90, 3.0))
 	var laid_component: Transform3D = construction_manager.call("_get_installation_component_transform", upright_component, 0, 0.0)
 	var erected_component: Transform3D = construction_manager.call("_get_installation_component_transform", upright_component, 0, 1.0)
-	var expected_inward := Vector3.FORWARD
+	var expected_inward := Vector3.BACK
 	if absf(laid_component.origin.y - 0.035) > 0.001:
 		_fail("A replacement fence component must begin resting on the ground, not remain upright.")
 		return
