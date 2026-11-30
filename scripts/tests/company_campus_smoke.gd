@@ -313,9 +313,17 @@ func _run_test() -> void:
 		"completes_at_game_date_unix": construction_start + 30.0 * 86400.0
 	}
 	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 6.0 * 86400.0)
+	await process_frame
 	var demolition_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(demolition_snapshot.get("phase", "")) != "demolition" or not is_equal_approx(float(demolition_snapshot.get("progress", 0.0)), 0.20):
 		_fail("The first 40 percent of the upgrade calendar must drive the demolition stage.")
+		return
+	if str(machinery_root.get_meta("machinery_state", "")) != "working_demolition" or not bool(parked_excavator.get_meta("work_enabled", false)) or not bool(parked_telehandler.get_meta("work_enabled", false)):
+		_fail("Both imported machines must drive and animate during the fence demolition phase.")
+		return
+	var expected_machine_speed := float(construction_manager.get_meta("machinery_route_length_metres", 0.0)) / (30.0 * 3.0 * 0.40)
+	if expected_machine_speed <= 0.0 or not is_equal_approx(float(construction_manager.get_meta("machinery_speed_metres_per_second", -1.0)), expected_machine_speed):
+		_fail("Machine travel speed must be calculated from the 40-percent demolition time budget.")
 		return
 	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 15.0 * 86400.0)
 	var installation_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
