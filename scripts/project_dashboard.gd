@@ -723,13 +723,13 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 	var showroom := Node3D.new()
 	showroom.name = "MarketplaceEmptyShowroom"
 	viewport.add_child(showroom)
-	var floor := MeshInstance3D.new()
-	floor.name = "MarketplaceShowroomFloor"
+	var showroom_floor := MeshInstance3D.new()
+	showroom_floor.name = "MarketplaceShowroomFloor"
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(7.0, 5.0)
-	floor.mesh = floor_mesh
-	floor.material_override = _preview_material(Color("#55585A"), 0.92)
-	showroom.add_child(floor)
+	showroom_floor.mesh = floor_mesh
+	showroom_floor.material_override = _preview_material(Color("#55585A"), 0.92)
+	showroom.add_child(showroom_floor)
 
 	var display_plinth := MeshInstance3D.new()
 	display_plinth.name = "MarketplaceEmptyDisplayPlinth"
