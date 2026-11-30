@@ -85,6 +85,8 @@ var game_date_unix := GAME_START_DATE_UNIX
 var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
+var last_fence_manager_progress_step := -1
+var last_fence_dashboard_progress_step := -1
 var career: Dictionary = {}
 var api_client
 var current_screen := "menu"
@@ -674,6 +676,7 @@ func _show_home_scene() -> void:
 		game_clock_paused
 	)
 	campus.call("configure_land_parcels", career.get("land_parcels", []), str(career.get("active_land_parcel_id", "LAND-01")))
+	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
@@ -800,6 +803,11 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 		"cost": requested_cost,
 		"status": "upgrade_in_progress",
 		"duration_days": int(FENCE_UPGRADE_DURATION_DAYS.get(level, 0)),
+		"demolition_duration_days": float(FENCE_UPGRADE_DURATION_DAYS.get(level, 0)) * 0.40,
+		"installation_duration_days": float(FENCE_UPGRADE_DURATION_DAYS.get(level, 0)) * 0.50,
+		"finishing_duration_days": float(FENCE_UPGRADE_DURATION_DAYS.get(level, 0)) * 0.10,
+		"construction_phase": "demolition",
+		"construction_progress_percent": 0,
 		"started_at_game_date_unix": game_date_unix,
 		"completes_at_game_date_unix": game_date_unix + float(FENCE_UPGRADE_DURATION_DAYS.get(level, 0)) * 86400.0,
 		"paid_at_game_date_unix": game_date_unix,
@@ -818,11 +826,14 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 			career.get("pending_fence_upgrade", {}),
 			float(career.get("balance", 0.0))
 		)
+	if is_instance_valid(company_campus):
+		company_campus.call("configure_fence_upgrade_state", installed_level, career.get("pending_fence_upgrade", {}), game_date_unix)
 	_show_notice(
 		"PAYMENT CONFIRMED",
-		"%s has been paid in full for %s. The project is now marked as awaiting construction. Your current fence has not changed; the worker, demolition and rebuilding process will be added as the next stage." % [
+		"%s has been paid in full for %s. The construction team is now mobilising. The full %d-day schedule includes demolition (40%%), installation (50%%), and site finishing and exit (10%%)." % [
 			_format_balance(float(requested_cost)),
-			str(FENCE_UPGRADE_DESIGN_NAMES.get(level, "the selected fence upgrade"))
+			str(FENCE_UPGRADE_DESIGN_NAMES.get(level, "the selected fence upgrade")),
+			int(FENCE_UPGRADE_DURATION_DAYS.get(level, 0))
 		]
 	)
 
@@ -830,24 +841,77 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 func _advance_fence_upgrade_schedule() -> void:
 	var pending_value: Variant = career.get("pending_fence_upgrade", {})
 	if not (pending_value is Dictionary) or pending_value.is_empty():
+		if is_instance_valid(company_campus):
+			if last_fence_manager_progress_step != -1:
+				company_campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), {}, game_date_unix)
+				last_fence_manager_progress_step = -1
 		return
-	var pending: Dictionary = pending_value
+
+	var pending: Dictionary = pending_value.duplicate(true)
+	var target_level := clampi(int(pending.get("level", 0)), 2, 4)
+	var duration_days := maxf(float(pending.get("duration_days", FENCE_UPGRADE_DURATION_DAYS.get(target_level, 30))), 1.0)
+	var start_date := float(pending.get("started_at_game_date_unix", game_date_unix))
+	# Migrate Step 1 saves that finished the calendar and were waiting for the
+	# physical rebuild. The construction clock now starts when Step 2 is available.
+	if str(pending.get("status", "")) == "ready_for_physical_rebuild":
+		start_date = game_date_unix
+		pending["started_at_game_date_unix"] = start_date
+		pending["status"] = "upgrade_in_progress"
+		pending["completes_at_game_date_unix"] = start_date + duration_days * 86400.0
+		pending["construction_phase"] = "demolition"
+		pending["construction_progress_percent"] = 0
+		career["pending_fence_upgrade"] = pending
+		_save_career()
 	if str(pending.get("status", "")) != "upgrade_in_progress":
 		return
-	var completion_date := float(pending.get("completes_at_game_date_unix", 0.0))
-	if completion_date <= 0.0 or game_date_unix < completion_date:
-		return
-	pending["status"] = "ready_for_physical_rebuild"
-	pending["completed_at_game_date_unix"] = completion_date
+
+	var elapsed_days := maxf((game_date_unix - start_date) / 86400.0, 0.0)
+	var overall_progress := clampf(elapsed_days / duration_days, 0.0, 1.0)
+	var progress_percent := roundi(overall_progress * 100.0)
+	var stage := "demolition" if overall_progress < 0.40 else ("installation" if overall_progress < 0.90 else "finishing")
+	pending["construction_phase"] = stage
+	pending["construction_progress_percent"] = progress_percent
+	pending["construction_days_elapsed"] = minf(elapsed_days, duration_days)
+	pending["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
+	pending["demolition_duration_days"] = duration_days * 0.40
+	pending["installation_duration_days"] = duration_days * 0.50
+	pending["finishing_duration_days"] = duration_days * 0.10
 	career["pending_fence_upgrade"] = pending
-	if not _save_career():
-		pending["status"] = "upgrade_in_progress"
-		pending.erase("completed_at_game_date_unix")
-		career["pending_fence_upgrade"] = pending
+
+	# Push meaningful construction changes only when the displayed percentage
+	# changes; the 3D manager animates its workers and machinery continuously.
+	if progress_percent != last_fence_manager_progress_step:
+		if is_instance_valid(company_campus):
+			company_campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), pending, game_date_unix)
+		last_fence_manager_progress_step = progress_percent
+	var dashboard_step := floori(float(progress_percent) / 5.0)
+	if dashboard_step != last_fence_dashboard_progress_step:
+		if is_instance_valid(project_dashboard):
+			project_dashboard.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), pending, float(career.get("balance", 0.0)))
+		last_fence_dashboard_progress_step = dashboard_step
+
+	if overall_progress < 1.0:
 		return
+
+	var previous_level := int(career.get("fence_level", 1))
+	var previous_pending := career.get("pending_fence_upgrade", {}).duplicate(true)
+	career["fence_level"] = target_level
+	career["pending_fence_upgrade"] = {}
+	if not _save_career():
+		career["fence_level"] = previous_level
+		career["pending_fence_upgrade"] = previous_pending
+		return
+
+	last_fence_manager_progress_step = -1
+	last_fence_dashboard_progress_step = -1
+	if is_instance_valid(company_campus):
+		company_campus.call("configure_fence_upgrade_state", target_level, {}, game_date_unix)
 	if is_instance_valid(project_dashboard):
-		project_dashboard.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), pending, float(career.get("balance", 0.0)))
-	_show_notice("FENCE UPGRADE PERIOD COMPLETE", "%s has completed its %d in-game-day scheduled period and is ready for the physical rebuilding stage. Your installed fence remains unchanged until that stage is implemented." % [str(pending.get("design_name", "The selected fence upgrade")), int(pending.get("duration_days", 0))])
+		project_dashboard.call("configure_fence_upgrade_state", target_level, {}, float(career.get("balance", 0.0)))
+	_show_notice(
+		"FENCE UPGRADE COMPLETED",
+		"%s is now installed. The demolition, new fence installation, final inspection, site cleanup and crew exit have all been completed." % str(FENCE_UPGRADE_DESIGN_NAMES.get(target_level, "The new fence"))
+	)
 
 
 func _return_from_project_dashboard() -> void:
