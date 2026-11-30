@@ -111,8 +111,16 @@ func _run_test() -> void:
 		if garment.get_child_count() == 0 or not _contains_skeleton(garment):
 			_fail("Construction garment is not linked to its own humanoid skin rig: " + child_name)
 			return
-	if worker.find_child("Worker_Hardhat_Attachment", true, false) == null:
-		_fail("The safety hard hat is not attached to the worker's head bone.")
+	var hardhat_attachment := worker.find_child("Worker_Hardhat_Attachment", true, false) as BoneAttachment3D
+	if hardhat_attachment == null or not (hardhat_attachment.get_parent() is Skeleton3D):
+		_fail("The safety hard hat is not attached to the worker's skeleton.")
+		return
+	var head_skeleton := hardhat_attachment.get_parent() as Skeleton3D
+	if hardhat_attachment.bone_idx < 0 or head_skeleton.get_bone_name(hardhat_attachment.bone_idx).to_lower() != "head":
+		_fail("The safety hard hat must follow the actual head bone.")
+		return
+	if hardhat_attachment.get_node_or_null("Worker_Hardhat") == null:
+		_fail("The hard hat shell is missing from the head attachment.")
 		return
 	if not bool(worker.get_meta("has_rigged_construction_workwear", false)) or not bool(worker.get_meta("construction_shorts_hidden", false)):
 		_fail("Workers must wear the fitted outfit and hide the original shorts mesh.")
