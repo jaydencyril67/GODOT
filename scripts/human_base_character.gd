@@ -61,9 +61,9 @@ func _tool_for(key: String) -> SurfaceTool:
 	return _surface_tools[key] as SurfaceTool
 
 
-func _append_vertex(key: String, position: Vector3) -> void:
+func _append_vertex(key: String, vertex_position: Vector3) -> void:
 	var tool := _tool_for(key)
-	tool.add_vertex(position)
+	tool.add_vertex(vertex_position)
 	_vertex_counts[key] = int(_vertex_counts.get(key, 0)) + 1
 
 
