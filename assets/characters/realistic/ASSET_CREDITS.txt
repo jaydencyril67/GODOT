@@ -1,7 +1,26 @@
 REALISTIC HUMAN FOUNDATION — ASSET PROVENANCE
 
-This folder contains a game-ready human asset foundation built from generated CC0 assets
-published in:
+ACTIVE FENCE-CONSTRUCTION WORKER
+
+  Model: Free Construction Worker 3D Model
+  Creator/source: Grab3D
+  Source page: https://grab3d.com/models/characters/construction-worker/
+  Rigged GLB: https://grab3d.com/dl/construction-worker-rigged/construction-worker-rigged.glb
+  License: CC0 1.0 (public domain dedication)
+  Runtime use: Downloaded once per device and cached under user://character_asset_cache/
+  Features listed by the source: complete construction uniform, white hard hat,
+  humanoid rig, walk and run animation clips.
+
+The game creates ten independent worker actors from one cached source scene. Mesh
+resources are shared between actors; skeletons, animation players, and material
+overrides are independent. The source model contains one face/hair design, so the
+current crew varies skin tint and stature/build rather than claiming ten different
+facial models.
+
+LEGACY HUMAN-ASSET FOUNDATION
+
+This folder also retains the earlier game-ready human asset foundation built from
+generated CC0 assets published in:
 
   Repository: https://github.com/kblood/CharacterCreator
   Asset source files:
@@ -9,22 +28,10 @@ published in:
     output/hair_short04.glb
     output/clothing_shorts.glb
 
-The upstream project states that its generated body, hair and garment GLBs are CC0-1.0
-when sourced exclusively from the MakeHuman CC0 system assets and the project's own
-generated data. Its LICENSE-NOTES.md explicitly lists all three asset classes as CC0-1.0.
-The upstream generator code is GPL-3.0-or-later, but that generator code is NOT included
-or linked into this game; only the separately licensed generated GLB data is used here.
-
-The body GLB contains the MakeHuman-derived body, skin texture, eyes, eyebrows,
-eyelashes, teeth, tongue, morph targets and the 53-bone game_engine rig. The separate
-shorts GLB is fitted to the same rig. Hair is fetched from the same CC0 generated-assets
-repository and cached locally on the device.
+The upstream project states that its generated body, hair and garment GLBs are
+CC0-1.0 when sourced exclusively from the MakeHuman CC0 system assets and the
+project's own generated data. The upstream generator code is GPL-3.0-or-later,
+but that generator code is NOT included or linked into this game.
 
 Asset licence reference:
   https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md
-
-Project documentation:
-  https://github.com/kblood/CharacterCreator/blob/master/README.md
-
-No part of the upstream GPL-licensed character-generator source code is copied into
-this repository. Keep this notice with the generated CC0 asset files.

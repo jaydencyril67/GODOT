@@ -14,34 +14,35 @@ func _run_test() -> void:
 	if profiles.size() != 10:
 		_fail("The fence crew must provide exactly ten worker appearance profiles.")
 		return
+
 	var unique_skin_tints: Dictionary = {}
 	var unique_body_builds: Dictionary = {}
-	var facial_variation_count := 0
 	for profile in profiles:
 		unique_skin_tints[str(profile.get("skin_tint", ""))] = true
-		unique_body_builds["%s:%s" % [str(profile.get("height_scale", 1.0)), str(profile.get("width_scale", 1.0))]] = true
-		if not (profile.get("morphs", {}) as Dictionary).is_empty():
-			facial_variation_count += 1
+		unique_body_builds["%s:%s" % [
+			str(profile.get("height_scale", 1.0)),
+			str(profile.get("width_scale", 1.0))
+		]] = true
 		if not bool(profile.get("is_construction_worker", false)):
-			_fail("Every fence crew profile must request the integrated construction uniform.")
+			_fail("Every crew profile must use the complete construction-worker model.")
 			return
-		if str(profile.get("uniform_color", "")).is_empty() or str(profile.get("helmet_color", "")).is_empty() or str(profile.get("trouser_color", "")).is_empty():
-			_fail("Every worker must have a defined rigged uniform, helmet and trouser palette.")
+		if str(profile.get("skin_tint", "")).is_empty():
+			_fail("Every crew member must have a defined skin-tone profile.")
 			return
-	if unique_skin_tints.size() < 8 or unique_body_builds.size() < 8 or facial_variation_count != 10:
-		_fail("The worker team does not contain enough visible skin, body-build and facial variation.")
+
+	if unique_skin_tints.size() < 8 or unique_body_builds.size() < 8:
+		_fail("The ten-worker crew does not contain enough skin/build variation.")
 		return
 
 	var world := Node3D.new()
 	world.name = "FenceWorkerPhysicsTestWorld"
 	root.add_child(world)
 
-	# Regression: workers must spawn at the live fence position, not the
-	# campus origin, while the operation board is already at the work site.
 	var fence_anchor := Node3D.new()
 	fence_anchor.name = "TranslatedFenceRoot"
 	fence_anchor.position = Vector3(12.0, 0.0, -8.0)
 	world.add_child(fence_anchor)
+
 	var construction_manager := FenceConstructionManagerScript.new() as Node3D
 	construction_manager.name = "WorkerSpawnCoordinateTestManager"
 	world.add_child(construction_manager)
@@ -85,130 +86,111 @@ func _run_test() -> void:
 	construction_root.name = "ConstructionRoot"
 	world.add_child(construction_root)
 
-	var mock_model := _make_mock_rigged_human()
+	var mock_model := _make_mock_rigged_worker()
 	var worker := FenceWorkerActorScript.new() as CharacterBody3D
 	if worker == null:
-		_fail("The realistic worker actor could not be instantiated as a physics character.")
+		_fail("The physics-driven Grab3D worker actor could not be instantiated.")
 		return
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
 	construction_root.add_child(worker)
 	worker.call("ignore_collision_body", fence)
+
 	if not bool(worker.call("ignores_collision_body", fence)):
 		_fail("The worker did not register the fence collision exception.")
 		return
 	if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
-		_fail("Workers must have their own collision layer and retain physical ground collision.")
+		_fail("Workers must use their own collision layer and retain physical ground collision.")
 		return
 	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
-		_fail("The realistic worker actor has no capsule physics body.")
+		_fail("The worker actor has no capsule physics body.")
 		return
-
-	for child_name in ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"]:
-		var garment := worker.find_child(child_name, true, false)
-		if garment == null:
-			_fail("A real skinned construction garment is missing from the worker: " + child_name)
-			return
-		if garment.get_child_count() == 0 or not _contains_skeleton(garment):
-			_fail("Construction garment is not linked to its own humanoid skin rig: " + child_name)
-			return
-	var hardhat_attachment := worker.find_child("Worker_Hardhat_Attachment", true, false) as BoneAttachment3D
-	if hardhat_attachment == null or not (hardhat_attachment.get_parent() is Skeleton3D):
-		_fail("The safety hard hat is not attached to the worker's skeleton.")
+	if not bool(worker.get_meta("integrated_head_protection", false)):
+		_fail("The worker does not retain the hard hat integrated into the source model.")
 		return
-	var head_skeleton := hardhat_attachment.get_parent() as Skeleton3D
-	if hardhat_attachment.bone_idx < 0 or head_skeleton.get_bone_name(hardhat_attachment.bone_idx).to_lower() != "head":
-		_fail("The safety hard hat must follow the actual head bone.")
+	if worker.find_child("Worker_Hardhat", true, false) != null or worker.find_child("Worker_Hardhat_Attachment", true, false) != null:
+		_fail("A duplicate procedural helmet was added on top of the complete source model.")
 		return
-	if head_skeleton.get_bone_count() != 53 or head_skeleton.find_bone("pelvis") < 0 or head_skeleton.find_bone("upperarm_l") < 0:
-		_fail("Worker rig does not match the downloaded 53-bone human asset.")
+	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
+		_fail("The worker did not detect the source model's walk animation.")
 		return
-	if hardhat_attachment.get_node_or_null("Worker_Hardhat") == null:
-		_fail("The hard hat shell is missing from the head attachment.")
+	if bool(worker.call("is_carrying_load")):
+		_fail("A worker must not start with construction material already in its hands.")
 		return
-	if not bool(worker.get_meta("has_rigged_construction_workwear", false)) or not bool(worker.get_meta("construction_shorts_hidden", false)):
-		_fail("Workers must wear the fitted outfit and hide the original shorts mesh.")
-
 	if _contains_box_mesh(worker):
-		_fail("The new realistic worker contains forbidden box-built body or clothing geometry.")
+		_fail("The worker actor contains forbidden box-built body or clothing geometry.")
 		return
 
 	worker.call("set_work_target", Vector3(3.2, 0.0, 0.0), "demolition", "panel_removal")
 	for frame_index in range(300):
 		await physics_frame
 	if worker.global_position.x < 1.35:
-		_fail("The physics-driven worker did not pass through the ignored fence collider toward the work target.")
+		_fail("The physics-driven worker did not pass through the ignored fence collider.")
 		return
 	if not bool(worker.call("is_carrying_load")):
-		_fail("The worker did not lift and carry a physical fence-material load during its work cycle.")
+		_fail("The worker did not lift and carry a physical fence-material load.")
 		return
 	if str(worker.call("get_action_state")) not in ["carrying", "lifting", "dropping"]:
-		_fail("The worker is not animating a physical work action while on task.")
+		_fail("The worker did not animate a physical work action.")
 		return
 
 	for frame_index in range(180):
 		await physics_frame
 	if bool(worker.call("is_carrying_load")):
-		_fail("The worker did not release and drop its material load after carrying it.")
+		_fail("The worker did not release and drop its material load.")
 		return
 	if float(worker.call("get_distance_walked")) <= 0.5:
-		_fail("The worker locomotion animation and physics movement were not exercised.")
+		_fail("The source walk animation and physics movement were not exercised.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | rigged_workwear=verified | headgear_bone_attachment=verified | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | integrated_hardhat=true | walk_animation=detected | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [
+		unique_skin_tints.size(), unique_body_builds.size()
+	])
 	world.queue_free()
 	await process_frame
 	quit(0)
 
 
-func _make_mock_rigged_human() -> Node3D:
+func _make_mock_rigged_worker() -> Node3D:
 	var model := Node3D.new()
-	model.name = "Synthetic_53_Bone_Human_Rig"
-	var skeleton := _make_mock_skeleton("HumanoidSkeleton")
-	model.add_child(skeleton)
-	for garment_name in ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"]:
-		var garment := Node3D.new()
-		garment.name = garment_name
-		garment.add_child(_make_mock_skeleton(garment_name + "_Skeleton"))
-		model.add_child(garment)
-	model.set_meta("has_rigged_construction_workwear", true)
-	model.set_meta("construction_shorts_hidden", true)
-	return model
+	model.name = "Mock_Grab3D_Rigged_Worker"
+	model.set_meta("integrated_head_protection", true)
+	model.set_meta("complete_construction_uniform", true)
 
-
-func _make_mock_skeleton(node_name: String) -> Skeleton3D:
 	var skeleton := Skeleton3D.new()
-	skeleton.name = node_name
-	# Match the exact 53-bone naming scheme used by the downloaded human,
-	# trousers, top and boots GLBs so the pose-sharing path is exercised.
-	var names := [
-		"Root", "pelvis", "spine_01", "spine_02", "spine_03",
-		"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
-		"index_01_l", "index_02_l", "index_03_l",
-		"middle_01_l", "middle_02_l", "middle_03_l",
-		"pinky_01_l", "pinky_02_l", "pinky_03_l",
-		"ring_01_l", "ring_02_l", "ring_03_l",
-		"thumb_01_l", "thumb_02_l", "thumb_03_l",
-		"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
-		"index_01_r", "index_02_r", "index_03_r",
-		"middle_01_r", "middle_02_r", "middle_03_r",
-		"pinky_01_r", "pinky_02_r", "pinky_03_r",
-		"ring_01_r", "ring_02_r", "ring_03_r",
-		"thumb_01_r", "thumb_02_r", "thumb_03_r",
-		"neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l",
-		"thigh_r", "calf_r", "foot_r", "ball_r"
+	skeleton.name = "WorkerSkeleton"
+	model.add_child(skeleton)
+	var bone_names := [
+		"mixamorig:Hips", "mixamorig:Spine", "mixamorig:Spine1", "mixamorig:Spine2",
+		"mixamorig:Neck", "mixamorig:Head",
+		"mixamorig:LeftShoulder", "mixamorig:LeftArm", "mixamorig:LeftForeArm", "mixamorig:LeftHand",
+		"mixamorig:RightShoulder", "mixamorig:RightArm", "mixamorig:RightForeArm", "mixamorig:RightHand",
+		"mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot", "mixamorig:LeftToeBase",
+		"mixamorig:RightUpLeg", "mixamorig:RightLeg", "mixamorig:RightFoot", "mixamorig:RightToeBase",
+		"mixamorig:LeftHandThumb1", "mixamorig:LeftHandThumb2", "mixamorig:LeftHandThumb3",
+		"mixamorig:LeftHandIndex1", "mixamorig:LeftHandIndex2", "mixamorig:LeftHandIndex3",
+		"mixamorig:LeftHandMiddle1", "mixamorig:LeftHandMiddle2", "mixamorig:LeftHandMiddle3",
+		"mixamorig:LeftHandRing1", "mixamorig:LeftHandRing2", "mixamorig:LeftHandRing3",
+		"mixamorig:LeftHandPinky1", "mixamorig:LeftHandPinky2", "mixamorig:LeftHandPinky3",
+		"mixamorig:RightHandThumb1", "mixamorig:RightHandThumb2", "mixamorig:RightHandThumb3",
+		"mixamorig:RightHandIndex1", "mixamorig:RightHandIndex2", "mixamorig:RightHandIndex3",
+		"mixamorig:RightHandMiddle1", "mixamorig:RightHandMiddle2", "mixamorig:RightHandMiddle3",
+		"mixamorig:RightHandRing1", "mixamorig:RightHandRing2", "mixamorig:RightHandRing3",
+		"mixamorig:RightHandPinky1", "mixamorig:RightHandPinky2", "mixamorig:RightHandPinky3"
 	]
-	for bone_name in names:
+	for bone_name in bone_names:
 		skeleton.add_bone(bone_name)
-	return skeleton
 
+	var animation_library := AnimationLibrary.new()
+	var walk_animation := Animation.new()
+	walk_animation.length = 1.0
+	walk_animation.loop_mode = Animation.LOOP_LINEAR
+	animation_library.add_animation("Walk", walk_animation)
 
-func _contains_skeleton(node: Node) -> bool:
-	if node is Skeleton3D:
-		return true
-	for child in node.get_children():
-		if _contains_skeleton(child):
-			return true
-	return false
+	var animation_player := AnimationPlayer.new()
+	animation_player.name = "AnimationPlayer"
+	animation_player.add_animation_library("", animation_library)
+	model.add_child(animation_player)
+	return model
 
 
 func _contains_box_mesh(node: Node) -> bool:

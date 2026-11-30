@@ -1,7 +1,7 @@
 extends CharacterBody3D
-## Physics-driven construction worker built from the shared rigged human asset.
-## The body ignores fence and gate collision bodies only; ground and dropped
-## materials remain physical. Workwear is supplied by fitted skinned garment assets.
+## Physics-driven campus construction worker using the complete Grab3D character.
+## The source model already contains its uniform and hard hat. No clothing or
+## headgear is procedurally attached to the body.
 
 const WALK_SPEED := 1.35
 const GRAVITY := 18.0
@@ -15,7 +15,9 @@ var _visual_root: Node3D
 var _carry_anchor: Node3D
 var _worker_model: Node3D
 var _skeleton: Skeleton3D
-var _hardhat_attachment: BoneAttachment3D
+var _animation_player: AnimationPlayer
+var _walk_animation_name := ""
+var _active_animation_name := ""
 var _bone_indices: Dictionary = {}
 var _ignored_collision_ids: Dictionary = {}
 var _physics_parent: Node3D
@@ -54,9 +56,9 @@ func initialize(
 	collision.name = "Worker_Capsule_Collision"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.28
-	capsule.height = 1.72
+	capsule.height = 1.82
 	collision.shape = capsule
-	collision.position.y = 0.86
+	collision.position.y = 0.91
 	add_child(collision)
 
 	_visual_root = Node3D.new()
@@ -68,27 +70,28 @@ func initialize(
 	add_child(_visual_root)
 
 	if is_instance_valid(_worker_model):
-		_worker_model.name = "Rigged_Worker_Human"
-		# The shared asset loader is intentionally hidden while downloading.
-		# Force each detached worker variant visible when it is reparented here.
+		_worker_model.name = "Rigged_Grab3D_Construction_Worker"
 		_worker_model.visible = true
 		_visual_root.add_child(_worker_model)
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
-		_build_worker_hardhat()
-		set_meta("has_rigged_construction_workwear", bool(_worker_model.get_meta("has_rigged_construction_workwear", false)))
-		set_meta("construction_shorts_hidden", bool(_worker_model.get_meta("construction_shorts_hidden", false)))
+		_cache_worker_animations()
+		set_meta("integrated_head_protection", bool(_worker_model.get_meta("integrated_head_protection", false)))
+		set_meta("complete_construction_uniform", bool(_worker_model.get_meta("complete_construction_uniform", false)))
 
-	set_meta("workwear_geometry_style", "rigged_character_garment_meshes")
-	set_meta("hardhat_attached_to_head_bone", is_instance_valid(_hardhat_attachment))
-	_build_carry_anchor()
-	_build_physical_work_load()
+	set_meta("worker_model_source", "Grab3D_CC0_Rigged_GLTF")
+	set_meta("workwear_geometry_style", "complete_skinned_character_asset")
+	set_meta("hardhat_geometry_style", "integrated_source_model_hardhat")
+	set_meta("hardhat_attached_to_head_bone", false)
 	set_meta("worker_profile_id", str(profile.get("id", "")))
 	set_meta("worker_role", str(profile.get("label", "WORKER")))
 	set_meta("human_asset_based", true)
 	set_meta("has_box_geometry", false)
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
+	set_meta("worker_walk_animation", _walk_animation_name)
+	_build_carry_anchor()
+	_build_physical_work_load()
 	add_to_group("campus_fence_workers")
 
 
@@ -123,6 +126,9 @@ func set_work_enabled(enabled: bool) -> void:
 	set_physics_process(enabled)
 	if not enabled:
 		velocity = Vector3.ZERO
+		if is_instance_valid(_animation_player):
+			_animation_player.stop()
+		_active_animation_name = ""
 
 
 func get_action_state() -> String:
@@ -160,9 +166,8 @@ func _physics_process(delta: float) -> void:
 		var direction := horizontal_target.normalized()
 		velocity.x = direction.x * WALK_SPEED
 		velocity.z = direction.z * WALK_SPEED
-		var facing_target := global_position + direction
 		if direction.length_squared() > 0.001:
-			look_at(facing_target, Vector3.UP)
+			look_at(global_position + direction, Vector3.UP)
 		_action_state = "walking"
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
@@ -174,8 +179,17 @@ func _process(delta: float) -> void:
 	if not _work_enabled:
 		return
 	if not _at_workstation:
-		_apply_work_pose("walking", delta)
+		if _walk_animation_name.is_empty():
+			_apply_work_pose("walking", delta)
+		else:
+			_play_worker_animation(_walk_animation_name, 0.92)
+			_last_walk_distance += delta * WALK_SPEED
 		return
+
+	if is_instance_valid(_animation_player) and not _active_animation_name.is_empty():
+		_animation_player.stop()
+		_active_animation_name = ""
+
 	_action_time = fposmod(_action_time + delta, ACTION_CYCLE_SECONDS)
 	var action := _get_action_for_time(_action_time)
 	if action == "lifting" and not _carrying_load and not _load_dropped:
@@ -242,6 +256,8 @@ func _apply_work_pose(action: String, delta: float) -> void:
 		"walking":
 			left_arm = wave * 0.38
 			right_arm = -wave * 0.38
+			left_forearm = -wave * 0.06
+			right_forearm = wave * 0.06
 			left_leg = -wave * 0.44
 			right_leg = wave * 0.44
 		"crouching":
@@ -293,8 +309,7 @@ func _apply_work_pose(action: String, delta: float) -> void:
 		"settle":
 			left_arm = -0.04
 			right_arm = -0.04
-			left_leg = 0.0
-			right_leg = 0.0
+
 	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, left_arm)
 	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, right_arm)
 	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, left_forearm)
@@ -312,28 +327,46 @@ func _cache_worker_skeleton() -> void:
 	_bone_indices.clear()
 	if not is_instance_valid(_skeleton):
 		return
+
 	for bone_index in range(_skeleton.get_bone_count()):
-		var bone_name := _skeleton.get_bone_name(bone_index).to_lower()
+		var bone_name := _normalize_bone_name(_skeleton.get_bone_name(bone_index))
 		var side := _get_bone_side(bone_name)
-		if bone_name.contains("upperarm") or bone_name.contains("upper_arm"):
-			if side != "":
-				_bone_indices["upperarm_" + side] = bone_index
-		elif bone_name.contains("lowerarm") or bone_name.contains("forearm") or bone_name.contains("lower_arm"):
-			if side != "":
-				_bone_indices["lowerarm_" + side] = bone_index
-		elif bone_name.contains("thigh"):
-			if side != "":
-				_bone_indices["thigh_" + side] = bone_index
-		elif bone_name.contains("spine") and not _bone_indices.has("spine"):
+		if side == "":
+			continue
+
+		if _is_upper_arm_bone(bone_name):
+			_bone_indices["upperarm_" + side] = bone_index
+		elif _is_lower_arm_bone(bone_name):
+			_bone_indices["lowerarm_" + side] = bone_index
+		elif _is_upper_leg_bone(bone_name):
+			_bone_indices["thigh_" + side] = bone_index
+
+		if bone_name.contains("spine") and not _bone_indices.has("spine"):
 			_bone_indices["spine"] = bone_index
 		elif bone_name.contains("neck") and not _bone_indices.has("neck"):
 			_bone_indices["neck"] = bone_index
 
 
+func _normalize_bone_name(value: String) -> String:
+	return value.to_lower().replace("mixamorig:", "").replace("_", "").replace("-", "").replace(".", "")
+
+
+func _is_upper_arm_bone(value: String) -> bool:
+	return value.contains("upperarm") or value.ends_with("leftarm") or value.ends_with("rightarm") or value.ends_with("arm.l") or value.ends_with("arm.r")
+
+
+func _is_lower_arm_bone(value: String) -> bool:
+	return value.contains("lowerarm") or value.contains("forearm")
+
+
+func _is_upper_leg_bone(value: String) -> bool:
+	return value.contains("thigh") or value.contains("upleg")
+
+
 func _get_bone_side(bone_name: String) -> String:
-	if bone_name.contains("left") or bone_name.ends_with(".l") or bone_name.ends_with("_l"):
+	if bone_name.contains("left") or bone_name.ends_with("l"):
 		return "left"
-	if bone_name.contains("right") or bone_name.ends_with(".r") or bone_name.ends_with("_r"):
+	if bone_name.contains("right") or bone_name.ends_with("r"):
 		return "right"
 	return ""
 
@@ -346,6 +379,33 @@ func _apply_bone_rotation(bone_key: String, axis: Vector3, angle: float) -> void
 	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis, angle))
 
 
+func _cache_worker_animations() -> void:
+	_animation_player = _find_animation_player(_worker_model)
+	_walk_animation_name = ""
+	_active_animation_name = ""
+	if not is_instance_valid(_animation_player):
+		return
+
+	for animation_name in _animation_player.get_animation_list():
+		if _walk_animation_name.is_empty() and str(animation_name).to_lower().contains("walk"):
+			_walk_animation_name = str(animation_name)
+			var animation := _animation_player.get_animation(animation_name)
+			if animation != null:
+				animation.loop_mode = Animation.LOOP_LINEAR
+
+		# Only the supplied walk/run clips are expected from this source model.
+	set_meta("worker_walk_animation", _walk_animation_name)
+
+
+func _play_worker_animation(animation_name: String, playback_speed: float) -> void:
+	if not is_instance_valid(_animation_player) or animation_name.is_empty():
+		return
+	if _active_animation_name == animation_name and _animation_player.is_playing():
+		return
+	_animation_player.play(animation_name, -1.0, playback_speed)
+	_active_animation_name = animation_name
+
+
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node as Skeleton3D
@@ -356,111 +416,29 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
 func _apply_mobile_crowd_render_budget(node: Node) -> void:
 	if node is GeometryInstance3D:
 		var geometry := node as GeometryInstance3D
-		geometry.visible = true
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	for child in node.get_children():
 		_apply_mobile_crowd_render_budget(child)
 
 
-func _build_worker_hardhat() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	var head_bone_index := _skeleton.find_bone("head")
-	if head_bone_index < 0:
-		for bone_index in range(_skeleton.get_bone_count()):
-			if _skeleton.get_bone_name(bone_index).to_lower().contains("head"):
-				head_bone_index = bone_index
-				break
-	if head_bone_index < 0:
-		push_warning("[FenceWorker] The human rig has no head bone for its hard hat.")
-		return
-
-	var previous_attachment := _skeleton.get_node_or_null("Worker_Hardhat_Attachment")
-	if is_instance_valid(previous_attachment):
-		previous_attachment.queue_free()
-	_hardhat_attachment = BoneAttachment3D.new()
-	_hardhat_attachment.name = "Worker_Hardhat_Attachment"
-	_hardhat_attachment.bone_idx = head_bone_index
-	_skeleton.add_child(_hardhat_attachment)
-
-	var hardhat := MeshInstance3D.new()
-	hardhat.name = "Worker_Hardhat"
-	hardhat.mesh = _create_worker_hardhat_mesh()
-	# MakeHuman's head joint sits around 1.515 m on this rig. The brim is
-	# positioned above the brow, with a practical 28 cm overall shell width.
-	hardhat.position = Vector3(0.0, 0.24, 0.0)
-	hardhat.scale = Vector3(0.64, 0.78, 0.64)
-	var helmet_material := StandardMaterial3D.new()
-	helmet_material.albedo_color = Color(str(_profile.get("helmet_color", "#E6B83E")))
-	helmet_material.roughness = 0.58
-	helmet_material.metallic = 0.0
-	helmet_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	hardhat.material_override = helmet_material
-	hardhat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hardhat.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	_hardhat_attachment.add_child(hardhat)
-
-
-func _create_worker_hardhat_mesh() -> ArrayMesh:
-	# A single shaped shell with a rolled safety brim. It stays attached to the
-	# character's head bone, rather than floating at a fixed actor/world height.
-	var profile: Array[Vector2] = [
-		Vector2(0.000, 0.178),
-		Vector2(0.040, 0.176),
-		Vector2(0.080, 0.164),
-		Vector2(0.118, 0.140),
-		Vector2(0.148, 0.108),
-		Vector2(0.169, 0.070),
-		Vector2(0.178, 0.047),
-		Vector2(0.197, 0.045),
-		Vector2(0.216, 0.035),
-		Vector2(0.219, 0.024),
-		Vector2(0.208, 0.016),
-		Vector2(0.184, 0.024)
-	]
-	const RADIAL_SEGMENTS := 32
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for row in range(profile.size() - 1):
-		var upper := profile[row]
-		var lower := profile[row + 1]
-		for segment in range(RADIAL_SEGMENTS):
-			var angle_a := TAU * float(segment) / float(RADIAL_SEGMENTS)
-			var angle_b := TAU * float(segment + 1) / float(RADIAL_SEGMENTS)
-			var a := Vector3(cos(angle_a) * upper.x, upper.y, sin(angle_a) * upper.x)
-			var b := Vector3(cos(angle_b) * upper.x, upper.y, sin(angle_b) * upper.x)
-			var c := Vector3(cos(angle_a) * lower.x, lower.y, sin(angle_a) * lower.x)
-			var d := Vector3(cos(angle_b) * lower.x, lower.y, sin(angle_b) * lower.x)
-			surface.add_vertex(a)
-			surface.add_vertex(b)
-			surface.add_vertex(c)
-			surface.add_vertex(b)
-			surface.add_vertex(d)
-			surface.add_vertex(c)
-	surface.index()
-	surface.generate_normals()
-	return surface.commit()
-
-
-func _make_fabric_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.92
-	material.metallic = 0.0
-	material.metallic_specular = 0.12
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	return material
-
-
 func _build_carry_anchor() -> void:
 	_carry_anchor = Node3D.new()
 	_carry_anchor.name = "Carry_Anchor"
-	_carry_anchor.position = Vector3(0.0, 1.04, -0.48)
+	_carry_anchor.position = Vector3(0.0, 1.04, -0.42)
 	_visual_root.add_child(_carry_anchor)
 
 
@@ -472,6 +450,7 @@ func _build_physical_work_load() -> void:
 	_load_body.collision_mask = 0
 	_load_body.mass = 4.5
 	_load_body.position = Vector3(0.0, 0.0, -0.16)
+
 	var material := _make_fabric_material(Color("#8E989A"))
 	var roll := MeshInstance3D.new()
 	roll.name = "Rolled_Fence_Material"
@@ -485,6 +464,7 @@ func _build_physical_work_load() -> void:
 	roll.material_override = material
 	roll.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_load_body.add_child(roll)
+
 	var left_ring := MeshInstance3D.new()
 	left_ring.name = "Roll_End_Left"
 	var ring_mesh := TorusMesh.new()
@@ -497,10 +477,12 @@ func _build_physical_work_load() -> void:
 	left_ring.position.x = -0.38
 	left_ring.material_override = _make_fabric_material(Color("#58666D"))
 	_load_body.add_child(left_ring)
+
 	var right_ring := left_ring.duplicate() as MeshInstance3D
 	right_ring.name = "Roll_End_Right"
 	right_ring.position.x = 0.38
 	_load_body.add_child(right_ring)
+
 	var collision := CollisionShape3D.new()
 	collision.name = "Material_Roll_Collision"
 	var shape := CapsuleShape3D.new()
@@ -509,8 +491,10 @@ func _build_physical_work_load() -> void:
 	collision.shape = shape
 	collision.rotation.z = PI * 0.5
 	_load_body.add_child(collision)
+
+	_load_body.visible = false
 	_carry_anchor.add_child(_load_body)
-	_carrying_load = true
+	_carrying_load = false
 
 
 func _pick_up_work_load() -> void:
@@ -525,6 +509,7 @@ func _pick_up_work_load() -> void:
 		_load_body.reparent(_carry_anchor, false)
 		_load_body.transform = Transform3D.IDENTITY
 		_load_body.position = Vector3(0.0, 0.0, -0.16)
+	_load_body.visible = true
 	_load_body.sleeping = true
 	_carrying_load = true
 	_load_dropped = false
@@ -533,6 +518,7 @@ func _pick_up_work_load() -> void:
 func _drop_work_load() -> void:
 	if not is_instance_valid(_load_body) or not is_instance_valid(_physics_parent):
 		return
+
 	var drop_transform := _load_body.global_transform
 	_load_body.reparent(_physics_parent, true)
 	_load_body.global_transform = drop_transform
@@ -540,9 +526,21 @@ func _drop_work_load() -> void:
 	_load_body.sleeping = false
 	_load_body.collision_layer = MATERIAL_COLLISION_LAYER
 	_load_body.collision_mask = 1
+
 	var drop_direction := -global_transform.basis.z
 	_load_body.linear_velocity = Vector3.ZERO
 	_load_body.angular_velocity = Vector3.ZERO
 	_load_body.apply_central_impulse(drop_direction * 0.18 + Vector3.UP * 0.82)
 	_carrying_load = false
 	_load_dropped = true
+
+
+func _make_fabric_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.92
+	material.metallic = 0.0
+	material.metallic_specular = 0.12
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	return material
