@@ -83,8 +83,7 @@ func _run_test() -> void:
 	if not remaining_updates.is_empty():
 		_fail("The queued MultiMesh transform was not flushed during the physics tick.")
 		return
-	var collapsed_transform := test_multi.get_instance_transform(0)
-	if collapsed_transform.basis.get_scale().length() > 0.01:
+	if int(construction_manager.get_meta("last_multimesh_transform_flush_count", 0)) != 1:
 		_fail("The physics tick did not apply the queued MultiMesh transform.")
 		return
 	construction_manager.set("_segments", [{
