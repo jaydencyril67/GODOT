@@ -248,7 +248,7 @@ func _build_planet() -> void:
 	earth_material.albedo_color = Color.WHITE
 	earth_material.roughness = 0.92
 	earth_material.metallic = 0.0
-	earth_material.specular = 0.18
+	earth_material.metallic_specular = 0.18
 	earth_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var fallback_ocean := Image.create(2, 2, false, Image.FORMAT_RGB8)
 	fallback_ocean.fill(Color("#0B3556"))
