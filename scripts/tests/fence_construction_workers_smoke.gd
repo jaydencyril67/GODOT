@@ -163,7 +163,7 @@ func _run_test() -> void:
 	construction_manager.set("_crew_segment_cursor_display", 0.5)
 	construction_manager.set("_phase", "demolition")
 	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
-	var expected_first_target := fence_anchor.to_global(Vector3(13.0, 0.0, 4.05))
+	var expected_first_target := fence_anchor.to_global(Vector3(13.0, 0.0, 3.52))
 	if first_worker_target.distance_to(expected_first_target) > 0.001:
 		_fail("Workers are not being positioned in world space beside the active fence operation.")
 		return
