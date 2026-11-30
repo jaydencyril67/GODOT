@@ -43,6 +43,7 @@ var _status_board: Label3D
 var _pending_multimesh_transforms: Dictionary = {}
 var _worker_removed_pickets: Dictionary = {}
 var _pending_worker_picket_removals: Array[Dictionary] = []
+var _machine_last_contact_points: Dictionary = {}
 var _machinery_root: Node3D
 var _excavator_root: Node3D
 var _telehandler_root: Node3D
@@ -929,7 +930,7 @@ func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
 	var fence_position_local := start + direction * along_distance + Vector3.UP * 0.76
 	# The perpendicular points into the plot. Workers stand on its opposite side,
 	# outside the fence, with enough clearance for their CharacterBody3D capsule.
-	var work_position_local := fence_position_local - Vector3.UP * 0.76 - side_normal * 0.82
+	var work_position_local := fence_position_local - Vector3.UP * 0.76 - side_normal * 0.52
 	return {
 		"work_position": _fence_root.to_global(work_position_local),
 		"fence_position": _fence_root.to_global(fence_position_local),
@@ -1136,9 +1137,25 @@ func _update_machine_fence_contact(machine: Node3D) -> void:
 	machine.set_meta("fence_contact_detected", contacted)
 	machine.set_meta("fence_contact_point", hit.get("position", Vector3.ZERO) if contacted else Vector3.ZERO)
 	machine.set_meta("fence_contact_state", "touching_fence" if contacted else "approaching_fence")
+	if not contacted:
+		_machine_last_contact_points.erase(machine.get_instance_id())
+		return
+
+	# As the bucket/forks travel along the outside face, queue one picket for each
+	# new 30 cm of physical contact. A held contact alone does not clear the wall.
+	var machine_id := machine.get_instance_id()
+	var contact_position: Vector3 = hit.get("position", contact_target)
+	var previous_contact: Vector3 = _machine_last_contact_points.get(machine_id, Vector3(INF, INF, INF))
+	if previous_contact.distance_to(contact_position) >= 0.30:
+		_machine_last_contact_points[machine_id] = contact_position
+		_queue_contacted_fence_picket(
+			int(machine.get_meta("fence_contact_segment_index", -1)),
+			contact_position,
+			"machine:%s" % str(machine.get_meta("machine_type", "construction_vehicle"))
+		)
 
 
-func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: int, fence_target: Vector3) -> void:
+func _queue_contacted_fence_picket(segment_index: int, world_contact: Vector3, source_name: String) -> void:
 	if _phase != "demolition" or _installed_level != 1:
 		return
 	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
@@ -1148,7 +1165,7 @@ func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: in
 	var segment: Dictionary = _segments[segment_index]
 	var first := maxi(int(segment.get("picket_start", 0)), 0)
 	var last := mini(first + int(segment.get("picket_count", 0)), _old_picket_transforms.size())
-	var local_target := _fence_root.to_local(fence_target)
+	var local_target := _fence_root.to_local(world_contact)
 	var nearest_index := -1
 	var nearest_distance_squared := INF
 	for picket_index in range(first, last):
@@ -1162,16 +1179,28 @@ func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: in
 		if distance_squared < nearest_distance_squared:
 			nearest_distance_squared = distance_squared
 			nearest_index = picket_index
-	if nearest_index < 0 or nearest_distance_squared > 0.24 * 0.24:
+	if nearest_index < 0 or nearest_distance_squared > 0.46 * 0.46:
 		return
 	_worker_removed_pickets[nearest_index] = "pending"
 	_pending_worker_picket_removals.append({
 		"index": nearest_index,
-		"worker_index": worker_index,
+		"worker_index": -1,
 		"segment_index": segment_index,
+		"source": source_name,
 		"progress": 0.0
 	})
-	set_meta("last_worker_removed_picket_index", nearest_index)
+	set_meta("last_machine_removed_picket_index", nearest_index)
+	set_meta("last_machine_removal_source", source_name)
+
+
+func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: int, fence_target: Vector3) -> void:
+	if _phase != "demolition" or _installed_level != 1:
+		return
+	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
+		return
+	if segment_index < 0 or segment_index >= _segments.size():
+		return
+	_queue_contacted_fence_picket(segment_index, fence_target, "worker:%d" % worker_index)
 	set_meta("last_worker_removed_by", worker_index)
 
 
