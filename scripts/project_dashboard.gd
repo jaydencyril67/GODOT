@@ -106,56 +106,31 @@ func _build_shell() -> void:
 	page_root.name = "ProjectDevelopmentPage"
 	page_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_root.add_theme_constant_override("separation", 12)
+	var viewport_size := get_viewport_rect().size
+	var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
+	page_root.add_theme_constant_override("separation", 10 if compact else 16)
 	frame_container.add_child(page_root)
 
 	var top_bar := HBoxContainer.new()
 	top_bar.name = "ProjectDevelopmentTopBar"
-	top_bar.custom_minimum_size.y = 48.0
+	top_bar.custom_minimum_size.y = 40.0 if compact else 48.0
 	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_theme_constant_override("separation", 14)
+	top_bar.alignment = BoxContainer.ALIGNMENT_END
 	page_root.add_child(top_bar)
 
-	back_button = _make_button("‹  BACK", false)
+	back_button = _make_button("BACK  ‹", false)
 	back_button.name = "ProjectBackButton"
-	back_button.custom_minimum_size = Vector2(112.0, 42.0)
+	back_button.custom_minimum_size = Vector2(94.0, 40.0) if compact else Vector2(124.0, 48.0)
+	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	back_button.pressed.connect(_on_back_pressed)
+	_style_marketplace_action_button(back_button, false, compact)
 	top_bar.add_child(back_button)
-
-	var title_stack := VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_stack.add_theme_constant_override("separation", 1)
-	top_bar.add_child(title_stack)
-
-	page_kicker = _label("CAMPUS DEVELOPMENT", 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-	page_kicker.name = "ProjectPageKicker"
-	title_stack.add_child(page_kicker)
-
-	page_title = _label("PROJECTS", 20, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	page_title.name = "ProjectPageTitle"
-	page_title.add_theme_font_size_override("font_size", 20)
-	title_stack.add_child(page_title)
-
-	var status_stack := VBoxContainer.new()
-	status_stack.custom_minimum_size.x = 150.0
-	status_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	status_stack.add_theme_constant_override("separation", 2)
-	top_bar.add_child(status_stack)
-	status_stack.add_child(_label("PROJECT OFFICE", 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_RIGHT))
-	status_stack.add_child(_label("CAMPUS INFRASTRUCTURE", 7, TEXT_MUTED, HORIZONTAL_ALIGNMENT_RIGHT))
-
-	var divider := ColorRect.new()
-	divider.name = "ProjectHeaderDivider"
-	divider.custom_minimum_size.y = 1.0
-	divider.color = Color(0.58, 0.46, 0.29, 0.48)
-	page_root.add_child(divider)
 
 	content_body = VBoxContainer.new()
 	content_body.name = "ProjectContentBody"
 	content_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_body.add_theme_constant_override("separation", 10)
+	content_body.add_theme_constant_override("separation", 10 if compact else 16)
 	page_root.add_child(content_body)
 
 	_apply_shell_layout()
@@ -170,8 +145,8 @@ func _apply_shell_layout() -> void:
 		return
 	var viewport_size := get_viewport_rect().size
 	var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
-	var horizontal_margin := 14 if compact else 34
-	var vertical_margin := 10 if compact else 22
+	var horizontal_margin := 14 if compact else 48
+	var vertical_margin := 12 if compact else 24
 	frame_container.add_theme_constant_override("margin_left", horizontal_margin)
 	frame_container.add_theme_constant_override("margin_right", horizontal_margin)
 	frame_container.add_theme_constant_override("margin_top", vertical_margin)
@@ -186,124 +161,140 @@ func _show_category_page() -> void:
 	current_page = "projects"
 	set_meta("active_page", current_page)
 	set_meta("active_category", "")
-	page_kicker.text = "CAMPUS MARKETPLACE"
-	page_title.text = "PROJECTS"
 	_clear_content()
 
-	var intro := VBoxContainer.new()
-	intro.add_theme_constant_override("separation", 3)
-	content_body.add_child(intro)
-	intro.add_child(_label("CAMPUS DEVELOPMENT MARKETPLACE", 11, ACCENT_SOFT))
-	var intro_description := _label(
-		"Choose a category to browse independently designed campus buildings and infrastructure.",
-		12,
-		TEXT_MUTED
-	)
-	intro_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.add_child(intro_description)
+	var viewport_size := get_viewport_rect().size
+	var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
+	var horizontal_margin := 14 if compact else 48
+	var vertical_margin := 12 if compact else 24
+	var horizontal_page_width := maxf(0.0, viewport_size.x - float(horizontal_margin * 2))
+	var card_width := maxf(1.0, (horizontal_page_width - (10.0 if compact else 18.0)) * 0.5)
+	var top_bar_height := 40.0 if compact else 48.0
+	var page_separation := 10.0 if compact else 16.0
+	var grid_separation := 10.0 if compact else 18.0
+	var available_grid_height := viewport_size.y - float(vertical_margin * 2) - top_bar_height - page_separation - grid_separation
+	var card_height := maxf(108.0 if compact else 170.0, available_grid_height * 0.5)
 
 	category_grid = GridContainer.new()
 	category_grid.name = "ProjectCategoryGrid"
 	category_grid.columns = 2
 	category_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	category_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	category_grid.add_theme_constant_override("h_separation", 12)
-	category_grid.add_theme_constant_override("v_separation", 12)
+	category_grid.add_theme_constant_override("h_separation", 10 if compact else 18)
+	category_grid.add_theme_constant_override("v_separation", 10 if compact else 18)
 	content_body.add_child(category_grid)
 
-	_add_marketplace_category_card(
-		"main_building",
-		"MAIN BUILDING",
-		"OFFICES  /  WORKSHOPS  /  TOWERS",
-		"Office buildings, workshops, skyscrapers, headquarters and other company structures.",
-		"BUILDING DESIGNS NOT ADDED YET",
-		"▥"
-	)
-	_add_marketplace_category_card(
-		"hotels",
-		"HOTELS",
-		"LODGES  /  BUSINESS  /  LUXURY",
-		"Different lodge and hotel designs, from compact stays to larger premium properties.",
-		"HOTEL DESIGNS NOT ADDED YET",
-		"⌂"
-	)
-	_add_marketplace_category_card(
-		"security_building",
-		"SECURITY BUILDING",
-		"GUARDHOUSES  /  SECURITY OFFICES",
-		"Purpose-built security structures and monitoring buildings for the company campus.",
-		"SECURITY DESIGNS NOT ADDED YET",
-		"⬡"
-	)
-	_add_marketplace_category_card(
-		"utilities",
-		"UTILITIES",
-		"FENCES  /  ROADS  /  GATES",
-		"Campus infrastructure and boundary designs. The existing fence catalogue is available here first.",
-		"4 FENCE DESIGNS AVAILABLE",
-		"⌁"
-	)
+	var categories := [
+		{
+			"id": "main_building",
+			"name": "MAIN BUILDING",
+			"number": "01",
+			"descriptor": "OFFICES  /  WORKSHOPS  /  TOWERS",
+			"description": "Office buildings, workshops, skyscrapers, headquarters and other company structures."
+		},
+		{
+			"id": "hotels",
+			"name": "HOTELS",
+			"number": "02",
+			"descriptor": "LODGES  /  BUSINESS  /  LUXURY",
+			"description": "Different lodge and hotel designs, in a range of sizes and architectural styles."
+		},
+		{
+			"id": "security_building",
+			"name": "SECURITY BUILDING",
+			"number": "03",
+			"descriptor": "GUARDHOUSES  /  SECURITY OFFICES",
+			"description": "Guardhouses, security offices and monitoring buildings for the company campus."
+		},
+		{
+			"id": "utilities",
+			"name": "UTILITIES",
+			"number": "04",
+			"descriptor": "FENCES  /  ROADS  /  GATES",
+			"description": "Campus infrastructure and boundary designs, including the existing fence collection."
+		}
+	]
 
-	var footer := _label("4 MARKETPLACE CATEGORIES", 8, TEXT_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	content_body.add_child(footer)
+	for category_value in categories:
+		var category: Dictionary = category_value
+		_add_marketplace_category_card(category, card_width, card_height, compact)
 
 
 func _add_marketplace_category_card(
-	category_id: String,
-	title_text: String,
-	kicker_text: String,
-	description_text: String,
-	count_text: String,
-	symbol_text: String
+	category: Dictionary,
+	card_width: float,
+	card_height: float,
+	compact: bool
 ) -> void:
+	var category_id := str(category.get("id", ""))
 	var card := PanelContainer.new()
 	card.name = "ProjectCategory_" + category_id
-	card.custom_minimum_size = Vector2(0.0, 176.0)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _make_panel_style())
-	card.set_meta("category_id", category_id)
+	card.custom_minimum_size = Vector2(card_width, card_height)
+	card.set_meta("marketplace_card_pattern", "create_research_four_card")
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.018, 0.065, 0.039, 0.84)
+	card_style.border_color = Color(0.58, 0.46, 0.29, 0.62)
+	card_style.set_border_width_all(1)
+	card_style.border_width_top = 2
+	card_style.set_corner_radius_all(18)
+	card_style.shadow_color = Color(0.0, 0.025, 0.008, 0.48)
+	card_style.shadow_size = 14
+	card_style.shadow_offset = Vector2(0.0, 5.0)
+	card_style.anti_aliasing = true
+	card_style.content_margin_left = 12 if compact else 22
+	card_style.content_margin_right = 12 if compact else 22
+	card_style.content_margin_top = 10 if compact else 20
+	card_style.content_margin_bottom = 10 if compact else 20
+	card.add_theme_stylebox_override("panel", card_style)
 	category_grid.add_child(card)
 
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 4 if compact else 7)
 	card.add_child(content)
 
 	var top_line := HBoxContainer.new()
 	top_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(top_line)
-	var symbol := _label(symbol_text, 29, ACCENT_SOFT)
-	symbol.custom_minimum_size.x = 42.0
-	top_line.add_child(symbol)
-	var kicker := _label(kicker_text, 8, TEXT_MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	kicker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	kicker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top_line.add_child(kicker)
+	var index := _label(str(category.get("number", "00")) + "  /  CAMPUS MARKETPLACE", 8 if compact else 10, ACCENT_SOFT)
+	index.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_line.add_child(index)
+	top_line.add_child(_label("✦", 12, ACCENT_SOFT))
 
-	var title := _label(title_text, 17, TEXT_MAIN)
-	title.add_theme_font_size_override("font_size", 17)
-	title.name = "ProjectCategoryTitle_" + category_id
-	content.add_child(title)
+	var category_title := _label(str(category.get("name", "")), 15 if compact else 22, TEXT_MAIN)
+	category_title.name = "ProjectCategoryTitle_" + category_id
+	category_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_apply_menu_3d_label(category_title, 1)
+	content.add_child(category_title)
 
-	var description := _label(description_text, 10, TEXT_MUTED)
+	var descriptor := _label(str(category.get("descriptor", "")), 8 if compact else 10, Color("#BFA579"))
+	descriptor.name = "ProjectCategoryDescriptor_" + category_id
+	content.add_child(descriptor)
+
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(0, 1)
+	divider.color = Color(0.58, 0.46, 0.29, 0.30)
+	content.add_child(divider)
+
+	var description := _label(str(category.get("description", "")), 9 if compact else 13, Color("#CFC7BA"))
 	description.name = "ProjectCategoryDescription_" + category_id
-	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(description)
 
-	var count := _label(count_text, 8, ACCENT_SOFT)
-	count.name = "ProjectCategoryCount_" + category_id
-	content.add_child(count)
-
-	var open_button := _make_button("BROWSE CATEGORY  ›", true)
-	open_button.name = "OpenProjectCategory_" + category_id + "Button"
-	open_button.custom_minimum_size = Vector2(0.0, 38.0)
-	open_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	open_button.add_theme_font_size_override("font_size", 10)
-	open_button.pressed.connect(_on_marketplace_category_selected.bind(category_id))
-	content.add_child(open_button)
+	var button_caption := "EXPLORE CATEGORY  ›"
+	if category_id == "utilities":
+		button_caption = "OPEN UTILITIES  ›"
+	var choose := _make_button(button_caption, true)
+	choose.name = "OpenProjectCategory_" + category_id + "Button"
+	choose.custom_minimum_size = Vector2(0, 34 if compact else 48)
+	choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_marketplace_action_button(choose, true, compact)
+	choose.pressed.connect(_on_marketplace_category_selected.bind(category_id))
+	content.add_child(choose)
 
 
 func _on_marketplace_category_selected(category_id: String) -> void:
@@ -333,13 +324,13 @@ func _show_empty_category(category_id: String) -> void:
 			category_title = "SECURITY BUILDING"
 			category_description = "Guardhouses, security offices and campus monitoring structures."
 
-	page_kicker.text = "BUILDING MARKETPLACE"
-	page_title.text = category_title
 
 	var intro := VBoxContainer.new()
 	intro.add_theme_constant_override("separation", 3)
 	content_body.add_child(intro)
-	intro.add_child(_label(category_title + " CATALOGUE", 11, ACCENT_SOFT))
+	var page_heading := _label(category_title + " CATALOGUE", 18, TEXT_MAIN)
+	page_heading.add_theme_font_size_override("font_size", 18)
+	intro.add_child(page_heading)
 	var description := _label(category_description, 12, TEXT_MUTED)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.add_child(description)
@@ -389,8 +380,6 @@ func _show_utilities_catalogue() -> void:
 	var design: Dictionary = FENCE_DESIGNS[current_utilities_design_index]
 	var design_id := str(design.get("id", "wooden"))
 
-	page_kicker.text = "UTILITIES  /  CAMPUS INFRASTRUCTURE"
-	page_title.text = "UTILITIES"
 	_clear_content()
 
 	var intro := HBoxContainer.new()
@@ -402,7 +391,9 @@ func _show_utilities_catalogue() -> void:
 	intro_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	intro_stack.add_theme_constant_override("separation", 2)
 	intro.add_child(intro_stack)
-	intro_stack.add_child(_label("INFRASTRUCTURE DESIGN MARKETPLACE", 11, ACCENT_SOFT))
+	var utilities_heading := _label("UTILITIES  /  INFRASTRUCTURE MARKETPLACE", 16, TEXT_MAIN)
+	utilities_heading.add_theme_font_size_override("font_size", 16)
+	intro_stack.add_child(utilities_heading)
 	var subtitle := _label(
 		"Choose a design below to inspect its 3D model. Fence construction and upgrade progression remain connected to the existing campus system.",
 		10,
@@ -775,6 +766,44 @@ func _preview_material(color: Color, roughness: float = 0.82, metallic: float = 
 	new_material.roughness = roughness
 	new_material.metallic = metallic
 	return new_material
+
+
+func _style_marketplace_action_button(button: Button, primary: bool, compact: bool) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var base_fill := Color("#805821") if primary else Color("#202326")
+	var base_edge := Color("#C99347") if primary else Color("#45484A")
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = base_fill
+		if state == "hover":
+			style.bg_color = Color("#956A2E") if primary else Color("#2A2E30")
+		elif state == "pressed":
+			style.bg_color = Color("#61431C") if primary else Color("#181A1C")
+		elif state == "disabled":
+			style.bg_color = Color("#34302A")
+		style.border_color = base_edge
+		style.set_border_width_all(1)
+		style.border_width_top = 2
+		style.set_corner_radius_all(11)
+		style.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+		style.shadow_size = 8 if primary else 4
+		style.shadow_offset = Vector2(0, 3)
+		style.anti_aliasing = true
+		style.content_margin_left = 16
+		style.content_margin_right = 16
+		style.content_margin_top = 10
+		style.content_margin_bottom = 10
+		button.add_theme_stylebox_override(state, style)
+	var text_color := Color("#F2EDE4")
+	button.add_theme_color_override("font_color", text_color)
+	button.add_theme_color_override("font_hover_color", text_color)
+	button.add_theme_color_override("font_pressed_color", text_color)
+	button.add_theme_color_override("font_focus_color", text_color)
+	button.add_theme_color_override("font_disabled_color", Color("#A19A8F"))
+	_apply_shared_page_typography(button, 10 if compact else 15)
+	button.add_theme_color_override("font_outline_color", Color("#090A0B"))
+	button.add_theme_constant_override("outline_size", 1)
 
 
 func _make_panel_style() -> StyleBoxFlat:
