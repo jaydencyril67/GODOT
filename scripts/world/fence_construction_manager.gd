@@ -346,7 +346,7 @@ func _update_construction_visuals() -> void:
 				_set_level_group_progress(_installed_level, index, 1.0)
 		_set_all_collisions(true)
 		for index in range(_segments.size()):
-			_update_gate_for_segment(index, _installed_level == 1, _installed_level if _installed_level > 1 else 0, 1.0 if _installed_level > 1 else 0.0)
+			_update_gate_for_segment(index, _installed_level, 1.0, 0, 0.0)
 		_set_crew_visible(false)
 		return
 
@@ -363,7 +363,7 @@ func _update_construction_visuals() -> void:
 			var local_removed := clampf(segment_cursor - float(index), 0.0, 1.0)
 			_set_old_level_group_progress(index, 1.0 - local_removed)
 			_set_collision_group_visible(index, local_removed < 0.98)
-			_update_gate_for_segment(index, local_removed < 0.999, 0, 0.0)
+			_update_gate_for_segment(index, _installed_level, 1.0 - local_removed, 0, 0.0)
 		if target_level > 1:
 			_set_level_set_visible(target_level, false)
 		_set_crew_visible(true)
@@ -379,7 +379,7 @@ func _update_construction_visuals() -> void:
 			var local_built := clampf(segment_cursor - float(index), 0.0, 1.0)
 			_set_level_group_progress(target_level, index, local_built)
 			_set_collision_group_visible(index, local_built >= 0.98)
-			_update_gate_for_segment(index, false, target_level, local_built)
+			_update_gate_for_segment(index, 0, 0.0, target_level, local_built)
 		_set_crew_visible(true)
 		_move_crew_along_active_segment(segment_cursor, "installation")
 	else:
@@ -391,7 +391,7 @@ func _update_construction_visuals() -> void:
 		for index in range(_segments.size()):
 			_set_level_group_progress(target_level, index, 1.0)
 			_set_collision_group_visible(index, true)
-			_update_gate_for_segment(index, false, target_level, 1.0)
+			_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
 		_set_crew_visible(true)
 		_move_crew_to_exit(_phase_progress)
 	set_meta("construction_phase", _phase)
@@ -502,7 +502,7 @@ func _append_visual_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector
 	surface.add_vertex(d)
 
 
-func _update_gate_for_segment(segment_index: int, old_visible: bool, new_level: int, new_progress: float) -> void:
+func _update_gate_for_segment(segment_index: int, old_level: int, old_progress: float, new_level: int, new_progress: float) -> void:
 	if segment_index < 0 or segment_index >= _segments.size():
 		return
 	var segment: Dictionary = _segments[segment_index]
@@ -518,16 +518,22 @@ func _update_gate_for_segment(segment_index: int, old_visible: bool, new_level: 
 	if not is_instance_valid(gate):
 		return
 	var original_gate_mesh := gate.get_node_or_null("GateMesh") as MeshInstance3D
+	var old_ratio := clampf(old_progress, 0.0, 1.0)
 	if is_instance_valid(original_gate_mesh):
-		original_gate_mesh.visible = old_visible
+		original_gate_mesh.visible = old_level == 1 and old_ratio > 0.0
+		original_gate_mesh.scale = Vector3(1.0, old_ratio, 1.0)
 	var style_roots: Dictionary = _gate_visual_roots.get(gate_name, {})
 	for level in [2, 3, 4]:
 		var style_root := style_roots.get(level) as Node3D
 		if not is_instance_valid(style_root):
 			continue
-		var selected := level == new_level and new_progress > 0.0
-		style_root.visible = selected
-		style_root.scale = Vector3(1.0, clampf(new_progress, 0.0, 1.0) if selected else 1.0, 1.0)
+		var ratio := 0.0
+		if level == old_level:
+			ratio = old_ratio
+		elif level == new_level:
+			ratio = clampf(new_progress, 0.0, 1.0)
+		style_root.visible = ratio > 0.0
+		style_root.scale = Vector3(1.0, ratio, 1.0)
 
 
 func _create_construction_crew() -> void:
