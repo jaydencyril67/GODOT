@@ -81,19 +81,27 @@ func _ready() -> void:
 func _build_shell() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var background := ColorRect.new()
-	background.name = "ProjectDevelopmentBackground"
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color("#111315")
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-
-	var atmosphere := ColorRect.new()
-	atmosphere.name = "ProjectDevelopmentAtmosphere"
-	atmosphere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	atmosphere.color = Color(0.075, 0.065, 0.052, 0.22)
-	atmosphere.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(atmosphere)
+	# Match the Create and Research category pages: preserve the existing
+	# scene backdrop and apply only their shared photographic vignette.
+	var vignette := ColorRect.new()
+	vignette.name = "ProjectDevelopmentVignette"
+	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette.set_meta("shared_background_pattern", "create_research_photographic_vignette")
+	var vignette_shader := Shader.new()
+	vignette_shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec2 p = SCREEN_UV - vec2(0.5);
+	float edge = smoothstep(0.22, 0.88, length(p));
+	float top_shade = smoothstep(0.0, 0.75, SCREEN_UV.y) * 0.12;
+	COLOR = vec4(vec3(0.0), edge * 0.42 + top_shade);
+}
+"""
+	var vignette_material := ShaderMaterial.new()
+	vignette_material.shader = vignette_shader
+	vignette.material = vignette_material
+	add_child(vignette)
 
 	frame_container = MarginContainer.new()
 	frame_container.name = "ProjectDevelopmentFrame"
