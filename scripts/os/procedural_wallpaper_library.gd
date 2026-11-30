@@ -1,5 +1,4 @@
 extends RefCounted
-class_name ProceduralWallpaperLibrary
 const WALLPAPER_SHADER=preload("res://scripts/os/procedural_wallpaper.gdshader")
 const WALLPAPER_PRESETS := [
  {"id":"procwall://aurora_veil","name":"Aurora Veil","pattern":0,"colors":[Color("#061522"),Color("#102A43"),Color("#58D9C2"),Color("#A47BE0")]},
