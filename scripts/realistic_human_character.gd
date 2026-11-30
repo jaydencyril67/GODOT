@@ -171,6 +171,7 @@ func _on_model_download_completed(
 		var temp_file := FileAccess.open(MODEL_DOWNLOAD_TEMP_PATH, FileAccess.READ)
 		if temp_file != null:
 			received_size = temp_file.get_length()
+			temp_file.close()
 		_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
 		_retry_or_fail(
 			"Grab3D sent an incomplete or malformed GLB (%d bytes received)." % received_size
@@ -212,7 +213,8 @@ func _assemble_worker_scene() -> void:
 		return
 	var worker_scene := _load_gltf_scene(MODEL_CACHE_PATH)
 	if worker_scene == null:
-		load_failed.emit("Godot could not import the downloaded Grab3D worker GLB.")
+		_remove_cached_file(MODEL_CACHE_PATH)
+		_retry_or_fail("Godot rejected the structurally verified Grab3D GLB during import.")
 		return
 
 	var skeleton := _find_first_skeleton(worker_scene)
