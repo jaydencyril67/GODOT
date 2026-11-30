@@ -39,6 +39,24 @@ var _worker_assets_failed := false
 var _clock_paused := false
 var _gate_visual_roots: Dictionary = {}
 var _status_board: Label3D
+var _pending_multimesh_transforms: Dictionary = {}
+
+
+func _physics_process(_delta: float) -> void:
+	if _pending_multimesh_transforms.is_empty():
+		return
+	var queued_updates := _pending_multimesh_transforms
+	_pending_multimesh_transforms = {}
+	for update_value in queued_updates.values():
+		var update: Dictionary = update_value
+		var instance := update.get("instance") as MultiMeshInstance3D
+		if not is_instance_valid(instance) or instance.multimesh == null:
+			continue
+		var instance_index := int(update.get("index", -1))
+		if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
+			continue
+		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
+		instance.multimesh.set_instance_transform(instance_index, target_transform)
 
 
 func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
@@ -184,7 +202,12 @@ func _set_instance_range(instance: MultiMeshInstance3D, originals: Array[Transfo
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var instance_transform := originals[index] if local_index < visible_count else _collapsed_transform(originals[index])
-		instance.multimesh.set_instance_transform(index, instance_transform)
+		var update_key := "%d:%d" % [instance.get_instance_id(), index]
+		_pending_multimesh_transforms[update_key] = {
+			"instance": instance,
+			"index": index,
+			"transform": instance_transform
+		}
 
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
@@ -632,7 +655,6 @@ func _ensure_workers_ready() -> void:
 		return
 	_worker_asset_loader.name = "Shared_Realistic_Worker_Asset_Loader"
 	_worker_asset_loader.set("start_on_ready", false)
-	_worker_asset_loader.visible = false
 	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded"))
 	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed"))
 	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status"))
@@ -692,6 +714,7 @@ func _on_worker_assets_loaded() -> void:
 		var spawn_target := _get_worker_world_target(worker_index)
 		worker.global_position = spawn_target
 		worker.visible = not _pending.is_empty() and _phase != "idle"
+		worker.reset_physics_interpolation()
 		worker.call("set_work_target", spawn_target, _phase, _worker_role_for_index(worker_index, _phase))
 		_ignore_fence_collision_tree(worker, _fence_root)
 		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
