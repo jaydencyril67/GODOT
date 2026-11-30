@@ -609,7 +609,7 @@ func _create_construction_crew() -> void:
 	set_meta("expected_worker_count", EXPECTED_WORKER_COUNT)
 	set_meta("worker_profile_count", _worker_profiles.size())
 	set_meta("worker_model_source", "shared_rigged_realistic_human_assets")
-	set_meta("worker_geometry_style", "skinned_humans_and_smooth_procedural_ppe")
+	set_meta("worker_geometry_style", "skinned_human_and_rigged_workwear_assets_with_head_bone_hardhat")
 	set_meta("worker_physics_mode", "character_body_ignores_fence_and_gate_colliders")
 	set_meta("worker_asset_status", "waiting_for_fence_upgrade")
 
