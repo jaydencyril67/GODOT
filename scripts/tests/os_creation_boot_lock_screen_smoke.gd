@@ -4,6 +4,7 @@ const WorksiteScript = preload("res://scripts/os_creation_worksite.gd")
 const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.gd")
 const ClockFaceAssetLibrary = preload("res://scripts/ui/xmorph_clock_face_asset_library.gd")
 const AppIconLibrary = preload("res://scripts/app_icon_library.gd")
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -432,16 +433,32 @@ func _run_test() -> void:
 			return
 
 	var wallpapers: Array = lock_screen.call("get_wallpaper_paths")
-	if wallpapers.is_empty():
-		_fail("The separate Wallpapers step has no available lock-screen wallpaper assets.")
+	if wallpapers.size() != ProceduralWallpaperLibrary.WALLPAPER_PRESETS.size():
+		_fail("The separate Wallpapers step does not expose the complete procedural artwork library.")
 		return
+	for wallpaper_id in wallpapers:
+		if not ProceduralWallpaperLibrary.is_wallpaper_id(str(wallpaper_id)):
+			_fail("The Wallpapers step contains a non-procedural or invalid wallpaper entry.")
+			return
 	worksite.call("_show_step", 5)
+	var wallpaper_grid := worksite.find_child("ProceduralWallpaperGrid", true, false) as GridContainer
+	if wallpaper_grid == null or wallpaper_grid.get_child_count() != wallpapers.size():
+		_fail("The Wallpapers step did not build a preview tile for every procedural design.")
+		return
 	if heading.text != "WALLPAPERS":
 		_fail("The independent Wallpapers step is not in position six.")
 		return
 	worksite.call("_select_asset", str(wallpapers[0]))
 	if str(lock_screen.call("get_selected_wallpaper_path")) != str(wallpapers[0]):
 		_fail("Selecting a wallpaper in the Wallpapers step did not update the lock-screen preview.")
+		return
+	var generated_wallpaper := lock_screen.find_child("GeneratedWallpaper", true, false) as ColorRect
+	if generated_wallpaper == null or not (generated_wallpaper.material is ShaderMaterial):
+		_fail("The selected lock-screen wallpaper is not rendered by the procedural shader.")
+		return
+	var home_wallpaper := worksite.find_child("HomeScreenWallpaper", true, false) as ColorRect
+	if home_wallpaper == null or not (home_wallpaper.material is ShaderMaterial):
+		_fail("The same procedural wallpaper was not applied to the home screen.")
 		return
 
 	# The status-bar worksite step exposes all ten presets and applies selections

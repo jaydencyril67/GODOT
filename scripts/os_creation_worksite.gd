@@ -4,6 +4,7 @@ const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const LockScreenDesignerScript = preload("res://scripts/lock_screen_designer.gd")
 const HomeScreenDesignerScript = preload("res://scripts/home_screen_designer.gd")
 const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 
 signal back_requested
 signal setup_progress(message: String, progress: float)
@@ -27,7 +28,6 @@ const STEP_NAMES := [
 const STEP_ASSET_PATHS := {
 	3: "res://assets/app_icons",
 	4: "res://assets/system-ui/Widgets",
-	5: "res://assets/wallpapers",
 	6: "res://assets/system-ui/android-systemui/Status-Bar",
 	7: "res://assets/system-ui/Quick-Settings",
 	8: "res://assets/system-ui/Notifications",
@@ -1333,6 +1333,11 @@ func _update_phone_preview_mode() -> void:
 			home_screen_designer.visible = false
 
 func _show_asset_browser_batched(step_index: int, progress_start: float, progress_end: float) -> void:
+	if step_index == 5:
+		_show_procedural_wallpaper_browser()
+		_emit_setup_progress("Building procedural wallpaper gallery", progress_end)
+		await get_tree().process_frame
+		return
 	var path := str(STEP_ASSET_PATHS.get(step_index, ""))
 	var path_label := _make_label(path.replace("res://", ""), 10, Color("#D3AA6B"))
 	path_label.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -1374,6 +1379,9 @@ func _show_asset_browser_batched(step_index: int, progress_start: float, progres
 
 
 func _show_asset_browser(step_index: int) -> void:
+	if step_index == 5:
+		_show_procedural_wallpaper_browser()
+		return
 	var path := str(STEP_ASSET_PATHS.get(step_index, ""))
 
 	var path_label := _make_label(path.replace("res://", ""), 10, Color("#D3AA6B"))
@@ -1404,6 +1412,68 @@ func _show_asset_browser(step_index: int) -> void:
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.pressed.connect(_select_asset.bind(file_path))
 		content_column.add_child(item)
+
+func _show_procedural_wallpaper_browser() -> void:
+	var title := _make_label("PROCEDURAL ARTWORK  ·  GENERATED IN REAL TIME", 12, Color("#D3AA6B"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content_column.add_child(title)
+	_add_note("Choose a style. Each design is rendered by a lightweight Godot shader; no wallpaper image is bundled.")
+	var grid := GridContainer.new()
+	grid.name = "ProceduralWallpaperGrid"
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	content_column.add_child(grid)
+	for preset in ProceduralWallpaperLibrary.get_wallpapers():
+		var wallpaper_id := str(preset.get("id", ""))
+		var tile := Button.new()
+		tile.name = "WallpaperPreset_" + wallpaper_id.trim_prefix("procwall://")
+		tile.custom_minimum_size = Vector2(0.0, 142.0)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.clip_contents = true
+		tile.add_theme_stylebox_override("normal", _make_panel_style(Color("#202325"), Color("#74634C"), 1, 10))
+		tile.add_theme_stylebox_override("hover", _make_panel_style(Color("#30291F"), ACCENT, 2, 10))
+		tile.add_theme_stylebox_override("pressed", _make_panel_style(Color("#17191B"), ACCENT, 2, 10))
+		var preview := ProceduralWallpaperLibrary.create_wallpaper_control(wallpaper_id, 0, "WallpaperArtworkPreview")
+		preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		preview.offset_left = 3.0
+		preview.offset_top = 3.0
+		preview.offset_right = -3.0
+		preview.offset_bottom = -3.0
+		tile.add_child(preview)
+		var shade := ColorRect.new()
+		shade.color = Color(0.015, 0.02, 0.035, 0.58)
+		shade.anchor_top = 0.72
+		shade.anchor_right = 1.0
+		shade.anchor_bottom = 1.0
+		shade.offset_left = 3.0
+		shade.offset_right = -3.0
+		shade.offset_bottom = -3.0
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(shade)
+		var label := Label.new()
+		label.name = "WallpaperPresetName"
+		label.text = str(preset.get("name", "ARTWORK"))
+		label.anchor_top = 0.72
+		label.anchor_right = 1.0
+		label.anchor_bottom = 1.0
+		label.offset_left = 7.0
+		label.offset_top = 2.0
+		label.offset_right = -7.0
+		label.offset_bottom = -5.0
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 12)
+		label.add_theme_color_override("font_color", Color.WHITE)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(label)
+		tile.pressed.connect(_select_asset.bind(wallpaper_id))
+		grid.add_child(tile)
+
 
 func _collect_files_batched(folder_path: String, output: Array[String], category_name: String) -> void:
 	var pending_directories: Array[String] = [folder_path]
@@ -1456,12 +1526,14 @@ func _collect_files(folder_path: String, output: Array[String]) -> void:
 func _select_asset(path: String) -> void:
 	selected_asset_path = path
 	if current_step == 5 and is_instance_valid(lock_screen_designer):
-		if not bool(lock_screen_designer.call("set_wallpaper", path)):
-			selection_status_label.text = "WALLPAPER COULD NOT BE LOADED"
+		var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(path)
+		if not bool(lock_screen_designer.call("set_wallpaper", wallpaper_id)):
+			selection_status_label.text = "WALLPAPER COULD NOT BE APPLIED"
 			return
 		if is_instance_valid(home_screen_designer):
-			home_screen_designer.call("set_wallpaper", path)
-		selection_status_label.text = "WALLPAPER SELECTED  •  " + path.get_file()
+			home_screen_designer.call("set_wallpaper", wallpaper_id)
+		selected_asset_path = wallpaper_id
+		selection_status_label.text = "WALLPAPER SELECTED  •  " + ProceduralWallpaperLibrary.get_wallpaper_name(wallpaper_id)
 		return
 	selection_status_label.text = path.replace("res://", "")
 

@@ -3,6 +3,7 @@ extends SceneTree
 const LockScreenDesignerScript = preload("res://scripts/lock_screen_designer.gd")
 const LayoutLibrary = preload("res://scripts/lock_screen_layout_library.gd")
 const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.gd")
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
 
 const GENERATION_COUNT := 60
@@ -95,8 +96,8 @@ func _run_test() -> void:
 			return
 
 		var wallpaper_path := str(design.get("wallpaper_path", ""))
-		if not wallpaper_path.begins_with("res://assets/wallpapers/") or not FileAccess.file_exists(wallpaper_path):
-			_fail("A generated design selected a missing or unsupported wallpaper asset.")
+		if not ProceduralWallpaperLibrary.is_wallpaper_id(wallpaper_path):
+			_fail("A generated design selected a missing or unsupported procedural wallpaper.")
 			return
 		if generation_index == 0:
 			original_wallpaper_path = wallpaper_path
@@ -365,13 +366,12 @@ func _run_test() -> void:
 	if int(designer.call("get_generation_count")) != GENERATION_COUNT:
 		_fail("The designer generation counter is inconsistent.")
 		return
-	if int(designer.call("get_available_wallpaper_count")) != 15:
-		_fail("The lock-screen wallpaper library must contain exactly 15 curated wallpapers.")
+	if int(designer.call("get_available_wallpaper_count")) != ProceduralWallpaperLibrary.WALLPAPER_PRESETS.size():
+		_fail("The procedural lock-screen wallpaper library is missing one or more curated designs.")
 		return
-
-	var wallpaper_node := designer.find_child("GeneratedWallpaper", true, false) as TextureRect
-	if wallpaper_node == null or wallpaper_node.texture == null:
-		_fail("The generated lock screen is not rendering a real bundled wallpaper texture.")
+	var wallpaper_node := designer.find_child("GeneratedWallpaper", true, false) as ColorRect
+	if wallpaper_node == null or not (wallpaper_node.material is ShaderMaterial):
+		_fail("The generated lock screen is not rendering a procedural shader wallpaper.")
 		return
 	if designer.find_child("BottomFlashlightShortcut", true, false) != null or designer.find_child("BottomCameraShortcut", true, false) != null:
 		_fail("Flashlight and camera shortcuts must both be hidden by default.")
@@ -448,6 +448,10 @@ func _run_test() -> void:
 	var generated_again: Dictionary = designer.call("generate_new_design")
 	if str(generated_again.get("wallpaper_path", "")) != chosen_wallpaper:
 		_fail("Layout regeneration replaced the wallpaper selected independently.")
+		return
+	var active_wallpaper_node := designer.find_child("GeneratedWallpaper", true, false) as ColorRect
+	if active_wallpaper_node == null or str(active_wallpaper_node.get_meta("wallpaper_id", "")) != chosen_wallpaper:
+		_fail("Changing the wallpaper did not update the rendered procedural artwork.")
 		return
 	for option in ["notifications", "music_player", "flashlight", "camera", "fingerprint"]:
 		if not bool(designer.call("get_display_option", option)):

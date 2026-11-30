@@ -3,7 +3,7 @@ extends Control
 signal pin_unlocked
 
 const SVG_ROOT := "res://assets/lock-screen/aosp/SVG"
-const WALLPAPER_ROOT := "res://assets/wallpapers"
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 const LayoutLibrary = preload("res://scripts/lock_screen_layout_library.gd")
 const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.gd")
 const ClockFaceAssetLibrary = preload("res://scripts/ui/xmorph_clock_face_asset_library.gd")
@@ -219,19 +219,17 @@ func get_selected_wallpaper_path() -> String:
 
 
 func set_wallpaper(path: String) -> bool:
-	if not _wallpaper_paths.has(path) or not ResourceLoader.exists(path, "Texture2D"):
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(path)
+	if not _wallpaper_paths.has(wallpaper_id) or not ProceduralWallpaperLibrary.is_wallpaper_id(wallpaper_id):
 		return false
-	var wallpaper := find_child("GeneratedWallpaper", true, false) as TextureRect
-	var texture := ResourceLoader.load(path, "Texture2D") as Texture2D
-	if texture == null:
-		return false
-	_selected_wallpaper_path = path
+	_selected_wallpaper_path = wallpaper_id
 	if not _last_design.is_empty():
-		_last_design["wallpaper_path"] = path
-		_last_design["wallpaper_index"] = _wallpaper_number(path)
+		_last_design["wallpaper_path"] = wallpaper_id
+		_last_design["wallpaper_index"] = _wallpaper_number(wallpaper_id)
 		_last_design["signature"] = _make_signature(_last_design)
+	var wallpaper := find_child("GeneratedWallpaper", true, false) as ColorRect
 	if wallpaper != null:
-		wallpaper.texture = texture
+		return ProceduralWallpaperLibrary.apply_to_color_rect(wallpaper, wallpaper_id)
 	return true
 
 func get_display_option(option: String) -> bool:
@@ -408,9 +406,9 @@ func validate_layout(design: Dictionary) -> Array[String]:
 
 	if str(design.get("layout_id", "")).is_empty():
 		issues.append("The composition has no curated layout foundation.")
-	var wallpaper_path := str(design.get("wallpaper_path", ""))
-	if wallpaper_path.is_empty() or not ResourceLoader.exists(wallpaper_path, "Texture2D"):
-		issues.append("The composition does not reference a bundled lock-screen wallpaper.")
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(str(design.get("wallpaper_path", "")))
+	if not ProceduralWallpaperLibrary.is_wallpaper_id(wallpaper_id):
+		issues.append("The composition does not reference a valid procedural lock-screen wallpaper.")
 
 	var occupied: Array[Rect2] = []
 	var notification_components := 0
@@ -978,29 +976,8 @@ func _refresh_pin_entry() -> void:
 
 
 func _add_wallpaper(design: Dictionary) -> void:
-	var wallpaper := TextureRect.new()
-	wallpaper.name = "GeneratedWallpaper"
-	var wallpaper_path := str(design.get("wallpaper_path", ""))
-	var wallpaper_texture: Texture2D = null
-	if not wallpaper_path.is_empty():
-		wallpaper_texture = ResourceLoader.load(wallpaper_path, "Texture2D") as Texture2D
-	if wallpaper_texture != null:
-		wallpaper.texture = wallpaper_texture
-	else:
-		var palette: Dictionary = design["palette"]
-		var gradient := Gradient.new()
-		gradient.colors = PackedColorArray([palette["top"], palette["bottom"]])
-		gradient.offsets = PackedFloat32Array([0.0, 1.0])
-		var fallback_texture := GradientTexture2D.new()
-		fallback_texture.gradient = gradient
-		fallback_texture.width = 256
-		fallback_texture.height = 512
-		fallback_texture.fill_from = Vector2(0.12, 0.0)
-		fallback_texture.fill_to = Vector2(0.88, 1.0)
-		wallpaper.texture = fallback_texture
-	wallpaper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wallpaper.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(str(design.get("wallpaper_path", "")))
+	var wallpaper := ProceduralWallpaperLibrary.create_wallpaper_control(wallpaper_id, int(design.get("wallpaper_seed", 0)), "GeneratedWallpaper")
 	_set_full_rect(wallpaper)
 	add_child(wallpaper)
 
@@ -1112,20 +1089,7 @@ func _find_component_rect(design: Dictionary, role: String) -> Rect2:
 
 
 func _discover_wallpapers() -> Array[String]:
-	var discovered: Array[String] = []
-	for file_name in ResourceLoader.list_directory(WALLPAPER_ROOT):
-		if file_name.ends_with("/"):
-			continue
-		var extension := file_name.get_extension().to_lower()
-		if extension not in ["jpg", "jpeg", "png", "webp"]:
-			continue
-		var wallpaper_path := WALLPAPER_ROOT.path_join(file_name)
-		if ResourceLoader.exists(wallpaper_path, "Texture2D"):
-			discovered.append(wallpaper_path)
-	discovered.sort()
-	if discovered.is_empty():
-		push_error("Lock-screen wallpaper discovery found no exported Texture2D resources in %s." % WALLPAPER_ROOT)
-	return discovered
+	return ProceduralWallpaperLibrary.get_wallpaper_ids()
 
 
 func _next_wallpaper_path() -> String:
@@ -1156,8 +1120,7 @@ func _next_layout_blueprint() -> Dictionary:
 
 
 func _wallpaper_number(path: String) -> int:
-	var digits := path.get_file().get_basename().trim_prefix("wallpaper-")
-	return int(digits)
+	return ProceduralWallpaperLibrary.get_wallpaper_index(path) + 1
 
 func _load_tinted_asset(path: String, tint: Color) -> Texture2D:
 	var source := load(path) as Texture2D

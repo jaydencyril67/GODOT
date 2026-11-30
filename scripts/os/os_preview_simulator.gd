@@ -1,5 +1,7 @@
 extends Control
 
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
+
 signal app_opened(app_name: String)
 
 var configuration: Dictionary = {}
@@ -64,17 +66,11 @@ func _build_shell() -> void:
 	background.color = Color(str(_palette.get("background", "#101318")))
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
-	var wallpaper_path := str(_style.get("wallpaper", ""))
-	if ResourceLoader.exists(wallpaper_path):
-		var wallpaper := TextureRect.new()
-		wallpaper.name = "OSWallpaper"
-		wallpaper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		wallpaper.texture = load(wallpaper_path) as Texture2D
-		wallpaper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		wallpaper.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		wallpaper.modulate = Color(0.68, 0.72, 0.78, 0.82)
-		wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(wallpaper)
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(str(_style.get("wallpaper", "")))
+	var wallpaper := ProceduralWallpaperLibrary.create_wallpaper_control(wallpaper_id, int(configuration.get("seed", 0)), "OSWallpaper")
+	wallpaper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wallpaper.modulate = Color(0.82, 0.86, 0.94, 0.92)
+	add_child(wallpaper)
 	var tint := ColorRect.new()
 	tint.name = "OSWallpaperTint"
 	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -364,8 +360,13 @@ func _build_theme_preview(data: Dictionary) -> void:
 
 func _build_wallpaper_preview(data: Dictionary) -> void:
 	page_container.add_child(_label("Wallpaper selection", 11, _text_color()))
-	page_container.add_child(_surface_label(str(data.get("treatment", "natural")).replace("_", " ").capitalize(), 8))
-	page_container.add_child(_label("The selected wallpaper is applied consistently to the home and lock screens.", 7, _muted_color()))
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(str(data.get("path", _style.get("wallpaper", ""))))
+	var artwork := ProceduralWallpaperLibrary.create_wallpaper_control(wallpaper_id, int(configuration.get("seed", 0)), "WallpaperComponentPreview")
+	artwork.custom_minimum_size = Vector2(0.0, 148.0)
+	artwork.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_container.add_child(artwork)
+	page_container.add_child(_surface_label(ProceduralWallpaperLibrary.get_wallpaper_name(wallpaper_id), 8))
+	page_container.add_child(_label("The same procedural artwork is applied to the home and lock screens.", 7, _muted_color()))
 
 func _build_animation_preview(data: Dictionary) -> void:
 	page_container.add_child(_label(str(data.get("style", "fade")).capitalize() + " transition", 11, _text_color()))

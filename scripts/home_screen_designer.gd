@@ -2,6 +2,7 @@ extends Control
 
 const APP_MANIFEST_PATH := "res://assets/app_icons/papirus/manifest.json"
 const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 const LOCK_ICON_PATH := "res://assets/lock-screen/aosp/SVG/ic_lock_locked.svg"
 
 const HOME_PAGE_APP_IDS := [
@@ -182,15 +183,13 @@ func set_status_bar_style(style_id: String) -> bool:
 	return true
 
 func set_wallpaper(path: String) -> bool:
-	if path.is_empty() or not FileAccess.file_exists(path):
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(path)
+	if not ProceduralWallpaperLibrary.is_wallpaper_id(wallpaper_id):
 		return false
-	var wallpaper := find_child("HomeScreenWallpaper", true, false) as TextureRect
-	var texture := ResourceLoader.load(path, "Texture2D") as Texture2D
-	if texture == null:
-		return false
-	_design["wallpaper_path"] = path
+	_design["wallpaper_path"] = wallpaper_id
+	var wallpaper := find_child("HomeScreenWallpaper", true, false) as ColorRect
 	if wallpaper != null:
-		wallpaper.texture = texture
+		return ProceduralWallpaperLibrary.apply_to_color_rect(wallpaper, wallpaper_id)
 	return true
 
 
@@ -328,14 +327,8 @@ func _build_screen(defer_app_drawer_population: bool = false) -> void:
 	_drawer_grid = null
 	_drawer_search = null
 
-	var wallpaper := TextureRect.new()
-	wallpaper.name = "HomeScreenWallpaper"
-	var wallpaper_path := str(_design.get("wallpaper_path", ""))
-	if not wallpaper_path.is_empty() and ResourceLoader.exists(wallpaper_path):
-		wallpaper.texture = load(wallpaper_path) as Texture2D
-	wallpaper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wallpaper.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wallpaper_id := ProceduralWallpaperLibrary.resolve_wallpaper_id(str(_design.get("wallpaper_path", "")))
+	var wallpaper := ProceduralWallpaperLibrary.create_wallpaper_control(wallpaper_id, int(_design.get("wallpaper_seed", 0)), "HomeScreenWallpaper")
 	_set_full_rect(wallpaper)
 	add_child(wallpaper)
 

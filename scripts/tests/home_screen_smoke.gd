@@ -3,6 +3,7 @@ extends SceneTree
 const LockScreenDesignerScript = preload("res://scripts/lock_screen_designer.gd")
 const HomeScreenDesignerScript = preload("res://scripts/home_screen_designer.gd")
 const AppIconLibrary = preload("res://scripts/app_icon_library.gd")
+const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
 
 
 func _initialize() -> void:
@@ -30,9 +31,13 @@ func _run_test() -> void:
 		return
 	await process_frame
 
-	var wallpaper := home_screen.find_child("HomeScreenWallpaper", true, false) as TextureRect
-	if wallpaper == null or wallpaper.texture == null:
-		_fail("The home screen did not reuse the selected bundled wallpaper.")
+	var wallpaper := home_screen.find_child("HomeScreenWallpaper", true, false) as ColorRect
+	if wallpaper == null or not (wallpaper.material is ShaderMaterial):
+		_fail("The home screen did not reuse the selected procedural wallpaper.")
+		return
+	if not ProceduralWallpaperLibrary.is_wallpaper_id(str(wallpaper.get_meta("wallpaper_id", ""))):
+		_fail("The home-screen shader is not bound to a known procedural wallpaper preset.")
+		return
 		return
 	if home_screen.find_child("HomeScreenClock", true, false) == null or home_screen.find_child("HomeScreenDate", true, false) == null:
 		_fail("The home screen is missing its live clock or date widget.")
