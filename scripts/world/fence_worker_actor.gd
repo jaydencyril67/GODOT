@@ -1,7 +1,7 @@
 extends CharacterBody3D
 ## Physics-driven construction worker built from the shared rigged human asset.
 ## The body ignores fence and gate collision bodies only; ground and dropped
-## materials remain physical. Work clothes are smooth procedural meshes, not boxes.
+## materials remain physical. Workwear is supplied by fitted skinned garment assets.
 
 const WALK_SPEED := 1.35
 const GRAVITY := 18.0
