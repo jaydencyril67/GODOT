@@ -12,6 +12,8 @@ signal staff_launch_requested(staff_screen_id: String)
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
+const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 
 const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
@@ -757,6 +759,86 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		configured_game_date_unix
 	)
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
+	_build_idle_construction_machinery()
+
+
+func _build_idle_construction_machinery() -> void:
+	var machinery_root := Node3D.new()
+	machinery_root.name = "Campus_Construction_Machinery"
+	machinery_root.set_meta("machinery_state", "parked_idle")
+	machinery_root.set_meta("machinery_count", 2)
+	machinery_root.set_meta("work_enabled", false)
+	machinery_root.set_meta("animation_playback_enabled", false)
+	machinery_root.set_meta("asset_license", "CC0-1.0")
+	add_child(machinery_root)
+
+	# Both machines are parked just inside the starter plot entrance, with
+	# enough room between their real-world footprints to avoid overlap.
+	# The excavator faces the entrance and the telehandler faces inward.
+	_add_parked_construction_machine(
+		machinery_root,
+		"Parked_Tracked_Excavator",
+		TrackedExcavatorScene,
+		"tracked_excavator",
+		Vector3(-245.0, 0.0, 225.0),
+		PI * 0.5
+	)
+	_add_parked_construction_machine(
+		machinery_root,
+		"Parked_Telehandler",
+		TelehandlerScene,
+		"telehandler",
+		Vector3(-231.0, 0.0, 225.0),
+		-PI * 0.5
+	)
+
+
+func _add_parked_construction_machine(
+	parent_root: Node3D,
+	node_name: String,
+	imported_scene: PackedScene,
+	machine_type: String,
+	local_position: Vector3,
+	yaw_radians: float
+) -> void:
+	if imported_scene == null:
+		push_error("[CampusMachinery] Imported scene is missing: " + machine_type)
+		return
+
+	var machine_root := Node3D.new()
+	machine_root.name = node_name
+	machine_root.position = local_position
+	machine_root.rotation.y = yaw_radians
+	machine_root.set_meta("machine_type", machine_type)
+	machine_root.set_meta("construction_state", "idle_parked")
+	machine_root.set_meta("work_enabled", false)
+	machine_root.set_meta("asset_license", "CC0-1.0")
+	machine_root.set_meta("physics_mode", "visual_only_until_machinery_gameplay_is_enabled")
+
+	var imported_model := imported_scene.instantiate() as Node3D
+	if imported_model == null:
+		push_error("[CampusMachinery] Could not instance imported model: " + machine_type)
+		machine_root.free()
+		return
+	imported_model.name = "Imported_Model"
+
+	var animation_clip_count := 0
+	for player_value in imported_model.find_children("*", "AnimationPlayer", true, false):
+		var animation_player := player_value as AnimationPlayer
+		if animation_player == null:
+			continue
+		animation_clip_count += animation_player.get_animation_list().size()
+		animation_player.autoplay = ""
+		animation_player.stop()
+		animation_player.set_process(false)
+		animation_player.set_physics_process(false)
+		if animation_player.is_playing():
+			push_error("[CampusMachinery] An imported machine animation did not stop: " + machine_type)
+
+	machine_root.set_meta("animation_clip_count", animation_clip_count)
+	machine_root.set_meta("animation_playback_enabled", false)
+	machine_root.add_child(imported_model)
+	parent_root.add_child(machine_root)
 
 
 func _build_asphalt_road_network() -> void:
