@@ -73,6 +73,7 @@ func initialize(
 		_worker_model.name = "Rigged_Grab3D_Construction_Worker"
 		_worker_model.visible = true
 		_visual_root.add_child(_worker_model)
+		_force_worker_renderables_visible(_worker_model)
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
 		_cache_worker_animations()
@@ -424,6 +425,15 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 		if found != null:
 			return found
 	return null
+
+
+func _force_worker_renderables_visible(node: Node) -> void:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		geometry.visible = true
+		geometry.layers = 1
+	for child in node.get_children():
+		_force_worker_renderables_visible(child)
 
 
 func _apply_mobile_crowd_render_budget(node: Node) -> void:
