@@ -1143,7 +1143,7 @@ func _update_machine_fence_contact(machine: Node3D) -> void:
 	if is_instance_valid(machine_collision):
 		query.exclude = [machine_collision.get_rid()]
 	var hit := world.direct_space_state.intersect_ray(query)
-	var contacted := not hit.is_empty() and hit.get("collider") == _old_collisions
+	var contacted: bool = not hit.is_empty() and hit.get("collider") == _old_collisions
 	machine.set_meta("fence_contact_detected", contacted)
 	machine.set_meta("fence_contact_point", hit.get("position", Vector3.ZERO) if contacted else Vector3.ZERO)
 	machine.set_meta("fence_contact_state", "touching_fence" if contacted else "approaching_fence")
