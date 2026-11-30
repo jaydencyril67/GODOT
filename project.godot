@@ -26,3 +26,6 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.008, 0.010, 0.016, 1)
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/human_factory_gltf/plugin.cfg")
