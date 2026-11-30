@@ -1,7 +1,8 @@
 extends SceneTree
 
-const HUMAN_SCENE := "res://scenes/human_base_character.tscn"
 const FACTORY_SCENE := "res://scenes/human_factory.tscn"
+const REALISTIC_CHARACTER_SCENE := "res://scenes/realistic_human_character.tscn"
+const SHORTS_ASSET := "res://assets/characters/realistic/shorts.glb"
 
 
 func _initialize() -> void:
@@ -9,32 +10,44 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var packed := load(HUMAN_SCENE) as PackedScene
-	if packed == null:
-		_fail("The reusable base-human scene could not be loaded.")
+	# Verify the bundled garment is a real skinned GLB, not a procedural proxy.
+	var gltf_document := GLTFDocument.new()
+	var gltf_state := GLTFState.new()
+	var parse_result := gltf_document.append_from_file(SHORTS_ASSET, gltf_state)
+	if parse_result != OK:
+		_fail("The bundled shorts GLB could not be parsed: %s" % error_string(parse_result))
 		return
-	var human := packed.instantiate() as Node3D
-	if human == null:
-		_fail("The base-human scene did not instantiate as Node3D.")
+	var shorts_scene := gltf_document.generate_scene(gltf_state)
+	if shorts_scene == null:
+		_fail("The bundled shorts GLB did not generate a scene.")
 		return
-	root.add_child(human)
-	await process_frame
+	var shorts_meshes := _collect_meshes(shorts_scene)
+	var skeletons := _collect_skeletons(shorts_scene)
+	if shorts_meshes.is_empty() or skeletons.is_empty():
+		_fail("The shorts asset must contain visible skinned geometry and a skeleton.")
+		return
+	var maximum_bones := 0
+	for skeleton in skeletons:
+		maximum_bones = maxi(maximum_bones, skeleton.get_bone_count())
+	if maximum_bones < 40:
+		_fail("The bundled shorts skeleton is incomplete: %d bones found." % maximum_bones)
+		return
 
-	var meshes := _collect_meshes(human)
-	if meshes.size() < 6:
-		_fail("The base human did not build its expected batched body material surfaces.")
+	var character_packed := load(REALISTIC_CHARACTER_SCENE) as PackedScene
+	if character_packed == null:
+		_fail("The realistic human assembly scene could not be loaded.")
 		return
-	var triangle_count := 0
-	for instance in meshes:
-		if instance.mesh == null:
-			continue
-		for surface_index in range(instance.mesh.get_surface_count()):
-			var arrays: Array = instance.mesh.surface_get_arrays(surface_index)
-			if arrays.size() > Mesh.ARRAY_INDEX and arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-				triangle_count += floori(float((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()) / 3.0)
-	if triangle_count < 1000 or triangle_count > 26000:
-		_fail("The generated human triangle budget is outside the expected mobile-friendly range: %d" % triangle_count)
+	var character := character_packed.instantiate() as Node3D
+	if character == null:
+		_fail("The realistic human assembly scene did not instantiate.")
 		return
+	character.set("start_on_ready", false)
+	root.add_child(character)
+	await process_frame
+	if not character.is_in_group("human_factory_realistic_character"):
+		_fail("The realistic human loader did not register its character assembly.")
+		return
+	character.queue_free()
 
 	var factory_packed := load(FACTORY_SCENE) as PackedScene
 	if factory_packed == null:
@@ -44,11 +57,13 @@ func _run() -> void:
 	if factory == null:
 		_fail("The Human Factory did not instantiate.")
 		return
+	factory.set("skip_character_download", true)
 	root.add_child(factory)
 	await process_frame
-	var preview := factory.get_node_or_null("Character_Rotation_Pivot/HumanCharacterPreview")
-	if preview == null or not preview.is_in_group("human_factory_preview"):
-		_fail("The Human Factory does not contain the reusable base-human preview.")
+
+	var preview := factory.get_node_or_null("Character_Rotation_Pivot/RealisticHumanCharacter")
+	if preview == null or not preview.is_in_group("human_factory_realistic_character"):
+		_fail("The Human Factory does not contain the realistic character assembly.")
 		return
 
 	var pivot := factory.get_node_or_null("Character_Rotation_Pivot") as Node3D
@@ -56,33 +71,45 @@ func _run() -> void:
 	if pivot == null or camera == null:
 		_fail("The Human Factory is missing its preview pivot or camera.")
 		return
+
 	var initial_rotation := pivot.rotation.y
 	factory.call("rotate_preview", 0.4)
 	if is_equal_approx(initial_rotation, pivot.rotation.y):
 		_fail("Manual preview rotation did not change the character orientation.")
 		return
 
-	var initial_zoom := camera.position.distance_to(Vector3(0.0, 1.05, 0.0))
-	factory.call("set_zoom_distance", 4.2)
-	var changed_zoom := camera.position.distance_to(Vector3(0.0, 1.05, 0.0))
+	var target := Vector3(0.0, 0.95, 0.0)
+	var initial_zoom := camera.position.distance_to(target)
+	factory.call("set_zoom_distance", 3.8)
+	var changed_zoom := camera.position.distance_to(target)
 	if changed_zoom >= initial_zoom:
 		_fail("Manual preview zoom did not bring the camera closer.")
 		return
+
 	for control_name in ["RotateLeftButton", "RotateRightButton", "ZoomOutButton", "ZoomInButton", "ResetViewButton", "AutoRotateButton"]:
 		if factory.find_child(control_name, true, false) == null:
 			_fail("The Human Factory is missing the %s view control." % control_name)
 			return
 
-	print("HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS | surfaces=%d | triangles=%d | orbit=verified | zoom=verified" % [meshes.size(), triangle_count])
+	print("HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS | shorts_meshes=%d | rig_bones=%d | orbit=verified | zoom=verified" % [shorts_meshes.size(), maximum_bones])
 	quit(0)
 
 
-func _collect_meshes(node: Node) -> Array:
-	var found: Array = []
+func _collect_meshes(node: Node) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
 	if node is MeshInstance3D:
-		found.append(node)
+		found.append(node as MeshInstance3D)
 	for child in node.get_children():
 		found.append_array(_collect_meshes(child))
+	return found
+
+
+func _collect_skeletons(node: Node) -> Array[Skeleton3D]:
+	var found: Array[Skeleton3D] = []
+	if node is Skeleton3D:
+		found.append(node as Skeleton3D)
+	for child in node.get_children():
+		found.append_array(_collect_skeletons(child))
 	return found
 
 
