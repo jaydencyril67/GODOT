@@ -235,11 +235,34 @@ func configure_variant(profile: Dictionary) -> void:
 		_register_linked_skeleton(_shorts_scene_root)
 	if is_instance_valid(_hair_scene_root):
 		_register_linked_skeleton(_hair_scene_root)
-	var morph_profile: Dictionary = profile.get("morphs", {})
+	var raw_morph_profile: Dictionary = profile.get("morphs", {})
+	var morph_profile := _complete_morph_profile(raw_morph_profile)
 	_apply_morph_profile(morph_profile)
 	_apply_profile_materials(profile)
 	_sync_linked_skeletons()
 	_play_default_idle()
+
+
+func _complete_morph_profile(source_profile: Dictionary) -> Dictionary:
+	var completed := source_profile.duplicate()
+	# MakeHuman's combined weight/muscle shapes use corrective targets so the
+	# combined silhouette matches the source character system instead of a
+	# simple linear sum of two independent extremes.
+	var corrective_pairs := [
+		["weight_min", "muscle_min"],
+		["weight_min", "muscle_max"],
+		["weight_max", "muscle_min"],
+		["weight_max", "muscle_max"]
+	]
+	for pair in corrective_pairs:
+		var first_name := str(pair[0])
+		var second_name := str(pair[1])
+		var first_weight := float(completed.get(first_name, 0.0))
+		var second_weight := float(completed.get(second_name, 0.0))
+		if first_weight > 0.0 and second_weight > 0.0:
+			var corrective_name := "corr_%s__%s" % [first_name, second_name]
+			completed[corrective_name] = first_weight * second_weight
+	return completed
 
 
 func _duplicate_character_asset(source: Node3D) -> Node3D:
