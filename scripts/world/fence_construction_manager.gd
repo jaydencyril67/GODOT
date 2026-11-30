@@ -120,7 +120,17 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 func configure_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
 	if not is_instance_valid(_fence_root):
 		return
-	_installed_level = clampi(installed_level, 1, 4)
+	var next_level := clampi(installed_level, 1, 4)
+	var previous_upgrade_start := float(_pending.get("started_at_game_date_unix", -1.0))
+	var next_upgrade_start := float(pending_upgrade.get("started_at_game_date_unix", -1.0))
+	var upgrade_boundary_changed := _installed_level != next_level or _pending.is_empty() != pending_upgrade.is_empty()
+	if not pending_upgrade.is_empty() and not _pending.is_empty():
+		upgrade_boundary_changed = upgrade_boundary_changed or int(_pending.get("level", 0)) != int(pending_upgrade.get("level", 0)) or not is_equal_approx(previous_upgrade_start, next_upgrade_start)
+	if upgrade_boundary_changed:
+		_worker_removed_pickets.clear()
+		_pending_worker_picket_removals.clear()
+		_machine_last_contact_points.clear()
+	_installed_level = next_level
 	_pending = pending_upgrade.duplicate(true)
 	_game_date_unix = game_date_unix
 	var target_level := int(_pending.get("level", 0)) if not _pending.is_empty() else _installed_level
