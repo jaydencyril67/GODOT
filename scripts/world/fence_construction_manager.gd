@@ -1452,7 +1452,8 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 
 func _set_crew_visible(should_be_visible: bool) -> void:
-	var crew_active := should_be_visible and not _pending.is_empty() and _phase != "idle"
+	var inspection_finished := _phase == "finishing" and _phase_progress >= 1.0
+	var crew_active := should_be_visible and not _pending.is_empty() and _phase != "idle" and not inspection_finished
 	for worker in _workers:
 		if not is_instance_valid(worker):
 			continue
