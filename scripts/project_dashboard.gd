@@ -69,7 +69,7 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 
 
 func _ready() -> void:
-	set_meta("project_dashboard_version", "fence_upgrade_schedule_stage_one")
+	set_meta("project_dashboard_version", "physical_fence_construction_stage_two")
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
@@ -355,10 +355,10 @@ func _add_fence_design_card(design: Dictionary) -> void:
 	var upgrade_cost := int(design.get("upgrade_cost", 0))
 	var cost_text := "CURRENTLY INSTALLED" if level_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
 	if not pending_fence_upgrade.is_empty() and int(pending_fence_upgrade.get("level", 0)) == level_number:
-		if str(pending_fence_upgrade.get("status", "")) == "ready_for_physical_rebuild":
-			cost_text = "TIME COMPLETE · READY FOR REBUILD"
-		else:
-			cost_text = "PAID · %d IN-GAME DAYS" % int(pending_fence_upgrade.get("duration_days", 0))
+		var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
+		var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
+		var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
+		cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
 	var cost_label := _label(cost_text, 8, ACCENT_SOFT)
 	cost_label.name = "FenceUpgradeCost_" + design_id
 	content.add_child(cost_label)
@@ -370,7 +370,8 @@ func _add_fence_design_card(design: Dictionary) -> void:
 	elif level_number > current_fence_level and not pending_fence_upgrade.is_empty():
 		button_text = "UPGRADE PENDING"
 		if int(pending_fence_upgrade.get("level", 0)) == level_number:
-			button_text = "READY FOR REBUILD" if str(pending_fence_upgrade.get("status", "")) == "ready_for_physical_rebuild" else "UPGRADE IN PROGRESS"
+			var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
+			button_text = "CONSTRUCTION · " + stage_name
 	elif level_number == current_fence_level + 1:
 		button_text = "SELECT UPGRADE"
 		button_enabled = true
