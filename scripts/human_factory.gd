@@ -34,6 +34,7 @@ func _process(delta: float) -> void:
 func _ready() -> void:
 	_build_studio()
 	_build_interface()
+	_start_character_asset_loading()
 
 
 func _build_studio() -> void:
@@ -131,12 +132,15 @@ func _build_studio() -> void:
 	preview_pivot.position = Vector3(0.0, 0.25, 0.0)
 	add_child(preview_pivot)
 
-	preview_character = BaseHumanScene.instantiate() as Node3D
+	preview_character = RealisticHumanScene.instantiate() as Node3D
 	if is_instance_valid(preview_character):
-		preview_character.name = "HumanCharacterPreview"
+		preview_character.name = "RealisticHumanCharacter"
+		preview_character.set("start_on_ready", false)
+		preview_character.connect("status_changed", Callable(self, "_on_character_status_changed"))
+		preview_character.connect("load_failed", Callable(self, "_on_character_load_failed"))
 		preview_pivot.add_child(preview_character)
 	else:
-		push_error("The base human preview scene could not be instantiated.")
+		push_error("The realistic human character scene could not be instantiated.")
 
 
 func _build_interface() -> void:
