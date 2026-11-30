@@ -304,12 +304,16 @@ func _run_test() -> void:
 	var machine_contact_route: Array[Dictionary] = [south_segment]
 	construction_manager.call(
 		"_place_machine_on_route", parked_excavator, machine_contact_route, 30.0,
-		-3.2, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+		-1.55, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
 	)
 	await physics_frame
 	construction_manager.call("_update_machine_fence_contact", parked_excavator)
 	if not bool(parked_excavator.get_meta("fence_contact_detected", false)):
-		_fail("The excavator's outside-facing contact ray must physically register the intact fence span.")
+		_fail("The excavator's close-range outside-facing contact ray must physically register the intact fence span.")
+		return
+	var excavator_fence_gap := parked_excavator.global_position.distance_to(parked_excavator.get_meta("fence_contact_point_world", parked_excavator.global_position))
+	if excavator_fence_gap > 2.25:
+		_fail("The excavator must work close to the fence edge, not from the far side of the road.")
 		return
 	parked_excavator.global_transform = saved_excavator_transform
 	await physics_frame
