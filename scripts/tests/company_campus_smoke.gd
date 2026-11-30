@@ -304,7 +304,7 @@ func _run_test() -> void:
 	var machine_contact_route: Array[Dictionary] = [south_segment]
 	construction_manager.call(
 		"_place_machine_on_route", parked_excavator, machine_contact_route, 30.0,
-		-1.55, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+		-2.0, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
 	)
 	await physics_frame
 	construction_manager.call("_update_machine_fence_contact", parked_excavator)
