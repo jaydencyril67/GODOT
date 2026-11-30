@@ -10,6 +10,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var quantization_support := preload("res://scripts/gltf_mesh_quantization_extension.gd").new()
+	GLTFDocument.register_gltf_document_extension(quantization_support, true)
+
 	# Verify the bundled garment is a real skinned GLB, not a procedural proxy.
 	var gltf_document := GLTFDocument.new()
 	var gltf_state := GLTFState.new()
