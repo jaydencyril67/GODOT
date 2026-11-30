@@ -895,7 +895,8 @@ func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
 	var segment_index := clampi(int(segment_indices[worker_index % segment_indices.size()]), 0, _segments.size() - 1)
 	var segment: Dictionary = _segments[segment_index]
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
-	var direction: Vector3 = (segment.get("direction", Vector3.RIGHT) as Vector3).normalized()
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+	direction = direction.normalized()
 	var side_normal := Vector3(direction.z, 0.0, -direction.x)
 	if str(segment.get("side", "")) == "east":
 		side_normal = -side_normal
