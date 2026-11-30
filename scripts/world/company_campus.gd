@@ -11,6 +11,7 @@ signal staff_launch_requested(staff_screen_id: String)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
+const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 
 const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
@@ -124,6 +125,10 @@ var _property_gate_material: StandardMaterial3D
 var _plot_grass_material: StandardMaterial3D
 var _plot_ground_mesh: PlaneMesh
 var _asphalt_texture: Texture2D
+var fence_construction_manager: Node
+var configured_fence_level := 1
+var configured_pending_fence_upgrade: Dictionary = {}
+var configured_game_date_unix := 1577836800.0
 
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.0
@@ -169,6 +174,14 @@ func update_career_hud(
 		career_clock_paused = clock_paused
 		if is_instance_valid(career_clock_button):
 			career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
+
+
+func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
+	configured_fence_level = clampi(installed_level, 1, 4)
+	configured_pending_fence_upgrade = pending_upgrade.duplicate(true)
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(fence_construction_manager):
+		fence_construction_manager.call("configure_state", configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix)
 
 
 func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) -> void:
@@ -592,7 +605,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.name = "Campus_Wooden_Fences"
 	fence_root.set_meta("wooden_fence", true)
 	fence_root.set_meta("fence_upgrade_system_configured", true)
-	fence_root.set_meta("current_fence_level", 1)
+	fence_root.set_meta("current_fence_level", configured_fence_level)
 	fence_root.set_meta("fence_level_names", FENCE_UPGRADE_TIER_NAMES.duplicate(true))
 	fence_root.set_meta("fence_upgrade_full_costs", FENCE_UPGRADE_FULL_COSTS.duplicate(true))
 	fence_root.set_meta("fence_upgrade_currency", "USD")
@@ -609,13 +622,16 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	var post_material := StandardMaterial3D.new()
 	post_material.albedo_color = Color("#67452e")
 	post_material.roughness = 0.94
-
+	var picket_material := StandardMaterial3D.new()
+	picket_material.albedo_color = Color("#a87549")
+	picket_material.roughness = 0.93
 	var post_mesh := BoxMesh.new()
 	post_mesh.size = Vector3.ONE
 	var picket_mesh := BoxMesh.new()
 	picket_mesh.size = Vector3(0.16, 1.18, 0.10)
 	var post_transforms: Array[Transform3D] = []
 	var picket_transforms: Array[Transform3D] = []
+	var fence_segment_data: Array[Dictionary] = []
 
 	var fence_collisions := StaticBody3D.new()
 	fence_collisions.name = "Fence_Collisions"
@@ -626,15 +642,11 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.add_child(fence_collisions)
 
 	var locked_gate_count := 0
+	var segment_index := 0
 	for section_index in range(CAMPUS_SECTION_NAMES.size()):
 		var row_index := floori(float(section_index) / 4.0)
 		var column_index := section_index % 4
-		var center := Vector3(
-			SECTION_COLUMN_CENTERS[column_index],
-			0.0,
-			SECTION_ROW_CENTERS[row_index]
-		)
-
+		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
 		var section := Node3D.new()
 		section.name = "Section_%02d" % (section_index + 1)
 		section.position = center
@@ -645,7 +657,6 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			if str(parcel.get("id", "")) == parcel_id:
 				parcel_tenure = str(parcel.get("tenure_status", parcel_tenure))
 				break
-
 		var internal_sides := _get_internal_plot_sides(row_index, column_index)
 		section.set_meta("section_number", section_index + 1)
 		section.set_meta("section_name", CAMPUS_SECTION_NAMES[section_index])
@@ -663,28 +674,59 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		section_root.add_child(section)
 		_add_plot_ground_surface(section)
 
-		var west_start := center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH)
-		var east_start := center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH)
-		var north_start := center + Vector3(-SECTION_HALF_WIDTH, 0.0, SECTION_HALF_DEPTH)
-		var south_start := center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH)
-		var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
-		var side_progress_base := progress_start + float(section_index * 4) * side_progress_span
-
-		await _append_fence_side_batched(post_transforms, picket_transforms, fence_collisions, west_start, Vector3(0.0, 0.0, 1.0), SECTION_HALF_DEPTH * 2.0, side_progress_base, side_progress_base + side_progress_span, internal_sides.has("west"))
-		await _append_fence_side_batched(post_transforms, picket_transforms, fence_collisions, east_start, Vector3(0.0, 0.0, 1.0), SECTION_HALF_DEPTH * 2.0, side_progress_base + side_progress_span, side_progress_base + side_progress_span * 2.0, internal_sides.has("east"))
-		await _append_fence_side_batched(post_transforms, picket_transforms, fence_collisions, north_start, Vector3.RIGHT, SECTION_HALF_WIDTH * 2.0, side_progress_base + side_progress_span * 2.0, side_progress_base + side_progress_span * 3.0, internal_sides.has("north"))
-		await _append_fence_side_batched(post_transforms, picket_transforms, fence_collisions, south_start, Vector3.RIGHT, SECTION_HALF_WIDTH * 2.0, side_progress_base + side_progress_span * 3.0, side_progress_base + side_progress_span * 4.0, internal_sides.has("south"))
+		var side_specs: Array[Dictionary] = [
+			{"side": "west", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
+			{"side": "east", "start": center + Vector3(SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3(0.0, 0.0, 1.0), "length": SECTION_HALF_DEPTH * 2.0},
+			{"side": "north", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, SECTION_HALF_DEPTH), "direction": Vector3.RIGHT, "length": SECTION_HALF_WIDTH * 2.0},
+			{"side": "south", "start": center + Vector3(-SECTION_HALF_WIDTH, 0.0, -SECTION_HALF_DEPTH), "direction": Vector3.RIGHT, "length": SECTION_HALF_WIDTH * 2.0}
+		]
+		for side_spec in side_specs:
+			var side_name := str(side_spec["side"])
+			var side_start: Vector3 = side_spec["start"]
+			var side_direction: Vector3 = side_spec["direction"]
+			var side_length := float(side_spec["length"])
+			var has_entrance := internal_sides.has(side_name)
+			var post_start := post_transforms.size()
+			var picket_start := picket_transforms.size()
+			var collision_start := fence_collisions.get_child_count()
+			var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
+			var side_progress_base := progress_start + float(segment_index) * side_progress_span
+			await _append_fence_side_batched(
+				post_transforms,
+				picket_transforms,
+				fence_collisions,
+				side_start,
+				side_direction,
+				side_length,
+				side_progress_base,
+				side_progress_base + side_progress_span,
+				has_entrance
+			)
+			fence_segment_data.append({
+				"segment_index": segment_index,
+				"section_index": section_index,
+				"section_id": parcel_id,
+				"side": side_name,
+				"start": side_start,
+				"direction": side_direction,
+				"length": side_length,
+				"has_entrance": has_entrance,
+				"gate_width": SECTION_GATE_WIDTH,
+				"post_start": post_start,
+				"post_count": post_transforms.size() - post_start,
+				"picket_start": picket_start,
+				"picket_count": picket_transforms.size() - picket_start,
+				"collision_start": collision_start,
+				"collision_count": fence_collisions.get_child_count() - collision_start
+			})
+			segment_index += 1
 
 		for side in internal_sides:
 			_build_locked_property_gate(gates_root, center, section_index, side, parcel_accessible)
 		if not parcel_accessible:
 			locked_gate_count += internal_sides.size()
-
 		await get_tree().process_frame
 
-	var picket_material := StandardMaterial3D.new()
-	picket_material.albedo_color = Color("#a87549")
-	picket_material.roughness = 0.93
 	var posts: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Posts", post_mesh, post_material, post_transforms, progress_start + (progress_end - progress_start) * 0.55, progress_start + (progress_end - progress_start) * 0.68)
 	var pickets: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Vertical_Pickets", picket_mesh, picket_material, picket_transforms, progress_start + (progress_end - progress_start) * 0.80, progress_start + (progress_end - progress_start) * 0.99)
 	posts.set_meta("fence_component", "structural_posts")
@@ -696,7 +738,20 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("picket_count", picket_transforms.size())
 	fence_root.set_meta("collision_segment_count", fence_collisions.get_child_count())
 	fence_root.set_meta("locked_gate_count", locked_gate_count)
+	fence_root.set_meta("construction_segments", fence_segment_data)
+	fence_root.set_meta("construction_segment_count", fence_segment_data.size())
 	_refresh_property_gate_counts(gates_root)
+
+	fence_construction_manager = FenceConstructionManagerScript.new()
+	fence_construction_manager.name = "Fence_Construction_Manager"
+	add_child(fence_construction_manager)
+	fence_construction_manager.call(
+		"initialize",
+		fence_root,
+		configured_fence_level,
+		configured_pending_fence_upgrade,
+		configured_game_date_unix
+	)
 
 
 func _build_asphalt_road_network() -> void:
