@@ -791,6 +791,8 @@ func _build_idle_construction_machinery() -> void:
 		Vector3(-231.0, 0.0, 225.0),
 		-PI * 0.5
 	)
+	if is_instance_valid(fence_construction_manager):
+		fence_construction_manager.call("configure_machinery", machinery_root)
 
 
 func _add_parked_construction_machine(
