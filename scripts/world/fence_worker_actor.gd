@@ -25,6 +25,8 @@ var _physics_parent: Node3D
 var _load_body: RigidBody3D
 var _target_position := Vector3.ZERO
 var _has_target := false
+var _fence_face_target := Vector3.ZERO
+var _has_fence_face_target := false
 var _work_phase := "idle"
 var _work_role := "material_handling"
 var _work_enabled := true
@@ -121,6 +123,12 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 		_drop_work_load()
 
 
+func set_fence_work_target(work_position: Vector3, fence_target: Vector3, phase_name: String, role_name: String = "") -> void:
+	_fence_face_target = fence_target
+	_has_fence_face_target = phase_name == "demolition"
+	set_work_target(work_position, phase_name, role_name)
+
+
 func set_work_enabled(enabled: bool) -> void:
 	_work_enabled = enabled
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
@@ -174,6 +182,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
+		if _work_phase == "demolition" and _has_fence_face_target:
+			var face_direction := _fence_face_target - global_position
+			face_direction.y = 0.0
+			if face_direction.length_squared() > 0.01:
+				look_at(global_position + face_direction.normalized(), Vector3.UP)
 	move_and_slide()
 
 
