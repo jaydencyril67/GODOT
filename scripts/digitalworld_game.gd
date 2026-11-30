@@ -894,7 +894,8 @@ func _advance_fence_upgrade_schedule() -> void:
 		return
 
 	var previous_level := int(career.get("fence_level", 1))
-	var previous_pending := career.get("pending_fence_upgrade", {}).duplicate(true)
+	var previous_pending_value: Variant = career.get("pending_fence_upgrade", {})
+	var previous_pending: Dictionary = previous_pending_value.duplicate(true) if previous_pending_value is Dictionary else {}
 	career["fence_level"] = target_level
 	career["pending_fence_upgrade"] = {}
 	if not _save_career():
