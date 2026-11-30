@@ -369,7 +369,7 @@ func _soften_character_materials(root_node: Node) -> void:
 						var softened := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 						softened.roughness = maxf(softened.roughness, 0.76)
 						softened.metallic = 0.0
-						softened.specular = minf(softened.specular, 0.28)
+						softened.metallic_specular = minf(softened.metallic_specular, 0.28)
 						softened.clearcoat = 0.0
 						mesh_instance.set_surface_override_material(surface_index, softened)
 					elif source_material is ORMMaterial3D:
@@ -381,7 +381,7 @@ func _soften_character_materials(root_node: Node) -> void:
 				var softened_override := (mesh_instance.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 				softened_override.roughness = maxf(softened_override.roughness, 0.76)
 				softened_override.metallic = 0.0
-				softened_override.specular = minf(softened_override.specular, 0.28)
+				softened_override.metallic_specular = minf(softened_override.metallic_specular, 0.28)
 				softened_override.clearcoat = 0.0
 				mesh_instance.material_override = softened_override
 		_soften_character_materials(child)
