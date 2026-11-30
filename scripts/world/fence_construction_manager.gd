@@ -357,7 +357,7 @@ func _update_construction_visuals() -> void:
 		for index in range(_segments.size()):
 			var local_built := clampf(segment_cursor - float(index), 0.0, 1.0)
 			_set_level_group_progress(target_level, index, local_built)
-			_set_collision_group_visible(index, local_built >= 0.55)
+			_set_collision_group_visible(index, local_built >= 0.98)
 		_set_crew_visible(true)
 		_move_crew_along_active_segment(segment_cursor, "installation")
 	else:
