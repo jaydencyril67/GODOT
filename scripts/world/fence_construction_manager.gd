@@ -6,7 +6,7 @@ const DEMOLITION_SHARE := 0.40
 const INSTALLATION_SHARE := 0.50
 const FINISHING_SHARE := 0.10
 const PANEL_LENGTH := 3.0
-const EXPECTED_WORKER_COUNT := 15
+const EXPECTED_WORKER_COUNT := 10
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -622,7 +622,7 @@ func _ensure_workers_ready() -> void:
 	if _worker_profiles.size() != EXPECTED_WORKER_COUNT:
 		_worker_assets_failed = true
 		set_meta("worker_asset_status", "invalid_worker_profile_set")
-		push_error("[FenceConstruction] The 15-worker profile set is incomplete.")
+		push_error("[FenceConstruction] The 10-worker profile set is incomplete.")
 		return
 	_worker_asset_loader = RealisticHumanScene.instantiate() as Node3D
 	if not is_instance_valid(_worker_asset_loader):
@@ -640,7 +640,7 @@ func _ensure_workers_ready() -> void:
 	_worker_assets_loading = true
 	set_meta("worker_asset_status", "downloading_shared_human_assets")
 	if is_instance_valid(_status_board):
-		_status_board.text = "PREPARING 15 REALISTIC WORKERS"
+		_status_board.text = "PREPARING 10 REALISTIC WORKERS"
 	_worker_asset_loader.call("begin_loading")
 
 
@@ -687,6 +687,12 @@ func _on_worker_assets_loaded() -> void:
 			continue
 		worker.call("initialize", human_model, profile, worker_index, self)
 		add_child(worker)
+		# Spawn directly at the active fence work point. Starting every worker at
+		# the campus origin made the operation board arrive long before the crew.
+		var spawn_target := _get_worker_world_target(worker_index)
+		worker.global_position = spawn_target
+		worker.visible = not _pending.is_empty() and _phase != "idle"
+		worker.call("set_work_target", spawn_target, _phase, _worker_role_for_index(worker_index, _phase))
 		_ignore_fence_collision_tree(worker, _fence_root)
 		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
 		_workers.append(worker)
@@ -696,10 +702,37 @@ func _on_worker_assets_loaded() -> void:
 	if _workers.size() != EXPECTED_WORKER_COUNT:
 		push_warning("[FenceConstruction] Worker assembly completed with %d of %d characters." % [_workers.size(), EXPECTED_WORKER_COUNT])
 	else:
-		print("[FenceConstruction] 15 realistic, individually profiled workers are ready.")
+		print("[FenceConstruction] 10 realistic, individually profiled workers are ready.")
 	_worker_asset_loader.queue_free()
 	_worker_asset_loader = null
 	_update_construction_visuals()
+
+
+func _get_worker_world_target(worker_index: int) -> Vector3:
+	if not is_instance_valid(_fence_root):
+		return global_position
+	if _phase == "finishing":
+		var depot := Vector3(-360.0, 0.0, -260.0)
+		var last_segment: Dictionary = _segments[_segments.size() - 1] if not _segments.is_empty() else {}
+		var origin: Vector3 = last_segment.get("start", depot)
+		var destination := origin.lerp(depot, clampf(_crew_exit_progress_display, 0.0, 1.0))
+		var finishing_spread := Vector3(
+			float(worker_index % 5) * 1.35 - 2.7,
+			0.0,
+			(float(floori(float(worker_index) / 5.0)) - 0.5) * 1.6
+		)
+		return _fence_root.to_global(destination + finishing_spread)
+	if _segments.is_empty():
+		return _fence_root.global_position
+	var cursor := _crew_segment_cursor_display
+	var segment_index := clampi(floori(cursor), 0, _segments.size() - 1)
+	var segment: Dictionary = _segments[segment_index]
+	var local_progress := clampf(cursor - float(segment_index), 0.0, 1.0)
+	var start: Vector3 = segment.get("start", Vector3.ZERO)
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+	var side_normal := Vector3(direction.z, 0.0, -direction.x)
+	var work_position := start + direction * (float(segment.get("length", 0.0)) * local_progress)
+	return _fence_root.to_global(work_position + _worker_position_offset(worker_index, direction, side_normal))
 
 
 func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
@@ -718,7 +751,8 @@ func _worker_position_offset(worker_index: int, direction: Vector3, side_normal:
 	var column := worker_index % 5
 	var row := floori(float(worker_index) / 5.0)
 	var along_offset := float(column - 2) * 1.65
-	var side_offset := float(row - 1) * 3.0
+	# Ten workers form two balanced rows around the active fence panel.
+	var side_offset := (float(row) - 0.5) * 3.0
 	return direction * along_offset + side_normal * side_offset
 
 
@@ -749,13 +783,13 @@ func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) 
 		var worker := _workers[index]
 		if not is_instance_valid(worker):
 			continue
-		var target := work_position + _worker_position_offset(index, direction, side_normal)
+		var target := _fence_root.to_global(work_position + _worker_position_offset(index, direction, side_normal))
 		worker.call("set_work_target", target, phase_name, _worker_role_for_index(index, phase_name))
 	if is_instance_valid(_status_board):
-		_status_board.position = work_position + Vector3(0.0, 4.8, 0.0)
+		_status_board.global_position = _fence_root.to_global(work_position + Vector3(0.0, 4.8, 0.0))
 		var stage_title := "DEMOLITION" if phase_name == "demolition" else "INSTALLATION"
 		if _worker_assets_loading:
-			_status_board.text = "PREPARING 15 REALISTIC WORKERS · %d%%" % roundi(_overall_progress * 100.0)
+			_status_board.text = "PREPARING 10 REALISTIC WORKERS · %d%%" % roundi(_overall_progress * 100.0)
 		else:
 			_status_board.text = "%s · %d%% · %d WORKERS" % [stage_title, roundi(_overall_progress * 100.0), _workers.size()]
 
@@ -769,8 +803,8 @@ func _move_crew_to_exit(exit_progress: float) -> void:
 		var worker := _workers[index]
 		if not is_instance_valid(worker):
 			continue
-		var spread := Vector3(float(index % 5) * 1.35 - 2.7, 0.0, float(floori(float(index) / 5.0)) * 1.6)
-		worker.call("set_work_target", destination + spread, "finishing", _worker_role_for_index(index, "finishing"))
+		var spread := Vector3(float(index % 5) * 1.35 - 2.7, 0.0, (float(floori(float(index) / 5.0)) - 0.5) * 1.6)
+		worker.call("set_work_target", _fence_root.to_global(destination + spread), "finishing", _worker_role_for_index(index, "finishing"))
 	if is_instance_valid(_status_board):
-		_status_board.position = destination + Vector3(0.0, 4.8, 0.0)
+		_status_board.global_position = _fence_root.to_global(destination + Vector3(0.0, 4.8, 0.0))
 		_status_board.text = "FINAL INSPECTION & SITE CLEARANCE · %d WORKERS" % _workers.size()
