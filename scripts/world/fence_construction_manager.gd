@@ -22,6 +22,12 @@ var _phase := "idle"
 var _overall_progress := 0.0
 var _phase_progress := 0.0
 var _animation_clock := 0.0
+var _crew_motion_phase := ""
+var _crew_segment_cursor_target := 0.0
+var _crew_segment_cursor_display := 0.0
+var _crew_exit_progress_target := 0.0
+var _crew_exit_progress_display := 0.0
+var _delivery_truck_wheels: Array[MeshInstance3D] = []
 var _workers: Array[Node3D] = []
 var _worker_left_legs: Array[Node3D] = []
 var _worker_right_legs: Array[Node3D] = []
@@ -109,10 +115,38 @@ func _process(delta: float) -> void:
 			_worker_left_arms[index].rotation.x = -sin(_animation_clock * 6.0 + float(index)) * 0.24 if _phase != "finishing" else 0.0
 		if index < _worker_right_arms.size() and is_instance_valid(_worker_right_arms[index]):
 			_worker_right_arms[index].rotation.x = sin(_animation_clock * 6.0 + float(index)) * 0.24 if _phase != "finishing" else 0.0
+	if _phase == "demolition" or _phase == "installation":
+		var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
+		var phase_share := DEMOLITION_SHARE if _phase == "demolition" else INSTALLATION_SHARE
+		var route_speed := float(_segments.size()) / maxf(duration_days * 3.0 * phase_share, 1.0)
+		_crew_segment_cursor_display = move_toward(_crew_segment_cursor_display, _crew_segment_cursor_target, delta * route_speed * 1.2)
+		_move_crew_along_active_segment(_crew_segment_cursor_display, _phase)
+	elif _phase == "finishing":
+		var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
+		var exit_duration_seconds := maxf(duration_days * 3.0 * FINISHING_SHARE, 1.0)
+		_crew_exit_progress_display = move_toward(_crew_exit_progress_display, _crew_exit_progress_target, delta / exit_duration_seconds * 1.2)
+		_move_crew_to_exit(_crew_exit_progress_display)
+	for wheel in _delivery_truck_wheels:
+		if is_instance_valid(wheel) and wheel.is_visible_in_tree():
+			wheel.rotate_object_local(Vector3.UP, delta * 5.5)
 	if is_instance_valid(_excavator_boom):
 		_excavator_boom.rotation.z = -0.18 + sin(_animation_clock * 1.8) * 0.09 if _phase == "demolition" else -0.42
-	if is_instance_valid(_excavator):
-		_excavator.rotation.y += delta * (0.10 if _phase == "demolition" else 0.0)
+	if is_instance_valid(_excavator) and _phase == "demolition":
+		_excavator.rotation.y += delta * 0.10
+
+
+func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
+	if _crew_motion_phase != phase_name:
+		_crew_segment_cursor_display = segment_cursor
+	_crew_motion_phase = phase_name
+	_crew_segment_cursor_target = segment_cursor
+
+
+func _set_crew_exit_target(exit_progress: float) -> void:
+	if _crew_motion_phase != "finishing":
+		_crew_exit_progress_display = exit_progress
+	_crew_motion_phase = "finishing"
+	_crew_exit_progress_target = exit_progress
 
 
 func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
@@ -341,6 +375,7 @@ func _set_old_level_group_progress(segment_index: int, visible_ratio: float) -> 
 func _update_construction_visuals() -> void:
 	if _pending.is_empty():
 		_phase = "idle"
+		_crew_motion_phase = "idle"
 		_overall_progress = 1.0
 		_phase_progress = 1.0
 		if _installed_level == 1:
@@ -381,7 +416,7 @@ func _update_construction_visuals() -> void:
 		if target_level > 1:
 			_set_level_set_visible(target_level, false)
 		_set_crew_visible(true)
-		_move_crew_along_active_segment(segment_cursor, "demolition")
+		_set_crew_motion_target(segment_cursor, "demolition")
 	elif _phase == "installation":
 		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE) / INSTALLATION_SHARE
@@ -396,7 +431,7 @@ func _update_construction_visuals() -> void:
 			_set_collision_group_visible(index, local_built >= 0.98)
 			_update_gate_for_segment(index, 0, 0.0, target_level, local_built)
 		_set_crew_visible(true)
-		_move_crew_along_active_segment(segment_cursor, "installation")
+		_set_crew_motion_target(segment_cursor, "installation")
 	else:
 		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE - INSTALLATION_SHARE) / FINISHING_SHARE
@@ -409,7 +444,7 @@ func _update_construction_visuals() -> void:
 			_set_collision_group_visible(index, true)
 			_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
 		_set_crew_visible(true)
-		_move_crew_to_exit(_phase_progress)
+		_set_crew_exit_target(_phase_progress)
 	set_meta("construction_phase", _phase)
 	set_meta("construction_progress", _overall_progress)
 	set_meta("construction_phase_progress", _phase_progress)
@@ -674,6 +709,7 @@ func _build_delivery_truck(dark_material: Material, body_material: Material) -> 
 		wheel.position = wheel_position
 		wheel.rotation.x = PI * 0.5
 		_delivery_truck.add_child(wheel)
+		_delivery_truck_wheels.append(wheel)
 	add_child(_delivery_truck)
 
 
