@@ -197,6 +197,7 @@ func configure_machinery(machinery_root: Node3D) -> void:
 	_build_machine_route()
 	set_meta("machinery_count", int(is_instance_valid(_excavator_root)) + int(is_instance_valid(_telehandler_root)))
 	set_meta("machinery_route_length_metres", _machine_route_length)
+	set_meta("telehandler_route_length_metres", _telehandler_route_length)
 	set_meta("machinery_control_mode", "time_scaled_slow_demolition_drive")
 	_set_machinery_work_enabled(not _clock_paused and _phase == "demolition")
 	_update_machinery(0.0)
