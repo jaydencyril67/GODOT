@@ -54,6 +54,19 @@ func _run_test() -> void:
 		_fail("The fence manager did not enable its physics-tick update queue.")
 		return
 
+	# Every supported upgrade duration must preserve the 40/50/10 schedule.
+	for duration_days in [30.0, 45.0, 60.0]:
+		var schedule: Dictionary = construction_manager.call("get_schedule_split", duration_days)
+		if not is_equal_approx(float(schedule.get("demolition_days", -1.0)), duration_days * 0.40):
+			_fail("The demolition phase no longer uses exactly 40 percent of the upgrade duration.")
+			return
+		if not is_equal_approx(float(schedule.get("installation_days", -1.0)), duration_days * 0.50):
+			_fail("The new fence installation must retain exactly 50 percent of the upgrade duration.")
+			return
+		if not is_equal_approx(float(schedule.get("finishing_days", -1.0)), duration_days * 0.10):
+			_fail("The final inspection and exit phase no longer uses exactly 10 percent of the upgrade duration.")
+			return
+
 	# Verify that interpolated MultiMesh transforms are queued and only written
 	# on the next physics tick, never during ordinary scene initialization.
 	var test_multi := MultiMesh.new()
@@ -392,7 +405,44 @@ func _run_test() -> void:
 		_fail("The worker did not complete the expected grip-hold-and-release state sequence.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
+	# The replacement fence must begin laid flat toward the plot interior and
+	# finish at the exact upright transform authored for its fence level.
+	construction_manager.set("_segments", [{
+		"start": Vector3.ZERO,
+		"direction": Vector3.LEFT,
+		"length": 12.0,
+		"section_index": 0,
+		"side": "south"
+	}])
+	var upright_component := Transform3D(Basis.IDENTITY, Vector3(2.0, 0.90, 3.0))
+	var laid_component: Transform3D = construction_manager.call("_get_installation_component_transform", upright_component, 0, 0.0)
+	var erected_component: Transform3D = construction_manager.call("_get_installation_component_transform", upright_component, 0, 1.0)
+	var expected_inward := Vector3.FORWARD
+	if absf(laid_component.origin.y - 0.035) > 0.001:
+		_fail("A replacement fence component must begin resting on the ground, not remain upright.")
+		return
+	if laid_component.basis.y.normalized().dot(expected_inward) < 0.98:
+		_fail("A replacement fence component must lie inward across the plot, not fall outward.")
+		return
+	if erected_component.origin.distance_to(upright_component.origin) > 0.001 or erected_component.basis.x.distance_to(upright_component.basis.x) > 0.001:
+		_fail("A completed installation animation must return to the exact upright fence transform.")
+		return
+
+	second_worker.call("set_work_target", second_worker.global_position, "installation", "panel_lifting")
+	if str(second_worker.call("_get_action_for_time", 1.4)) != "lifting":
+		_fail("The installation worker action cycle is missing its lifting phase.")
+		return
+	if str(second_worker.call("_get_action_for_time", 2.8)) != "carrying":
+		_fail("The installation worker action cycle is missing its carrying phase.")
+		return
+	if str(second_worker.call("_get_action_for_time", 4.8)) != "laying_panel":
+		_fail("The installation worker action cycle is missing its panel-laying phase.")
+		return
+	if str(second_worker.call("_get_action_for_time", 5.7)) != "aligning_panel":
+		_fail("The installation worker action cycle is missing its panel-alignment phase.")
+		return
+
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | replacement_fence_lay_raise=verified | installation_actions=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
 	world.queue_free()
