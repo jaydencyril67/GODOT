@@ -65,7 +65,8 @@ func _run_test() -> void:
 			return
 		var category_title := dashboard.find_child("ProjectCategoryTitle_" + category_id, true, false) as Label
 		var category_description := dashboard.find_child("ProjectCategoryDescription_" + category_id, true, false) as Label
-		if category_title == null or category_description == null or open_button.text not in ["EXPLORE CATEGORY  ›", "OPEN UTILITIES  ›"]:
+		var valid_button_text := open_button.text == "EXPLORE CATEGORY  ›" or open_button.text == "OPEN UTILITIES  ›"
+		if category_title == null or category_description == null or not valid_button_text:
 			_fail("The " + category_id + " card is missing its matching title, description or navigation button.")
 			return
 
