@@ -388,6 +388,9 @@ func _set_worksite_page_mode(enabled: bool) -> void:
 			top_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
 		if is_instance_valid(back_button):
 			back_button.text = "BACK"
+			back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			back_button.custom_minimum_size = Vector2(82.0, 48.0)
+			_style_catalogue_worksite_button(back_button, false)
 	else:
 		if is_instance_valid(worksite_backdrop):
 			worksite_backdrop.queue_free()
@@ -396,6 +399,11 @@ func _set_worksite_page_mode(enabled: bool) -> void:
 			top_bar.alignment = BoxContainer.ALIGNMENT_END
 		if is_instance_valid(back_button):
 			back_button.text = "BACK  ‹"
+			back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+			var viewport_size := get_viewport_rect().size
+			var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
+			back_button.custom_minimum_size = Vector2(94.0, 40.0) if compact else Vector2(124.0, 48.0)
+			_style_marketplace_action_button(back_button, false, 13 if compact else 15)
 
 
 func _show_catalogue_worksite(category_id: String) -> void:
@@ -426,6 +434,8 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	canvas.name = "MarketplaceWorksiteCanvas"
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_PASS
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_body.add_child(canvas)
 
 	var heading := _label(category_title.to_upper(), 18 if compact else 23, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
@@ -522,7 +532,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var design_id := str(selected_design.get("id", ""))
 		var title := _label(str(selected_design.get("name", "Design")), 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 		title.name = "FenceTitle_" + design_id
-		title.name = "MarketplaceSelectedDesignTitle"
+		title.set_meta("marketplace_selected_design_title", true)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_apply_menu_3d_label(title, 1)
 		details.add_child(title)
@@ -959,6 +969,33 @@ func _preview_material(color: Color, roughness: float = 0.82, metallic: float = 
 	new_material.roughness = roughness
 	new_material.metallic = metallic
 	return new_material
+
+
+func _style_catalogue_worksite_button(button: Button, primary: bool) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#805821") if primary else Color("#252A2D")
+		if state == "hover":
+			style.bg_color = Color("#956A2E") if primary else Color("#34393C")
+		elif state == "pressed":
+			style.bg_color = Color("#61431C") if primary else Color("#1C2022")
+		elif state == "disabled":
+			style.bg_color = Color("#292D2F")
+		style.border_color = Color("#A17A42") if primary else Color("#55524A")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(10)
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		style.content_margin_top = 9
+		style.content_margin_bottom = 9
+		style.anti_aliasing = true
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color("#EEE9DF"))
+	button.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
+	button.add_theme_color_override("font_pressed_color", Color("#FFFFFF"))
+	button.add_theme_color_override("font_disabled_color", Color("#8A867E"))
+	_apply_shared_page_typography(button, 13)
 
 
 func _style_marketplace_action_button(button: Button, primary: bool, font_size: int) -> void:
