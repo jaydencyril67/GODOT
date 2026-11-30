@@ -22,6 +22,7 @@ var _requests: Dictionary = {}
 var _pending_assets: Dictionary = {}
 var _download_errors: Dictionary = {}
 var _loaded := false
+var _quantization_extension: GLTFDocumentExtension
 
 
 func _ready() -> void:
@@ -154,7 +155,15 @@ func _assemble_character() -> void:
 	load_completed.emit()
 
 
+func _register_gltf_quantization_support() -> void:
+	if is_instance_valid(_quantization_extension):
+		return
+	_quantization_extension = preload("res://scripts/gltf_mesh_quantization_extension.gd").new()
+	GLTFDocument.register_gltf_document_extension(_quantization_extension, true)
+
+
 func _load_gltf_scene(path: String) -> Node3D:
+	_register_gltf_quantization_support()
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
 	var parse_error := document.append_from_file(path, state)
