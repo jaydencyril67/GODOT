@@ -473,7 +473,8 @@ func _run_test() -> void:
 	if route_start_position.distance_to(route_wrap_position) > 0.001:
 		_fail("The inspection patrol route must loop smoothly around the complete fence perimeter.")
 		return
-	if Vector3(route_start.get("outward", Vector3.ZERO)) != Vector3.BACK:
+	var route_start_outward: Vector3 = route_start.get("outward", Vector3.ZERO)
+	if route_start_outward != Vector3.BACK:
 		_fail("Inspection workers must walk outside the fence rather than through the plot or fence.")
 		return
 	construction_manager.set("_pending", {"level": 2, "duration_days": 30.0})
