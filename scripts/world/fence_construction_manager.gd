@@ -324,6 +324,13 @@ func _set_all_collisions(should_be_visible: bool) -> void:
 		_set_collision_group_visible(index, should_be_visible)
 
 
+func _set_base_wooden_fence_visible(should_be_visible: bool) -> void:
+	if is_instance_valid(_old_posts):
+		_old_posts.visible = should_be_visible
+	if is_instance_valid(_old_pickets):
+		_old_pickets.visible = should_be_visible
+
+
 func _set_old_level_group_progress(segment_index: int, visible_ratio: float) -> void:
 	if _installed_level == 1:
 		_set_old_group_progress(segment_index, visible_ratio)
@@ -337,10 +344,12 @@ func _update_construction_visuals() -> void:
 		_overall_progress = 1.0
 		_phase_progress = 1.0
 		if _installed_level == 1:
+			_set_base_wooden_fence_visible(true)
 			_set_old_group_progress_for_all(1.0)
 			for level in _level_sets.keys():
 				_set_level_set_visible(int(level), false)
 		else:
+			_set_base_wooden_fence_visible(false)
 			_set_old_group_progress_for_all(0.0)
 			_set_level_set_visible(_installed_level, true)
 			for level in _level_sets.keys():
@@ -361,6 +370,7 @@ func _update_construction_visuals() -> void:
 	var target_level := clampi(int(_pending.get("level", _installed_level + 1)), 2, 4)
 	_phase = "demolition" if _overall_progress < DEMOLITION_SHARE else ("installation" if _overall_progress < DEMOLITION_SHARE + INSTALLATION_SHARE else "finishing")
 	if _phase == "demolition":
+		_set_base_wooden_fence_visible(_installed_level == 1)
 		_phase_progress = _overall_progress / DEMOLITION_SHARE
 		var segment_cursor := _phase_progress * float(_segments.size())
 		for index in range(_segments.size()):
@@ -373,6 +383,7 @@ func _update_construction_visuals() -> void:
 		_set_crew_visible(true)
 		_move_crew_along_active_segment(segment_cursor, "demolition")
 	elif _phase == "installation":
+		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE) / INSTALLATION_SHARE
 		_set_old_group_progress_for_all(0.0)
 		if _installed_level > 1:
@@ -387,6 +398,7 @@ func _update_construction_visuals() -> void:
 		_set_crew_visible(true)
 		_move_crew_along_active_segment(segment_cursor, "installation")
 	else:
+		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE - INSTALLATION_SHARE) / FINISHING_SHARE
 		_set_old_group_progress_for_all(0.0)
 		if _installed_level > 1:
