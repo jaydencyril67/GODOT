@@ -93,6 +93,7 @@ const FENCE_UPGRADE_TIER_NAMES := {
 }
 const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
 const LAND_PARCEL_COUNT := 16
+const FENCE_COLLISION_PICKETS_PER_SPAN := 4
 
 var land_parcels: Array[Dictionary] = []
 var active_land_parcel_id := STARTER_LAND_PARCEL_ID
@@ -1035,7 +1036,6 @@ func _append_fence_side(
 		if segment_length <= 0.5:
 			continue
 
-		var segment_center := start + normalized_direction * ((segment_start + segment_end) * 0.5)
 
 		var picket_spacing := 0.34
 		var picket_count := maxi(1, ceili(segment_length / picket_spacing))
@@ -1057,11 +1057,10 @@ func _append_fence_side(
 		# four pickets (~1.36 m), so a fully demolished span becomes a real,
 		# player-sized opening instead of leaving one invisible wall collider.
 		var side_picket_start := picket_transforms.size() - picket_count
-		const PICKETS_PER_COLLISION_SPAN := 4
-		var collision_span_count := ceili(float(picket_count) / float(PICKETS_PER_COLLISION_SPAN))
+		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
 		for collision_span_index in range(collision_span_count):
-			var local_picket_start := collision_span_index * PICKETS_PER_COLLISION_SPAN
-			var local_picket_end := mini(local_picket_start + PICKETS_PER_COLLISION_SPAN, picket_count)
+			var local_picket_start := collision_span_index * FENCE_COLLISION_PICKETS_PER_SPAN
+			var local_picket_end := mini(local_picket_start + FENCE_COLLISION_PICKETS_PER_SPAN, picket_count)
 			var span_start_distance := segment_start + segment_length * float(local_picket_start) / float(picket_count)
 			var span_end_distance := segment_start + segment_length * float(local_picket_end) / float(picket_count)
 			var span_length := span_end_distance - span_start_distance
