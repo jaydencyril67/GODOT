@@ -46,12 +46,34 @@ func _run() -> void:
 		return
 	root.add_child(factory)
 	await process_frame
-	var preview := factory.get_node_or_null("HumanCharacterPreview")
+	var preview := factory.get_node_or_null("Character_Rotation_Pivot/HumanCharacterPreview")
 	if preview == null or not preview.is_in_group("human_factory_preview"):
 		_fail("The Human Factory does not contain the reusable base-human preview.")
 		return
 
-	print("HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS | surfaces=%d | triangles=%d" % [meshes.size(), triangle_count])
+	var pivot := factory.get_node_or_null("Character_Rotation_Pivot") as Node3D
+	var camera := factory.get_node_or_null("HumanFactory_Camera") as Camera3D
+	if pivot == null or camera == null:
+		_fail("The Human Factory is missing its preview pivot or camera.")
+		return
+	var initial_rotation := pivot.rotation.y
+	factory.call("rotate_preview", 0.4)
+	if is_equal_approx(initial_rotation, pivot.rotation.y):
+		_fail("Manual preview rotation did not change the character orientation.")
+		return
+
+	var initial_zoom := camera.position.distance_to(Vector3(0.0, 1.05, 0.0))
+	factory.call("set_zoom_distance", 4.2)
+	var changed_zoom := camera.position.distance_to(Vector3(0.0, 1.05, 0.0))
+	if changed_zoom >= initial_zoom:
+		_fail("Manual preview zoom did not bring the camera closer.")
+		return
+	for control_name in ["RotateLeftButton", "RotateRightButton", "ZoomOutButton", "ZoomInButton", "ResetViewButton", "AutoRotateButton"]:
+		if factory.find_child(control_name, true, false) == null:
+			_fail("The Human Factory is missing the %s view control." % control_name)
+			return
+
+	print("HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS | surfaces=%d | triangles=%d | orbit=verified | zoom=verified" % [meshes.size(), triangle_count])
 	quit(0)
 
 
