@@ -301,10 +301,26 @@ func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 
 
 func _set_crew_exit_target(exit_progress: float) -> void:
-	if _crew_motion_phase != "finishing":
+	var entering_inspection := _crew_motion_phase != "finishing"
+	if entering_inspection:
 		_crew_exit_progress_display = exit_progress
 	_crew_motion_phase = "finishing"
 	_crew_exit_progress_target = exit_progress
+	if entering_inspection:
+		_position_workers_for_inspection(_crew_exit_progress_display)
+
+
+func _position_workers_for_inspection(inspection_progress: float) -> void:
+	# Start the final phase with the ten workers already spaced around the fence,
+	# rather than making them cross the entire campus from the last build point.
+	for index in range(_workers.size()):
+		var worker := _workers[index]
+		if not is_instance_valid(worker):
+			continue
+		var target := _get_inspection_worker_target(index, inspection_progress)
+		worker.global_position = target
+		worker.reset_physics_interpolation()
+		worker.call("set_work_target", target, "finishing", "inspection_walk")
 
 
 func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
