@@ -6,7 +6,7 @@ const AMBER := Color("#C58A3A")
 const TEXT := Color("#F0ECE4")
 const MUTED := Color("#A9A297")
 const CAMERA_TARGET := Vector3(0.0, 1.05, 0.0)
-const CAMERA_ORBIT_DIRECTION := Vector3(0.39, 0.23, 0.89).normalized()
+const CAMERA_ORBIT_DIRECTION := Vector3(0.39, 0.23, 0.89)
 const DEFAULT_ZOOM := 5.6
 const MIN_ZOOM := 3.2
 const MAX_ZOOM := 9.5
@@ -338,7 +338,7 @@ func toggle_auto_rotation() -> void:
 func _update_camera_transform() -> void:
 	if not is_instance_valid(camera):
 		return
-	camera.position = CAMERA_TARGET + CAMERA_ORBIT_DIRECTION * zoom_distance
+	camera.position = CAMERA_TARGET + CAMERA_ORBIT_DIRECTION.normalized() * zoom_distance
 	camera.look_at(CAMERA_TARGET, Vector3.UP)
 
 
