@@ -22,8 +22,11 @@ func _run_test() -> void:
 		unique_body_builds["%s:%s" % [str(profile.get("height_scale", 1.0)), str(profile.get("width_scale", 1.0))]] = true
 		if not (profile.get("morphs", {}) as Dictionary).is_empty():
 			facial_variation_count += 1
+		if not bool(profile.get("is_construction_worker", false)):
+			_fail("Every fence crew profile must request the integrated construction uniform.")
+			return
 		if str(profile.get("uniform_color", "")).is_empty() or str(profile.get("helmet_color", "")).is_empty() or str(profile.get("trouser_color", "")).is_empty():
-			_fail("Every worker must have a defined jacket, helmet and trouser palette.")
+			_fail("Every worker must have a defined rigged uniform, helmet and trouser palette.")
 			return
 	if unique_skin_tints.size() < 8 or unique_body_builds.size() < 8 or facial_variation_count != 10:
 		_fail("The worker team does not contain enough visible skin, body-build and facial variation.")
@@ -100,20 +103,19 @@ func _run_test() -> void:
 		_fail("The realistic worker actor has no capsule physics body.")
 		return
 
-	for child_name in [
-		"HighVisibility_WorkJacket",
-		"HighVisibility_SafetyVest",
-		"Chest_Reflective_Band",
-		"Work_Trousers_Thigh",
-		"Long_Workwear_Sleeve",
-		"Safety_Boot",
-		"Hard_Hat_Dome",
-		"Hard_Hat_Brim",
-		"Protective_Glove"
-	]:
-		if worker.find_child(child_name, true, false) == null:
-			_fail("The construction PPE outfit is missing a required fitted component: " + child_name)
+	for child_name in ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"]:
+		var garment := worker.find_child(child_name, true, false)
+		if garment == null:
+			_fail("A real skinned construction garment is missing from the worker: " + child_name)
 			return
+		if garment.get_child_count() == 0 or not _contains_skeleton(garment):
+			_fail("Construction garment is not linked to its own humanoid skin rig: " + child_name)
+			return
+	if worker.find_child("Worker_Hardhat_Attachment", true, false) == null:
+		_fail("The safety hard hat is not attached to the worker's head bone.")
+		return
+	if not bool(worker.get_meta("has_rigged_construction_workwear", false)) or not bool(worker.get_meta("construction_shorts_hidden", false)):
+		_fail("Workers must wear the fitted outfit and hide the original shorts mesh.")
 
 	if _contains_box_mesh(worker):
 		_fail("The new realistic worker contains forbidden box-built body or clothing geometry.")
@@ -141,7 +143,7 @@ func _run_test() -> void:
 		_fail("The worker locomotion animation and physics movement were not exercised.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | rigged_workwear=verified | headgear_bone_attachment=verified | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
 	world.queue_free()
 	await process_frame
 	quit(0)
@@ -150,8 +152,21 @@ func _run_test() -> void:
 func _make_mock_rigged_human() -> Node3D:
 	var model := Node3D.new()
 	model.name = "Synthetic_53_Bone_Human_Rig"
+	var skeleton := _make_mock_skeleton("HumanoidSkeleton")
+	model.add_child(skeleton)
+	for garment_name in ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"]:
+		var garment := Node3D.new()
+		garment.name = garment_name
+		garment.add_child(_make_mock_skeleton(garment_name + "_Skeleton"))
+		model.add_child(garment)
+	model.set_meta("has_rigged_construction_workwear", true)
+	model.set_meta("construction_shorts_hidden", true)
+	return model
+
+
+func _make_mock_skeleton(node_name: String) -> Skeleton3D:
 	var skeleton := Skeleton3D.new()
-	skeleton.name = "HumanoidSkeleton"
+	skeleton.name = node_name
 	var names := [
 		"root", "hips", "spine", "spine1", "spine2", "neck", "head",
 		"upperarm.L", "lowerarm.L", "hand.L", "upperarm.R", "lowerarm.R", "hand.R",
@@ -160,8 +175,16 @@ func _make_mock_rigged_human() -> Node3D:
 	for bone_index in range(53):
 		var bone_name := str(names[bone_index]) if bone_index < names.size() else "auxiliary_%02d" % bone_index
 		skeleton.add_bone(bone_name)
-	model.add_child(skeleton)
-	return model
+	return skeleton
+
+
+func _contains_skeleton(node: Node) -> bool:
+	if node is Skeleton3D:
+		return true
+	for child in node.get_children():
+		if _contains_skeleton(child):
+			return true
+	return false
 
 
 func _contains_box_mesh(node: Node) -> bool:
