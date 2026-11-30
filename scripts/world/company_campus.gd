@@ -1056,7 +1056,6 @@ func _append_fence_side(
 		# Split the solid fence collider into short spans. Each span covers
 		# ten pickets (~3.4 m), so a fully demolished span becomes a real,
 		# player-sized opening instead of leaving one invisible wall collider.
-		var side_picket_start := picket_transforms.size() - picket_count
 		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
 		for collision_span_index in range(collision_span_count):
 			var local_picket_start := collision_span_index * FENCE_COLLISION_PICKETS_PER_SPAN
