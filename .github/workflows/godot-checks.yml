@@ -232,15 +232,15 @@ jobs:
       script_path: scripts/tests/company_campus_smoke.gd
       pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
       log_name: company-campus-smoke.log
-
-  human-factory-character-smoke:
-    name: Human Factory base human anatomy and preview
+ 
+  fence-construction-workers-smoke:
+    name: Physics-driven 15-worker fence construction crew
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Human Factory base human anatomy and preview
-      script_path: scripts/tests/human_factory_character_smoke.gd
-      pass_marker: "HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS"
-      log_name: human-factory-character-smoke.log
+      test_name: Physics-driven 15-worker fence construction crew
+      script_path: scripts/tests/fence_construction_workers_smoke.gd
+      pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
+      log_name: fence-construction-workers-smoke.log
 
   api-client-session-smoke:
     name: Device login session persistence and expiry

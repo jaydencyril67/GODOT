@@ -1,0 +1,154 @@
+extends SceneTree
+
+const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
+const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
+	if profiles.size() != 15:
+		_fail("The fence crew must provide exactly fifteen worker appearance profiles.")
+		return
+	var unique_skin_tints: Dictionary = {}
+	var unique_body_builds: Dictionary = {}
+	var facial_variation_count := 0
+	for profile in profiles:
+		unique_skin_tints[str(profile.get("skin_tint", ""))] = true
+		unique_body_builds["%s:%s" % [str(profile.get("height_scale", 1.0)), str(profile.get("width_scale", 1.0))]] = true
+		if not (profile.get("morphs", {}) as Dictionary).is_empty():
+			facial_variation_count += 1
+		if str(profile.get("uniform_color", "")).is_empty() or str(profile.get("helmet_color", "")).is_empty() or str(profile.get("trouser_color", "")).is_empty():
+			_fail("Every worker must have a defined jacket, helmet and trouser palette.")
+			return
+	if unique_skin_tints.size() < 12 or unique_body_builds.size() < 10 or facial_variation_count != 15:
+		_fail("The worker team does not contain enough visible skin, body-build and facial variation.")
+		return
+
+	var world := Node3D.new()
+	world.name = "FenceWorkerPhysicsTestWorld"
+	root.add_child(world)
+
+	var ground := StaticBody3D.new()
+	ground.name = "Ground"
+	ground.collision_layer = 1
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(40.0, 1.0, 40.0)
+	ground_shape.shape = ground_box
+	ground.position.y = -0.5
+	ground.add_child(ground_shape)
+	world.add_child(ground)
+
+	var fence := StaticBody3D.new()
+	fence.name = "Fence_To_Pass_Through"
+	fence.collision_layer = 1
+	var fence_shape := CollisionShape3D.new()
+	var fence_box := BoxShape3D.new()
+	fence_box.size = Vector3(0.18, 2.2, 8.0)
+	fence_shape.shape = fence_box
+	fence.position = Vector3(1.0, 1.1, 0.0)
+	fence.add_child(fence_shape)
+	world.add_child(fence)
+
+	var construction_root := Node3D.new()
+	construction_root.name = "ConstructionRoot"
+	world.add_child(construction_root)
+
+	var mock_model := _make_mock_rigged_human()
+	var worker := FenceWorkerActorScript.new() as CharacterBody3D
+	if worker == null:
+		_fail("The realistic worker actor could not be instantiated as a physics character.")
+		return
+	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
+	construction_root.add_child(worker)
+	worker.call("ignore_collision_body", fence)
+	if not bool(worker.call("ignores_collision_body", fence)):
+		_fail("The worker did not register the fence collision exception.")
+		return
+	if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
+		_fail("Workers must have their own collision layer and retain physical ground collision.")
+		return
+	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
+		_fail("The realistic worker actor has no capsule physics body.")
+		return
+
+	for child_name in [
+		"HighVisibility_WorkJacket",
+		"HighVisibility_SafetyVest",
+		"Chest_Reflective_Band",
+		"Work_Trousers_Thigh",
+		"Long_Workwear_Sleeve",
+		"Safety_Boot",
+		"Hard_Hat_Dome",
+		"Hard_Hat_Brim",
+		"Protective_Glove"
+	]:
+		if worker.find_child(child_name, true, false) == null:
+			_fail("The construction PPE outfit is missing a required fitted component: " + child_name)
+			return
+
+	if _contains_box_mesh(worker):
+		_fail("The new realistic worker contains forbidden box-built body or clothing geometry.")
+		return
+
+	worker.call("set_work_target", Vector3(3.2, 0.0, 0.0), "demolition", "panel_removal")
+	for frame_index in range(300):
+		await physics_frame
+	if worker.global_position.x < 1.35:
+		_fail("The physics-driven worker did not pass through the ignored fence collider toward the work target.")
+		return
+	if not bool(worker.call("is_carrying_load")):
+		_fail("The worker did not lift and carry a physical fence-material load during its work cycle.")
+		return
+	if str(worker.call("get_action_state")) not in ["carrying", "lifting", "dropping"]:
+		_fail("The worker is not animating a physical work action while on task.")
+		return
+
+	for frame_index in range(180):
+		await physics_frame
+	if bool(worker.call("is_carrying_load")):
+		_fail("The worker did not release and drop its material load after carrying it.")
+		return
+	if float(worker.call("get_distance_walked")) <= 0.5:
+		_fail("The worker locomotion animation and physics movement were not exercised.")
+		return
+
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=15 | skin_variants=%d | body_builds=%d | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
+	world.queue_free()
+	await process_frame
+	quit(0)
+
+
+func _make_mock_rigged_human() -> Node3D:
+	var model := Node3D.new()
+	model.name = "Synthetic_53_Bone_Human_Rig"
+	var skeleton := Skeleton3D.new()
+	skeleton.name = "HumanoidSkeleton"
+	var names := [
+		"root", "hips", "spine", "spine1", "spine2", "neck", "head",
+		"upperarm.L", "lowerarm.L", "hand.L", "upperarm.R", "lowerarm.R", "hand.R",
+		"thigh.L", "calf.L", "foot.L", "thigh.R", "calf.R", "foot.R"
+	]
+	for bone_index in range(53):
+		var bone_name := str(names[bone_index]) if bone_index < names.size() else "auxiliary_%02d" % bone_index
+		skeleton.add_bone(bone_name)
+	model.add_child(skeleton)
+	return model
+
+
+func _contains_box_mesh(node: Node) -> bool:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh is BoxMesh:
+		return true
+	for child in node.get_children():
+		if _contains_box_mesh(child):
+			return true
+	return false
+
+
+func _fail(message: String) -> void:
+	push_error("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: FAIL | " + message)
+	quit(1)

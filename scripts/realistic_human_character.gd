@@ -1,7 +1,7 @@
 extends Node3D
-## Reusable CC0 rigged human assembly for the Human Factory.
-## The body and hair are cached on the device after first download. Shorts are
-## bundled locally. Body animation is used as the master pose for fitted parts.
+## Reusable CC0 rigged human assembly shared by campus workers and future NPCs.
+## The body and hair are cached after first download; shorts are bundled locally.
+## Each variant shares the imported mesh resources but owns an independent rig.
 
 signal status_changed(message: String)
 signal load_completed
@@ -10,9 +10,12 @@ signal load_failed(message: String)
 const BODY_URL := "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/base_body_anim.glb"
 const HAIR_URL := "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/hair_short04.glb"
 const SHORTS_PATH := "res://assets/characters/realistic/shorts.glb"
-const CACHE_DIRECTORY := "user://human_factory_cache"
+const CACHE_DIRECTORY := "user://character_asset_cache"
 const BODY_CACHE_PATH := CACHE_DIRECTORY + "/base_body_anim.glb"
 const HAIR_CACHE_PATH := CACHE_DIRECTORY + "/hair_short04.glb"
+const LEGACY_CACHE_DIRECTORY := "user://human_factory_cache"
+const LEGACY_BODY_CACHE_PATH := LEGACY_CACHE_DIRECTORY + "/base_body_anim.glb"
+const LEGACY_HAIR_CACHE_PATH := LEGACY_CACHE_DIRECTORY + "/hair_short04.glb"
 const MIN_BODY_BYTES := 7_000_000
 const MIN_HAIR_BYTES := 900_000
 
@@ -35,7 +38,7 @@ var _profile_name := "BASE"
 
 func _ready() -> void:
 	set_process_priority(100)
-	add_to_group("human_factory_realistic_character")
+	add_to_group("realistic_human_character")
 	if start_on_ready:
 		begin_loading()
 
@@ -48,6 +51,8 @@ func begin_loading() -> void:
 	if _loaded or not _requests.is_empty() or not _pending_assets.is_empty():
 		return
 	_download_errors.clear()
+	_migrate_legacy_cached_asset(LEGACY_BODY_CACHE_PATH, BODY_CACHE_PATH)
+	_migrate_legacy_cached_asset(LEGACY_HAIR_CACHE_PATH, HAIR_CACHE_PATH)
 	var absolute_cache := ProjectSettings.globalize_path(CACHE_DIRECTORY)
 	var directory_error := DirAccess.make_dir_recursive_absolute(absolute_cache)
 	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
@@ -69,6 +74,20 @@ func begin_loading() -> void:
 
 	if _pending_assets.is_empty() and _requests.is_empty():
 		_assemble_character()
+
+
+func _migrate_legacy_cached_asset(legacy_path: String, current_path: String) -> void:
+	if FileAccess.file_exists(current_path) or not FileAccess.file_exists(legacy_path):
+		return
+	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CACHE_DIRECTORY))
+	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+		return
+	var copy_error := DirAccess.copy_absolute(
+		ProjectSettings.globalize_path(legacy_path),
+		ProjectSettings.globalize_path(current_path)
+	)
+	if copy_error != OK:
+		push_warning("A previously cached character asset could not be moved into the shared character cache.")
 
 
 func _cached_file_is_valid(path: String, minimum_bytes: int) -> bool:
@@ -174,7 +193,7 @@ func _assemble_character() -> void:
 
 	_loaded = true
 	_sync_linked_skeletons()
-	add_to_group("human_factory_character_loaded")
+	add_to_group("realistic_human_character_loaded")
 	if _download_errors.has("hair"):
 		status_changed.emit("BODY AND SHORTS READY · HAIR DOWNLOAD FAILED")
 	else:
@@ -443,11 +462,11 @@ func _load_gltf_scene(path: String) -> Node3D:
 	var state := GLTFState.new()
 	var parse_error := document.append_from_file(path, state)
 	if parse_error != OK:
-		push_error("Human Factory could not parse %s: %s" % [path, error_string(parse_error)])
+		push_error("Character asset importer could not parse %s: %s" % [path, error_string(parse_error)])
 		return null
 	var generated_scene := document.generate_scene(state)
 	if generated_scene == null or not generated_scene is Node3D:
-		push_error("Human Factory generated an invalid 3D scene from %s." % path)
+		push_error("Character asset importer generated an invalid 3D scene from %s." % path)
 		if is_instance_valid(generated_scene):
 			generated_scene.free()
 		return null

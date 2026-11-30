@@ -244,11 +244,14 @@ func _run_test() -> void:
 	if construction_manager == null or int(construction_manager.get_meta("construction_segment_count", 0)) != 64:
 		_fail("The physical fence construction manager or its 64 construction sections are missing.")
 		return
-	var construction_workers := campus.find_children("Fence_Construction_Worker_*", "Node3D", true, false)
-	var excavator := campus.find_child("Fence_Demolition_Excavator", true, false) as Node3D
-	var delivery_truck := campus.find_child("Fence_Material_Delivery_Truck", true, false) as Node3D
-	if construction_workers.size() != 2 or excavator == null or delivery_truck == null:
-		_fail("Fence construction must include two 3D workers, a demolition excavator and a material delivery truck.")
+	if int(construction_manager.call("get_expected_worker_count")) != 15 or int(construction_manager.call("get_worker_profile_count")) != 15:
+		_fail("Fence construction must prepare fifteen individually profiled realistic workers.")
+		return
+	if int(construction_manager.call("get_spawned_worker_count")) > 15:
+		_fail("The fence construction crew spawned more than the approved fifteen workers.")
+		return
+	if campus.find_child("Fence_Construction_Worker_01", true, false) != null or campus.find_child("Fence_Demolition_Excavator", true, false) != null or campus.find_child("Fence_Material_Delivery_Truck", true, false) != null:
+		_fail("The retired box-built construction figures or placeholder machinery are still present.")
 		return
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
 	if construction_manager.is_processing():
