@@ -298,6 +298,21 @@ func _run_test() -> void:
 	if parked_excavator.position.x <= -206.0 or parked_telehandler.position.x <= -206.0:
 		_fail("Both machines must remain outside Plot 1's east fence line.")
 		return
+	var fence_segments: Array = construction_manager.get("_segments")
+	var saved_excavator_transform := parked_excavator.global_transform
+	var south_segment: Dictionary = fence_segments[0]
+	var machine_contact_route: Array[Dictionary] = [south_segment]
+	construction_manager.call(
+		"_place_machine_on_route", parked_excavator, machine_contact_route, 30.0,
+		-3.2, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	)
+	await physics_frame
+	construction_manager.call("_update_machine_fence_contact", parked_excavator)
+	if not bool(parked_excavator.get_meta("fence_contact_detected", false)):
+		_fail("The excavator's outside-facing contact ray must physically register the intact fence span.")
+		return
+	parked_excavator.global_transform = saved_excavator_transform
+	await physics_frame
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
 	if construction_manager.is_processing():
 		_fail("The construction crew must pause its movement and machinery animations with the in-game clock.")
