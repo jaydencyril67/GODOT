@@ -267,7 +267,9 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set("start_on_ready", false)
 
 	var body_copy := _duplicate_character_asset(_body_scene_root)
-	var shorts_copy := _duplicate_character_asset(_shorts_scene_root)
+	var is_construction_worker := bool(profile.get("is_construction_worker", false))
+	# Construction workers do not carry the original shorts asset at all.
+	var shorts_copy := _duplicate_character_asset(_shorts_scene_root) if not is_construction_worker else null
 	var hair_copy := _duplicate_character_asset(_hair_scene_root)
 	var workwear_copies: Dictionary = {}
 	for asset_key in _workwear_asset_roots.keys():
@@ -335,7 +337,7 @@ func configure_variant(profile: Dictionary) -> void:
 	_apply_morph_profile(morph_profile)
 	_apply_profile_materials(profile)
 	set_meta("has_rigged_construction_workwear", is_construction_worker and _workwear_asset_roots.size() == WORKWEAR_ASSET_CONFIG.size())
-	set_meta("construction_shorts_hidden", is_construction_worker and is_instance_valid(_shorts_scene_root) and not _shorts_scene_root.visible)
+	set_meta("construction_shorts_hidden", is_construction_worker and (not is_instance_valid(_shorts_scene_root) or not _shorts_scene_root.visible))
 	set_meta("construction_workwear_asset_names", ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"])
 	_sync_linked_skeletons()
 	_play_default_idle()
