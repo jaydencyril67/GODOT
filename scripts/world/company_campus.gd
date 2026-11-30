@@ -1108,6 +1108,7 @@ func _append_fence_side_batched(
 			continue
 		var picket_spacing := 0.34
 		var picket_count := maxi(1, ceili(segment_length / picket_spacing))
+		var side_picket_start := picket_transforms.size()
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
 			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
