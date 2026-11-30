@@ -315,6 +315,23 @@ func _run_test() -> void:
 	if excavator_fence_gap > 2.25:
 		_fail("The excavator must work close to the fence edge, not from the far side of the road.")
 		return
+	var saved_telehandler_transform := parked_telehandler.global_transform
+	var north_segment: Dictionary = fence_segments[2]
+	var telehandler_contact_route: Array[Dictionary] = [north_segment]
+	construction_manager.call(
+		"_place_machine_on_route", parked_telehandler, telehandler_contact_route, 30.0,
+		2.0, float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	)
+	await physics_frame
+	construction_manager.call("_update_machine_fence_contact", parked_telehandler)
+	if not bool(parked_telehandler.get_meta("fence_contact_detected", false)):
+		_fail("The telehandler's close-range outside-facing contact ray must physically register the intact fence span.")
+		return
+	var telehandler_fence_gap := parked_telehandler.global_position.distance_to(parked_telehandler.get_meta("fence_contact_point_world", parked_telehandler.global_position))
+	if telehandler_fence_gap > 2.25:
+		_fail("The telehandler must work close to the fence edge, not from the far side of the road.")
+		return
+	parked_telehandler.global_transform = saved_telehandler_transform
 	parked_excavator.global_transform = saved_excavator_transform
 	await physics_frame
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
