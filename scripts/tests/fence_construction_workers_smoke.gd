@@ -119,6 +119,9 @@ func _run_test() -> void:
 	if hardhat_attachment.bone_idx < 0 or head_skeleton.get_bone_name(hardhat_attachment.bone_idx).to_lower() != "head":
 		_fail("The safety hard hat must follow the actual head bone.")
 		return
+	if head_skeleton.get_bone_count() != 53 or head_skeleton.find_bone("pelvis") < 0 or head_skeleton.find_bone("upperarm_l") < 0:
+		_fail("Worker rig does not match the downloaded 53-bone human asset.")
+		return
 	if hardhat_attachment.get_node_or_null("Worker_Hardhat") == null:
 		_fail("The hard hat shell is missing from the head attachment.")
 		return
@@ -175,13 +178,26 @@ func _make_mock_rigged_human() -> Node3D:
 func _make_mock_skeleton(node_name: String) -> Skeleton3D:
 	var skeleton := Skeleton3D.new()
 	skeleton.name = node_name
+	# Match the exact 53-bone naming scheme used by the downloaded human,
+	# trousers, top and boots GLBs so the pose-sharing path is exercised.
 	var names := [
-		"root", "hips", "spine", "spine1", "spine2", "neck", "head",
-		"upperarm.L", "lowerarm.L", "hand.L", "upperarm.R", "lowerarm.R", "hand.R",
-		"thigh.L", "calf.L", "foot.L", "thigh.R", "calf.R", "foot.R"
+		"Root", "pelvis", "spine_01", "spine_02", "spine_03",
+		"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
+		"index_01_l", "index_02_l", "index_03_l",
+		"middle_01_l", "middle_02_l", "middle_03_l",
+		"pinky_01_l", "pinky_02_l", "pinky_03_l",
+		"ring_01_l", "ring_02_l", "ring_03_l",
+		"thumb_01_l", "thumb_02_l", "thumb_03_l",
+		"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+		"index_01_r", "index_02_r", "index_03_r",
+		"middle_01_r", "middle_02_r", "middle_03_r",
+		"pinky_01_r", "pinky_02_r", "pinky_03_r",
+		"ring_01_r", "ring_02_r", "ring_03_r",
+		"thumb_01_r", "thumb_02_r", "thumb_03_r",
+		"neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l",
+		"thigh_r", "calf_r", "foot_r", "ball_r"
 	]
-	for bone_index in range(53):
-		var bone_name := str(names[bone_index]) if bone_index < names.size() else "auxiliary_%02d" % bone_index
+	for bone_name in names:
 		skeleton.add_bone(bone_name)
 	return skeleton
 
