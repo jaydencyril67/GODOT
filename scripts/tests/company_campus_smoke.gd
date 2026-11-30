@@ -261,7 +261,7 @@ func _run_test() -> void:
 		_fail("The campus must contain exactly two parked construction machines.")
 		return
 	if parked_excavator == null or parked_telehandler == null or not parked_excavator.visible or not parked_telehandler.visible:
-		_fail("The imported excavator and telehandler must both be visible on the starter plot.")
+		_fail("The imported excavator and telehandler must both be visible at the starter-plot perimeter.")
 		return
 	for machine in [parked_excavator, parked_telehandler]:
 		if str(machine.get_meta("construction_state", "")) != "idle_parked" or bool(machine.get_meta("work_enabled", true)) or bool(machine.get_meta("animation_playback_enabled", true)):
