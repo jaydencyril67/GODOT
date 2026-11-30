@@ -198,7 +198,7 @@ func _build_body() -> void:
 		_append_uv_sphere("skin", palm_center, Vector3(0.052, 0.071, 0.027), 18, 12)
 		# Four separated fingers and a naturally splayed thumb on each hand.
 		for finger in range(4):
-			var finger_x := side * (0.378 + float(finger) * 0.022)
+			var finger_x: float = side * (0.378 + float(finger) * 0.022)
 			var length := 0.078 - absf(float(finger) - 1.2) * 0.008
 			var finger_start := Vector3(finger_x, 0.795, 0.027)
 			var finger_end := Vector3(finger_x + side * (float(finger) - 1.3) * 0.006, 0.795 - length, 0.034)
