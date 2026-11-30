@@ -45,11 +45,28 @@ func _run_test() -> void:
 	if category_grid == null or category_grid.get_child_count() != EXPECTED_CATEGORIES.size():
 		_fail("The Project marketplace must display all four approved categories.")
 		return
+
+	var top_bar := dashboard.find_child("ProjectDevelopmentTopBar", true, false) as HBoxContainer
+	var top_back := dashboard.find_child("ProjectBackButton", true, false) as Button
+	if top_bar == null or top_bar.alignment != BoxContainer.ALIGNMENT_END or top_bar.get_child_count() != 1 or top_back == null:
+		_fail("The marketplace back control must match the right-aligned Create and Research page header.")
+		return
+	if category_grid.columns != 2:
+		_fail("The marketplace categories must use the same two-column, four-card layout as Create and Research.")
+		return
 	for category_id in EXPECTED_CATEGORIES:
 		var category := dashboard.find_child("ProjectCategory_" + category_id, true, false) as PanelContainer
 		var open_button := dashboard.find_child("OpenProjectCategory_" + category_id + "Button", true, false) as Button
 		if category == null or open_button == null:
 			_fail("The marketplace is missing the " + category_id + " category or its browse control.")
+			return
+		if str(category.get_meta("marketplace_card_pattern", "")) != "create_research_four_card":
+			_fail("The " + category_id + " card does not use the shared Create and Research visual pattern.")
+			return
+		var category_title := dashboard.find_child("ProjectCategoryTitle_" + category_id, true, false) as Label
+		var category_description := dashboard.find_child("ProjectCategoryDescription_" + category_id, true, false) as Label
+		if category_title == null or category_description == null or open_button.text not in ["EXPLORE CATEGORY  ›", "OPEN UTILITIES  ›"]:
+			_fail("The " + category_id + " card is missing its matching title, description or navigation button.")
 			return
 
 	var main_building_button := dashboard.find_child("OpenProjectCategory_main_buildingButton", true, false) as Button
