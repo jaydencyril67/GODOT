@@ -31,7 +31,7 @@ func _run() -> void:
 		for surface_index in range(instance.mesh.get_surface_count()):
 			var arrays: Array = instance.mesh.surface_get_arrays(surface_index)
 			if arrays.size() > Mesh.ARRAY_INDEX and arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-				triangle_count += int((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+				triangle_count += floori(float((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()) / 3.0)
 	if triangle_count < 1000 or triangle_count > 26000:
 		_fail("The generated human triangle budget is outside the expected mobile-friendly range: %d" % triangle_count)
 		return
