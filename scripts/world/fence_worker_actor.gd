@@ -6,6 +6,7 @@ signal fence_picket_pull_completed(worker_index: int, segment_index: int, fence_
 ## headgear is procedurally attached to the body.
 
 const WALK_SPEED := 1.35
+const INSPECTION_WALK_SPEED := 0.90
 const GRAVITY := 18.0
 const ACTION_CYCLE_SECONDS := 8.6
 const DEMOLITION_ACTION_CYCLE_SECONDS := 3.9
@@ -112,6 +113,8 @@ func initialize(
 	set_meta("demolition_state_machine", "walk_check_grip_hold_release_step")
 	set_meta("installation_method", "crouch_lift_carry_lay_align_and_fastening")
 	set_meta("installation_pose_sequence", "crouching_lifting_carrying_laying_panel_aligning_panel_tool_work_inspect")
+	set_meta("finishing_method", "slow_fence_perimeter_walk_only_no_component_contact")
+	set_meta("finishing_walk_speed_metres_per_second", INSPECTION_WALK_SPEED)
 	set_meta("visual_forward_correction_radians", PI)
 	set_meta("hand_contact_enabled", true)
 	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
@@ -206,16 +209,17 @@ func _physics_process(delta: float) -> void:
 		_action_time = 0.0
 		_demolition_step_issued = false
 		_last_demolition_action = ""
+	var movement_speed := INSPECTION_WALK_SPEED if _work_phase == "finishing" else WALK_SPEED
 	if _has_target and not _at_workstation:
 		var direction := horizontal_target.normalized()
-		velocity.x = direction.x * WALK_SPEED
-		velocity.z = direction.z * WALK_SPEED
+		velocity.x = direction.x * movement_speed
+		velocity.z = direction.z * movement_speed
 		if direction.length_squared() > 0.001:
 			look_at(global_position + direction, Vector3.UP)
 		_action_state = "walking"
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, WALK_SPEED * 5.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, movement_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, movement_speed * 5.0 * delta)
 		if _work_phase == "demolition" and _has_fence_face_target:
 			var face_direction := _fence_face_target - global_position
 			face_direction.y = 0.0
@@ -305,6 +309,8 @@ func _get_action_for_time(time_value: float) -> String:
 		if time_value < 8.15:
 			return "inspect"
 		return "settle"
+	if _work_phase == "finishing":
+		return "inspection_walk"
 	if _work_role in ["measuring", "level_check", "inspection", "quality_check"]:
 		if time_value < 1.5:
 			return "inspect"
@@ -313,18 +319,6 @@ func _get_action_for_time(time_value: float) -> String:
 		if time_value < 5.5:
 			return "inspect"
 		if time_value < 7.4:
-			return "sweeping"
-		return "settle"
-	if _work_phase == "finishing":
-		if time_value < 1.2:
-			return "inspect"
-		if time_value < 2.0:
-			return "lifting"
-		if time_value < 4.6:
-			return "carrying"
-		if time_value < 5.4:
-			return "dropping"
-		if time_value < 7.2:
 			return "sweeping"
 		return "settle"
 	if time_value < 1.15:
@@ -362,6 +356,13 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 			right_forearm = wave * 0.06
 			left_leg = -wave * 0.44
 			right_leg = wave * 0.44
+		"inspection_walk":
+			# A relaxed walk-through only: no reaching, crouching, carrying,
+			# sweeping, or hand contact with the completed fence.
+			left_arm = wave * 0.12
+			right_arm = -wave * 0.12
+			left_forearm = -wave * 0.025
+			right_forearm = wave * 0.025
 		"crouching":
 			left_arm = -0.86
 			right_arm = -0.92
