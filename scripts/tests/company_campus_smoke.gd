@@ -297,14 +297,14 @@ func _run_test() -> void:
 	var old_wooden_first_scale := -1.0
 	if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null and old_wooden_posts.multimesh.instance_count > 0:
 		old_wooden_first_scale = old_wooden_posts.multimesh.get_instance_transform(0).basis.get_scale().length()
-	print("FENCE_COMPLETION_DIAGNOSTICS: target_node=%s target_visible=%s wooden_node=%s wooden_scale=%.4f children=%s" % [
+	print("FENCE_COMPLETION_DIAGNOSTICS: target_node=%s target_visible=%s wooden_node=%s wooden_visible=%s wooden_scale=%.4f" % [
 		str(is_instance_valid(level_two_posts)),
 		str(level_two_posts_visible),
 		str(is_instance_valid(old_wooden_posts)),
-		old_wooden_first_scale,
-		str(fences.get_children().map(func(node: Node): return node.name))
+		str(old_wooden_posts.visible if is_instance_valid(old_wooden_posts) else true),
+		old_wooden_first_scale
 	])
-	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or old_wooden_first_scale > 0.01:
+	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or old_wooden_posts.visible:
 		_fail("Completing construction must leave the concrete fence installed and the old wooden fence removed.")
 		return
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
