@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+signal fence_picket_pull_completed(worker_index: int, segment_index: int, fence_target: Vector3)
 ## Physics-driven campus construction worker using the complete Grab3D character.
 ## The source model already contains its uniform and hard hat. No clothing or
 ## headgear is procedurally attached to the body.
@@ -6,7 +8,8 @@ extends CharacterBody3D
 const WALK_SPEED := 1.35
 const GRAVITY := 18.0
 const ACTION_CYCLE_SECONDS := 8.6
-const DEMOLITION_ACTION_CYCLE_SECONDS := 4.8
+const DEMOLITION_ACTION_CYCLE_SECONDS := 3.9
+const DEMOLITION_STEP_DISTANCE := 0.34
 const WORKER_COLLISION_LAYER := 4
 
 var _worker_index := 0
@@ -25,7 +28,11 @@ var _has_target := false
 var _fence_face_target := Vector3.ZERO
 var _has_fence_face_target := false
 var _fence_step_direction := Vector3.ZERO
+var _fence_segment_index := -1
 var _demolition_step_issued := false
+var _last_demolition_action := ""
+var _last_physics_position := Vector3.ZERO
+var _has_physics_position := false
 var _work_phase := "idle"
 var _work_role := "material_handling"
 var _work_enabled := true
@@ -64,6 +71,9 @@ func initialize(
 	_visual_root = Node3D.new()
 	_visual_root.name = "VisualRoot"
 	_visual_root.visible = true
+	# The supplied Grab3D rig faces +Z, while CharacterBody3D.look_at() points -Z.
+	# Rotate only the visual rig so its chest, hands, and face point at the target.
+	_visual_root.rotation.y = PI
 	var height_scale := float(profile.get("height_scale", 1.0))
 	var width_scale := float(profile.get("width_scale", 1.0))
 	_visual_root.scale = Vector3(width_scale, height_scale, width_scale)
@@ -92,6 +102,10 @@ func initialize(
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("demolition_method", "two_handed_direct_fence_grip_and_pull")
+	set_meta("demolition_state_machine", "walk_check_grip_pull_release_step")
+	set_meta("visual_forward_correction_radians", PI)
+	set_meta("hand_contact_enabled", true)
+	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
 	set_meta("carries_tools_or_materials", false)
 	add_to_group("campus_fence_workers")
 
@@ -123,11 +137,13 @@ func set_fence_work_target(
 	fence_target: Vector3,
 	phase_name: String,
 	role_name: String = "",
-	fence_direction: Vector3 = Vector3.ZERO
+	fence_direction: Vector3 = Vector3.ZERO,
+	segment_index: int = -1
 ) -> void:
 	_fence_face_target = fence_target
 	_has_fence_face_target = phase_name == "demolition"
 	_fence_step_direction = fence_direction.normalized() if fence_direction.length_squared() > 0.001 else Vector3.ZERO
+	_fence_segment_index = segment_index
 	set_work_target(work_position, phase_name, role_name)
 
 
@@ -171,9 +187,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.05
 
+	var was_at_workstation := _at_workstation
 	var horizontal_target := _target_position - global_position
 	horizontal_target.y = 0.0
 	_at_workstation = not _has_target or horizontal_target.length() <= 0.12
+	if _work_phase == "demolition" and _at_workstation and not was_at_workstation:
+		# Start a fresh grip/pull cycle only after the worker has physically reached
+		# the next stick. Walking time never consumes the hands-on work interval.
+		_action_time = 0.0
+		_demolition_step_issued = false
+		_last_demolition_action = ""
 	if _has_target and not _at_workstation:
 		var direction := horizontal_target.normalized()
 		velocity.x = direction.x * WALK_SPEED
@@ -191,6 +214,14 @@ func _physics_process(delta: float) -> void:
 				look_at(global_position + face_direction.normalized(), Vector3.UP)
 	move_and_slide()
 
+	var current_position := global_position
+	if _has_physics_position:
+		var actual_step := current_position - _last_physics_position
+		actual_step.y = 0.0
+		_last_walk_distance += actual_step.length()
+	_last_physics_position = current_position
+	_has_physics_position = true
+
 
 func _process(delta: float) -> void:
 	if not _work_enabled:
@@ -200,41 +231,52 @@ func _process(delta: float) -> void:
 			_apply_work_pose("walking", delta)
 		else:
 			_play_worker_animation(_walk_animation_name, 0.92)
-			_last_walk_distance += delta * WALK_SPEED
 		return
 
 	if is_instance_valid(_animation_player) and not _active_animation_name.is_empty():
 		_animation_player.stop()
 		_active_animation_name = ""
 
-	var cycle_seconds := DEMOLITION_ACTION_CYCLE_SECONDS if _work_phase == "demolition" else ACTION_CYCLE_SECONDS
-	_action_time = fposmod(_action_time + delta, cycle_seconds)
+	if _work_phase == "demolition":
+		# Do not loop through the cycle while travelling. The worker remains at
+		# the current picket for a deliberate check, grip, pull, release and reset.
+		_action_time = minf(_action_time + delta, DEMOLITION_ACTION_CYCLE_SECONDS)
+		var demolition_action := _get_action_for_time(_action_time)
+		if demolition_action != _last_demolition_action:
+			if demolition_action == "releasing_fence" and _last_demolition_action == "pulling_fence":
+				fence_picket_pull_completed.emit(_worker_index, _fence_segment_index, _fence_face_target)
+			_last_demolition_action = demolition_action
+		_action_state = demolition_action
+		_apply_work_pose(demolition_action, delta)
+		if demolition_action == "step_to_next" and not _demolition_step_issued and _has_fence_face_target and _fence_step_direction.length_squared() > 0.001:
+			_target_position += _fence_step_direction * DEMOLITION_STEP_DISTANCE
+			_fence_face_target += _fence_step_direction * DEMOLITION_STEP_DISTANCE
+			_has_target = true
+			_demolition_step_issued = true
+			_at_workstation = false
+			_action_time = 0.0
+			_last_demolition_action = ""
+			_action_state = "walking"
+		return
+
+	_action_time = fposmod(_action_time + delta, ACTION_CYCLE_SECONDS)
 	var action := _get_action_for_time(_action_time)
-	if action != "step_to_next":
-		_demolition_step_issued = false
-	if _work_phase == "demolition" and action == "step_to_next" and not _demolition_step_issued and _has_fence_face_target and _fence_step_direction.length_squared() > 0.001:
-		# The worker releases the removed picket, takes one short step along the
-		# fence, and lines both hands up with the next individual stick.
-		_target_position += _fence_step_direction * 0.34
-		_fence_face_target += _fence_step_direction * 0.34
-		_has_target = true
-		_demolition_step_issued = true
 	_action_state = action
 	_apply_work_pose(action, delta)
 
 
 func _get_action_for_time(time_value: float) -> String:
 	if _work_phase == "demolition":
-		var demolition_cycle := fposmod(time_value, DEMOLITION_ACTION_CYCLE_SECONDS)
+		var demolition_cycle := clampf(time_value, 0.0, DEMOLITION_ACTION_CYCLE_SECONDS)
 		if demolition_cycle < 0.55:
-			return "crouching"
+			return "checking_fence"
 		if demolition_cycle < 1.25:
 			return "gripping_fence"
-		if demolition_cycle < 2.55:
+		if demolition_cycle < 2.75:
 			return "pulling_fence"
-		if demolition_cycle < 3.10:
+		if demolition_cycle < 3.15:
 			return "releasing_fence"
-		if demolition_cycle < 3.75:
+		if demolition_cycle < 3.55:
 			return "standing"
 		return "step_to_next"
 	if _work_role in ["measuring", "level_check", "inspection", "quality_check"]:
@@ -324,6 +366,13 @@ func _apply_work_pose(action: String, delta: float) -> void:
 			left_forearm = 0.16
 			right_forearm = 0.18
 			spine = 0.12
+		"checking_fence":
+			left_arm = -0.68
+			right_arm = -0.72
+			left_forearm = -0.44
+			right_forearm = -0.46
+			spine = 0.08
+			neck = -0.18
 		"gripping_fence":
 			left_arm = -0.82
 			right_arm = -0.86
@@ -334,7 +383,8 @@ func _apply_work_pose(action: String, delta: float) -> void:
 			spine = 0.12
 			neck = 0.10
 		"pulling_fence":
-			var pull_effort := 0.5 - 0.5 * cos(_action_time * 4.8)
+			var pull_progress := clampf((_action_time - 1.25) / 1.5, 0.0, 1.0)
+			var pull_effort := 0.5 - 0.5 * cos(pull_progress * PI)
 			left_arm = -0.88 - pull_effort * 0.18
 			right_arm = -0.90 - pull_effort * 0.18
 			left_forearm = -0.88 + pull_effort * 0.12
@@ -387,8 +437,6 @@ func _apply_work_pose(action: String, delta: float) -> void:
 	_apply_bone_rotation("thigh_right", Vector3.RIGHT, right_leg)
 	_apply_bone_rotation("spine", Vector3.RIGHT, spine)
 	_apply_bone_rotation("neck", Vector3.RIGHT, neck)
-	if action == "walking":
-		_last_walk_distance += delta * WALK_SPEED
 
 
 func _cache_worker_skeleton() -> void:
