@@ -10,9 +10,10 @@ const SESSION_RESTORE_ATTEMPTS := 2
 const SESSION_RESTORE_RETRY_DELAY_SECONDS := 1.5
 const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
 const SESSION_MAX_AGE_SECONDS := 7 * 24 * 60 * 60
-const CAREER_SAVE_TIMEOUT_SECONDS := 90.0
-const CAREER_SAVE_ATTEMPTS := 2
-const CAREER_SAVE_RETRY_DELAY_SECONDS := 2.0
+const CAREER_SAVE_TIMEOUT_SECONDS := 120.0
+const CAREER_SAVE_ATTEMPTS := 4
+const CAREER_SAVE_RETRY_DELAYS_SECONDS: Array[float] = [5.0, 15.0, 30.0]
+const CAREER_SAVE_OFFLINE_RETRY_SECONDS := 30.0
 
 var access_token := ""
 var refresh_token := ""
@@ -251,6 +252,7 @@ func _flush_career_saves() -> void:
 		var snapshot := _pending_career_snapshot.duplicate(true)
 		var response: Dictionary = {}
 		var saved := false
+		var superseded := false
 		for attempt in range(CAREER_SAVE_ATTEMPTS):
 			response = await _request_json(
 				"/careers/me",
@@ -267,25 +269,39 @@ func _flush_career_saves() -> void:
 			if bool(response.get("ok", false)):
 				saved = true
 				break
-			# A newer full snapshot supersedes the one that just failed; send it next.
+			# A newer complete snapshot always takes priority over the failed one.
 			if _save_pending:
+				superseded = true
 				break
-			if attempt + 1 < CAREER_SAVE_ATTEMPTS and _is_transient_api_failure(response):
-				push_warning("[DigitalWorld] Cloud save attempt %d/%d failed (HTTP %d, network result %d); retrying after the API wake-up window." % [
-					attempt + 1,
-					CAREER_SAVE_ATTEMPTS,
-					int(response.get("status", 0)),
-					int(response.get("network_result", -1))
-				])
-				await get_tree().create_timer(CAREER_SAVE_RETRY_DELAY_SECONDS).timeout
+			if not _is_transient_api_failure(response):
+				break
+			push_warning("[DigitalWorld] Cloud save attempt %d/%d failed (HTTP %d, network result %d); retrying with a longer backoff." % [
+				attempt + 1,
+				CAREER_SAVE_ATTEMPTS,
+				int(response.get("status", 0)),
+				int(response.get("network_result", -1))
+			])
+			if attempt + 1 < CAREER_SAVE_ATTEMPTS:
+				var delay_index := mini(attempt, CAREER_SAVE_RETRY_DELAYS_SECONDS.size() - 1)
+				await get_tree().create_timer(CAREER_SAVE_RETRY_DELAYS_SECONDS[delay_index]).timeout
 				if _save_pending:
+					superseded = true
 					break
-		if saved:
+
+		if saved or superseded or _save_pending:
 			continue
-		if _save_pending:
+
+		if _is_transient_api_failure(response):
+			# Keep retrying the exact latest snapshot while offline/asleep. This
+			# prevents a temporary Render cold start from dropping the only queued
+			# cloud save. A newer snapshot can replace it during this wait.
+			career_save_failed.emit(
+				"The server is temporarily unreachable. Your latest career changes are queued and will retry automatically."
+			)
+			await get_tree().create_timer(CAREER_SAVE_OFFLINE_RETRY_SECONDS).timeout
+			_save_pending = true
 			continue
-		# Keep the last full snapshot in memory. The next career mutation will
-		# replace it with a newer complete snapshot and automatically retry.
+
 		career_save_failed.emit(str(response.get("error", "Cloud career save failed.")))
 	_save_worker_running = false
 	if _save_pending:
