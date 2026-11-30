@@ -182,6 +182,7 @@ func _run_test() -> void:
 	var span_box := BoxShape3D.new()
 	span_box.size = Vector3(1.36, 1.52, 0.30)
 	span_collision.shape = span_box
+	span_collision.position = Vector3.UP * 0.76
 	span_collision.set_meta("picket_start", 0)
 	span_collision.set_meta("picket_end", 3)
 	collision_body.add_child(span_collision)
