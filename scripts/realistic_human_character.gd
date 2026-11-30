@@ -1,6 +1,6 @@
 extends Node3D
 ## Reusable CC0 rigged human assembly shared by campus workers and future NPCs.
-## The body and hair are cached after first download; shorts are bundled locally.
+## Body, hair and construction workwear are cached after download; shorts are bundled locally.
 ## Each variant shares the imported mesh resources but owns an independent rig.
 
 signal status_changed(message: String)
@@ -269,7 +269,9 @@ func create_variant(profile: Dictionary) -> Node3D:
 	var body_copy := _duplicate_character_asset(_body_scene_root)
 	var is_construction_worker := bool(profile.get("is_construction_worker", false))
 	# Construction workers do not carry the original shorts asset at all.
-	var shorts_copy := _duplicate_character_asset(_shorts_scene_root) if not is_construction_worker else null
+	var shorts_copy: Node3D = null
+	if not is_construction_worker:
+		shorts_copy = _duplicate_character_asset(_shorts_scene_root)
 	var hair_copy := _duplicate_character_asset(_hair_scene_root)
 	var workwear_copies: Dictionary = {}
 	for asset_key in _workwear_asset_roots.keys():
