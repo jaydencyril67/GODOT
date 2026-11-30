@@ -1164,32 +1164,7 @@ func _build_locked_property_gate(gates_root: Node3D, section_center: Vector3, se
 	return gate
 
 
-func _build_section_sign(
-	section: Node3D,
-	sign_text: String,
-	board_material: Material,
-	support_material: Material
-) -> void:
-	var sign_root := Node3D.new()
-	sign_root.name = "SectionSign"
-	section.add_child(sign_root)
-
-	var sign_z := 0.0
-	_add_box(sign_root, "Sign_Support_Left", Vector3(0.20, 2.85, 0.22), Vector3(-3.72, 1.425, sign_z), support_material)
-	_add_box(sign_root, "Sign_Support_Right", Vector3(0.20, 2.85, 0.22), Vector3(3.72, 1.425, sign_z), support_material)
-	_add_box(sign_root, "Wooden_Sign_Board", Vector3(7.55, 1.08, 0.22), Vector3(0.0, 2.43, sign_z), board_material)
-
-	var label := Label3D.new()
-	label.name = "SectionName"
-	label.text = sign_text
-	label.font_size = 38
-	label.pixel_size = 0.008
-	label.outline_size = 8
-	label.modulate = Color("#fff0d5")
-	label.outline_modulate = Color("#2d2118")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.position = Vector3(0.0, 2.43, func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
+func _create_grass_texture_batched(progress_start: float, progress_end: float) -> Texture2D:
 	var image := Image.create(512, 512, false, Image.FORMAT_RGB8)
 	var broad_noise := FastNoiseLite.new()
 	broad_noise.seed = 4817
