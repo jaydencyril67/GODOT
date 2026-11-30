@@ -267,6 +267,14 @@ func _run_test() -> void:
 		if str(machine.get_meta("construction_state", "")) != "idle_parked" or bool(machine.get_meta("work_enabled", true)) or bool(machine.get_meta("animation_playback_enabled", true)):
 			_fail("Parked machinery must remain idle with work and animation playback disabled.")
 			return
+		if str(machine.get_meta("physics_mode", "")) != "static_vehicle_hull_with_fence_contact_query":
+			_fail("Construction machines must expose their solid vehicle collision mode.")
+			return
+		var machine_collision := machine.get_node_or_null("Machine_Collision") as StaticBody3D
+		var machine_collision_shape := machine_collision.get_node_or_null("CollisionShape3D") as CollisionShape3D if machine_collision != null else null
+		if machine_collision == null or machine_collision_shape == null or not (machine_collision_shape.shape is BoxShape3D):
+			_fail("Each imported machine must have a solid collision hull.")
+			return
 		var imported_model := machine.get_node_or_null("Imported_Model") as Node3D
 		if imported_model == null:
 			_fail("A parked machine is missing its imported 3D model: " + machine.name)
@@ -284,8 +292,11 @@ func _run_test() -> void:
 		if stopped_clip_count < expected_clip_count:
 			_fail("The imported machine animation clips were lost during scene setup: " + machine.name)
 			return
-	if parked_excavator.position.distance_to(Vector3(-245.0, 0.0, 225.0)) > 0.01 or parked_telehandler.position.distance_to(Vector3(-231.0, 0.0, 225.0)) > 0.01:
-		_fail("The idle machinery is not parked at the approved starter-plot staging locations.")
+	if parked_excavator.position.distance_to(Vector3(-198.0, 0.0, 215.0)) > 0.01 or parked_telehandler.position.distance_to(Vector3(-198.0, 0.0, 235.0)) > 0.01:
+		_fail("The idle machinery is not parked at the approved staging points outside Plot 1.")
+		return
+	if parked_excavator.position.x <= -206.0 or parked_telehandler.position.x <= -206.0:
+		_fail("Both machines must remain outside Plot 1's east fence line.")
 		return
 	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
 	if construction_manager.is_processing():
