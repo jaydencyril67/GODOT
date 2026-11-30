@@ -86,6 +86,10 @@ func prepare_all_styles(batch_size: int = 3, progress_callback: Callable = Calla
 	# so a queue that depends on _process() can never drain in that lifecycle.
 	# Each pass still handles only one small batch, then yields a frame for
 	# Godot's Control layout to settle before measuring the next pass.
+	# Resolve live time/date text before measuring the cached layouts. Updating labels
+	# after normalization can enqueue every changed face again and leave startup
+	# marked complete with a non-empty normalization queue.
+	_refresh_all_cached_time_labels()
 	_normalization_preparation_active = true
 	refresh_cached_face_layouts()
 	var last_normalization_progress := 75.0
@@ -107,7 +111,6 @@ func prepare_all_styles(batch_size: int = 3, progress_callback: Callable = Calla
 		return false
 
 	_select_cached_face(selected_index)
-	_refresh_all_cached_time_labels()
 	visible = restore_visibility
 	modulate = restore_modulate
 	if progress_callback.is_valid():
