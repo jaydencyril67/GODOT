@@ -57,17 +57,17 @@ func _build_studio() -> void:
 	rim.omni_range = 18.0
 	add_child(rim)
 
-	var floor := MeshInstance3D.new()
-	floor.name = "Studio_Floor"
+	var studio_floor := MeshInstance3D.new()
+	studio_floor.name = "Studio_Floor"
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(30.0, 30.0)
-	floor.mesh = floor_mesh
+	studio_floor.mesh = floor_mesh
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#171B1E")
 	floor_material.roughness = 0.82
-	floor.material_override = floor_material
-	floor.position.y = -0.04
-	add_child(floor)
+	studio_floor.material_override = floor_material
+	studio_floor.position.y = -0.04
+	add_child(studio_floor)
 
 	var platform := MeshInstance3D.new()
 	platform.name = "Character_Stage"
