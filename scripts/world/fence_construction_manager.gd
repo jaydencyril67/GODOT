@@ -1041,7 +1041,7 @@ func _update_machinery(delta: float) -> void:
 	var demolition_seconds := maxf(duration_days * 3.0 * DEMOLITION_SHARE, 1.0)
 	var required_speed := _machine_route_length / demolition_seconds
 	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
-	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta * 1.15)
+	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta)
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
 	_place_machine_on_route(_excavator_root, _machine_route, route_distance, 3.2, _excavator_yaw_offset)
 	var telehandler_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
