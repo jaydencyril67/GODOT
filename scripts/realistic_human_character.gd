@@ -13,6 +13,26 @@ const SHORTS_PATH := "res://assets/characters/realistic/shorts.glb"
 const CACHE_DIRECTORY := "user://character_asset_cache"
 const BODY_CACHE_PATH := CACHE_DIRECTORY + "/base_body_anim.glb"
 const HAIR_CACHE_PATH := CACHE_DIRECTORY + "/hair_short04.glb"
+const WORKWEAR_ASSET_CONFIG := {
+	"top": {
+		"url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_hoodie.glb",
+		"path": CACHE_DIRECTORY + "/clothing_hoodie.glb",
+		"minimum": 600000,
+		"node_name": "Workwear_Top"
+	},
+	"bottom": {
+		"url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_jeans.glb",
+		"path": CACHE_DIRECTORY + "/clothing_jeans.glb",
+		"minimum": 380000,
+		"node_name": "Workwear_Bottom"
+	},
+	"boots": {
+		"url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_boots.glb",
+		"path": CACHE_DIRECTORY + "/clothing_boots.glb",
+		"minimum": 650000,
+		"node_name": "Workwear_Boots"
+	}
+}
 const LEGACY_CACHE_DIRECTORY := "user://human_factory_cache"
 const LEGACY_BODY_CACHE_PATH := LEGACY_CACHE_DIRECTORY + "/base_body_anim.glb"
 const LEGACY_HAIR_CACHE_PATH := LEGACY_CACHE_DIRECTORY + "/hair_short04.glb"
@@ -31,6 +51,7 @@ var _body_animation_player: AnimationPlayer
 var _body_scene_root: Node3D
 var _shorts_scene_root: Node3D
 var _hair_scene_root: Node3D
+var _workwear_asset_roots: Dictionary = {}
 var _linked_skeletons: Array[Skeleton3D] = []
 var _bone_links: Array[Dictionary] = []
 var _profile_name := "BASE"
@@ -64,6 +85,8 @@ func begin_loading() -> void:
 		"body": {"url": BODY_URL, "path": BODY_CACHE_PATH, "minimum": MIN_BODY_BYTES},
 		"hair": {"url": HAIR_URL, "path": HAIR_CACHE_PATH, "minimum": MIN_HAIR_BYTES}
 	}
+	for asset_key in WORKWEAR_ASSET_CONFIG.keys():
+		_pending_assets[str(asset_key)] = (WORKWEAR_ASSET_CONFIG[asset_key] as Dictionary).duplicate(true)
 	for asset_key in _pending_assets.keys():
 		var asset: Dictionary = _pending_assets[asset_key]
 		var path := str(asset["path"])
@@ -111,8 +134,10 @@ func _start_asset_download(asset_key: String, url: String, cache_path: String) -
 	_requests[asset_key] = request
 	if asset_key == "body":
 		status_changed.emit("DOWNLOADING THE HIGH-DETAIL HUMAN BODY")
-	else:
+	elif asset_key == "hair":
 		status_changed.emit("DOWNLOADING HAIR AND HEAD DETAILS")
+	else:
+		status_changed.emit("DOWNLOADING RIGGED CONSTRUCTION WORKWEAR")
 	var request_error := request.request(url)
 	if request_error != OK:
 		_download_errors[asset_key] = "The %s asset request could not start." % asset_key
@@ -134,11 +159,20 @@ func _on_download_completed(
 	_requests.erase(asset_key)
 	if is_instance_valid(request):
 		request.queue_free()
-	var minimum_bytes := MIN_BODY_BYTES if asset_key == "body" else MIN_HAIR_BYTES
+	var minimum_bytes := _minimum_asset_bytes(asset_key)
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or not _cached_file_is_valid(cache_path, minimum_bytes):
 		_download_errors[asset_key] = "The %s asset download failed (HTTP %d)." % [asset_key, response_code]
 	_pending_assets.erase(asset_key)
 	_finish_download_phase()
+
+
+func _minimum_asset_bytes(asset_key: String) -> int:
+	if asset_key == "body":
+		return MIN_BODY_BYTES
+	if asset_key == "hair":
+		return MIN_HAIR_BYTES
+	var config: Dictionary = WORKWEAR_ASSET_CONFIG.get(asset_key, {})
+	return int(config.get("minimum", 0))
 
 
 func _finish_download_phase() -> void:
@@ -147,6 +181,10 @@ func _finish_download_phase() -> void:
 	if _download_errors.has("body"):
 		load_failed.emit(str(_download_errors["body"]) + " Check the internet connection and retry.")
 		return
+	for required_asset in WORKWEAR_ASSET_CONFIG.keys():
+		if _download_errors.has(required_asset):
+			load_failed.emit("The rigged construction workwear asset '%s' could not be downloaded. Check the connection and retry." % str(required_asset))
+			return
 	_assemble_character()
 
 
@@ -191,6 +229,21 @@ func _assemble_character() -> void:
 			_soften_character_materials(hair_scene)
 			_register_linked_skeleton(hair_scene)
 
+	_workwear_asset_roots.clear()
+	for asset_key_value in WORKWEAR_ASSET_CONFIG.keys():
+		var asset_key := str(asset_key_value)
+		var asset_config: Dictionary = WORKWEAR_ASSET_CONFIG[asset_key]
+		var workwear_scene := _load_gltf_scene(str(asset_config.get("path", "")))
+		if workwear_scene == null:
+			load_failed.emit("The rigged workwear mesh '%s' could not be imported." % asset_key)
+			return
+		workwear_scene.name = str(asset_config.get("node_name", "Workwear_" + asset_key.capitalize()))
+		workwear_scene.visible = false
+		add_child(workwear_scene)
+		_workwear_asset_roots[asset_key] = workwear_scene
+		_soften_character_materials(workwear_scene)
+		_register_linked_skeleton(workwear_scene)
+
 	_loaded = true
 	_sync_linked_skeletons()
 	add_to_group("realistic_human_character_loaded")
@@ -216,10 +269,19 @@ func create_variant(profile: Dictionary) -> Node3D:
 	var body_copy := _duplicate_character_asset(_body_scene_root)
 	var shorts_copy := _duplicate_character_asset(_shorts_scene_root)
 	var hair_copy := _duplicate_character_asset(_hair_scene_root)
-	if body_copy == null:
+	var workwear_copies: Dictionary = {}
+	for asset_key in _workwear_asset_roots.keys():
+		var source_asset := _workwear_asset_roots[asset_key] as Node3D
+		var asset_copy := _duplicate_character_asset(source_asset)
+		if asset_copy != null:
+			workwear_copies[asset_key] = asset_copy
+	if body_copy == null or workwear_copies.size() != WORKWEAR_ASSET_CONFIG.size():
 		variant.free()
+		for asset_copy in workwear_copies.values():
+			if is_instance_valid(asset_copy):
+				asset_copy.free()
 		return null
-	variant.call("initialize_variant_assets", body_copy, shorts_copy, hair_copy, profile)
+	variant.call("initialize_variant_assets", body_copy, shorts_copy, hair_copy, profile, workwear_copies)
 	return variant
 
 
@@ -227,16 +289,22 @@ func initialize_variant_assets(
 	body_root: Node3D,
 	shorts_root: Node3D,
 	hair_root: Node3D,
-	profile: Dictionary
+	profile: Dictionary,
+	workwear_roots: Dictionary = {}
 ) -> void:
 	_body_scene_root = body_root
 	_shorts_scene_root = shorts_root
 	_hair_scene_root = hair_root
+	_workwear_asset_roots = workwear_roots
 	add_child(_body_scene_root)
 	if is_instance_valid(_shorts_scene_root):
 		add_child(_shorts_scene_root)
 	if is_instance_valid(_hair_scene_root):
 		add_child(_hair_scene_root)
+	for asset_root_value in _workwear_asset_roots.values():
+		var asset_root := asset_root_value as Node3D
+		if is_instance_valid(asset_root):
+			add_child(asset_root)
 	_loaded = true
 	configure_variant(profile)
 
@@ -254,10 +322,21 @@ func configure_variant(profile: Dictionary) -> void:
 		_register_linked_skeleton(_shorts_scene_root)
 	if is_instance_valid(_hair_scene_root):
 		_register_linked_skeleton(_hair_scene_root)
+	var is_construction_worker := bool(profile.get("is_construction_worker", false))
+	if is_instance_valid(_shorts_scene_root):
+		_shorts_scene_root.visible = not is_construction_worker
+	for asset_key in _workwear_asset_roots.keys():
+		var workwear_root := _workwear_asset_roots[asset_key] as Node3D
+		if is_instance_valid(workwear_root):
+			workwear_root.visible = is_construction_worker
+			_register_linked_skeleton(workwear_root)
 	var raw_morph_profile: Dictionary = profile.get("morphs", {})
 	var morph_profile := _complete_morph_profile(raw_morph_profile)
 	_apply_morph_profile(morph_profile)
 	_apply_profile_materials(profile)
+	set_meta("has_rigged_construction_workwear", is_construction_worker and _workwear_asset_roots.size() == WORKWEAR_ASSET_CONFIG.size())
+	set_meta("construction_shorts_hidden", is_construction_worker and is_instance_valid(_shorts_scene_root) and not _shorts_scene_root.visible)
+	set_meta("construction_workwear_asset_names", ["Workwear_Top", "Workwear_Bottom", "Workwear_Boots"])
 	_sync_linked_skeletons()
 	_play_default_idle()
 
@@ -310,6 +389,10 @@ func _apply_morph_profile(morph_profile: Dictionary) -> void:
 	for asset_root in [_body_scene_root, _shorts_scene_root, _hair_scene_root]:
 		if is_instance_valid(asset_root):
 			_apply_morphs_recursive(asset_root, morph_profile)
+	for workwear_root_value in _workwear_asset_roots.values():
+		var workwear_root := workwear_root_value as Node3D
+		if is_instance_valid(workwear_root):
+			_apply_morphs_recursive(workwear_root, morph_profile)
 
 
 func _apply_morphs_recursive(root_node: Node, morph_profile: Dictionary) -> void:
@@ -333,6 +416,35 @@ func _apply_profile_materials(profile: Dictionary) -> void:
 		_tint_materials_recursive(_body_scene_root, skin_tint, true)
 	if is_instance_valid(_hair_scene_root):
 		_tint_materials_recursive(_hair_scene_root, hair_tint, false)
+	if bool(profile.get("is_construction_worker", false)):
+		_tint_rigged_garment(_workwear_asset_roots.get("top") as Node3D, Color(str(profile.get("uniform_color", "#D97825"))))
+		_tint_rigged_garment(_workwear_asset_roots.get("bottom") as Node3D, Color(str(profile.get("trouser_color", "#26323B"))))
+		_tint_rigged_garment(_workwear_asset_roots.get("boots") as Node3D, Color(str(profile.get("boot_color", "#252B30"))))
+
+
+func _tint_rigged_garment(garment_root: Node3D, color: Color) -> void:
+	if not is_instance_valid(garment_root):
+		return
+	# The source garments use a neutralised texture and a 2x glTF tint gain.
+	# Apply the crew colour to that real skinned surface, not to substitute shapes.
+	var linear_tint := color.srgb_to_linear() * 2.0
+	_tint_rigged_garment_recursive(garment_root, linear_tint)
+
+
+func _tint_rigged_garment_recursive(root_node: Node, linear_tint: Color) -> void:
+	if root_node is MeshInstance3D:
+		var mesh_instance := root_node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if source_material is BaseMaterial3D:
+					var tinted := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
+					tinted.albedo_color = linear_tint
+					tinted.roughness = maxf(tinted.roughness, 0.82)
+					tinted.metallic = 0.0
+					mesh_instance.set_surface_override_material(surface_index, tinted)
+	for child in root_node.get_children():
+		_tint_rigged_garment_recursive(child, linear_tint)
 
 
 func _tint_materials_recursive(root_node: Node, tint: Color, skin_only: bool) -> void:
