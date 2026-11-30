@@ -9,6 +9,7 @@ const WALK_SPEED := 1.35
 const GRAVITY := 18.0
 const ACTION_CYCLE_SECONDS := 8.6
 const DEMOLITION_ACTION_CYCLE_SECONDS := 3.9
+const DEMOLITION_HOLD_DURATION_SECONDS := 1.5
 const DEMOLITION_STEP_DISTANCE := 0.34
 const WORKER_COLLISION_LAYER := 4
 
@@ -107,8 +108,8 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("demolition_method", "two_handed_direct_fence_grip_and_pull")
-	set_meta("demolition_state_machine", "walk_check_grip_pull_release_step")
+	set_meta("demolition_method", "direct_hand_contact_static_hold_then_release")
+	set_meta("demolition_state_machine", "walk_check_grip_hold_release_step")
 	set_meta("visual_forward_correction_radians", PI)
 	set_meta("hand_contact_enabled", true)
 	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
@@ -244,12 +245,13 @@ func _process(delta: float) -> void:
 		_active_animation_name = ""
 
 	if _work_phase == "demolition":
-		# Do not loop through the cycle while travelling. The worker remains at
-		# the current picket for a deliberate check, grip, pull, release and reset.
+		# Walking never consumes the work interval. The worker checks the section,
+		# makes visible hand contact, holds it steadily for the allotted duration,
+		# then releases as the section falls.
 		_action_time = minf(_action_time + delta, DEMOLITION_ACTION_CYCLE_SECONDS)
 		var demolition_action := _get_action_for_time(_action_time)
 		if demolition_action != _last_demolition_action:
-			if demolition_action == "releasing_fence" and _last_demolition_action == "pulling_fence":
+			if demolition_action == "releasing_fence" and _last_demolition_action == "holding_fence":
 				fence_picket_pull_completed.emit(_worker_index, _fence_segment_index, _fence_face_target)
 			_last_demolition_action = demolition_action
 		_action_state = demolition_action
@@ -278,8 +280,8 @@ func _get_action_for_time(time_value: float) -> String:
 			return "checking_fence"
 		if demolition_cycle < 1.25:
 			return "gripping_fence"
-		if demolition_cycle < 2.75:
-			return "pulling_fence"
+		if demolition_cycle < 1.25 + DEMOLITION_HOLD_DURATION_SECONDS:
+			return "holding_fence"
 		if demolition_cycle < 3.15:
 			return "releasing_fence"
 		if demolition_cycle < 3.55:
@@ -388,17 +390,17 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 			right_leg = 0.20
 			spine = 0.12
 			neck = 0.10
-		"pulling_fence":
-			var pull_progress := clampf((_action_time - 1.25) / 1.5, 0.0, 1.0)
-			var pull_effort := 0.5 - 0.5 * cos(pull_progress * PI)
-			left_arm = -0.88 - pull_effort * 0.18
-			right_arm = -0.90 - pull_effort * 0.18
-			left_forearm = -0.88 + pull_effort * 0.12
-			right_forearm = -0.90 + pull_effort * 0.12
-			left_leg = 0.20 + pull_effort * 0.12
-			right_leg = 0.18 + pull_effort * 0.12
-			spine = 0.12 + pull_effort * 0.20
-			neck = -0.08
+		"holding_fence":
+			# Keep both hands planted at the fence. This is a steadying posture,
+			# never a backward pulling motion.
+			left_arm = -0.84
+			right_arm = -0.86
+			left_forearm = -0.94
+			right_forearm = -0.96
+			left_leg = 0.08
+			right_leg = 0.08
+			spine = 0.08
+			neck = -0.06
 		"releasing_fence":
 			left_arm = -0.28
 			right_arm = -0.30
@@ -449,7 +451,7 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 		finger_curl = 0.24
 	elif action == "gripping_fence":
 		finger_curl = 0.88
-	elif action == "pulling_fence":
+	elif action == "holding_fence":
 		finger_curl = 0.96
 	_apply_hand_grip("left", finger_curl)
 	_apply_hand_grip("right", finger_curl)
