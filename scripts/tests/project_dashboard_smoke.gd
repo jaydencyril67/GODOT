@@ -100,6 +100,14 @@ func _run_test() -> void:
 	if dashboard.find_child("UtilityFence3DPreview", true, false) != null:
 		_fail("Fence assets must not appear in the Main Building category.")
 		return
+	if not _has_centered_marketplace_preview(dashboard, "MarketplaceEmpty3DPreview"):
+		_fail("Main Building must use the centered worksite-style 3D preview stage.")
+		return
+	var empty_previous := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	var empty_next := dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	if empty_previous == null or empty_next == null or not empty_previous.disabled or not empty_next.disabled:
+		_fail("Empty building catalogues must retain the worksite arrow controls but disable them until designs exist.")
+		return
 
 	var back_button := dashboard.find_child("ProjectBackButton", true, false) as Button
 	if back_button == null:
@@ -117,6 +125,9 @@ func _run_test() -> void:
 	if str(dashboard.get_meta("active_page", "")) != "hotels" or dashboard.find_child("MarketplaceEmptyState", true, false) == null:
 		_fail("Hotels should open its own empty catalogue without placeholder buildings.")
 		return
+	if not _has_centered_marketplace_preview(dashboard, "MarketplaceEmpty3DPreview"):
+		_fail("Hotels must use the same centered worksite-style 3D preview structure.")
+		return
 	back_button.emit_signal("pressed")
 	await process_frame
 
@@ -125,6 +136,9 @@ func _run_test() -> void:
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "security_building" or dashboard.find_child("MarketplaceEmptyState", true, false) == null:
 		_fail("Security Building should open its own empty catalogue without placeholder buildings.")
+		return
+	if not _has_centered_marketplace_preview(dashboard, "MarketplaceEmpty3DPreview"):
+		_fail("Security Building must use the same centered worksite-style 3D preview structure.")
 		return
 	back_button.emit_signal("pressed")
 	await process_frame
@@ -139,44 +153,67 @@ func _run_test() -> void:
 		_fail("Selecting Utilities did not open the utilities catalogue.")
 		return
 
-	var selector := dashboard.find_child("UtilityFenceDesignToggles", true, false) as GridContainer
-	if selector == null or selector.get_child_count() != EXPECTED_FENCE_DESIGNS.size():
-		_fail("Utilities must show the four existing fence designs as bottom selection toggles.")
-		return
-	if not bool(selector.get_meta("switches_single_3d_preview", false)):
-		_fail("Fence toggles must switch one shared 3D preview rather than showing four simultaneous previews.")
-		return
-	if dashboard.find_children("*", "ScrollContainer", true, false).size() > 0:
-		_fail("The Project marketplace must not introduce nested scrolling into the landscape screen.")
+	if dashboard.find_child("UtilityFenceDesignToggles", true, false) != null:
+		_fail("Utilities must use the worksite previous/next arrows instead of a row of fence toggles.")
 		return
 
 	var preview := dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
 	if preview == null or not _has_valid_3d_preview(preview, "wooden"):
 		_fail("Utilities must open with the existing wooden fence rendered in its own 3D preview.")
 		return
+	if not _has_centered_marketplace_preview(dashboard, "UtilityFence3DPreview"):
+		_fail("The Utilities 3D fence preview must be fully centered, not placed in a left/right split layout.")
+		return
 
-	for design_id in EXPECTED_FENCE_DESIGNS:
-		var toggle := dashboard.find_child("UtilityFenceToggle_" + design_id, true, false) as Button
-		if toggle == null or str(toggle.get_meta("design_id", "")) != design_id:
-			_fail("The bottom fence selector is missing the " + design_id + " design toggle.")
-			return
+	var previous_arrow := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	var next_arrow := dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	if previous_arrow == null or next_arrow == null or previous_arrow.disabled or next_arrow.disabled:
+		_fail("The Utilities marketplace must expose active previous and next worksite arrows.")
+		return
+	if not bool(dashboard.get_meta("marketplace_preview_centered", false)):
+		_fail("The marketplace must record its centered preview layout.")
+		return
 
-	var steel_toggle := dashboard.find_child("UtilityFenceToggle_modern_steel", true, false) as Button
-	steel_toggle.emit_signal("pressed")
+	next_arrow.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("current_utilities_design_id", "")) != "concrete_block":
+		_fail("The next arrow did not advance from the wooden fence to the concrete block design.")
+		return
+	preview = dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
+	if preview == null or not _has_valid_3d_preview(preview, "concrete_block"):
+		_fail("The next arrow did not replace the centered 3D preview with the concrete fence.")
+		return
+
+	previous_arrow = dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	previous_arrow.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("current_utilities_design_id", "")) != "wooden":
+		_fail("The previous arrow did not return to the wooden fence design.")
+		return
+
+	next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	next_arrow.emit_signal("pressed")
+	await process_frame
+	next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	next_arrow.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("current_utilities_design_id", "")) != "modern_steel":
-		_fail("Selecting a bottom toggle did not switch the selected fence design.")
+		_fail("Repeated next-arrow navigation did not reach the modern steel fence design.")
 		return
 	preview = dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
 	if preview == null or not _has_valid_3d_preview(preview, "modern_steel"):
-		_fail("The selected fence toggle did not replace the 3D preview with the matching fence model.")
+		_fail("The selected steel fence did not replace the centered 3D preview.")
 		return
 
-	var concrete_toggle := dashboard.find_child("UtilityFenceToggle_concrete_block", true, false) as Button
-	concrete_toggle.emit_signal("pressed")
+	previous_arrow = dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	previous_arrow.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("current_utilities_design_id", "")) != "concrete_block":
-		_fail("The concrete fence toggle did not select its design.")
+		_fail("The previous arrow did not select the concrete design before testing its upgrade.")
+		return
+	preview = dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
+	if preview == null or not _has_valid_3d_preview(preview, "concrete_block"):
+		_fail("The previous arrow did not restore the concrete fence 3D preview.")
 		return
 
 	var level_two_button := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
@@ -237,6 +274,12 @@ func _run_test() -> void:
 	dashboard.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _has_centered_marketplace_preview(dashboard: Control, preview_name: String) -> bool:
+	var center := dashboard.find_child("MarketplacePreviewCenter", true, false) as CenterContainer
+	var preview := dashboard.find_child(preview_name, true, false) as SubViewportContainer
+	return center != null and preview != null and preview.get_parent() == center and bool(preview.get_meta("marketplace_centered_preview", false))
 
 
 func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
