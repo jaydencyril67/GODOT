@@ -167,9 +167,8 @@ func _run_test() -> void:
 		if bool(section.get_meta("access_granted", false)) != (section_index == 1):
 			_fail("Only Plot 1 should have starter access when a new career begins.")
 			return
-		var section_sign := section.get_node_or_null("SectionSign/SectionName") as Label3D
-		if section_sign == null or not section_sign.text.contains("PLOT %02d" % section_index):
-			_fail("Campus plot %d does not have its own visible plot sign." % section_index)
+		if section.get_node_or_null("SectionSign") != null:
+			_fail("Campus plot %d must not contain an internal plot landmark sign." % section_index)
 			return
 		var expected_sides: Array[String] = []
 		if column_index > 0:
