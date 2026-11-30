@@ -233,6 +233,15 @@ jobs:
       pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
       log_name: company-campus-smoke.log
 
+  human-factory-character-smoke:
+    name: Human Factory base human anatomy and preview
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Human Factory base human anatomy and preview
+      script_path: scripts/tests/human_factory_character_smoke.gd
+      pass_marker: "HUMAN_FACTORY_CHARACTER_SMOKE_TEST: PASS"
+      log_name: human-factory-character-smoke.log
+
   api-client-session-smoke:
     name: Device login session persistence and expiry
     uses: ./.github/workflows/godot-smoke-test.yml
