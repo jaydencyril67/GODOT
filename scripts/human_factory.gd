@@ -5,11 +5,98 @@ signal back_requested
 const AMBER := Color("#C58A3A")
 const TEXT := Color("#F0ECE4")
 const MUTED := Color("#A9A297")
-const CAMERA_TARGET := Vector3(0.0, 0.95, 0.0)
-const CAMERA_ORBIT_DIRECTION := Vector3(0.39, 0.23, 0.89)
-const DEFAULT_ZOOM := 4.4
-const MIN_ZOOM := 2.5
-const MAX_ZOOM := 8.5
+const CAMERA_TARGET := Vector3(0.0, 0.92, 0.0)
+const CAMERA_ORBIT_DIRECTION := Vector3(0.0, 0.13, 1.0)
+const DEFAULT_ZOOM := 6.35
+const MIN_ZOOM := 4.8
+const MAX_ZOOM := 10.0
+const LINEUP_SPACING := 0.90
+const LINEUP_PROFILES := [
+	{
+		"id": "lean",
+		"node_name": "Human_01_Lean",
+		"label": "LEAN",
+		"skin_tint": "#8D5838",
+		"hair_tint": "#17110E",
+		"morphs": {
+			"weight_min": 0.78,
+			"muscle_min": 0.24,
+			"proportions_uncommon": 0.22,
+			"face_jaw_width_decr": 0.26,
+			"face_nose_width_decr": 0.18
+		}
+	},
+	{
+		"id": "athletic",
+		"node_name": "Human_02_Athletic",
+		"label": "ATHLETIC",
+		"skin_tint": "#A66E49",
+		"hair_tint": "#211710",
+		"morphs": {
+			"muscle_max": 0.82,
+			"weight_min": 0.10,
+			"proportions_ideal": 0.62,
+			"face_cheekbones_incr": 0.28,
+			"face_jaw_width_incr": 0.18
+		}
+	},
+	{
+		"id": "heavy",
+		"node_name": "Human_03_Heavy",
+		"label": "HEAVY",
+		"skin_tint": "#C18B62",
+		"hair_tint": "#302018",
+		"morphs": {
+			"weight_max": 0.78,
+			"muscle_min": 0.12,
+			"proportions_uncommon": 0.28,
+			"face_nose_width_incr": 0.20,
+			"face_lips_incr": 0.14
+		}
+	},
+	{
+		"id": "tall_lean",
+		"node_name": "Human_04_TallLean",
+		"label": "TALL LEAN",
+		"skin_tint": "#5E3828",
+		"hair_tint": "#151312",
+		"morphs": {
+			"height_tall": 0.24,
+			"weight_min": 0.50,
+			"muscle_min": 0.22,
+			"face_forehead_incr": 0.20,
+			"face_eye_spacing_incr": 0.14
+		}
+	},
+	{
+		"id": "broad",
+		"node_name": "Human_05_Broad",
+		"label": "BROAD",
+		"skin_tint": "#A86E49",
+		"hair_tint": "#3A2318",
+		"morphs": {
+			"weight_max": 0.32,
+			"muscle_max": 0.66,
+			"proportions_ideal": 0.48,
+			"face_cheekbones_incr": 0.20,
+			"face_chin_incr": 0.24
+		}
+	},
+	{
+		"id": "stocky",
+		"node_name": "Human_06_Stocky",
+		"label": "STOCKY",
+		"skin_tint": "#70442F",
+		"hair_tint": "#21140F",
+		"morphs": {
+			"height_short": 0.14,
+			"weight_max": 0.54,
+			"muscle_max": 0.24,
+			"face_nose_length_incr": 0.18,
+			"face_mouth_width_decr": 0.18
+		}
+	}
+]
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 
 var camera: Camera3D
@@ -23,6 +110,8 @@ var touch_points: Dictionary = {}
 var pinch_start_distance := 0.0
 var pinch_start_zoom := DEFAULT_ZOOM
 var status_label: Label
+var _lineup_characters: Array[Node3D] = []
+var _lineup_ready := false
 @export var skip_character_download := false
 
 
@@ -41,95 +130,76 @@ func _build_studio() -> void:
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#101316")
+	environment.background_color = Color("#77777B")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#D2C8B8")
-	environment.ambient_light_energy = 0.76
+	environment.ambient_light_color = Color("#E6E1D9")
+	environment.ambient_light_energy = 0.92
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment_node.environment = environment
 	add_child(environment_node)
 
 	camera = Camera3D.new()
 	camera.name = "HumanFactory_Camera"
-	camera.fov = 36.0
+	camera.fov = 50.0
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	add_child(camera)
 	_update_camera_transform()
 	camera.current = true
 
 	var key := DirectionalLight3D.new()
 	key.name = "Studio_Key_Light"
-	key.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	key.light_color = Color("#F1E7D5")
-	key.light_energy = 1.18
+	key.rotation_degrees = Vector3(-42.0, -18.0, 0.0)
+	key.light_color = Color("#FFF3E5")
+	key.light_energy = 1.28
+	key.light_angular_distance = 1.2
 	key.shadow_enabled = true
-	key.directional_shadow_max_distance = 20.0
+	key.directional_shadow_max_distance = 18.0
 	add_child(key)
 
 	var fill := OmniLight3D.new()
 	fill.name = "Soft_Front_Fill"
 	fill.position = Vector3(4.0, 3.0, 5.0)
-	fill.light_color = Color("#E6D7C5")
-	fill.light_energy = 0.42
-	fill.omni_range = 12.0
+	fill.light_color = Color("#E4E8F0")
+	fill.light_energy = 0.52
+	fill.omni_range = 16.0
 	add_child(fill)
 
 	var rim := OmniLight3D.new()
-	rim.name = "Studio_Amber_Rim"
-	rim.position = Vector3(-5.0, 4.0, -3.0)
-	rim.light_color = AMBER
-	rim.light_energy = 0.88
-	rim.omni_range = 18.0
+	rim.name = "Studio_Back_Rim"
+	rim.position = Vector3(-4.5, 3.4, -2.2)
+	rim.light_color = Color("#F0D9C0")
+	rim.light_energy = 0.48
+	rim.omni_range = 15.0
 	add_child(rim)
 
 	var studio_floor := MeshInstance3D.new()
 	studio_floor.name = "Studio_Floor"
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(30.0, 30.0)
+	floor_mesh.size = Vector2(100.0, 100.0)
 	studio_floor.mesh = floor_mesh
 	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color("#171B1E")
-	floor_material.roughness = 0.86
+	floor_material.albedo_color = Color("#77777B")
+	floor_material.roughness = 0.82
 	studio_floor.material_override = floor_material
-	studio_floor.position.y = -0.04
+	studio_floor.position.y = -0.025
 	add_child(studio_floor)
 
-	var platform := MeshInstance3D.new()
-	platform.name = "Character_Stage"
-	var platform_mesh := CylinderMesh.new()
-	platform_mesh.top_radius = 2.35
-	platform_mesh.bottom_radius = 2.45
-	platform_mesh.height = 0.24
-	platform_mesh.radial_segments = 64
-	platform.mesh = platform_mesh
-	platform.position = Vector3(0.0, 0.12, 0.0)
-	var platform_material := StandardMaterial3D.new()
-	platform_material.albedo_color = Color("#25292B")
-	platform_material.metallic = 0.38
-	platform_material.roughness = 0.46
-	platform.material_override = platform_material
-	add_child(platform)
-
-	var ring := MeshInstance3D.new()
-	ring.name = "Stage_Amber_Rim"
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 2.38
-	ring_mesh.outer_radius = 2.43
-	ring_mesh.rings = 64
-	ring_mesh.ring_segments = 8
-	ring.mesh = ring_mesh
-	ring.position.y = 0.25
-	var ring_material := StandardMaterial3D.new()
-	ring_material.albedo_color = AMBER
-	ring_material.emission_enabled = true
-	ring_material.emission = Color("#805621")
-	ring_material.emission_energy_multiplier = 0.38
-	ring_material.roughness = 0.4
-	ring.material_override = ring_material
-	add_child(ring)
+	var backdrop := MeshInstance3D.new()
+	backdrop.name = "Studio_Backdrop"
+	var backdrop_mesh := PlaneMesh.new()
+	backdrop_mesh.size = Vector2(100.0, 12.0)
+	backdrop.mesh = backdrop_mesh
+	backdrop.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	backdrop.position = Vector3(0.0, 5.5, -5.0)
+	var backdrop_material := StandardMaterial3D.new()
+	backdrop_material.albedo_color = Color("#77777B")
+	backdrop_material.roughness = 0.92
+	backdrop.material_override = backdrop_material
+	add_child(backdrop)
 
 	preview_pivot = Node3D.new()
 	preview_pivot.name = "Character_Rotation_Pivot"
-	preview_pivot.position = Vector3(0.0, 0.25, 0.0)
+	preview_pivot.position = Vector3.ZERO
 	add_child(preview_pivot)
 
 	preview_character = RealisticHumanScene.instantiate() as Node3D
@@ -138,10 +208,10 @@ func _build_studio() -> void:
 		preview_character.set("start_on_ready", false)
 		preview_character.connect("status_changed", Callable(self, "_on_character_status_changed"))
 		preview_character.connect("load_failed", Callable(self, "_on_character_load_failed"))
+		preview_character.connect("load_completed", Callable(self, "_on_character_load_completed"))
 		preview_pivot.add_child(preview_character)
 	else:
 		push_error("The realistic human character scene could not be instantiated.")
-
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
@@ -186,7 +256,7 @@ func _build_interface() -> void:
 	heading.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "CHARACTER DEVELOPMENT STUDIO  ·  STEP 02"
+	subtitle.text = "REALISTIC CHARACTER LINEUP  ·  SIX BODY PROFILES"
 	subtitle.add_theme_font_size_override("font_size", 10)
 	subtitle.add_theme_color_override("font_color", AMBER)
 	heading.add_child(subtitle)
@@ -219,14 +289,14 @@ func _build_information_panel(root: Control) -> void:
 	copy.add_child(status_label)
 
 	var description := Label.new()
-	description.text = "High-detail human body with PBR skin, facial assets, a deformation rig and fitted shorts."
+	description.text = "Six distinct body builds arranged in a neutral-grey studio, sharing one rigged character asset set."
 	description.add_theme_font_size_override("font_size", 12)
 	description.add_theme_color_override("font_color", TEXT)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.add_child(description)
 
 	var note := Label.new()
-	note.text = "FIRST DOWNLOAD IS CACHED ON THIS DEVICE"
+	note.text = "SHARED GEOMETRY  ·  INDIVIDUAL MORPH & COLOUR PROFILES"
 	note.add_theme_font_size_override("font_size", 9)
 	note.add_theme_color_override("font_color", MUTED)
 	copy.add_child(note)
@@ -252,6 +322,53 @@ func _on_character_load_failed(message: String) -> void:
 		status_label.text = "ASSET LOAD FAILED · " + message
 		status_label.add_theme_color_override("font_color", Color("#E2A16C"))
 
+
+func _on_character_load_completed() -> void:
+	_populate_human_lineup()
+
+
+func _populate_human_lineup() -> void:
+	if _lineup_ready or not is_instance_valid(preview_character) or not is_instance_valid(preview_pivot):
+		return
+	if not preview_character.has_method("configure_variant") or not preview_character.has_method("create_variant"):
+		_on_character_load_failed("The shared character-variation system is unavailable.")
+		return
+
+	_lineup_characters.clear()
+	preview_character.name = "RealisticHumanCharacter"
+	preview_character.position = get_lineup_slot_position(0)
+	preview_character.call("configure_variant", LINEUP_PROFILES[0])
+	_lineup_characters.append(preview_character)
+
+	for profile_index in range(1, LINEUP_PROFILES.size()):
+		var profile: Dictionary = LINEUP_PROFILES[profile_index]
+		var variant := preview_character.call("create_variant", profile) as Node3D
+		if not is_instance_valid(variant):
+			continue
+		variant.name = str(profile["node_name"])
+		variant.position = get_lineup_slot_position(profile_index)
+		preview_pivot.add_child(variant)
+		_lineup_characters.append(variant)
+
+	_lineup_ready = _lineup_characters.size() == LINEUP_PROFILES.size()
+	if is_instance_valid(status_label):
+		if _lineup_ready:
+			status_label.text = "SIX HUMAN PROFILES READY  ·  SHARED ASSET SET"
+			status_label.add_theme_color_override("font_color", Color("#C6A36B"))
+		else:
+			status_label.text = "HUMAN LINEUP PARTIAL  ·  %d OF 6 PROFILES" % _lineup_characters.size()
+			status_label.add_theme_color_override("font_color", Color("#E2A16C"))
+
+
+func get_lineup_profile_count() -> int:
+	return LINEUP_PROFILES.size()
+
+
+func get_lineup_slot_position(profile_index: int) -> Vector3:
+	var safe_index := clampi(profile_index, 0, LINEUP_PROFILES.size() - 1)
+	return Vector3((float(safe_index) - 2.5) * LINEUP_SPACING, 0.0, 0.0)
+
+
 func _build_view_controls(root: Control) -> void:
 	var panel := PanelContainer.new()
 	panel.name = "ViewControls"
@@ -269,7 +386,7 @@ func _build_view_controls(root: Control) -> void:
 	panel.add_child(stack)
 
 	var heading := Label.new()
-	heading.text = "MANUAL VIEW CONTROLS"
+	heading.text = "STUDIO LINEUP CONTROLS"
 	heading.add_theme_font_size_override("font_size", 10)
 	heading.add_theme_color_override("font_color", AMBER)
 	stack.add_child(heading)
