@@ -72,6 +72,10 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	_fence_root.set_meta("pending_fence_level", target_level if not _pending.is_empty() else 0)
 
 
+func set_clock_paused(should_pause: bool) -> void:
+	set_process(not should_pause)
+
+
 func get_schedule_split(duration_days: float) -> Dictionary:
 	var safe_duration := maxf(duration_days, 0.0)
 	return {
