@@ -163,7 +163,7 @@ func _run_test() -> void:
 	construction_manager.set("_crew_segment_cursor_display", 0.5)
 	construction_manager.set("_phase", "demolition")
 	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
-	var expected_first_target := fence_anchor.to_global(Vector3(13.0, 0.0, 1.95))
+	var expected_first_target := fence_anchor.to_global(Vector3(13.0, 0.0, 4.05))
 	if first_worker_target.distance_to(expected_first_target) > 0.001:
 		_fail("Workers are not being positioned in world space beside the active fence operation.")
 		return
@@ -210,13 +210,18 @@ func _run_test() -> void:
 	if not worker.visible or not mock_model.visible or not mock_renderable.visible or mock_renderable.layers != 1:
 		_fail("The worker actor did not restore visibility on the model and its renderable meshes.")
 		return
-	worker.call("ignore_collision_body", fence)
-
-	if not bool(worker.call("ignores_collision_body", fence)):
-		_fail("The worker did not register the fence collision exception.")
+	if bool(worker.call("ignores_collision_body", fence)):
+		_fail("A construction worker must never ignore the physical fence collider.")
 		return
 	if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
-		_fail("Workers must use their own collision layer and retain physical ground collision.")
+		_fail("Workers must retain physical collision with ground, fences and machines.")
+		return
+	var worker_visual_root := worker.get_node_or_null("VisualRoot") as Node3D
+	if worker_visual_root == null or not is_equal_approx(worker_visual_root.rotation.y, PI):
+		_fail("The worker's imported +Z-facing rig must be corrected to face the fence target, not show its back.")
+		return
+	if str(worker.get_meta("worker_physics_mode", "")) != "character_body_respects_fence_and_gate_colliders":
+		_fail("The worker must use solid CharacterBody3D collision against fence and gate bodies.")
 		return
 	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
 		_fail("The worker actor has no capsule physics body.")
@@ -240,8 +245,8 @@ func _run_test() -> void:
 	worker.call("set_fence_work_target", Vector3(3.2, 0.0, 0.0), Vector3(3.2, 0.76, 0.0), "demolition", "picket_removal", Vector3.RIGHT)
 	for frame_index in range(300):
 		await physics_frame
-	if worker.global_position.x < 1.35:
-		_fail("The physics-driven worker did not pass through the ignored fence collider.")
+	if worker.global_position.x > 0.80 or worker.global_position.x < 0.35:
+		_fail("The worker crossed the fence or failed to stop against its solid collision body.")
 		return
 	if bool(worker.call("is_carrying_load")):
 		_fail("Demolition workers must pull the fence directly and must never carry a separate prop.")
@@ -249,11 +254,20 @@ func _run_test() -> void:
 	if worker.find_child("Carry_Anchor", true, false) != null or worker.find_child("Fence_Material_Roll", true, false) != null:
 		_fail("The old carried-material placeholder is still attached to the worker.")
 		return
+	if str(worker.call("_get_action_for_time", 0.25)) != "checking_fence":
+		_fail("The worker must pause to inspect the individual stick before gripping it.")
+		return
 	if str(worker.call("_get_action_for_time", 1.8)) != "pulling_fence":
 		_fail("The demolition action cycle does not include the two-handed fence-pulling motion.")
 		return
-	if str(worker.call("_get_action_for_time", 0.8)) != "gripping_fence" or str(worker.call("_get_action_for_time", 2.8)) != "releasing_fence":
-		_fail("The demolition action cycle is missing its grip or release phases.")
+	if str(worker.call("_get_action_for_time", 0.8)) != "gripping_fence" or str(worker.call("_get_action_for_time", 2.8)) != "releasing_fence" or str(worker.call("_get_action_for_time", 3.3)) != "standing":
+		_fail("The demolition action cycle is missing its hold, release or stand phases.")
+		return
+	if str(worker.call("_get_action_for_time", 3.8)) != "step_to_next":
+		_fail("The worker must advance only after the stick has been pulled and released.")
+		return
+	if not bool(worker.get_meta("hand_contact_enabled", false)) or str(worker.get_meta("demolition_state_machine", "")) != "walk_check_grip_pull_release_step":
+		_fail("The worker is not configured for visible two-handed fence contact and an ordered work cycle.")
 		return
 	if str(worker.get_meta("demolition_method", "")) != "two_handed_direct_fence_grip_and_pull" or bool(worker.get_meta("carries_tools_or_materials", true)):
 		_fail("The worker is not configured for direct, empty-handed fence removal.")
@@ -265,7 +279,7 @@ func _run_test() -> void:
 		_fail("A demolition worker unexpectedly acquired a carried prop.")
 		return
 	if float(worker.call("get_distance_walked")) <= 0.5:
-		_fail("The source walk animation and physics movement were not exercised.")
+		_fail("The source walk animation and actual physics displacement were not exercised.")
 		return
 
 	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_pull=verified | grip_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
