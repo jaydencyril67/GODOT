@@ -93,7 +93,7 @@ const FENCE_UPGRADE_TIER_NAMES := {
 }
 const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
 const LAND_PARCEL_COUNT := 16
-const FENCE_COLLISION_PICKETS_PER_SPAN := 4
+const FENCE_COLLISION_PICKETS_PER_SPAN := 10
 
 var land_parcels: Array[Dictionary] = []
 var active_land_parcel_id := STARTER_LAND_PARCEL_ID
@@ -1054,7 +1054,7 @@ func _append_fence_side(
 			post_transforms.append(Transform3D(post_basis, post_position))
 
 		# Split the solid fence collider into short spans. Each span covers
-		# four pickets (~1.36 m), so a fully demolished span becomes a real,
+		# ten pickets (~3.4 m), so a fully demolished span becomes a real,
 		# player-sized opening instead of leaving one invisible wall collider.
 		var side_picket_start := picket_transforms.size() - picket_count
 		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
@@ -1124,7 +1124,7 @@ func _append_fence_side_batched(
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
 			var post_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
-		# Keep each four-picket collider independent so completed demolition
+		# Keep each ten-picket collider independent so completed demolition
 		# spans can be disabled without leaving an invisible full-length wall.
 		var collision_span_count := ceili(float(picket_count) / float(FENCE_COLLISION_PICKETS_PER_SPAN))
 		for collision_span_index in range(collision_span_count):
