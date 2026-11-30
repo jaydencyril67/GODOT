@@ -137,6 +137,7 @@ func _assemble_character() -> void:
 		return
 	body_scene.name = "Realistic_Body_53_Bone_Rig"
 	add_child(body_scene)
+	_soften_character_materials(body_scene)
 	_body_skeleton = _find_first_skeleton(body_scene)
 	_body_animation_player = _find_first_animation_player(body_scene)
 	if _body_skeleton == null:
@@ -153,6 +154,7 @@ func _assemble_character() -> void:
 		return
 	shorts_scene.name = "CC0_Rigged_Shorts"
 	add_child(shorts_scene)
+	_soften_character_materials(shorts_scene)
 	_register_linked_skeleton(shorts_scene)
 
 	if _cached_file_is_valid(HAIR_CACHE_PATH, MIN_HAIR_BYTES):
@@ -160,6 +162,7 @@ func _assemble_character() -> void:
 		if hair_scene != null:
 			hair_scene.name = "Short_Hair"
 			add_child(hair_scene)
+			_soften_character_materials(hair_scene)
 			_register_linked_skeleton(hair_scene)
 
 	_loaded = true
@@ -170,6 +173,38 @@ func _assemble_character() -> void:
 	else:
 		status_changed.emit("REALISTIC HUMAN READY · PBR SKIN · 53-BONE RIG · SHORTS")
 	load_completed.emit()
+
+
+func _soften_character_materials(root_node: Node) -> void:
+	# Keep the original skin/clothing textures and colours, but remove the
+	# overly glossy, plastic-like response across all imported character parts.
+	for child in root_node.get_children():
+		if child is MeshInstance3D:
+			var mesh_instance := child as MeshInstance3D
+			var mesh := mesh_instance.mesh
+			if mesh != null:
+				for surface_index in range(mesh.get_surface_count()):
+					var source_material := mesh_instance.get_active_material(surface_index)
+					if source_material is StandardMaterial3D:
+						var softened := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+						softened.roughness = maxf(softened.roughness, 0.76)
+						softened.metallic = 0.0
+						softened.specular = minf(softened.specular, 0.28)
+						softened.clearcoat = 0.0
+						mesh_instance.set_surface_override_material(surface_index, softened)
+					elif source_material is ORMMaterial3D:
+						var softened_orm := (source_material as ORMMaterial3D).duplicate() as ORMMaterial3D
+						softened_orm.roughness = maxf(softened_orm.roughness, 0.76)
+						softened_orm.metallic = 0.0
+						mesh_instance.set_surface_override_material(surface_index, softened_orm)
+			if mesh_instance.material_override is StandardMaterial3D:
+				var softened_override := (mesh_instance.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+				softened_override.roughness = maxf(softened_override.roughness, 0.76)
+				softened_override.metallic = 0.0
+				softened_override.specular = minf(softened_override.specular, 0.28)
+				softened_override.clearcoat = 0.0
+				mesh_instance.material_override = softened_override
+		_soften_character_materials(child)
 
 
 func _find_first_skeleton(root_node: Node) -> Skeleton3D:
