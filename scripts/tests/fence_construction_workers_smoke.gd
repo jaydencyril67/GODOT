@@ -65,13 +65,23 @@ func _run_test() -> void:
 	world.add_child(test_multi_instance)
 	var test_transforms: Array[Transform3D] = [test_original_transform]
 	construction_manager.call("_set_instance_range", test_multi_instance, test_transforms, 0, 1, 0.0)
-	if test_multi.get_instance_transform(0).origin.distance_to(test_original_transform.origin) > 0.001:
-		_fail("A MultiMesh transform was written outside the physics tick instead of being queued.")
+	var queued_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	if queued_updates.size() != 1:
+		_fail("A fence MultiMesh transform was not queued for the physics tick.")
+		return
+	var queued_update: Dictionary = queued_updates.values()[0]
+	var queued_transform: Transform3D = queued_update.get("transform", Transform3D.IDENTITY)
+	if queued_transform.basis.get_scale().length() > 0.01:
+		_fail("A demolition MultiMesh update did not queue the collapsed transform.")
 		return
 	await physics_frame
+	var remaining_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	if not remaining_updates.is_empty():
+		_fail("The queued MultiMesh transform was not flushed during the physics tick.")
+		return
 	var collapsed_transform := test_multi.get_instance_transform(0)
 	if collapsed_transform.basis.get_scale().length() > 0.01:
-		_fail("The queued MultiMesh transform was not applied on the physics tick.")
+		_fail("The physics tick did not apply the queued MultiMesh transform.")
 		return
 	construction_manager.set("_segments", [{
 		"start": Vector3(2.0, 0.0, 3.0),
