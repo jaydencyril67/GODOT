@@ -194,8 +194,8 @@ func configure_machinery(machinery_root: Node3D) -> void:
 		_telehandler_extension_rest_position = _telehandler_extension.position
 	if is_instance_valid(_telehandler_forks):
 		_telehandler_forks_rest_rotation = _telehandler_forks.rotation
-	_excavator_yaw_offset = _excavator_root.rotation.y if is_instance_valid(_excavator_root) else 0.0
-	_telehandler_yaw_offset = _telehandler_root.rotation.y if is_instance_valid(_telehandler_root) else 0.0
+	_excavator_yaw_offset = float(_excavator_root.get_meta("route_yaw_offset", _excavator_root.rotation.y)) if is_instance_valid(_excavator_root) else 0.0
+	_telehandler_yaw_offset = float(_telehandler_root.get_meta("route_yaw_offset", _telehandler_root.rotation.y)) if is_instance_valid(_telehandler_root) else 0.0
 	_build_machine_route()
 	set_meta("machinery_count", int(is_instance_valid(_excavator_root)) + int(is_instance_valid(_telehandler_root)))
 	set_meta("machinery_route_length_metres", _machine_route_length)
@@ -1122,12 +1122,16 @@ func _update_machine_fence_contact(machine: Node3D) -> void:
 	if ray_origin.distance_to(contact_target) < 0.25:
 		machine.set_meta("fence_contact_detected", false)
 		return
+	var world := get_world_3d()
+	if world == null:
+		machine.set_meta("fence_contact_detected", false)
+		return
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, contact_target)
 	query.collision_mask = 1
 	var machine_collision := machine.get_node_or_null("Machine_Collision") as StaticBody3D
 	if is_instance_valid(machine_collision):
 		query.exclude = [machine_collision.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := world.direct_space_state.intersect_ray(query)
 	var contacted := not hit.is_empty() and hit.get("collider") == _old_collisions
 	machine.set_meta("fence_contact_detected", contacted)
 	machine.set_meta("fence_contact_point", hit.get("position", Vector3.ZERO) if contacted else Vector3.ZERO)
