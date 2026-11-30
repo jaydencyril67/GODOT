@@ -26,6 +26,12 @@ func _run_test() -> void:
 	if int(constants.get("SESSION_RESTORE_ATTEMPTS", 0)) < 2:
 		_fail("Session restoration must retry transient server/network failures.")
 		return
+	if float(constants.get("CAREER_SAVE_TIMEOUT_SECONDS", 0.0)) < 60.0:
+		_fail("Cloud career saves must allow enough time for a sleeping API to wake.")
+		return
+	if int(constants.get("CAREER_SAVE_ATTEMPTS", 0)) < 2:
+		_fail("Cloud career saves must retry transient network/server failures.")
+		return
 
 	client.name = "SessionPersistenceSmokeClient"
 	root.add_child(client)
