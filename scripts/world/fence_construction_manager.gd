@@ -142,6 +142,9 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 		_ensure_level_set(target_level)
 		_ensure_workers_ready()
 	_update_construction_visuals()
+	# Synchronize the machines immediately with the newly calculated phase;
+	# do not leave them parked until a later idle process frame.
+	_update_machinery(0.0)
 	_fence_root.set_meta("current_fence_level", _installed_level)
 	_fence_root.set_meta("pending_fence_level", target_level if not _pending.is_empty() else 0)
 
