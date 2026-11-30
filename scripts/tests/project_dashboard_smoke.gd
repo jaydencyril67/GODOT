@@ -24,7 +24,7 @@ func _run_test() -> void:
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "stage_one_fencing_catalogue":
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "fence_upgrade_schedule_stage_one":
 		_fail("The Project dashboard is missing its stage-one identity metadata.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects":
