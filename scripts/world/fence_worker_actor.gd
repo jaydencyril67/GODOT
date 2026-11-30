@@ -8,12 +8,10 @@ const GRAVITY := 18.0
 const ACTION_CYCLE_SECONDS := 8.6
 const DEMOLITION_ACTION_CYCLE_SECONDS := 4.8
 const WORKER_COLLISION_LAYER := 4
-const MATERIAL_COLLISION_LAYER := 128
 
 var _worker_index := 0
 var _profile: Dictionary = {}
 var _visual_root: Node3D
-var _carry_anchor: Node3D
 var _worker_model: Node3D
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
@@ -22,7 +20,6 @@ var _active_animation_name := ""
 var _bone_indices: Dictionary = {}
 var _ignored_collision_ids: Dictionary = {}
 var _physics_parent: Node3D
-var _load_body: RigidBody3D
 var _target_position := Vector3.ZERO
 var _has_target := false
 var _fence_face_target := Vector3.ZERO
@@ -33,8 +30,6 @@ var _work_enabled := true
 var _at_workstation := false
 var _action_time := 0.0
 var _action_state := "idle"
-var _carrying_load := false
-var _load_dropped := false
 var _last_walk_distance := 0.0
 
 
@@ -50,7 +45,7 @@ func initialize(
 	_physics_parent = physics_parent
 	name = str(profile.get("node_name", "FenceWorker_%02d" % (worker_index + 1)))
 	collision_layer = WORKER_COLLISION_LAYER
-	collision_mask = 1 | MATERIAL_COLLISION_LAYER
+	collision_mask = 1
 	floor_snap_length = 0.22
 	floor_max_angle = deg_to_rad(48.0)
 	set_process_priority(250)
@@ -115,12 +110,10 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 	_has_target = true
 	if _work_phase != phase_name:
 		_work_phase = phase_name
-		_action_time = fposmod(float(_worker_index) * 0.43, DEMOLITION_ACTION_CYCLE_SECONDS)
-		_load_dropped = false
+		var cycle_length := DEMOLITION_ACTION_CYCLE_SECONDS if phase_name == "demolition" else ACTION_CYCLE_SECONDS
+		_action_time = fposmod(float(_worker_index) * 0.43, cycle_length)
 	if not role_name.is_empty():
 		_work_role = role_name
-	if _work_role in ["measuring", "level_check", "inspection", "quality_check"] and _carrying_load:
-		_drop_work_load()
 
 
 func set_fence_work_target(work_position: Vector3, fence_target: Vector3, phase_name: String, role_name: String = "") -> void:
@@ -146,7 +139,7 @@ func get_action_state() -> String:
 
 
 func is_carrying_load() -> bool:
-	return _carrying_load
+	return false
 
 
 func get_work_profile() -> Dictionary:
@@ -504,115 +497,3 @@ func _apply_mobile_crowd_render_budget(node: Node) -> void:
 		_apply_mobile_crowd_render_budget(child)
 
 
-func _build_carry_anchor() -> void:
-	_carry_anchor = Node3D.new()
-	_carry_anchor.name = "Carry_Anchor"
-	_carry_anchor.position = Vector3(0.0, 1.04, -0.42)
-	_visual_root.add_child(_carry_anchor)
-
-
-func _build_physical_work_load() -> void:
-	_load_body = RigidBody3D.new()
-	_load_body.name = "Fence_Material_Roll"
-	_load_body.freeze = true
-	_load_body.collision_layer = 0
-	_load_body.collision_mask = 0
-	_load_body.mass = 4.5
-	_load_body.position = Vector3(0.0, 0.0, -0.16)
-
-	var material := _make_fabric_material(Color("#8E989A"))
-	var roll := MeshInstance3D.new()
-	roll.name = "Rolled_Fence_Material"
-	var roll_mesh := CylinderMesh.new()
-	roll_mesh.top_radius = 0.075
-	roll_mesh.bottom_radius = 0.075
-	roll_mesh.height = 0.78
-	roll_mesh.radial_segments = 20
-	roll.mesh = roll_mesh
-	roll.rotation.z = PI * 0.5
-	roll.material_override = material
-	roll.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_load_body.add_child(roll)
-
-	var left_ring := MeshInstance3D.new()
-	left_ring.name = "Roll_End_Left"
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.055
-	ring_mesh.outer_radius = 0.075
-	ring_mesh.ring_segments = 20
-	ring_mesh.rings = 6
-	left_ring.mesh = ring_mesh
-	left_ring.rotation.y = PI * 0.5
-	left_ring.position.x = -0.38
-	left_ring.material_override = _make_fabric_material(Color("#58666D"))
-	_load_body.add_child(left_ring)
-
-	var right_ring := left_ring.duplicate() as MeshInstance3D
-	right_ring.name = "Roll_End_Right"
-	right_ring.position.x = 0.38
-	_load_body.add_child(right_ring)
-
-	var collision := CollisionShape3D.new()
-	collision.name = "Material_Roll_Collision"
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.075
-	shape.height = 0.78
-	collision.shape = shape
-	collision.rotation.z = PI * 0.5
-	_load_body.add_child(collision)
-
-	_load_body.visible = false
-	_carry_anchor.add_child(_load_body)
-	_carrying_load = false
-
-
-func _pick_up_work_load() -> void:
-	# Fence demolition is a direct two-handed grip on the fence itself. The
-	# worker never picks up a separate tool, roll, or placeholder prop.
-	return
-	if not is_instance_valid(_load_body) or not is_instance_valid(_carry_anchor):
-		return
-	if _load_body.get_parent() != _carry_anchor:
-		_load_body.freeze = true
-		_load_body.linear_velocity = Vector3.ZERO
-		_load_body.angular_velocity = Vector3.ZERO
-		_load_body.collision_layer = 0
-		_load_body.collision_mask = 0
-		_load_body.reparent(_carry_anchor, false)
-		_load_body.transform = Transform3D.IDENTITY
-		_load_body.position = Vector3(0.0, 0.0, -0.16)
-	_load_body.visible = true
-	_load_body.sleeping = true
-	_carrying_load = true
-	_load_dropped = false
-
-
-func _drop_work_load() -> void:
-	if not is_instance_valid(_load_body) or not is_instance_valid(_physics_parent):
-		return
-
-	var drop_transform := _load_body.global_transform
-	_load_body.reparent(_physics_parent, true)
-	_load_body.global_transform = drop_transform
-	_load_body.freeze = false
-	_load_body.sleeping = false
-	_load_body.collision_layer = MATERIAL_COLLISION_LAYER
-	_load_body.collision_mask = 1
-
-	var drop_direction := -global_transform.basis.z
-	_load_body.linear_velocity = Vector3.ZERO
-	_load_body.angular_velocity = Vector3.ZERO
-	_load_body.apply_central_impulse(drop_direction * 0.18 + Vector3.UP * 0.82)
-	_carrying_load = false
-	_load_dropped = true
-
-
-func _make_fabric_material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.92
-	material.metallic = 0.0
-	material.metallic_specular = 0.12
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	return material
