@@ -7,6 +7,8 @@ const INSTALLATION_SHARE := 0.50
 const FINISHING_SHARE := 0.10
 const PANEL_LENGTH := 3.0
 const EXPECTED_WORKER_COUNT := 10
+const EXCAVATOR_FENCE_STANDOFF := 2.0
+const TELEHANDLER_FENCE_STANDOFF := 2.0
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -1069,8 +1071,6 @@ func _update_machinery(delta: float) -> void:
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
 	# Keep the excavator tight to the outside face of the active fence.
 	# A 3.2 m stand-off placed the machine out in the roadway, beyond bucket reach.
-	const EXCAVATOR_FENCE_STANDOFF := 1.55
-	const TELEHANDLER_FENCE_STANDOFF := 1.55
 	_place_machine_on_route(_excavator_root, _machine_route, route_distance, -EXCAVATOR_FENCE_STANDOFF, _excavator_yaw_offset)
 	_update_machine_fence_contact(_excavator_root)
 	var telehandler_speed := _telehandler_route_length / demolition_seconds
@@ -1089,7 +1089,7 @@ func _update_machinery(delta: float) -> void:
 	set_meta("machinery_speed_metres_per_second", required_speed)
 	set_meta("telehandler_speed_metres_per_second", telehandler_speed)
 	set_meta("demolition_time_budget_seconds", demolition_seconds)
-	set_meta("machinery_fence_standoff_metres", 1.55)
+	set_meta("machinery_fence_standoff_metres", 2.0)
 
 
 func _place_machine_on_route(
