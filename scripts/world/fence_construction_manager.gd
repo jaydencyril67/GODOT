@@ -290,8 +290,12 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	if segment_index < 0 or segment_index >= _segments.size():
 		return
 	var segment: Dictionary = _segments[segment_index]
-	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
-	var pull_axis := Vector3(direction.z, 0.0, -direction.x).normalized()
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+	# Rotate around the fence line so each picket tips inward toward the plot,
+	# rather than twisting sideways along the fence run.
+	var pull_axis := direction
+	if str(segment.get("side", "")) == "east":
+		pull_axis = -direction
 	var removed_progress := clampf(1.0 - visible_ratio, 0.0, 1.0)
 	# People remove individual vertical sticks first. The excavator follows behind
 	# and pulls the structural posts after the picket run has been cleared.
