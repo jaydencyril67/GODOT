@@ -46,7 +46,9 @@ var _telehandler_root: Node3D
 var _excavator_animation_player: AnimationPlayer
 var _telehandler_animation_player: AnimationPlayer
 var _machine_route: Array[Dictionary] = []
+var _telehandler_route: Array[Dictionary] = []
 var _machine_route_length := 0.0
+var _telehandler_route_length := 0.0
 var _machine_distance := 0.0
 var _machine_phase := ""
 var _excavator_yaw_offset := 0.0
@@ -184,24 +186,39 @@ func configure_machinery(machinery_root: Node3D) -> void:
 
 func _build_machine_route() -> void:
 	_machine_route.clear()
+	_telehandler_route.clear()
 	_machine_route_length = 0.0
-	# The four sides of the owned starter parcel are ordered into one continuous
-	# loop. This avoids the corner-to-corner teleporting of raw segment order.
-	var side_order := ["south", "west", "north", "east"]
-	for side_name in side_order:
+	_telehandler_route_length = 0.0
+	# The excavator and telehandler take opposite long sides of the owned plot.
+	# They work in parallel instead of driving nose-to-tail or jumping corners.
+	for segment_value in _segments:
+		var segment: Dictionary = segment_value
+		if int(segment.get("section_index", -1)) != 0:
+			continue
+		var side_name := str(segment.get("side", ""))
+		if side_name == "south":
+			var excavator_leg := segment.duplicate(true)
+			excavator_leg["reverse_travel"] = false
+			_machine_route.append(excavator_leg)
+			_machine_route_length += float(segment.get("length", 0.0))
+		elif side_name == "north":
+			var telehandler_leg := segment.duplicate(true)
+			telehandler_leg["reverse_travel"] = true
+			_telehandler_route.append(telehandler_leg)
+			_telehandler_route_length += float(segment.get("length", 0.0))
+	if _machine_route.is_empty() or _telehandler_route.is_empty():
+		_machine_route.clear()
+		_telehandler_route.clear()
+		_machine_route_length = 0.0
+		_telehandler_route_length = 0.0
 		for segment_value in _segments:
 			var segment: Dictionary = segment_value
-			if int(segment.get("section_index", -1)) != 0 or str(segment.get("side", "")) != side_name:
-				continue
 			var route_segment := segment.duplicate(true)
-			route_segment["reverse_travel"] = side_name == "east"
+			route_segment["reverse_travel"] = false
 			_machine_route.append(route_segment)
+			_telehandler_route.append(route_segment.duplicate(true))
 			_machine_route_length += float(segment.get("length", 0.0))
-	if _machine_route.is_empty():
-		for segment_value in _segments:
-			var segment: Dictionary = segment_value
-			_machine_route.append(segment.duplicate(true))
-			_machine_route_length += float(segment.get("length", 0.0))
+			_telehandler_route_length += float(segment.get("length", 0.0))
 
 
 func _process(delta: float) -> void:
@@ -968,8 +985,9 @@ func _update_machinery(delta: float) -> void:
 	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
 	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta * 1.15)
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
-	_place_machine_on_route(_excavator_root, route_distance, 3.2, _excavator_yaw_offset)
-	_place_machine_on_route(_telehandler_root, route_distance, 7.8, _telehandler_yaw_offset)
+	_place_machine_on_route(_excavator_root, _machine_route, route_distance, 3.2, _excavator_yaw_offset)
+	var telehandler_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
+	_place_machine_on_route(_telehandler_root, _telehandler_route, telehandler_distance, -3.2, _telehandler_yaw_offset)
 	_animate_excavator()
 	_animate_telehandler()
 	set_meta("machinery_state", "working_demolition")
@@ -978,13 +996,22 @@ func _update_machinery(delta: float) -> void:
 	set_meta("demolition_time_budget_seconds", demolition_seconds)
 
 
-func _place_machine_on_route(machine: Node3D, distance: float, side_offset: float, yaw_offset: float) -> void:
-	if not is_instance_valid(machine) or _machine_route.is_empty():
+func _place_machine_on_route(
+	machine: Node3D,
+	route: Array[Dictionary],
+	distance: float,
+	side_offset: float,
+	yaw_offset: float
+) -> void:
+	if not is_instance_valid(machine) or route.is_empty():
 		return
-	var remaining := clampf(distance, 0.0, _machine_route_length)
-	var chosen: Dictionary = _machine_route[_machine_route.size() - 1]
+	var route_length := 0.0
+	for route_segment in route:
+		route_length += maxf(float(route_segment.get("length", 0.0)), 0.0)
+	var remaining := clampf(distance, 0.0, route_length)
+	var chosen: Dictionary = route[route.size() - 1]
 	var local_distance := float(chosen.get("length", 0.0))
-	for route_segment in _machine_route:
+	for route_segment in route:
 		var segment_length := maxf(float(route_segment.get("length", 0.0)), 0.0)
 		if remaining <= segment_length:
 			chosen = route_segment
