@@ -1107,7 +1107,6 @@ func _append_fence_side_batched(
 		var segment_length := segment_end - segment_start
 		if segment_length <= 0.5:
 			continue
-		var segment_center := start + normalized_direction * ((segment_start + segment_end) * 0.5)
 		var picket_spacing := 0.34
 		var picket_count := maxi(1, ceili(segment_length / picket_spacing))
 		for picket_index in range(picket_count):
