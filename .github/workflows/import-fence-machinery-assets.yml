@@ -1,0 +1,162 @@
+name: Import Idle Fence Machinery Assets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/import-fence-machinery-assets.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-idle-fence-machinery
+  cancel-in-progress: false
+
+jobs:
+  import-and-commit-machinery:
+    name: Download, import and validate two lightweight CC0 machines
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download only the two selected GLB assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/machinery
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+            "https://cdn.3dassets.dev/assets/35686/v1/model.glb" \
+            --output assets/machinery/tracked_excavator.glb
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+            "https://cdn.3dassets.dev/assets/35693/v1/model.glb" \
+            --output assets/machinery/telehandler.glb
+          python3 - <<'PY'
+          import json
+          import struct
+          from pathlib import Path
+
+          expected = {
+              "assets/machinery/tracked_excavator.glb": ("excavator", 4),
+              "assets/machinery/telehandler.glb": ("telehandler", 5),
+          }
+          total = 0
+          for filename, (label, minimum_animations) in expected.items():
+              path = Path(filename)
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"{filename} is not a valid binary glTF file")
+              version, declared_length = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared_length != len(data):
+                  raise SystemExit(f"{filename} has an invalid glTF header/length")
+              chunk_length, chunk_type = struct.unpack_from("<I4s", data, 12)
+              if chunk_type != b"JSON" or 20 + chunk_length > len(data):
+                  raise SystemExit(f"{filename} is missing the leading JSON chunk")
+              document = json.loads(data[20:20 + chunk_length].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              animations = document.get("animations", [])
+              meshes = document.get("meshes", [])
+              if not meshes or len(animations) < minimum_animations:
+                  raise SystemExit(f"{filename} is missing expected mesh or animation data")
+              used = document.get("extensionsUsed", [])
+              if any("meshopt" in extension.lower() for extension in used):
+                  raise SystemExit(f"{filename} unexpectedly requires Meshopt decoding")
+              copyright_line = document.get("asset", {}).get("copyright", "")
+              print(f"{label}: {len(data):,} bytes, {len(meshes)} meshes, {len(animations)} animation clips, extensions={used}, credit={copyright_line!r}")
+              total += len(data)
+          print(f"Total source GLB payload: {total:,} bytes")
+          PY
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import GLB files and validate both scenes in Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp project.godot project.godot.ci-machinery-backup
+          restore_project() {
+            if [ -f project.godot.ci-machinery-backup ]; then
+              mv project.godot.ci-machinery-backup project.godot
+            fi
+          }
+          trap restore_project EXIT
+          sed -i '/^theme\/custom=/d' project.godot
+          godot --headless --editor --path . --import --quit 2>&1 | tee machinery-import.log
+          restore_project
+          trap - EXIT
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|Failed to load|Failed loading' machinery-import.log; then
+            echo "Godot reported an error while importing the construction machinery."
+            exit 1
+          fi
+          cat > .ci-machinery-import-smoke.gd <<'GDSCRIPT'
+          extends SceneTree
+
+          func _initialize() -> void:
+              call_deferred("_run")
+
+          func _run() -> void:
+              for asset_path in [
+                  "res://assets/machinery/tracked_excavator.glb",
+                  "res://assets/machinery/telehandler.glb"
+              ]:
+                  var packed := load(asset_path) as PackedScene
+                  if packed == null:
+                      push_error("Could not load imported machinery scene: " + asset_path)
+                      quit(1)
+                      return
+                  var model := packed.instantiate() as Node3D
+                  if model == null:
+                      push_error("Imported machinery root is not Node3D: " + asset_path)
+                      quit(1)
+                      return
+                  var players := model.find_children("*", "AnimationPlayer", true, false)
+                  var clip_count := 0
+                  for player_node in players:
+                      var player := player_node as AnimationPlayer
+                      if player == null:
+                          continue
+                      clip_count += player.get_animation_list().size()
+                      player.stop()
+                      player.autoplay = ""
+                      if player.is_playing():
+                          push_error("An imported machine animation is playing by default: " + asset_path)
+                          quit(1)
+                          return
+                  if clip_count == 0:
+                      push_error("No animation clips survived import for: " + asset_path)
+                      quit(1)
+                      return
+                  print("MACHINERY_SCENE_OK: %s (%d clips)" % [asset_path, clip_count])
+                  model.free()
+                  await process_frame
+              print("IDLE_FENCE_MACHINERY_IMPORT_SMOKE_TEST: PASS")
+              quit()
+          GDSCRIPT
+          godot --headless --path . --script .ci-machinery-import-smoke.gd 2>&1 | tee machinery-smoke.log
+          grep -Fq "IDLE_FENCE_MACHINERY_IMPORT_SMOKE_TEST: PASS" machinery-smoke.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|IDLE_FENCE_MACHINERY_IMPORT_SMOKE_TEST:.*FAIL' machinery-smoke.log; then
+            exit 1
+          fi
+
+      - name: Commit imported source assets to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/machinery/tracked_excavator.glb assets/machinery/telehandler.glb assets/machinery/*.glb.import
+          if git diff --cached --quiet; then
+            echo "Machinery assets are already committed."
+            exit 0
+          fi
+          git commit -m "Import lightweight CC0 fence construction machinery"
+          git push origin HEAD:main
