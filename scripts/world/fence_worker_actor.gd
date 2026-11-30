@@ -6,6 +6,7 @@ extends CharacterBody3D
 const WALK_SPEED := 1.35
 const GRAVITY := 18.0
 const ACTION_CYCLE_SECONDS := 8.6
+const DEMOLITION_ACTION_CYCLE_SECONDS := 4.8
 const WORKER_COLLISION_LAYER := 4
 const MATERIAL_COLLISION_LAYER := 128
 
@@ -91,8 +92,8 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	_build_carry_anchor()
-	_build_physical_work_load()
+	set_meta("demolition_method", "two_handed_direct_fence_grip_and_pull")
+	set_meta("carries_tools_or_materials", false)
 	add_to_group("campus_fence_workers")
 
 
@@ -112,7 +113,7 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 	_has_target = true
 	if _work_phase != phase_name:
 		_work_phase = phase_name
-		_action_time = float(_worker_index % 7) * 0.19
+		_action_time = fposmod(float(_worker_index) * 0.43, DEMOLITION_ACTION_CYCLE_SECONDS)
 		_load_dropped = false
 	if not role_name.is_empty():
 		_work_role = role_name
@@ -191,19 +192,27 @@ func _process(delta: float) -> void:
 		_animation_player.stop()
 		_active_animation_name = ""
 
-	_action_time = fposmod(_action_time + delta, ACTION_CYCLE_SECONDS)
+	var cycle_seconds := DEMOLITION_ACTION_CYCLE_SECONDS if _work_phase == "demolition" else ACTION_CYCLE_SECONDS
+	_action_time = fposmod(_action_time + delta, cycle_seconds)
 	var action := _get_action_for_time(_action_time)
-	if action == "lifting" and not _carrying_load and not _load_dropped:
-		_pick_up_work_load()
-	elif action == "dropping" and _carrying_load:
-		_drop_work_load()
-	elif action == "settle":
-		_load_dropped = false
 	_action_state = action
 	_apply_work_pose(action, delta)
 
 
 func _get_action_for_time(time_value: float) -> String:
+	if _work_phase == "demolition":
+		var demolition_cycle := fposmod(time_value, DEMOLITION_ACTION_CYCLE_SECONDS)
+		if demolition_cycle < 0.55:
+			return "crouching"
+		if demolition_cycle < 1.25:
+			return "gripping_fence"
+		if demolition_cycle < 2.55:
+			return "pulling_fence"
+		if demolition_cycle < 3.10:
+			return "releasing_fence"
+		if demolition_cycle < 3.75:
+			return "standing"
+		return "step_to_next"
 	if _work_role in ["measuring", "level_check", "inspection", "quality_check"]:
 		if time_value < 1.5:
 			return "inspect"
@@ -291,6 +300,41 @@ func _apply_work_pose(action: String, delta: float) -> void:
 			left_forearm = 0.16
 			right_forearm = 0.18
 			spine = 0.12
+		"gripping_fence":
+			left_arm = -0.82
+			right_arm = -0.86
+			left_forearm = -0.92
+			right_forearm = -0.96
+			left_leg = 0.18
+			right_leg = 0.20
+			spine = 0.12
+			neck = 0.10
+		"pulling_fence":
+			var pull_effort := 0.5 - 0.5 * cos(_action_time * 4.8)
+			left_arm = -0.88 - pull_effort * 0.18
+			right_arm = -0.90 - pull_effort * 0.18
+			left_forearm = -0.88 + pull_effort * 0.12
+			right_forearm = -0.90 + pull_effort * 0.12
+			left_leg = 0.20 + pull_effort * 0.12
+			right_leg = 0.18 + pull_effort * 0.12
+			spine = 0.12 + pull_effort * 0.20
+			neck = -0.08
+		"releasing_fence":
+			left_arm = -0.28
+			right_arm = -0.30
+			left_forearm = 0.18
+			right_forearm = 0.16
+			spine = 0.08
+		"standing":
+			left_arm = -0.08
+			right_arm = -0.08
+			left_leg = 0.0
+			right_leg = 0.0
+		"step_to_next":
+			left_arm = wave * 0.24
+			right_arm = -wave * 0.24
+			left_leg = -wave * 0.32
+			right_leg = wave * 0.32
 		"tool_work":
 			left_arm = -0.56
 			right_arm = -1.12 + wave * 0.28
@@ -510,6 +554,9 @@ func _build_physical_work_load() -> void:
 
 
 func _pick_up_work_load() -> void:
+	# Fence demolition is a direct two-handed grip on the fence itself. The
+	# worker never picks up a separate tool, roll, or placeholder prop.
+	return
 	if not is_instance_valid(_load_body) or not is_instance_valid(_carry_anchor):
 		return
 	if _load_body.get_parent() != _carry_anchor:
