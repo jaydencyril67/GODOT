@@ -46,6 +46,12 @@ var _excavator_root: Node3D
 var _telehandler_root: Node3D
 var _excavator_animation_player: AnimationPlayer
 var _telehandler_animation_player: AnimationPlayer
+var _telehandler_boom: Node3D
+var _telehandler_extension: Node3D
+var _telehandler_forks: Node3D
+var _telehandler_boom_rest_rotation := Vector3.ZERO
+var _telehandler_extension_rest_position := Vector3.ZERO
+var _telehandler_forks_rest_rotation := Vector3.ZERO
 var _machine_route: Array[Dictionary] = []
 var _telehandler_route: Array[Dictionary] = []
 var _machine_route_length := 0.0
@@ -175,6 +181,16 @@ func configure_machinery(machinery_root: Node3D) -> void:
 	_telehandler_root = _machinery_root.get_node_or_null("Parked_Telehandler") as Node3D if is_instance_valid(_machinery_root) else null
 	_excavator_animation_player = _find_animation_player(_excavator_root)
 	_telehandler_animation_player = _find_animation_player(_telehandler_root)
+	var telehandler_model := _telehandler_root.get_node_or_null("Imported_Model") as Node3D if is_instance_valid(_telehandler_root) else null
+	_telehandler_boom = telehandler_model.find_child("boom", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	_telehandler_extension = telehandler_model.find_child("extension", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	_telehandler_forks = telehandler_model.find_child("forks", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	if is_instance_valid(_telehandler_boom):
+		_telehandler_boom_rest_rotation = _telehandler_boom.rotation
+	if is_instance_valid(_telehandler_extension):
+		_telehandler_extension_rest_position = _telehandler_extension.position
+	if is_instance_valid(_telehandler_forks):
+		_telehandler_forks_rest_rotation = _telehandler_forks.rotation
 	_excavator_yaw_offset = _excavator_root.rotation.y if is_instance_valid(_excavator_root) else 0.0
 	_telehandler_yaw_offset = _telehandler_root.rotation.y if is_instance_valid(_telehandler_root) else 0.0
 	_build_machine_route()
@@ -1081,11 +1097,18 @@ func _animate_excavator() -> void:
 
 
 func _animate_telehandler() -> void:
-	if not is_instance_valid(_telehandler_animation_player):
-		return
-	if _telehandler_animation_player.has_animation("wheel-roll"):
+	if is_instance_valid(_telehandler_animation_player) and _telehandler_animation_player.has_animation("wheel-roll"):
 		if _telehandler_animation_player.current_animation != "wheel-roll" or not _telehandler_animation_player.is_playing():
 			_telehandler_animation_player.play("wheel-roll", 0.12, 0.70)
+	# The imported telehandler has separate boom, extension, and fork pivots.
+	# Animate those nodes directly while the wheel clip rolls continuously.
+	var reach_cycle := 0.5 - 0.5 * cos(_animation_clock * 1.55)
+	if is_instance_valid(_telehandler_boom):
+		_telehandler_boom.rotation = _telehandler_boom_rest_rotation + Vector3(deg_to_rad(-9.0 * reach_cycle), 0.0, 0.0)
+	if is_instance_valid(_telehandler_extension):
+		_telehandler_extension.position = _telehandler_extension_rest_position + Vector3(0.0, 0.0, 0.24 * reach_cycle)
+	if is_instance_valid(_telehandler_forks):
+		_telehandler_forks.rotation = _telehandler_forks_rest_rotation + Vector3(deg_to_rad(10.0 * reach_cycle), 0.0, 0.0)
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
