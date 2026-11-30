@@ -172,6 +172,42 @@ func _run_test() -> void:
 	if machine_removed_transform.basis.get_scale().length() > 0.01 or str(machine_picket_states.get(1, "")) != "completed":
 		_fail("A machine-contacted fence picket did not visibly complete its pull and disappear.")
 		return
+	# A single removed picket must not disable the whole span; once every
+	# picket inside that span is gone, its matching player collider must open.
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "Segmented_Fence_Collision_Test"
+	var span_collision := CollisionShape3D.new()
+	span_collision.name = "Fence_Wall_Collision_0000"
+	var span_box := BoxShape3D.new()
+	span_box.size = Vector3(1.36, 1.52, 0.30)
+	span_collision.shape = span_box
+	span_collision.set_meta("picket_start", 0)
+	span_collision.set_meta("picket_end", 3)
+	collision_body.add_child(span_collision)
+	world.add_child(collision_body)
+	construction_manager.set("_old_collisions", collision_body)
+	construction_manager.set("_phase_progress", 0.0)
+	construction_manager.set("_segments", [{
+		"picket_start": 0,
+		"picket_count": 3,
+		"collision_start": 0,
+		"collision_count": 1
+	}])
+	construction_manager.call("_set_collision_group_visible", 0, true)
+	if span_collision.disabled:
+		_fail("One removed fence picket must not open a gap before the complete collision span is demolished.")
+		return
+	machine_picket_states[0] = "completed"
+	machine_picket_states[2] = "completed"
+	construction_manager.call("_set_collision_group_visible", 0, true)
+	if not span_collision.disabled:
+		_fail("A fully demolished fence span must disable its matching player collision so the player can pass through.")
+		return
+	construction_manager.set("_phase", "installation")
+	construction_manager.call("_set_collision_group_visible", 0, true)
+	if span_collision.disabled:
+		_fail("Fence collision must be restored during installation instead of remaining disabled from demolition.")
+		return
 	construction_manager.set("_crew_segment_cursor_display", 0.5)
 	construction_manager.set("_phase", "demolition")
 	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
