@@ -89,12 +89,81 @@ func _run_test() -> void:
 	construction_manager.set("_segments", [{
 		"start": Vector3(2.0, 0.0, 3.0),
 		"direction": Vector3.RIGHT,
-		"length": 12.0
+		"length": 12.0,
+		"section_index": 0,
+		"side": "south",
+		"post_start": 0,
+		"post_count": 2,
+		"picket_start": 0,
+		"picket_count": 3
 	}])
+	var post_multi := MultiMesh.new()
+	post_multi.transform_format = MultiMesh.TRANSFORM_3D
+	post_multi.mesh = BoxMesh.new()
+	post_multi.instance_count = 2
+	var post_transforms: Array[Transform3D] = [
+		Transform3D(Basis.IDENTITY, Vector3(2.0, 0.72, 3.0)),
+		Transform3D(Basis.IDENTITY, Vector3(5.0, 0.72, 3.0))
+	]
+	for post_index in range(post_transforms.size()):
+		post_multi.set_instance_transform(post_index, post_transforms[post_index])
+	var test_posts := MultiMeshInstance3D.new()
+	test_posts.multimesh = post_multi
+	world.add_child(test_posts)
+	var picket_multi := MultiMesh.new()
+	picket_multi.transform_format = MultiMesh.TRANSFORM_3D
+	picket_multi.mesh = BoxMesh.new()
+	picket_multi.instance_count = 3
+	var picket_transforms: Array[Transform3D] = [
+		Transform3D(Basis.IDENTITY, Vector3(2.0, 0.76, 3.0)),
+		Transform3D(Basis.IDENTITY, Vector3(2.34, 0.76, 3.0)),
+		Transform3D(Basis.IDENTITY, Vector3(2.68, 0.76, 3.0))
+	]
+	for picket_index in range(picket_transforms.size()):
+		picket_multi.set_instance_transform(picket_index, picket_transforms[picket_index])
+	var test_pickets := MultiMeshInstance3D.new()
+	test_pickets.multimesh = picket_multi
+	world.add_child(test_pickets)
+	construction_manager.set("_old_posts", test_posts)
+	construction_manager.set("_old_pickets", test_pickets)
+	construction_manager.set("_old_post_transforms", post_transforms)
+	construction_manager.set("_old_picket_transforms", picket_transforms)
+	construction_manager.call("_set_old_group_progress", 0, 0.5)
+	var piece_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	var first_picket_update: Dictionary = {}
+	var active_picket_update: Dictionary = {}
+	var next_picket_update: Dictionary = {}
+	for update_value in piece_updates.values():
+		var update: Dictionary = update_value
+		if update.get("instance") != test_pickets:
+			continue
+		match int(update.get("index", -1)):
+			0:
+				first_picket_update = update
+			1:
+				active_picket_update = update
+			2:
+				next_picket_update = update
+	if first_picket_update.is_empty() or active_picket_update.is_empty() or next_picket_update.is_empty():
+		_fail("The demolition manager did not queue all individual pickets for ordered removal.")
+		return
+	var first_removed_transform: Transform3D = first_picket_update.get("transform", Transform3D.IDENTITY)
+	var active_pull_transform: Transform3D = active_picket_update.get("transform", Transform3D.IDENTITY)
+	var next_waiting_transform: Transform3D = next_picket_update.get("transform", Transform3D.IDENTITY)
+	if first_removed_transform.basis.get_scale().length() > 0.01:
+		_fail("The first removed fence stick must disappear completely.")
+		return
+	if active_pull_transform.basis.get_euler().length() < 0.1:
+		_fail("The next fence stick must visibly lean while the worker pulls it out.")
+		return
+	if next_waiting_transform.origin.distance_to(picket_transforms[2].origin) > 0.001:
+		_fail("Later fence sticks must remain standing until their turn in the removal sequence.")
+		return
+	construction_manager.call("_physics_process", 0.016)
 	construction_manager.set("_crew_segment_cursor_display", 0.5)
 	construction_manager.set("_phase", "demolition")
 	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
-	var expected_first_target := fence_anchor.to_global(Vector3(4.7, 0.0, 4.5))
+	var expected_first_target := fence_anchor.to_global(Vector3(13.0, 0.0, 1.95))
 	if first_worker_target.distance_to(expected_first_target) > 0.001:
 		_fail("Workers are not being positioned in world space beside the active fence operation.")
 		return
@@ -168,7 +237,7 @@ func _run_test() -> void:
 		_fail("The worker actor contains forbidden box-built body or clothing geometry.")
 		return
 
-	worker.call("set_work_target", Vector3(3.2, 0.0, 0.0), "demolition", "panel_removal")
+	worker.call("set_fence_work_target", Vector3(3.2, 0.0, 0.0), Vector3(3.2, 0.76, 0.0), "demolition", "picket_removal", Vector3.RIGHT)
 	for frame_index in range(300):
 		await physics_frame
 	if worker.global_position.x < 1.35:
