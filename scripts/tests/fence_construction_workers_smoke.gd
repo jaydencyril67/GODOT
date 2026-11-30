@@ -2,6 +2,7 @@ extends SceneTree
 
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
+const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 
 
 func _initialize() -> void:
@@ -31,6 +32,29 @@ func _run_test() -> void:
 	var world := Node3D.new()
 	world.name = "FenceWorkerPhysicsTestWorld"
 	root.add_child(world)
+
+	# Regression: workers must spawn at the live fence position, not the
+	# campus origin, while the operation board is already at the work site.
+	var fence_anchor := Node3D.new()
+	fence_anchor.name = "TranslatedFenceRoot"
+	fence_anchor.position = Vector3(12.0, 0.0, -8.0)
+	world.add_child(fence_anchor)
+	var construction_manager := FenceConstructionManagerScript.new() as Node3D
+	construction_manager.name = "WorkerSpawnCoordinateTestManager"
+	world.add_child(construction_manager)
+	construction_manager.set("_fence_root", fence_anchor)
+	construction_manager.set("_segments", [{
+		"start": Vector3(2.0, 0.0, 3.0),
+		"direction": Vector3.RIGHT,
+		"length": 12.0
+	}])
+	construction_manager.set("_crew_segment_cursor_display", 0.5)
+	construction_manager.set("_phase", "demolition")
+	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
+	var expected_first_target := fence_anchor.to_global(Vector3(4.7, 0.0, 4.5))
+	if first_worker_target.distance_to(expected_first_target) > 0.001:
+		_fail("Workers are not being positioned in world space beside the active fence operation.")
+		return
 
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
