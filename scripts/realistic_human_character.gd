@@ -69,7 +69,8 @@ func _cached_file_is_valid(path: String, minimum_bytes: int) -> bool:
 func _start_asset_download(asset_key: String, url: String, cache_path: String) -> void:
 	var request := HTTPRequest.new()
 	request.name = "Download_%s" % asset_key.capitalize()
-	request.timeout = 120.0
+	request.timeout = 0.0
+	request.use_threads = true
 	request.max_redirects = 8
 	request.download_file = ProjectSettings.globalize_path(cache_path)
 	request.request_completed.connect(_on_download_completed.bind(asset_key, cache_path, request))
