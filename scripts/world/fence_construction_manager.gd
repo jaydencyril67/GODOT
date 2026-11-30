@@ -25,6 +25,9 @@ var _animation_clock := 0.0
 var _workers: Array[Node3D] = []
 var _worker_left_legs: Array[Node3D] = []
 var _worker_right_legs: Array[Node3D] = []
+var _worker_left_arms: Array[Node3D] = []
+var _worker_right_arms: Array[Node3D] = []
+var _gate_visual_roots: Dictionary = {}
 var _excavator: Node3D
 var _excavator_boom: Node3D
 var _delivery_truck: Node3D
@@ -41,6 +44,7 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
+	_build_gate_visual_sets()
 	_old_post_transforms = _capture_transforms(_old_posts)
 	_old_picket_transforms = _capture_transforms(_old_pickets)
 	set_meta("manager_version", "physical_fence_construction_v1")
@@ -97,6 +101,10 @@ func _process(delta: float) -> void:
 			_worker_left_legs[index].rotation.x = sin(_animation_clock * 6.0 + float(index)) * 0.42 if _phase != "finishing" else 0.0
 		if index < _worker_right_legs.size() and is_instance_valid(_worker_right_legs[index]):
 			_worker_right_legs[index].rotation.x = -sin(_animation_clock * 6.0 + float(index)) * 0.42 if _phase != "finishing" else 0.0
+		if index < _worker_left_arms.size() and is_instance_valid(_worker_left_arms[index]):
+			_worker_left_arms[index].rotation.x = -sin(_animation_clock * 6.0 + float(index)) * 0.24 if _phase != "finishing" else 0.0
+		if index < _worker_right_arms.size() and is_instance_valid(_worker_right_arms[index]):
+			_worker_right_arms[index].rotation.x = sin(_animation_clock * 6.0 + float(index)) * 0.24 if _phase != "finishing" else 0.0
 	if is_instance_valid(_excavator_boom):
 		_excavator_boom.rotation.z = -0.18 + sin(_animation_clock * 1.8) * 0.09 if _phase == "demolition" else -0.42
 	if is_instance_valid(_excavator):
@@ -337,6 +345,8 @@ func _update_construction_visuals() -> void:
 			for index in range(_segments.size()):
 				_set_level_group_progress(_installed_level, index, 1.0)
 		_set_all_collisions(true)
+		for index in range(_segments.size()):
+			_update_gate_for_segment(index, _installed_level == 1, _installed_level if _installed_level > 1 else 0, 1.0 if _installed_level > 1 else 0.0)
 		_set_crew_visible(false)
 		return
 
@@ -353,6 +363,7 @@ func _update_construction_visuals() -> void:
 			var local_removed := clampf(segment_cursor - float(index), 0.0, 1.0)
 			_set_old_level_group_progress(index, 1.0 - local_removed)
 			_set_collision_group_visible(index, local_removed < 0.98)
+			_update_gate_for_segment(index, local_removed < 0.999, 0, 0.0)
 		if target_level > 1:
 			_set_level_set_visible(target_level, false)
 		_set_crew_visible(true)
@@ -368,6 +379,7 @@ func _update_construction_visuals() -> void:
 			var local_built := clampf(segment_cursor - float(index), 0.0, 1.0)
 			_set_level_group_progress(target_level, index, local_built)
 			_set_collision_group_visible(index, local_built >= 0.98)
+			_update_gate_for_segment(index, false, target_level, local_built)
 		_set_crew_visible(true)
 		_move_crew_along_active_segment(segment_cursor, "installation")
 	else:
@@ -379,6 +391,7 @@ func _update_construction_visuals() -> void:
 		for index in range(_segments.size()):
 			_set_level_group_progress(target_level, index, 1.0)
 			_set_collision_group_visible(index, true)
+			_update_gate_for_segment(index, false, target_level, 1.0)
 		_set_crew_visible(true)
 		_move_crew_to_exit(_phase_progress)
 	set_meta("construction_phase", _phase)
@@ -393,6 +406,128 @@ func _update_construction_visuals() -> void:
 func _set_old_group_progress_for_all(visible_ratio: float) -> void:
 	for index in range(_segments.size()):
 		_set_old_group_progress(index, visible_ratio)
+
+
+func _build_gate_visual_sets() -> void:
+	var gates_root := _fence_root.get_node_or_null("Property_Gates") as Node3D
+	if not is_instance_valid(gates_root):
+		return
+	var materials: Dictionary = {}
+	for level in [2, 3, 4]:
+		var material := StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.roughness = 0.82
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if level == 3:
+			material.metallic = 0.62
+		elif level == 4:
+			material.metallic = 0.28
+			material.roughness = 0.24
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		materials[level] = material
+	for gate_value in gates_root.get_children():
+		var gate := gate_value as StaticBody3D
+		if not is_instance_valid(gate):
+			continue
+		var gate_styles: Dictionary = {}
+		for level in [2, 3, 4]:
+			var style_root := Node3D.new()
+			style_root.name = "Upgraded_Gate_Level_%02d" % level
+			style_root.visible = false
+			gate.add_child(style_root)
+			var surface := SurfaceTool.new()
+			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+			surface.set_material(materials[level])
+			match level:
+				2:
+					_append_visual_box(surface, Vector3(0.30, 1.92, 0.28), Vector3(-3.72, 0.96, 0.0), Color("#AEB4B7"))
+					_append_visual_box(surface, Vector3(0.30, 1.92, 0.28), Vector3(3.72, 0.96, 0.0), Color("#AEB4B7"))
+					_append_visual_box(surface, Vector3(7.16, 1.42, 0.20), Vector3(0.0, 0.91, 0.0), Color("#C3C8C8"))
+					_append_visual_box(surface, Vector3(7.72, 0.15, 0.32), Vector3(0.0, 1.80, 0.0), Color("#858D91"))
+				3:
+					_append_visual_box(surface, Vector3(0.22, 1.94, 0.22), Vector3(-3.78, 0.97, 0.0), Color("#303A40"))
+					_append_visual_box(surface, Vector3(0.22, 1.94, 0.22), Vector3(3.78, 0.97, 0.0), Color("#303A40"))
+					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 0.22, 0.0), Color("#A6B1B5"))
+					_append_visual_box(surface, Vector3(7.72, 0.11, 0.14), Vector3(0.0, 1.72, 0.0), Color("#A6B1B5"))
+					for bar_index in range(21):
+						var bar_x := lerpf(-3.52, 3.52, float(bar_index) / 20.0)
+						_append_visual_box(surface, Vector3(0.095, 1.40, 0.095), Vector3(bar_x, 0.97, 0.0), Color("#667780"))
+				4:
+					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(-3.74, 1.025, 0.0), Color("#D0C8B7"))
+					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(3.74, 1.025, 0.0), Color("#D0C8B7"))
+					_append_visual_box(surface, Vector3(7.08, 1.64, 0.10), Vector3(0.0, 1.02, 0.0), Color(0.34, 0.57, 0.61, 0.50))
+					_append_visual_box(surface, Vector3(7.72, 0.09, 0.18), Vector3(0.0, 1.84, 0.0), Color("#292F32"))
+			surface.generate_normals()
+			var visual := MeshInstance3D.new()
+			visual.name = "GateStyleMesh"
+			visual.mesh = surface.commit()
+			visual.material_override = materials[level]
+			visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			style_root.add_child(visual)
+			gate_styles[level] = style_root
+		_gate_visual_roots[str(gate.name)] = gate_styles
+
+
+func _append_visual_box(surface: SurfaceTool, size: Vector3, center: Vector3, color: Color) -> void:
+	var half := size * 0.5
+	var p000 := center + Vector3(-half.x, -half.y, -half.z)
+	var p001 := center + Vector3(-half.x, -half.y, half.z)
+	var p010 := center + Vector3(-half.x, half.y, -half.z)
+	var p011 := center + Vector3(-half.x, half.y, half.z)
+	var p100 := center + Vector3(half.x, -half.y, -half.z)
+	var p101 := center + Vector3(half.x, -half.y, half.z)
+	var p110 := center + Vector3(half.x, half.y, -half.z)
+	var p111 := center + Vector3(half.x, half.y, half.z)
+	_append_visual_face(surface, p001, p101, p111, p011, color)
+	_append_visual_face(surface, p100, p000, p010, p110, color)
+	_append_visual_face(surface, p101, p100, p110, p111, color)
+	_append_visual_face(surface, p000, p001, p011, p010, color)
+	_append_visual_face(surface, p011, p111, p110, p010, color)
+	_append_visual_face(surface, p000, p100, p101, p001, color)
+
+
+func _append_visual_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	surface.set_color(color)
+	surface.add_vertex(a)
+	surface.set_color(color)
+	surface.add_vertex(b)
+	surface.set_color(color)
+	surface.add_vertex(c)
+	surface.set_color(color)
+	surface.add_vertex(a)
+	surface.set_color(color)
+	surface.add_vertex(c)
+	surface.set_color(color)
+	surface.add_vertex(d)
+
+
+func _update_gate_for_segment(segment_index: int, old_visible: bool, new_level: int, new_progress: float) -> void:
+	if segment_index < 0 or segment_index >= _segments.size():
+		return
+	var segment: Dictionary = _segments[segment_index]
+	if not bool(segment.get("has_entrance", false)):
+		return
+	var gate_root := _fence_root.get_node_or_null("Property_Gates") as Node3D
+	if not is_instance_valid(gate_root):
+		return
+	var parcel_number := int(segment.get("section_index", 0)) + 1
+	var side_name := str(segment.get("side", "")).capitalize()
+	var gate_name := "PropertyGate_%02d_%s" % [parcel_number, side_name]
+	var gate := gate_root.get_node_or_null(gate_name) as StaticBody3D
+	if not is_instance_valid(gate):
+		return
+	var original_gate_mesh := gate.get_node_or_null("GateMesh") as MeshInstance3D
+	if is_instance_valid(original_gate_mesh):
+		original_gate_mesh.visible = old_visible
+	var style_roots: Dictionary = _gate_visual_roots.get(gate_name, {})
+	for level in [2, 3, 4]:
+		var style_root := style_roots.get(level) as Node3D
+		if not is_instance_valid(style_root):
+			continue
+		var selected := level == new_level and new_progress > 0.0
+		style_root.visible = selected
+		style_root.scale = Vector3(1.0, clampf(new_progress, 0.0, 1.0) if selected else 1.0, 1.0)
 
 
 func _create_construction_crew() -> void:
@@ -424,10 +559,30 @@ func _create_construction_crew() -> void:
 		right_leg.position = Vector3(0.14, 0.70, 0.0)
 		worker.add_child(right_leg)
 		_add_box(right_leg, "RightLeg", Vector3(0.16, 0.58, 0.18), Vector3(0.0, -0.27, 0.0), dark_material)
+		var reflective_material := StandardMaterial3D.new()
+		reflective_material.albedo_color = Color("#E7D8A2")
+		reflective_material.metallic = 0.12
+		reflective_material.roughness = 0.5
+		_add_box(worker, "ReflectiveVestStripe", Vector3(0.44, 0.055, 0.025), Vector3(0.0, 1.25, -0.164), reflective_material)
+		_add_box(worker, "ReflectiveVestLowerStripe", Vector3(0.44, 0.055, 0.025), Vector3(0.0, 0.91, -0.164), reflective_material)
+		var left_arm := Node3D.new()
+		left_arm.name = "LeftArmPivot"
+		left_arm.position = Vector3(-0.31, 1.38, 0.0)
+		worker.add_child(left_arm)
+		_add_box(left_arm, "LeftUpperArm", Vector3(0.17, 0.43, 0.19), Vector3(0.0, -0.20, 0.0), worker_material)
+		_add_box(left_arm, "LeftGlove", Vector3(0.19, 0.17, 0.20), Vector3(0.0, -0.47, -0.01), dark_material)
+		var right_arm := Node3D.new()
+		right_arm.name = "RightArmPivot"
+		right_arm.position = Vector3(0.31, 1.38, 0.0)
+		worker.add_child(right_arm)
+		_add_box(right_arm, "RightUpperArm", Vector3(0.17, 0.43, 0.19), Vector3(0.0, -0.20, 0.0), worker_material)
+		_add_box(right_arm, "RightGlove", Vector3(0.19, 0.17, 0.20), Vector3(0.0, -0.47, -0.01), dark_material)
 		add_child(worker)
 		_workers.append(worker)
 		_worker_left_legs.append(left_leg)
 		_worker_right_legs.append(right_leg)
+		_worker_left_arms.append(left_arm)
+		_worker_right_arms.append(right_arm)
 	_build_excavator(dark_material, worker_material, helmet_material)
 	_build_delivery_truck(dark_material, worker_material)
 	var board := Label3D.new()
@@ -466,8 +621,8 @@ func _add_box(parent: Node3D, node_name: String, size: Vector3, local_position: 
 func _build_excavator(dark_material: Material, body_material: Material, glass_material: Material) -> void:
 	_excavator = Node3D.new()
 	_excavator.name = "Fence_Demolition_Excavator"
-	_add_box(_excavator, "LeftTrack", Vector3(2.8, 0.48, 0.76), Vector3(-0.18, 0.30, 0.0), dark_material)
-	_add_box(_excavator, "RightTrack", Vector3(2.8, 0.48, 0.76), Vector3(0.18, 0.30, 0.0), dark_material)
+	_add_box(_excavator, "LeftTrack", Vector3(2.8, 0.48, 0.58), Vector3(0.0, 0.30, -0.62), dark_material)
+	_add_box(_excavator, "RightTrack", Vector3(2.8, 0.48, 0.58), Vector3(0.0, 0.30, 0.62), dark_material)
 	_add_box(_excavator, "RotatingChassis", Vector3(1.8, 0.46, 1.45), Vector3(0.0, 0.76, 0.0), body_material)
 	_add_box(_excavator, "Cab", Vector3(0.92, 1.18, 1.08), Vector3(-0.28, 1.48, 0.0), glass_material)
 	_excavator_boom = Node3D.new()
