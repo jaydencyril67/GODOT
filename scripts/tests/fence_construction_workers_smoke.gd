@@ -159,7 +159,19 @@ func _run_test() -> void:
 	if next_waiting_transform.origin.distance_to(picket_transforms[2].origin) > 0.001:
 		_fail("Later fence sticks must remain standing until their turn in the removal sequence.")
 		return
-	construction_manager.call("_physics_process", 0.016)
+	construction_manager.set("_phase", "demolition")
+	construction_manager.call("_queue_contacted_fence_picket", 0, fence_anchor.to_global(picket_transforms[1].origin), "machine:test")
+	var machine_picket_events: Array = construction_manager.get("_pending_worker_picket_removals")
+	var machine_picket_states: Dictionary = construction_manager.get("_worker_removed_pickets")
+	if machine_picket_events.size() != 1 or str(machine_picket_states.get(1, "")) != "pending":
+		_fail("A machine reaching the outside fence face must queue the exact contacted individual picket.")
+		return
+	construction_manager.call("_update_worker_picket_removals", 0.42)
+	var machine_picket_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	var machine_removed_transform: Transform3D = machine_picket_updates.get("%d:%d" % [test_pickets.get_instance_id(), 1], {}).get("transform", Transform3D.IDENTITY)
+	if machine_removed_transform.basis.get_scale().length() > 0.01 or str(machine_picket_states.get(1, "")) != "completed":
+		_fail("A machine-contacted fence picket did not visibly complete its pull and disappear.")
+		return
 	construction_manager.set("_crew_segment_cursor_display", 0.5)
 	construction_manager.set("_phase", "demolition")
 	var first_worker_target: Vector3 = construction_manager.call("_get_worker_world_target", 0)
