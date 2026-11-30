@@ -250,6 +250,14 @@ func _run_test() -> void:
 	if construction_workers.size() != 2 or excavator == null or delivery_truck == null:
 		_fail("Fence construction must include two 3D workers, a demolition excavator and a material delivery truck.")
 		return
+	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", true)
+	if construction_manager.is_processing():
+		_fail("The construction crew must pause its movement and machinery animations with the in-game clock.")
+		return
+	campus.call("update_career_hud", "UPDATED MOBILE CO", "$32,500", "3rd Jan 2020", false)
+	if not construction_manager.is_processing():
+		_fail("The construction crew must resume movement and machinery animations when the in-game clock resumes.")
+		return
 	var construction_start := 1577836800.0
 	for schedule_case in [
 		{"duration": 30.0, "demolition": 12.0, "installation": 15.0, "finishing": 3.0},
