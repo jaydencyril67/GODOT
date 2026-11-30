@@ -251,6 +251,15 @@ func _run_test() -> void:
 		_fail("Fence construction must include two 3D workers, a demolition excavator and a material delivery truck.")
 		return
 	var construction_start := 1577836800.0
+	for schedule_case in [
+		{"duration": 30.0, "demolition": 12.0, "installation": 15.0, "finishing": 3.0},
+		{"duration": 45.0, "demolition": 18.0, "installation": 22.5, "finishing": 4.5},
+		{"duration": 60.0, "demolition": 24.0, "installation": 30.0, "finishing": 6.0}
+	]:
+		var split: Dictionary = construction_manager.call("get_schedule_split", float(schedule_case["duration"]))
+		if not is_equal_approx(float(split.get("demolition_days", -1.0)), float(schedule_case["demolition"])) or not is_equal_approx(float(split.get("installation_days", -1.0)), float(schedule_case["installation"])) or not is_equal_approx(float(split.get("finishing_days", -1.0)), float(schedule_case["finishing"])):
+			_fail("Fence upgrade schedules must split 30, 45 and 60 days into the exact 40/50/10 construction phases.")
+			return
 	var test_upgrade := {
 		"level": 2,
 		"duration_days": 30,
