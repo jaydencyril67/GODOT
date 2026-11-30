@@ -25,8 +25,12 @@ var _loaded := false
 var _quantization_extension: GLTFDocumentExtension
 var _body_skeleton: Skeleton3D
 var _body_animation_player: AnimationPlayer
+var _body_scene_root: Node3D
+var _shorts_scene_root: Node3D
+var _hair_scene_root: Node3D
 var _linked_skeletons: Array[Skeleton3D] = []
 var _bone_links: Array[Dictionary] = []
+var _profile_name := "BASE"
 
 
 func _ready() -> void:
@@ -137,6 +141,7 @@ func _assemble_character() -> void:
 		return
 	body_scene.name = "Realistic_Body_53_Bone_Rig"
 	add_child(body_scene)
+	_body_scene_root = body_scene
 	_soften_character_materials(body_scene)
 	_body_skeleton = _find_first_skeleton(body_scene)
 	_body_animation_player = _find_first_animation_player(body_scene)
@@ -154,6 +159,7 @@ func _assemble_character() -> void:
 		return
 	shorts_scene.name = "CC0_Rigged_Shorts"
 	add_child(shorts_scene)
+	_shorts_scene_root = shorts_scene
 	_soften_character_materials(shorts_scene)
 	_register_linked_skeleton(shorts_scene)
 
@@ -162,6 +168,7 @@ func _assemble_character() -> void:
 		if hair_scene != null:
 			hair_scene.name = "Short_Hair"
 			add_child(hair_scene)
+			_hair_scene_root = hair_scene
 			_soften_character_materials(hair_scene)
 			_register_linked_skeleton(hair_scene)
 
@@ -173,6 +180,137 @@ func _assemble_character() -> void:
 	else:
 		status_changed.emit("REALISTIC HUMAN READY · PBR SKIN · 53-BONE RIG · SHORTS")
 	load_completed.emit()
+
+
+
+## Build another person from the already-loaded shared asset set.
+## Mesh resources stay shared; each person receives independent skeleton nodes,
+## blend-shape weights and material overrides.
+func create_variant(profile: Dictionary) -> Node3D:
+	if not _loaded or not is_instance_valid(_body_scene_root):
+		return null
+	var variant := Node3D.new()
+	variant.name = str(profile.get("node_name", "HumanVariant"))
+	variant.set_script(get_script())
+	variant.set("start_on_ready", false)
+
+	var body_copy := _duplicate_character_asset(_body_scene_root)
+	var shorts_copy := _duplicate_character_asset(_shorts_scene_root)
+	var hair_copy := _duplicate_character_asset(_hair_scene_root)
+	if body_copy == null:
+		variant.free()
+		return null
+	variant.call("initialize_variant_assets", body_copy, shorts_copy, hair_copy, profile)
+	return variant
+
+
+func initialize_variant_assets(
+	body_root: Node3D,
+	shorts_root: Node3D,
+	hair_root: Node3D,
+	profile: Dictionary
+) -> void:
+	_body_scene_root = body_root
+	_shorts_scene_root = shorts_root
+	_hair_scene_root = hair_root
+	add_child(_body_scene_root)
+	if is_instance_valid(_shorts_scene_root):
+		add_child(_shorts_scene_root)
+	if is_instance_valid(_hair_scene_root):
+		add_child(_hair_scene_root)
+	_loaded = true
+	configure_variant(profile)
+
+
+## Apply a named appearance preset using the imported model's actual morph targets.
+func configure_variant(profile: Dictionary) -> void:
+	if not _loaded or not is_instance_valid(_body_scene_root):
+		return
+	_profile_name = str(profile.get("label", "CUSTOM"))
+	_body_skeleton = _find_first_skeleton(_body_scene_root)
+	_body_animation_player = _find_first_animation_player(_body_scene_root)
+	_linked_skeletons.clear()
+	_bone_links.clear()
+	if is_instance_valid(_shorts_scene_root):
+		_register_linked_skeleton(_shorts_scene_root)
+	if is_instance_valid(_hair_scene_root):
+		_register_linked_skeleton(_hair_scene_root)
+	var morph_profile: Dictionary = profile.get("morphs", {})
+	_apply_morph_profile(morph_profile)
+	_apply_profile_materials(profile)
+	_sync_linked_skeletons()
+	_play_default_idle()
+
+
+func _duplicate_character_asset(source: Node3D) -> Node3D:
+	if not is_instance_valid(source):
+		return null
+	var duplicate_root := source.duplicate() as Node3D
+	if not is_instance_valid(duplicate_root):
+		return null
+	_share_mesh_resources(source, duplicate_root)
+	# The imported mesh geometry is shared, but each character gets its own
+	# softened/tinted material instances.
+	_soften_character_materials(duplicate_root)
+	return duplicate_root
+
+
+func _share_mesh_resources(source: Node, duplicate_node: Node) -> void:
+	if source is MeshInstance3D and duplicate_node is MeshInstance3D:
+		(duplicate_node as MeshInstance3D).mesh = (source as MeshInstance3D).mesh
+	var source_children := source.get_children()
+	var duplicate_children := duplicate_node.get_children()
+	for child_index in range(mini(source_children.size(), duplicate_children.size())):
+		_share_mesh_resources(source_children[child_index], duplicate_children[child_index])
+
+
+func _apply_morph_profile(morph_profile: Dictionary) -> void:
+	for asset_root in [_body_scene_root, _shorts_scene_root, _hair_scene_root]:
+		if is_instance_valid(asset_root):
+			_apply_morphs_recursive(asset_root, morph_profile)
+
+
+func _apply_morphs_recursive(root_node: Node, morph_profile: Dictionary) -> void:
+	if root_node is MeshInstance3D:
+		var mesh_instance := root_node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for blend_index in range(mesh_instance.mesh.get_blend_shape_count()):
+				mesh_instance.set_blend_shape_value(blend_index, 0.0)
+				var blend_name := str(mesh_instance.mesh.get_blend_shape_name(blend_index))
+				if morph_profile.has(blend_name):
+					var blend_weight := clampf(float(morph_profile[blend_name]), 0.0, 1.0)
+					mesh_instance.set_blend_shape_value(blend_index, blend_weight)
+	for child in root_node.get_children():
+		_apply_morphs_recursive(child, morph_profile)
+
+
+func _apply_profile_materials(profile: Dictionary) -> void:
+	var skin_tint := Color(str(profile.get("skin_tint", "#9A6748")))
+	var hair_tint := Color(str(profile.get("hair_tint", "#21170F")))
+	if is_instance_valid(_body_scene_root):
+		_tint_materials_recursive(_body_scene_root, skin_tint, true)
+	if is_instance_valid(_hair_scene_root):
+		_tint_materials_recursive(_hair_scene_root, hair_tint, false)
+
+
+func _tint_materials_recursive(root_node: Node, tint: Color, skin_only: bool) -> void:
+	if root_node is MeshInstance3D:
+		var mesh_instance := root_node as MeshInstance3D
+		var mesh_name := mesh_instance.name.to_lower()
+		if mesh_instance.mesh != null:
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if not source_material is BaseMaterial3D:
+					continue
+				var material_name := (source_material as Resource).resource_name.to_lower()
+				var is_skin_surface := material_name.contains("skin") or mesh_name.contains("skin") or mesh_name.contains("body")
+				if skin_only and not is_skin_surface:
+					continue
+				var tinted := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
+				tinted.albedo_color = tint
+				mesh_instance.set_surface_override_material(surface_index, tinted)
+	for child in root_node.get_children():
+		_tint_materials_recursive(child, tint, skin_only)
 
 
 func _soften_character_materials(root_node: Node) -> void:
