@@ -42,12 +42,57 @@ const FENCE_DESIGNS := [
 		"upgrade_cost": 5000000,
 		"description": "A premium perimeter design combining architectural piers, glazed panels and precision-finished metal details."
 	}
+
 ]
+
+class GlassArrowButton extends Button:
+	var points_right := true
+
+	func _ready() -> void:
+		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(54.0, 54.0)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+
+	func _draw() -> void:
+		var centre := size * 0.5
+		var radius := minf(size.x, size.y) * 0.5 - 2.0
+		var fill := Color("#292D2F") if disabled else (Color("#6F4B20") if is_hovered() else Color("#15191C"))
+		if is_pressed():
+			fill = Color("#24282A") if disabled else Color("#523817")
+		draw_circle(centre + Vector2(0.0, 2.0), radius + 1.0, Color(0.0, 0.0, 0.0, 0.42))
+		draw_circle(centre, radius, fill)
+		draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78 if not disabled else 0.24), 1.5, true)
+		draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36 if not disabled else 0.10), 1.0, true)
+		var direction := 1.0 if points_right else -1.0
+		var arrow_color := Color("#F2EDE4") if not disabled else Color("#8C8983")
+		var tip := centre + Vector2(direction * 7.0, 0.0)
+		var upper := centre + Vector2(-direction * 4.5, -7.0)
+		var lower := centre + Vector2(-direction * 4.5, 7.0)
+		draw_line(upper, tip, arrow_color, 2.8, true)
+		draw_line(tip, lower, arrow_color, 2.8, true)
+		draw_line(centre + Vector2(-direction * 5.0, 0.0), centre + Vector2(direction * 6.0, 0.0), arrow_color, 2.8, true)
+
 
 var frame_container: MarginContainer
 var page_root: VBoxContainer
+var top_bar: HBoxContainer
 var content_body: VBoxContainer
 var back_button: Button
+var page_vignette: ColorRect
+var worksite_backdrop: ColorRect
+var marketplace_preview_center: CenterContainer
+var marketplace_preview: SubViewportContainer
+var marketplace_previous_button: GlassArrowButton
+var marketplace_next_button: GlassArrowButton
+var marketplace_selection_counter: Label
+var current_catalogue_category_id := ""
+var current_catalogue_designs: Array[Dictionary] = []
+var current_marketplace_design_index := 0
 var category_grid: GridContainer
 var utility_design_selector: GridContainer
 var current_page := "projects"
@@ -83,11 +128,11 @@ func _build_shell() -> void:
 
 	# Match the Create and Research category pages: preserve the existing
 	# scene backdrop and apply only their shared photographic vignette.
-	var vignette := ColorRect.new()
-	vignette.name = "ProjectDevelopmentVignette"
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vignette.set_meta("shared_background_pattern", "create_research_photographic_vignette")
+	page_vignette = ColorRect.new()
+	page_vignette.name = "ProjectDevelopmentVignette"
+	page_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_vignette.set_meta("shared_background_pattern", "create_research_photographic_vignette")
 	var vignette_shader := Shader.new()
 	vignette_shader.code = """
 shader_type canvas_item;
@@ -100,7 +145,7 @@ void fragment() {
 """
 	var vignette_material := ShaderMaterial.new()
 	vignette_material.shader = vignette_shader
-	vignette.material = vignette_material
+	page_vignette.material = vignette_material
 	add_child(vignette)
 
 	frame_container = MarginContainer.new()
@@ -117,7 +162,7 @@ void fragment() {
 	page_root.add_theme_constant_override("separation", 10 if compact else 16)
 	frame_container.add_child(page_root)
 
-	var top_bar := HBoxContainer.new()
+	top_bar = HBoxContainer.new()
 	top_bar.name = "ProjectDevelopmentTopBar"
 	top_bar.custom_minimum_size.y = 40.0 if compact else 48.0
 	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,6 +209,7 @@ func _apply_shell_layout() -> void:
 
 
 func _show_category_page() -> void:
+	_set_worksite_page_mode(false)
 	current_page = "projects"
 	set_meta("active_page", current_page)
 	set_meta("active_category", "")
@@ -319,245 +365,382 @@ func _on_marketplace_category_selected(category_id: String) -> void:
 
 
 func _show_empty_category(category_id: String) -> void:
-	current_page = category_id
-	set_meta("active_page", current_page)
-	set_meta("active_category", category_id)
-	_clear_content()
-
-	var category_title := "MAIN BUILDING"
-	var category_description := "Offices, workshops, skyscrapers, headquarters and other company buildings."
-	match category_id:
-		"hotels":
-			category_title = "HOTELS"
-			category_description = "Lodges and hotel designs in different sizes and architectural styles."
-		"security_building":
-			category_title = "SECURITY BUILDING"
-			category_description = "Guardhouses, security offices and campus monitoring structures."
-
-
-	var intro := VBoxContainer.new()
-	intro.add_theme_constant_override("separation", 3)
-	content_body.add_child(intro)
-	var page_heading := _label(category_title + " CATALOGUE", 18, TEXT_MAIN)
-	page_heading.add_theme_font_size_override("font_size", 18)
-	intro.add_child(page_heading)
-	var description := _label(category_description, 12, TEXT_MUTED)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.add_child(description)
-
-	var empty_panel := PanelContainer.new()
-	empty_panel.name = "MarketplaceEmptyState"
-	empty_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	empty_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	empty_panel.add_theme_stylebox_override("panel", _make_panel_style())
-	content_body.add_child(empty_panel)
-
-	var empty_content := VBoxContainer.new()
-	empty_content.alignment = BoxContainer.ALIGNMENT_CENTER
-	empty_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	empty_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	empty_content.add_theme_constant_override("separation", 10)
-	empty_panel.add_child(empty_content)
-
-	var symbol_text := "▥"
-	if category_id == "hotels":
-		symbol_text = "⌂"
-	elif category_id == "security_building":
-		symbol_text = "⬡"
-	var symbol := _label(symbol_text, 42, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-	empty_content.add_child(symbol)
-
-	var empty_title := _label("NO DESIGNS ADDED YET", 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	empty_title.name = "MarketplaceEmptyStateTitle"
-	empty_title.add_theme_font_size_override("font_size", 17)
-	empty_content.add_child(empty_title)
-
-	var empty_description := _label(
-		"Our original 3D designs will appear here as separate marketplace items when they are created.",
-		11,
-		TEXT_MUTED,
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-	empty_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	empty_content.add_child(empty_description)
+	_show_catalogue_worksite(category_id)
 
 
 func _show_utilities_catalogue() -> void:
-	current_page = "utilities"
-	set_meta("active_page", current_page)
-	set_meta("active_category", "utilities")
-	current_utilities_design_index = clampi(current_utilities_design_index, 0, FENCE_DESIGNS.size() - 1)
-	var design: Dictionary = FENCE_DESIGNS[current_utilities_design_index]
-	var design_id := str(design.get("id", "wooden"))
+	_show_catalogue_worksite("utilities")
 
+
+func _set_worksite_page_mode(enabled: bool) -> void:
+	if is_instance_valid(page_vignette):
+		page_vignette.visible = not enabled
+	if enabled:
+		if not is_instance_valid(worksite_backdrop):
+			worksite_backdrop = ColorRect.new()
+			worksite_backdrop.name = "ProjectWorksiteBackdrop"
+			worksite_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			worksite_backdrop.color = Color("#292B2D")
+			worksite_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(worksite_backdrop)
+			move_child(worksite_backdrop, 0)
+		if is_instance_valid(top_bar):
+			top_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+		if is_instance_valid(back_button):
+			back_button.text = "BACK"
+	else:
+		if is_instance_valid(worksite_backdrop):
+			worksite_backdrop.queue_free()
+			worksite_backdrop = null
+		if is_instance_valid(top_bar):
+			top_bar.alignment = BoxContainer.ALIGNMENT_END
+		if is_instance_valid(back_button):
+			back_button.text = "BACK  ‹"
+
+
+func _show_catalogue_worksite(category_id: String) -> void:
+	current_page = category_id
+	current_catalogue_category_id = category_id
+	set_meta("active_page", current_page)
+	set_meta("active_category", category_id)
+	_set_worksite_page_mode(true)
 	_clear_content()
 
-	var intro := HBoxContainer.new()
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	intro.add_theme_constant_override("separation", 10)
-	content_body.add_child(intro)
-
-	var intro_stack := VBoxContainer.new()
-	intro_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	intro_stack.add_theme_constant_override("separation", 2)
-	intro.add_child(intro_stack)
-	var utilities_heading := _label("UTILITIES  /  INFRASTRUCTURE MARKETPLACE", 16, TEXT_MAIN)
-	utilities_heading.add_theme_font_size_override("font_size", 16)
-	intro_stack.add_child(utilities_heading)
-	var subtitle := _label(
-		"Choose a design below to inspect its 3D model. Fence construction and upgrade progression remain connected to the existing campus system.",
-		10,
-		TEXT_MUTED
-	)
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro_stack.add_child(subtitle)
-
-	var design_count := _label("4 FENCE DESIGNS", 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_RIGHT)
-	design_count.custom_minimum_size.x = 104.0
-	intro.add_child(design_count)
-
-	var stage := PanelContainer.new()
-	stage.name = "UtilityFenceDesignStage"
-	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.add_theme_stylebox_override("panel", _make_panel_style())
-	content_body.add_child(stage)
-
-	var stage_layout: BoxContainer
-	if _is_portrait():
-		stage_layout = VBoxContainer.new()
+	current_catalogue_designs.clear()
+	if category_id == "utilities":
+		for design_value in FENCE_DESIGNS:
+			var design: Dictionary = design_value
+			current_catalogue_designs.append(design.duplicate(true))
+		current_marketplace_design_index = clampi(current_utilities_design_index, 0, current_catalogue_designs.size() - 1)
 	else:
-		stage_layout = HBoxContainer.new()
-	stage_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_layout.add_theme_constant_override("separation", 14)
-	stage.add_child(stage_layout)
+		current_marketplace_design_index = 0
 
-	var preview := _create_fence_preview(design_id)
-	preview.name = "UtilityFence3DPreview"
-	preview.custom_minimum_size = Vector2(0.0, 220.0) if _is_portrait() else Vector2(360.0, 270.0)
-	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview.set_meta("selected_design_id", design_id)
-	stage_layout.add_child(preview)
+	var category_title := _marketplace_category_title(category_id)
+	var selected_design: Dictionary = {}
+	if not current_catalogue_designs.is_empty():
+		selected_design = current_catalogue_designs[current_marketplace_design_index]
+
+	var viewport_size := get_viewport_rect().size
+	var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
+	var canvas := Control.new()
+	canvas.name = "MarketplaceWorksiteCanvas"
+	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	canvas.mouse_filter = Control.MOUSE_FILTER_PASS
+	content_body.add_child(canvas)
+
+	var heading := _label(category_title.to_upper(), 18 if compact else 23, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	heading.name = "MarketplaceWorksiteTitle"
+	heading.anchor_left = 0.15
+	heading.anchor_right = 0.85
+	heading.anchor_top = 0.0
+	heading.anchor_bottom = 0.0
+	heading.offset_top = 6.0
+	heading.offset_bottom = 42.0
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apply_menu_3d_label(heading, 1)
+	canvas.add_child(heading)
+
+	var preview_center := CenterContainer.new()
+	preview_center.name = "MarketplacePreviewCenter"
+	preview_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview_center.offset_top = -48.0
+	preview_center.offset_bottom = 48.0
+	preview_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(preview_center)
+	marketplace_preview_center = preview_center
+
+	if category_id == "utilities" and not selected_design.is_empty():
+		var design_id := str(selected_design.get("id", "wooden"))
+		marketplace_preview = _create_fence_preview(design_id)
+		marketplace_preview.name = "UtilityFence3DPreview"
+		marketplace_preview.set_meta("selected_design_id", design_id)
+		marketplace_preview.set_meta("marketplace_centered_preview", true)
+		_set_utility_design_metadata(design_id, current_marketplace_design_index)
+	else:
+		marketplace_preview = _create_empty_marketplace_preview(category_id)
+		marketplace_preview.name = "MarketplaceEmpty3DPreview"
+		marketplace_preview.set_meta("marketplace_centered_preview", true)
+	preview_center.add_child(marketplace_preview)
+
+	var preview_width := clampf(viewport_size.x * 0.72, 320.0, 980.0)
+	var preview_height := clampf(viewport_size.y * (0.56 if compact else 0.62), 190.0, 560.0)
+	if _is_portrait():
+		preview_width = clampf(viewport_size.x * 0.84, 280.0, 620.0)
+		preview_height = clampf(viewport_size.y * 0.44, 180.0, 360.0)
+	marketplace_preview.custom_minimum_size = Vector2(preview_width, preview_height)
+	marketplace_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	marketplace_preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	marketplace_preview.stretch = true
+
+	var details_panel := PanelContainer.new()
+	details_panel.name = "MarketplaceSelectionDetails"
+	details_panel.anchor_left = 0.17
+	details_panel.anchor_right = 0.83
+	details_panel.anchor_top = 1.0
+	details_panel.anchor_bottom = 1.0
+	details_panel.offset_top = -190.0 if category_id == "utilities" else -142.0
+	details_panel.offset_bottom = -14.0
+	details_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	details_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	canvas.add_child(details_panel)
 
 	var details := VBoxContainer.new()
-	details.name = "UtilityFenceDesignDetails"
+	details.name = "MarketplaceSelectionDetailsContent"
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	details.custom_minimum_size.x = 250.0 if not _is_portrait() else 0.0
-	details.add_theme_constant_override("separation", 7)
-	stage_layout.add_child(details)
+	details.add_theme_constant_override("separation", 3)
+	details_panel.add_child(details)
 
-	var design_number := current_utilities_design_index + 1
-	details.add_child(_label("FENCE DESIGN  %02d" % design_number, 9, ACCENT_SOFT))
+	marketplace_selection_counter = _label(
+		"DESIGN %02d / %02d" % [current_marketplace_design_index + 1, current_catalogue_designs.size()] if not current_catalogue_designs.is_empty() else "DESIGN 00 / 00",
+		9,
+		ACCENT_SOFT,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	marketplace_selection_counter.name = "MarketplaceSelectionCounter"
+	details.add_child(marketplace_selection_counter)
 
-	var title := _label(str(design.get("name", "Fence Design")), 21, TEXT_MAIN)
-	title.name = "FenceTitle_" + design_id
-	title.add_theme_font_size_override("font_size", 21)
-	details.add_child(title)
-	details.add_child(_label(str(design.get("descriptor", "")), 9, ACCENT_SOFT))
+	if current_catalogue_designs.is_empty():
+		var empty_panel := VBoxContainer.new()
+		empty_panel.name = "MarketplaceEmptyState"
+		empty_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty_panel.add_theme_constant_override("separation", 3)
+		details.add_child(empty_panel)
+		var empty_title := _label("NO DESIGNS ADDED YET", 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_title.name = "MarketplaceEmptyStateTitle"
+		empty_panel.add_child(empty_title)
+		var empty_description := _label(
+			"Original 3D designs will appear here as separate marketplace items once they are created.",
+			10,
+			TEXT_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
+		empty_description.name = "MarketplaceEmptyStateDescription"
+		empty_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_panel.add_child(empty_description)
+	else:
+		var design_number := current_marketplace_design_index + 1
+		var design_id := str(selected_design.get("id", ""))
+		var title := _label(str(selected_design.get("name", "Design")), 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		title.name = "FenceTitle_" + design_id
+		title.name = "MarketplaceSelectedDesignTitle"
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_apply_menu_3d_label(title, 1)
+		details.add_child(title)
 
-	var description := _label(str(design.get("description", "")), 11, TEXT_MUTED)
-	description.name = "FenceDescription_" + design_id
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(description)
+		var descriptor := _label(str(selected_design.get("descriptor", "")), 8, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		descriptor.name = "MarketplaceSelectedDesignDescriptor"
+		details.add_child(descriptor)
 
-	var detail_spacer := Control.new()
-	detail_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	details.add_child(detail_spacer)
+		var description := _label(str(selected_design.get("description", "")), 9, TEXT_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		description.name = "FenceDescription_" + design_id
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.max_lines_visible = 2
+		details.add_child(description)
 
-	var level_number := current_utilities_design_index + 1
-	var upgrade_cost := int(design.get("upgrade_cost", 0))
-	var cost_text := "CURRENTLY INSTALLED" if level_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
-	var action_text := "CURRENT FENCE"
-	var action_enabled := false
+		var level_number := design_number
+		var upgrade_cost := int(selected_design.get("upgrade_cost", 0))
+		var cost_text := "CURRENTLY INSTALLED" if level_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
+		var action_text := "CURRENT FENCE"
+		var action_enabled := false
 
-	if not pending_fence_upgrade.is_empty():
-		if int(pending_fence_upgrade.get("level", 0)) == level_number:
-			var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
-			var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
-			var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
-			cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
-			action_text = "CONSTRUCTION IN PROGRESS"
-		elif level_number == current_fence_level:
-			cost_text = "CURRENTLY INSTALLED"
-			action_text = "CURRENT FENCE"
+		if not pending_fence_upgrade.is_empty():
+			if int(pending_fence_upgrade.get("level", 0)) == level_number:
+				var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
+				var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
+				var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
+				cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
+				action_text = "CONSTRUCTION IN PROGRESS"
+			elif level_number == current_fence_level:
+				cost_text = "CURRENTLY INSTALLED"
+				action_text = "CURRENT FENCE"
+			elif level_number < current_fence_level:
+				cost_text = "ALREADY INSTALLED PREVIOUSLY"
+				action_text = "PREVIOUS DESIGN"
+			else:
+				cost_text = "ANOTHER FENCE UPGRADE IS PENDING"
+				action_text = "UPGRADE PENDING"
 		elif level_number < current_fence_level:
 			cost_text = "ALREADY INSTALLED PREVIOUSLY"
 			action_text = "PREVIOUS DESIGN"
+		elif level_number == current_fence_level:
+			cost_text = "CURRENTLY INSTALLED"
+			action_text = "CURRENT FENCE"
+		elif level_number == current_fence_level + 1:
+			action_text = "SELECT UPGRADE"
+			action_enabled = true
 		else:
-			cost_text = "ANOTHER FENCE UPGRADE IS PENDING"
-			action_text = "UPGRADE PENDING"
-	elif level_number < current_fence_level:
-		cost_text = "ALREADY INSTALLED PREVIOUSLY"
-		action_text = "PREVIOUS DESIGN"
-	elif level_number == current_fence_level:
-		cost_text = "CURRENTLY INSTALLED"
-		action_text = "CURRENT FENCE"
-	elif level_number == current_fence_level + 1:
-		action_text = "SELECT UPGRADE"
-		action_enabled = true
-	else:
-		action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
+			action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
 
-	var cost_label := _label(cost_text, 9, ACCENT_SOFT)
-	cost_label.name = "FenceUpgradeCost_" + design_id
-	details.add_child(cost_label)
-	details.add_child(_label("AVAILABLE BALANCE  " + _format_upgrade_cost(int(available_balance)), 9, TEXT_MAIN))
+		var cost_label := _label(cost_text, 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		cost_label.name = "FenceUpgradeCost_" + design_id
+		details.add_child(cost_label)
+		var balance_label := _label("AVAILABLE BALANCE  " + _format_upgrade_cost(int(available_balance)), 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		balance_label.name = "FenceAvailableBalance"
+		details.add_child(balance_label)
 
-	var upgrade_button := _make_button(action_text, action_enabled)
-	upgrade_button.name = "SelectFenceUpgradeButton_%02d" % level_number
-	upgrade_button.custom_minimum_size = Vector2(0.0, 40.0)
-	upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	upgrade_button.disabled = not action_enabled
-	upgrade_button.add_theme_font_size_override("font_size", 10)
-	if action_enabled:
-		upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(level_number, upgrade_cost))
-	details.add_child(upgrade_button)
+		var upgrade_button := _make_button(action_text, action_enabled)
+		upgrade_button.name = "SelectFenceUpgradeButton_%02d" % level_number
+		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0)
+		upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		upgrade_button.disabled = not action_enabled
+		upgrade_button.add_theme_font_size_override("font_size", 10)
+		_style_marketplace_action_button(upgrade_button, action_enabled, 10)
+		if action_enabled:
+			upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(level_number, upgrade_cost))
+		details.add_child(upgrade_button)
 
-	stage.set_meta("fence_design_id", design_id)
-	stage.set_meta("selected_fence_design_index", current_utilities_design_index)
+		_set_utility_design_metadata(design_id, current_marketplace_design_index)
 
-	var selector_stack := VBoxContainer.new()
-	selector_stack.name = "UtilityFenceSelector"
-	selector_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selector_stack.add_theme_constant_override("separation", 6)
-	content_body.add_child(selector_stack)
-	selector_stack.add_child(_label("SELECT A FENCE DESIGN", 9, ACCENT_SOFT))
+	marketplace_previous_button = GlassArrowButton.new()
+	marketplace_previous_button.name = "MarketplacePreviousButton"
+	marketplace_previous_button.points_right = false
+	marketplace_previous_button.anchor_left = 0.0
+	marketplace_previous_button.anchor_right = 0.0
+	marketplace_previous_button.anchor_top = 1.0
+	marketplace_previous_button.anchor_bottom = 1.0
+	marketplace_previous_button.offset_left = 20.0
+	marketplace_previous_button.offset_top = -74.0
+	marketplace_previous_button.offset_right = 74.0
+	marketplace_previous_button.offset_bottom = -20.0
+	marketplace_previous_button.disabled = current_catalogue_designs.size() <= 1
+	marketplace_previous_button.pressed.connect(_on_marketplace_previous_pressed)
+	canvas.add_child(marketplace_previous_button)
 
-	utility_design_selector = GridContainer.new()
-	utility_design_selector.name = "UtilityFenceDesignToggles"
-	utility_design_selector.columns = FENCE_DESIGNS.size()
-	utility_design_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	utility_design_selector.add_theme_constant_override("h_separation", 8)
-	utility_design_selector.add_theme_constant_override("v_separation", 0)
-	utility_design_selector.set_meta("switches_single_3d_preview", true)
-	selector_stack.add_child(utility_design_selector)
+	marketplace_next_button = GlassArrowButton.new()
+	marketplace_next_button.name = "MarketplaceNextButton"
+	marketplace_next_button.points_right = true
+	marketplace_next_button.anchor_left = 1.0
+	marketplace_next_button.anchor_right = 1.0
+	marketplace_next_button.anchor_top = 1.0
+	marketplace_next_button.anchor_bottom = 1.0
+	marketplace_next_button.offset_left = -74.0
+	marketplace_next_button.offset_top = -74.0
+	marketplace_next_button.offset_right = -20.0
+	marketplace_next_button.offset_bottom = -20.0
+	marketplace_next_button.disabled = current_catalogue_designs.size() <= 1
+	marketplace_next_button.pressed.connect(_on_marketplace_next_pressed)
+	canvas.add_child(marketplace_next_button)
 
-	for design_index in range(FENCE_DESIGNS.size()):
-		var option: Dictionary = FENCE_DESIGNS[design_index]
-		var option_id := str(option.get("id", ""))
-		var toggle_label: String = str(["WOOD", "BLOCK", "STEEL", "PREMIUM"][design_index])
-		var toggle := _make_button(toggle_label, design_index == current_utilities_design_index)
-		toggle.name = "UtilityFenceToggle_" + option_id
-		toggle.custom_minimum_size = Vector2(0.0, 42.0)
-		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		toggle.add_theme_font_size_override("font_size", 9)
-		toggle.set_meta("design_id", option_id)
-		toggle.set_meta("selected", design_index == current_utilities_design_index)
-		toggle.pressed.connect(_select_utility_fence_design.bind(design_index))
-		utility_design_selector.add_child(toggle)
-
-	set_meta("current_utilities_design_id", design_id)
-	set_meta("current_utilities_design_index", current_utilities_design_index)
+	set_meta("marketplace_design_count", current_catalogue_designs.size())
+	set_meta("current_marketplace_design_index", current_marketplace_design_index)
+	set_meta("marketplace_preview_centered", true)
+	set_meta("marketplace_navigation", "previous_next_glass_arrows")
 
 
-func _select_utility_fence_design(design_index: int) -> void:
-	if design_index < 0 or design_index >= FENCE_DESIGNS.size():
+func _marketplace_category_title(category_id: String) -> String:
+	match category_id:
+		"main_building":
+			return "MAIN BUILDING"
+		"hotels":
+			return "HOTELS"
+		"security_building":
+			return "SECURITY BUILDING"
+		"utilities":
+			return "UTILITIES"
+	return "MARKETPLACE"
+
+
+func _set_utility_design_metadata(design_id: String, design_index: int) -> void:
+	if category_id_is_utilities():
+		set_meta("current_utilities_design_id", design_id)
+		set_meta("current_utilities_design_index", design_index)
+	if is_instance_valid(marketplace_preview):
+		marketplace_preview.set_meta("selected_design_id", design_id)
+		marketplace_preview.set_meta("marketplace_centered_preview", true)
+		if current_catalogue_category_id == "utilities":
+			marketplace_preview.name = "UtilityFence3DPreview"
+
+
+func category_id_is_utilities() -> bool:
+	return current_catalogue_category_id == "utilities"
+
+
+func _on_marketplace_previous_pressed() -> void:
+	_navigate_marketplace_design(-1)
+
+
+func _on_marketplace_next_pressed() -> void:
+	_navigate_marketplace_design(1)
+
+
+func _navigate_marketplace_design(direction: int) -> void:
+	if current_catalogue_designs.size() <= 1:
 		return
-	current_utilities_design_index = design_index
-	_show_utilities_catalogue()
+	current_marketplace_design_index = posmod(current_marketplace_design_index + direction, current_catalogue_designs.size())
+	if current_catalogue_category_id == "utilities":
+		current_utilities_design_index = current_marketplace_design_index
+	_show_catalogue_worksite(current_catalogue_category_id)
+
+
+func _create_empty_marketplace_preview(category_id: String) -> SubViewportContainer:
+	var container := SubViewportContainer.new()
+	container.name = "MarketplaceEmpty3DPreview"
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_meta("actual_3d_preview", true)
+	container.set_meta("empty_design_stage", true)
+	container.set_meta("category_id", category_id)
+
+	var viewport := SubViewport.new()
+	viewport.name = "MarketplaceEmpty3DViewport"
+	viewport.size = Vector2i(640, 420)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = false
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	container.add_child(viewport)
+
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#343638")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#C8C1B5")
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment_node.environment = environment
+	viewport.add_child(environment_node)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-42.0, -26.0, 0.0)
+	key_light.light_color = Color("#F4EBDD")
+	key_light.light_energy = 1.0
+	key_light.shadow_enabled = false
+	viewport.add_child(key_light)
+
+	var showroom := Node3D.new()
+	showroom.name = "MarketplaceEmptyShowroom"
+	viewport.add_child(showroom)
+	var floor := MeshInstance3D.new()
+	floor.name = "MarketplaceShowroomFloor"
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(7.0, 5.0)
+	floor.mesh = floor_mesh
+	floor.material_override = _preview_material(Color("#55585A"), 0.92)
+	showroom.add_child(floor)
+
+	var display_plinth := MeshInstance3D.new()
+	display_plinth.name = "MarketplaceEmptyDisplayPlinth"
+	var plinth_mesh := CylinderMesh.new()
+	plinth_mesh.top_radius = 1.15
+	plinth_mesh.bottom_radius = 1.25
+	plinth_mesh.height = 0.16
+	plinth_mesh.radial_segments = 48
+	display_plinth.mesh = plinth_mesh
+	display_plinth.position = Vector3(0.0, 0.08, 0.0)
+	display_plinth.material_override = _preview_material(Color("#7B766D"), 0.62, 0.18)
+	showroom.add_child(display_plinth)
+
+	var camera := Camera3D.new()
+	camera.name = "MarketplaceEmptyShowroomCamera"
+	camera.position = Vector3(4.8, 3.2, 6.5)
+	camera.fov = 42.0
+	camera.look_at(Vector3(0.0, 0.55, 0.0), Vector3.UP)
+	viewport.add_child(camera)
+	camera.current = true
+	return container
 
 
 func _create_fence_preview(design_id: String) -> SubViewportContainer:
