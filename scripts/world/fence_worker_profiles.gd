@@ -13,8 +13,7 @@ const CREW_PROFILES := [
 	{"id":"crew_07","node_name":"FenceWorker_07","label":"SAFETY MARSHAL","skin_tint":"#B9825F","hair_tint":"#463024","height_scale":1.05,"width_scale":0.97,"uniform_color":"#D9A11C","trouser_color":"#2B343B","helmet_color":"#E7E9E4","morphs":{"weight_min":0.22,"muscle_min":0.18,"face_jaw_width_decr":0.20,"face_nose_width_decr":0.16}},
 	{"id":"crew_08","node_name":"FenceWorker_08","label":"PANEL CARRIER","skin_tint":"#4B3026","hair_tint":"#151210","height_scale":1.02,"width_scale":1.02,"uniform_color":"#D9691E","trouser_color":"#1F2B35","helmet_color":"#E6B83E","morphs":{"muscle_max":0.90,"weight_min":0.08,"face_jaw_width_incr":0.20,"face_chin_incr":0.14}},
 	{"id":"crew_09","node_name":"FenceWorker_09","label":"SITE FINISHER","skin_tint":"#9B6545","hair_tint":"#292019","height_scale":0.98,"width_scale":0.96,"uniform_color":"#D5A21F","trouser_color":"#313A41","helmet_color":"#FFFFFF","morphs":{"weight_max":0.45,"muscle_min":0.12,"face_nose_width_incr":0.12,"face_lips_incr":0.16}},
-	{"id":"crew_10","node_name":"FenceWorker_10","label":"ALIGNMENT TECH","skin_tint":"#76503B","hair_tint":"#1D1713","height_scale":1.06,"width_scale":0.93,"uniform_color":"#D76F24","trouser_color":"#202B35","helmet_color":"#F0C847","morphs":{"weight_min":0.62,"muscle_min":0.28,"face_forehead_incr":0.12,"face_eye_spacing_decr":0.10,"face_chin_incr":0.10}},
-
+	{"id":"crew_10","node_name":"FenceWorker_10","label":"ALIGNMENT TECH","skin_tint":"#76503B","hair_tint":"#1D1713","height_scale":1.06,"width_scale":0.93,"uniform_color":"#D76F24","trouser_color":"#202B35","helmet_color":"#F0C847","morphs":{"weight_min":0.62,"muscle_min":0.28,"face_forehead_incr":0.12,"face_eye_spacing_decr":0.10,"face_chin_incr":0.10}}
 ]
 
 static func get_profiles() -> Array[Dictionary]:
