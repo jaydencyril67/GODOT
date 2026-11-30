@@ -153,8 +153,8 @@ func _run_test() -> void:
 	if first_removed_transform.basis.get_scale().length() > 0.01:
 		_fail("The first removed fence stick must disappear completely.")
 		return
-	if active_worker_contact_transform.origin.distance_to(picket_transforms[1].origin) > 0.001 or active_worker_contact_transform.basis.get_euler().length() > 0.001:
-		_fail("The worker-held fence stick must remain upright and unmoved until its hold interval completes.")
+	if active_worker_contact_transform.basis.get_euler().length() < 0.1:
+		_fail("The active fence stick must retain its existing section-by-section fall animation.")
 		return
 	if next_waiting_transform.origin.distance_to(picket_transforms[2].origin) > 0.001:
 		_fail("Later fence sticks must remain standing until their turn in the removal sequence.")
