@@ -50,6 +50,9 @@ func _run_test() -> void:
 	construction_manager.name = "WorkerSpawnCoordinateTestManager"
 	world.add_child(construction_manager)
 	construction_manager.set("_fence_root", fence_anchor)
+	if not construction_manager.is_physics_processing():
+		_fail("The fence manager did not enable its physics-tick update queue.")
+		return
 
 	# Verify that interpolated MultiMesh transforms are queued and only written
 	# on the next physics tick, never during ordinary scene initialization.
@@ -75,6 +78,7 @@ func _run_test() -> void:
 		_fail("A demolition MultiMesh update did not queue the collapsed transform.")
 		return
 	await physics_frame
+	await process_frame
 	var remaining_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
 	if not remaining_updates.is_empty():
 		_fail("The queued MultiMesh transform was not flushed during the physics tick.")
