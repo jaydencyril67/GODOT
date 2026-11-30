@@ -69,7 +69,7 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 
 
 func _ready() -> void:
-	set_meta("project_dashboard_version", "stage_one_fencing_catalogue")
+	set_meta("project_dashboard_version", "fence_upgrade_schedule_stage_one")
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
@@ -355,7 +355,10 @@ func _add_fence_design_card(design: Dictionary) -> void:
 	var upgrade_cost := int(design.get("upgrade_cost", 0))
 	var cost_text := "CURRENTLY INSTALLED" if level_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
 	if not pending_fence_upgrade.is_empty() and int(pending_fence_upgrade.get("level", 0)) == level_number:
-		cost_text = "PAYMENT RECORDED  " + _format_upgrade_cost(upgrade_cost)
+		if str(pending_fence_upgrade.get("status", "")) == "ready_for_physical_rebuild":
+			cost_text = "TIME COMPLETE · READY FOR REBUILD"
+		else:
+			cost_text = "PAID · %d IN-GAME DAYS" % int(pending_fence_upgrade.get("duration_days", 0))
 	var cost_label := _label(cost_text, 8, ACCENT_SOFT)
 	cost_label.name = "FenceUpgradeCost_" + design_id
 	content.add_child(cost_label)
@@ -367,7 +370,7 @@ func _add_fence_design_card(design: Dictionary) -> void:
 	elif level_number > current_fence_level and not pending_fence_upgrade.is_empty():
 		button_text = "UPGRADE PENDING"
 		if int(pending_fence_upgrade.get("level", 0)) == level_number:
-			button_text = "PAID · AWAITING BUILD"
+			button_text = "READY FOR REBUILD" if str(pending_fence_upgrade.get("status", "")) == "ready_for_physical_rebuild" else "UPGRADE IN PROGRESS"
 	elif level_number == current_fence_level + 1:
 		button_text = "SELECT UPGRADE"
 		button_enabled = true
