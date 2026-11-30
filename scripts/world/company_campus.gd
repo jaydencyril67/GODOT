@@ -775,12 +775,15 @@ func _build_idle_construction_machinery() -> void:
 	# Both machines are parked just inside the starter plot entrance, with
 	# enough room between their real-world footprints to avoid overlap.
 	# The excavator faces the entrance and the telehandler faces inward.
+	# Park both machines beyond the starter plot's east boundary, clear of the
+	# player entrance. Their route-facing offsets stay separate from parked yaw.
 	_add_parked_construction_machine(
 		machinery_root,
 		"Parked_Tracked_Excavator",
 		TrackedExcavatorScene,
 		"tracked_excavator",
-		Vector3(-245.0, 0.0, 225.0),
+		Vector3(-198.0, 0.0, 215.0),
+		PI * 0.5,
 		PI * 0.5
 	)
 	_add_parked_construction_machine(
@@ -788,7 +791,8 @@ func _build_idle_construction_machinery() -> void:
 		"Parked_Telehandler",
 		TelehandlerScene,
 		"telehandler",
-		Vector3(-231.0, 0.0, 225.0),
+		Vector3(-198.0, 0.0, 235.0),
+		PI * 0.5,
 		-PI * 0.5
 	)
 	if is_instance_valid(fence_construction_manager):
@@ -801,7 +805,8 @@ func _add_parked_construction_machine(
 	imported_scene: PackedScene,
 	machine_type: String,
 	local_position: Vector3,
-	yaw_radians: float
+	yaw_radians: float,
+	route_yaw_offset: float
 ) -> void:
 	if imported_scene == null:
 		push_error("[CampusMachinery] Imported scene is missing: " + machine_type)
@@ -815,7 +820,8 @@ func _add_parked_construction_machine(
 	machine_root.set_meta("construction_state", "idle_parked")
 	machine_root.set_meta("work_enabled", false)
 	machine_root.set_meta("asset_license", "CC0-1.0")
-	machine_root.set_meta("physics_mode", "visual_only_until_machinery_gameplay_is_enabled")
+	machine_root.set_meta("physics_mode", "static_vehicle_hull_with_fence_contact_query")
+	machine_root.set_meta("route_yaw_offset", route_yaw_offset)
 
 	var imported_model := imported_scene.instantiate() as Node3D
 	if imported_model == null:
@@ -823,6 +829,25 @@ func _add_parked_construction_machine(
 		machine_root.free()
 		return
 	imported_model.name = "Imported_Model"
+
+	# A lightweight solid hull lets the player and workers collide with the
+	# vehicles. The moving boom/forks make fence contact; the chassis stays out.
+	var machine_collision := StaticBody3D.new()
+	machine_collision.name = "Machine_Collision"
+	machine_collision.collision_layer = 1
+	machine_collision.collision_mask = 1
+	var machine_collision_shape := CollisionShape3D.new()
+	var machine_box := BoxShape3D.new()
+	if machine_type == "tracked_excavator":
+		machine_box.size = Vector3(3.4, 2.0, 4.8)
+		machine_collision.position.y = 1.0
+	else:
+		machine_box.size = Vector3(1.9, 2.4, 4.4)
+		machine_collision.position.y = 1.2
+	machine_collision_shape.shape = machine_box
+	machine_collision.add_child(machine_collision_shape)
+	machine_collision.set_meta("vehicle_collision_proxy", true)
+	machine_root.add_child(machine_collision)
 
 	var animation_clip_count := 0
 	for player_value in imported_model.find_children("*", "AnimationPlayer", true, false):
