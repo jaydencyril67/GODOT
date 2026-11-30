@@ -174,23 +174,32 @@ func _run_test() -> void:
 	if worker.global_position.x < 1.35:
 		_fail("The physics-driven worker did not pass through the ignored fence collider.")
 		return
-	if not bool(worker.call("is_carrying_load")):
-		_fail("The worker did not lift and carry a physical fence-material load.")
+	if bool(worker.call("is_carrying_load")):
+		_fail("Demolition workers must pull the fence directly and must never carry a separate prop.")
 		return
-	if str(worker.call("get_action_state")) not in ["carrying", "lifting", "dropping"]:
-		_fail("The worker did not animate a physical work action.")
+	if worker.find_child("Carry_Anchor", true, false) != null or worker.find_child("Fence_Material_Roll", true, false) != null:
+		_fail("The old carried-material placeholder is still attached to the worker.")
+		return
+	if str(worker.call("_get_action_for_time", 1.8)) != "pulling_fence":
+		_fail("The demolition action cycle does not include the two-handed fence-pulling motion.")
+		return
+	if str(worker.call("_get_action_for_time", 0.8)) != "gripping_fence" or str(worker.call("_get_action_for_time", 2.8)) != "releasing_fence":
+		_fail("The demolition action cycle is missing its grip or release phases.")
+		return
+	if str(worker.get_meta("demolition_method", "")) != "two_handed_direct_fence_grip_and_pull" or bool(worker.get_meta("carries_tools_or_materials", true)):
+		_fail("The worker is not configured for direct, empty-handed fence removal.")
 		return
 
 	for frame_index in range(180):
 		await physics_frame
 	if bool(worker.call("is_carrying_load")):
-		_fail("The worker did not release and drop its material load.")
+		_fail("A demolition worker unexpectedly acquired a carried prop.")
 		return
 	if float(worker.call("get_distance_walked")) <= 0.5:
 		_fail("The source walk animation and physics movement were not exercised.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | integrated_hardhat=true | walk_animation=detected | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_pull=verified | grip_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
 	world.queue_free()
