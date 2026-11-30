@@ -38,7 +38,6 @@ func _run_test() -> void:
 	if not ProceduralWallpaperLibrary.is_wallpaper_id(str(wallpaper.get_meta("wallpaper_id", ""))):
 		_fail("The home-screen shader is not bound to a known procedural wallpaper preset.")
 		return
-		return
 	if home_screen.find_child("HomeScreenClock", true, false) == null or home_screen.find_child("HomeScreenDate", true, false) == null:
 		_fail("The home screen is missing its live clock or date widget.")
 		return
