@@ -24,7 +24,7 @@ func _run_test() -> void:
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "fence_upgrade_schedule_stage_one":
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "physical_fence_construction_stage_two":
 		_fail("The Project dashboard is missing its stage-one identity metadata.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects":
@@ -119,10 +119,10 @@ func _run_test() -> void:
 	if requested_upgrades.size() != 1 or int(requested_upgrades[0].get("level", 0)) != 2 or int(requested_upgrades[0].get("cost", 0)) != 2000000:
 		_fail("Selecting Level 2 did not request the correct full-cost fence upgrade.")
 		return
-	dashboard.call("configure_fence_upgrade_state", 1, {"level": 2, "cost": 2000000, "status": "upgrade_in_progress", "duration_days": 30, "started_at_game_date_unix": 1577836800.0, "completes_at_game_date_unix": 1580428800.0}, 898000000.0)
+	dashboard.call("configure_fence_upgrade_state", 1, {"level": 2, "cost": 2000000, "status": "upgrade_in_progress", "duration_days": 30, "construction_phase": "demolition", "construction_progress_percent": 12, "construction_days_remaining": 26.4, "started_at_game_date_unix": 1577836800.0, "completes_at_game_date_unix": 1580428800.0}, 898000000.0)
 	await process_frame
 	var paid_level_two_button := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
-	if paid_level_two_button == null or not paid_level_two_button.disabled or not paid_level_two_button.text.contains("PROGRESS"):
+	if paid_level_two_button == null or not paid_level_two_button.disabled or not paid_level_two_button.text.contains("CONSTRUCTION"):
 		_fail("A paid fence upgrade must remain queued and must not allow a duplicate purchase.")
 		return
 	if int(dashboard.get_meta("current_fence_level", 0)) != 1:
