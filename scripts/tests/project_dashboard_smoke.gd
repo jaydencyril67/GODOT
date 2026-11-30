@@ -2,7 +2,14 @@ extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
 
-const EXPECTED_DESIGNS := [
+const EXPECTED_CATEGORIES := [
+	"main_building",
+	"hotels",
+	"security_building",
+	"utilities"
+]
+
+const EXPECTED_FENCE_DESIGNS := [
 	"wooden",
 	"concrete_block",
 	"modern_steel",
@@ -17,126 +24,172 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var dashboard := ProjectDashboardScene.instantiate() as Control
 	if dashboard == null:
-		_fail("The Project dashboard scene could not be instantiated.")
+		_fail("The Project marketplace dashboard could not be instantiated.")
 		return
 	root.add_child(dashboard)
 	var back_requests := [0]
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "physical_fence_construction_stage_two":
-		_fail("The Project dashboard is missing its stage-one identity metadata.")
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "four_category_marketplace_stage_one":
+		_fail("The Project dashboard is missing its four-category marketplace identity.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects":
-		_fail("The Project app did not open on its project category page.")
+		_fail("The Project app did not open on the marketplace category page.")
+		return
+	if int(dashboard.get_meta("marketplace_category_count", 0)) != EXPECTED_CATEGORIES.size():
+		_fail("The marketplace must report exactly four top-level categories.")
 		return
 
-	var fencing_category := dashboard.find_child("ProjectCategory_Fencing", true, false) as PanelContainer
-	var fencing_preview := dashboard.find_child("FencingCategory3DPreview", true, false) as SubViewportContainer
-	var open_catalogue := dashboard.find_child("OpenFencingCatalogueButton", true, false) as Button
-	if fencing_category == null or fencing_preview == null or open_catalogue == null:
-		_fail("Fencing must be the only available Project category and include a physical 3D preview.")
+	var category_grid := dashboard.find_child("ProjectCategoryGrid", true, false) as GridContainer
+	if category_grid == null or category_grid.get_child_count() != EXPECTED_CATEGORIES.size():
+		_fail("The Project marketplace must display all four approved categories.")
 		return
-	if dashboard.find_children("ProjectCategory_*", "PanelContainer", true, false).size() != 1:
-		_fail("Stage one must show Fencing as the only project category.")
-		return
-	if not _has_valid_3d_preview(fencing_preview, "wooden"):
-		_fail("The Fencing category preview is not backed by its own 3D fence model.")
-		return
+	for category_id in EXPECTED_CATEGORIES:
+		var category := dashboard.find_child("ProjectCategory_" + category_id, true, false) as PanelContainer
+		var open_button := dashboard.find_child("OpenProjectCategory_" + category_id + "Button", true, false) as Button
+		if category == null or open_button == null:
+			_fail("The marketplace is missing the " + category_id + " category or its browse control.")
+			return
 
-	open_catalogue.emit_signal("pressed")
+	var main_building_button := dashboard.find_child("OpenProjectCategory_main_buildingButton", true, false) as Button
+	main_building_button.emit_signal("pressed")
 	await process_frame
-	if str(dashboard.get_meta("active_page", "")) != "fencing":
-		_fail("Selecting Fencing did not open the fence design catalogue.")
+	if str(dashboard.get_meta("active_page", "")) != "main_building":
+		_fail("Selecting Main Building did not open its catalogue.")
+		return
+	if dashboard.find_child("MarketplaceEmptyState", true, false) == null:
+		_fail("Main Building should show an empty catalogue until original building designs are added.")
+		return
+	if dashboard.find_child("UtilityFence3DPreview", true, false) != null:
+		_fail("Fence assets must not appear in the Main Building category.")
 		return
 
-	var grid := dashboard.find_child("FenceCatalogueGrid", true, false) as GridContainer
-	if grid == null or grid.get_child_count() != EXPECTED_DESIGNS.size():
-		_fail("The fence catalogue must display exactly four fence designs.")
+	var back_button := dashboard.find_child("ProjectBackButton", true, false) as Button
+	if back_button == null:
+		_fail("The Project marketplace is missing its back control.")
 		return
-	if int(dashboard.get_meta("fence_catalogue_count", 0)) != EXPECTED_DESIGNS.size():
-		_fail("The Project dashboard does not report the approved four-design catalogue.")
+	back_button.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("active_page", "")) != "projects":
+		_fail("The Main Building back control did not return to marketplace categories.")
 		return
-	if grid.columns != EXPECTED_DESIGNS.size() or not bool(grid.get_meta("single_horizontal_row", false)):
-		_fail("All four fence designs must be aligned in one horizontal row.")
+
+	var hotels_button := dashboard.find_child("OpenProjectCategory_hotelsButton", true, false) as Button
+	hotels_button.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("active_page", "")) != "hotels" or dashboard.find_child("MarketplaceEmptyState", true, false) == null:
+		_fail("Hotels should open its own empty catalogue without placeholder buildings.")
 		return
-	if dashboard.find_child("FenceCatalogueScroll", true, false) != null or dashboard.find_children("*", "ScrollContainer", true, false).size() > 0:
-		_fail("The fence catalogue must fit without vertical or horizontal scrolling.")
+	back_button.emit_signal("pressed")
+	await process_frame
+
+	var security_button := dashboard.find_child("OpenProjectCategory_security_buildingButton", true, false) as Button
+	security_button.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("active_page", "")) != "security_building" or dashboard.find_child("MarketplaceEmptyState", true, false) == null:
+		_fail("Security Building should open its own empty catalogue without placeholder buildings.")
 		return
-	for _layout_frame in range(3):
-		await process_frame
-	var grid_rect := grid.get_global_rect()
-	var expected_row_y := -1.0
-	for design_index in range(EXPECTED_DESIGNS.size()):
-		var row_card := grid.get_child(design_index) as Control
-		var row_rect := row_card.get_global_rect()
-		if row_rect.size.x <= 0.0 or row_rect.size.y <= 0.0:
-			_fail("Fence cards must receive a usable on-screen layout.")
-			return
-		if expected_row_y < 0.0:
-			expected_row_y = row_rect.position.y
-		elif absf(row_rect.position.y - expected_row_y) > 1.0:
-			_fail("All four fence cards must share the same horizontal row.")
-			return
-		if row_rect.position.x < grid_rect.position.x - 1.0 or row_rect.end.x > grid_rect.end.x + 1.0:
-			_fail("Fence cards must fit inside the visible catalogue width.")
+	back_button.emit_signal("pressed")
+	await process_frame
+
+	var utilities_button := dashboard.find_child("OpenProjectCategory_utilitiesButton", true, false) as Button
+	if utilities_button == null:
+		_fail("The Utilities category browse control is missing.")
+		return
+	utilities_button.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("active_page", "")) != "utilities":
+		_fail("Selecting Utilities did not open the utilities catalogue.")
+		return
+
+	var selector := dashboard.find_child("UtilityFenceDesignToggles", true, false) as GridContainer
+	if selector == null or selector.get_child_count() != EXPECTED_FENCE_DESIGNS.size():
+		_fail("Utilities must show the four existing fence designs as bottom selection toggles.")
+		return
+	if not bool(selector.get_meta("switches_single_3d_preview", false)):
+		_fail("Fence toggles must switch one shared 3D preview rather than showing four simultaneous previews.")
+		return
+	if dashboard.find_children("*", "ScrollContainer", true, false).size() > 0:
+		_fail("The Project marketplace must not introduce nested scrolling into the landscape screen.")
+		return
+
+	var preview := dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
+	if preview == null or not _has_valid_3d_preview(preview, "wooden"):
+		_fail("Utilities must open with the existing wooden fence rendered in its own 3D preview.")
+		return
+
+	for design_id in EXPECTED_FENCE_DESIGNS:
+		var toggle := dashboard.find_child("UtilityFenceToggle_" + design_id, true, false) as Button
+		if toggle == null or str(toggle.get_meta("design_id", "")) != design_id:
+			_fail("The bottom fence selector is missing the " + design_id + " design toggle.")
 			return
 
-	for design_id in EXPECTED_DESIGNS:
-		var card := dashboard.find_child("FenceCard_" + design_id, true, false) as PanelContainer
-		var preview := dashboard.find_child("Fence3DPreview_" + design_id, true, false) as SubViewportContainer
-		var title := dashboard.find_child("FenceTitle_" + design_id, true, false) as Label
-		if card == null or preview == null or title == null:
-			_fail("The fence catalogue is missing its card, title, or 3D preview for " + design_id + ".")
-			return
-		if str(card.get_meta("fence_design_id", "")) != design_id or not bool(card.get_meta("preview_is_3d", false)):
-			_fail("The " + design_id + " fence card is not registered as a 3D design.")
-			return
-		if not _has_valid_3d_preview(preview, design_id):
-			_fail("The " + design_id + " fence preview does not contain real 3D mesh geometry.")
-			return
-
-	if dashboard.find_children("BuildFenceButton_*", "Button", true, false).size() > 0:
-		_fail("The fence upgrade selection stage must not start construction.")
+	var steel_toggle := dashboard.find_child("UtilityFenceToggle_modern_steel", true, false) as Button
+	steel_toggle.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("current_utilities_design_id", "")) != "modern_steel":
+		_fail("Selecting a bottom toggle did not switch the selected fence design.")
 		return
+	preview = dashboard.find_child("UtilityFence3DPreview", true, false) as SubViewportContainer
+	if preview == null or not _has_valid_3d_preview(preview, "modern_steel"):
+		_fail("The selected fence toggle did not replace the 3D preview with the matching fence model.")
+		return
+
+	var concrete_toggle := dashboard.find_child("UtilityFenceToggle_concrete_block", true, false) as Button
+	concrete_toggle.emit_signal("pressed")
+	await process_frame
+	if str(dashboard.get_meta("current_utilities_design_id", "")) != "concrete_block":
+		_fail("The concrete fence toggle did not select its design.")
+		return
+
 	var level_two_button := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
-	var level_three_button := dashboard.find_child("SelectFenceUpgradeButton_03", true, false) as Button
-	var level_four_button := dashboard.find_child("SelectFenceUpgradeButton_04", true, false) as Button
-	if level_two_button == null or level_three_button == null or level_four_button == null:
-		_fail("The three upgradeable fence levels must each have a selection control.")
+	if level_two_button == null or level_two_button.disabled:
+		_fail("The next available fence upgrade must remain selectable from Utilities.")
 		return
-	if level_two_button.disabled or not level_three_button.disabled or not level_four_button.disabled:
-		_fail("Only the immediate next fence level should be selectable.")
+	var cost_label := dashboard.find_child("FenceUpgradeCost_concrete_block", true, false) as Label
+	if cost_label == null or cost_label.text != "FULL UPGRADE COST  $2,000,000":
+		_fail("The concrete fence design must retain its full $2,000,000 upgrade price.")
 		return
-	if str((dashboard.find_child("FenceUpgradeCost_concrete_block", true, false) as Label).text) != "FULL UPGRADE COST  $2,000,000":
-		_fail("Level 2 must display its full fixed $2,000,000 cost.")
-		return
+
 	var requested_upgrades: Array[Dictionary] = []
 	dashboard.connect("fence_upgrade_requested", func(level: int, cost: int):
 		requested_upgrades.append({"level": level, "cost": cost})
 	)
 	level_two_button.emit_signal("pressed")
 	if requested_upgrades.size() != 1 or int(requested_upgrades[0].get("level", 0)) != 2 or int(requested_upgrades[0].get("cost", 0)) != 2000000:
-		_fail("Selecting Level 2 did not request the correct full-cost fence upgrade.")
+		_fail("Selecting the concrete fence did not request the existing Level 2 fence upgrade.")
 		return
-	dashboard.call("configure_fence_upgrade_state", 1, {"level": 2, "cost": 2000000, "status": "upgrade_in_progress", "duration_days": 30, "construction_phase": "demolition", "construction_progress_percent": 12, "construction_days_remaining": 26.4, "started_at_game_date_unix": 1577836800.0, "completes_at_game_date_unix": 1580428800.0}, 898000000.0)
+
+	dashboard.call(
+		"configure_fence_upgrade_state",
+		1,
+		{
+			"level": 2,
+			"cost": 2000000,
+			"status": "upgrade_in_progress",
+			"duration_days": 30,
+			"construction_phase": "demolition",
+			"construction_progress_percent": 12,
+			"construction_days_remaining": 26.4,
+			"started_at_game_date_unix": 1577836800.0,
+			"completes_at_game_date_unix": 1580428800.0
+		},
+		898000000.0
+	)
 	await process_frame
-	var paid_level_two_button := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
-	if paid_level_two_button == null or not paid_level_two_button.disabled or not paid_level_two_button.text.contains("CONSTRUCTION"):
+	var pending_level_two_button := dashboard.find_child("SelectFenceUpgradeButton_02", true, false) as Button
+	if pending_level_two_button == null or not pending_level_two_button.disabled or not pending_level_two_button.text.contains("CONSTRUCTION"):
 		_fail("A paid fence upgrade must remain queued and must not allow a duplicate purchase.")
 		return
 	if int(dashboard.get_meta("current_fence_level", 0)) != 1:
 		_fail("Recording an upgrade payment must not instantly change the installed fence level.")
 		return
 
-	var back_button := dashboard.find_child("ProjectBackButton", true, false) as Button
-	if back_button == null:
-		_fail("The Project page is missing its back control.")
-		return
 	back_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "projects":
-		_fail("The fence catalogue back control did not return to Project categories.")
+		_fail("The Utilities back control did not return to marketplace categories.")
 		return
 	back_button.emit_signal("pressed")
 	await process_frame
