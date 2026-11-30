@@ -129,7 +129,7 @@ func _append_tapered_limb(key: String, start: Vector3, finish: Vector3, radius_s
 		reference = Vector3.RIGHT
 	var axis_x := direction.cross(reference).normalized()
 	var axis_z := direction.cross(axis_x).normalized()
-	var shape := [
+	var shape: Array[Vector2] = [
 		Vector2(0.00, 0.62),
 		Vector2(0.12, 0.91),
 		Vector2(0.34, 1.00),
@@ -138,9 +138,10 @@ func _append_tapered_limb(key: String, start: Vector3, finish: Vector3, radius_s
 		Vector2(1.00, 0.42)
 	]
 	var base := int(_vertex_counts.get(key, 0))
-	for section in shape:
-		var t := section.x
-		var radius := lerpf(radius_start, radius_finish, t) * section.y
+	for section_value in shape:
+		var section: Vector2 = section_value
+		var t: float = section.x
+		var radius: float = lerpf(radius_start, radius_finish, t) * section.y
 		var center := start.lerp(finish, t)
 		for segment in range(segments):
 			var angle := TAU * float(segment) / float(segments)
