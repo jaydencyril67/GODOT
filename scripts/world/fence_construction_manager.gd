@@ -40,6 +40,17 @@ var _clock_paused := false
 var _gate_visual_roots: Dictionary = {}
 var _status_board: Label3D
 var _pending_multimesh_transforms: Dictionary = {}
+var _machinery_root: Node3D
+var _excavator_root: Node3D
+var _telehandler_root: Node3D
+var _excavator_animation_player: AnimationPlayer
+var _telehandler_animation_player: AnimationPlayer
+var _machine_route: Array[Dictionary] = []
+var _machine_route_length := 0.0
+var _machine_distance := 0.0
+var _machine_phase := ""
+var _excavator_yaw_offset := 0.0
+var _telehandler_yaw_offset := 0.0
 
 
 func _ready() -> void:
@@ -116,6 +127,7 @@ func set_clock_paused(should_pause: bool) -> void:
 	for worker in _workers:
 		if is_instance_valid(worker):
 			worker.call("set_work_enabled", not should_pause and not _pending.is_empty())
+	_set_machinery_work_enabled(not should_pause and _phase == "demolition")
 
 
 func get_schedule_split(duration_days: float) -> Dictionary:
@@ -154,8 +166,47 @@ func get_spawned_worker_count() -> int:
 	return _workers.size()
 
 
+func configure_machinery(machinery_root: Node3D) -> void:
+	_machinery_root = machinery_root
+	_excavator_root = _machinery_root.get_node_or_null("Parked_Tracked_Excavator") as Node3D if is_instance_valid(_machinery_root) else null
+	_telehandler_root = _machinery_root.get_node_or_null("Parked_Telehandler") as Node3D if is_instance_valid(_machinery_root) else null
+	_excavator_animation_player = _find_animation_player(_excavator_root)
+	_telehandler_animation_player = _find_animation_player(_telehandler_root)
+	_excavator_yaw_offset = _excavator_root.rotation.y if is_instance_valid(_excavator_root) else 0.0
+	_telehandler_yaw_offset = _telehandler_root.rotation.y if is_instance_valid(_telehandler_root) else 0.0
+	_build_machine_route()
+	set_meta("machinery_count", int(is_instance_valid(_excavator_root)) + int(is_instance_valid(_telehandler_root)))
+	set_meta("machinery_route_length_metres", _machine_route_length)
+	set_meta("machinery_control_mode", "time_scaled_slow_demolition_drive")
+	_set_machinery_work_enabled(not _clock_paused and _phase == "demolition")
+	_update_machinery(0.0)
+
+
+func _build_machine_route() -> void:
+	_machine_route.clear()
+	_machine_route_length = 0.0
+	# The four sides of the owned starter parcel are ordered into one continuous
+	# loop. This avoids the corner-to-corner teleporting of raw segment order.
+	var side_order := ["south", "west", "north", "east"]
+	for side_name in side_order:
+		for segment_value in _segments:
+			var segment: Dictionary = segment_value
+			if int(segment.get("section_index", -1)) != 0 or str(segment.get("side", "")) != side_name:
+				continue
+			var route_segment := segment.duplicate(true)
+			route_segment["reverse_travel"] = side_name == "east"
+			_machine_route.append(route_segment)
+			_machine_route_length += float(segment.get("length", 0.0))
+	if _machine_route.is_empty():
+		for segment_value in _segments:
+			var segment: Dictionary = segment_value
+			_machine_route.append(segment.duplicate(true))
+			_machine_route_length += float(segment.get("length", 0.0))
+
+
 func _process(delta: float) -> void:
 	_animation_clock += delta
+	_update_machinery(delta)
 	if _workers.is_empty():
 		return
 	if _phase == "demolition" or _phase == "installation":
@@ -202,8 +253,60 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	if segment_index < 0 or segment_index >= _segments.size():
 		return
 	var segment: Dictionary = _segments[segment_index]
-	_set_instance_range(_old_posts, _old_post_transforms, int(segment.get("post_start", 0)), int(segment.get("post_count", 0)), visible_ratio)
-	_set_instance_range(_old_pickets, _old_picket_transforms, int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)), visible_ratio)
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+	var pull_axis := Vector3(direction.z, 0.0, -direction.x).normalized()
+	var removed_progress := clampf(1.0 - visible_ratio, 0.0, 1.0)
+	# People remove individual vertical sticks first. The excavator follows behind
+	# and pulls the structural posts after the picket run has been cleared.
+	var machine_post_progress := clampf((removed_progress - 0.22) / 0.78, 0.0, 1.0)
+	_set_ordered_instance_range(
+		_old_pickets, _old_picket_transforms,
+		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
+		removed_progress, pull_axis, 0.59
+	)
+	_set_ordered_instance_range(
+		_old_posts, _old_post_transforms,
+		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
+		machine_post_progress, pull_axis, 0.72
+	)
+
+
+func _set_ordered_instance_range(
+	instance: MultiMeshInstance3D,
+	originals: Array[Transform3D],
+	range_start: int,
+	range_count: int,
+	removed_progress: float,
+	pull_axis: Vector3,
+	pivot_height: float
+) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	var safe_start := maxi(range_start, 0)
+	var end_index := mini(range_start + range_count, originals.size())
+	var safe_progress := clampf(removed_progress, 0.0, 1.0)
+	var removed_count := clampi(floori(float(range_count) * safe_progress), 0, range_count)
+	var active_fraction := clampf(safe_progress * float(range_count) - float(removed_count), 0.0, 1.0)
+	for index in range(safe_start, end_index):
+		var local_index := index - range_start
+		var next_transform := originals[index]
+		if local_index < removed_count:
+			next_transform = _collapsed_transform(originals[index])
+		elif local_index == removed_count and removed_count < range_count and active_fraction > 0.0:
+			# Each stick visibly bends out of its socket before it is removed.
+			# At the next progress boundary that one stick vanishes completely.
+			var angle := -1.12 * (0.5 - 0.5 * cos(active_fraction * PI))
+			var rotation_basis := Basis(pull_axis, angle)
+			var pivot := originals[index].origin - Vector3.UP * pivot_height
+			next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
+			next_transform.basis = rotation_basis * originals[index].basis
+		var update_key := "%d:%d" % [instance.get_instance_id(), index]
+		_pending_multimesh_transforms[update_key] = {
+			"instance": instance,
+			"index": index,
+			"transform": next_transform
+		}
+
 
 
 func _set_instance_range(instance: MultiMeshInstance3D, originals: Array[Transform3D], range_start: int, range_count: int, visible_ratio: float) -> void:
@@ -789,6 +892,8 @@ func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
 	var installation_roles := ["post_alignment", "panel_lifting", "fastening", "level_check", "material_handling"]
 	var finishing_roles := ["inspection", "site_cleanup", "sweeping", "quality_check", "material_clearance"]
 	var roles: Array = demolition_roles
+	if phase_name == "demolition":
+		return "picket_removal"
 	if phase_name == "installation":
 		roles = installation_roles
 	elif phase_name == "finishing":
@@ -797,12 +902,118 @@ func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
 
 
 func _worker_position_offset(worker_index: int, direction: Vector3, side_normal: Vector3) -> Vector3:
-	var column := worker_index % 5
-	var row := floori(float(worker_index) / 5.0)
-	var along_offset := float(column - 2) * 1.65
-	# Ten workers form two balanced rows around the active fence panel.
-	var side_offset := (float(row) - 0.5) * 3.0
+	# A staggered work line avoids a parade-ground formation. Each person has
+	# a slightly different reach point and alternates sides of the fence line.
+	var along_offsets := [-8.1, -5.4, -2.6, 0.2, 3.0, 5.8, 8.5, -6.8, -0.9, 4.4]
+	var side_offsets := [1.05, -1.10, 0.92, -1.18, 1.12, -0.96, 1.20, -0.82, 1.14, -1.04]
+	var along_offset := float(along_offsets[worker_index % along_offsets.size()])
+	var side_offset := float(side_offsets[worker_index % side_offsets.size()])
 	return direction * along_offset + side_normal * side_offset
+
+
+
+func _set_machinery_work_enabled(enabled: bool) -> void:
+	var active := enabled and is_instance_valid(_machinery_root)
+	for machine in [_excavator_root, _telehandler_root]:
+		if not is_instance_valid(machine):
+			continue
+		machine.set_meta("work_enabled", active)
+		machine.set_meta("construction_state", "working_demolition" if active else "idle_parked")
+		machine.set_meta("animation_playback_enabled", active)
+	for player in [_excavator_animation_player, _telehandler_animation_player]:
+		if not is_instance_valid(player):
+			continue
+		player.set_process(active)
+		player.set_physics_process(active)
+		if not active:
+			player.stop()
+
+
+func _update_machinery(delta: float) -> void:
+	if not is_instance_valid(_machinery_root) or _machine_route.is_empty() or _machine_route_length <= 0.01:
+		return
+	var should_work := not _clock_paused and not _pending.is_empty() and _phase == "demolition"
+	if not should_work:
+		if _machine_phase != "idle":
+			_set_machinery_work_enabled(false)
+			_machine_phase = "idle"
+			set_meta("machinery_state", "parked_idle")
+		return
+	if _machine_phase != "demolition":
+		_machine_phase = "demolition"
+		_machine_distance = 0.0
+		_set_machinery_work_enabled(true)
+	var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
+	var demolition_seconds := maxf(duration_days * 3.0 * DEMOLITION_SHARE, 1.0)
+	var required_speed := _machine_route_length / demolition_seconds
+	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
+	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta * 1.15)
+	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
+	_place_machine_on_route(_excavator_root, route_distance, 3.2, _excavator_yaw_offset)
+	_place_machine_on_route(_telehandler_root, route_distance, 7.8, _telehandler_yaw_offset)
+	_animate_excavator()
+	_animate_telehandler()
+	set_meta("machinery_state", "working_demolition")
+	set_meta("machinery_progress", clampf(route_distance / _machine_route_length, 0.0, 1.0))
+	set_meta("machinery_speed_metres_per_second", required_speed)
+	set_meta("demolition_time_budget_seconds", demolition_seconds)
+
+
+func _place_machine_on_route(machine: Node3D, distance: float, side_offset: float, yaw_offset: float) -> void:
+	if not is_instance_valid(machine) or _machine_route.is_empty():
+		return
+	var remaining := clampf(distance, 0.0, _machine_route_length)
+	var chosen: Dictionary = _machine_route[_machine_route.size() - 1]
+	var local_distance := float(chosen.get("length", 0.0))
+	for route_segment in _machine_route:
+		var segment_length := maxf(float(route_segment.get("length", 0.0)), 0.0)
+		if remaining <= segment_length:
+			chosen = route_segment
+			local_distance = remaining
+			break
+		remaining -= segment_length
+	var segment_direction: Vector3 = chosen.get("direction", Vector3.RIGHT).normalized()
+	var reverse_travel := bool(chosen.get("reverse_travel", false))
+	var travel_direction := -segment_direction if reverse_travel else segment_direction
+	var distance_ratio := clampf(local_distance / maxf(float(chosen.get("length", 0.0)), 0.001), 0.0, 1.0)
+	if reverse_travel:
+		distance_ratio = 1.0 - distance_ratio
+	var start: Vector3 = chosen.get("start", Vector3.ZERO)
+	var side_normal := Vector3(travel_direction.z, 0.0, -travel_direction.x)
+	var local_position := start + segment_direction * (float(chosen.get("length", 0.0)) * distance_ratio) + side_normal * side_offset
+	machine.global_position = _fence_root.to_global(local_position)
+	machine.global_rotation.y = atan2(-travel_direction.x, -travel_direction.z) + yaw_offset
+
+
+func _animate_excavator() -> void:
+	if not is_instance_valid(_excavator_animation_player):
+		return
+	var clips := ["boom-open", "bucket-open", "bucket-close", "boom-close"]
+	var clip_index := posmod(floori(_animation_clock / 1.25), clips.size())
+	var clip_name := str(clips[clip_index])
+	if _excavator_animation_player.has_animation(clip_name):
+		if _excavator_animation_player.current_animation != clip_name or not _excavator_animation_player.is_playing():
+			_excavator_animation_player.play(clip_name, 0.10, 0.72)
+
+
+func _animate_telehandler() -> void:
+	if not is_instance_valid(_telehandler_animation_player):
+		return
+	if _telehandler_animation_player.has_animation("wheel-roll"):
+		if _telehandler_animation_player.current_animation != "wheel-roll" or not _telehandler_animation_player.is_playing():
+			_telehandler_animation_player.play("wheel-roll", 0.12, 0.70)
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if not is_instance_valid(node):
+		return null
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if is_instance_valid(found):
+			return found
+	return null
 
 
 func _set_crew_visible(should_be_visible: bool) -> void:
