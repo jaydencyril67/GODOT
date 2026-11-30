@@ -438,6 +438,16 @@ func _apply_work_pose(action: String, delta: float) -> void:
 	_apply_bone_rotation("spine", Vector3.RIGHT, spine)
 	_apply_bone_rotation("neck", Vector3.RIGHT, neck)
 
+	var finger_curl := 0.0
+	if action == "checking_fence":
+		finger_curl = 0.24
+	elif action == "gripping_fence":
+		finger_curl = 0.88
+	elif action == "pulling_fence":
+		finger_curl = 0.96
+	_apply_hand_grip("left", finger_curl)
+	_apply_hand_grip("right", finger_curl)
+
 
 func _cache_worker_skeleton() -> void:
 	_skeleton = _find_skeleton(_worker_model)
@@ -457,6 +467,14 @@ func _cache_worker_skeleton() -> void:
 			_bone_indices["lowerarm_" + side] = bone_index
 		elif _is_upper_leg_bone(bone_name):
 			_bone_indices["thigh_" + side] = bone_index
+		elif bone_name.contains("hand") and not bone_name.contains("thumb") and not bone_name.contains("index") and not bone_name.contains("middle") and not bone_name.contains("ring") and not bone_name.contains("pinky"):
+			_bone_indices["hand_" + side] = bone_index
+		else:
+			for finger_name in ["thumb", "index", "middle", "ring", "pinky"]:
+				for joint_index in range(1, 4):
+					var finger_key := "hand" + finger_name + str(joint_index)
+					if bone_name.contains(finger_key):
+						_bone_indices["finger_%s_%s_%d" % [side, finger_name, joint_index]] = bone_index
 
 		if bone_name.contains("spine") and not _bone_indices.has("spine"):
 			_bone_indices["spine"] = bone_index
@@ -494,6 +512,19 @@ func _apply_bone_rotation(bone_key: String, axis: Vector3, angle: float) -> void
 	var bone_index := int(_bone_indices[bone_key])
 	var rest_rotation := _skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
 	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis, angle))
+
+
+func _apply_hand_grip(side: String, curl_amount: float) -> void:
+	var finger_names := ["thumb", "index", "middle", "ring", "pinky"]
+	var joint_curl := [0.52, 0.76, 0.64]
+	for finger_index in range(finger_names.size()):
+		for joint_index in range(1, 4):
+			var key := "finger_%s_%s_%d" % [side, finger_names[finger_index], joint_index]
+			var segment_curl := float(joint_curl[joint_index - 1])
+			if finger_index == 0:
+				segment_curl *= 0.78
+			_apply_bone_rotation(key, Vector3.RIGHT, curl_amount * segment_curl)
+	_apply_bone_rotation("hand_" + side, Vector3.RIGHT, -curl_amount * 0.08)
 
 
 func _cache_worker_animations() -> void:
