@@ -68,6 +68,16 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	_fence_root.set_meta("pending_fence_level", target_level if not _pending.is_empty() else 0)
 
 
+func get_schedule_split(duration_days: float) -> Dictionary:
+	var safe_duration := maxf(duration_days, 0.0)
+	return {
+		"demolition_days": safe_duration * DEMOLITION_SHARE,
+		"installation_days": safe_duration * INSTALLATION_SHARE,
+		"finishing_days": safe_duration * FINISHING_SHARE,
+		"total_days": safe_duration
+	}
+
+
 func get_construction_snapshot() -> Dictionary:
 	return {
 		"phase": _phase,
