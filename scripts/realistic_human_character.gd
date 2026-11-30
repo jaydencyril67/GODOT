@@ -1,7 +1,7 @@
 extends Node3D
-## Loads a reusable CC0 MakeHuman-derived character package.
-## The large textured body and hair are cached on device after first use; the
-## shorts GLB is bundled locally. The generator code is not part of this game.
+## Reusable CC0 rigged human assembly for the Human Factory.
+## The body and hair are cached on the device after first download. Shorts are
+## bundled locally. Body animation is used as the master pose for fitted parts.
 
 signal status_changed(message: String)
 signal load_completed
@@ -23,12 +23,21 @@ var _pending_assets: Dictionary = {}
 var _download_errors: Dictionary = {}
 var _loaded := false
 var _quantization_extension: GLTFDocumentExtension
+var _body_skeleton: Skeleton3D
+var _body_animation_player: AnimationPlayer
+var _linked_skeletons: Array[Skeleton3D] = []
+var _bone_links: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	set_process_priority(100)
 	add_to_group("human_factory_realistic_character")
 	if start_on_ready:
 		begin_loading()
+
+
+func _process(_delta: float) -> void:
+	_sync_linked_skeletons()
 
 
 func begin_loading() -> void:
@@ -54,7 +63,7 @@ func begin_loading() -> void:
 		else:
 			_start_asset_download(str(asset_key), str(asset["url"]), path)
 
-	if _pending_assets.is_empty():
+	if _pending_assets.is_empty() and _requests.is_empty():
 		_assemble_character()
 
 
@@ -85,8 +94,8 @@ func _start_asset_download(asset_key: String, url: String, cache_path: String) -
 	if request_error != OK:
 		_download_errors[asset_key] = "The %s asset request could not start." % asset_key
 		_requests.erase(asset_key)
-		request.queue_free()
 		_pending_assets.erase(asset_key)
+		request.queue_free()
 		_finish_download_phase()
 
 
@@ -107,16 +116,13 @@ func _on_download_completed(
 		_download_errors[asset_key] = "The %s asset download failed (HTTP %d)." % [asset_key, response_code]
 	_pending_assets.erase(asset_key)
 	_finish_download_phase()
-	return
-	_pending_assets.erase(asset_key)
-	_finish_download_phase()
 
 
 func _finish_download_phase() -> void:
 	if not _pending_assets.is_empty() or not _requests.is_empty():
 		return
 	if _download_errors.has("body"):
-		load_failed.emit(str(_download_errors["body"]) + " Check the internet connection and reopen Human Factory.")
+		load_failed.emit(str(_download_errors["body"]) + " Check the internet connection and retry.")
 		return
 	_assemble_character()
 
@@ -131,28 +137,101 @@ func _assemble_character() -> void:
 		return
 	body_scene.name = "Realistic_Body_53_Bone_Rig"
 	add_child(body_scene)
+	_body_skeleton = _find_first_skeleton(body_scene)
+	_body_animation_player = _find_first_animation_player(body_scene)
+	if _body_skeleton == null:
+		body_scene.queue_free()
+		load_failed.emit("The realistic body asset did not contain its expected humanoid skeleton.")
+		return
+	_play_default_idle()
 
 	var shorts_scene := _load_gltf_scene(SHORTS_PATH)
 	if shorts_scene == null:
 		body_scene.queue_free()
+		_body_skeleton = null
 		load_failed.emit("The bundled shorts asset could not be imported.")
 		return
 	shorts_scene.name = "CC0_Rigged_Shorts"
 	add_child(shorts_scene)
+	_register_linked_skeleton(shorts_scene)
 
 	if _cached_file_is_valid(HAIR_CACHE_PATH, MIN_HAIR_BYTES):
 		var hair_scene := _load_gltf_scene(HAIR_CACHE_PATH)
 		if hair_scene != null:
 			hair_scene.name = "Short_Hair"
 			add_child(hair_scene)
+			_register_linked_skeleton(hair_scene)
 
 	_loaded = true
+	_sync_linked_skeletons()
 	add_to_group("human_factory_character_loaded")
 	if _download_errors.has("hair"):
 		status_changed.emit("BODY AND SHORTS READY · HAIR DOWNLOAD FAILED")
 	else:
-		status_changed.emit("REALISTIC HUMAN READY · PBR SKIN · RIGGED BODY · SHORTS")
+		status_changed.emit("REALISTIC HUMAN READY · PBR SKIN · 53-BONE RIG · SHORTS")
 	load_completed.emit()
+
+
+func _find_first_skeleton(root_node: Node) -> Skeleton3D:
+	if root_node is Skeleton3D:
+		return root_node as Skeleton3D
+	for child in root_node.get_children():
+		var found := _find_first_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _find_first_animation_player(root_node: Node) -> AnimationPlayer:
+	if root_node is AnimationPlayer:
+		return root_node as AnimationPlayer
+	for child in root_node.get_children():
+		var found := _find_first_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
+func _register_linked_skeleton(asset_root: Node) -> void:
+	if not is_instance_valid(_body_skeleton):
+		return
+	var asset_skeleton := _find_first_skeleton(asset_root)
+	if not is_instance_valid(asset_skeleton) or asset_skeleton == _body_skeleton:
+		return
+	var links: Dictionary = {}
+	for source_bone in range(_body_skeleton.get_bone_count()):
+		var bone_name := _body_skeleton.get_bone_name(source_bone)
+		var target_bone := asset_skeleton.find_bone(bone_name)
+		if target_bone >= 0:
+			links[source_bone] = target_bone
+	if links.is_empty():
+		return
+	_linked_skeletons.append(asset_skeleton)
+	_bone_links.append(links)
+
+
+func _sync_linked_skeletons() -> void:
+	if not is_instance_valid(_body_skeleton):
+		return
+	for link_index in range(_linked_skeletons.size()):
+		var target_skeleton := _linked_skeletons[link_index]
+		if not is_instance_valid(target_skeleton):
+			continue
+		var links: Dictionary = _bone_links[link_index]
+		for source_bone_value in links.keys():
+			var source_bone := int(source_bone_value)
+			var target_bone := int(links[source_bone_value])
+			if source_bone < _body_skeleton.get_bone_count() and target_bone < target_skeleton.get_bone_count():
+				target_skeleton.set_bone_pose(target_bone, _body_skeleton.get_bone_pose(source_bone))
+
+
+func _play_default_idle() -> void:
+	if not is_instance_valid(_body_animation_player):
+		return
+	for animation_name in ["idle", "idle_breathe", "RESET"]:
+		if _body_animation_player.has_animation(animation_name):
+			_body_animation_player.play(animation_name)
+			return
 
 
 func _register_gltf_quantization_support() -> void:
