@@ -5,8 +5,15 @@ signal back_requested
 const AMBER := Color("#C58A3A")
 const TEXT := Color("#F0ECE4")
 const MUTED := Color("#A9A297")
+const BaseHumanScene: PackedScene = preload("res://scenes/human_base_character.tscn")
 
 var camera: Camera3D
+var preview_character: Node3D
+
+
+func _process(delta: float) -> void:
+	if is_instance_valid(preview_character):
+		preview_character.rotation.y += delta * 0.12
 
 
 func _ready() -> void:
@@ -28,7 +35,7 @@ func _build_studio() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "HumanFactory_Camera"
-	camera.position = Vector3(8.0, 6.0, 12.0)
+	camera.position = Vector3(3.2, 2.65, 6.0)
 	camera.fov = 42.0
 	add_child(camera)
 	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
@@ -94,6 +101,14 @@ func _build_studio() -> void:
 	ring_material.emission_energy_multiplier = 0.45
 	ring.material_override = ring_material
 	add_child(ring)
+
+	preview_character = BaseHumanScene.instantiate() as Node3D
+	if is_instance_valid(preview_character):
+		preview_character.name = "HumanCharacterPreview"
+		preview_character.position = Vector3(0.0, 0.25, 0.0)
+		add_child(preview_character)
+	else:
+		push_error("The base human preview scene could not be instantiated.")
 
 
 func _build_interface() -> void:
@@ -180,7 +195,7 @@ func _build_interface() -> void:
 	copy.add_child(description)
 
 	var note := Label.new()
-	note.text = "No character assets have been added yet."
+	note.text = "BASE HUMAN  ·  SHORTS ONLY  ·  OPTIMIZED MESH"
 	note.add_theme_font_size_override("font_size", 10)
 	note.add_theme_color_override("font_color", MUTED)
 	copy.add_child(note)
