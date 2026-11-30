@@ -442,7 +442,69 @@ func _run_test() -> void:
 		_fail("The installation worker action cycle is missing its panel-alignment phase.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | replacement_fence_lay_raise=verified | installation_actions=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	# During final inspection, every worker role must use a relaxed walking-only
+	# cycle. No quality-check, cleanup, lifting, carrying, dropping, or sweeping.
+	second_worker.call("set_work_target", second_worker.global_position, "finishing", "site_cleanup")
+	for inspection_time in [0.2, 2.8, 4.8, 6.4, 8.2]:
+		if str(second_worker.call("_get_action_for_time", inspection_time)) != "inspection_walk":
+			_fail("Final inspection must remain a hands-off walking phase for every worker role.")
+			return
+	if str(second_worker.get_meta("finishing_method", "")) != "slow_fence_perimeter_walk_only_no_component_contact":
+		_fail("Workers are not marked for a slow, non-contact fence inspection walk.")
+		return
+
+	# Build a compact four-sided patrol loop and verify that the inspection route
+	# wraps continuously and advances at the defined slow walking pace.
+	construction_manager.set("_segments", [
+		{"start": Vector3.ZERO, "direction": Vector3.RIGHT, "length": 10.0, "section_index": 0, "side": "south"},
+		{"start": Vector3(10.0, 0.0, 0.0), "direction": Vector3.BACK, "length": 10.0, "section_index": 0, "side": "east"},
+		{"start": Vector3(10.0, 0.0, 10.0), "direction": Vector3.LEFT, "length": 10.0, "section_index": 0, "side": "north"},
+		{"start": Vector3(0.0, 0.0, 10.0), "direction": Vector3.FORWARD, "length": 10.0, "section_index": 0, "side": "west"},
+		{"start": Vector3(50.0, 0.0, 50.0), "direction": Vector3.RIGHT, "length": 50.0, "section_index": 1, "side": "south"}
+	])
+	construction_manager.call("_build_inspection_route")
+	if not is_equal_approx(float(construction_manager.get_meta("inspection_route_length_metres", 0.0)), 40.0):
+		_fail("The inspection route must follow the active plot perimeter and exclude other plots.")
+		return
+	var route_start: Dictionary = construction_manager.call("_get_inspection_route_sample", 0.1)
+	var route_wrap: Dictionary = construction_manager.call("_get_inspection_route_sample", 40.1)
+	var route_start_position: Vector3 = route_start.get("local_position", Vector3.ZERO)
+	var route_wrap_position: Vector3 = route_wrap.get("local_position", Vector3.ZERO)
+	if route_start_position.distance_to(route_wrap_position) > 0.001:
+		_fail("The inspection patrol route must loop smoothly around the complete fence perimeter.")
+		return
+	if Vector3(route_start.get("outward", Vector3.ZERO)) != Vector3.BACK:
+		_fail("Inspection workers must walk outside the fence rather than through the plot or fence.")
+		return
+	construction_manager.set("_pending", {"level": 2, "duration_days": 30.0})
+	var inspection_start_target: Vector3 = construction_manager.call("_get_inspection_worker_target", 0, 0.0)
+	var inspection_later_target: Vector3 = construction_manager.call("_get_inspection_worker_target", 0, 1.0)
+	if inspection_start_target.distance_to(inspection_later_target) < 4.0:
+		_fail("Workers must slowly progress along the fence during the inspection window.")
+		return
+
+	# The full 10 percent finishing window is active at 99 percent, then both
+	# crew and machines disappear as soon as inspection progress reaches 100%.
+	var test_machinery := Node3D.new()
+	test_machinery.name = "Inspection_Machinery_Visibility_Test"
+	world.add_child(test_machinery)
+	construction_manager.set("_machinery_root", test_machinery)
+	var inspection_crew: Array[CharacterBody3D] = [second_worker]
+	construction_manager.set("_workers", inspection_crew)
+	construction_manager.set("_phase", "finishing")
+	construction_manager.set("_phase_progress", 0.99)
+	construction_manager.call("_sync_construction_presence")
+	construction_manager.call("_set_crew_visible", true)
+	if not test_machinery.visible or not second_worker.visible:
+		_fail("Construction workers and machinery must remain present during the final inspection window.")
+		return
+	construction_manager.set("_phase_progress", 1.0)
+	construction_manager.call("_sync_construction_presence")
+	if test_machinery.visible or second_worker.visible or bool(second_worker.get("_work_enabled")):
+		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
+		return
+
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
 	world.queue_free()
