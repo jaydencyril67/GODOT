@@ -1052,14 +1052,29 @@ func _append_fence_side(
 			var post_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 
-		var fence_shape := CollisionShape3D.new()
-		fence_shape.name = "Fence_Wall_Collision"
-		var fence_box := BoxShape3D.new()
-		fence_box.size = Vector3(segment_length, 1.52, 0.30)
-		fence_shape.shape = fence_box
-		fence_shape.position = segment_center + Vector3.UP * 0.76
-		fence_shape.rotation.y = yaw
-		fence_collisions.add_child(fence_shape)
+		# Split the solid fence collider into short spans. Each span covers
+		# four pickets (~1.36 m), so a fully demolished span becomes a real,
+		# player-sized opening instead of leaving one invisible wall collider.
+		var side_picket_start := picket_transforms.size() - picket_count
+		const PICKETS_PER_COLLISION_SPAN := 4
+		var collision_span_count := ceili(float(picket_count) / float(PICKETS_PER_COLLISION_SPAN))
+		for collision_span_index in range(collision_span_count):
+			var local_picket_start := collision_span_index * PICKETS_PER_COLLISION_SPAN
+			var local_picket_end := mini(local_picket_start + PICKETS_PER_COLLISION_SPAN, picket_count)
+			var span_start_distance := segment_start + segment_length * float(local_picket_start) / float(picket_count)
+			var span_end_distance := segment_start + segment_length * float(local_picket_end) / float(picket_count)
+			var span_length := span_end_distance - span_start_distance
+			var span_center := start + normalized_direction * ((span_start_distance + span_end_distance) * 0.5)
+			var fence_shape := CollisionShape3D.new()
+			fence_shape.name = "Fence_Wall_Collision_%04d" % collision_span_index
+			var fence_box := BoxShape3D.new()
+			fence_box.size = Vector3(span_length, 1.52, 0.30)
+			fence_shape.shape = fence_box
+			fence_shape.position = span_center + Vector3.UP * 0.76
+			fence_shape.rotation.y = yaw
+			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
+			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
+			fence_collisions.add_child(fence_shape)
 
 
 func _append_fence_side_batched(
