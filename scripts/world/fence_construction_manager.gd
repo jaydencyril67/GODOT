@@ -57,6 +57,7 @@ var _telehandler_route: Array[Dictionary] = []
 var _machine_route_length := 0.0
 var _telehandler_route_length := 0.0
 var _machine_distance := 0.0
+var _telehandler_distance := 0.0
 var _machine_phase := ""
 var _excavator_yaw_offset := 0.0
 var _telehandler_yaw_offset := 0.0
@@ -1036,6 +1037,7 @@ func _update_machinery(delta: float) -> void:
 	if _machine_phase != "demolition":
 		_machine_phase = "demolition"
 		_machine_distance = 0.0
+		_telehandler_distance = 0.0
 		_set_machinery_work_enabled(true)
 	var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
 	var demolition_seconds := maxf(duration_days * 3.0 * DEMOLITION_SHARE, 1.0)
@@ -1044,13 +1046,20 @@ func _update_machinery(delta: float) -> void:
 	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta)
 	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
 	_place_machine_on_route(_excavator_root, _machine_route, route_distance, 3.2, _excavator_yaw_offset)
-	var telehandler_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
-	_place_machine_on_route(_telehandler_root, _telehandler_route, telehandler_distance, -3.2, _telehandler_yaw_offset)
+	var telehandler_speed := _telehandler_route_length / demolition_seconds
+	var telehandler_target_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
+	_telehandler_distance = move_toward(_telehandler_distance, telehandler_target_distance, telehandler_speed * delta)
+	_place_machine_on_route(
+		_telehandler_root, _telehandler_route,
+		clampf(_telehandler_distance, 0.0, _telehandler_route_length),
+		-3.2, _telehandler_yaw_offset
+	)
 	_animate_excavator()
 	_animate_telehandler()
 	set_meta("machinery_state", "working_demolition")
 	set_meta("machinery_progress", clampf(route_distance / _machine_route_length, 0.0, 1.0))
 	set_meta("machinery_speed_metres_per_second", required_speed)
+	set_meta("telehandler_speed_metres_per_second", telehandler_speed)
 	set_meta("demolition_time_budget_seconds", demolition_seconds)
 
 
