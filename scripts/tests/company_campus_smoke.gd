@@ -316,7 +316,8 @@ func _run_test() -> void:
 		_fail("The excavator must work close to the fence edge, not from the far side of the road.")
 		return
 	var saved_telehandler_transform := parked_telehandler.global_transform
-	var north_segment: Dictionary = fence_segments[2]
+	var north_segment: Dictionary = fence_segments[2].duplicate(true)
+	north_segment["reverse_travel"] = true
 	var telehandler_contact_route: Array[Dictionary] = [north_segment]
 	construction_manager.call(
 		"_place_machine_on_route", parked_telehandler, telehandler_contact_route, 30.0,
