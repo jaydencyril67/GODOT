@@ -190,6 +190,11 @@ func _run_test() -> void:
 	construction_manager.set("_old_collisions", collision_body)
 	construction_manager.set("_phase_progress", 0.0)
 	construction_manager.set("_segments", [{
+		"start": Vector3(2.0, 0.0, 3.0),
+		"direction": Vector3.RIGHT,
+		"length": 12.0,
+		"side": "south",
+		"section_index": 0,
 		"picket_start": 0,
 		"picket_count": 3,
 		"collision_start": 0,
