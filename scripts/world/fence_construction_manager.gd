@@ -396,11 +396,29 @@ func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -
 	var segment: Dictionary = _segments[segment_index]
 	var first := int(segment.get("collision_start", 0))
 	var count := int(segment.get("collision_count", 0))
+	var picket_start := int(segment.get("picket_start", 0))
+	var picket_count := int(segment.get("picket_count", 0))
+	var scheduled_removed_count := 0
+	if _phase == "demolition" and _installed_level == 1:
+		var segment_cursor := _phase_progress * float(_segments.size())
+		var segment_removed_progress := clampf(segment_cursor - float(segment_index), 0.0, 1.0)
+		scheduled_removed_count = clampi(floori(float(picket_count) * segment_removed_progress), 0, picket_count)
 	for child_index in range(first, first + count):
-		if child_index >= 0 and child_index < _old_collisions.get_child_count():
-			var collision := _old_collisions.get_child(child_index) as CollisionShape3D
-			if is_instance_valid(collision):
-				collision.disabled = not should_be_visible
+		if child_index < 0 or child_index >= _old_collisions.get_child_count():
+			continue
+		var collision := _old_collisions.get_child(child_index) as CollisionShape3D
+		if not is_instance_valid(collision):
+			continue
+		var span_start := int(collision.get_meta("picket_start", picket_start))
+		var span_end := int(collision.get_meta("picket_end", picket_start + picket_count))
+		var span_removed := span_end <= picket_start + scheduled_removed_count
+		if not span_removed and span_end > span_start:
+			span_removed = true
+			for picket_index in range(span_start, span_end):
+				if not _worker_removed_pickets.has(picket_index) or str(_worker_removed_pickets[picket_index]) != "completed":
+					span_removed = false
+					break
+		collision.disabled = not should_be_visible or span_removed
 
 
 func _ensure_level_set(level: int) -> void:
