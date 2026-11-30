@@ -98,5 +98,5 @@ static func get_visual_profile(state: Dictionary) -> Dictionary:
 		"albedo_color": screen_color,
 		"roughness": screen_roughness,
 		"metallic": screen_metallic,
-		"specular": screen_specular
+		"metallic_specular": screen_specular
 	}
