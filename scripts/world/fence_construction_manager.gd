@@ -217,6 +217,7 @@ func configure_machinery(machinery_root: Node3D) -> void:
 	set_meta("machinery_route_length_metres", _machine_route_length)
 	set_meta("telehandler_route_length_metres", _telehandler_route_length)
 	set_meta("machinery_control_mode", "time_scaled_fence_edge_demolition_drive")
+	_sync_construction_presence()
 	_set_machinery_work_enabled(not _clock_paused and _phase == "demolition")
 	_update_machinery(0.0)
 
@@ -625,6 +626,7 @@ func _update_construction_visuals() -> void:
 		for index in range(_segments.size()):
 			_update_gate_for_segment(index, _installed_level, 1.0, 0, 0.0)
 		_set_crew_visible(false)
+		_sync_construction_presence()
 		return
 
 	var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
@@ -681,6 +683,17 @@ func _update_construction_visuals() -> void:
 	if is_instance_valid(_fence_root):
 		_fence_root.set_meta("construction_phase", _phase)
 		_fence_root.set_meta("construction_progress", _overall_progress)
+	_sync_construction_presence()
+
+
+func _sync_construction_presence() -> void:
+	# Construction actors are scenery only while a paid upgrade is in progress.
+	# Keep them completely out of the campus between upgrades.
+	var construction_active := not _pending.is_empty() and _phase != "idle"
+	if is_instance_valid(_machinery_root):
+		_machinery_root.visible = construction_active
+	if not construction_active:
+		_set_crew_visible(false)
 
 
 func _set_old_group_progress_for_all(visible_ratio: float) -> void:
@@ -828,6 +841,7 @@ func _create_construction_crew() -> void:
 	board.outline_modulate = Color("#20272A")
 	board.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	board.position = Vector3(0.0, 4.6, 0.0)
+	board.visible = false
 	add_child(board)
 	_status_board = board
 	set_meta("expected_worker_count", EXPECTED_WORKER_COUNT)
@@ -1321,14 +1335,14 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 
 func _set_crew_visible(should_be_visible: bool) -> void:
-	var crew_active := should_be_visible and not _pending.is_empty()
+	var crew_active := should_be_visible and not _pending.is_empty() and _phase != "idle"
 	for worker in _workers:
 		if not is_instance_valid(worker):
 			continue
 		worker.visible = crew_active
 		worker.call("set_work_enabled", crew_active and not _clock_paused)
 	if is_instance_valid(_status_board):
-		_status_board.visible = crew_active or _worker_assets_loading
+		_status_board.visible = crew_active or (not _pending.is_empty() and _worker_assets_loading)
 	if is_instance_valid(_status_board) and not crew_active and not _worker_assets_loading:
 		_status_board.text = "FENCE CONSTRUCTION · CREW STANDING BY"
 
