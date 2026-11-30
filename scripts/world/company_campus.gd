@@ -1039,6 +1039,7 @@ func _append_fence_side(
 
 		var picket_spacing := 0.34
 		var picket_count := maxi(1, ceili(segment_length / picket_spacing))
+		var side_picket_start := picket_transforms.size()
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
 			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
@@ -1124,14 +1125,27 @@ func _append_fence_side_batched(
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
 			var post_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
-		var fence_shape := CollisionShape3D.new()
-		fence_shape.name = "Fence_Wall_Collision"
-		var fence_box := BoxShape3D.new()
-		fence_box.size = Vector3(segment_length, 1.52, 0.30)
-		fence_shape.shape = fence_box
-		fence_shape.position = segment_center + Vector3.UP * 0.76
-		fence_shape.rotation.y = yaw
-		fence_collisions.add_child(fence_shape)
+		# Keep each four-picket collider independent so completed demolition
+		# spans can be disabled without leaving an invisible full-length wall.
+		const PICKETS_PER_COLLISION_SPAN := 4
+		var collision_span_count := ceili(float(picket_count) / float(PICKETS_PER_COLLISION_SPAN))
+		for collision_span_index in range(collision_span_count):
+			var local_picket_start := collision_span_index * PICKETS_PER_COLLISION_SPAN
+			var local_picket_end := mini(local_picket_start + PICKETS_PER_COLLISION_SPAN, picket_count)
+			var span_start_distance := segment_start + segment_length * float(local_picket_start) / float(picket_count)
+			var span_end_distance := segment_start + segment_length * float(local_picket_end) / float(picket_count)
+			var span_length := span_end_distance - span_start_distance
+			var span_center := start + normalized_direction * ((span_start_distance + span_end_distance) * 0.5)
+			var fence_shape := CollisionShape3D.new()
+			fence_shape.name = "Fence_Wall_Collision_%04d" % collision_span_index
+			var fence_box := BoxShape3D.new()
+			fence_box.size = Vector3(span_length, 1.52, 0.30)
+			fence_shape.shape = fence_box
+			fence_shape.position = span_center + Vector3.UP * 0.76
+			fence_shape.rotation.y = yaw
+			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
+			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
+			fence_collisions.add_child(fence_shape)
 	setup_progress.emit("Generating campus grounds and landscaping", progress_end)
 
 
