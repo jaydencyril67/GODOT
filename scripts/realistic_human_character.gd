@@ -11,7 +11,9 @@ signal load_failed(message: String)
 const MODEL_URL := "https://grab3d.com/dl/construction-worker-rigged/construction-worker-rigged.glb"
 const CACHE_DIRECTORY := "user://character_asset_cache"
 const MODEL_CACHE_PATH := CACHE_DIRECTORY + "/grab3d_construction_worker_rigged.glb"
+const MODEL_DOWNLOAD_TEMP_PATH := CACHE_DIRECTORY + "/grab3d_construction_worker_rigged.download"
 const MIN_MODEL_BYTES := 5_000_000
+const MAX_DOWNLOAD_ATTEMPTS := 2
 const LOD_MIN_VERTEX_COUNT := 30_000
 
 @export var start_on_ready := true
@@ -21,6 +23,7 @@ var _base_worker_scene: Node3D
 var _loaded := false
 var _quantization_extension: GLTFDocumentExtension
 var _runtime_lod_surface_count := 0
+var _download_attempts := 0
 
 
 func _ready() -> void:
@@ -40,18 +43,35 @@ func begin_loading() -> void:
 		load_failed.emit("Could not create the local worker asset cache.")
 		return
 
+	_download_attempts = 0
 	if _cached_model_is_valid():
-		status_changed.emit("LOADING THE CACHED GRAB3D WORKER")
+		status_changed.emit("LOADING THE VERIFIED CACHED GRAB3D WORKER")
 		_assemble_worker_scene()
 		return
 
-	status_changed.emit("DOWNLOADING THE GRAB3D WORKER · FIRST USE ONLY")
+	_remove_cached_file(MODEL_CACHE_PATH)
+	_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
+	_start_worker_download()
+
+
+func _start_worker_download() -> void:
+	if is_instance_valid(_request):
+		return
+	_download_attempts += 1
+	_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
+	status_changed.emit(
+		"DOWNLOADING GRAB3D WORKER · ATTEMPT %d/%d" % [
+			_download_attempts, MAX_DOWNLOAD_ATTEMPTS
+		]
+	)
 	_request = HTTPRequest.new()
 	_request.name = "Grab3DWorkerDownload"
 	_request.timeout = 90.0
 	_request.use_threads = true
 	_request.max_redirects = 8
-	_request.download_file = ProjectSettings.globalize_path(MODEL_CACHE_PATH)
+	# Download to a temporary file. The permanent cache is only replaced after
+	# the complete GLB header and every chunk have passed structural validation.
+	_request.download_file = ProjectSettings.globalize_path(MODEL_DOWNLOAD_TEMP_PATH)
 	_request.request_completed.connect(_on_model_download_completed)
 	add_child(_request)
 
@@ -59,17 +79,74 @@ func begin_loading() -> void:
 	if request_error != OK:
 		_request.queue_free()
 		_request = null
-		load_failed.emit("The Grab3D worker download could not start.")
-		return
+		_retry_or_fail("The Grab3D worker download could not start (%s)." % error_string(request_error))
+
+
+func _remove_cached_file(path: String) -> void:
+	var absolute_path := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path):
+		var remove_error := DirAccess.remove_absolute(absolute_path)
+		if remove_error != OK:
+			push_warning("[Grab3DWorker] Could not remove incomplete cache file: " + path)
 
 
 func _cached_model_is_valid() -> bool:
-	if not FileAccess.file_exists(MODEL_CACHE_PATH):
+	return _is_valid_glb_file(MODEL_CACHE_PATH, MIN_MODEL_BYTES)
+
+
+## Checks the complete GLB container rather than trusting the magic bytes and
+## a minimum file size. This catches interrupted downloads that were previously
+## accepted into the permanent cache and later failed inside Godot's GLTF parser.
+func _is_valid_glb_file(path: String, minimum_bytes: int = MIN_MODEL_BYTES) -> bool:
+	if not FileAccess.file_exists(path):
 		return false
-	var file := FileAccess.open(MODEL_CACHE_PATH, FileAccess.READ)
-	if file == null or file.get_length() < MIN_MODEL_BYTES:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
 		return false
-	return file.get_buffer(4).get_string_from_ascii() == "glTF"
+	var actual_size := file.get_length()
+	if actual_size < minimum_bytes or actual_size < 20:
+		return false
+
+	file.seek(0)
+	if file.get_buffer(4).get_string_from_ascii() != "glTF":
+		return false
+	var version := file.get_32()
+	var declared_total_size := file.get_32()
+	if version != 2 or declared_total_size != actual_size:
+		return false
+
+	var offset := 12
+	var chunk_index := 0
+	while offset < actual_size:
+		if actual_size - offset < 8:
+			return false
+		file.seek(offset)
+		var chunk_length := int(file.get_32())
+		var chunk_type := file.get_buffer(4)
+		offset += 8
+		if chunk_length <= 0 or chunk_length % 4 != 0:
+			return false
+		if chunk_length > actual_size - offset:
+			return false
+
+		if chunk_index == 0:
+			if chunk_type != PackedByteArray([0x4A, 0x53, 0x4F, 0x4E]):
+				return false
+			var json_bytes := file.get_buffer(chunk_length)
+			var json_value: Variant = JSON.parse_string(json_bytes.get_string_from_utf8().strip_edges())
+			if not json_value is Dictionary:
+				return false
+		elif chunk_index == 1:
+			if chunk_type != PackedByteArray([0x42, 0x49, 0x4E, 0x00]):
+				return false
+			file.seek(offset + chunk_length)
+		else:
+			file.seek(offset + chunk_length)
+
+		offset += chunk_length
+		chunk_index += 1
+
+	return chunk_index >= 2 and offset == actual_size
 
 
 func _on_model_download_completed(
@@ -82,19 +159,56 @@ func _on_model_download_completed(
 		_request.queue_free()
 	_request = null
 
-	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or not _cached_model_is_valid():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(MODEL_CACHE_PATH))
-		load_failed.emit(
-			"Grab3D worker download failed (HTTP %d). Check your connection and retry." % response_code
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
+		_retry_or_fail(
+			"Grab3D returned HTTP %d (request result %d)." % [response_code, result]
 		)
 		return
 
-	status_changed.emit("IMPORTING THE RIGGED WORKER")
+	if not _is_valid_glb_file(MODEL_DOWNLOAD_TEMP_PATH, MIN_MODEL_BYTES):
+		var received_size := 0
+		var temp_file := FileAccess.open(MODEL_DOWNLOAD_TEMP_PATH, FileAccess.READ)
+		if temp_file != null:
+			received_size = temp_file.get_length()
+		_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
+		_retry_or_fail(
+			"Grab3D sent an incomplete or malformed GLB (%d bytes received)." % received_size
+		)
+		return
+
+	_remove_cached_file(MODEL_CACHE_PATH)
+	var rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(MODEL_DOWNLOAD_TEMP_PATH),
+		ProjectSettings.globalize_path(MODEL_CACHE_PATH)
+	)
+	if rename_error != OK:
+		_remove_cached_file(MODEL_DOWNLOAD_TEMP_PATH)
+		_retry_or_fail("The verified worker file could not be moved into the local cache.")
+		return
+
+	status_changed.emit("IMPORTING THE VERIFIED RIGGED WORKER")
 	_assemble_worker_scene()
+
+
+func _retry_or_fail(reason: String) -> void:
+	if _download_attempts < MAX_DOWNLOAD_ATTEMPTS:
+		status_changed.emit("INCOMPLETE WORKER DOWNLOAD · RETRYING")
+		call_deferred("_start_worker_download")
+		return
+	load_failed.emit(
+		"Grab3D worker download failed after %d attempts: %s" % [
+			_download_attempts, reason
+		]
+	)
 
 
 func _assemble_worker_scene() -> void:
 	if _loaded:
+		return
+	if not _cached_model_is_valid():
+		_remove_cached_file(MODEL_CACHE_PATH)
+		_retry_or_fail("The cached worker GLB failed its structural integrity check.")
 		return
 	var worker_scene := _load_gltf_scene(MODEL_CACHE_PATH)
 	if worker_scene == null:
