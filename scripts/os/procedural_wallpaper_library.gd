@@ -18,7 +18,10 @@ const WALLPAPER_PRESETS := [
 const WALLPAPER_IDS := ["procwall://aurora_veil","procwall://liquid_glass","procwall://silk_dunes","procwall://calacatta_marble","procwall://contour_garden","procwall://solar_orbit","procwall://nebula_bloom","procwall://prism_wave","procwall://deep_ocean","procwall://rose_gold","procwall://volcanic_glass","procwall://cobalt_ripple"]
 
 static func get_wallpaper_ids() -> Array[String]:
- return WALLPAPER_IDS.duplicate()
+ var result: Array[String] = []
+ for wallpaper_id in WALLPAPER_IDS:
+  result.append(str(wallpaper_id))
+ return result
 static func get_wallpapers() -> Array[Dictionary]:
  var result:Array[Dictionary]=[]
  for item in WALLPAPER_PRESETS: result.append(item.duplicate(true))
