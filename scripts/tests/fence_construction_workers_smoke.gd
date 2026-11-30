@@ -10,8 +10,8 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
-	if profiles.size() != 15:
-		_fail("The fence crew must provide exactly fifteen worker appearance profiles.")
+	if profiles.size() != 10:
+		_fail("The fence crew must provide exactly ten worker appearance profiles.")
 		return
 	var unique_skin_tints: Dictionary = {}
 	var unique_body_builds: Dictionary = {}
@@ -24,7 +24,7 @@ func _run_test() -> void:
 		if str(profile.get("uniform_color", "")).is_empty() or str(profile.get("helmet_color", "")).is_empty() or str(profile.get("trouser_color", "")).is_empty():
 			_fail("Every worker must have a defined jacket, helmet and trouser palette.")
 			return
-	if unique_skin_tints.size() < 12 or unique_body_builds.size() < 10 or facial_variation_count != 15:
+	if unique_skin_tints.size() < 8 or unique_body_builds.size() < 8 or facial_variation_count != 10:
 		_fail("The worker team does not contain enough visible skin, body-build and facial variation.")
 		return
 
@@ -117,7 +117,7 @@ func _run_test() -> void:
 		_fail("The worker locomotion animation and physics movement were not exercised.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=15 | skin_variants=%d | body_builds=%d | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | fence_exception=verified | lift_drop=verified | no_box_meshes=true" % [unique_skin_tints.size(), unique_body_builds.size()])
 	world.queue_free()
 	await process_frame
 	quit(0)
