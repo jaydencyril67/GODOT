@@ -33,6 +33,7 @@ func _ready() -> void:
 func begin_loading() -> void:
 	if _loaded or not _requests.is_empty() or not _pending_assets.is_empty():
 		return
+	_download_errors.clear()
 	var absolute_cache := ProjectSettings.globalize_path(CACHE_DIRECTORY)
 	var directory_error := DirAccess.make_dir_recursive_absolute(absolute_cache)
 	if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
