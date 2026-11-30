@@ -47,6 +47,29 @@ func _run_test() -> void:
 	construction_manager.name = "WorkerSpawnCoordinateTestManager"
 	world.add_child(construction_manager)
 	construction_manager.set("_fence_root", fence_anchor)
+
+	# Verify that interpolated MultiMesh transforms are queued and only written
+	# on the next physics tick, never during ordinary scene initialization.
+	var test_multi := MultiMesh.new()
+	test_multi.transform_format = MultiMesh.TRANSFORM_3D
+	test_multi.mesh = SphereMesh.new()
+	test_multi.instance_count = 1
+	var test_original_transform := Transform3D(Basis.IDENTITY, Vector3(2.0, 0.0, 0.0))
+	test_multi.set_instance_transform(0, test_original_transform)
+	var test_multi_instance := MultiMeshInstance3D.new()
+	test_multi_instance.name = "Queued_Fence_MultiMesh_Test"
+	test_multi_instance.multimesh = test_multi
+	world.add_child(test_multi_instance)
+	var test_transforms: Array[Transform3D] = [test_original_transform]
+	construction_manager.call("_set_instance_range", test_multi_instance, test_transforms, 0, 1, 0.0)
+	if test_multi.get_instance_transform(0).origin.distance_to(test_original_transform.origin) > 0.001:
+		_fail("A MultiMesh transform was written outside the physics tick instead of being queued.")
+		return
+	await physics_frame
+	var collapsed_transform := test_multi.get_instance_transform(0)
+	if collapsed_transform.basis.get_scale().length() > 0.01:
+		_fail("The queued MultiMesh transform was not applied on the physics tick.")
+		return
 	construction_manager.set("_segments", [{
 		"start": Vector3(2.0, 0.0, 3.0),
 		"direction": Vector3.RIGHT,
@@ -87,12 +110,16 @@ func _run_test() -> void:
 	world.add_child(construction_root)
 
 	var mock_model := _make_mock_rigged_worker()
+	mock_model.visible = false
 	var worker := FenceWorkerActorScript.new() as CharacterBody3D
 	if worker == null:
 		_fail("The physics-driven Grab3D worker actor could not be instantiated.")
 		return
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
 	construction_root.add_child(worker)
+	if not worker.visible or not mock_model.visible:
+		_fail("The worker actor did not restore visibility after receiving a hidden asset template.")
+		return
 	worker.call("ignore_collision_body", fence)
 
 	if not bool(worker.call("ignores_collision_body", fence)):
