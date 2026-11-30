@@ -412,13 +412,13 @@ func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -
 		var span_start := int(collision.get_meta("picket_start", picket_start))
 		var span_end := int(collision.get_meta("picket_end", picket_start + picket_count))
 		var span_removed := span_end <= picket_start + scheduled_removed_count
-		if not span_removed and span_end > span_start:
+		if _phase == "demolition" and not span_removed and span_end > span_start:
 			span_removed = true
 			for picket_index in range(span_start, span_end):
 				if not _worker_removed_pickets.has(picket_index) or str(_worker_removed_pickets[picket_index]) != "completed":
 					span_removed = false
 					break
-		collision.disabled = not should_be_visible or span_removed
+		collision.disabled = not should_be_visible or (_phase == "demolition" and span_removed)
 
 
 func _ensure_level_set(level: int) -> void:
