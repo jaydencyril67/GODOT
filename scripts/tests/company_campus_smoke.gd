@@ -327,11 +327,27 @@ func _run_test() -> void:
 		return
 	var excavator_position_before_drive := parked_excavator.global_position
 	var telehandler_position_before_drive := parked_telehandler.global_position
+	var machine_distance_before_drive := float(construction_manager.get("_machine_distance"))
 	construction_manager.call("_update_machinery", 1.0)
 	var excavator_distance_moved := parked_excavator.global_position.distance_to(excavator_position_before_drive)
 	var telehandler_distance_moved := parked_telehandler.global_position.distance_to(telehandler_position_before_drive)
+	var machine_distance_after_drive := float(construction_manager.get("_machine_distance"))
+	print("MACHINE_DRIVE_DIAGNOSTICS: route=%.3f speed=%.3f phase_progress=%.3f machine_distance=%.3f->%.3f excavator=%.3f telehandler=%.3f routes=%s/%s" % [
+		float(construction_manager.get_meta("machinery_route_length_metres", 0.0)),
+		expected_machine_speed,
+		float(construction_manager.get("_phase_progress")),
+		machine_distance_before_drive,
+		machine_distance_after_drive,
+		excavator_distance_moved,
+		telehandler_distance_moved,
+		str(construction_manager.get("_machine_route")),
+		str(construction_manager.get("_telehandler_route"))
+	])
 	if excavator_distance_moved < expected_machine_speed * 0.80 or telehandler_distance_moved < expected_machine_speed * 0.80:
-		_fail("Both construction machines must physically advance along their demolition routes at the scheduled speed.")
+		_fail("Machine movement delta too small: excavator %.3fm, telehandler %.3fm, expected %.3fm in 1 second (internal distance %.3f -> %.3f)." % [
+			excavator_distance_moved, telehandler_distance_moved, expected_machine_speed,
+			machine_distance_before_drive, machine_distance_after_drive
+		])
 		return
 	if excavator_distance_moved > expected_machine_speed * 1.20 or telehandler_distance_moved > expected_machine_speed * 1.20:
 		_fail("Demolition machinery must not exceed its time-budgeted travel speed.")
