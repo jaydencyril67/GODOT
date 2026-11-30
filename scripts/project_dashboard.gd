@@ -46,8 +46,6 @@ const FENCE_DESIGNS := [
 
 var frame_container: MarginContainer
 var page_root: VBoxContainer
-var page_title: Label
-var page_kicker: Label
 var content_body: VBoxContainer
 var back_button: Button
 var category_grid: GridContainer
@@ -123,7 +121,7 @@ func _build_shell() -> void:
 	back_button.custom_minimum_size = Vector2(94.0, 40.0) if compact else Vector2(124.0, 48.0)
 	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	back_button.pressed.connect(_on_back_pressed)
-	_style_marketplace_action_button(back_button, false, compact)
+	_style_marketplace_action_button(back_button, false, 13 if compact else 15)
 	top_bar.add_child(back_button)
 
 	content_body = VBoxContainer.new()
@@ -261,17 +259,20 @@ func _add_marketplace_category_card(
 	content.add_child(top_line)
 	var index := _label(str(category.get("number", "00")) + "  /  CAMPUS MARKETPLACE", 8 if compact else 10, ACCENT_SOFT)
 	index.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_apply_shared_page_typography(index, (8 if compact else 10) + 2)
 	top_line.add_child(index)
 	top_line.add_child(_label("✦", 12, ACCENT_SOFT))
 
 	var category_title := _label(str(category.get("name", "")), 15 if compact else 22, TEXT_MAIN)
 	category_title.name = "ProjectCategoryTitle_" + category_id
+	_apply_shared_page_typography(category_title, (15 if compact else 22) + 2)
 	category_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_apply_menu_3d_label(category_title, 1)
 	content.add_child(category_title)
 
 	var descriptor := _label(str(category.get("descriptor", "")), 8 if compact else 10, Color("#BFA579"))
 	descriptor.name = "ProjectCategoryDescriptor_" + category_id
+	_apply_shared_page_typography(descriptor, (8 if compact else 10) + 2)
 	content.add_child(descriptor)
 
 	var divider := ColorRect.new()
@@ -281,6 +282,7 @@ func _add_marketplace_category_card(
 
 	var description := _label(str(category.get("description", "")), 9 if compact else 13, Color("#CFC7BA"))
 	description.name = "ProjectCategoryDescription_" + category_id
+	_apply_shared_page_typography(description, (9 if compact else 13) + 2)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(description)
@@ -292,7 +294,7 @@ func _add_marketplace_category_card(
 	choose.name = "OpenProjectCategory_" + category_id + "Button"
 	choose.custom_minimum_size = Vector2(0, 34 if compact else 48)
 	choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_marketplace_action_button(choose, true, compact)
+	_style_marketplace_action_button(choose, true, 10 if compact else 13)
 	choose.pressed.connect(_on_marketplace_category_selected.bind(category_id))
 	content.add_child(choose)
 
@@ -768,7 +770,7 @@ func _preview_material(color: Color, roughness: float = 0.82, metallic: float = 
 	return new_material
 
 
-func _style_marketplace_action_button(button: Button, primary: bool, compact: bool) -> void:
+func _style_marketplace_action_button(button: Button, primary: bool, font_size: int) -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	var base_fill := Color("#805821") if primary else Color("#202326")
@@ -801,7 +803,7 @@ func _style_marketplace_action_button(button: Button, primary: bool, compact: bo
 	button.add_theme_color_override("font_pressed_color", text_color)
 	button.add_theme_color_override("font_focus_color", text_color)
 	button.add_theme_color_override("font_disabled_color", Color("#A19A8F"))
-	_apply_shared_page_typography(button, 10 if compact else 15)
+	_apply_shared_page_typography(button, font_size)
 	button.add_theme_color_override("font_outline_color", Color("#090A0B"))
 	button.add_theme_constant_override("outline_size", 1)
 
