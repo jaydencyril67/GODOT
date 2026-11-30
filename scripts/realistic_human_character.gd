@@ -48,7 +48,7 @@ func begin_loading() -> void:
 	status_changed.emit("DOWNLOADING THE GRAB3D WORKER · FIRST USE ONLY")
 	_request = HTTPRequest.new()
 	_request.name = "Grab3DWorkerDownload"
-	_request.timeout = 0.0
+	_request.timeout = 90.0
 	_request.use_threads = true
 	_request.max_redirects = 8
 	_request.download_file = ProjectSettings.globalize_path(MODEL_CACHE_PATH)
@@ -67,7 +67,9 @@ func _cached_model_is_valid() -> bool:
 	if not FileAccess.file_exists(MODEL_CACHE_PATH):
 		return false
 	var file := FileAccess.open(MODEL_CACHE_PATH, FileAccess.READ)
-	return file != null and file.get_length() >= MIN_MODEL_BYTES
+	if file == null or file.get_length() < MIN_MODEL_BYTES:
+		return false
+	return file.get_buffer(4).get_string_from_ascii() == "glTF"
 
 
 func _on_model_download_completed(
@@ -104,9 +106,15 @@ func _assemble_worker_scene() -> void:
 		worker_scene.queue_free()
 		load_failed.emit("The Grab3D file did not contain a usable humanoid skeleton.")
 		return
+	var render_mesh_count := _count_renderable_meshes(worker_scene)
+	if render_mesh_count == 0:
+		worker_scene.queue_free()
+		load_failed.emit("The Grab3D file loaded, but it contains no renderable worker meshes.")
+		return
 
 	_base_worker_scene = worker_scene
 	_base_worker_scene.name = "Grab3D_Rigged_Construction_Worker"
+	_base_worker_scene.visible = false
 	_runtime_lod_surface_count = _generate_runtime_lods(_base_worker_scene)
 	_apply_mobile_render_budget(_base_worker_scene)
 	_loaded = true
@@ -118,6 +126,7 @@ func _assemble_worker_scene() -> void:
 	set_meta("asset_cached_locally", true)
 	set_meta("asset_file_bytes", file_size)
 	set_meta("runtime_lod_surface_count", _runtime_lod_surface_count)
+	set_meta("render_mesh_count", render_mesh_count)
 	set_meta("integrated_hardhat", true)
 	set_meta("worker_asset_loaded", true)
 
@@ -136,7 +145,9 @@ func create_variant(profile: Dictionary) -> Node3D:
 	if variant == null:
 		return null
 	variant.name = str(profile.get("node_name", "Grab3D_Worker"))
+	variant.visible = true
 	_share_mesh_resources(_base_worker_scene, variant)
+	_set_worker_renderables_visible(variant)
 	var tinted_surfaces := _apply_skin_tint(variant, Color(str(profile.get("skin_tint", "#8A5B40"))))
 	_apply_mobile_render_budget(variant)
 
@@ -147,7 +158,26 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set_meta("worker_skin_tint_requested", str(profile.get("skin_tint", "")))
 	variant.set_meta("worker_skin_tint_applied_surface_count", tinted_surfaces)
 	variant.set_meta("worker_runtime_lods", _runtime_lod_surface_count)
+	variant.set_meta("worker_render_mesh_count", _count_renderable_meshes(variant))
 	return variant
+
+
+func _count_renderable_meshes(root_node: Node) -> int:
+	var count := 0
+	if root_node is MeshInstance3D and (root_node as MeshInstance3D).mesh != null:
+		count += 1
+	for child in root_node.get_children():
+		count += _count_renderable_meshes(child)
+	return count
+
+
+func _set_worker_renderables_visible(root_node: Node) -> void:
+	if root_node is GeometryInstance3D:
+		var geometry := root_node as GeometryInstance3D
+		geometry.visible = true
+		geometry.layers = 1
+	for child in root_node.get_children():
+		_set_worker_renderables_visible(child)
 
 
 func is_loaded() -> bool:
