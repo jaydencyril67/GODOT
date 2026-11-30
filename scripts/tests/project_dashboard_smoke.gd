@@ -31,6 +31,24 @@ func _run_test() -> void:
 	dashboard.back_requested.connect(func(): back_requests[0] += 1)
 	await process_frame
 
+	var page_vignette := dashboard.find_child("ProjectDevelopmentVignette", true, false) as ColorRect
+	if page_vignette == null or page_vignette.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		_fail("The Project marketplace must use the same non-interactive page vignette as Create and Research.")
+		return
+	if str(page_vignette.get_meta("shared_background_pattern", "")) != "create_research_photographic_vignette":
+		_fail("The Project marketplace backdrop is missing the shared Create and Research background treatment.")
+		return
+	var vignette_material := page_vignette.material as ShaderMaterial
+	if vignette_material == null or vignette_material.shader == null:
+		_fail("The marketplace vignette must preserve the photographic scene background using the shared shader overlay.")
+		return
+	if not vignette_material.shader.code.contains("smoothstep(0.22, 0.88, length(p))") or not vignette_material.shader.code.contains("top_shade"):
+		_fail("The marketplace vignette shader does not match the Create and Research edge and top shading.")
+		return
+	if dashboard.find_child("ProjectDevelopmentBackground", true, false) != null or dashboard.find_child("ProjectDevelopmentAtmosphere", true, false) != null:
+		_fail("The Project marketplace must not cover the shared scene background with its former opaque background layers.")
+		return
+
 	if str(dashboard.get_meta("project_dashboard_version", "")) != "four_category_marketplace_stage_one":
 		_fail("The Project dashboard is missing its four-category marketplace identity.")
 		return
