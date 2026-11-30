@@ -172,7 +172,7 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_target := _target_position - global_position
 	horizontal_target.y = 0.0
-	_at_workstation = not _has_target or horizontal_target.length() <= 0.34
+	_at_workstation = not _has_target or horizontal_target.length() <= 0.12
 	if _has_target and not _at_workstation:
 		var direction := horizontal_target.normalized()
 		velocity.x = direction.x * WALK_SPEED
