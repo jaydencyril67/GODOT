@@ -148,13 +148,13 @@ func _run_test() -> void:
 		_fail("The demolition manager did not queue all individual pickets for ordered removal.")
 		return
 	var first_removed_transform: Transform3D = first_picket_update.get("transform", Transform3D.IDENTITY)
-	var active_pull_transform: Transform3D = active_picket_update.get("transform", Transform3D.IDENTITY)
+	var active_worker_contact_transform: Transform3D = active_picket_update.get("transform", Transform3D.IDENTITY)
 	var next_waiting_transform: Transform3D = next_picket_update.get("transform", Transform3D.IDENTITY)
 	if first_removed_transform.basis.get_scale().length() > 0.01:
 		_fail("The first removed fence stick must disappear completely.")
 		return
-	if active_pull_transform.basis.get_euler().length() < 0.1:
-		_fail("The next fence stick must visibly lean while the worker pulls it out.")
+	if active_worker_contact_transform.origin.distance_to(picket_transforms[1].origin) > 0.001 or active_worker_contact_transform.basis.get_euler().length() > 0.001:
+		_fail("The worker-held fence stick must remain upright and unmoved until its hold interval completes.")
 		return
 	if next_waiting_transform.origin.distance_to(picket_transforms[2].origin) > 0.001:
 		_fail("Later fence sticks must remain standing until their turn in the removal sequence.")
@@ -272,7 +272,7 @@ func _run_test() -> void:
 	if str(worker.call("_get_action_for_time", 0.25)) != "checking_fence":
 		_fail("The worker must pause to inspect the individual stick before gripping it.")
 		return
-	if str(worker.call("_get_action_for_time", 1.8)) != "pulling_fence":
+	if str(worker.call("_get_action_for_time", 1.8)) != "holding_fence":
 		_fail("The demolition action cycle does not include the two-handed fence-pulling motion.")
 		return
 	if str(worker.call("_get_action_for_time", 0.8)) != "gripping_fence" or str(worker.call("_get_action_for_time", 2.8)) != "releasing_fence" or str(worker.call("_get_action_for_time", 3.3)) != "standing":
@@ -281,10 +281,10 @@ func _run_test() -> void:
 	if str(worker.call("_get_action_for_time", 3.8)) != "step_to_next":
 		_fail("The worker must advance only after the stick has been pulled and released.")
 		return
-	if not bool(worker.get_meta("hand_contact_enabled", false)) or str(worker.get_meta("demolition_state_machine", "")) != "walk_check_grip_pull_release_step":
+	if not bool(worker.get_meta("hand_contact_enabled", false)) or str(worker.get_meta("demolition_state_machine", "")) != "walk_check_grip_hold_release_step":
 		_fail("The worker is not configured for visible two-handed fence contact and an ordered work cycle.")
 		return
-	if str(worker.get_meta("demolition_method", "")) != "two_handed_direct_fence_grip_and_pull" or bool(worker.get_meta("carries_tools_or_materials", true)):
+	if str(worker.get_meta("demolition_method", "")) != "direct_hand_contact_static_hold_then_release" or bool(worker.get_meta("carries_tools_or_materials", true)):
 		_fail("The worker is not configured for direct, empty-handed fence removal.")
 		return
 
@@ -333,13 +333,13 @@ func _run_test() -> void:
 	for frame_index in range(300):
 		await physics_frame
 	if not bool(pull_event["completed"]) or int(pull_event["segment_index"]) != 0:
-		_fail("A worker who reaches the fence must hold and pull the stick before emitting its removal event.")
+		_fail("A worker who reaches the fence must maintain hand contact for the hold interval before emitting its removal event.")
 		return
 	if str(second_worker.call("get_action_state")) not in ["releasing_fence", "standing", "step_to_next", "walking"]:
-		_fail("The worker did not complete the expected grip-and-pull state sequence.")
+		_fail("The worker did not complete the expected grip-hold-and-release state sequence.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_pull=verified | grip_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | no_held_props=true | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
 	world.queue_free()
