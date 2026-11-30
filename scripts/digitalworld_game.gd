@@ -11,6 +11,7 @@ const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboa
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
+const HumanFactoryScene: PackedScene = preload("res://scenes/human_factory.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -54,6 +55,7 @@ var ui_root: Control
 var create_ui_layer: CanvasLayer
 var create_ui_root: Control
 var landing_world: Node3D
+var human_factory_scene: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
@@ -427,6 +429,9 @@ func _clear_world() -> void:
 	if is_instance_valid(landing_world):
 		landing_world.queue_free()
 	landing_world = null
+	if is_instance_valid(human_factory_scene):
+		human_factory_scene.queue_free()
+	human_factory_scene = null
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
@@ -572,10 +577,12 @@ func _show_menu() -> void:
 
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
+	var human_factory := _add_action_button(menu, "HUMAN FACTORY", false, _open_human_factory)
+	human_factory.name = "HumanFactoryButton"
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
-	var landing_buttons: Array[Button] = [new_game, continue_game, account, settings, exit_game]
+	var landing_buttons: Array[Button] = [new_game, continue_game, human_factory, account, settings, exit_game]
 	landing_menu_buttons = landing_buttons
 	for button in landing_buttons:
 		button.custom_minimum_size = Vector2(0, 48 if compact else 56)
@@ -943,10 +950,28 @@ func _show_world_globe() -> void:
 
 
 func _update_landing_button_states() -> void:
-	var enabled := account_state_ready and landing_reveal_finished and current_screen == "menu"
 	for button in landing_menu_buttons:
-		if is_instance_valid(button):
-			button.disabled = not enabled
+		if not is_instance_valid(button):
+			continue
+		var is_factory := button.name == "HumanFactoryButton"
+		var enabled := landing_reveal_finished and current_screen == "menu" and (account_state_ready or is_factory)
+		button.disabled = not enabled
+
+
+func _open_human_factory() -> void:
+	# This standalone studio does not require account or campus initialization.
+	current_screen = "human_factory"
+	landing_reveal_finished = false
+	_clear_world()
+	_new_screen()
+	human_factory_scene = HumanFactoryScene.instantiate() as Node3D
+	if not is_instance_valid(human_factory_scene):
+		push_error("The Human Factory scene could not be instantiated.")
+		_show_menu()
+		return
+	human_factory_scene.name = "Human_Factory_Studio"
+	human_factory_scene.connect("back_requested", Callable(self, "_show_menu"))
+	add_child(human_factory_scene)
 
 
 func _animate_landing_menu(root: Control, welcome: Control, command_area: Control, command_panel: Control) -> void:
