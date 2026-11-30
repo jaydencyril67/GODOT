@@ -9,6 +9,9 @@ const PANEL_LENGTH := 3.0
 const INSTALL_POSTS_STAGE := Vector2(0.01, 0.54)
 const INSTALL_PANELS_STAGE := Vector2(0.26, 0.86)
 const INSTALL_DETAILS_STAGE := Vector2(0.70, 1.0)
+const INSPECTION_WALK_SPEED := 0.72
+const INSPECTION_WALK_STANDOFF := 0.90
+const INSPECTION_TARGET_LEAD := 0.85
 const EXPECTED_WORKER_COUNT := 10
 const EXCAVATOR_FENCE_STANDOFF := 2.0
 const TELEHANDLER_FENCE_STANDOFF := 2.0
@@ -36,6 +39,8 @@ var _crew_segment_cursor_target := 0.0
 var _crew_segment_cursor_display := 0.0
 var _crew_exit_progress_target := 0.0
 var _crew_exit_progress_display := 0.0
+var _inspection_route: Array[Dictionary] = []
+var _inspection_route_length := 0.0
 var _crew_demolition_targets_set := false
 var _workers: Array[CharacterBody3D] = []
 var _worker_profiles: Array[Dictionary] = []
@@ -107,6 +112,7 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 		push_error("[FenceConstruction] The campus fence root is missing.")
 		return
 	_segments = _fence_root.get_meta("construction_segments", [])
+	_build_inspection_route()
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
@@ -280,8 +286,8 @@ func _process(delta: float) -> void:
 		_move_crew_along_active_segment(_crew_segment_cursor_display, _phase)
 	elif _phase == "finishing":
 		var finishing_duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
-		var exit_duration_seconds := maxf(finishing_duration_days * 3.0 * FINISHING_SHARE, 1.0)
-		_crew_exit_progress_display = move_toward(_crew_exit_progress_display, _crew_exit_progress_target, delta / exit_duration_seconds * 1.2)
+		var inspection_duration_seconds := maxf(finishing_duration_days * 3.0 * FINISHING_SHARE, 1.0)
+		_crew_exit_progress_display = move_toward(_crew_exit_progress_display, _crew_exit_progress_target, delta / inspection_duration_seconds)
 		_move_crew_to_exit(_crew_exit_progress_display)
 
 
@@ -778,7 +784,7 @@ func _update_construction_visuals() -> void:
 			_set_level_group_progress(target_level, index, 1.0)
 			_set_collision_group_visible(index, true)
 			_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
-		_set_crew_visible(true)
+		_set_crew_visible(_phase_progress < 1.0)
 		_set_crew_exit_target(_phase_progress)
 	set_meta("construction_phase", _phase)
 	set_meta("construction_progress", _overall_progress)
@@ -793,7 +799,8 @@ func _update_construction_visuals() -> void:
 func _sync_construction_presence() -> void:
 	# Construction actors are scenery only while a paid upgrade is in progress.
 	# Keep them completely out of the campus between upgrades.
-	var construction_active := not _pending.is_empty() and _phase != "idle"
+	var inspection_finished := _phase == "finishing" and _phase_progress >= 1.0
+	var construction_active := not _pending.is_empty() and _phase != "idle" and not inspection_finished
 	if is_instance_valid(_machinery_root):
 		_machinery_root.visible = construction_active
 	if not construction_active:
@@ -1115,16 +1122,7 @@ func _get_worker_world_target(worker_index: int) -> Vector3:
 	if _phase == "demolition":
 		return _get_worker_demolition_spot(worker_index).get("work_position", _fence_root.global_position)
 	if _phase == "finishing":
-		var depot := Vector3(-360.0, 0.0, -260.0)
-		var last_segment: Dictionary = _segments[_segments.size() - 1] if not _segments.is_empty() else {}
-		var origin: Vector3 = last_segment.get("start", depot)
-		var destination := origin.lerp(depot, clampf(_crew_exit_progress_display, 0.0, 1.0))
-		var finishing_spread := Vector3(
-			float(worker_index % 5) * 1.35 - 2.7,
-			0.0,
-			(float(floori(float(worker_index) / 5.0)) - 0.5) * 1.6
-		)
-		return _fence_root.to_global(destination + finishing_spread)
+		return _get_inspection_worker_target(worker_index, _crew_exit_progress_display)
 	if _segments.is_empty():
 		return _fence_root.global_position
 	var cursor := _crew_segment_cursor_display
@@ -1141,14 +1139,13 @@ func _get_worker_world_target(worker_index: int) -> Vector3:
 func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
 	var demolition_roles := ["panel_removal", "debris_handling", "measuring", "tool_work", "material_handling"]
 	var installation_roles := ["post_alignment", "panel_lifting", "fastening", "level_check", "material_handling"]
-	var finishing_roles := ["inspection", "site_cleanup", "sweeping", "quality_check", "material_clearance"]
 	var roles: Array = demolition_roles
 	if phase_name == "demolition":
 		return "picket_removal"
+	if phase_name == "finishing":
+		return "inspection_walk"
 	if phase_name == "installation":
 		roles = installation_roles
-	elif phase_name == "finishing":
-		roles = finishing_roles
 	return str(roles[worker_index % roles.size()])
 
 
@@ -1487,17 +1484,94 @@ func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) 
 			_status_board.text = "%s · %d%% · %d WORKERS" % [stage_title, roundi(_overall_progress * 100.0), _workers.size()]
 
 
+func _build_inspection_route() -> void:
+	_inspection_route.clear()
+	_inspection_route_length = 0.0
+	# The crew patrols the four sides of the active starter parcel in order.
+	# This follows the real fence segments instead of walking to an off-site depot.
+	for segment_value in _segments:
+		var segment: Dictionary = segment_value
+		if int(segment.get("section_index", -1)) != 0:
+			continue
+		var segment_length := maxf(float(segment.get("length", 0.0)), 0.0)
+		if segment_length <= 0.1:
+			continue
+		_inspection_route.append(segment.duplicate(true))
+		_inspection_route_length += segment_length
+	set_meta("inspection_route_segment_count", _inspection_route.size())
+	set_meta("inspection_route_length_metres", _inspection_route_length)
+	set_meta("inspection_walk_speed_metres_per_second", INSPECTION_WALK_SPEED)
+
+
+func _get_inspection_route_sample(route_distance: float) -> Dictionary:
+	if _inspection_route.is_empty() or _inspection_route_length <= 0.01:
+		return {
+			"local_position": Vector3.ZERO,
+			"outward": Vector3.BACK,
+			"direction": Vector3.RIGHT,
+			"segment_index": -1
+		}
+	var remaining_distance := fposmod(route_distance, _inspection_route_length)
+	for route_index in range(_inspection_route.size()):
+		var segment: Dictionary = _inspection_route[route_index]
+		var segment_length := maxf(float(segment.get("length", 0.0)), 0.0)
+		if remaining_distance <= segment_length or route_index == _inspection_route.size() - 1:
+			var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+			direction = direction.normalized()
+			var start: Vector3 = segment.get("start", Vector3.ZERO)
+			var side_name := str(segment.get("side", ""))
+			var outward := Vector3.BACK
+			match side_name:
+				"south":
+					outward = Vector3.BACK
+				"north":
+					outward = Vector3.FORWARD
+				"east":
+					outward = Vector3.RIGHT
+				"west":
+					outward = Vector3.LEFT
+			return {
+				"local_position": start + direction * clampf(remaining_distance, 0.0, segment_length),
+				"outward": outward,
+				"direction": direction,
+				"segment_index": route_index
+			}
+		remaining_distance -= segment_length
+	return {
+		"local_position": Vector3.ZERO,
+		"outward": Vector3.BACK,
+		"direction": Vector3.RIGHT,
+		"segment_index": -1
+	}
+
+
+func _get_inspection_worker_target(worker_index: int, inspection_progress: float) -> Vector3:
+	if not is_instance_valid(_fence_root):
+		return global_position
+	if _inspection_route.is_empty():
+		_build_inspection_route()
+	if _inspection_route.is_empty():
+		return _fence_root.global_position
+	var crew_spacing_count := maxi(EXPECTED_WORKER_COUNT, _workers.size())
+	var start_offset := _inspection_route_length * float(worker_index % crew_spacing_count) / float(crew_spacing_count)
+	var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
+	var inspection_seconds := maxf(duration_days * 3.0 * FINISHING_SHARE, 1.0)
+	var travelled_distance := clampf(inspection_progress, 0.0, 1.0) * inspection_seconds * INSPECTION_WALK_SPEED
+	var sample := _get_inspection_route_sample(start_offset + travelled_distance + INSPECTION_TARGET_LEAD)
+	var local_target: Vector3 = sample.get("local_position", Vector3.ZERO)
+	var outward: Vector3 = sample.get("outward", Vector3.BACK)
+	return _fence_root.to_global(local_target + outward * INSPECTION_WALK_STANDOFF)
+
+
 func _move_crew_to_exit(exit_progress: float) -> void:
-	var depot := Vector3(-360.0, 0.0, -260.0)
-	var current_segment: Dictionary = _segments[_segments.size() - 1] if not _segments.is_empty() else {}
-	var origin: Vector3 = current_segment.get("start", depot)
-	var destination := origin.lerp(depot, clampf(exit_progress, 0.0, 1.0))
 	for index in range(_workers.size()):
 		var worker := _workers[index]
 		if not is_instance_valid(worker):
 			continue
-		var spread := Vector3(float(index % 5) * 1.35 - 2.7, 0.0, (float(floori(float(index) / 5.0)) - 0.5) * 1.6)
-		worker.call("set_work_target", _fence_root.to_global(destination + spread), "finishing", _worker_role_for_index(index, "finishing"))
+		var target := _get_inspection_worker_target(index, exit_progress)
+		worker.call("set_work_target", target, "finishing", "inspection_walk")
 	if is_instance_valid(_status_board):
-		_status_board.global_position = _fence_root.to_global(destination + Vector3(0.0, 4.8, 0.0))
-		_status_board.text = "FINAL INSPECTION & SITE CLEARANCE · %d WORKERS" % _workers.size()
+		var board_sample := _get_inspection_route_sample(0.0)
+		var board_position: Vector3 = board_sample.get("local_position", Vector3.ZERO)
+		_status_board.global_position = _fence_root.to_global(board_position + Vector3(0.0, 4.8, 0.0))
+		_status_board.text = "FINAL FENCE INSPECTION · %d WORKERS" % _workers.size()
