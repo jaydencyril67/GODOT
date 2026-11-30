@@ -3,6 +3,7 @@ extends SceneTree
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const WorkerAssetLoaderScript = preload("res://scripts/realistic_human_character.gd")
 
 
 func _initialize() -> void:
@@ -10,6 +11,8 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
+	if not _test_worker_glb_integrity():
+		return
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
 	if profiles.size() != 10:
 		_fail("The fence crew must provide exactly ten worker appearance profiles.")
@@ -180,6 +183,65 @@ func _run_test() -> void:
 	world.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _test_worker_glb_integrity() -> bool:
+	var loader := WorkerAssetLoaderScript.new()
+	var test_path := "user://worker_glb_integrity_test.glb"
+	# Minimal GLB 2.0 container: 12-byte header, JSON chunk, and BIN chunk.
+	var valid_glb := PackedByteArray([
+		0x67, 0x6C, 0x54, 0x46, 2, 0, 0, 0, 36, 0, 0, 0,
+		4, 0, 0, 0, 0x4A, 0x53, 0x4F, 0x4E, 0x7B, 0x7D, 0x20, 0x20,
+		4, 0, 0, 0, 0x42, 0x49, 0x4E, 0, 0, 0, 0, 0
+	])
+	var file := FileAccess.open(test_path, FileAccess.WRITE)
+	if file == null:
+		loader.free()
+		_fail("Could not create the temporary GLB integrity test file.")
+		return false
+	file.store_buffer(valid_glb)
+	file.close()
+	if not bool(loader.call("_is_valid_glb_file", test_path, 0)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+		loader.free()
+		_fail("The GLB integrity validator rejected a structurally valid GLB 2.0 file.")
+		return false
+
+	var truncated_glb := valid_glb.duplicate()
+	truncated_glb.resize(valid_glb.size() - 2)
+	file = FileAccess.open(test_path, FileAccess.WRITE)
+	if file == null:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+		loader.free()
+		_fail("Could not write the truncated GLB integrity test file.")
+		return false
+	file.store_buffer(truncated_glb)
+	file.close()
+	if bool(loader.call("_is_valid_glb_file", test_path, 0)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+		loader.free()
+		_fail("The GLB integrity validator accepted a truncated download.")
+		return false
+
+	var bad_chunk_glb := valid_glb.duplicate()
+	bad_chunk_glb[12] = 40
+	file = FileAccess.open(test_path, FileAccess.WRITE)
+	if file == null:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+		loader.free()
+		_fail("Could not write the malformed GLB chunk test file.")
+		return false
+	file.store_buffer(bad_chunk_glb)
+	file.close()
+	if bool(loader.call("_is_valid_glb_file", test_path, 0)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+		loader.free()
+		_fail("The GLB integrity validator accepted a chunk that exceeds the file boundary.")
+		return false
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
+	loader.free()
+	return true
 
 
 func _make_mock_rigged_worker() -> Node3D:
