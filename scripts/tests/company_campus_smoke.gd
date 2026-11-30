@@ -237,6 +237,48 @@ func _run_test() -> void:
 	if fence_collisions.get_child_count() < 80 or not bool(fence_collisions.get_meta("blocks_player", false)):
 		_fail("The wooden plot boundaries do not have complete player-blocking collision.")
 		return
+	if int(fences.get_meta("construction_segment_count", 0)) != 64:
+		_fail("The fence perimeter must expose all 64 independently controllable plot-side construction sections.")
+		return
+	var construction_manager := campus.get_node_or_null("Fence_Construction_Manager") as Node
+	if construction_manager == null or int(construction_manager.get_meta("construction_segment_count", 0)) != 64:
+		_fail("The physical fence construction manager or its 64 construction sections are missing.")
+		return
+	var construction_workers := campus.find_children("Fence_Construction_Worker_*", "Node3D", true, false)
+	var excavator := campus.find_child("Fence_Demolition_Excavator", true, false) as Node3D
+	var delivery_truck := campus.find_child("Fence_Material_Delivery_Truck", true, false) as Node3D
+	if construction_workers.size() != 2 or excavator == null or delivery_truck == null:
+		_fail("Fence construction must include two 3D workers, a demolition excavator and a material delivery truck.")
+		return
+	var construction_start := 1577836800.0
+	var test_upgrade := {
+		"level": 2,
+		"duration_days": 30,
+		"construction_phase": "demolition",
+		"started_at_game_date_unix": construction_start,
+		"completes_at_game_date_unix": construction_start + 30.0 * 86400.0
+	}
+	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 6.0 * 86400.0)
+	var demolition_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
+	if str(demolition_snapshot.get("phase", "")) != "demolition" or not is_equal_approx(float(demolition_snapshot.get("progress", 0.0)), 0.20):
+		_fail("The first 40 percent of the upgrade calendar must drive the demolition stage.")
+		return
+	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 15.0 * 86400.0)
+	var installation_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
+	if str(installation_snapshot.get("phase", "")) != "installation" or not is_equal_approx(float(installation_snapshot.get("progress", 0.0)), 0.50):
+		_fail("The middle 50 percent of the upgrade calendar must drive new fence installation.")
+		return
+	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 27.0 * 86400.0)
+	var finishing_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
+	if str(finishing_snapshot.get("phase", "")) != "finishing" or not is_equal_approx(float(finishing_snapshot.get("progress", 0.0)), 0.90):
+		_fail("The final 10 percent of the upgrade calendar must drive final inspection and crew exit.")
+		return
+	campus.call("configure_fence_upgrade_state", 2, {}, construction_start + 30.0 * 86400.0)
+	var level_two_posts := fences.get_node_or_null("Fence_Level_02_Posts") as MultiMeshInstance3D
+	var old_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
+	if level_two_posts == null or not level_two_posts.visible or old_wooden_posts == null or old_wooden_posts.multimesh.get_instance_transform(0).basis.get_scale().length() > 0.01:
+		_fail("Completing construction must leave the concrete fence installed and the old wooden fence removed.")
+		return
 
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
 	if property_gates == null or property_gates.get_child_count() != 48 or int(property_gates.get_meta("gate_count", 0)) != 48 or int(property_gates.get_meta("locked_gate_count", 0)) != 46:
