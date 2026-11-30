@@ -73,6 +73,19 @@ func _run() -> void:
 	if preview == null or not preview.is_in_group("human_factory_realistic_character"):
 		_fail("The Human Factory does not contain the realistic character assembly.")
 		return
+	if not preview.has_method("create_variant") or not preview.has_method("configure_variant"):
+		_fail("The realistic character loader is missing shared-asset variation methods.")
+		return
+	if int(factory.call("get_lineup_profile_count")) != 6:
+		_fail("The Human Factory must define six distinct human appearance profiles.")
+		return
+	var first_slot: Vector3 = factory.call("get_lineup_slot_position", 0)
+	var last_slot: Vector3 = factory.call("get_lineup_slot_position", 5)
+	if first_slot.x >= last_slot.x or not is_equal_approx(first_slot.y, last_slot.y):
+		_fail("The six-person studio lineup positions are not ordered on one level.")
+		return
+	if factory.find_child("Studio_Backdrop", true, false) == null:
+		_fail("The neutral studio backdrop is missing.")
 
 	var pivot := factory.get_node_or_null("Character_Rotation_Pivot") as Node3D
 	var camera := factory.get_node_or_null("HumanFactory_Camera") as Camera3D
