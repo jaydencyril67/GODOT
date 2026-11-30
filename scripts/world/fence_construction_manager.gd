@@ -857,7 +857,23 @@ func _position_workers_at_current_worksite() -> void:
 			continue
 		var target := _get_worker_world_target(worker_index)
 		worker.global_position = target
-		worker.call("set_work_target", target, _phase, _worker_role_for_index(worker_index, _phase))
+		worker.call(
+			"set_fence_work_target", target, _get_worker_fence_world_target(worker_index),
+			_phase, _worker_role_for_index(worker_index, _phase)
+		)
+
+
+func _get_worker_fence_world_target(worker_index: int) -> Vector3:
+	if not is_instance_valid(_fence_root) or _segments.is_empty():
+		return global_position
+	var segment_index := clampi(floori(_crew_segment_cursor_display), 0, _segments.size() - 1)
+	var segment: Dictionary = _segments[segment_index]
+	var start: Vector3 = segment.get("start", Vector3.ZERO)
+	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+	var local_progress := clampf(_crew_segment_cursor_display - float(segment_index), 0.0, 1.0)
+	var fence_point := start + direction * (float(segment.get("length", 0.0)) * local_progress)
+	fence_point += direction * _worker_along_offset(worker_index) + Vector3.UP * 0.76
+	return _fence_root.to_global(fence_point)
 
 
 func _get_worker_world_target(worker_index: int) -> Vector3:
@@ -901,14 +917,17 @@ func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
 	return str(roles[worker_index % roles.size()])
 
 
+func _worker_along_offset(worker_index: int) -> float:
+	var along_offsets := [-8.1, -5.4, -2.6, 0.2, 3.0, 5.8, 8.5, -6.8, -0.9, 4.4]
+	return float(along_offsets[worker_index % along_offsets.size()])
+
+
 func _worker_position_offset(worker_index: int, direction: Vector3, side_normal: Vector3) -> Vector3:
 	# A staggered work line avoids a parade-ground formation. Each person has
 	# a slightly different reach point and alternates sides of the fence line.
-	var along_offsets := [-8.1, -5.4, -2.6, 0.2, 3.0, 5.8, 8.5, -6.8, -0.9, 4.4]
 	var side_offsets := [1.05, -1.10, 0.92, -1.18, 1.12, -0.96, 1.20, -0.82, 1.14, -1.04]
-	var along_offset := float(along_offsets[worker_index % along_offsets.size()])
 	var side_offset := float(side_offsets[worker_index % side_offsets.size()])
-	return direction * along_offset + side_normal * side_offset
+	return direction * _worker_along_offset(worker_index) + side_normal * side_offset
 
 
 
@@ -1044,7 +1063,10 @@ func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) 
 		if not is_instance_valid(worker):
 			continue
 		var target := _fence_root.to_global(work_position + _worker_position_offset(index, direction, side_normal))
-		worker.call("set_work_target", target, phase_name, _worker_role_for_index(index, phase_name))
+		var fence_contact := _fence_root.to_global(
+			work_position + direction * _worker_along_offset(index) + Vector3.UP * 0.76
+		)
+		worker.call("set_fence_work_target", target, fence_contact, phase_name, _worker_role_for_index(index, phase_name))
 	if is_instance_valid(_status_board):
 		_status_board.global_position = _fence_root.to_global(work_position + Vector3(0.0, 4.8, 0.0))
 		var stage_title := "DEMOLITION" if phase_name == "demolition" else "INSTALLATION"
