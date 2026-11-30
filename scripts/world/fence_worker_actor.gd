@@ -61,6 +61,7 @@ func initialize(
 
 	_visual_root = Node3D.new()
 	_visual_root.name = "VisualRoot"
+	_visual_root.visible = true
 	var height_scale := float(profile.get("height_scale", 1.0))
 	var width_scale := float(profile.get("width_scale", 1.0))
 	_visual_root.scale = Vector3(width_scale, height_scale, width_scale)
@@ -68,6 +69,9 @@ func initialize(
 
 	if is_instance_valid(_worker_model):
 		_worker_model.name = "Rigged_Worker_Human"
+		# The shared asset loader is intentionally hidden while downloading.
+		# Force each detached worker variant visible when it is reparented here.
+		_worker_model.visible = true
 		_visual_root.add_child(_worker_model)
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
@@ -351,6 +355,7 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 func _apply_mobile_crowd_render_budget(node: Node) -> void:
 	if node is GeometryInstance3D:
 		var geometry := node as GeometryInstance3D
+		geometry.visible = true
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	for child in node.get_children():
