@@ -837,6 +837,7 @@ func _add_parked_construction_machine(
 	machine_collision.collision_layer = 1
 	machine_collision.collision_mask = 1
 	var machine_collision_shape := CollisionShape3D.new()
+	machine_collision_shape.name = "CollisionShape3D"
 	var machine_box := BoxShape3D.new()
 	if machine_type == "tracked_excavator":
 		machine_box.size = Vector3(3.4, 2.0, 4.8)
