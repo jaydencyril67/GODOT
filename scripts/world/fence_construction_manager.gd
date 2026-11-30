@@ -53,6 +53,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var queued_updates := _pending_multimesh_transforms
 	_pending_multimesh_transforms = {}
+	var applied_update_count := 0
 	for update_value in queued_updates.values():
 		var update: Dictionary = update_value
 		var instance := update.get("instance") as MultiMeshInstance3D
@@ -63,6 +64,12 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
 		instance.multimesh.set_instance_transform(instance_index, target_transform)
+		applied_update_count += 1
+	set_meta("last_multimesh_transform_flush_count", applied_update_count)
+	set_meta(
+		"total_multimesh_transform_flushes",
+		int(get_meta("total_multimesh_transform_flushes", 0)) + applied_update_count
+	)
 
 
 func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
