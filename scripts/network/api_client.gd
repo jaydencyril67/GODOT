@@ -10,6 +10,9 @@ const SESSION_RESTORE_ATTEMPTS := 2
 const SESSION_RESTORE_RETRY_DELAY_SECONDS := 1.5
 const GOOGLE_AUTH_TIMEOUT_SECONDS := 180.0
 const SESSION_MAX_AGE_SECONDS := 7 * 24 * 60 * 60
+const CAREER_SAVE_TIMEOUT_SECONDS := 90.0
+const CAREER_SAVE_ATTEMPTS := 2
+const CAREER_SAVE_RETRY_DELAY_SECONDS := 2.0
 
 var access_token := ""
 var refresh_token := ""
@@ -246,23 +249,46 @@ func _flush_career_saves() -> void:
 	while _save_pending:
 		_save_pending = false
 		var snapshot := _pending_career_snapshot.duplicate(true)
-		var response: Dictionary = await _request_json(
-			"/careers/me",
-			HTTPClient.METHOD_PUT,
-			{
-				"founder_name": str(snapshot.get("full_name", "")),
-				"company_name": str(snapshot.get("company_name", "")),
-				"insignia_id": int(snapshot.get("logo_id", 1)),
-				"career_data": snapshot
-			},
-			true
-		)
-		if not bool(response.get("ok", false)):
-			career_save_failed.emit(str(response.get("error", "Cloud career save failed.")))
+		var response: Dictionary = {}
+		var saved := false
+		for attempt in range(CAREER_SAVE_ATTEMPTS):
+			response = await _request_json(
+				"/careers/me",
+				HTTPClient.METHOD_PUT,
+				{
+					"founder_name": str(snapshot.get("full_name", "")),
+					"company_name": str(snapshot.get("company_name", "")),
+					"insignia_id": int(snapshot.get("logo_id", 1)),
+					"career_data": snapshot
+				},
+				true,
+				CAREER_SAVE_TIMEOUT_SECONDS
+			)
+			if bool(response.get("ok", false)):
+				saved = true
+				break
+			# A newer full snapshot supersedes the one that just failed; send it next.
+			if _save_pending:
+				break
+			if attempt + 1 < CAREER_SAVE_ATTEMPTS and _is_transient_api_failure(response):
+				push_warning("[DigitalWorld] Cloud save did not connect (status %d); retrying after the API wake-up window." % int(response.get("status", 0)))
+				await get_tree().create_timer(CAREER_SAVE_RETRY_DELAY_SECONDS).timeout
+		if saved:
+			continue
+		if _save_pending:
+			continue
+		# Keep the last full snapshot in memory. The next career mutation will
+		# replace it with a newer complete snapshot and automatically retry.
+		career_save_failed.emit(str(response.get("error", "Cloud career save failed.")))
 	_save_worker_running = false
 	if _save_pending:
 		_save_worker_running = true
 		_flush_career_saves()
+
+
+func _is_transient_api_failure(response: Dictionary) -> bool:
+	var status := int(response.get("status", 0))
+	return status == 0 or status == 408 or status == 425 or status == 429 or status >= 500
 
 
 func _store_session(payload_value: Variant) -> void:
