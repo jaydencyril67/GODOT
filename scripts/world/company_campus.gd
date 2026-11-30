@@ -129,6 +129,7 @@ var fence_construction_manager: Node
 var configured_fence_level := 1
 var configured_pending_fence_upgrade: Dictionary = {}
 var configured_game_date_unix := 1577836800.0
+var configured_game_clock_paused := false
 
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.0
@@ -148,6 +149,7 @@ func configure_career_hud(
 	career_balance_text = balance_text
 	career_date_text = date_text
 	career_clock_paused = clock_paused
+	configured_game_clock_paused = clock_paused
 
 
 func update_career_hud(
@@ -174,6 +176,8 @@ func update_career_hud(
 		career_clock_paused = clock_paused
 		if is_instance_valid(career_clock_button):
 			career_clock_button.text = "▶  PLAY" if career_clock_paused else "Ⅱ  PAUSE"
+		if is_instance_valid(fence_construction_manager):
+			fence_construction_manager.call("set_clock_paused", career_clock_paused)
 
 
 func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
@@ -752,6 +756,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		configured_pending_fence_upgrade,
 		configured_game_date_unix
 	)
+	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
 
 func _build_asphalt_road_network() -> void:
