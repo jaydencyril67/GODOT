@@ -42,6 +42,12 @@ var _status_board: Label3D
 var _pending_multimesh_transforms: Dictionary = {}
 
 
+func _ready() -> void:
+	# Visual interpolation updates must be flushed on physics ticks even when
+	# the in-game construction clock is paused during campus initialization.
+	set_physics_process(true)
+
+
 func _physics_process(_delta: float) -> void:
 	if _pending_multimesh_transforms.is_empty():
 		return
