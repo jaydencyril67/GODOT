@@ -322,7 +322,7 @@ func _get_action_for_time(time_value: float) -> String:
 	return "settle"
 
 
-func _apply_work_pose(action: String, delta: float) -> void:
+func _apply_work_pose(action: String, _delta: float) -> void:
 	if not is_instance_valid(_skeleton):
 		return
 	var wave := sin(_action_time * 5.2 + float(_worker_index) * 0.55)
