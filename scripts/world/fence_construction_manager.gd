@@ -1168,6 +1168,8 @@ func _update_machine_fence_contact(machine: Node3D) -> void:
 func _queue_contacted_fence_picket(segment_index: int, world_contact: Vector3, source_name: String) -> void:
 	if _phase != "demolition" or _installed_level != 1:
 		return
+	if not is_instance_valid(_fence_root):
+		return
 	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
 		return
 	if segment_index < 0 or segment_index >= _segments.size():
@@ -1216,6 +1218,9 @@ func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: in
 
 func _update_worker_picket_removals(delta: float) -> void:
 	if _pending_worker_picket_removals.is_empty():
+		return
+	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null or not is_instance_valid(_fence_root):
+		_pending_worker_picket_removals.clear()
 		return
 	var remaining_events: Array[Dictionary] = []
 	for event_value in _pending_worker_picket_removals:
