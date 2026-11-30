@@ -472,7 +472,7 @@ func _make_fabric_material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.92
 	material.metallic = 0.0
-	material.specular = 0.12
+	material.metallic_specular = 0.12
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 	return material
