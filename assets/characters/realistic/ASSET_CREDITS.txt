@@ -1,0 +1,30 @@
+REALISTIC HUMAN FOUNDATION — ASSET PROVENANCE
+
+This folder contains a game-ready human asset foundation built from generated CC0 assets
+published in:
+
+  Repository: https://github.com/kblood/CharacterCreator
+  Asset source files:
+    output/base_body.glb
+    output/hair_short04.glb
+    output/clothing_shorts.glb
+
+The upstream project states that its generated body, hair and garment GLBs are CC0-1.0
+when sourced exclusively from the MakeHuman CC0 system assets and the project's own
+generated data. Its LICENSE-NOTES.md explicitly lists all three asset classes as CC0-1.0.
+The upstream generator code is GPL-3.0-or-later, but that generator code is NOT included
+or linked into this game; only the separately licensed generated GLB data is used here.
+
+The body GLB contains the MakeHuman-derived body, skin texture, eyes, eyebrows,
+eyelashes, teeth, tongue, morph targets and the 53-bone game_engine rig. The separate
+shorts GLB is fitted to the same rig. Hair is fetched from the same CC0 generated-assets
+repository and cached locally on the device.
+
+Asset licence reference:
+  https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md
+
+Project documentation:
+  https://github.com/kblood/CharacterCreator/blob/master/README.md
+
+No part of the upstream GPL-licensed character-generator source code is copied into
+this repository. Keep this notice with the generated CC0 asset files.
