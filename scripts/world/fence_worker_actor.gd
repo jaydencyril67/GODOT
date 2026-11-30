@@ -24,6 +24,7 @@ var _target_position := Vector3.ZERO
 var _has_target := false
 var _fence_face_target := Vector3.ZERO
 var _has_fence_face_target := false
+var _fence_step_direction := Vector3.ZERO
 var _work_phase := "idle"
 var _work_role := "material_handling"
 var _work_enabled := true
@@ -116,9 +117,16 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 		_work_role = role_name
 
 
-func set_fence_work_target(work_position: Vector3, fence_target: Vector3, phase_name: String, role_name: String = "") -> void:
+func set_fence_work_target(
+	work_position: Vector3,
+	fence_target: Vector3,
+	phase_name: String,
+	role_name: String = "",
+	fence_direction: Vector3 = Vector3.ZERO
+) -> void:
 	_fence_face_target = fence_target
 	_has_fence_face_target = phase_name == "demolition"
+	_fence_step_direction = fence_direction.normalized() if fence_direction.length_squared() > 0.001 else Vector3.ZERO
 	set_work_target(work_position, phase_name, role_name)
 
 
@@ -201,6 +209,12 @@ func _process(delta: float) -> void:
 	var cycle_seconds := DEMOLITION_ACTION_CYCLE_SECONDS if _work_phase == "demolition" else ACTION_CYCLE_SECONDS
 	_action_time = fposmod(_action_time + delta, cycle_seconds)
 	var action := _get_action_for_time(_action_time)
+	if _work_phase == "demolition" and action == "step_to_next" and _action_state != "step_to_next" and _has_fence_face_target and _fence_step_direction.length_squared() > 0.001:
+		# The worker releases the removed picket, takes one short step along the
+		# fence, and lines both hands up with the next individual stick.
+		_target_position += _fence_step_direction * 0.34
+		_fence_face_target += _fence_step_direction * 0.34
+		_has_target = true
 	_action_state = action
 	_apply_work_pose(action, delta)
 
