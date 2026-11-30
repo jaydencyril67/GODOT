@@ -428,6 +428,8 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 
 func _force_worker_renderables_visible(node: Node) -> void:
+	if node is Node3D:
+		(node as Node3D).visible = true
 	if node is GeometryInstance3D:
 		var geometry := node as GeometryInstance3D
 		geometry.visible = true
