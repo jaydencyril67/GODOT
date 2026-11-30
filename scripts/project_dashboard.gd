@@ -530,7 +530,7 @@ func _show_utilities_catalogue() -> void:
 	for design_index in range(FENCE_DESIGNS.size()):
 		var option: Dictionary = FENCE_DESIGNS[design_index]
 		var option_id := str(option.get("id", ""))
-		var toggle_label := ["WOOD", "BLOCK", "STEEL", "PREMIUM"][design_index]
+		var toggle_label: String = str(["WOOD", "BLOCK", "STEEL", "PREMIUM"][design_index])
 		var toggle := _make_button(toggle_label, design_index == current_utilities_design_index)
 		toggle.name = "UtilityFenceToggle_" + option_id
 		toggle.custom_minimum_size = Vector2(0.0, 42.0)
