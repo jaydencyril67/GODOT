@@ -1028,10 +1028,14 @@ func _set_level_set_visible(level: int, should_be_visible: bool) -> void:
 	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
 	for component_chunks_value in visual_chunks.values():
 		var component_chunks: Dictionary = component_chunks_value
-		for chunk_value in component_chunks.values():
-			var chunk := chunk_value as MultiMeshInstance3D
+		for section_index_value in component_chunks.keys():
+			var section_index := int(section_index_value)
+			var chunk := component_chunks.get(section_index_value) as MultiMeshInstance3D
 			if is_instance_valid(chunk):
-				chunk.visible = should_be_visible
+				# The compatibility aggregate is not rendered by the player
+				# camera. Keep plot-local replacement geometry scoped to the
+				# commissioned parcel whenever a level set is enabled.
+				chunk.visible = should_be_visible and section_index == _active_section_index
 
 
 
