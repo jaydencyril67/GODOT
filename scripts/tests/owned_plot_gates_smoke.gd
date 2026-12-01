@@ -128,7 +128,8 @@ func _run_test() -> void:
 	await physics_frame
 	await process_frame
 
-	var workers: Array = manager.get("_workers")
+	var workers_variant: Variant = manager.get("_workers")
+	var workers: Array = workers_variant
 	if workers.size() != 3 or int(manager.get_meta("worker_count", 0)) != 3:
 		_fail("The gate installation crew must contain exactly three live workers.")
 		return
@@ -175,8 +176,8 @@ func _run_test() -> void:
 	if updated_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium":
 		_fail("Completed gate replacement did not install the selected 3D design on the owned plot.")
 		return
-	var remaining_workers: Array = manager.get("_workers")
-	if not remaining_workers.is_empty():
+	var completed_snapshot: Dictionary = manager.call("get_construction_snapshot")
+	if int(completed_snapshot.get("worker_count", -1)) != 0:
 		_fail("The three installation workers must leave when gate construction is complete.")
 		return
 	if int(manager.get_meta("machinery_count", -1)) != 0:
