@@ -419,6 +419,7 @@ func _run_test() -> void:
 		_fail("The middle 50 percent of the upgrade calendar must drive new fence installation.")
 		return
 	await physics_frame
+	await process_frame # Let the manager's physics-step MultiMesh transform queue flush.
 	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	var all_plot_wooden_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	var installation_level_two_posts := fences.get_node_or_null("Fence_Level_02_Posts") as MultiMeshInstance3D
@@ -468,6 +469,7 @@ func _run_test() -> void:
 		old_wooden_first_scale
 	])
 	await physics_frame
+	await process_frame # Read transforms only after the final physics-step visual flush.
 	var final_fence_segments: Array = construction_manager.get("_segments")
 	var final_active_segment: Dictionary = final_fence_segments[0]
 	var final_untouched_segment: Dictionary = final_fence_segments[4]
