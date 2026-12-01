@@ -2610,6 +2610,10 @@ func _create_company() -> void:
 		career["fence_section_index"] = 0
 	if not career.has("pending_fence_upgrade"):
 		career["pending_fence_upgrade"] = {}
+	if not career.has("owned_security_buildings"):
+		career["owned_security_buildings"] = {}
+	if not career.has("pending_security_building"):
+		career["pending_security_building"] = {}
 	if not career.has("development_start_balance_applied"):
 		career["development_start_balance_applied"] = true
 	if not career.has("game_date_unix"):
