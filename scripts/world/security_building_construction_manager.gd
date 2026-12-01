@@ -132,7 +132,7 @@ func update_game_date(game_date_unix: float) -> void:
 	var start_date := float(_pending.get("started_at_game_date_unix", game_date_unix))
 	var elapsed_days := minf(maxf((game_date_unix - start_date) / 86400.0, 0.0), duration_days)
 	var remaining_days := maxf(duration_days - elapsed_days, 0.0)
-	var phase := BuildingAssetsScript.get_phase_for_progress(progress)
+	var phase: String = BuildingAssetsScript.get_phase_for_progress(progress)
 	_pending["construction_phase"] = phase
 	_pending["construction_progress_percent"] = roundi(progress * 100.0)
 	_pending["construction_days_elapsed"] = elapsed_days
@@ -203,7 +203,7 @@ func _rebuild_building_models() -> void:
 
 
 func _add_building_model(plot_id: String, design_id: String, progress: float, under_construction: bool) -> Node3D:
-	var design := BuildingAssetsScript.get_design(design_id)
+	var design: Dictionary = BuildingAssetsScript.get_design(design_id)
 	if design.is_empty():
 		return null
 	var frame := _get_plot_entrance_transform(plot_id)
@@ -212,7 +212,7 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
 	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
 	var building_spawn_position: Vector3 = frame["position"] - outward * 18.0 + tangent * 11.0
-	var model := BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
+	var model: Node3D = BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
 	if not is_instance_valid(model):
 		return null
 	model.name = "SecurityBuilding_%s_%s" % [plot_id, design_id]
@@ -331,7 +331,7 @@ func _on_workers_loaded() -> void:
 func _assign_workers_to_site() -> void:
 	if _workers.is_empty() or _pending.is_empty() or not is_instance_valid(_active_building):
 		return
-	var design := BuildingAssetsScript.get_design(_active_design_id)
+	var design: Dictionary = BuildingAssetsScript.get_design(_active_design_id)
 	var width := float(design.get("width", 8.0))
 	var depth := float(design.get("depth", 7.0))
 	var frame := _get_plot_entrance_transform(_active_plot_id)
