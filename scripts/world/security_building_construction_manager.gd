@@ -376,7 +376,7 @@ func _build_machine_routes() -> void:
 	var frame := _get_plot_entrance_transform(_active_plot_id)
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
-	var building_position := frame["centre"] - outward * 18.0 + tangent * 11.0
+	var building_position: Vector3 = frame["centre"] - outward * 18.0 + tangent * 11.0
 	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
 	var parking_value: Variant = parking_by_section.get(int(frame["section_index"]), {})
 	var parking: Dictionary = parking_value if parking_value is Dictionary else {}
@@ -387,8 +387,8 @@ func _build_machine_routes() -> void:
 		machine.position = parked_position
 		var side_sign := -1.0 if machine_index == 0 else 1.0
 		var side_offset := side_sign * (width * 0.5 + 5.0)
-		var front_position := building_position + tangent * side_offset + outward * (depth * 0.5 + 6.0)
-		var rear_position := building_position + tangent * side_offset - outward * (depth * 0.5 + 6.0)
+		var front_position: Vector3 = building_position + tangent * side_offset + outward * (depth * 0.5 + 6.0)
+		var rear_position: Vector3 = building_position + tangent * side_offset - outward * (depth * 0.5 + 6.0)
 		var route: Array[Vector3] = [
 			machine.global_position,
 			front_position + outward * 3.0,
