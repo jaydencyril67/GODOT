@@ -42,12 +42,48 @@ func _run_test() -> void:
 		return
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
-	if profiles.size() < GroundConstructionManagerScript.new().get_expected_worker_count():
+	var crew_controller := GroundConstructionManagerScript.new()
+	if profiles.size() < crew_controller.get_expected_worker_count():
 		_fail("The shared realistic human profile library must provide all ten Ground inspectors.")
 		return
-	var crew_controller := GroundConstructionManagerScript.new()
 	if crew_controller.get_expected_worker_count() != 10 or crew_controller.get_machine_count() != 2:
 		_fail("A paid Ground project must reserve exactly ten inspectors and two machines.")
+
+	# Legacy parcel saves without a ground_type must remain natural grass. Applying
+	# a selected paved type must affect only that plot's Plot_Ground node.
+	var sections_root := Node3D.new()
+	root.add_child(sections_root)
+	for section_index in range(2):
+		var section := Node3D.new()
+		section.name = "Section_%02d" % (section_index + 1)
+		sections_root.add_child(section)
+		var plot_surface := MeshInstance3D.new()
+		plot_surface.name = "Plot_Ground"
+		plot_surface.mesh = PlaneMesh.new()
+		section.add_child(plot_surface)
+	var road_material := StandardMaterial3D.new()
+	road_material.albedo_color = Color("#222222")
+	var road_surface := MeshInstance3D.new()
+	road_surface.material_override = road_material
+	root.add_child(road_surface)
+	var grass_material := GroundSurfaceLibraryScript.create_material("natural_grass")
+	crew_controller.initialize(sections_root, null, grass_material, [{"id":"LAND-01"}], {}, 1577836800.0)
+	var plot_one := sections_root.get_node("Section_01/Plot_Ground") as MeshInstance3D
+	var plot_two := sections_root.get_node("Section_02/Plot_Ground") as MeshInstance3D
+	if str(plot_one.get_meta("ground_type", "")) != "natural_grass" or plot_one.material_override != grass_material:
+		_fail("A legacy parcel without saved Ground data must keep the existing Natural Grass default.")
+		return
+	crew_controller.configure_state(
+		[{"id":"LAND-01","ground_type":"natural_grass"},{"id":"LAND-02","ground_type":"asphalt_ground"}],
+		{},
+		1577836800.0
+	)
+	if str(plot_one.get_meta("ground_type", "")) != "natural_grass" or str(plot_two.get_meta("ground_type", "")) != "asphalt_ground":
+		_fail("Ground application must remain independent for each parcel.")
+		return
+	if road_surface.material_override != road_material:
+		_fail("Changing a plot Ground type must never modify the campus roads.")
+		return
 
 	var same_route_length := 900.0
 	var concrete_speed := GroundConstructionManagerScript.calculate_machine_speed(same_route_length, 60.0)
@@ -62,6 +98,8 @@ func _run_test() -> void:
 
 	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS")
 	crew_controller.free()
+	sections_root.free()
+	road_surface.free()
 	quit(0)
 
 
