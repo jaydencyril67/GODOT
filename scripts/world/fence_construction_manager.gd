@@ -38,6 +38,7 @@ var _level_sets: Dictionary = {}
 var _installed_level := 1
 var _pending: Dictionary = {}
 var _game_date_unix := 1577836800.0
+var _last_machine_update_game_date_unix := 1577836800.0
 var _phase := "idle"
 var _overall_progress := 0.0
 var _phase_progress := 0.0
@@ -188,6 +189,7 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	_installed_level = next_level
 	_pending = pending_upgrade.duplicate(true)
 	_game_date_unix = game_date_unix
+	_last_machine_update_game_date_unix = game_date_unix
 	var target_level := int(_pending.get("level", 0)) if not _pending.is_empty() else _installed_level
 	if _installed_level > 1:
 		_ensure_level_set(_installed_level)
@@ -404,10 +406,9 @@ func _is_machine_route_contiguous(route: Array[Dictionary]) -> bool:
 		var current_direction: Vector3 = current.get("direction", Vector3.RIGHT).normalized()
 		var current_length := float(current.get("length", 0.0))
 		var current_reverse := bool(current.get("reverse_travel", false))
-		var previous_travel_start := previous_start + previous_direction * previous_length if previous_reverse else previous_start
 		var previous_travel_end := previous_start if previous_reverse else previous_start + previous_direction * previous_length
 		var current_travel_start := current_start + current_direction * current_length if current_reverse else current_start
-		if previous_travel_end.distance_to(current_travel_start) > 0.05 or previous_travel_start.distance_squared_to(previous_travel_start) > 0.000001:
+		if previous_travel_end.distance_to(current_travel_start) > 0.05:
 			return false
 	return true
 
@@ -415,16 +416,23 @@ func _process(delta: float) -> void:
 	# Workers remain independent patrol scenery. Machinery alone drives the
 	# active plot's demolition and installation progress.
 	_animation_clock += delta
-	_update_machinery(delta)
 
 
 func update_game_date(game_date_unix: float) -> void:
 	if not is_instance_valid(_fence_root):
 		return
+	var previous_date := _last_machine_update_game_date_unix
 	_game_date_unix = game_date_unix
+	_last_machine_update_game_date_unix = game_date_unix
 	if _pending.is_empty():
 		return
 	_update_construction_visuals()
+	# Derive elapsed real simulation seconds from the authoritative game clock.
+	# This callback is invoked by the main game even while the campus scene is
+	# temporarily hidden behind another app, so machine progress never falls
+	# behind the paid construction schedule.
+	var machine_delta := maxf((game_date_unix - previous_date) / 28800.0, 0.0)
+	_update_machinery(machine_delta)
 
 func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 	if _crew_motion_phase != phase_name:
@@ -1262,7 +1270,7 @@ func _update_construction_visuals() -> void:
 				if _installed_level > 1:
 					_set_level_set_visible(_installed_level, false)
 				for index in active_indices:
-					_set_level_installation_progress(target_level, index, 0.0)
+					_set_level_installation_progress(target_level, index, 0.0, true)
 			"finishing":
 				for index in active_indices:
 					_set_old_level_group_progress(index, 0.0)

@@ -589,11 +589,11 @@ func _run_test() -> void:
 	if float(installed_route_progress.get("installation:3", 0.0)) <= 0.0 or float(installed_route_progress.get("installation:1", 0.0)) <= 0.0:
 		_fail("The two machines must build the replacement fence only along their own reverse-route sections.")
 		return
-	var west_collision_start := int(installation_segments[3].get("collision_start", 0))
-	var west_collision_count := int(installation_segments[3].get("collision_count", 0))
+	var west_collision_start := int(fence_segments[3].get("collision_start", 0))
+	var west_collision_count := int(fence_segments[3].get("collision_count", 0))
 	var first_west_span := fence_collisions.get_child(west_collision_start) as CollisionShape3D
 	var last_west_span := fence_collisions.get_child(west_collision_start + west_collision_count - 1) as CollisionShape3D
-	if first_west_span.disabled or not last_west_span.disabled:
+	if not first_west_span.disabled or last_west_span.disabled:
 		_fail("Reverse-route installation must restore only the collision spans reached at the machine's current position.")
 		return
 	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
