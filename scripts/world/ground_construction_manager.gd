@@ -577,7 +577,7 @@ func _assign_workers_to_ground() -> void:
 			Vector3(-WORKER_ZONE_HALF_X, 0.0, WORKER_ZONE_HALF_Z)
 		]
 		for offset in local_offsets:
-			var position := zone_center + offset
+			var position: Vector3 = zone_center + (offset as Vector3)
 			points.append({
 				"position": position,
 				"fence_target": position - inward * 2.4,
