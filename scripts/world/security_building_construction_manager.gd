@@ -185,6 +185,8 @@ func _rebuild_building_models() -> void:
 	if is_instance_valid(_building_root):
 		remove_child(_building_root)
 		_building_root.queue_free()
+	_active_building = null
+	_machine_routes = [[], []]
 	_building_root = Node3D.new()
 	_building_root.name = "Security_Buildings"
 	_building_root.set_meta("building_count", _owned_buildings.size() + (1 if not _pending.is_empty() else 0))
@@ -418,7 +420,7 @@ func _cache_machines() -> void:
 		var machine := _machinery_root.get_node_or_null(machine_name) as Node3D
 		if is_instance_valid(machine):
 			_machines.append(machine)
-			var animation_player: AnimationPlayer
+			var animation_player: AnimationPlayer = null
 			var candidates := machine.find_children("*", "AnimationPlayer", true, false)
 			if not candidates.is_empty():
 				animation_player = candidates[0] as AnimationPlayer
