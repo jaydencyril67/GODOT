@@ -224,7 +224,6 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	var frame := _get_plot_entrance_transform(plot_id)
 	var section_index := int(frame.get("section_index", 0))
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
-	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
 	var building_spawn_position: Vector3 = placement["position"]
 	var model: Node3D = BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
 	if not is_instance_valid(model):
