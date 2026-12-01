@@ -209,12 +209,12 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	var centre: Vector3 = frame.get("centre", Vector3.ZERO)
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
 	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
-	var position := centre - outward * 18.0 + tangent * 11.0
+	var building_spawn_position: Vector3 = centre - outward * 18.0 + tangent * 11.0
 	var model := BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
 	if not is_instance_valid(model):
 		return null
 	model.name = "SecurityBuilding_%s_%s" % [plot_id, design_id]
-	model.position = position
+	model.position = building_spawn_position
 	model.rotation.y = atan2(-outward.x, -outward.z)
 	model.set_meta("plot_id", plot_id)
 	model.set_meta("section_index", section_index)
@@ -333,10 +333,9 @@ func _assign_workers_to_site() -> void:
 	var width := float(design.get("width", 8.0))
 	var depth := float(design.get("depth", 7.0))
 	var frame := _get_plot_entrance_transform(_active_plot_id)
-	var centre: Vector3 = frame["centre"]
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
-	var building_position := _active_building.global_position
+	var building_position: Vector3 = _active_building.global_position
 	for worker_index in range(_workers.size()):
 		var row := floori(float(worker_index) / 5.0)
 		var column := worker_index % 5
