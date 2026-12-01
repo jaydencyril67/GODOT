@@ -508,7 +508,7 @@ func _run_test() -> void:
 	if property_gates == null:
 		_fail("The campus property gate root is missing during the fence upgrade test.")
 		return
-	var upgraded_gate := property_gates.get_node_or_null("PropertyGate_02_West") as StaticBody3D
+	var upgraded_gate := property_gates.get_node_or_null("PropertyGate_01_East") as StaticBody3D
 	var wooden_gate_mesh := upgraded_gate.get_node_or_null("GateMesh") as MeshInstance3D if is_instance_valid(upgraded_gate) else null
 	var concrete_gate_style := upgraded_gate.get_node_or_null("Upgraded_Gate_Level_02") as Node3D if is_instance_valid(upgraded_gate) else null
 	var concrete_gate_mesh := concrete_gate_style.get_node_or_null("GateStyleMesh") as MeshInstance3D if is_instance_valid(concrete_gate_style) else null
