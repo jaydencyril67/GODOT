@@ -115,6 +115,13 @@ func _run_test() -> void:
 		"started_at_game_date_unix":1577836800.0
 	})
 	manager.set("_active_plot_id", "LAND-01")
+	manager.call("_sync_installed_gate_models")
+	var staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
+	var staged_model := staged_gate.get_node_or_null("GateModel_standard") as Node3D if staged_gate != null else null
+	var staged_foundation := staged_model.find_child("LeftFoundation", true, false) as MeshInstance3D if staged_model != null else null
+	if staged_model == null or staged_foundation == null or staged_foundation.visible:
+		_fail("A new gate must begin as an empty site instead of appearing as a completed model.")
+		return
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
 	for worker_index in range(3):
 		var profile: Dictionary = profiles[worker_index].duplicate(true)
@@ -143,11 +150,14 @@ func _run_test() -> void:
 		if not worker.visible or not bool(worker.get_meta("gate_installation_worker", false)):
 			_fail("Gate workers must be visible during an active installation.")
 			return
-		if str(worker.call("get_action_state")) != "observing_fence":
-			_fail("Gate workers must use the same stand-and-look state as fence installation.")
+		if str(worker.call("get_action_state")) != "standing_looking_at_gate":
+			_fail("Gate workers must begin by standing and inspecting the entrance before approaching.")
 			return
-		if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
-			_fail("Gate workers must retain the existing grounded physical worker actor.")
+		if not bool(worker.get_meta("gate_work_cycle_enabled", false)):
+			_fail("Each gate worker must be assigned the dedicated approach/work/return cycle.")
+			return
+		if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0 or (worker.collision_mask & 4) == 0:
+			_fail("Gate workers must collide with campus geometry and with each other to prevent overlap.")
 			return
 		unique_start_positions[worker.global_position] = true
 	if unique_start_positions.size() != 3:
@@ -168,6 +178,40 @@ func _run_test() -> void:
 	if int(snapshot.get("machinery_count", -1)) != 0:
 		_fail("The gate installation snapshot must confirm zero machinery.")
 		return
+	if int(manager.get_meta("gate_assembly_stage", -1)) != 3:
+		_fail("At 50 percent progress, foundations, piers and header components should be assembled, but not the leaves.")
+		return
+	staged_model = staged_gate.get_node_or_null("GateModel_standard") as Node3D
+	var left_pillar := staged_model.find_child("LeftEntrancePillar", true, false) as MeshInstance3D if staged_model != null else null
+	var left_leaf_pivot := staged_model.find_child("GateLeafPivot_Left", true, false) as Node3D if staged_model != null else null
+	if left_pillar == null or not left_pillar.visible or left_leaf_pivot == null or left_leaf_pivot.visible:
+		_fail("Gate support piers and gate leaves are not appearing in their correct assembly order.")
+		return
+	manager.call("update_game_date", 1577836800.0 + 12.0 * 86400.0)
+	if int(manager.get_meta("gate_assembly_stage", -1)) != 5 or not left_leaf_pivot.visible:
+		_fail("Gate leaf frames and infill must appear gradually in later construction stages.")
+		return
+
+	var observed_squat := false
+	var observed_return := false
+	for frame_index in range(520):
+		await physics_frame
+		var live_workers: Array[CharacterBody3D] = []
+		for worker_index in range(3):
+			var live_worker := manager.get_node_or_null("GateWorker_%02d" % (worker_index + 1)) as CharacterBody3D
+			if live_worker != null:
+				live_workers.append(live_worker)
+				var worker_state := str(live_worker.call("get_action_state"))
+				observed_squat = observed_squat or worker_state == "squatting_at_gate"
+				observed_return = observed_return or worker_state == "walking_back_to_standby"
+		for first_index in range(live_workers.size()):
+			for second_index in range(first_index + 1, live_workers.size()):
+				if live_workers[first_index].global_position.distance_to(live_workers[second_index].global_position) < 0.54:
+					_fail("Gate installers overlapped during their independent movement cycles.")
+					return
+	if not observed_squat or not observed_return:
+		_fail("The gate crew must visibly squat to work and return to its separated standby lane.")
+		return
 
 	manager.call("configure_state", {"LAND-01":"premium"}, {}, 1577836800.0 + 15.0 * 86400.0)
 	await process_frame
@@ -182,7 +226,7 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | player_plot_entrance=verified | independent_locked_gates=preserved | workers=3 | stand_and_look=verified | machinery=0 | game_clock_progress=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | worker_squat_inspect_return=verified | worker_separation=verified | player_plot_entrance=verified | independent_locked_gates=preserved | workers=3 | machinery=0 | game_clock_progress=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
