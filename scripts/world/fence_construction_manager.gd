@@ -423,7 +423,11 @@ func _set_ordered_instance_range(
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
-		if _worker_removed_pickets.has(index):
+		# Worker ownership keys belong to the picket MultiMesh index space only.
+		# Post indices start again at zero, so applying this guard to posts would
+		# accidentally leave structural posts standing when a same-numbered picket
+		# is being held by a worker.
+		if instance == _old_pickets and _worker_removed_pickets.has(index):
 			if str(_worker_removed_pickets[index]) == "completed":
 				next_transform = _collapsed_transform(originals[index])
 			else:
