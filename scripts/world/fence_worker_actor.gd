@@ -624,12 +624,10 @@ func _apply_bone_rotation(bone_key: String, axis: Vector3, angle: float) -> void
 
 
 func _apply_hand_grip(side: String, curl_amount: float) -> void:
-	var finger_names := ["thumb", "index", "middle", "ring", "pinky"]
-	var joint_curl := [0.52, 0.76, 0.64]
-	for finger_index in range(finger_names.size()):
+	for finger_index in range(FINGER_NAMES.size()):
 		for joint_index in range(1, 4):
-			var key := "finger_%s_%s_%d" % [side, finger_names[finger_index], joint_index]
-			var segment_curl := float(joint_curl[joint_index - 1])
+			var key := "finger_%s_%s_%d" % [side, FINGER_NAMES[finger_index], joint_index]
+			var segment_curl := float(FINGER_JOINT_CURL[joint_index - 1])
 			if finger_index == 0:
 				segment_curl *= 0.78
 			_apply_bone_rotation(key, Vector3.RIGHT, curl_amount * segment_curl)
@@ -643,6 +641,9 @@ func _cache_worker_animations() -> void:
 	if not is_instance_valid(_animation_player):
 		return
 
+	# Rigged clips are stepped manually at a distance-aware rate instead of
+	# being evaluated for all ten workers on every render frame.
+	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for animation_name in _animation_player.get_animation_list():
 		if _walk_animation_name.is_empty() and str(animation_name).to_lower().contains("walk"):
 			_walk_animation_name = str(animation_name)
@@ -652,6 +653,27 @@ func _cache_worker_animations() -> void:
 
 		# Only the supplied walk/run clips are expected from this source model.
 	set_meta("worker_walk_animation", _walk_animation_name)
+	set_meta("worker_animation_process_mode", "manual_advance")
+
+
+func _refresh_pose_update_budget(delta: float) -> void:
+	_pose_budget_refresh -= delta
+	if _pose_budget_refresh > 0.0:
+		return
+	_pose_budget_refresh = 0.5
+	var viewport := get_viewport()
+	var camera := viewport.get_camera_3d() if viewport != null else null
+	if not is_instance_valid(camera):
+		_pose_update_interval = NEAR_POSE_INTERVAL
+	else:
+		var distance := camera.global_position.distance_to(global_position)
+		if distance <= NEAR_ANIMATION_DISTANCE:
+			_pose_update_interval = NEAR_POSE_INTERVAL
+		elif distance <= MID_ANIMATION_DISTANCE:
+			_pose_update_interval = MID_POSE_INTERVAL
+		else:
+			_pose_update_interval = FAR_POSE_INTERVAL
+	set_meta("worker_animation_step_hz", roundi(1.0 / _pose_update_interval))
 
 
 func _play_worker_animation(animation_name: String, playback_speed: float) -> void:
