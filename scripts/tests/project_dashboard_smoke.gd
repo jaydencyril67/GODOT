@@ -162,7 +162,7 @@ func _run_test() -> void:
 		_fail("Utilities must open with the existing wooden fence rendered in its own 3D preview.")
 		return
 	if not _has_centered_marketplace_preview(dashboard, "UtilityFence3DPreview"):
-		_fail("The Utilities 3D fence preview must be fully centered, not placed in a left/right split layout.")
+		_fail("The Utilities 3D fence preview must be centered inside the left 60% preview region, separate from the details panel.")
 		return
 
 	var previous_arrow := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
@@ -277,10 +277,34 @@ func _run_test() -> void:
 
 
 func _has_centered_marketplace_preview(dashboard: Control, preview_name: String) -> bool:
+	var columns := dashboard.find_child("MarketplaceWorksiteColumns", true, false) as BoxContainer
+	var preview_region := dashboard.find_child("MarketplacePreviewRegion", true, false) as Control
 	var center := dashboard.find_child("MarketplacePreviewCenter", true, false) as CenterContainer
 	var preview := dashboard.find_child(preview_name, true, false) as SubViewportContainer
-	return center != null and preview != null and preview.get_parent() == center and bool(preview.get_meta("marketplace_centered_preview", false))
-
+	var details := dashboard.find_child("MarketplaceSelectionDetails", true, false) as PanelContainer
+	var top_bar := dashboard.find_child("ProjectDevelopmentTopBar", true, false) as HBoxContainer
+	var header := dashboard.find_child("MarketplaceWorksiteTitle", true, false) as Label
+	if columns == null or preview_region == null or center == null or preview == null or details == null or top_bar == null or header == null:
+		return false
+	if preview_region.get_parent() != columns or details.get_parent() != columns:
+		return false
+	if center.get_parent() != preview_region or preview.get_parent() != center:
+		return false
+	if top_bar.get_child_count() != 3 or header.get_parent() != top_bar:
+		return false
+	var expected_title := str(dashboard.get_meta("active_category", "")).replace("_", " ").to_upper()
+	if header.text != expected_title:
+		return false
+	if not bool(preview.get_meta("marketplace_centered_preview", false)):
+		return false
+	if not columns.vertical:
+		if not is_equal_approx(preview_region.size_flags_stretch_ratio, 1.5):
+			return false
+		if not is_equal_approx(details.size_flags_stretch_ratio, 1.0):
+			return false
+		if str(dashboard.get_meta("marketplace_preview_layout", "")) != "60:40":
+			return false
+	return true
 
 func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
 	if not bool(container.get_meta("actual_3d_preview", false)):
