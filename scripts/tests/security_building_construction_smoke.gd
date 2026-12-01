@@ -29,8 +29,9 @@ func _run_test() -> void:
 			_fail("Security building design ordering or identifier is incorrect at index %d." % index)
 			return
 		for key in ["price", "duration_days", "width", "depth"]:
-			var actual_value := float(design.get("duration_days" if key == "days" else key, -1.0))
-			var expected_value := float(expected["days"] if key == "days" else expected[key])
+			var expected_key := "days" if key == "duration_days" else key
+			var actual_value := float(design.get(key, -1.0))
+			var expected_value := float(expected[expected_key])
 			if not is_equal_approx(actual_value, expected_value):
 				_fail("%s has an incorrect %s value." % [str(expected["id"]), key])
 				return
@@ -157,6 +158,24 @@ func _run_test() -> void:
 		return
 	if int(manager.get_meta("expected_worker_count", 0)) != 10 or int(manager.get_meta("machine_count", 0)) != 2:
 		_fail("Construction crew and machinery requirements must remain exposed to workflow validation.")
+		return
+	var worker_roles: Array = manager.get_meta("worker_roles", [])
+	if worker_roles.size() != 10:
+		_fail("All ten construction workers must receive a dedicated work role.")
+		return
+	manager.set("_active_plot_id", "LAND-01")
+	manager.set("_active_design_id", "standard_security_post")
+	manager.call("_build_machine_routes")
+	if not bool(manager.get_meta("machine_routes_valid", false)) or str(manager.get_meta("machine_route_separation", "")) != "excavator_left_side_telehandler_right_side":
+		_fail("The two machines must receive valid, separated construction-site routes.")
+		return
+	if str(excavator.get_meta("security_building_machine_role", "")) != "EXCAVATOR & SITE PREPARATION" or str(telehandler.get_meta("security_building_machine_role", "")) != "TELEHANDLER & MATERIAL LIFTING":
+		_fail("The two campus machines must have distinct security-building construction assignments.")
+		return
+	manager.set("_pending", {"duration_days":25})
+	manager.call("_update_machines", 0.34)
+	if not bool(excavator.get_meta("security_building_machine", false)) or not bool(telehandler.get_meta("security_building_machine", false)):
+		_fail("Both existing campus machines must be assigned to the security-building site.")
 		return
 
 	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS")
