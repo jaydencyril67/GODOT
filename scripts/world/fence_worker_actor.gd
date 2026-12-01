@@ -409,6 +409,8 @@ func _apply_patrol_idle_pose() -> void:
 func _apply_procedural_walk_pose() -> void:
 	if not is_instance_valid(_skeleton):
 		return
+	set_meta("walk_fallback_pose_update_count", int(get_meta("walk_fallback_pose_update_count", 0)) + 1)
+	set_meta("walk_fallback_drive", "actual_physics_displacement")
 	_skeleton.reset_bone_poses()
 	var left_stride := sin(_walk_phase)
 	var right_stride := sin(_walk_phase + PI)
