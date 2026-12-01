@@ -319,8 +319,12 @@ func _on_workers_loaded() -> void:
 		worker.add_to_group("campus_gate_workers")
 		worker.add_to_group("security_building_construction_workers")
 		worker.set_meta("construction_assignment", WORK_ROLES[worker_index])
-		worker.set_meta("construction_work_cycle", "walk_to_workstation_squat_perform_task_stand_inspect_walk_back")
+		worker.set_meta("construction_work_cycle", "collect_material_carry_place_use_tool_inspect_return")
 		worker.set_meta("worker_can_perform_security_building_work", true)
+		worker.set_meta("worker_can_use_tools", true)
+		worker.set_meta("worker_can_carry_materials", true)
+		worker.set_meta("worker_uses_bend_work_pose", false)
+		worker.set_meta("worker_uses_squat_work_pose", false)
 		worker.collision_mask = 1 | 4
 		add_child(worker)
 		_workers.append(worker)
@@ -345,6 +349,18 @@ func _assign_workers_to_site() -> void:
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
 	var building_position: Vector3 = _active_building.global_position
+	var role_equipment := [
+		"SurveyTripod",
+		"RebarAndFoundationBars",
+		"ConcreteBlockPallet",
+		"CementAndAggregateBags",
+		"TimberFormworkStack",
+		"SteelScaffoldFrames",
+		"GlazingTransportRack",
+		"ElectricalCableReels",
+		"InteriorFitoutWorkbench",
+		"FinalInspectionTripod"
+	]
 	for worker_index in range(_workers.size()):
 		var row := floori(float(worker_index) / 5.0)
 		var column := worker_index % 5
@@ -357,17 +373,40 @@ func _assign_workers_to_site() -> void:
 		var inward := (building_position - station).normalized()
 		var standby := station - inward * 1.35
 		var work := station + inward * 0.15
-		var target := building_position + tangent * (x * 0.45) + Vector3.UP * 1.2
+		var target := Vector3.ZERO
+		if worker_index < 5:
+			target = building_position + tangent * (x * 0.45) + outward * (depth * 0.5 - 0.16) + Vector3.UP * 1.25
+		elif worker_index < 8:
+			target = building_position + tangent * (x * 0.45) - outward * (depth * 0.5 - 0.16) + Vector3.UP * 1.25
+		else:
+			var side_sign := -1.0 if worker_index == 8 else 1.0
+			target = building_position + tangent * (side_sign * (width * 0.5 - 0.16)) + Vector3.UP * 1.25
 		var worker := _workers[worker_index]
+		var supply_station: Node3D = null
+		if is_instance_valid(_worksite_root):
+			supply_station = _worksite_root.get_node_or_null(role_equipment[worker_index]) as Node3D
 		worker.global_position = standby
 		worker.reset_physics_interpolation()
-		worker.call("set_security_building_work_cycle", work, standby, target, WORK_ROLES[worker_index], 0.35 + float(worker_index) * 0.29)
+		worker.call(
+			"set_security_building_work_cycle",
+			work,
+			standby,
+			target,
+			WORK_ROLES[worker_index],
+			0.35 + float(worker_index) * 0.29,
+			supply_station,
+			_active_building,
+			target,
+			worker_index
+		)
 		worker.call("set_work_enabled", not _clock_paused)
 		worker.set_meta("construction_work_role", WORK_ROLES[worker_index])
 		worker.set_meta("construction_assignment", WORK_ROLES[worker_index])
 		worker.set_meta("assigned_building_plot_id", _active_plot_id)
+		worker.set_meta("construction_supply_station", role_equipment[worker_index])
 	set_meta("worker_assignments", WORK_ROLES.duplicate())
-	set_meta("worker_work_pattern", "ten_individual_workstations_around_one_building")
+	set_meta("worker_work_pattern", "ten_role_specific_material_handlers_and_tool_operators_around_a_walk_in_building")
+	set_meta("worker_tool_and_material_interaction_enabled", true)
 	set_meta("worker_count", _workers.size())
 
 
@@ -475,6 +514,8 @@ func _build_worksite_set() -> void:
 		equipment.name = role_equipment[worker_index]
 		equipment.position = equipment_position
 		equipment.set_meta("assigned_worker_role", WORK_ROLES[worker_index])
+		equipment.set_meta("worker_material_source", true)
+		equipment.set_meta("assigned_worker_index", worker_index)
 		_worksite_root.add_child(equipment)
 		_add_pallet(equipment, timber)
 		if worker_index == 0 or worker_index == 9:

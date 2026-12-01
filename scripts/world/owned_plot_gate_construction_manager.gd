@@ -28,6 +28,7 @@ var _active_plot_id := ""
 var _gate_roots: Dictionary = {}
 var _construction_gate_body: StaticBody3D
 var _construction_gate_model: Node3D
+var _gate_worksite_root: Node3D
 var _last_assembly_stage := -1
 
 
@@ -43,7 +44,7 @@ func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date
 	set_meta("worker_count", 0)
 	set_meta("machinery_count", 0)
 	set_meta("machinery_enabled", false)
-	set_meta("installation_method", "staged_gate_assembly_with_three_spaced_squat_inspect_walk_cycles_no_machines")
+	set_meta("installation_method", "three_worker_material_collection_carrying_positioning_and_tool_installation_no_machines")
 	set_meta("worker_animation_source", "shared_fence_worker_actor_and_realistic_human_asset")
 	configure_state(installed_gates, pending_gate, game_date_unix)
 
@@ -68,6 +69,7 @@ func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game
 		_sync_worker_presence()
 		if previous_pending_plot != "":
 			_clear_workers()
+			_clear_gate_worksite()
 
 	set_meta("active_plot_id", _active_plot_id)
 	set_meta("pending_gate_design_id", str(_pending.get("design_id", "")))
@@ -167,6 +169,7 @@ func _sync_installed_gate_models() -> void:
 	_gate_roots.clear()
 	_construction_gate_body = null
 	_construction_gate_model = null
+	_gate_worksite_root = null
 	_last_assembly_stage = -1
 	var pending_plot_id := str(_pending.get("plot_id", ""))
 
@@ -253,6 +256,7 @@ func _sync_construction_gate_model() -> void:
 
 	var progress := _get_progress_ratio()
 	var assembly_stage := GateAssetsScript.get_assembly_stage(progress)
+	_ensure_gate_worksite()
 	if assembly_stage == _last_assembly_stage:
 		return
 	_last_assembly_stage = assembly_stage
@@ -280,6 +284,79 @@ func _sync_construction_gate_model() -> void:
 	][assembly_stage])
 	set_meta("gate_assembly_stage", assembly_stage)
 	set_meta("gate_assembly_state", str(_construction_gate_body.get_meta("gate_assembly_state", "")))
+
+
+func _ensure_gate_worksite() -> void:
+	if _pending.is_empty() or not is_instance_valid(_asset_root):
+		_clear_gate_worksite()
+		return
+	if is_instance_valid(_gate_worksite_root):
+		return
+
+	var frame := get_plot_entrance_transform(_active_plot_id)
+	var gate_position: Vector3 = frame["position"]
+	var outward: Vector3 = frame["outward"]
+	var tangent: Vector3 = frame["tangent"]
+	_gate_worksite_root = Node3D.new()
+	_gate_worksite_root.name = "Gate_Installation_Worksite"
+	_gate_worksite_root.set_meta("worksite_for_plot", _active_plot_id)
+	_gate_worksite_root.set_meta("worker_supply_stations", EXPECTED_WORKER_COUNT)
+	_asset_root.add_child(_gate_worksite_root)
+
+	var steel := _gate_worksite_material(Color("#66757B"), 0.46, 0.72)
+	var timber := _gate_worksite_material(Color("#91633D"), 0.88, 0.0)
+	var safety := _gate_worksite_material(Color("#D58A26"), 0.78, 0.02)
+	var lane_offsets := [-2.7, 0.0, 2.7]
+	var worker_roles := ["RAIL & FRAME HANDLING", "HINGE & FASTENER INSTALLATION", "HARDWARE & FINISHING"]
+	for worker_index in range(EXPECTED_WORKER_COUNT):
+		var lane := float(lane_offsets[worker_index])
+		var station := Node3D.new()
+		station.name = "GateSupplyStation_%02d" % (worker_index + 1)
+		_gate_worksite_root.add_child(station)
+		station.global_position = gate_position + outward * 4.65 + tangent * lane
+		station.set_meta("worker_supply_station", true)
+		station.set_meta("assigned_worker_index", worker_index)
+		station.set_meta("supply_role", worker_roles[worker_index])
+
+		_gate_worksite_box(station, "GateMaterialPallet", Vector3(1.25, 0.13, 0.92), Vector3(0.0, 0.10, 0.0), timber)
+		for runner_x in [-0.44, 0.0, 0.44]:
+			_gate_worksite_box(station, "PalletRunner", Vector3(0.12, 0.18, 0.84), Vector3(runner_x, 0.02, 0.0), timber)
+		_gate_worksite_box(station, "ToolCase", Vector3(0.52, 0.28, 0.34), Vector3(0.0, 0.31, -0.10), steel)
+		_gate_worksite_box(station, "SafetyMarker", Vector3(0.16, 0.44, 0.16), Vector3(0.56, 0.22, 0.48), safety)
+
+	_gate_worksite_root.set_meta("supply_station_count", _gate_worksite_root.get_child_count())
+	set_meta("gate_worksite_enabled", true)
+	set_meta("gate_worksite_station_count", _gate_worksite_root.get_child_count())
+
+
+func _clear_gate_worksite() -> void:
+	if is_instance_valid(_gate_worksite_root):
+		if is_instance_valid(_asset_root) and _gate_worksite_root.get_parent() == _asset_root:
+			_asset_root.remove_child(_gate_worksite_root)
+		_gate_worksite_root.queue_free()
+	_gate_worksite_root = null
+	set_meta("gate_worksite_enabled", false)
+	set_meta("gate_worksite_station_count", 0)
+
+
+func _gate_worksite_box(parent: Node3D, node_name: String, size: Vector3, local_position: Vector3, material: Material) -> void:
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = local_position
+	visual.material_override = material
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(visual)
+
+
+func _gate_worksite_material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
 
 func _begin_worker_loading() -> void:
 	_worker_profiles = FenceWorkerProfilesScript.get_profiles()
@@ -361,9 +438,9 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 	# Reuse the fence actor's stand/look/walk animation, not its fence crew identity.
 	worker.remove_from_group("campus_fence_workers")
 	worker.add_to_group("campus_gate_workers")
-	worker.set_meta("construction_assignment", "owned_plot_gate_installation_observer")
-	worker.set_meta("worker_interaction_mode", "gate_component_installation_cycle")
-	worker.set_meta("worker_patrol_states", "walk_in_squat_work_stand_inspect_walk_back")
+	worker.set_meta("construction_assignment", "owned_plot_gate_component_installer")
+	worker.set_meta("worker_interaction_mode", "gate_component_carry_and_tool_installation")
+	worker.set_meta("worker_patrol_states", "collect_carry_position_tool_work_inspect_return")
 	worker.set_meta("worker_collision_with_gate_crew", true)
 	worker.collision_mask = 1 | 4
 	worker.set_meta("gate_installation_worker", true)
@@ -376,19 +453,24 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 func _assign_workers_to_gate() -> void:
 	if _workers.is_empty() or _pending.is_empty():
 		return
+	_ensure_gate_worksite()
 	var frame: Dictionary = get_plot_entrance_transform(_active_plot_id)
 	var gate_position: Vector3 = frame["position"]
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
 	var lane_offsets := [-2.7, 0.0, 2.7]
+	var worker_roles := ["GATE INSTALLER", "GATE TECHNICIAN", "SITE OBSERVER"]
 	for worker_index in range(_workers.size()):
 		var worker := _workers[worker_index]
 		if not is_instance_valid(worker):
 			continue
 		var along := float(lane_offsets[worker_index])
+		var supply_station: Node3D = null
+		if is_instance_valid(_gate_worksite_root):
+			supply_station = _gate_worksite_root.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
 		var standby_position: Vector3 = gate_position + outward * 3.55 + tangent * along
 		var work_position: Vector3 = gate_position + outward * 1.05 + tangent * along
-		var component_target: Vector3 = gate_position + tangent * along + Vector3.UP * 1.15
+		var component_target: Vector3 = gate_position + tangent * along + Vector3.UP * 1.12
 		worker.global_position = standby_position
 		worker.reset_physics_interpolation()
 		worker.call(
@@ -396,13 +478,20 @@ func _assign_workers_to_gate() -> void:
 			work_position,
 			standby_position,
 			component_target,
-			0.55 + float(worker_index) * 0.38
+			0.45 + float(worker_index) * 0.38,
+			supply_station,
+			_construction_gate_model,
+			component_target,
+			"gate",
+			worker_roles[worker_index],
+			worker_index
 		)
 		worker.call("set_work_enabled", not _clock_paused)
-	set_meta("worker_patrol_mode", "three_separate_gate_lanes_with_approach_squat_inspect_and_return")
+	set_meta("worker_patrol_mode", "three_separate_gate_lanes_with_material_collection_carry_pull_and_tool_work")
 	set_meta("worker_work_standoff_metres", 1.05)
 	set_meta("worker_lane_separation_metres", 2.7)
 	set_meta("worker_mutual_collision_enabled", true)
+	set_meta("worker_tool_and_material_interaction_enabled", true)
 
 func _sync_worker_presence() -> void:
 	var should_be_present := not _pending.is_empty()

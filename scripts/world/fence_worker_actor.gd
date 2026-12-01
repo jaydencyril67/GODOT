@@ -1,7 +1,7 @@
 extends CharacterBody3D
-## Individual hands-off patrol actor for the campus fence crew.
-## Workers walk the outside perimeter, pause at their own intervals, and look at
-## the fence without touching, removing, carrying, or installing anything.
+## Shared character actor for passive campus fence patrols and hands-on construction crews.
+## Fence patrol mode remains observation-only; owned-gate and Security Building modes
+## opt into role-specific tools, material handling, component placement and installation.
 
 const PATROL_REFERENCE_SPEED := 1.08
 const PATROL_ARRIVAL_DISTANCE := 0.24
@@ -58,6 +58,27 @@ var _custom_work_role := ""
 var _gate_work_position := Vector3.ZERO
 var _gate_standby_position := Vector3.ZERO
 var _gate_look_target := Vector3.ZERO
+var _task_mode := ""
+var _task_role := ""
+var _task_source_root: Node3D
+var _task_output_root: Node3D
+var _task_tool_node: Node3D
+var _task_item_node: Node3D
+var _right_hand_attachment: Node3D
+var _left_hand_attachment: Node3D
+var _task_cart_wheels: Array[Node3D] = []
+var _task_pickup_position := Vector3.ZERO
+var _task_target_position := Vector3.ZERO
+var _task_tool_kind := "hammer"
+var _task_item_kind := "steel_component"
+var _task_items_placed := 0
+var _task_max_materials := 2
+var _task_variant_index := -1
+var _task_is_cart := false
+var _task_is_two_hand_load := false
+var _task_load_attached := false
+var _task_tool_only := false
+var _task_animation_phase := 0.0
 
 
 func initialize(
@@ -217,13 +238,28 @@ func set_security_building_work_cycle(
 	standby_position: Vector3,
 	look_target: Vector3,
 	work_role: String,
-	initial_delay: float = 0.0
+	initial_delay: float = 0.0,
+	task_source_root: Node3D = null,
+	task_output_root: Node3D = null,
+	task_target_position: Vector3 = Vector3.ZERO,
+	task_variant_index: int = -1
 ) -> void:
 	_custom_work_role = work_role.strip_edges()
-	set_gate_work_cycle(work_position, standby_position, look_target, initial_delay)
+	set_gate_work_cycle(
+		work_position,
+		standby_position,
+		look_target,
+		initial_delay,
+		task_source_root,
+		task_output_root,
+		task_target_position,
+		"security",
+		_custom_work_role,
+		task_variant_index
+	)
 	set_meta("security_building_work_cycle_enabled", true)
 	set_meta("security_building_work_role", _custom_work_role)
-	set_meta("security_building_work_states", "walking_to_workstation_squatting_performing_building_task_standing_inspecting_work_walking_back")
+	set_meta("security_building_work_states", "walk_to_materials_collect_carry_place_tool_work_inspect_return")
 	set_meta("construction_work_task", _custom_work_role)
 
 
@@ -231,56 +267,421 @@ func set_gate_work_cycle(
 	work_position: Vector3,
 	standby_position: Vector3,
 	look_target: Vector3,
-	initial_delay: float = 0.0
+	initial_delay: float = 0.0,
+	task_source_root: Node3D = null,
+	task_output_root: Node3D = null,
+	task_target_position: Vector3 = Vector3.ZERO,
+	task_mode: String = "gate",
+	task_role: String = "",
+	task_variant_index: int = -1
 ) -> void:
-	# Gate-only state machine: approach, crouch and work, inspect upright,
-	# return to a clear staging lane, then repeat. Fence patrols stay unchanged.
+	# Construction-only task cycle. Fence patrol actors never enter this path.
 	_gate_work_mode = true
+	_task_mode = task_mode
+	_task_role = task_role.strip_edges()
+	_custom_work_role = _task_role if not _task_role.is_empty() else _custom_work_role
 	_gate_work_position = work_position
 	_gate_standby_position = standby_position
 	_gate_look_target = look_target
-	_patrol_state = "gate_work_cycle"
-	_action_state = "standing_looking_at_gate"
+	_task_source_root = task_source_root
+	_task_output_root = task_output_root
+	_task_target_position = task_target_position if task_target_position != Vector3.ZERO else work_position + Vector3.UP * 0.95
+	_task_variant_index = task_variant_index if task_variant_index >= 0 else _worker_index
+	_task_items_placed = 0
+	_task_max_materials = 2
+	_task_tool_only = false
+	_task_load_attached = false
+	_task_is_cart = false
+	_task_is_two_hand_load = false
+	_task_animation_phase = 0.0
+	_task_pickup_position = (
+		_task_source_root.global_position
+		if is_instance_valid(_task_source_root)
+		else standby_position
+	)
+	_resolve_task_specification()
+	_ensure_task_hand_attachments()
+	_create_task_tool()
+	_spawn_task_material()
+
+	_patrol_state = "construction_work_cycle"
+	_action_state = "standing_looking_at_gate" if _task_mode == "gate" else "standing_at_worksite"
 	_at_workstation = false
 	_patrol_timer = maxf(initial_delay, 0.0)
 	_measured_walk_speed = 0.0
 	velocity = Vector3.ZERO
 	_face_target(_gate_look_target, 1.0)
-	_apply_gate_inspection_pose()
-	set_meta("gate_work_cycle_enabled", true)
-	set_meta("gate_work_states", "walking_to_gate_squatting_at_gate_standing_inspecting_gate_walking_back_to_standby")
-	set_meta("gate_work_uses_squat_pose", true)
-	set_meta("gate_worker_pose", "standing_and_inspecting_gate")
+	_apply_work_ready_pose()
+	set_meta("gate_work_cycle_enabled", _task_mode == "gate")
+	set_meta("construction_work_cycle_enabled", _task_mode == "security")
+	set_meta("gate_work_states", "walk_to_supply_collect_carry_place_use_tool_inspect_return")
+	set_meta("gate_work_uses_squat_pose", false)
+	set_meta("gate_worker_pose", "standing_ready_to_work")
+	set_meta("worker_interaction_mode", "physical_tool_and_material_handling")
+	set_meta("worker_can_use_tools", true)
+	set_meta("worker_can_carry_materials", true)
+	set_meta("worker_can_install_components", true)
+	set_meta("worker_can_pull_material_cart", _task_is_cart)
+	set_meta("worker_has_physical_tool", is_instance_valid(_task_tool_node))
+	set_meta("worker_tool_type", _task_tool_kind)
+	set_meta("worker_material_type", _task_item_kind)
+	set_meta("worker_task_item_present", is_instance_valid(_task_item_node))
+	set_meta("worker_uses_bend_work_pose", false)
+	set_meta("worker_uses_squat_work_pose", false)
+	set_meta("worker_work_action_sequence", "collect_carry_position_tool_work_inspect_return")
 	set_physics_process(false)
 	set_process(_work_enabled)
 
 
-func _start_gate_approach() -> void:
-	_action_state = "walking_to_gate"
+func _resolve_task_specification() -> void:
+	var role_key := _task_role.to_lower()
+	_task_tool_kind = "hammer"
+	_task_item_kind = "steel_component"
+	if _task_mode == "gate":
+		match _task_variant_index:
+			0:
+				_task_tool_kind = "club_hammer"
+				_task_item_kind = "gate_steel_rail"
+			1:
+				_task_tool_kind = "spanner"
+				_task_item_kind = "gate_hinge_assembly"
+			_:
+				_task_tool_kind = "impact_driver"
+				_task_item_kind = "gate_hardware_trolley"
+	else:
+		if role_key.contains("supervisor"):
+			_task_tool_kind = "clipboard"
+			_task_item_kind = "plan_case"
+		elif role_key.contains("survey") or role_key.contains("setting out"):
+			_task_tool_kind = "measuring_staff"
+			_task_item_kind = "survey_tripod"
+		elif role_key.contains("foundation"):
+			_task_tool_kind = "tie_tool"
+			_task_item_kind = "rebar_bundle"
+		elif role_key.contains("concrete"):
+			_task_tool_kind = "masonry_trowel"
+			_task_item_kind = "mortar_bucket"
+		elif role_key.contains("structural"):
+			_task_tool_kind = "club_hammer"
+			_task_item_kind = "steel_beam"
+		elif role_key.contains("masonry"):
+			_task_tool_kind = "brick_hammer"
+			_task_item_kind = "masonry_block"
+		elif role_key.contains("glazing"):
+			_task_tool_kind = "glass_suction_handle"
+			_task_item_kind = "glass_panel"
+		elif role_key.contains("electrical"):
+			_task_tool_kind = "cable_tool"
+			_task_item_kind = "cable_drum_trolley"
+		elif role_key.contains("interior"):
+			_task_tool_kind = "impact_driver"
+			_task_item_kind = "timber_panel"
+		else:
+			_task_tool_kind = "inspection_board"
+			_task_item_kind = "inspection_case"
+	_task_is_two_hand_load = _task_item_kind in [
+		"gate_steel_rail",
+		"steel_beam",
+		"rebar_bundle",
+		"glass_panel",
+		"timber_panel"
+	]
+
+
+func _ensure_task_hand_attachments() -> void:
+	if not is_instance_valid(_right_hand_attachment):
+		_right_hand_attachment = _create_hand_attachment("right")
+	if not is_instance_valid(_left_hand_attachment):
+		_left_hand_attachment = _create_hand_attachment("left")
+
+
+func _create_hand_attachment(side: String) -> Node3D:
+	var hand_key := "hand_" + side
+	if is_instance_valid(_skeleton) and _bone_indices.has(hand_key):
+		var bone_index := int(_bone_indices[hand_key])
+		var attachment := BoneAttachment3D.new()
+		attachment.name = "Worker_%s_Hand_Attachment" % side.capitalize()
+		attachment.bone_name = StringName(_skeleton.get_bone_name(bone_index))
+		_skeleton.add_child(attachment)
+		return attachment
+
+	var fallback := Node3D.new()
+	fallback.name = "Worker_%s_Hand_Attachment_Fallback" % side.capitalize()
+	fallback.position = Vector3(0.34 if side == "right" else -0.34, 1.03, -0.10)
+	if is_instance_valid(_visual_root):
+		_visual_root.add_child(fallback)
+	else:
+		add_child(fallback)
+	return fallback
+
+
+func _create_task_tool() -> void:
+	if is_instance_valid(_task_tool_node):
+		_task_tool_node.queue_free()
+	_task_tool_node = Node3D.new()
+	_task_tool_node.name = "WorkerTool_%s" % _task_tool_kind
+	_right_hand_attachment.add_child(_task_tool_node)
+	_task_tool_node.position = Vector3(0.02, -0.035, -0.02)
+	var steel := _task_material(Color("#66757B"), 0.42, 0.74)
+	var dark := _task_material(Color("#273238"), 0.70, 0.08)
+	var timber := _task_material(Color("#91633D"), 0.86, 0.0)
+	var safety := _task_material(Color("#D58A26"), 0.75, 0.05)
+	var paper := _task_material(Color.WHITE, 0.92, 0.0)
+
+	match _task_tool_kind:
+		"club_hammer", "brick_hammer":
+			_task_add_cylinder(_task_tool_node, "HammerHandle", 0.026, 0.38, Vector3(0.0, -0.13, 0.0), timber)
+			_task_add_box(_task_tool_node, "HammerHead", Vector3(0.23, 0.075, 0.085), Vector3(0.0, 0.075, 0.0), steel)
+		"spanner", "tie_tool":
+			_task_add_cylinder(_task_tool_node, "WrenchShaft", 0.025, 0.34, Vector3(0.0, -0.06, 0.0), steel)
+			_task_add_box(_task_tool_node, "WrenchJaw", Vector3(0.13, 0.08, 0.05), Vector3(0.0, 0.13, 0.0), steel)
+			_task_add_box(_task_tool_node, "WrenchGrip", Vector3(0.075, 0.10, 0.07), Vector3(0.0, -0.19, 0.0), dark)
+		"impact_driver", "cable_tool":
+			_task_add_box(_task_tool_node, "PowerToolHousing", Vector3(0.11, 0.23, 0.16), Vector3(0.0, -0.015, 0.0), safety)
+			_task_add_cylinder(_task_tool_node, "PowerToolChuck", 0.035, 0.19, Vector3(0.0, 0.095, -0.13), steel, Vector3(PI * 0.5, 0.0, 0.0))
+			_task_add_box(_task_tool_node, "PowerToolBattery", Vector3(0.09, 0.075, 0.10), Vector3(0.0, -0.15, 0.015), dark)
+		"masonry_trowel":
+			_task_add_cylinder(_task_tool_node, "TrowelHandle", 0.026, 0.18, Vector3(0.0, -0.12, 0.0), timber)
+			_task_add_box(_task_tool_node, "TrowelNeck", Vector3(0.04, 0.10, 0.04), Vector3(0.0, -0.015, 0.0), steel)
+			_task_add_box(_task_tool_node, "TrowelBlade", Vector3(0.20, 0.025, 0.14), Vector3(0.0, 0.075, -0.015), steel)
+		"clipboard", "inspection_board":
+			_task_add_box(_task_tool_node, "InspectionClipboard", Vector3(0.23, 0.33, 0.035), Vector3(0.0, 0.03, 0.0), dark)
+			_task_add_box(_task_tool_node, "ClipboardPaper", Vector3(0.19, 0.27, 0.012), Vector3(0.0, 0.035, -0.025), paper)
+			_task_add_box(_task_tool_node, "ClipboardClip", Vector3(0.08, 0.025, 0.018), Vector3(0.0, 0.19, -0.025), steel)
+		"measuring_staff":
+			_task_add_cylinder(_task_tool_node, "SurveyStaff", 0.022, 0.72, Vector3(0.0, 0.0, 0.0), safety)
+			_task_add_box(_task_tool_node, "SurveyStaffTip", Vector3(0.055, 0.08, 0.055), Vector3(0.0, -0.37, 0.0), steel)
+		"glass_suction_handle":
+			_task_add_box(_task_tool_node, "GlassGripBar", Vector3(0.34, 0.06, 0.07), Vector3(0.0, 0.0, 0.0), safety)
+			_task_add_cylinder(_task_tool_node, "GlassSuctionLeft", 0.075, 0.045, Vector3(-0.13, -0.09, 0.0), dark, Vector3(0.0, 0.0, PI * 0.5))
+			_task_add_cylinder(_task_tool_node, "GlassSuctionRight", 0.075, 0.045, Vector3(0.13, -0.09, 0.0), dark, Vector3(0.0, 0.0, PI * 0.5))
+		_:
+			_task_add_cylinder(_task_tool_node, "ToolGrip", 0.025, 0.32, Vector3(0.0, -0.08, 0.0), timber)
+			_task_add_box(_task_tool_node, "ToolWorkingHead", Vector3(0.15, 0.07, 0.08), Vector3(0.0, 0.12, 0.0), steel)
+	set_meta("worker_tool_present", true)
+	set_meta("worker_tool_type", _task_tool_kind)
+
+
+func _spawn_task_material() -> void:
+	_task_item_node = null
+	_task_cart_wheels.clear()
+	_task_is_cart = _task_item_kind in ["gate_hardware_trolley", "cable_drum_trolley"]
+	_task_load_attached = false
+	if _task_items_placed >= _task_max_materials:
+		set_meta("worker_task_item_present", false)
+		return
+
+	var item := Node3D.new()
+	item.name = "WorkerMaterial_%s_%02d" % [_task_item_kind, _task_items_placed + 1]
+	item.set_meta("construction_material_item", true)
+	item.set_meta("material_kind", _task_item_kind)
+	item.set_meta("assigned_worker", name)
+	var steel := _task_material(Color("#66757B"), 0.42, 0.74)
+	var light_steel := _task_material(Color("#9AA6A8"), 0.34, 0.80)
+	var timber := _task_material(Color("#91633D"), 0.86, 0.0)
+	var concrete := _task_material(Color("#AAA9A2"), 0.94, 0.0)
+	var glass := _task_material(Color(0.48, 0.72, 0.78, 0.48), 0.16, 0.12)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var safety := _task_material(Color("#D58A26"), 0.76, 0.04)
+	var paper := _task_material(Color("#E4E0D5"), 0.92, 0.0)
+
+	match _task_item_kind:
+		"gate_steel_rail", "steel_beam":
+			_task_add_box(item, "SteelComponent", Vector3(1.10, 0.13, 0.12), Vector3.ZERO, steel)
+			_task_add_box(item, "ComponentEndPlate", Vector3(0.15, 0.19, 0.16), Vector3(-0.48, 0.0, 0.0), light_steel)
+		"gate_hinge_assembly":
+			_task_add_box(item, "HingeMountPlate", Vector3(0.20, 0.28, 0.07), Vector3.ZERO, steel)
+			_task_add_cylinder(item, "HingeBarrel", 0.055, 0.38, Vector3(0.0, 0.0, 0.08), light_steel)
+			_task_add_cylinder(item, "HingePin", 0.018, 0.43, Vector3(0.0, 0.0, 0.08), safety)
+		"survey_tripod":
+			for angle in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+				_task_add_cylinder(item, "TripodLeg", 0.018, 0.72, Vector3(cos(angle) * 0.18, -0.08, sin(angle) * 0.18), steel, Vector3(sin(angle) * 0.32, 0.0, -cos(angle) * 0.32))
+			_task_add_box(item, "SurveyInstrument", Vector3(0.20, 0.13, 0.16), Vector3(0.0, 0.34, 0.0), safety)
+		"rebar_bundle":
+			for rod_index in range(4):
+				_task_add_cylinder(item, "RebarRod", 0.025, 0.92, Vector3((float(rod_index) - 1.5) * 0.06, (float(rod_index) % 2.0) * 0.045, 0.0), steel, Vector3(0.0, 0.0, PI * 0.5))
+			_task_add_box(item, "RebarTie", Vector3(0.42, 0.05, 0.07), Vector3(0.0, -0.08, 0.0), safety)
+		"mortar_bucket":
+			_task_add_cylinder(item, "MortarBucket", 0.16, 0.28, Vector3(0.0, 0.0, 0.0), concrete)
+			_task_add_cylinder(item, "BucketLip", 0.17, 0.035, Vector3(0.0, 0.15, 0.0), steel)
+		"masonry_block":
+			_task_add_box(item, "MasonryBlock", Vector3(0.46, 0.22, 0.32), Vector3.ZERO, concrete)
+			_task_add_box(item, "BlockCoreFace", Vector3(0.28, 0.025, 0.24), Vector3(0.0, 0.125, 0.0), light_steel)
+		"glass_panel":
+			_task_add_box(item, "SafetyGlassPanel", Vector3(0.055, 0.82, 0.62), Vector3.ZERO, glass)
+			_task_add_box(item, "GlassEdgeTop", Vector3(0.07, 0.04, 0.64), Vector3(0.0, 0.43, 0.0), light_steel)
+		"cable_drum_trolley", "gate_hardware_trolley":
+			_task_add_box(item, "TrolleyBed", Vector3(0.86, 0.12, 0.66), Vector3(0.0, 0.32, 0.0), steel)
+			for side in [-1.0, 1.0]:
+				var wheel := MeshInstance3D.new()
+				wheel.name = "TrolleyWheel"
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.16
+				wheel_mesh.bottom_radius = 0.16
+				wheel_mesh.height = 0.07
+				wheel.mesh = wheel_mesh
+				wheel.rotation.z = PI * 0.5
+				wheel.position = Vector3(side * 0.48, 0.19, 0.08)
+				wheel.material_override = steel
+				item.add_child(wheel)
+				_task_cart_wheels.append(wheel)
+			_task_add_cylinder(item, "CableDrumCore", 0.27, 0.52, Vector3(0.0, 0.62, 0.0), timber, Vector3(PI * 0.5, 0.0, 0.0))
+			_task_add_cylinder(item, "CableDrumFlangeLeft", 0.34, 0.055, Vector3(-0.30, 0.62, 0.0), safety, Vector3(0.0, 0.0, PI * 0.5))
+			_task_add_cylinder(item, "CableDrumFlangeRight", 0.34, 0.055, Vector3(0.30, 0.62, 0.0), safety, Vector3(0.0, 0.0, PI * 0.5))
+			_task_add_cylinder(item, "TrolleyPullHandle", 0.025, 0.90, Vector3(-0.32, 0.82, -0.63), steel, Vector3(PI * 0.30, 0.0, 0.0))
+		"timber_panel":
+			_task_add_box(item, "TimberFitoutPanel", Vector3(0.10, 0.78, 0.58), Vector3.ZERO, timber)
+			_task_add_box(item, "PanelEdgeTrim", Vector3(0.12, 0.06, 0.62), Vector3(0.0, -0.35, 0.0), safety)
+		"plan_case", "inspection_case":
+			_task_add_box(item, "DrawingCase", Vector3(0.42, 0.10, 0.28), Vector3.ZERO, timber)
+			_task_add_box(item, "DrawingSheets", Vector3(0.34, 0.025, 0.22), Vector3(0.0, 0.065, 0.0), paper)
+		_:
+			_task_add_box(item, "ConstructionMaterial", Vector3(0.48, 0.26, 0.30), Vector3.ZERO, concrete)
+
+	if is_instance_valid(_task_source_root):
+		_task_source_root.add_child(item)
+		item.position = Vector3(0.62, 0.78, 0.30) if not _task_is_cart else Vector3(0.62, 0.08, 0.25)
+	else:
+		add_child(item)
+		item.position = Vector3(0.0, 0.72, 0.55)
+	_task_item_node = item
+	_task_pickup_position = item.global_position
+	set_meta("worker_task_item_present", true)
+	set_meta("worker_task_item_name", item.name)
+	set_meta("worker_task_item_instance_id", item.get_instance_id())
+
+
+func _begin_gate_approach() -> void:
+	if _task_items_placed >= _task_max_materials:
+		_task_tool_only = true
+		_action_state = "walking_to_gate"
+	else:
+		_action_state = "walking_to_materials"
 	_at_workstation = false
 	_measured_walk_speed = 0.0
 	set_physics_process(true)
 
 
-func _begin_gate_squat() -> void:
-	_action_state = "squatting_at_gate"
-	_at_workstation = true
-	_patrol_timer = 2.15 + float(posmod(_worker_index * 7, 5)) * 0.32
+func _begin_material_pickup() -> void:
+	if not is_instance_valid(_task_item_node):
+		_begin_tool_work()
+		return
+	_action_state = "collecting_material"
+	_at_workstation = false
+	_patrol_timer = 0.76 + float(posmod(_worker_index * 5, 4)) * 0.08
 	_measured_walk_speed = 0.0
 	velocity = Vector3.ZERO
-	_face_target(_gate_look_target, 1.0)
-	_apply_gate_squat_pose()
+	_face_target(_task_pickup_position + Vector3.UP * 0.8, 1.0)
+	_apply_material_reach_pose()
 	set_physics_process(not is_on_floor())
-	set_meta("gate_work_action_count", int(get_meta("gate_work_action_count", 0)) + 1)
+	set_meta("worker_handling_material", true)
+	set_meta("worker_last_material_action", "pickup")
+
+
+func _attach_task_item_to_worker() -> void:
+	if not is_instance_valid(_task_item_node):
+		return
+	if _task_is_cart:
+		_task_item_node.reparent(self, true)
+		_task_item_node.position = Vector3(0.0, 0.05, 0.50)
+		_task_item_node.rotation = Vector3.ZERO
+		_task_load_attached = true
+		set_meta("worker_pull_cart_active", true)
+	elif _task_is_two_hand_load:
+		_task_item_node.reparent(self, true)
+		_task_item_node.position = Vector3(0.0, 1.12, -0.58)
+		_task_item_node.rotation = Vector3.ZERO
+		_task_load_attached = true
+		set_meta("worker_pull_cart_active", false)
+		set_meta("worker_material_attached_to_both_hands", true)
+		if is_instance_valid(_task_tool_node):
+			_task_tool_node.reparent(self, true)
+			_task_tool_node.position = Vector3(0.34, 0.86, 0.08)
+			_task_tool_node.rotation = Vector3.ZERO
+	else:
+		_task_item_node.reparent(_left_hand_attachment, true)
+		_task_item_node.position = Vector3(0.025, -0.045, -0.035)
+		_task_item_node.rotation = Vector3.ZERO
+		_task_load_attached = true
+		set_meta("worker_pull_cart_active", false)
+	set_meta("worker_carrying_material", true)
+	set_meta("worker_material_attached_to_hand", not _task_is_cart)
+	set_meta("worker_material_attached_to_trolley", _task_is_cart)
+
+
+func _begin_material_carry() -> void:
+	_attach_task_item_to_worker()
+	_action_state = "carrying_material_to_site"
+	_at_workstation = false
+	_patrol_timer = 0.0
+	_measured_walk_speed = 0.0
+	set_physics_process(true)
+	set_meta("worker_last_material_action", "carry_or_pull")
+
+
+func _begin_material_placement() -> void:
+	_action_state = "placing_material"
+	_at_workstation = true
+	_patrol_timer = 0.72
+	_measured_walk_speed = 0.0
+	velocity = Vector3.ZERO
+	_face_target(_task_target_position, 1.0)
+	_apply_material_place_pose()
+	set_physics_process(not is_on_floor())
+	set_meta("worker_last_material_action", "position")
+
+
+func _finish_material_placement() -> void:
+	if is_instance_valid(_task_item_node):
+		var output_parent: Node3D = _task_output_root if is_instance_valid(_task_output_root) else (get_parent() as Node3D)
+		if is_instance_valid(output_parent):
+			_task_item_node.reparent(output_parent, true)
+		_task_item_node.global_position = _task_target_position
+		_task_item_node.global_rotation = global_rotation
+		_task_item_node.set_meta("placed_by_worker", name)
+		_task_item_node.set_meta("material_installed_at_work_target", true)
+		_task_item_node = null
+	_task_load_attached = false
+	_task_cart_wheels.clear()
+	_task_items_placed += 1
+	set_meta("worker_task_item_present", false)
+	if _task_items_placed < _task_max_materials:
+		_spawn_task_material()
+	set_meta("worker_carrying_material", false)
+	set_meta("worker_material_attached_to_hand", false)
+	set_meta("worker_material_attached_to_both_hands", false)
+	set_meta("worker_material_attached_to_trolley", false)
+	set_meta("worker_pull_cart_active", false)
+	set_meta("worker_material_items_placed", _task_items_placed)
+	set_meta("worker_last_material_action", "placed_at_work_target")
+	_begin_tool_work()
+
+
+func _begin_tool_work() -> void:
+	if is_instance_valid(_task_tool_node) and _task_tool_node.get_parent() != _right_hand_attachment:
+		_task_tool_node.reparent(_right_hand_attachment, true)
+		_task_tool_node.position = Vector3(0.02, -0.035, -0.02)
+		_task_tool_node.rotation = Vector3.ZERO
+	_action_state = "tool_working"
+	_at_workstation = true
+	_patrol_timer = 1.45 + float(posmod(_worker_index * 3, 4)) * 0.18
+	_task_animation_phase = 0.0
+	_measured_walk_speed = 0.0
+	velocity = Vector3.ZERO
+	_face_target(_task_target_position, 1.0)
+	_apply_tool_work_pose(0.0)
+	set_physics_process(not is_on_floor())
+	set_meta("worker_tool_action_count", int(get_meta("worker_tool_action_count", 0)) + 1)
+	set_meta("worker_last_tool_action", _task_tool_kind)
 
 
 func _begin_gate_inspection() -> void:
 	_action_state = "standing_inspecting_gate"
 	_at_workstation = true
-	_patrol_timer = 1.0 + float(posmod(_worker_index * 5, 4)) * 0.22
+	_patrol_timer = 0.48 + float(posmod(_worker_index * 5, 4)) * 0.10
 	_measured_walk_speed = 0.0
-	_face_target(_gate_look_target, 1.0)
-	_apply_gate_inspection_pose()
+	_face_target(_task_target_position, 1.0)
+	_apply_work_ready_pose()
 	set_physics_process(not is_on_floor())
 
 
@@ -292,25 +693,27 @@ func _begin_gate_return() -> void:
 
 
 func _begin_gate_standby() -> void:
-	_action_state = "standing_looking_at_gate"
+	_action_state = "standing_looking_at_gate" if _task_mode == "gate" else "standing_at_worksite"
 	_at_workstation = false
-	_patrol_timer = 1.15 + float(posmod(_worker_index * 3, 4)) * 0.24
+	_patrol_timer = 0.45 + float(posmod(_worker_index * 3, 4)) * 0.10
 	_measured_walk_speed = 0.0
 	_face_target(_gate_look_target, 1.0)
-	_apply_gate_inspection_pose()
+	_apply_work_ready_pose()
 	set_physics_process(not is_on_floor())
 
 
 func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 	match _action_state:
-		"standing_looking_at_gate":
+		"standing_looking_at_gate", "standing_at_worksite":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_face_target(_gate_look_target, clampf(delta * 2.8, 0.0, 1.0))
 			if pose_delta > 0.0:
-				_apply_gate_inspection_pose()
+				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
-				_start_gate_approach()
-		"walking_to_gate", "walking_back_to_standby":
+				if _task_items_placed >= _task_max_materials:
+					_task_tool_only = true
+				_begin_gate_approach()
+		"walking_to_materials", "walking_to_gate", "carrying_material_to_site", "walking_back_to_standby":
 			if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
 				if _measured_walk_speed > 0.06:
 					var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.18)
@@ -321,24 +724,58 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 					_stop_walk_animation()
 			elif pose_delta > 0.0 and _measured_walk_speed > 0.06:
 				_apply_procedural_walk_pose()
-		"squatting_at_gate":
+			if _action_state == "carrying_material_to_site":
+				_animate_task_cart(delta)
+				if pose_delta > 0.0:
+					_apply_material_carry_pose()
+		"collecting_material":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
-			_face_target(_gate_look_target, clampf(delta * 3.0, 0.0, 1.0))
+			_face_target(_task_pickup_position + Vector3.UP * 0.8, clampf(delta * 3.0, 0.0, 1.0))
 			if pose_delta > 0.0:
-				_apply_gate_squat_pose()
+				_apply_material_reach_pose()
 			if _patrol_timer <= 0.0:
+				_begin_material_carry()
+		"placing_material":
+			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
+			_face_target(_task_target_position, clampf(delta * 3.0, 0.0, 1.0))
+			if pose_delta > 0.0:
+				_apply_material_place_pose()
+			if _patrol_timer <= 0.0:
+				_finish_material_placement()
+		"tool_working":
+			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
+			_task_animation_phase += delta * 7.2
+			_face_target(_task_target_position, clampf(delta * 2.6, 0.0, 1.0))
+			if pose_delta > 0.0:
+				_apply_tool_work_pose(_task_animation_phase)
+			_animate_task_tool(delta)
+			if _patrol_timer <= 0.0:
+				_task_tool_only = _task_items_placed >= _task_max_materials
 				_begin_gate_inspection()
 		"standing_inspecting_gate":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
-			_face_target(_gate_look_target, clampf(delta * 2.8, 0.0, 1.0))
+			_face_target(_task_target_position, clampf(delta * 2.8, 0.0, 1.0))
 			if pose_delta > 0.0:
-				_apply_gate_inspection_pose()
+				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
-				_begin_gate_return()
+				if _task_items_placed >= _task_max_materials:
+					_begin_tool_work()
+				else:
+					_begin_gate_return()
 
 
 func _gate_work_physics_process(delta: float) -> void:
-	var target := _gate_work_position if _action_state == "walking_to_gate" else _gate_standby_position
+	var target := _gate_standby_position
+	match _action_state:
+		"walking_to_materials":
+			target = _task_pickup_position
+		"walking_to_gate":
+			target = _gate_work_position
+		"carrying_material_to_site":
+			target = _gate_work_position
+		"walking_back_to_standby":
+			target = _gate_standby_position
+
 	var to_target := target - global_position
 	to_target.y = 0.0
 	var remaining_distance := to_target.length()
@@ -350,15 +787,18 @@ func _gate_work_physics_process(delta: float) -> void:
 		else:
 			velocity.y -= GRAVITY * delta
 		move_and_slide()
-		if _action_state == "walking_to_gate":
-			_begin_gate_squat()
-		else:
-			_begin_gate_standby()
+		match _action_state:
+			"walking_to_materials":
+				_begin_material_pickup()
+			"walking_to_gate":
+				_begin_tool_work()
+			"carrying_material_to_site":
+				_begin_material_placement()
+			"walking_back_to_standby":
+				_begin_gate_standby()
 		return
 
 	var direction := to_target / maxf(remaining_distance, 0.001)
-	# Reserved work lanes keep the crew separated; this proximity correction
-	# and mutual CharacterBody collision prevent accidental overlap or passing.
 	var separation := Vector3.ZERO
 	var parent_node := get_parent()
 	if is_instance_valid(parent_node):
@@ -401,33 +841,146 @@ func _gate_work_physics_process(delta: float) -> void:
 	_has_physics_position = true
 
 
-func _apply_gate_squat_pose() -> void:
+func _apply_work_ready_pose() -> void:
 	if not is_instance_valid(_skeleton):
 		return
 	_skeleton.reset_bone_poses()
-	# Balanced crouch with knees bent and both hands reaching toward the work.
-	_apply_bone_rotation("thigh_left", Vector3.RIGHT, -0.92)
-	_apply_bone_rotation("thigh_right", Vector3.RIGHT, -0.92)
-	_apply_bone_rotation("calf_left", Vector3.RIGHT, 1.18)
-	_apply_bone_rotation("calf_right", Vector3.RIGHT, 1.18)
-	_apply_bone_rotation("spine", Vector3.RIGHT, 0.22)
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.70)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.70)
-	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.88)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.88)
-	set_meta("gate_worker_pose", "squatting_and_working")
-
-
-func _apply_gate_inspection_pose() -> void:
-	if not is_instance_valid(_skeleton):
-		return
-	_skeleton.reset_bone_poses()
-	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.18)
-	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.18)
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.13)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.15)
 	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, 0.12)
-	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.12)
-	_apply_bone_rotation("neck", Vector3.RIGHT, sin(_patrol_timer * 1.2 + float(_worker_index)) * 0.045)
-	set_meta("gate_worker_pose", "standing_and_inspecting_gate")
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.10)
+	_apply_bone_rotation("neck", Vector3.RIGHT, sin(_patrol_timer * 1.1 + float(_worker_index)) * 0.025)
+	set_meta("gate_worker_pose", "upright_ready_or_inspecting")
+
+
+func _apply_material_reach_pose() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	_skeleton.reset_bone_poses()
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.78)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.52)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.58)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.40)
+	set_meta("gate_worker_pose", "standing_reaching_for_material")
+
+
+func _apply_material_carry_pose() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	if _task_is_cart:
+		_apply_bone_rotation("upperarm_left", Vector3.RIGHT, 0.46)
+		_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.28)
+		_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.42)
+		_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.40)
+		set_meta("gate_worker_pose", "upright_pulling_wheeled_material_trolley")
+		return
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.66)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.46)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.78)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.42)
+	set_meta("gate_worker_pose", "upright_carrying_material_with_both_hands" if _task_is_two_hand_load else "upright_carrying_material")
+
+
+func _apply_material_place_pose() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	_skeleton.reset_bone_poses()
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.70)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.64)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.72)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.62)
+	set_meta("gate_worker_pose", "standing_positioning_material")
+
+
+func _apply_tool_work_pose(phase: float) -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	_skeleton.reset_bone_poses()
+	var swing := sin(phase) * 0.48
+	var reach := 0.0
+	if _task_tool_kind in ["club_hammer", "brick_hammer"]:
+		reach = 0.18 + maxf(0.0, cos(phase)) * 0.26
+	elif _task_tool_kind in ["impact_driver", "cable_tool"]:
+		reach = 0.32 + sin(phase * 0.5) * 0.04
+	elif _task_tool_kind == "masonry_trowel":
+		reach = 0.22 + absf(swing) * 0.12
+	else:
+		reach = 0.12
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.66 - reach + swing * 0.32)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.72 + swing * 0.62)
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.36)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.48)
+	set_meta("gate_worker_pose", "upright_using_physical_tool")
+
+
+func _animate_task_tool(delta: float) -> void:
+	if not is_instance_valid(_task_tool_node):
+		return
+	var pulse := sin(_task_animation_phase)
+	if _task_tool_kind in ["club_hammer", "brick_hammer"]:
+		_task_tool_node.rotation.z = pulse * 0.38
+	elif _task_tool_kind in ["impact_driver", "cable_tool"]:
+		_task_tool_node.rotation.x = sin(_task_animation_phase * 1.7) * 0.10
+		_task_tool_node.rotate_object_local(Vector3.FORWARD, delta * 8.0)
+	elif _task_tool_kind == "masonry_trowel":
+		_task_tool_node.rotation.x = pulse * 0.18
+	elif _task_tool_kind in ["spanner", "tie_tool"]:
+		_task_tool_node.rotation.y = pulse * 0.34
+	else:
+		_task_tool_node.rotation.z = pulse * 0.06
+
+
+func _animate_task_cart(delta: float) -> void:
+	if not _task_is_cart or not _task_load_attached:
+		return
+	for wheel in _task_cart_wheels:
+		if is_instance_valid(wheel):
+			wheel.rotate_object_local(Vector3.RIGHT, delta * maxf(_measured_walk_speed, 0.25) * 2.8)
+
+
+func _task_material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+
+func _task_add_box(parent: Node3D, node_name: String, size: Vector3, local_position: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = local_position
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+
+func _task_add_cylinder(
+	parent: Node3D,
+	node_name: String,
+	radius: float,
+	height: float,
+	local_position: Vector3,
+	material: Material,
+	local_rotation: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh_instance.mesh = mesh
+	mesh_instance.position = local_position
+	mesh_instance.rotation = local_rotation
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mesh_instance)
+	return mesh_instance
 
 
 func ignore_collision_body(body: PhysicsBody3D) -> void:
@@ -453,7 +1006,12 @@ func set_work_enabled(enabled: bool) -> void:
 		_active_animation_name = ""
 		return
 
-	var gate_is_moving := _gate_work_mode and _action_state in ["walking_to_gate", "walking_back_to_standby"]
+	var gate_is_moving := _gate_work_mode and _action_state in [
+		"walking_to_materials",
+		"walking_to_gate",
+		"carrying_material_to_site",
+		"walking_back_to_standby"
+	]
 	var needs_physics := gate_is_moving or _patrol_state == "walking" or not is_on_floor()
 	set_physics_process(needs_physics)
 
@@ -463,7 +1021,7 @@ func get_action_state() -> String:
 
 
 func is_carrying_load() -> bool:
-	return false
+	return _task_load_attached
 
 
 func get_work_profile() -> Dictionary:
@@ -654,7 +1212,7 @@ func _physics_process(delta: float) -> void:
 	if _gate_work_mode:
 		if not _work_enabled:
 			return
-		if _action_state == "walking_to_gate" or _action_state == "walking_back_to_standby":
+		if _action_state in ["walking_to_materials", "walking_to_gate", "carrying_material_to_site", "walking_back_to_standby"]:
 			_gate_work_physics_process(delta)
 		elif not is_on_floor():
 			velocity.y -= GRAVITY * delta
@@ -848,7 +1406,9 @@ func _cache_worker_skeleton() -> void:
 		var bone_name := _normalize_bone_name(_skeleton.get_bone_name(bone_index))
 		var side := _get_bone_side(bone_name)
 		if side != "":
-			if _is_upper_arm_bone(bone_name):
+			if bone_name.contains("hand") or bone_name.contains("wrist"):
+				_bone_indices["hand_" + side] = bone_index
+			elif _is_upper_arm_bone(bone_name):
 				_bone_indices["upperarm_" + side] = bone_index
 			elif _is_lower_arm_bone(bone_name):
 				_bone_indices["lowerarm_" + side] = bone_index

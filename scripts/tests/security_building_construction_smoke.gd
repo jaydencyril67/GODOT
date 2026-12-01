@@ -2,6 +2,8 @@ extends SceneTree
 
 const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 const SecurityBuildingConstructionManagerScript = preload("res://scripts/world/security_building_construction_manager.gd")
+const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
+const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_DESIGNS := [
 	{"id":"standard_security_post","price":8000000,"days":25,"width":8.0,"depth":7.0},
@@ -181,6 +183,75 @@ func _run_test() -> void:
 	if worker_roles.size() != 10:
 		_fail("All ten construction workers must receive a dedicated work role.")
 		return
+
+	manager.set("_pending", {
+		"plot_id":"LAND-01",
+		"design_id":"standard_security_post",
+		"duration_days":25,
+		"started_at_game_date_unix":1577836800.0
+	})
+	manager.set("_owned_buildings", {})
+	manager.set("_active_plot_id", "LAND-01")
+	manager.set("_active_design_id", "standard_security_post")
+	manager.call("_rebuild_building_models")
+	manager.call("_build_worksite_set")
+
+	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
+	var test_workers: Array[CharacterBody3D] = []
+	for worker_index in range(10):
+		var profile: Dictionary = profiles[worker_index].duplicate(true)
+		profile["node_name"] = "SecurityConstructionWorker_%02d" % (worker_index + 1)
+		profile["label"] = str(worker_roles[worker_index])
+		var mock_human := Node3D.new()
+		mock_human.name = "Mock_Security_Worker_Model_%02d" % (worker_index + 1)
+		var worker := FenceWorkerActorScript.new() as CharacterBody3D
+		worker.call("initialize", mock_human, profile, worker_index, manager)
+		worker.name = "SecurityConstructionWorker_%02d" % (worker_index + 1)
+		worker.remove_from_group("campus_fence_workers")
+		worker.add_to_group("campus_gate_workers")
+		worker.add_to_group("security_building_construction_workers")
+		manager.add_child(worker)
+		test_workers.append(worker)
+	manager.set("_workers", test_workers)
+	manager.call("_assign_workers_to_site")
+
+	if int(manager.get_meta("worker_count", 0)) != 10 or not bool(manager.get_meta("worker_tool_and_material_interaction_enabled", false)):
+		_fail("All ten Security Building workers must be assigned to the live material-handling worksite.")
+		return
+	var unique_supply_stations: Dictionary = {}
+	for worker_index in range(test_workers.size()):
+		var worker := test_workers[worker_index]
+		if not bool(worker.get_meta("worker_tool_present", false)) or not bool(worker.get_meta("worker_task_item_present", false)):
+			_fail("Security worker %d must spawn with a real 3D tool and a role-specific construction item." % (worker_index + 1))
+			return
+		var tool_nodes := worker.find_children("WorkerTool_*", "Node3D", true, false)
+		if tool_nodes.is_empty() or (tool_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
+			_fail("Security worker %d's tool must contain rendered 3D geometry." % (worker_index + 1))
+			return
+		var worksite := manager.get("_worksite_root") as Node3D
+		var supply_station: Node3D = null
+		if is_instance_valid(worksite):
+			supply_station = worksite.get_node_or_null(str(worker.get_meta("construction_supply_station", ""))) as Node3D
+		var material_nodes: Array[Node] = []
+		if is_instance_valid(supply_station):
+			material_nodes = supply_station.find_children("WorkerMaterial_*", "Node3D", true, false)
+		if material_nodes.is_empty() or (material_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
+			_fail("Security worker %d must be assigned a rendered 3D material load at their role station." % (worker_index + 1))
+			return
+		if not bool(worker.get_meta("worker_can_use_tools", false)) or not bool(worker.get_meta("worker_can_carry_materials", false)):
+			_fail("Security workers must be capable of tool operation and physical material handling.")
+			return
+		if bool(worker.get_meta("worker_uses_squat_work_pose", true)) or bool(worker.get_meta("worker_uses_bend_work_pose", true)):
+			_fail("Security Building work must not enable crouching or bending placeholder poses.")
+			return
+		var supply_name := str(worker.get_meta("construction_supply_station", ""))
+		if supply_name.is_empty():
+			_fail("Every Security Building worker must have a named, role-specific supply station.")
+			return
+		unique_supply_stations[supply_name] = true
+	if unique_supply_stations.size() != 10:
+		_fail("The ten Security Building roles must use ten independent material-supply stations.")
+		return
 	manager.set("_active_plot_id", "LAND-01")
 	manager.set("_active_design_id", "standard_security_post")
 	manager.call("_build_machine_routes")
@@ -190,13 +261,12 @@ func _run_test() -> void:
 	if str(excavator.get_meta("security_building_machine_role", "")) != "EXCAVATOR & SITE PREPARATION" or str(telehandler.get_meta("security_building_machine_role", "")) != "TELEHANDLER & MATERIAL LIFTING":
 		_fail("The two campus machines must have distinct security-building construction assignments.")
 		return
-	manager.set("_pending", {"duration_days":25})
 	manager.call("_update_machines", 0.34)
 	if not bool(excavator.get_meta("security_building_machine", false)) or not bool(telehandler.get_meta("security_building_machine", false)):
 		_fail("Both existing campus machines must be assigned to the security-building site.")
 		return
 
-	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS")
+	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS | 10_role_specific_workers=verified | real_3d_tools_and_materials=verified | no_bend_or_squat_placeholders=verified | two_machines=verified | walk_in_building=verified")
 	quit(0)
 
 
