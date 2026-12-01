@@ -371,7 +371,7 @@ func _build_machine_routes() -> void:
 		set_meta("machine_routes_valid", false)
 		push_warning("[SecurityBuilding] Both shared campus machines are required.")
 		return
-	var design := BuildingAssetsScript.get_design(_active_design_id)
+	var design: Dictionary = BuildingAssetsScript.get_design(_active_design_id)
 	var width := float(design.get("width", 8.0))
 	var depth := float(design.get("depth", 7.0))
 	var frame := _get_plot_entrance_transform(_active_plot_id)
