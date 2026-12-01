@@ -427,7 +427,9 @@ func _run_test() -> void:
 	var untouched_plot_segment: Dictionary = installation_segments[4]
 	var active_wood_post_scale := all_plot_wooden_posts.multimesh.get_instance_transform(int(active_plot_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1.0
 	var untouched_wood_post_scale := all_plot_wooden_posts.multimesh.get_instance_transform(int(untouched_plot_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1.0
-	var level_two_ranges: Array = (construction_manager.get("_level_sets") as Dictionary).get(2, {}).get("ranges", [])
+	var installation_level_sets: Dictionary = construction_manager.get("_level_sets")
+	var installation_level_two_set: Dictionary = installation_level_sets.get(2, {})
+	var level_two_ranges: Array = installation_level_two_set.get("ranges", [])
 	var untouched_level_two_post_scale := -1.0
 	if level_two_ranges.size() > 4 and is_instance_valid(installation_level_two_posts) and installation_level_two_posts.multimesh != null:
 		var untouched_level_two_range: Dictionary = level_two_ranges[4]
@@ -471,7 +473,9 @@ func _run_test() -> void:
 	var final_untouched_segment: Dictionary = final_fence_segments[4]
 	var final_active_wood_scale := old_wooden_posts.multimesh.get_instance_transform(int(final_active_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else -1.0
 	var final_untouched_wood_scale := old_wooden_posts.multimesh.get_instance_transform(int(final_untouched_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else -1.0
-	var final_level_two_ranges: Array = (construction_manager.get("_level_sets") as Dictionary).get(2, {}).get("ranges", [])
+	var final_level_sets: Dictionary = construction_manager.get("_level_sets")
+	var final_level_two_set: Dictionary = final_level_sets.get(2, {})
+	var final_level_two_ranges: Array = final_level_two_set.get("ranges", [])
 	var final_untouched_level_two_scale := -1.0
 	if final_level_two_ranges.size() > 4 and is_instance_valid(level_two_posts) and level_two_posts.multimesh != null:
 		var final_untouched_range: Dictionary = final_level_two_ranges[4]
