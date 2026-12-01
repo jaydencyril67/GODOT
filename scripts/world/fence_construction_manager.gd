@@ -564,6 +564,14 @@ func _ensure_level_set(level: int) -> void:
 	var panels: Array[Transform3D] = []
 	var details: Array[Transform3D] = []
 	var ranges: Array[Dictionary] = []
+	var plot_posts: Array = []
+	var plot_panels: Array = []
+	var plot_details: Array = []
+	for plot_index in range(16):
+		plot_posts.append([])
+		plot_panels.append([])
+		plot_details.append([])
+
 	var post_material := StandardMaterial3D.new()
 	var panel_material := StandardMaterial3D.new()
 	var detail_material := StandardMaterial3D.new()
@@ -595,9 +603,20 @@ func _ensure_level_set(level: int) -> void:
 
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+		var row_index := floori(float(section_index) / 4.0)
+		var column_index := section_index % 4
+		var plot_center := Vector3(
+			[-300.0, -100.0, 100.0, 300.0][column_index],
+			0.0,
+			[225.0, 75.0, -75.0, -225.0][row_index]
+		)
 		var post_start := posts.size()
 		var panel_start := panels.size()
 		var detail_start := details.size()
+		var post_plot_start := plot_posts[section_index].size()
+		var panel_plot_start := plot_panels[section_index].size()
+		var detail_plot_start := plot_details[section_index].size()
 		var start: Vector3 = segment.get("start", Vector3.ZERO)
 		var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 		var length := float(segment.get("length", 0.0))
@@ -630,29 +649,61 @@ func _ensure_level_set(level: int) -> void:
 						post_width = 0.52
 						post_height = 2.02
 				var post_scale := Vector3(post_width, post_height, post_width)
-				posts.append(Transform3D(panel_basis.scaled(post_scale), start + direction * cursor + Vector3.UP * (post_height * 0.5)))
-				posts.append(Transform3D(panel_basis.scaled(post_scale), start + direction * (cursor + panel_span) + Vector3.UP * (post_height * 0.5)))
+				var first_post := Transform3D(panel_basis.scaled(post_scale), start + direction * cursor + Vector3.UP * (post_height * 0.5))
+				var second_post := Transform3D(panel_basis.scaled(post_scale), start + direction * (cursor + panel_span) + Vector3.UP * (post_height * 0.5))
+				posts.append(first_post)
+				posts.append(second_post)
+				var local_first_post := first_post
+				local_first_post.origin -= plot_center
+				var local_second_post := second_post
+				local_second_post.origin -= plot_center
+				plot_posts[section_index].append(local_first_post)
+				plot_posts[section_index].append(local_second_post)
 				match level:
 					2:
-						panels.append(Transform3D(panel_basis.scaled(Vector3(panel_width, 1.46, 0.25)), panel_center + Vector3.UP * 0.78))
-						details.append(Transform3D(panel_basis.scaled(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * 1.58))
+						var panel_transform := Transform3D(panel_basis.scaled(Vector3(panel_width, 1.46, 0.25)), panel_center + Vector3.UP * 0.78)
+						var detail_transform := Transform3D(panel_basis.scaled(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * 1.58)
+						panels.append(panel_transform)
+						details.append(detail_transform)
+						panel_transform.origin -= plot_center
+						detail_transform.origin -= plot_center
+						plot_panels[section_index].append(panel_transform)
+						plot_details[section_index].append(detail_transform)
 					3:
 						var bar_count := maxi(2, ceili(panel_span / 0.42))
 						for bar_index in range(bar_count):
 							var bar_offset := (float(bar_index) + 0.5) * panel_span / float(bar_count)
 							var bar_scale := Vector3(0.105, 1.70, 0.105)
-							panels.append(Transform3D(panel_basis.scaled(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * 0.98))
+							var bar_transform := Transform3D(panel_basis.scaled(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * 0.98)
+							panels.append(bar_transform)
+							bar_transform.origin -= plot_center
+							plot_panels[section_index].append(bar_transform)
 						for rail_height in [0.26, 1.66]:
-							details.append(Transform3D(panel_basis.scaled(Vector3(panel_width, 0.11, 0.13)), panel_center + Vector3.UP * rail_height))
+							var rail_transform := Transform3D(panel_basis.scaled(Vector3(panel_width, 0.11, 0.13)), panel_center + Vector3.UP * rail_height)
+							details.append(rail_transform)
+							rail_transform.origin -= plot_center
+							plot_details[section_index].append(rail_transform)
 					4:
-						panels.append(Transform3D(panel_basis.scaled(Vector3(panel_width, 1.62, 0.09)), panel_center + Vector3.UP * 0.98))
-						details.append(Transform3D(panel_basis.scaled(Vector3(0.07, 1.74, 0.16)), panel_center + Vector3.UP * 0.98))
-						details.append(Transform3D(panel_basis.scaled(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * 1.82))
+						var premium_panel := Transform3D(panel_basis.scaled(Vector3(panel_width, 1.62, 0.09)), panel_center + Vector3.UP * 0.98)
+						var premium_post_detail := Transform3D(panel_basis.scaled(Vector3(0.07, 1.74, 0.16)), panel_center + Vector3.UP * 0.98)
+						var premium_top_detail := Transform3D(panel_basis.scaled(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * 1.82)
+						panels.append(premium_panel)
+						details.append(premium_post_detail)
+						details.append(premium_top_detail)
+						premium_panel.origin -= plot_center
+						premium_post_detail.origin -= plot_center
+						premium_top_detail.origin -= plot_center
+						plot_panels[section_index].append(premium_panel)
+						plot_details[section_index].append(premium_post_detail)
+						plot_details[section_index].append(premium_top_detail)
 				cursor += panel_span
 		ranges.append({
 			"post_start": post_start, "post_count": posts.size() - post_start,
+			"post_plot_start": post_plot_start,
 			"panel_start": panel_start, "panel_count": panels.size() - panel_start,
-			"detail_start": detail_start, "detail_count": details.size() - detail_start
+			"panel_plot_start": panel_plot_start,
+			"detail_start": detail_start, "detail_count": details.size() - detail_start,
+			"detail_plot_start": detail_plot_start
 		})
 
 	var post_mesh := BoxMesh.new()
@@ -664,15 +715,83 @@ func _ensure_level_set(level: int) -> void:
 	var post_instance := _create_multimesh_instance("Fence_Level_%02d_Posts" % level, post_mesh, post_material, posts)
 	var panel_instance := _create_multimesh_instance("Fence_Level_%02d_Panels" % level, panel_mesh, panel_material, panels)
 	var detail_instance := _create_multimesh_instance("Fence_Level_%02d_Details" % level, detail_mesh, detail_material, details)
+	post_instance.layers = 2
+	panel_instance.layers = 2
+	detail_instance.layers = 2
+
+	var visuals_root := _fence_root.get_node_or_null("Fence_Visual_Chunks") as Node3D
+	if not is_instance_valid(visuals_root):
+		visuals_root = Node3D.new()
+		visuals_root.name = "Fence_Visual_Chunks"
+		_fence_root.add_child(visuals_root)
+	var visual_chunks := {"posts": {}, "panels": {}, "details": {}}
+	for section_index in range(16):
+		var row_index := floori(float(section_index) / 4.0)
+		var column_index := section_index % 4
+		var plot_center := Vector3(
+			[-300.0, -100.0, 100.0, 300.0][column_index],
+			0.0,
+			[225.0, 75.0, -75.0, -225.0][row_index]
+		)
+		visual_chunks["posts"][section_index] = _create_level_plot_chunk(
+			visuals_root, "Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1],
+			post_mesh, post_material, plot_posts[section_index], plot_center, section_index
+		)
+		visual_chunks["panels"][section_index] = _create_level_plot_chunk(
+			visuals_root, "Fence_Level_%02d_Plot_%02d_Panels" % [level, section_index + 1],
+			panel_mesh, panel_material, plot_panels[section_index], plot_center, section_index
+		)
+		visual_chunks["details"][section_index] = _create_level_plot_chunk(
+			visuals_root, "Fence_Level_%02d_Plot_%02d_Details" % [level, section_index + 1],
+			detail_mesh, detail_material, plot_details[section_index], plot_center, section_index
+		)
 	var hidden := level != _installed_level
 	post_instance.visible = not hidden
 	panel_instance.visible = not hidden
 	detail_instance.visible = not hidden
+	for component_chunks in visual_chunks.values():
+		for chunk_value in component_chunks.values():
+			var chunk := chunk_value as MultiMeshInstance3D
+			if is_instance_valid(chunk):
+				chunk.visible = not hidden
 	_level_sets[level] = {
 		"posts_node": post_instance, "panels_node": panel_instance, "details_node": detail_instance,
-		"posts": posts, "panels": panels, "details": details, "ranges": ranges
+		"posts": posts, "panels": panels, "details": details, "ranges": ranges,
+		"plot_posts": plot_posts, "plot_panels": plot_panels, "plot_details": plot_details,
+		"visual_chunks": visual_chunks
 	}
 	_set_level_set_scope(level)
+
+
+func _create_level_plot_chunk(
+	parent: Node3D,
+	node_name: String,
+	mesh: Mesh,
+	material: Material,
+	local_transforms: Array,
+	plot_center: Vector3,
+	section_index: int
+) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = local_transforms.size()
+	for index in range(local_transforms.size()):
+		multi.set_instance_transform(index, local_transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.position = plot_center
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.visibility_range_end = FENCE_VISUAL_CHUNK_VISIBILITY_END
+	instance.set_meta("plot_index", section_index)
+	instance.set_meta("fence_level_visual", true)
+	parent.add_child(instance)
+	return instance
+
+
 
 
 func _set_level_set_scope(level: int) -> void:
@@ -680,24 +799,41 @@ func _set_level_set_scope(level: int) -> void:
 		return
 	var level_set: Dictionary = _level_sets[level]
 	var ranges: Array = level_set.get("ranges", [])
+	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
 	for segment_index in range(mini(_segments.size(), ranges.size())):
 		var segment: Dictionary = _segments[segment_index]
-		var should_exist := int(segment.get("section_index", -1)) == _active_section_index
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+		var should_exist := section_index == _active_section_index
 		var range_data: Dictionary = ranges[segment_index]
 		for component in [
-			{"node_key": "posts_node", "data_key": "posts", "start_key": "post_start", "count_key": "post_count"},
-			{"node_key": "panels_node", "data_key": "panels", "start_key": "panel_start", "count_key": "panel_count"},
-			{"node_key": "details_node", "data_key": "details", "start_key": "detail_start", "count_key": "detail_count"}
+			{"key": "posts", "node_key": "posts_node", "data_key": "posts", "plot_data_key": "plot_posts", "start_key": "post_start", "plot_start_key": "post_plot_start", "count_key": "post_count"},
+			{"key": "panels", "node_key": "panels_node", "data_key": "panels", "plot_data_key": "plot_panels", "start_key": "panel_start", "plot_start_key": "panel_plot_start", "count_key": "panel_count"},
+			{"key": "details", "node_key": "details_node", "data_key": "details", "plot_data_key": "plot_details", "start_key": "detail_start", "plot_start_key": "detail_plot_start", "count_key": "detail_count"}
 		]:
-			var instance := level_set.get(component["node_key"]) as MultiMeshInstance3D
+			var master := level_set.get(component["node_key"]) as MultiMeshInstance3D
 			var originals: Array = level_set.get(component["data_key"], [])
-			if not is_instance_valid(instance) or instance.multimesh == null:
+			var chunks_for_component: Dictionary = visual_chunks.get(component["key"], {})
+			var chunk := chunks_for_component.get(section_index) as MultiMeshInstance3D
+			var plot_arrays: Array = level_set.get(component["plot_data_key"], [])
+			var plot_originals: Array = plot_arrays[section_index] if section_index < plot_arrays.size() else []
+			if not is_instance_valid(master) or master.multimesh == null:
 				continue
 			var range_start := int(range_data.get(component["start_key"], 0))
-			var range_end := mini(range_start + int(range_data.get(component["count_key"], 0)), originals.size())
+			var range_count := int(range_data.get(component["count_key"], 0))
+			var plot_range_start := int(range_data.get(component["plot_start_key"], 0))
+			var range_end := mini(range_start + range_count, originals.size())
 			for instance_index in range(range_start, range_end):
 				var instance_transform: Transform3D = originals[instance_index] if should_exist else _collapsed_transform(originals[instance_index])
-				instance.multimesh.set_instance_transform(instance_index, instance_transform)
+				master.multimesh.set_instance_transform(instance_index, instance_transform)
+				if is_instance_valid(chunk) and chunk.multimesh != null:
+					var local_index := plot_range_start + instance_index - range_start
+					if local_index >= 0 and local_index < plot_originals.size():
+						var local_transform: Transform3D = plot_originals[local_index] if should_exist else _collapsed_transform(plot_originals[local_index])
+						chunk.multimesh.set_instance_transform(local_index, local_transform)
+			if is_instance_valid(chunk):
+				chunk.visible = should_exist
+
+
 
 
 func _refresh_level_set_scope() -> void:
@@ -718,6 +854,7 @@ func _create_multimesh_instance(node_name: String, mesh: Mesh, material: Materia
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.layers = 2
 	instance.set_meta("fence_level_visual", true)
 	_fence_root.add_child(instance)
 	return instance
@@ -730,10 +867,18 @@ func _set_level_group_progress(level: int, segment_index: int, visible_ratio: fl
 	var ranges: Array = level_set.get("ranges", [])
 	if segment_index < 0 or segment_index >= ranges.size():
 		return
+	var segment: Dictionary = _segments[segment_index]
+	var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
 	var range_data: Dictionary = ranges[segment_index]
-	_set_instance_range(level_set.get("posts_node") as MultiMeshInstance3D, level_set.get("posts", []), int(range_data.get("post_start", 0)), int(range_data.get("post_count", 0)), visible_ratio)
-	_set_instance_range(level_set.get("panels_node") as MultiMeshInstance3D, level_set.get("panels", []), int(range_data.get("panel_start", 0)), int(range_data.get("panel_count", 0)), visible_ratio)
-	_set_instance_range(level_set.get("details_node") as MultiMeshInstance3D, level_set.get("details", []), int(range_data.get("detail_start", 0)), int(range_data.get("detail_count", 0)), visible_ratio)
+	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
+	var posts_chunk := (visual_chunks.get("posts", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
+	var panels_chunk := (visual_chunks.get("panels", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
+	var details_chunk := (visual_chunks.get("details", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
+	_set_instance_range(level_set.get("posts_node") as MultiMeshInstance3D, level_set.get("posts", []), int(range_data.get("post_start", 0)), int(range_data.get("post_count", 0)), visible_ratio, posts_chunk, int(range_data.get("post_plot_start", 0)))
+	_set_instance_range(level_set.get("panels_node") as MultiMeshInstance3D, level_set.get("panels", []), int(range_data.get("panel_start", 0)), int(range_data.get("panel_count", 0)), visible_ratio, panels_chunk, int(range_data.get("panel_plot_start", 0)))
+	_set_instance_range(level_set.get("details_node") as MultiMeshInstance3D, level_set.get("details", []), int(range_data.get("detail_start", 0)), int(range_data.get("detail_count", 0)), visible_ratio, details_chunk, int(range_data.get("detail_plot_start", 0)))
+
+
 
 
 func _set_level_installation_progress(level: int, segment_index: int, segment_progress: float) -> void:
@@ -744,6 +889,12 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 	if segment_index < 0 or segment_index >= ranges.size():
 		return
 	var range_data: Dictionary = ranges[segment_index]
+	var segment: Dictionary = _segments[segment_index]
+	var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
+	var posts_chunk := (visual_chunks.get("posts", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
+	var panels_chunk := (visual_chunks.get("panels", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
+	var details_chunk := (visual_chunks.get("details", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
 	_set_installation_instance_range(
 		level_set.get("posts_node") as MultiMeshInstance3D,
 		level_set.get("posts", []),
@@ -751,7 +902,9 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		int(range_data.get("post_count", 0)),
 		segment_index,
 		segment_progress,
-		INSTALL_POSTS_STAGE
+		INSTALL_POSTS_STAGE,
+		posts_chunk,
+		int(range_data.get("post_plot_start", 0))
 	)
 	_set_installation_instance_range(
 		level_set.get("panels_node") as MultiMeshInstance3D,
@@ -760,7 +913,9 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		int(range_data.get("panel_count", 0)),
 		segment_index,
 		segment_progress,
-		INSTALL_PANELS_STAGE
+		INSTALL_PANELS_STAGE,
+		panels_chunk,
+		int(range_data.get("panel_plot_start", 0))
 	)
 	_set_installation_instance_range(
 		level_set.get("details_node") as MultiMeshInstance3D,
@@ -769,8 +924,12 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		int(range_data.get("detail_count", 0)),
 		segment_index,
 		segment_progress,
-		INSTALL_DETAILS_STAGE
+		INSTALL_DETAILS_STAGE,
+		details_chunk,
+		int(range_data.get("detail_plot_start", 0))
 	)
+
+
 
 
 func _set_installation_instance_range(
@@ -844,6 +1003,15 @@ func _set_level_set_visible(level: int, should_be_visible: bool) -> void:
 		var node := level_set.get(key) as MultiMeshInstance3D
 		if is_instance_valid(node):
 			node.visible = should_be_visible
+	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
+	for component_chunks_value in visual_chunks.values():
+		var component_chunks: Dictionary = component_chunks_value
+		for chunk_value in component_chunks.values():
+			var chunk := chunk_value as MultiMeshInstance3D
+			if is_instance_valid(chunk):
+				chunk.visible = should_be_visible
+
+
 
 
 func _set_all_collisions(should_be_visible: bool) -> void:
