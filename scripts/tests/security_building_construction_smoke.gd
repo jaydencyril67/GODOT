@@ -307,12 +307,6 @@ func _run_test() -> void:
 			_fail("Every Security Building worker must independently alternate between standing and walking.")
 			return
 
-	manager.call("update_game_date", 1577836800.0 + 12.5 * 86400.0)
-	var progress_snapshot: Dictionary = manager.call("get_construction_snapshot")
-	if not is_equal_approx(float(progress_snapshot.get("progress", 0.0)), 0.5):
-		_fail("Security Building construction must advance from game time independently of worker actions.")
-		return
-
 	manager.set("_active_plot_id", "LAND-01")
 	manager.set("_active_design_id", "standard_security_post")
 	manager.call("_build_machine_routes")
@@ -331,6 +325,12 @@ func _run_test() -> void:
 			if route_inside_distance <= 0.5:
 				_fail("Construction machines must remain inside the plot after passing through the gate.")
 				return
+
+	manager.call("update_game_date", 1577836800.0 + 12.5 * 86400.0)
+	var progress_snapshot: Dictionary = manager.call("get_construction_snapshot")
+	if not is_equal_approx(float(progress_snapshot.get("progress", 0.0)), 0.5):
+		_fail("Security Building construction must advance from game time independently of worker actions.")
+		return
 	if str(excavator.get_meta("security_building_machine_role", "")) != "EXCAVATOR & SITE PREPARATION" or str(telehandler.get_meta("security_building_machine_role", "")) != "TELEHANDLER & MATERIAL LIFTING":
 		_fail("The two campus machines must have distinct security-building construction assignments.")
 		return
