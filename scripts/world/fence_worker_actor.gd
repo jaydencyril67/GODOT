@@ -282,30 +282,40 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not _work_enabled:
 		return
+
+	_refresh_pose_update_budget(delta)
+	_pose_update_accumulator += delta
+	var pose_delta := 0.0
+	if _pose_update_accumulator >= _pose_update_interval:
+		pose_delta = _pose_update_accumulator
+		_pose_update_accumulator = 0.0
+
 	if not _at_workstation:
-		if _walk_animation_name.is_empty():
-			_apply_work_pose("walking", delta)
-		else:
+		if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
 			_play_worker_animation(_walk_animation_name, 0.92)
+			if pose_delta > 0.0:
+				_animation_player.advance(pose_delta)
+		elif pose_delta > 0.0:
+			_apply_work_pose("walking", pose_delta)
+			_last_pose_action = "walking"
 		return
 
 	if is_instance_valid(_animation_player) and not _active_animation_name.is_empty():
 		_animation_player.stop()
 		_active_animation_name = ""
 
+	var action := ""
 	if _work_phase == "demolition":
 		# Walking never consumes the work interval. The worker checks the section,
 		# makes visible hand contact, holds it steadily for the allotted duration,
 		# then releases as the section falls.
 		_action_time = minf(_action_time + delta, DEMOLITION_ACTION_CYCLE_SECONDS)
-		var demolition_action := _get_action_for_time(_action_time)
-		if demolition_action != _last_demolition_action:
-			if demolition_action == "releasing_fence" and _last_demolition_action == "holding_fence":
+		action = _get_action_for_time(_action_time)
+		if action != _last_demolition_action:
+			if action == "releasing_fence" and _last_demolition_action == "holding_fence":
 				fence_picket_pull_completed.emit(_worker_index, _fence_segment_index, _fence_face_target)
-			_last_demolition_action = demolition_action
-		_action_state = demolition_action
-		_apply_work_pose(demolition_action, delta)
-		if demolition_action == "step_to_next" and not _demolition_step_issued and _has_fence_face_target and _fence_step_direction.length_squared() > 0.001:
+			_last_demolition_action = action
+		if action == "step_to_next" and not _demolition_step_issued and _has_fence_face_target and _fence_step_direction.length_squared() > 0.001:
 			_target_position += _fence_step_direction * DEMOLITION_STEP_DISTANCE
 			_fence_face_target += _fence_step_direction * DEMOLITION_STEP_DISTANCE
 			_has_target = true
@@ -314,12 +324,16 @@ func _process(delta: float) -> void:
 			_action_time = 0.0
 			_last_demolition_action = ""
 			_action_state = "walking"
-		return
+			set_physics_process(_work_enabled and _needs_physics_movement())
+			return
+	else:
+		_action_time = fposmod(_action_time + delta, ACTION_CYCLE_SECONDS)
+		action = _get_action_for_time(_action_time)
 
-	_action_time = fposmod(_action_time + delta, ACTION_CYCLE_SECONDS)
-	var action := _get_action_for_time(_action_time)
 	_action_state = action
-	_apply_work_pose(action, delta)
+	if action != _last_pose_action or pose_delta > 0.0:
+		_apply_work_pose(action, pose_delta)
+		_last_pose_action = action
 
 
 func _get_action_for_time(time_value: float) -> String:
@@ -533,13 +547,16 @@ func _apply_work_pose(action: String, _delta: float) -> void:
 		finger_curl = 0.96
 	elif action in ["lifting", "carrying", "laying_panel", "aligning_panel"]:
 		finger_curl = 0.72
-	_apply_hand_grip("left", finger_curl)
-	_apply_hand_grip("right", finger_curl)
+	if not is_equal_approx(finger_curl, _last_finger_curl):
+		_apply_hand_grip("left", finger_curl)
+		_apply_hand_grip("right", finger_curl)
+		_last_finger_curl = finger_curl
 
 
 func _cache_worker_skeleton() -> void:
 	_skeleton = _find_skeleton(_worker_model)
 	_bone_indices.clear()
+	_bone_rest_rotations.clear()
 	if not is_instance_valid(_skeleton):
 		return
 
@@ -568,6 +585,10 @@ func _cache_worker_skeleton() -> void:
 			_bone_indices["spine"] = bone_index
 		elif bone_name.contains("neck") and not _bone_indices.has("neck"):
 			_bone_indices["neck"] = bone_index
+
+	for bone_key in _bone_indices.keys():
+		var cached_bone_index := int(_bone_indices[bone_key])
+		_bone_rest_rotations[bone_key] = _skeleton.get_bone_rest(cached_bone_index).basis.get_rotation_quaternion()
 
 
 func _normalize_bone_name(value: String) -> String:
@@ -598,7 +619,7 @@ func _apply_bone_rotation(bone_key: String, axis: Vector3, angle: float) -> void
 	if not _bone_indices.has(bone_key):
 		return
 	var bone_index := int(_bone_indices[bone_key])
-	var rest_rotation := _skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+	var rest_rotation: Quaternion = _bone_rest_rotations.get(bone_key, Quaternion.IDENTITY)
 	_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis, angle))
 
 
