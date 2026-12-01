@@ -1195,7 +1195,7 @@ func _append_fence_side(
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := edge_basis.scaled(Vector3(0.20, 1.44, 0.20))
+			var post_basis := edge_basis.scaled_local(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 
 		# Split the solid fence collider into short spans. Each span covers
@@ -1269,7 +1269,7 @@ func _append_fence_side_batched(
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := edge_basis.scaled(Vector3(0.20, 1.44, 0.20))
+			var post_basis := edge_basis.scaled_local(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 		# Keep each ten-picket collider independent so completed demolition
 		# spans can be disabled without leaving an invisible full-length wall.

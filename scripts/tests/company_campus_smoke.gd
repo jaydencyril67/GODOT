@@ -305,8 +305,9 @@ func _run_test() -> void:
 		var level_sets: Dictionary = construction_manager.get("_level_sets")
 		var level_set: Dictionary = level_sets.get(upgrade_level, {})
 		var panel_transforms: Array = level_set.get("panels", [])
+		var detail_transforms: Array = level_set.get("details", [])
 		var level_ranges: Array = level_set.get("ranges", [])
-		if panel_transforms.is_empty() or level_ranges.size() != construction_segments.size():
+		if panel_transforms.is_empty() or detail_transforms.is_empty() or level_ranges.size() != construction_segments.size():
 			_fail("Fence upgrade Level %d did not generate complete per-edge replacement geometry." % upgrade_level)
 			return
 		for segment_index in range(construction_segments.size()):
@@ -314,16 +315,34 @@ func _run_test() -> void:
 			var range_data: Dictionary = level_ranges[segment_index]
 			var panel_start := int(range_data.get("panel_start", 0))
 			var panel_count := int(range_data.get("panel_count", 0))
+			var detail_start := int(range_data.get("detail_start", 0))
+			var detail_count := int(range_data.get("detail_count", 0))
 			var expected_normal: Vector3 = segment.get("outward_normal", Vector3.ZERO)
 			var expected_direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
-			if panel_count <= 0:
-				_fail("Fence upgrade Level %d left Plot %02d %s without replacement panels." % [upgrade_level, int(segment.get("section_index", 0)) + 1, str(segment.get("side", ""))])
+			var plot_label := "Plot %02d %s" % [int(segment.get("section_index", 0)) + 1, str(segment.get("side", ""))]
+			if panel_count <= 0 or detail_count <= 0:
+				_fail("Fence upgrade Level %d left %s without complete panels and horizontal details." % [upgrade_level, plot_label])
 				return
+			var longitudinal_detail_count := 0
 			for panel_index in range(panel_start, panel_start + panel_count):
 				var panel_transform: Transform3D = panel_transforms[panel_index]
 				if panel_transform.basis.z.normalized().dot(expected_normal) < 0.999 or panel_transform.basis.x.normalized().dot(expected_direction) < 0.999:
-					_fail("Fence upgrade Level %d generated a panel with a reversed edge axis or wrong outward face on Plot %02d %s." % [upgrade_level, int(segment.get("section_index", 0)) + 1, str(segment.get("side", ""))])
+					_fail("Fence upgrade Level %d generated a panel with a reversed edge axis or wrong outward face on %s." % [upgrade_level, plot_label])
 					return
+				if upgrade_level in [2, 4] and panel_transform.basis.x.length() <= panel_transform.basis.z.length():
+					_fail("Fence upgrade Level %d applied panel length on the global axis instead of the local edge axis on %s." % [upgrade_level, plot_label])
+					return
+			for detail_index in range(detail_start, detail_start + detail_count):
+				var detail_transform: Transform3D = detail_transforms[detail_index]
+				if detail_transform.basis.x.length() <= 1.0:
+					continue
+				longitudinal_detail_count += 1
+				if detail_transform.basis.x.normalized().dot(expected_direction) < 0.999 or detail_transform.basis.z.normalized().dot(expected_normal) < 0.999:
+					_fail("Fence upgrade Level %d horizontal rails/details do not follow the local edge frame on %s." % [upgrade_level, plot_label])
+					return
+			if longitudinal_detail_count == 0:
+				_fail("Fence upgrade Level %d has no correctly scaled horizontal rail/detail along the selected edge on %s." % [upgrade_level, plot_label])
+				return
 	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
 		_fail("Replacement fence panels must overlap at their structural posts to prevent visible joint holes.")
 		return

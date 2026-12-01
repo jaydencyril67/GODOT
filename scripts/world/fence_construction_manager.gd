@@ -665,8 +665,8 @@ func _ensure_level_set(level: int) -> void:
 						post_width = 0.52
 						post_height = 2.02
 				var post_scale := Vector3(post_width, post_height, post_width)
-				var first_post := Transform3D(panel_basis.scaled(post_scale), start + direction * cursor + Vector3.UP * (post_height * 0.5))
-				var second_post := Transform3D(panel_basis.scaled(post_scale), start + direction * (cursor + panel_span) + Vector3.UP * (post_height * 0.5))
+				var first_post := Transform3D(panel_basis.scaled_local(post_scale), start + direction * cursor + Vector3.UP * (post_height * 0.5))
+				var second_post := Transform3D(panel_basis.scaled_local(post_scale), start + direction * (cursor + panel_span) + Vector3.UP * (post_height * 0.5))
 				posts.append(first_post)
 				posts.append(second_post)
 				var local_first_post := first_post
@@ -677,8 +677,8 @@ func _ensure_level_set(level: int) -> void:
 				plot_posts[section_index].append(local_second_post)
 				match level:
 					2:
-						var panel_transform := Transform3D(panel_basis.scaled(Vector3(panel_width, 1.46, 0.25)), panel_center + Vector3.UP * 0.78)
-						var detail_transform := Transform3D(panel_basis.scaled(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * 1.58)
+						var panel_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 1.46, 0.25)), panel_center + Vector3.UP * 0.78)
+						var detail_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width + 0.06, 0.12, 0.34)), panel_center + Vector3.UP * 1.58)
 						panels.append(panel_transform)
 						details.append(detail_transform)
 						panel_transform.origin -= plot_center
@@ -690,19 +690,19 @@ func _ensure_level_set(level: int) -> void:
 						for bar_index in range(bar_count):
 							var bar_offset := (float(bar_index) + 0.5) * panel_span / float(bar_count)
 							var bar_scale := Vector3(0.105, 1.70, 0.105)
-							var bar_transform := Transform3D(panel_basis.scaled(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * 0.98)
+							var bar_transform := Transform3D(panel_basis.scaled_local(bar_scale), start + direction * (cursor + bar_offset) + Vector3.UP * 0.98)
 							panels.append(bar_transform)
 							bar_transform.origin -= plot_center
 							plot_panels[section_index].append(bar_transform)
 						for rail_height in [0.26, 1.66]:
-							var rail_transform := Transform3D(panel_basis.scaled(Vector3(panel_width, 0.11, 0.13)), panel_center + Vector3.UP * rail_height)
+							var rail_transform := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 0.11, 0.13)), panel_center + Vector3.UP * rail_height)
 							details.append(rail_transform)
 							rail_transform.origin -= plot_center
 							plot_details[section_index].append(rail_transform)
 					4:
-						var premium_panel := Transform3D(panel_basis.scaled(Vector3(panel_width, 1.62, 0.09)), panel_center + Vector3.UP * 0.98)
-						var premium_post_detail := Transform3D(panel_basis.scaled(Vector3(0.07, 1.74, 0.16)), panel_center + Vector3.UP * 0.98)
-						var premium_top_detail := Transform3D(panel_basis.scaled(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * 1.82)
+						var premium_panel := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 1.62, 0.09)), panel_center + Vector3.UP * 0.98)
+						var premium_post_detail := Transform3D(panel_basis.scaled_local(Vector3(0.07, 1.74, 0.16)), panel_center + Vector3.UP * 0.98)
+						var premium_top_detail := Transform3D(panel_basis.scaled_local(Vector3(panel_width, 0.08, 0.18)), panel_center + Vector3.UP * 1.82)
 						panels.append(premium_panel)
 						details.append(premium_post_detail)
 						details.append(premium_top_detail)
