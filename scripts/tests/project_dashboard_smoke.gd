@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
+const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 
 const EXPECTED_CATEGORIES := [
 	"main_building",
@@ -273,6 +274,69 @@ func _run_test() -> void:
 		_fail("Recording an upgrade payment must not instantly change the installed fence level.")
 		return
 
+	if int(dashboard.get_meta("gate_catalogue_count", 0)) != 4:
+		_fail("Utilities must expose four separate owned-plot gate designs.")
+		return
+	var expected_gates := [
+		{"id":"standard","price":10000,"days":15},
+		{"id":"modern","price":15000,"days":20},
+		{"id":"premium","price":24000,"days":25},
+		{"id":"high_security","price":35000,"days":30}
+	]
+	var gate_purchase_requests: Array[Dictionary] = []
+	dashboard.connect("gate_purchase_requested", func(design_id: String, cost: int, duration_days: int, plot_id: String):
+		gate_purchase_requests.append({"id":design_id,"cost":cost,"days":duration_days,"plot_id":plot_id})
+	)
+	# The concrete fence is selected. Three next-arrow presses reach the first
+	# gate without changing the ordering of the four legacy fence entries.
+	for _step in range(3):
+		next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+		next_arrow.emit_signal("pressed")
+		await process_frame
+	for expected_gate in expected_gates:
+		var gate_id := str(expected_gate["id"])
+		if str(dashboard.get_meta("current_utilities_design_id", "")) != gate_id or str(dashboard.get_meta("current_utilities_design_type", "")) != "gate":
+			_fail("Utilities gate navigation did not select the expected " + gate_id + " design.")
+			return
+		var gate_preview := dashboard.find_child("UtilityGate3DPreview", true, false) as SubViewportContainer
+		if gate_preview == null or not _has_valid_gate_3d_preview(gate_preview, gate_id):
+			_fail("The " + gate_id + " product does not render its own original 3D entrance-gate preview.")
+			return
+		var gate_cost_label := dashboard.find_child("GatePurchaseCost_" + gate_id, true, false) as Label
+		if gate_cost_label == null or not gate_cost_label.text.contains(_format_test_cost(int(expected_gate["price"]))) or not gate_cost_label.text.contains("%d DAYS" % int(expected_gate["days"])):
+			_fail("The " + gate_id + " gate must display its approved purchase price and installation days.")
+			return
+		var gate_button := dashboard.find_child("SelectGatePurchaseButton_" + gate_id, true, false) as Button
+		if gate_button == null or gate_button.disabled or gate_button.text != "PURCHASE GATE":
+			_fail("The " + gate_id + " gate must have an active purchase control when no gate installation is pending.")
+			return
+		if gate_id == "standard":
+			gate_button.emit_signal("pressed")
+			if gate_purchase_requests.size() != 1 or str(gate_purchase_requests[0].get("id", "")) != "standard" or int(gate_purchase_requests[0].get("cost", 0)) != 10000 or int(gate_purchase_requests[0].get("days", 0)) != 15 or str(gate_purchase_requests[0].get("plot_id", "")) != "LAND-01":
+				_fail("The Standard Gate purchase action did not emit its exact price, schedule and active plot.")
+				return
+		if gate_id != "high_security":
+			next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+			next_arrow.emit_signal("pressed")
+			await process_frame
+
+	dashboard.call(
+		"configure_gate_purchase_state",
+		"LAND-01",
+		{},
+		{"plot_id":"LAND-01","design_id":"standard","duration_days":15,"construction_progress_percent":25,"construction_days_remaining":11.25},
+		899990000.0
+	)
+	await process_frame
+	var pending_gate_button := dashboard.find_child("SelectGatePurchaseButton_high_security", true, false) as Button
+	var pending_gate_cost := dashboard.find_child("GatePurchaseCost_high_security", true, false) as Label
+	if pending_gate_button == null or not pending_gate_button.disabled or not pending_gate_button.text.contains("IN PROGRESS"):
+		_fail("A pending installation must block a second gate purchase on the same plot.")
+		return
+	if pending_gate_cost == null or not pending_gate_cost.text.contains("25%") or not pending_gate_cost.text.contains("11.3 DAYS"):
+		_fail("The Utilities gate catalogue must display live installation progress and remaining days.")
+		return
+
 	back_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "projects":
@@ -349,6 +413,25 @@ func _has_centered_marketplace_preview(dashboard: Control, preview_name: String)
 		if str(dashboard.get_meta("marketplace_preview_layout", "")) != "60:40":
 			return false
 	return true
+
+func _format_test_cost(value: int) -> String:
+	return "$" + String.num_int64(value)
+
+
+func _has_valid_gate_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
+	if not bool(container.get_meta("actual_3d_preview", false)) or str(container.get_meta("gate_design_id", "")) != design_id:
+		return false
+	var viewport := container.get_child(0) as SubViewport
+	if viewport == null or not viewport.own_world_3d or not viewport.transparent_bg:
+		return false
+	var model := viewport.find_child("GatePreviewModel_" + design_id, true, false) as Node3D
+	if model == null or str(model.get_meta("gate_design_id", "")) != design_id:
+		return false
+	var gate_model := model.find_child("GateModel_" + design_id, true, false) as Node3D
+	if gate_model == null:
+		return false
+	return gate_model.find_children("*", "MeshInstance3D", true, false).size() >= 20
+
 
 func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
 	if not bool(container.get_meta("actual_3d_preview", false)):
