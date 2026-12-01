@@ -870,7 +870,10 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)
 
-		_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		if current_catalogue_category_id == "utilities":
+			_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		elif current_catalogue_category_id == "security_building":
+			_set_security_design_metadata(design_id, current_marketplace_design_index)
 
 	marketplace_navigation_bar = HBoxContainer.new()
 	marketplace_navigation_bar.name = "MarketplaceWorksiteNavigation"
