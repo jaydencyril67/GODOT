@@ -404,8 +404,10 @@ func _run_test() -> void:
 	var test_machine := Node3D.new()
 	test_machine.name = "Moving_Fence_Machine_Avoidance_Test"
 	test_machine.add_to_group("campus_fence_machines")
-	test_machine.global_position = Vector3.ZERO
-	test_machine.global_rotation.y = -PI * 0.5
+	# Set local transform before adding the test node to the scene tree.
+	# global_transform access is not valid for an unparented Node3D.
+	test_machine.position = Vector3.ZERO
+	test_machine.rotation.y = -PI * 0.5
 	test_machine.set_meta("work_enabled", true)
 	test_machine.set_meta("machine_half_extents", Vector3(1.7, 1.0, 2.4))
 	world.add_child(test_machine)
