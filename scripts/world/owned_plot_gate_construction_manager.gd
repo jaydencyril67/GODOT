@@ -291,7 +291,7 @@ func _assign_workers_to_gate() -> void:
 	var tangent: Vector3 = frame["tangent"]
 	var route: Array[Dictionary] = []
 	for along in [-2.5, 0.0, 2.5]:
-		var worker_position := gate_position + outward * WORKER_STANDOFF + tangent * along
+		var worker_position: Vector3 = gate_position + outward * WORKER_STANDOFF + tangent * float(along)
 		route.append({
 			"position": worker_position,
 			"fence_target": gate_position + Vector3.UP * 1.1
