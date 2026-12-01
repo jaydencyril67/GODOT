@@ -102,6 +102,13 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
 		instance.multimesh.set_instance_transform(instance_index, target_transform)
+		if instance == _old_posts and instance_index == 0:
+			print("FENCE_POST_FLUSH_READBACK: node=%s id=%d requested=%.5f actual=%.5f" % [
+				instance.name,
+				instance.get_instance_id(),
+				target_transform.basis.get_scale().length(),
+				instance.multimesh.get_instance_transform(instance_index).basis.get_scale().length()
+			])
 		applied_update_count += 1
 	set_meta("last_multimesh_transform_flush_count", applied_update_count)
 	set_meta(
