@@ -401,38 +401,56 @@ func _run_test() -> void:
 		_fail("Both machines must remain outside Plot 1's east fence line.")
 		return
 	var fence_segments: Array = construction_manager.get("_segments")
+	var excavator_route: Array = construction_manager.get("_machine_route")
+	var telehandler_route: Array = construction_manager.get("_telehandler_route")
+	var fence_root := construction_manager.get("_fence_root") as Node3D
+	if excavator_route.size() != 2 or telehandler_route.size() != 2:
+		_fail("Each machine must own two separate sides of the same active plot perimeter.")
+		return
+	if str(excavator_route[0].get("side", "")) != "south" or str(excavator_route[1].get("side", "")) != "west":
+		_fail("The excavator must own the continuous south-to-west half of the plot boundary.")
+		return
+	if str(telehandler_route[0].get("side", "")) != "north" or str(telehandler_route[1].get("side", "")) != "east":
+		_fail("The telehandler must own the separate continuous north-to-east half of the plot boundary.")
+		return
+	for machine_route in [excavator_route, telehandler_route]:
+		var first_leg: Dictionary = machine_route[0]
+		var second_leg: Dictionary = machine_route[1]
+		var first_end: Vector3 = first_leg.get("start", Vector3.ZERO) + first_leg.get("direction", Vector3.RIGHT) * float(first_leg.get("length", 0.0))
+		if first_end.distance_to(second_leg.get("start", Vector3.ZERO)) > 0.05:
+			_fail("Each machine route must follow two adjoining square edges without a corner gap.")
+			return
+	if str(construction_manager.get_meta("machinery_control_mode", "")) != "independent_boundary_routes_demolition_and_reverse_installation":
+		_fail("The machinery controller is not using separate boundary paths for demolition and reverse-route installation.")
+		return
+
 	var saved_excavator_transform := parked_excavator.global_transform
-	var south_segment: Dictionary = fence_segments[0]
-	var machine_contact_route: Array[Dictionary] = [south_segment]
-	construction_manager.call(
-		"_place_machine_on_route", parked_excavator, machine_contact_route, 30.0,
-		-2.0, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	var south_segment: Dictionary = excavator_route[0]
+	var expected_excavator_boundary := fence_root.to_global(
+		south_segment.get("start", Vector3.ZERO) + south_segment.get("direction", Vector3.RIGHT) * 30.0
 	)
-	await physics_frame
-	construction_manager.call("_update_machine_fence_contact", parked_excavator)
-	if not bool(parked_excavator.get_meta("fence_contact_detected", false)):
-		_fail("The excavator's close-range outside-facing contact ray must physically register the intact fence span.")
+	construction_manager.call(
+		"_place_machine_on_route", parked_excavator, excavator_route, 30.0,
+		0.0, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	)
+	if parked_excavator.global_position.distance_to(expected_excavator_boundary) > 0.001:
+		_fail("The excavator chassis path must sit exactly on the fence centreline, without plot-side or road-side offset.")
 		return
-	var excavator_fence_gap := parked_excavator.global_position.distance_to(parked_excavator.get_meta("fence_contact_point_world", parked_excavator.global_position))
-	if excavator_fence_gap > 2.25:
-		_fail("The excavator must work close to the fence edge, not from the far side of the road.")
+	if str(parked_excavator.get_meta("machine_boundary_alignment", "")) != "canonical_fence_centerline" or not is_zero_approx(float(parked_excavator.get_meta("machine_boundary_offset_metres", -1.0))):
+		_fail("The excavator did not report exact zero-offset alignment to the canonical fence boundary.")
 		return
+
 	var saved_telehandler_transform := parked_telehandler.global_transform
-	var north_segment: Dictionary = fence_segments[2].duplicate(true)
-	north_segment["reverse_travel"] = true
-	var telehandler_contact_route: Array[Dictionary] = [north_segment]
-	construction_manager.call(
-		"_place_machine_on_route", parked_telehandler, telehandler_contact_route, 30.0,
-		2.0, float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	var north_segment: Dictionary = telehandler_route[0]
+	var expected_telehandler_boundary := fence_root.to_global(
+		north_segment.get("start", Vector3.ZERO) + north_segment.get("direction", Vector3.RIGHT) * 30.0
 	)
-	await physics_frame
-	construction_manager.call("_update_machine_fence_contact", parked_telehandler)
-	if not bool(parked_telehandler.get_meta("fence_contact_detected", false)):
-		_fail("The telehandler's close-range outside-facing contact ray must physically register the intact fence span.")
-		return
-	var telehandler_fence_gap := parked_telehandler.global_position.distance_to(parked_telehandler.get_meta("fence_contact_point_world", parked_telehandler.global_position))
-	if telehandler_fence_gap > 2.25:
-		_fail("The telehandler must work close to the fence edge, not from the far side of the road.")
+	construction_manager.call(
+		"_place_machine_on_route", parked_telehandler, telehandler_route, 30.0,
+		0.0, float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	)
+	if parked_telehandler.global_position.distance_to(expected_telehandler_boundary) > 0.001:
+		_fail("The telehandler chassis path must also sit exactly on its own fence centreline.")
 		return
 	parked_telehandler.global_transform = saved_telehandler_transform
 	parked_excavator.global_transform = saved_excavator_transform
@@ -480,6 +498,19 @@ func _run_test() -> void:
 	if expected_telehandler_speed <= 0.0 or not is_equal_approx(float(construction_manager.get_meta("telehandler_speed_metres_per_second", -1.0)), expected_telehandler_speed):
 		_fail("Telehandler travel speed must be calculated from the 40-percent demolition time budget.")
 		return
+	var target_route_distance := float(construction_manager.get("_phase_progress")) * float(construction_manager.get_meta("machinery_route_length_metres", 0.0))
+	construction_manager.set("_machine_distance", maxf(target_route_distance - expected_machine_speed, 0.0))
+	construction_manager.set("_telehandler_distance", maxf(target_route_distance - expected_telehandler_speed, 0.0))
+	construction_manager.call(
+		"_place_machine_on_route", parked_excavator, excavator_route,
+		float(construction_manager.get("_machine_distance")), 0.0,
+		float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	)
+	construction_manager.call(
+		"_place_machine_on_route", parked_telehandler, telehandler_route,
+		float(construction_manager.get("_telehandler_distance")), 0.0,
+		float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	)
 	var excavator_position_before_drive := parked_excavator.global_position
 	var telehandler_position_before_drive := parked_telehandler.global_position
 	var machine_distance_before_drive := float(construction_manager.get("_machine_distance"))
@@ -487,6 +518,7 @@ func _run_test() -> void:
 	var excavator_distance_moved := parked_excavator.global_position.distance_to(excavator_position_before_drive)
 	var telehandler_distance_moved := parked_telehandler.global_position.distance_to(telehandler_position_before_drive)
 	var machine_distance_after_drive := float(construction_manager.get("_machine_distance"))
+
 	print("MACHINE_DRIVE_DIAGNOSTICS: excavator_speed=%.3f telehandler_speed=%.3f distance=%.3f->%.3f excavator_moved=%.3f telehandler_moved=%.3f" % [
 		expected_machine_speed,
 		expected_telehandler_speed,
@@ -504,6 +536,13 @@ func _run_test() -> void:
 	if excavator_distance_moved > expected_machine_speed * 1.20 or telehandler_distance_moved > expected_machine_speed * 1.20:
 		_fail("Demolition machinery must not exceed its time-budgeted travel speed.")
 		return
+	var south_collision_start := int(fence_segments[0].get("collision_start", 0))
+	var south_collision_count := int(fence_segments[0].get("collision_count", 0))
+	var first_south_span := fence_collisions.get_child(south_collision_start) as CollisionShape3D
+	var last_south_span := fence_collisions.get_child(south_collision_start + south_collision_count - 1) as CollisionShape3D
+	if south_collision_count < 2 or not first_south_span.disabled or last_south_span.disabled:
+		_fail("Demolition collision spans must open only behind the excavator, while the untouched end of its route remains blocked.")
+		return
 	var excavator_players := parked_excavator.find_children("*", "AnimationPlayer", true, false)
 	var telehandler_players := parked_telehandler.find_children("*", "AnimationPlayer", true, false)
 	if excavator_players.is_empty() or telehandler_players.is_empty():
@@ -516,6 +555,28 @@ func _run_test() -> void:
 	var installation_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(installation_snapshot.get("phase", "")) != "installation" or not is_equal_approx(float(installation_snapshot.get("progress", 0.0)), 0.50):
 		_fail("The middle 50 percent of the upgrade calendar must drive new fence installation.")
+		return
+	if str(machinery_root.get_meta("machinery_state", "")) != "working_installation" or not bool(parked_excavator.get_meta("work_enabled", false)) or not bool(parked_telehandler.get_meta("work_enabled", false)):
+		_fail("Both machines must keep moving independently during the installation half of the project.")
+		return
+	var expected_install_speed := float(construction_manager.get_meta("machinery_route_length_metres", 0.0)) / (30.0 * 3.0 * 0.50)
+	if not is_equal_approx(float(construction_manager.get_meta("machinery_speed_metres_per_second", -1.0)), expected_install_speed):
+		_fail("Installation machine speed must use the project's 50-percent installation time budget.")
+		return
+	var installation_distance_before := float(construction_manager.get("_machine_distance"))
+	construction_manager.call("_update_machinery", 1.0)
+	var installation_distance_after := float(construction_manager.get("_machine_distance"))
+	if installation_distance_after <= installation_distance_before:
+		_fail("The machines did not advance along their reverse installation routes as game time progressed.")
+		return
+	var installation_speed_60_days := float(construction_manager.call("_get_machine_speed_for_phase", 60.0, "installation", float(construction_manager.get_meta("machinery_route_length_metres", 0.0))))
+	if installation_speed_60_days >= expected_install_speed:
+		_fail("A longer 60-day project must move its machines more slowly than the 30-day project.")
+		return
+	construction_manager.call("_update_machinery", 1.0)
+	var installed_route_progress: Dictionary = construction_manager.get("_machine_segment_visual_progress")
+	if float(installed_route_progress.get("installation:3", 0.0)) <= 0.0 or float(installed_route_progress.get("installation:1", 0.0)) <= 0.0:
+		_fail("The two machines must build the replacement fence only along their own reverse-route sections.")
 		return
 	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	var all_plot_wooden_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
@@ -556,6 +617,22 @@ func _run_test() -> void:
 	var finishing_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(finishing_snapshot.get("phase", "")) != "finishing" or not is_equal_approx(float(finishing_snapshot.get("progress", 0.0)), 0.90):
 		_fail("The final 10 percent of the upgrade calendar must drive final inspection and crew exit.")
+		return
+	if str(machinery_root.get_meta("machinery_state", "")) != "inspection_parked":
+		_fail("Both machines must park before the inspection phase begins.")
+		return
+	var excavator_parked_position := parked_excavator.global_position
+	var telehandler_parked_position := parked_telehandler.global_position
+	for machine in [parked_excavator, parked_telehandler]:
+		if not bool(machine.get_meta("inspection_parked", false)) or str(machine.get_meta("parking_surface", "")) != "asphalt_road" or bool(machine.get_meta("work_enabled", true)):
+			_fail("Inspection must leave both machines parked and fully inactive on asphalt.")
+			return
+		if not bool(campus.call("_is_on_asphalt_road", machine.global_position.x, machine.global_position.z)):
+			_fail("An inspection machine is not positioned over the generated asphalt road network.")
+			return
+	construction_manager.call("_update_machinery", 1.0)
+	if parked_excavator.global_position.distance_to(excavator_parked_position) > 0.001 or parked_telehandler.global_position.distance_to(telehandler_parked_position) > 0.001:
+		_fail("The machines must remain completely stationary for the entire inspection phase.")
 		return
 	campus.call("configure_fence_upgrade_state", 2, {}, construction_start + 30.0 * 86400.0)
 	var level_two_posts := fences.get_node_or_null("Fence_Level_02_Posts") as MultiMeshInstance3D

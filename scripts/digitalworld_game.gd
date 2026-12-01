@@ -224,6 +224,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(research_allocation_dashboard):
 			research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
 	_advance_fence_upgrade_schedule()
+	if is_instance_valid(company_campus):
+		company_campus.call("update_fence_construction_clock", game_date_unix)
 	var current_day := floori(game_date_unix / 86400.0)
 	var current_month := _get_game_month_key(game_date_unix)
 	if current_month != previous_month:
@@ -880,8 +882,8 @@ func _advance_fence_upgrade_schedule() -> void:
 	pending["finishing_duration_days"] = duration_days * 0.10
 	career["pending_fence_upgrade"] = pending
 
-	# Push meaningful construction changes only when the displayed percentage
-	# changes; the 3D manager animates its workers and machinery continuously.
+	# Persist and refresh dashboard construction details at coarse percentage
+	# steps. The campus separately receives the exact game date every frame.
 	if progress_percent != last_fence_manager_progress_step:
 		if is_instance_valid(company_campus):
 			company_campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), pending, game_date_unix)

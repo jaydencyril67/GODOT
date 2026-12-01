@@ -212,6 +212,12 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 		fence_construction_manager.call("configure_state", configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix, configured_fence_section_index)
 
 
+func update_fence_construction_clock(game_date_unix: float) -> void:
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(fence_construction_manager):
+		fence_construction_manager.call("update_game_date", game_date_unix)
+
+
 func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) -> void:
 	land_parcels.clear()
 	for parcel_value in parcel_values:
@@ -912,6 +918,7 @@ func _build_idle_construction_machinery() -> void:
 	machinery_root.set_meta("work_enabled", false)
 	machinery_root.set_meta("animation_playback_enabled", false)
 	machinery_root.set_meta("asset_license", "CC0-1.0")
+	machinery_root.set_meta("parking_positions_by_section", _get_machine_parking_positions_by_section())
 	add_child(machinery_root)
 
 	# Both machines are parked just inside the starter plot entrance, with
@@ -940,6 +947,28 @@ func _build_idle_construction_machinery() -> void:
 	if is_instance_valid(fence_construction_manager):
 		fence_construction_manager.call("configure_machinery", machinery_root)
 
+
+func _get_machine_parking_positions_by_section() -> Dictionary:
+	var positions_by_section: Dictionary = {}
+	for section_index in range(LAND_PARCEL_COUNT):
+		var column_index := section_index % 4
+		var row_index := floori(float(section_index) / 4.0)
+		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
+		var east_road_edge := center.x + SECTION_HALF_WIDTH + INTERNAL_ROAD_WIDTH * 0.5
+		var west_road_edge := center.x - SECTION_HALF_WIDTH - INTERNAL_ROAD_WIDTH * 0.5
+		var selected_road_x := float(ROAD_VERTICAL_CENTERS[0])
+		var selected_distance := INF
+		for road_x_value in ROAD_VERTICAL_CENTERS:
+			var road_x := float(road_x_value)
+			var candidate_distance := minf(absf(road_x - east_road_edge), absf(road_x - west_road_edge))
+			if candidate_distance < selected_distance:
+				selected_distance = candidate_distance
+				selected_road_x = road_x
+		positions_by_section[section_index] = {
+			"excavator": Vector3(selected_road_x, 0.0, center.z - 10.0),
+			"telehandler": Vector3(selected_road_x, 0.0, center.z + 10.0)
+		}
+	return positions_by_section
 
 func _add_parked_construction_machine(
 	parent_root: Node3D,

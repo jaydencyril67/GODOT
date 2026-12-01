@@ -76,6 +76,12 @@ var _telehandler_extension_rest_position := Vector3.ZERO
 var _telehandler_forks_rest_rotation := Vector3.ZERO
 var _machine_route: Array[Dictionary] = []
 var _telehandler_route: Array[Dictionary] = []
+var _machine_install_route: Array[Dictionary] = []
+var _telehandler_install_route: Array[Dictionary] = []
+var _machine_segment_visual_progress: Dictionary = {}
+var _machine_initial_sync_pending := false
+var _excavator_parked_yaw := 0.0
+var _telehandler_parked_yaw := 0.0
 var _machine_route_length := 0.0
 var _telehandler_route_length := 0.0
 var _machine_distance := 0.0
@@ -173,6 +179,9 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 		_worker_removed_pickets.clear()
 		_pending_worker_picket_removals.clear()
 		_machine_last_contact_points.clear()
+		_machine_segment_visual_progress.clear()
+		_machine_phase = ""
+		_machine_initial_sync_pending = is_instance_valid(_machinery_root)
 		_pending_multimesh_transforms.clear()
 	_active_section_index = next_section_index
 	_fence_root.set_meta("active_construction_section_index", _active_section_index)
@@ -207,8 +216,13 @@ func set_clock_paused(should_pause: bool) -> void:
 	for worker in _workers:
 		if is_instance_valid(worker):
 			worker.call("set_work_enabled", not should_pause and not _pending.is_empty())
-	_set_machinery_work_enabled(not should_pause and _phase == "demolition")
-
+	var machines_should_work := (
+		not should_pause
+		and not _pending.is_empty()
+		and _phase in ["demolition", "installation"]
+	)
+	var machine_state := "working_%s" % _phase if machines_should_work else ("clock_paused" if should_pause else "parked_idle")
+	_set_machinery_work_enabled(machines_should_work, machine_state)
 
 func get_schedule_split(duration_days: float) -> Dictionary:
 	var safe_duration := maxf(duration_days, 0.0)
@@ -285,64 +299,126 @@ func configure_machinery(machinery_root: Node3D) -> void:
 		_telehandler_extension_rest_position = _telehandler_extension.position
 	if is_instance_valid(_telehandler_forks):
 		_telehandler_forks_rest_rotation = _telehandler_forks.rotation
-	_excavator_yaw_offset = float(_excavator_root.get_meta("route_yaw_offset", _excavator_root.rotation.y)) if is_instance_valid(_excavator_root) else 0.0
-	_telehandler_yaw_offset = float(_telehandler_root.get_meta("route_yaw_offset", _telehandler_root.rotation.y)) if is_instance_valid(_telehandler_root) else 0.0
+	if is_instance_valid(_excavator_root):
+		_excavator_yaw_offset = float(_excavator_root.get_meta("route_yaw_offset", _excavator_root.rotation.y))
+		_excavator_parked_yaw = _excavator_root.global_rotation.y
+	if is_instance_valid(_telehandler_root):
+		_telehandler_yaw_offset = float(_telehandler_root.get_meta("route_yaw_offset", _telehandler_root.rotation.y))
+		_telehandler_parked_yaw = _telehandler_root.global_rotation.y
 	_build_machine_route()
+	_machine_initial_sync_pending = true
 	set_meta("machinery_count", int(is_instance_valid(_excavator_root)) + int(is_instance_valid(_telehandler_root)))
 	set_meta("machinery_route_length_metres", _machine_route_length)
 	set_meta("telehandler_route_length_metres", _telehandler_route_length)
-	set_meta("machinery_control_mode", "time_scaled_fence_edge_demolition_drive")
+	set_meta("machinery_control_mode", "independent_boundary_routes_demolition_and_reverse_installation")
+	set_meta("machine_boundary_offset_metres", 0.0)
 	_sync_construction_presence()
-	_set_machinery_work_enabled(not _clock_paused and _phase == "demolition")
 	_update_machinery(0.0)
-
 
 func _build_machine_route() -> void:
 	_machine_route.clear()
 	_telehandler_route.clear()
+	_machine_install_route.clear()
+	_telehandler_install_route.clear()
 	_machine_route_length = 0.0
 	_telehandler_route_length = 0.0
-	# The excavator and telehandler take opposite long sides of the owned plot.
-	# They work in parallel instead of driving nose-to-tail or jumping corners.
+
+	var segments_by_side: Dictionary = {}
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
 		if int(segment.get("section_index", -1)) != _active_section_index:
 			continue
-		var side_name := str(segment.get("side", ""))
-		if side_name == "south":
-			var excavator_leg := segment.duplicate(true)
-			excavator_leg["reverse_travel"] = false
-			_machine_route.append(excavator_leg)
-			_machine_route_length += float(segment.get("length", 0.0))
-		elif side_name == "north":
-			var telehandler_leg := segment.duplicate(true)
-			telehandler_leg["reverse_travel"] = true
-			_telehandler_route.append(telehandler_leg)
-			_telehandler_route_length += float(segment.get("length", 0.0))
-	if _machine_route.is_empty() or _telehandler_route.is_empty():
+		segments_by_side[str(segment.get("side", ""))] = segment.duplicate(true)
+
+	# Each machine owns one continuous half-perimeter. Together these paths
+	# cover all four exact fence edges once, with no overlap or missing side.
+	for side_name in ["south", "west"]:
+		if not segments_by_side.has(side_name):
+			_machine_route.clear()
+			break
+		var excavator_leg: Dictionary = segments_by_side[side_name].duplicate(true)
+		excavator_leg["reverse_travel"] = false
+		_machine_route.append(excavator_leg)
+		_machine_route_length += float(excavator_leg.get("length", 0.0))
+
+	for side_name in ["north", "east"]:
+		if not segments_by_side.has(side_name):
+			_telehandler_route.clear()
+			break
+		var telehandler_leg: Dictionary = segments_by_side[side_name].duplicate(true)
+		telehandler_leg["reverse_travel"] = false
+		_telehandler_route.append(telehandler_leg)
+		_telehandler_route_length += float(telehandler_leg.get("length", 0.0))
+
+	if _machine_route.size() == 2:
+		for route_index in range(_machine_route.size() - 1, -1, -1):
+			var reverse_leg: Dictionary = _machine_route[route_index].duplicate(true)
+			reverse_leg["reverse_travel"] = true
+			_machine_install_route.append(reverse_leg)
+	if _telehandler_route.size() == 2:
+		for route_index in range(_telehandler_route.size() - 1, -1, -1):
+			var reverse_leg: Dictionary = _telehandler_route[route_index].duplicate(true)
+			reverse_leg["reverse_travel"] = true
+			_telehandler_install_route.append(reverse_leg)
+
+	var routes_valid := (
+		_machine_route.size() == 2
+		and _telehandler_route.size() == 2
+		and _machine_install_route.size() == 2
+		and _telehandler_install_route.size() == 2
+		and _is_machine_route_contiguous(_machine_route)
+		and _is_machine_route_contiguous(_telehandler_route)
+		and _is_machine_route_contiguous(_machine_install_route)
+		and _is_machine_route_contiguous(_telehandler_install_route)
+	)
+	if not routes_valid:
 		_machine_route.clear()
 		_telehandler_route.clear()
+		_machine_install_route.clear()
+		_telehandler_install_route.clear()
 		_machine_route_length = 0.0
 		_telehandler_route_length = 0.0
-		for segment_value in _segments:
-			var segment: Dictionary = segment_value
-			if int(segment.get("section_index", -1)) != _active_section_index:
-				continue
-			var route_segment := segment.duplicate(true)
-			route_segment["reverse_travel"] = false
-			_machine_route.append(route_segment)
-			_telehandler_route.append(route_segment.duplicate(true))
-			_machine_route_length += float(segment.get("length", 0.0))
-			_telehandler_route_length += float(segment.get("length", 0.0))
+		push_error("[FenceConstruction] Could not build two continuous machine paths around the active plot boundary.")
 
+	_machine_segment_visual_progress.clear()
+	set_meta("machine_routes_valid", routes_valid)
+	set_meta("excavator_demolition_sides", ["south", "west"] if routes_valid else [])
+	set_meta("telehandler_demolition_sides", ["north", "east"] if routes_valid else [])
+	set_meta("excavator_installation_sides", ["west", "south"] if routes_valid else [])
+	set_meta("telehandler_installation_sides", ["east", "north"] if routes_valid else [])
+	set_meta("machinery_route_length_metres", _machine_route_length)
+	set_meta("telehandler_route_length_metres", _telehandler_route_length)
+
+
+func _is_machine_route_contiguous(route: Array[Dictionary]) -> bool:
+	if route.size() < 2:
+		return false
+	for route_index in range(1, route.size()):
+		var previous: Dictionary = route[route_index - 1]
+		var current: Dictionary = route[route_index]
+		var previous_start: Vector3 = previous.get("start", Vector3.ZERO)
+		var previous_direction: Vector3 = previous.get("direction", Vector3.RIGHT)
+		var previous_length := float(previous.get("length", 0.0))
+		var current_start: Vector3 = current.get("start", Vector3.ZERO)
+		var previous_end := previous_start + previous_direction * previous_length
+		if previous_end.distance_to(current_start) > 0.05:
+			return false
+	return true
 
 func _process(delta: float) -> void:
-	# Worker movement is autonomous and independent of the construction clock.
-	# Only machine contact may alter fence pieces; workers are patrol actors.
+	# Workers remain independent patrol scenery. Machinery alone drives the
+	# active plot's demolition and installation progress.
 	_animation_clock += delta
-	_update_worker_picket_removals(delta)
 	_update_machinery(delta)
 
+
+func update_game_date(game_date_unix: float) -> void:
+	if not is_instance_valid(_fence_root):
+		return
+	_game_date_unix = game_date_unix
+	if _pending.is_empty():
+		return
+	_update_construction_visuals()
 
 func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 	if _crew_motion_phase != phase_name:
@@ -519,6 +595,30 @@ func _set_instance_range(
 			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
 
 
+
+
+func _set_collision_group_progress(segment_index: int, route_progress: float) -> void:
+	if not is_instance_valid(_old_collisions) or segment_index < 0 or segment_index >= _segments.size():
+		return
+	var segment: Dictionary = _segments[segment_index]
+	var first := int(segment.get("collision_start", 0))
+	var count := int(segment.get("collision_count", 0))
+	var picket_start := int(segment.get("picket_start", 0))
+	var picket_count := int(segment.get("picket_count", 0))
+	var completed_pickets := clampi(
+		floori(float(picket_count) * clampf(route_progress, 0.0, 1.0)),
+		0,
+		picket_count
+	)
+	for child_index in range(first, first + count):
+		if child_index < 0 or child_index >= _old_collisions.get_child_count():
+			continue
+		var collision := _old_collisions.get_child(child_index) as CollisionShape3D
+		if not is_instance_valid(collision):
+			continue
+		var span_end := int(collision.get_meta("picket_end", picket_start + picket_count))
+		var span_complete := span_end <= picket_start + completed_pickets
+		collision.disabled = span_complete if _phase == "demolition" else not span_complete
 
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
@@ -1079,8 +1179,9 @@ func _update_construction_visuals() -> void:
 		push_error("[FenceConstruction] No fence segments exist for active plot %d." % _active_section_index)
 		return
 
-	# The shared wooden MultiMeshes remain visible for every untouched plot.
+	# The shared wooden buffers and every untouched plot remain enabled.
 	_set_base_wooden_fence_visible(true)
+	var previous_phase := _phase
 	if _pending.is_empty():
 		_phase = "idle"
 		_crew_motion_phase = "idle"
@@ -1100,6 +1201,8 @@ func _update_construction_visuals() -> void:
 		for index in active_indices:
 			_update_gate_for_segment(index, _installed_level, 1.0, 0, 0.0)
 		_set_crew_visible(false)
+		_machine_phase = "idle"
+		_set_machinery_work_enabled(false, "parked_idle")
 		_sync_construction_presence()
 		return
 
@@ -1108,50 +1211,67 @@ func _update_construction_visuals() -> void:
 	var elapsed_days := maxf((_game_date_unix - start_date) / 86400.0, 0.0)
 	_overall_progress = clampf(elapsed_days / duration_days, 0.0, 1.0)
 	var target_level := clampi(int(_pending.get("level", _installed_level + 1)), 2, 4)
-	_phase = "demolition" if _overall_progress < DEMOLITION_SHARE else ("installation" if _overall_progress < DEMOLITION_SHARE + INSTALLATION_SHARE else "finishing")
-	if _installed_level > 1:
-		_set_old_group_progress_for_all(0.0)
+	_phase = (
+		"demolition" if _overall_progress < DEMOLITION_SHARE
+		else ("installation" if _overall_progress < DEMOLITION_SHARE + INSTALLATION_SHARE else "finishing")
+	)
+
+	if _phase != previous_phase:
+		if _installed_level > 1:
+			_set_old_group_progress_for_all(0.0)
+		_machine_phase = ""
+		_machine_segment_visual_progress.clear()
+		match _phase:
+			"demolition":
+				if target_level > 1:
+					_set_level_set_visible(target_level, false)
+				for index in active_indices:
+					_set_old_level_group_progress(index, 1.0)
+					_set_collision_group_progress(index, 0.0)
+					_update_gate_for_segment(index, _installed_level, 1.0, 0, 0.0)
+			"installation":
+				# Finish the demolition sweep before any replacement component
+				# can appear. The reverse machine routes now start at the exact
+				# corner where each demolition route ended.
+				for index in active_indices:
+					_set_old_level_group_progress(index, 0.0)
+					_set_collision_group_progress(index, 0.0)
+					_update_gate_for_segment(index, 0, 0.0, target_level, 0.0)
+				_set_level_set_visible(target_level, true)
+				if _installed_level > 1:
+					_set_level_set_visible(_installed_level, false)
+				for index in active_indices:
+					_set_level_installation_progress(target_level, index, 0.0)
+			"finishing":
+				for index in active_indices:
+					_set_old_level_group_progress(index, 0.0)
+				if _installed_level > 1:
+					_set_level_set_visible(_installed_level, false)
+				_set_level_set_visible(target_level, true)
+				for index in active_indices:
+					_set_level_group_progress(target_level, index, 1.0)
+					_set_collision_group_visible(index, true)
+					_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
 
 	if _phase == "demolition":
-		_phase_progress = _overall_progress / DEMOLITION_SHARE
-		var segment_cursor := _phase_progress * float(active_indices.size())
-		for active_position in range(active_indices.size()):
-			var index := active_indices[active_position]
-			var local_removed := clampf(segment_cursor - float(active_position), 0.0, 1.0)
-			_set_old_level_group_progress(index, 1.0 - local_removed)
-			_set_collision_group_visible(index, local_removed < 0.98)
-			_update_gate_for_segment(index, _installed_level, 1.0 - local_removed, 0, 0.0)
+		_phase_progress = clampf(_overall_progress / DEMOLITION_SHARE, 0.0, 1.0)
 		if target_level > 1:
 			_set_level_set_visible(target_level, false)
 		_set_crew_visible(true)
-		_set_crew_motion_target(segment_cursor, "demolition")
+		_set_crew_motion_target(_phase_progress, "demolition")
 	elif _phase == "installation":
-		_phase_progress = (_overall_progress - DEMOLITION_SHARE) / INSTALLATION_SHARE
-		_set_old_group_progress_for_all(0.0)
-		if _installed_level > 1:
-			_set_level_set_visible(_installed_level, false)
+		_phase_progress = clampf((_overall_progress - DEMOLITION_SHARE) / INSTALLATION_SHARE, 0.0, 1.0)
 		_set_level_set_visible(target_level, true)
-		var segment_cursor := _phase_progress * float(active_indices.size())
-		for active_position in range(active_indices.size()):
-			var index := active_indices[active_position]
-			var local_built := clampf(segment_cursor - float(active_position), 0.0, 1.0)
-			_set_level_installation_progress(target_level, index, local_built)
-			_set_collision_group_visible(index, local_built >= 0.98)
-			_update_gate_for_segment(index, 0, 0.0, target_level, local_built)
 		_set_crew_visible(true)
-		_set_crew_motion_target(segment_cursor, "installation")
+		_set_crew_motion_target(_phase_progress, "installation")
 	else:
-		_phase_progress = (_overall_progress - DEMOLITION_SHARE - INSTALLATION_SHARE) / FINISHING_SHARE
-		_set_old_group_progress_for_all(0.0)
-		if _installed_level > 1:
-			_set_level_set_visible(_installed_level, false)
+		_phase_progress = clampf((_overall_progress - DEMOLITION_SHARE - INSTALLATION_SHARE) / FINISHING_SHARE, 0.0, 1.0)
 		_set_level_set_visible(target_level, true)
-		for index in active_indices:
-			_set_level_group_progress(target_level, index, 1.0)
-			_set_collision_group_visible(index, true)
-			_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
 		_set_crew_visible(_phase_progress < 1.0)
 		_set_crew_exit_target(_phase_progress)
+		if is_instance_valid(_machinery_root) and _machine_phase != "inspection_parked":
+			_park_machines_for_inspection()
+
 	set_meta("construction_phase", _phase)
 	set_meta("construction_progress", _overall_progress)
 	set_meta("construction_phase_progress", _phase_progress)
@@ -1162,7 +1282,6 @@ func _update_construction_visuals() -> void:
 		_fence_root.set_meta("construction_phase", _phase)
 		_fence_root.set_meta("construction_progress", _overall_progress)
 	_sync_construction_presence()
-
 
 func _sync_construction_presence() -> void:
 	# Construction actors are scenery only while a paid upgrade is in progress.
@@ -1580,18 +1699,20 @@ func _worker_position_offset(worker_index: int, direction: Vector3, side_normal:
 
 
 
-func _set_machinery_work_enabled(enabled: bool) -> void:
+func _set_machinery_work_enabled(enabled: bool, requested_state: String = "working") -> void:
 	var active := enabled and is_instance_valid(_machinery_root)
+	var state_name := requested_state if active or requested_state in ["parked_idle", "parked_inspection"] else "clock_paused"
 	if is_instance_valid(_machinery_root):
 		_machinery_root.set_meta("work_enabled", active)
-		_machinery_root.set_meta("machinery_state", "working_demolition" if active else "parked_idle")
+		_machinery_root.set_meta("machinery_state", state_name)
 		_machinery_root.set_meta("animation_playback_enabled", active)
 	for machine in [_excavator_root, _telehandler_root]:
 		if not is_instance_valid(machine):
 			continue
 		machine.set_meta("work_enabled", active)
-		machine.set_meta("construction_state", "working_demolition" if active else "idle_parked")
+		machine.set_meta("construction_state", state_name)
 		machine.set_meta("animation_playback_enabled", active)
+		machine.set_meta("inspection_stationary", not active and state_name == "parked_inspection")
 	for player in [_excavator_animation_player, _telehandler_animation_player]:
 		if not is_instance_valid(player):
 			continue
@@ -1601,55 +1722,141 @@ func _set_machinery_work_enabled(enabled: bool) -> void:
 			player.stop()
 
 
+func _get_machine_speed_for_phase(duration_days: float, phase_name: String, route_length: float) -> float:
+	var phase_share := DEMOLITION_SHARE if phase_name == "demolition" else INSTALLATION_SHARE
+	var phase_seconds := maxf(maxf(duration_days, 1.0) * 3.0 * phase_share, 1.0)
+	return maxf(route_length, 0.0) / phase_seconds
+
+
 func _update_machinery(delta: float) -> void:
-	if not is_instance_valid(_machinery_root) or _machine_route.is_empty() or _machine_route_length <= 0.01:
+	if not is_instance_valid(_machinery_root):
 		return
-	var should_work := not _clock_paused and not _pending.is_empty() and _phase == "demolition"
-	if not should_work:
+	if _pending.is_empty() or _phase == "idle":
 		if _machine_phase != "idle":
-			_set_machinery_work_enabled(false)
+			_set_machinery_work_enabled(false, "parked_idle")
 			_machine_phase = "idle"
-			set_meta("machinery_state", "parked_idle")
 		return
-	if _machine_phase != "demolition":
-		_machine_phase = "demolition"
-		_machine_distance = 0.0
-		_telehandler_distance = 0.0
-		_set_machinery_work_enabled(true)
+	if _clock_paused:
+		return
+	if _phase == "finishing":
+		if _machine_phase != "inspection_parked":
+			_park_machines_for_inspection()
+		return
+	if _phase not in ["demolition", "installation"]:
+		return
+	if not bool(get_meta("machine_routes_valid", false)):
+		_set_machinery_work_enabled(false, "parked_idle")
+		set_meta("machinery_route_error", "two_independent_contiguous_half_perimeters_required")
+		return
+
+	var is_installation := _phase == "installation"
+	var phase_name := "installation" if is_installation else "demolition"
+	if _machine_phase != _phase:
+		_machine_phase = _phase
+		_machine_segment_visual_progress.clear()
+		if _machine_initial_sync_pending:
+			_machine_distance = _phase_progress * _machine_route_length
+			_telehandler_distance = _phase_progress * _telehandler_route_length
+		else:
+			_machine_distance = 0.0
+			_telehandler_distance = 0.0
+		_machine_initial_sync_pending = false
+		_set_machinery_work_enabled(true, "working_%s" % phase_name)
+
 	var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
-	var demolition_seconds := maxf(duration_days * 3.0 * DEMOLITION_SHARE, 1.0)
-	var required_speed := _machine_route_length / demolition_seconds
+	var machine_route: Array[Dictionary] = _machine_install_route if is_installation else _machine_route
+	var telehandler_route: Array[Dictionary] = _telehandler_install_route if is_installation else _telehandler_route
+	var required_speed := _get_machine_speed_for_phase(duration_days, phase_name, _machine_route_length)
+	var telehandler_speed := _get_machine_speed_for_phase(duration_days, phase_name, _telehandler_route_length)
 	var target_distance := clampf(_phase_progress, 0.0, 1.0) * _machine_route_length
-	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * delta)
-	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
-	# Keep the excavator tight to the outside face of the active fence.
-	# A 3.2 m stand-off placed the machine out in the roadway, beyond bucket reach.
-	_place_machine_on_route(_excavator_root, _machine_route, route_distance, -EXCAVATOR_FENCE_STANDOFF, _excavator_yaw_offset)
-	_update_machine_fence_contact(_excavator_root)
-	var telehandler_speed := _telehandler_route_length / demolition_seconds
 	var telehandler_target_distance := clampf(_phase_progress, 0.0, 1.0) * _telehandler_route_length
-	_telehandler_distance = move_toward(_telehandler_distance, telehandler_target_distance, telehandler_speed * delta)
-	_place_machine_on_route(
-		_telehandler_root, _telehandler_route,
-		clampf(_telehandler_distance, 0.0, _telehandler_route_length),
-		TELEHANDLER_FENCE_STANDOFF, _telehandler_yaw_offset
-	)
-	_update_machine_fence_contact(_telehandler_root)
+	_machine_distance = move_toward(_machine_distance, target_distance, required_speed * maxf(delta, 0.0))
+	_telehandler_distance = move_toward(_telehandler_distance, telehandler_target_distance, telehandler_speed * maxf(delta, 0.0))
+	var route_distance := clampf(_machine_distance, 0.0, _machine_route_length)
+	var telehandler_route_distance := clampf(_telehandler_distance, 0.0, _telehandler_route_length)
+
+	# Both chassis stay centered on the exact canonical fence edge. The
+	# excavator and telehandler never take an inside-plot or roadside offset.
+	_place_machine_on_route(_excavator_root, machine_route, route_distance, 0.0, _excavator_yaw_offset)
+	_place_machine_on_route(_telehandler_root, telehandler_route, telehandler_route_distance, 0.0, _telehandler_yaw_offset)
+	_apply_machine_route_fence_progress(machine_route, route_distance, phase_name, int(_pending.get("level", _installed_level + 1)))
+	_apply_machine_route_fence_progress(telehandler_route, telehandler_route_distance, phase_name, int(_pending.get("level", _installed_level + 1)))
 	_animate_excavator()
 	_animate_telehandler()
-	set_meta("machinery_state", "working_demolition")
-	set_meta("machinery_progress", clampf(route_distance / _machine_route_length, 0.0, 1.0))
+	_machinery_root.set_meta("work_enabled", true)
+	_machinery_root.set_meta("machinery_state", "working_%s" % phase_name)
+	set_meta("machinery_state", "working_%s" % phase_name)
+	set_meta("machinery_progress", clampf(route_distance / maxf(_machine_route_length, 0.001), 0.0, 1.0))
+	set_meta("telehandler_progress", clampf(telehandler_route_distance / maxf(_telehandler_route_length, 0.001), 0.0, 1.0))
 	set_meta("machinery_speed_metres_per_second", required_speed)
 	set_meta("telehandler_speed_metres_per_second", telehandler_speed)
-	set_meta("demolition_time_budget_seconds", demolition_seconds)
-	set_meta("machinery_fence_standoff_metres", 2.0)
+	set_meta("demolition_time_budget_seconds", duration_days * 3.0 * DEMOLITION_SHARE)
+	set_meta("installation_time_budget_seconds", duration_days * 3.0 * INSTALLATION_SHARE)
+	set_meta("machinery_fence_standoff_metres", 0.0)
 
+
+func _apply_machine_route_fence_progress(
+	route: Array[Dictionary],
+	route_distance: float,
+	phase_name: String,
+	target_level: int
+) -> void:
+	var remaining_distance := maxf(route_distance, 0.0)
+	for route_segment in route:
+		var segment_length := maxf(float(route_segment.get("length", 0.0)), 0.001)
+		var segment_index := int(route_segment.get("segment_index", -1))
+		var segment_progress := clampf(remaining_distance / segment_length, 0.0, 1.0)
+		var progress_key := "%s:%d" % [phase_name, segment_index]
+		var previous_progress := float(_machine_segment_visual_progress.get(progress_key, -1.0))
+		if previous_progress < 0.0 or absf(segment_progress - previous_progress) >= 0.005 or segment_progress >= 0.999:
+			if phase_name == "demolition":
+				_set_old_level_group_progress(segment_index, 1.0 - segment_progress)
+				_set_collision_group_progress(segment_index, segment_progress)
+				_update_gate_for_segment(segment_index, _installed_level, 1.0 - segment_progress, 0, 0.0)
+			else:
+				_set_level_installation_progress(target_level, segment_index, segment_progress)
+				_set_collision_group_progress(segment_index, segment_progress)
+				_update_gate_for_segment(segment_index, 0, 0.0, target_level, segment_progress)
+			_machine_segment_visual_progress[progress_key] = segment_progress
+		remaining_distance = maxf(remaining_distance - segment_length, 0.0)
+
+
+func _park_machines_for_inspection() -> void:
+	if not is_instance_valid(_machinery_root) or not is_instance_valid(_fence_root):
+		return
+	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
+	var section_parking: Dictionary = parking_by_section.get(_active_section_index, {})
+	var fallback_center: Vector3 = _segments[0].get("plot_center", Vector3.ZERO) if not _segments.is_empty() else Vector3.ZERO
+	var excavator_local: Vector3 = section_parking.get("excavator", fallback_center + Vector3(102.0, 0.0, -10.0))
+	var telehandler_local: Vector3 = section_parking.get("telehandler", fallback_center + Vector3(102.0, 0.0, 10.0))
+	if is_instance_valid(_excavator_root):
+		_excavator_root.global_position = _fence_root.to_global(excavator_local)
+		var excavator_rotation := _excavator_root.global_rotation
+		excavator_rotation.y = _excavator_parked_yaw
+		_excavator_root.global_rotation = excavator_rotation
+		_excavator_root.set_meta("parking_surface", "asphalt_road")
+		_excavator_root.set_meta("inspection_parked", true)
+		_excavator_root.set_meta("inspection_parking_local_position", excavator_local)
+	if is_instance_valid(_telehandler_root):
+		_telehandler_root.global_position = _fence_root.to_global(telehandler_local)
+		var telehandler_rotation := _telehandler_root.global_rotation
+		telehandler_rotation.y = _telehandler_parked_yaw
+		_telehandler_root.global_rotation = telehandler_rotation
+		_telehandler_root.set_meta("parking_surface", "asphalt_road")
+		_telehandler_root.set_meta("inspection_parked", true)
+		_telehandler_root.set_meta("inspection_parking_local_position", telehandler_local)
+	_machine_phase = "inspection_parked"
+	_set_machinery_work_enabled(false, "parked_inspection")
+	_machinery_root.set_meta("machinery_state", "inspection_parked")
+	_machinery_root.set_meta("inspection_parking_section_index", _active_section_index)
+	set_meta("machinery_state", "inspection_parked")
+	set_meta("machinery_stationary_during_inspection", true)
 
 func _place_machine_on_route(
 	machine: Node3D,
 	route: Array[Dictionary],
 	distance: float,
-	side_offset: float,
+	_side_offset: float,
 	yaw_offset: float
 ) -> void:
 	if not is_instance_valid(machine) or route.is_empty():
@@ -1674,14 +1881,13 @@ func _place_machine_on_route(
 	if reverse_travel:
 		distance_ratio = 1.0 - distance_ratio
 	var start: Vector3 = chosen.get("start", Vector3.ZERO)
-	var side_normal := Vector3(travel_direction.z, 0.0, -travel_direction.x)
 	var fence_line_position := start + segment_direction * (float(chosen.get("length", 0.0)) * distance_ratio)
-	var local_position := fence_line_position + side_normal * side_offset
-	machine.global_position = _fence_root.to_global(local_position)
+	machine.global_position = _fence_root.to_global(fence_line_position)
 	machine.global_rotation.y = atan2(-travel_direction.x, -travel_direction.z) + yaw_offset
 	machine.set_meta("fence_contact_point_world", _fence_root.to_global(fence_line_position + Vector3.UP * 0.76))
 	machine.set_meta("fence_contact_segment_index", int(chosen.get("segment_index", -1)))
-
+	machine.set_meta("machine_boundary_alignment", "canonical_fence_centerline")
+	machine.set_meta("machine_boundary_offset_metres", 0.0)
 
 func _update_machine_fence_contact(machine: Node3D) -> void:
 	if not is_instance_valid(machine) or not is_instance_valid(_old_collisions):
