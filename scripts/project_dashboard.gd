@@ -1189,10 +1189,10 @@ func _create_security_building_preview(design_id: String) -> SubViewportContaine
 		model.name = "SecurityBuildingPreviewModel"
 		viewport.add_child(model)
 	var design := SecurityBuildingAssetsScript.get_design(design_id)
-	var size := maxf(float(design.get("width", 10.0)), float(design.get("depth", 8.0)))
+	var preview_span := maxf(float(design.get("width", 10.0)), float(design.get("depth", 8.0)))
 	var camera := Camera3D.new()
 	camera.name = "SecurityBuildingPreviewCamera"
-	camera.position = Vector3(size * 1.15, size * 0.82, size * 1.35)
+	camera.position = Vector3(preview_span * 1.15, preview_span * 0.82, preview_span * 1.35)
 	camera.fov = 43.0
 	camera.near = 0.05
 	camera.far = 120.0
