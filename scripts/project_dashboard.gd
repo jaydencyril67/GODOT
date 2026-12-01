@@ -143,6 +143,7 @@ func _ready() -> void:
 	set_meta("project_worksite_layout_version", "category_header_bottom_navigation_shared_surface_v2")
 	set_meta("marketplace_category_count", 4)
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
+	set_meta("gate_catalogue_count", GateAssetsScript.get_designs().size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
 	_show_category_page()
@@ -849,7 +850,8 @@ func _set_utility_design_metadata(design_id: String, design_index: int) -> void:
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		if current_catalogue_category_id == "utilities":
-			marketplace_preview.name = "UtilityGate3DPreview" if str(GateAssetsScript.get_design(design_id).get("id", "")) != "" and current_marketplace_design_index >= FENCE_DESIGNS.size() else "UtilityFence3DPreview"
+			marketplace_preview.name = "UtilityGate3DPreview" if not GateAssetsScript.get_design(design_id).is_empty() else "UtilityFence3DPreview"
+			set_meta("current_utilities_design_type", "gate" if not GateAssetsScript.get_design(design_id).is_empty() else "fence")
 
 
 func _emit_gate_purchase_request(design_id: String, cost: int, duration_days: int, plot_id: String) -> void:
