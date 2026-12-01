@@ -51,23 +51,23 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	_box(root, "RightFoundation", Vector3(0.78, 0.24, 0.82), Vector3(3.61, 0.12, 0.0), concrete)
 
 	var pillar_material := concrete
-	var pillar_size := Vector3(0.55, 2.55, 0.62)
+	var pillar_size := Vector3(0.54, 2.55, 0.62)
 	if design_id == "premium":
 		pillar_material = stone
-		pillar_size = Vector3(0.65, 2.75, 0.80)
+		pillar_size = Vector3(0.60, 2.75, 0.80)
 	elif design_id == "high_security":
 		pillar_material = dark_steel
-		pillar_size = Vector3(0.62, 2.65, 0.72)
-	_box(root, "LeftEntrancePillar", pillar_size, Vector3(-3.72, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
-	_box(root, "RightEntrancePillar", pillar_size, Vector3(3.72, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
+		pillar_size = Vector3(0.58, 2.65, 0.72)
+	_box(root, "LeftEntrancePillar", pillar_size, Vector3(-3.70, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
+	_box(root, "RightEntrancePillar", pillar_size, Vector3(3.70, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
 
 	if design_id == "premium":
-		_box(root, "PremiumLeftCap", Vector3(0.72, 0.14, 0.90), Vector3(-3.675, 2.90, 0.0), bronze)
-		_box(root, "PremiumRightCap", Vector3(0.72, 0.14, 0.90), Vector3(3.675, 2.90, 0.0), bronze)
+		_box(root, "PremiumLeftCap", Vector3(0.60, 0.14, 0.90), Vector3(-3.70, 2.90, 0.0), bronze)
+		_box(root, "PremiumRightCap", Vector3(0.60, 0.14, 0.90), Vector3(3.70, 2.90, 0.0), bronze)
 		_box(root, "PremiumHeaderBeam", Vector3(7.98, 0.22, 0.42), Vector3(0.0, 2.92, 0.0), dark_steel)
 	elif design_id == "high_security":
-		_box(root, "SecurityLeftCap", Vector3(0.68, 0.18, 0.84), Vector3(-3.69, 2.92, 0.0), steel_light)
-		_box(root, "SecurityRightCap", Vector3(0.68, 0.18, 0.84), Vector3(3.69, 2.92, 0.0), steel_light)
+		_box(root, "SecurityLeftCap", Vector3(0.60, 0.18, 0.84), Vector3(-3.70, 2.92, 0.0), steel_light)
+		_box(root, "SecurityRightCap", Vector3(0.60, 0.18, 0.84), Vector3(3.70, 2.92, 0.0), steel_light)
 
 	var leaf_span := 3.35
 	var leaf_depth := 0.16 if design_id != "high_security" else 0.22
@@ -123,8 +123,8 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 		light_material.emission_enabled = true
 		light_material.emission = Color("#C79C5A")
 		light_material.emission_energy_multiplier = 0.55
-		_box(root, "LeftPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(-3.72, 2.25, 0.0), light_material)
-		_box(root, "RightPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(3.72, 2.25, 0.0), light_material)
+		_box(root, "LeftPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(-3.70, 2.25, 0.0), light_material)
+		_box(root, "RightPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(3.70, 2.25, 0.0), light_material)
 
 	root.set_meta("gate_passage_clear_when_open", leaves_open)
 	root.set_meta("gate_leaf_material_profile", design_id)
