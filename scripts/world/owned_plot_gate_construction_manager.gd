@@ -46,11 +46,13 @@ func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date
 
 
 func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
+	var previous_installed_gates := _installed_gates.duplicate(true)
 	_installed_gates = installed_gates.duplicate(true)
 	var previous_pending_plot := str(_pending.get("plot_id", ""))
 	_pending = pending_gate.duplicate(true)
 	_game_date_unix = game_date_unix
-	_sync_installed_gate_models()
+	if previous_installed_gates != _installed_gates:
+		_sync_installed_gate_models()
 	if not _pending.is_empty():
 		_active_plot_id = str(_pending.get("plot_id", "LAND-01"))
 		if _workers.is_empty() and not _workers_loading and not _workers_failed:
@@ -238,16 +240,7 @@ func _on_workers_loaded() -> void:
 		var human_model := loader.call("create_variant", profile) as Node3D
 		if not is_instance_valid(human_model):
 			continue
-		var worker := FenceWorkerActorScript.new() as CharacterBody3D
-		if not is_instance_valid(worker):
-			human_model.queue_free()
-			continue
-		worker.call("initialize", human_model, profile, worker_index, self)
-		worker.name = "GateWorker_%02d" % (worker_index + 1)
-		worker.add_to_group("campus_gate_workers")
-		worker.set_meta("construction_assignment", "owned_plot_gate_installation_observer")
-		add_child(worker)
-		_workers.append(worker)
+		_create_worker_actor(human_model, profile, worker_index)
 	_workers_loading = false
 	_worker_loader.queue_free()
 	_worker_loader = null
@@ -255,6 +248,23 @@ func _on_workers_loaded() -> void:
 	set_meta("worker_asset_status", "ready" if _workers.size() == EXPECTED_WORKER_COUNT else "partial")
 	_assign_workers_to_gate()
 	_sync_worker_presence()
+
+
+func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index: int) -> CharacterBody3D:
+	if not is_instance_valid(human_model):
+		return null
+	var worker := FenceWorkerActorScript.new() as CharacterBody3D
+	if not is_instance_valid(worker):
+		human_model.queue_free()
+		return null
+	worker.call("initialize", human_model, profile, worker_index, self)
+	worker.name = "GateWorker_%02d" % (worker_index + 1)
+	worker.add_to_group("campus_gate_workers")
+	worker.set_meta("construction_assignment", "owned_plot_gate_installation_observer")
+	worker.set_meta("gate_installation_worker", true)
+	add_child(worker)
+	_workers.append(worker)
+	return worker
 
 
 func _assign_workers_to_gate() -> void:
