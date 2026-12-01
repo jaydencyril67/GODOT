@@ -432,11 +432,6 @@ func _run_test() -> void:
 	var active_post_update: Dictionary = pending_fence_updates.get(active_post_key, {})
 	var active_post_transform: Transform3D = active_post_update.get("transform", Transform3D.IDENTITY)
 	var active_wood_post_hidden_y := active_post_transform.origin.y
-	var untouched_wood_post_y := 0.0
-	if pending_fence_updates.has(untouched_post_key):
-		var untouched_post_update: Dictionary = pending_fence_updates[untouched_post_key]
-		var untouched_post_transform: Transform3D = untouched_post_update.get("transform", Transform3D.IDENTITY)
-		untouched_wood_post_y = untouched_post_transform.origin.y
 	var installation_level_sets: Dictionary = construction_manager.get("_level_sets")
 	var installation_level_two_set: Dictionary = installation_level_sets.get(2, {})
 	var installation_level_two_visuals: Dictionary = installation_level_two_set.get("visual_chunks", {})
@@ -486,11 +481,6 @@ func _run_test() -> void:
 	var final_active_post_update: Dictionary = final_pending_updates.get(final_active_post_key, {})
 	var final_active_post_transform: Transform3D = final_active_post_update.get("transform", Transform3D.IDENTITY)
 	var final_active_wood_hidden_y := final_active_post_transform.origin.y
-	var final_untouched_wood_y := 0.0
-	if final_pending_updates.has(final_untouched_post_key):
-		var final_untouched_post_update: Dictionary = final_pending_updates[final_untouched_post_key]
-		var final_untouched_post_transform: Transform3D = final_untouched_post_update.get("transform", Transform3D.IDENTITY)
-		final_untouched_wood_y = final_untouched_post_transform.origin.y
 	var final_level_sets: Dictionary = construction_manager.get("_level_sets")
 	var final_level_two_set: Dictionary = final_level_sets.get(2, {})
 	var final_level_two_visuals: Dictionary = final_level_two_set.get("visual_chunks", {})
