@@ -633,7 +633,10 @@ func _ensure_level_set(level: int) -> void:
 		var start: Vector3 = segment.get("start", Vector3.ZERO)
 		var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 		var length := float(segment.get("length", 0.0))
-		var edge_basis: Basis = segment.get("edge_basis", FenceGeometryScript.get_edge_basis(start, direction, length, plot_center))
+		var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(start, direction, length, plot_center)
+		start = edge_frame["start"]
+		direction = edge_frame["direction"]
+		var edge_basis: Basis = edge_frame["basis"]
 		var ranges_for_side: Array[Vector2] = []
 		if bool(segment.get("has_entrance", false)):
 			var gate_width := float(segment.get("gate_width", 8.0))
