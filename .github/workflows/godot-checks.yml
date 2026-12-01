@@ -143,6 +143,15 @@ jobs:
       pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
       log_name: ground-construction-smoke.log
 
+  security-building-construction-smoke:
+    name: Six walk-in Security Buildings and construction workforce
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Six walk-in Security Buildings, staged construction and machinery assignment
+      script_path: scripts/tests/security_building_construction_smoke.gd
+      pass_marker: "SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS"
+      log_name: security-building-construction-smoke.log
+
   owned-plot-gates-smoke:
     name: Owned plot gate catalogue, installation and three-worker crew
     uses: ./.github/workflows/godot-smoke-test.yml
