@@ -244,6 +244,9 @@ func _run_test() -> void:
 	if construction_manager == null or int(construction_manager.get_meta("construction_segment_count", 0)) != 64:
 		_fail("The physical fence construction manager or its 64 construction sections are missing.")
 		return
+	if int(construction_manager.call("get_active_section_index")) != 0 or int(construction_manager.call("get_active_segment_count")) != 4:
+		_fail("A fence upgrade must target exactly the four perimeter sides of the currently active plot.")
+		return
 	if int(construction_manager.call("get_expected_worker_count")) != 10 or int(construction_manager.call("get_worker_profile_count")) != 10:
 		_fail("Fence construction must prepare ten individually profiled realistic workers.")
 		return
@@ -355,6 +358,7 @@ func _run_test() -> void:
 			return
 	var test_upgrade := {
 		"level": 2,
+		"section_index": 0,
 		"duration_days": 30,
 		"construction_phase": "demolition",
 		"started_at_game_date_unix": construction_start,
@@ -414,6 +418,34 @@ func _run_test() -> void:
 	if str(installation_snapshot.get("phase", "")) != "installation" or not is_equal_approx(float(installation_snapshot.get("progress", 0.0)), 0.50):
 		_fail("The middle 50 percent of the upgrade calendar must drive new fence installation.")
 		return
+	await physics_frame
+	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
+	var all_plot_wooden_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
+	var installation_level_two_posts := fences.get_node_or_null("Fence_Level_02_Posts") as MultiMeshInstance3D
+	var installation_segments: Array = construction_manager.get("_segments")
+	var active_plot_segment: Dictionary = installation_segments[0]
+	var untouched_plot_segment: Dictionary = installation_segments[4]
+	var active_wood_post_scale := all_plot_wooden_posts.multimesh.get_instance_transform(int(active_plot_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1.0
+	var untouched_wood_post_scale := all_plot_wooden_posts.multimesh.get_instance_transform(int(untouched_plot_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1.0
+	var level_two_ranges: Array = (construction_manager.get("_level_sets") as Dictionary).get(2, {}).get("ranges", [])
+	var untouched_level_two_post_scale := -1.0
+	if level_two_ranges.size() > 4 and is_instance_valid(installation_level_two_posts) and installation_level_two_posts.multimesh != null:
+		var untouched_level_two_range: Dictionary = level_two_ranges[4]
+		untouched_level_two_post_scale = installation_level_two_posts.multimesh.get_instance_transform(int(untouched_level_two_range.get("post_start", 0))).basis.get_scale().length()
+	var untouched_collision_index := int(untouched_plot_segment.get("collision_start", 0))
+	var untouched_collision := fence_collisions.get_child(untouched_collision_index) as CollisionShape3D if untouched_collision_index < fence_collisions.get_child_count() else null
+	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
+		_fail("Starting an upgrade must not hide the shared wooden fence nodes used by the other plots.")
+		return
+	if active_wood_post_scale > 0.001 or untouched_wood_post_scale < 0.5:
+		_fail("Demolition must affect the commissioned plot's wooden posts only; untouched plots must retain their fence transforms.")
+		return
+	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or untouched_level_two_post_scale > 0.001:
+		_fail("New fence geometry must be visible on the active plot only, not across the other fifteen plots.")
+		return
+	if not is_instance_valid(untouched_collision) or untouched_collision.disabled:
+		_fail("Demolition and installation must preserve collision on every untouched plot fence.")
+		return
 	campus.call("configure_fence_upgrade_state", 1, test_upgrade, construction_start + 27.0 * 86400.0)
 	var finishing_snapshot: Dictionary = construction_manager.call("get_construction_snapshot")
 	if str(finishing_snapshot.get("phase", "")) != "finishing" or not is_equal_approx(float(finishing_snapshot.get("progress", 0.0)), 0.90):
@@ -433,8 +465,22 @@ func _run_test() -> void:
 		str(old_wooden_posts.visible if is_instance_valid(old_wooden_posts) else true),
 		old_wooden_first_scale
 	])
-	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or old_wooden_posts.visible:
-		_fail("Completing construction must leave the concrete fence installed and the old wooden fence removed.")
+	await physics_frame
+	var final_fence_segments: Array = construction_manager.get("_segments")
+	var final_active_segment: Dictionary = final_fence_segments[0]
+	var final_untouched_segment: Dictionary = final_fence_segments[4]
+	var final_active_wood_scale := old_wooden_posts.multimesh.get_instance_transform(int(final_active_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else -1.0
+	var final_untouched_wood_scale := old_wooden_posts.multimesh.get_instance_transform(int(final_untouched_segment.get("post_start", 0))).basis.get_scale().length() if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else -1.0
+	var final_level_two_ranges: Array = (construction_manager.get("_level_sets") as Dictionary).get(2, {}).get("ranges", [])
+	var final_untouched_level_two_scale := -1.0
+	if final_level_two_ranges.size() > 4 and is_instance_valid(level_two_posts) and level_two_posts.multimesh != null:
+		var final_untouched_range: Dictionary = final_level_two_ranges[4]
+		final_untouched_level_two_scale = level_two_posts.multimesh.get_instance_transform(int(final_untouched_range.get("post_start", 0))).basis.get_scale().length()
+	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or not old_wooden_posts.visible:
+		_fail("Completing a plot upgrade must leave the replacement fence visible while preserving the shared wooden fence node for untouched plots.")
+		return
+	if final_active_wood_scale > 0.001 or final_untouched_wood_scale < 0.5 or final_untouched_level_two_scale > 0.001:
+		_fail("The completed replacement fence must occupy only its commissioned plot; all other plots must retain their original wooden fence and no replacement mesh.")
 		return
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
 	if property_gates == null:
