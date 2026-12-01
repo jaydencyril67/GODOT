@@ -48,6 +48,10 @@ func _run_test() -> void:
 	if not campus_controls_layer.visible:
 		_fail("The campus HUD and touch controls could not be revealed after startup preparation.")
 		return
+	var security_door_button := campus.find_child("SecurityHouseDoorButton", true, false) as Button
+	if security_door_button == null or security_door_button.visible or not bool(security_door_button.get_meta("security_house_door_control", false)):
+		_fail("The compact Level 1 guardhouse interaction control must exist and stay hidden when no usable door is nearby.")
+		return
 	var career_status := campus.find_child("CampusCareerStatusBar", true, false) as HBoxContainer
 	if career_status == null or career_status.has_theme_stylebox_override("panel"):
 		_fail("The campus career HUD must be a transparent layout with no shared background card.")
