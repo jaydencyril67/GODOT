@@ -138,6 +138,9 @@ func _run_test() -> void:
 		if worker == null or not worker.is_in_group("campus_gate_workers"):
 			_fail("Every gate installation worker must be present in the campus gate-worker group.")
 			return
+		if worker.is_in_group("campus_fence_workers"):
+			_fail("Gate installers must not be counted as part of the separate fence crew.")
+			return
 		if not worker.visible or not bool(worker.get_meta("gate_installation_worker", false)):
 			_fail("Gate workers must be visible during an active installation.")
 			return
