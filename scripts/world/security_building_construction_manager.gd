@@ -92,9 +92,13 @@ func configure_state(owned_buildings: Dictionary, pending_building: Dictionary, 
 		update_game_date(game_date_unix)
 		return
 
+	var previous_security_project_active := not _pending.is_empty()
 	_clear_workers()
-	_set_machinery_state(false, "parked_idle")
-	_park_machines(str(_pending.get("plot_id", _active_plot_id)))
+	# The two campus machines are shared with fences, ground and entrance gates.
+	# An idle Security manager must never pause or re-label another system's job.
+	if previous_security_project_active:
+		_set_machinery_state(false, "parked_idle")
+		_park_machines(str(_pending.get("plot_id", _active_plot_id)))
 	_owned_buildings = owned_buildings.duplicate(true)
 	_pending = pending_building.duplicate(true)
 	_active_plot_id = str(_pending.get("plot_id", "")) if not _pending.is_empty() else ""
@@ -116,13 +120,15 @@ func configure_state(owned_buildings: Dictionary, pending_building: Dictionary, 
 
 func set_clock_paused(should_pause: bool) -> void:
 	_clock_paused = should_pause
+	set_meta("clock_paused", _clock_paused)
+	if _pending.is_empty():
+		return
 	for worker in _workers:
 		if is_instance_valid(worker):
-			worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
+			worker.call("set_work_enabled", not _clock_paused)
 	var machine_progress := _get_progress_ratio()
-	var machines_active := not _clock_paused and not _pending.is_empty() and machine_progress < MACHINE_WORK_SHARE
+	var machines_active := not _clock_paused and machine_progress < MACHINE_WORK_SHARE
 	_set_machinery_state(machines_active, "building_site_work" if machines_active else ("clock_paused" if _clock_paused else "building_site_standby"))
-	set_meta("clock_paused", _clock_paused)
 
 
 func update_game_date(game_date_unix: float) -> void:
@@ -145,7 +151,7 @@ func update_game_date(game_date_unix: float) -> void:
 	_update_machines(progress)
 	for worker in _workers:
 		if is_instance_valid(worker):
-			worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
+			worker.call("set_work_enabled", not _clock_paused)
 	var machines_active := not _clock_paused and progress < MACHINE_WORK_SHARE
 	_set_machinery_state(machines_active, "building_site_work" if machines_active else ("clock_paused" if _clock_paused else "building_site_standby"))
 	set_meta("construction_progress", progress)
