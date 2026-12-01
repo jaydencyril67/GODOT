@@ -4,7 +4,7 @@ extends RefCounted
 
 const DESIGNS := [
 	{"id":"standard","name":"Standard Gate","descriptor":"COMMERCIAL STEEL ENTRANCE","description":"A practical double-leaf commercial entrance with powder-coated steel framing, close-spaced pickets and reinforced support pillars.","price":10000,"duration_days":15},
-	{"id":"modern","name":"Modern Gate","descriptor":"CONTEMPORARY AUTOMATED ENTRANCE","description":"A clean-lined entrance with horizontal steel blades, slim structural framing and integrated architectural lighting details.","price":15000,"duration_days":20},
+	{"id":"modern","name":"Modern Gate","descriptor":"CONTEMPORARY SLATTED ENTRANCE","description":"A contemporary steel entrance with horizontal blades, slim structural framing and integrated architectural lighting accents.","price":15000,"duration_days":20},
 	{"id":"premium","name":"Premium Gate","descriptor":"ARCHITECTURAL CORPORATE ENTRANCE","description":"A custom architectural entrance with stone-clad piers, warm metal accents and refined horizontal gate panels.","price":24000,"duration_days":25},
 	{"id":"high_security","name":"High-Security Gate","descriptor":"REINFORCED SECURITY ENTRANCE","description":"A reinforced industrial entrance with heavy steel framing, dense vertical security bars and robust support columns.","price":35000,"duration_days":30}
 ]
