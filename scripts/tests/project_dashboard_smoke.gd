@@ -114,6 +114,7 @@ func _run_test() -> void:
 	if empty_preview.find_child("MarketplaceShowroomFloor", true, false) != null or empty_preview.find_child("MarketplaceEmptyDisplayPlinth", true, false) != null:
 		_fail("The empty building preview must not add a floor, plinth or showroom scenery.")
 		return
+	var empty_previous := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
 	var empty_next := dashboard.find_child("MarketplaceNextButton", true, false) as Button
 	if empty_previous == null or empty_next == null or not empty_previous.disabled or not empty_next.disabled:
 		_fail("Empty building catalogues must retain the worksite arrow controls but disable them until designs exist.")
