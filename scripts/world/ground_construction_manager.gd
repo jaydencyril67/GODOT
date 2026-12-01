@@ -96,6 +96,7 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 		_pending = pending_ground.duplicate(true)
 		update_game_date(game_date_unix)
 		return
+	var previous_ground_project_active := not _pending.is_empty()
 	_apply_saved_ground_types(parcel_values)
 	if pending_ground.is_empty():
 		_pending.clear()
@@ -103,8 +104,9 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 		_target_ground_id = ""
 		_progress = 0.0
 		_clear_workers()
-		_park_machines()
-		_set_machine_state(false, "parked_idle")
+		if previous_ground_project_active:
+			_park_machines()
+			_set_machine_state(false, "parked_idle")
 		_clear_active_surface_state()
 		_update_manager_metadata()
 		return
