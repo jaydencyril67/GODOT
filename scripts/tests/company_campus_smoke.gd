@@ -440,17 +440,6 @@ func _run_test() -> void:
 	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
 		_fail("Starting an upgrade must not hide the shared wooden fence nodes used by the other plots.")
 		return
-	print("FENCE_SCOPE_DEBUG: active_section=%d active_indices=%s active_segment_section=%s untouched_segment_section=%s active_post_start=%d untouched_post_start=%d active_scale=%.5f untouched_scale=%.5f queued=%d" % [
-		int(construction_manager.call("get_active_section_index")),
-		str(construction_manager.call("_get_active_segment_indices")),
-		str(active_plot_segment.get("section_index", -1)),
-		str(untouched_plot_segment.get("section_index", -1)),
-		int(active_plot_segment.get("post_start", 0)),
-		int(untouched_plot_segment.get("post_start", 0)),
-		active_wood_post_scale,
-		untouched_wood_post_scale,
-		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
-	])
 	if active_wood_post_scale > 0.001 or untouched_wood_post_scale < 0.5:
 		_fail("Demolition must affect the commissioned plot's wooden posts only; untouched plots must retain their fence transforms.")
 		return
