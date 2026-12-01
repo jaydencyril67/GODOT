@@ -2,6 +2,9 @@ extends Control
 
 signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
+signal gate_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
+
+const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
@@ -105,6 +108,9 @@ var current_page := "projects"
 var current_fence_level := 1
 var current_utilities_design_index := 0
 var pending_fence_upgrade: Dictionary = {}
+var owned_plot_gates: Dictionary = {}
+var pending_owned_plot_gate: Dictionary = {}
+var active_plot_id := "LAND-01"
 var available_balance := 0.0
 
 
@@ -114,6 +120,19 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 	available_balance = maxf(balance, 0.0)
 	set_meta("current_fence_level", current_fence_level)
 	set_meta("pending_fence_upgrade", pending_fence_upgrade.duplicate(true))
+	set_meta("available_balance", available_balance)
+	if current_page == "utilities" and is_instance_valid(content_body):
+		_show_utilities_catalogue()
+
+
+func configure_gate_purchase_state(plot_id: String, installed_gates: Dictionary, pending_gate: Dictionary, balance: float) -> void:
+	active_plot_id = plot_id if plot_id.begins_with("LAND-") else "LAND-01"
+	owned_plot_gates = installed_gates.duplicate(true)
+	pending_owned_plot_gate = pending_gate.duplicate(true)
+	available_balance = maxf(balance, 0.0)
+	set_meta("active_plot_id", active_plot_id)
+	set_meta("owned_plot_gates", owned_plot_gates.duplicate(true))
+	set_meta("pending_owned_plot_gate", pending_owned_plot_gate.duplicate(true))
 	set_meta("available_balance", available_balance)
 	if current_page == "utilities" and is_instance_valid(content_body):
 		_show_utilities_catalogue()
@@ -363,7 +382,7 @@ func _add_marketplace_category_card(
 func _on_marketplace_category_selected(category_id: String) -> void:
 	match category_id:
 		"utilities":
-			current_utilities_design_index = clampi(current_utilities_design_index, 0, FENCE_DESIGNS.size() - 1)
+			current_utilities_design_index = clampi(current_utilities_design_index, 0, FENCE_DESIGNS.size() + GateAssetsScript.get_designs().size() - 1)
 			_show_utilities_catalogue()
 		"main_building", "hotels", "security_building":
 			_show_empty_category(category_id)
@@ -466,8 +485,13 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	current_catalogue_designs.clear()
 	if category_id == "utilities":
 		for design_value in FENCE_DESIGNS:
-			var design: Dictionary = design_value
-			current_catalogue_designs.append(design.duplicate(true))
+			var fence_design: Dictionary = design_value.duplicate(true)
+			fence_design["asset_type"] = "fence"
+			current_catalogue_designs.append(fence_design)
+		for gate_design_value in GateAssetsScript.get_designs():
+			var gate_design: Dictionary = gate_design_value.duplicate(true)
+			gate_design["asset_type"] = "gate"
+			current_catalogue_designs.append(gate_design)
 		current_marketplace_design_index = clampi(current_utilities_design_index, 0, current_catalogue_designs.size() - 1)
 	else:
 		current_marketplace_design_index = 0
@@ -521,8 +545,15 @@ func _show_catalogue_worksite(category_id: String) -> void:
 
 	if category_id == "utilities" and not selected_design.is_empty():
 		var design_id := str(selected_design.get("id", "wooden"))
-		marketplace_preview = _create_fence_preview(design_id)
-		marketplace_preview.name = "UtilityFence3DPreview"
+		var asset_type := str(selected_design.get("asset_type", "fence"))
+		if asset_type == "gate":
+			marketplace_preview = _create_gate_preview(design_id)
+			marketplace_preview.name = "UtilityGate3DPreview"
+			marketplace_preview.set_meta("gate_design_id", design_id)
+		else:
+			marketplace_preview = _create_fence_preview(design_id)
+			marketplace_preview.name = "UtilityFence3DPreview"
+		marketplace_preview.set_meta("fence_design_id", design_id)
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
@@ -582,13 +613,14 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	else:
 		var design_number := current_marketplace_design_index + 1
 		var design_id := str(selected_design.get("id", ""))
+		var is_gate_design := str(selected_design.get("asset_type", "fence")) == "gate"
 		var title := _label(
 			str(selected_design.get("name", "Design")),
 			14 if compact else 18,
 			TEXT_MAIN,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		title.name = "FenceTitle_" + design_id
+		title.name = ("GateTitle_" if is_gate_design else "FenceTitle_") + design_id
 		title.set_meta("marketplace_selected_design_title", true)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_apply_menu_3d_label(title, 1)
@@ -610,46 +642,74 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			TEXT_MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		description.name = "FenceDescription_" + design_id
+		description.name = ("GateDescription_" if is_gate_design else "FenceDescription_") + design_id
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.max_lines_visible = 3
 		details.add_child(description)
 
 		var upgrade_cost := int(selected_design.get("upgrade_cost", 0))
-		var cost_text := "CURRENTLY INSTALLED" if design_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
-		var action_text := "CURRENT FENCE"
+		var cost_text := ""
+		var action_text := ""
 		var action_enabled := false
+		var gate_duration_days := int(selected_design.get("duration_days", 0))
 
-		if not pending_fence_upgrade.is_empty():
-			if int(pending_fence_upgrade.get("level", 0)) == design_number:
-				var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
-				var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
-				var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
-				cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
-				action_text = "CONSTRUCTION IN PROGRESS"
-			elif design_number == current_fence_level:
-				cost_text = "CURRENTLY INSTALLED"
-				action_text = "CURRENT FENCE"
+		if is_gate_design:
+			var gate_price := int(selected_design.get("price", 0))
+			var installed_gate_id := str(owned_plot_gates.get(active_plot_id, ""))
+			var pending_plot_id := str(pending_owned_plot_gate.get("plot_id", ""))
+			if not pending_owned_plot_gate.is_empty():
+				if pending_plot_id == active_plot_id:
+					var progress_percent := clampi(int(pending_owned_plot_gate.get("construction_progress_percent", 0)), 0, 100)
+					var days_remaining := maxf(float(pending_owned_plot_gate.get("construction_days_remaining", gate_duration_days)), 0.0)
+					cost_text = "INSTALLATION · %d%% · %.1f DAYS LEFT" % [progress_percent, days_remaining]
+					action_text = "GATE INSTALLATION IN PROGRESS"
+				elif installed_gate_id == design_id:
+					cost_text = "INSTALLED ON THIS PLOT"
+					action_text = "CURRENT PLOT GATE"
+				else:
+					cost_text = "ANOTHER PLOT GATE INSTALLATION IS IN PROGRESS"
+					action_text = "ANOTHER INSTALLATION IS PENDING"
+			elif installed_gate_id == design_id:
+				cost_text = "INSTALLED ON THIS PLOT"
+				action_text = "CURRENT PLOT GATE"
+			else:
+				cost_text = "PURCHASE PRICE  " + _format_upgrade_cost(gate_price) + "  ·  INSTALLATION " + str(gate_duration_days) + " DAYS"
+				action_text = "PURCHASE GATE"
+				action_enabled = gate_price > 0 and gate_duration_days > 0
+		else:
+			upgrade_cost = int(selected_design.get("upgrade_cost", 0))
+			cost_text = "CURRENTLY INSTALLED" if design_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
+			action_text = "CURRENT FENCE"
+			if not pending_fence_upgrade.is_empty():
+				if int(pending_fence_upgrade.get("level", 0)) == design_number:
+					var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
+					var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
+					var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
+					cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
+					action_text = "CONSTRUCTION IN PROGRESS"
+				elif design_number == current_fence_level:
+					cost_text = "CURRENTLY INSTALLED"
+					action_text = "CURRENT FENCE"
+				elif design_number < current_fence_level:
+					cost_text = "ALREADY INSTALLED PREVIOUSLY"
+					action_text = "PREVIOUS DESIGN"
+				else:
+					cost_text = "ANOTHER FENCE UPGRADE IS PENDING"
+					action_text = "UPGRADE PENDING"
 			elif design_number < current_fence_level:
 				cost_text = "ALREADY INSTALLED PREVIOUSLY"
 				action_text = "PREVIOUS DESIGN"
+			elif design_number == current_fence_level:
+				cost_text = "CURRENTLY INSTALLED"
+				action_text = "CURRENT FENCE"
+			elif design_number == current_fence_level + 1:
+				action_text = "SELECT UPGRADE"
+				action_enabled = true
 			else:
-				cost_text = "ANOTHER FENCE UPGRADE IS PENDING"
-				action_text = "UPGRADE PENDING"
-		elif design_number < current_fence_level:
-			cost_text = "ALREADY INSTALLED PREVIOUSLY"
-			action_text = "PREVIOUS DESIGN"
-		elif design_number == current_fence_level:
-			cost_text = "CURRENTLY INSTALLED"
-			action_text = "CURRENT FENCE"
-		elif design_number == current_fence_level + 1:
-			action_text = "SELECT UPGRADE"
-			action_enabled = true
-		else:
-			action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
+				action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
 
 		var cost_label := _label(cost_text, 8 if compact else 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-		cost_label.name = "FenceUpgradeCost_" + design_id
+		cost_label.name = ("GatePurchaseCost_" if is_gate_design else "FenceUpgradeCost_") + design_id
 		cost_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(cost_label)
 		var balance_label := _label(
@@ -662,14 +722,17 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		details.add_child(balance_label)
 
 		var upgrade_button := _make_button(action_text, action_enabled)
-		upgrade_button.name = "SelectFenceUpgradeButton_%02d" % design_number
+		upgrade_button.name = ("SelectGatePurchaseButton_" + design_id) if is_gate_design else ("SelectFenceUpgradeButton_%02d" % design_number)
 		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0 if compact else 42.0)
 		upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		upgrade_button.disabled = not action_enabled
 		upgrade_button.add_theme_font_size_override("font_size", 10 if compact else 11)
 		_style_marketplace_action_button(upgrade_button, action_enabled, 10 if compact else 11)
 		if action_enabled:
-			upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
+			if is_gate_design:
+				upgrade_button.pressed.connect(_emit_gate_purchase_request.bind(design_id, int(selected_design.get("price", 0)), gate_duration_days, active_plot_id))
+			else:
+				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)
 
 		_set_utility_design_metadata(design_id, current_marketplace_design_index)
@@ -786,7 +849,11 @@ func _set_utility_design_metadata(design_id: String, design_index: int) -> void:
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		if current_catalogue_category_id == "utilities":
-			marketplace_preview.name = "UtilityFence3DPreview"
+			marketplace_preview.name = "UtilityGate3DPreview" if str(GateAssetsScript.get_design(design_id).get("id", "")) != "" and current_marketplace_design_index >= FENCE_DESIGNS.size() else "UtilityFence3DPreview"
+
+
+func _emit_gate_purchase_request(design_id: String, cost: int, duration_days: int, plot_id: String) -> void:
+	gate_purchase_requested.emit(design_id, cost, duration_days, plot_id)
 
 
 func category_id_is_utilities() -> bool:
@@ -859,6 +926,72 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 	camera.look_at_from_position(camera.position, Vector3(0.0, 0.55, 0.0), Vector3.UP)
 	viewport.add_child(camera)
 	camera.current = true
+	return container
+
+
+func _create_gate_preview(design_id: String) -> SubViewportContainer:
+	var container := SubViewportContainer.new()
+	container.name = "UtilityGate3DPreview"
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_meta("gate_design_id", design_id)
+	container.set_meta("actual_3d_preview", true)
+
+	var viewport := SubViewport.new()
+	viewport.name = "GatePreviewViewport_" + design_id
+	viewport.size = Vector2i(640, 360)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	container.add_child(viewport)
+
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#D8D0BE")
+	environment.ambient_light_energy = 0.68
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment_node.environment = environment
+	viewport.add_child(environment_node)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.name = "GatePreviewKeyLight"
+	key_light.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
+	key_light.light_color = Color("#FFF0D9")
+	key_light.light_energy = 1.1
+	key_light.shadow_enabled = false
+	viewport.add_child(key_light)
+
+	var model_root := Node3D.new()
+	model_root.name = "GatePreviewModel_" + design_id
+	model_root.set_meta("gate_design_id", design_id)
+	viewport.add_child(model_root)
+
+	var ground := MeshInstance3D.new()
+	ground.name = "GatePreviewGround"
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(12.0, 5.5)
+	ground.mesh = ground_mesh
+	ground.position.y = -0.06
+	ground.material_override = _preview_material(Color("#304237"), 0.96)
+	model_root.add_child(ground)
+	var gate_model := GateAssetsScript.create_gate_model(design_id, false)
+	if is_instance_valid(gate_model):
+		model_root.add_child(gate_model)
+
+	var camera := Camera3D.new()
+	camera.name = "GatePreviewCamera"
+	camera.position = Vector3(9.5, 5.6, 11.5)
+	camera.fov = 42.0
+	camera.near = 0.05
+	camera.far = 80.0
+	camera.look_at_from_position(camera.position, Vector3(0.0, 1.30, 0.0), Vector3.UP)
+	camera.current = true
+	viewport.add_child(camera)
+	viewport.set_meta("gate_design_id", design_id)
 	return container
 
 
