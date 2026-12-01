@@ -38,7 +38,7 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	root.set_meta("doorway_clear_width_metres", 1.55)
 	root.set_meta("construction_state", "under_construction" if under_construction else "completed")
 	root.set_meta("construction_progress", clampf(progress_ratio, 0.0, 1.0))
-	root.set_meta("interior_accessible", progress_ratio >= 0.25)
+	root.set_meta("interior_accessible", progress_ratio >= 0.50)
 
 	var width := float(design["width"])
 	var depth := float(design["depth"])
@@ -169,7 +169,7 @@ static func apply_construction_progress(root: Node3D, progress_ratio: float) -> 
 	_apply_stage_visibility(root, progress_ratio)
 	root.set_meta("construction_progress", clampf(progress_ratio, 0.0, 1.0))
 	root.set_meta("construction_phase", get_phase_for_progress(progress_ratio))
-	root.set_meta("interior_accessible", progress_ratio >= 0.25)
+	root.set_meta("interior_accessible", progress_ratio >= 0.50)
 
 
 static func _stage(root: Node3D, stage_name: String) -> Node3D:
@@ -309,14 +309,25 @@ static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: fl
 
 
 static func _add_window_frame(parent: Node3D, x: float, y: float, z: float, width: float, height: float, glass_material: Material, frame_material: Material, side_window: bool = false) -> void:
+	var glass_body := StaticBody3D.new()
+	glass_body.name = "GlazedWindow_CollisionBody"
+	glass_body.position = Vector3(x, y, z)
+	glass_body.collision_layer = 1
+	glass_body.collision_mask = 1
 	var pane := MeshInstance3D.new()
 	pane.name = "GlazedWindow"
 	var pane_mesh := BoxMesh.new()
 	pane_mesh.size = Vector3(0.045, height - 0.12, width - 0.12) if side_window else Vector3(width - 0.12, height - 0.12, 0.045)
 	pane.mesh = pane_mesh
-	pane.position = Vector3(x, y, z)
 	pane.material_override = glass_material
-	parent.add_child(pane)
+	glass_body.add_child(pane)
+	var pane_collision := CollisionShape3D.new()
+	pane_collision.name = "GlazingCollision"
+	var pane_shape := BoxShape3D.new()
+	pane_shape.size = pane_mesh.size
+	pane_collision.shape = pane_shape
+	glass_body.add_child(pane_collision)
+	parent.add_child(glass_body)
 	var frame_depth := 0.12
 	if side_window:
 		_add_box(parent, "WindowFrame", Vector3(frame_depth, 0.10, width), Vector3(x, y + height * 0.5, z), frame_material)
