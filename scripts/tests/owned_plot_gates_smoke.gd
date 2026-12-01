@@ -1,0 +1,188 @@
+extends SceneTree
+
+const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const GateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
+const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
+
+const EXPECTED_GATES := [
+	{"id":"standard","price":10000,"days":15},
+	{"id":"modern","price":15000,"days":20},
+	{"id":"premium","price":24000,"days":25},
+	{"id":"high_security","price":35000,"days":30}
+]
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var designs: Array[Dictionary] = GateAssetsScript.get_designs()
+	if designs.size() != EXPECTED_GATES.size():
+		_fail("The owned plot gate library must contain exactly four designs.")
+		return
+
+	for expected in EXPECTED_GATES:
+		var design := GateAssetsScript.get_design(str(expected["id"]))
+		if design.is_empty():
+			_fail("The gate asset library is missing " + str(expected["id"]) + ".")
+			return
+		if int(design.get("price", -1)) != int(expected["price"]):
+			_fail("The " + str(expected["id"]) + " gate price does not match its approved USD price.")
+			return
+		if int(design.get("duration_days", -1)) != int(expected["days"]):
+			_fail("The " + str(expected["id"]) + " gate installation duration is incorrect.")
+			return
+		var closed_model := GateAssetsScript.create_gate_model(str(expected["id"]), false)
+		if closed_model == null or closed_model.get_child_count() < 4:
+			_fail("The " + str(expected["id"]) + " gate did not build its original 3D geometry.")
+			return
+		var meshes := closed_model.find_children("*", "MeshInstance3D", true, false)
+		if meshes.size() < 20:
+			_fail("The " + str(expected["id"]) + " gate model does not contain enough architectural detail.")
+			return
+		if not closed_model.find_child("GateLeafPivot_Left", true, false) is Node3D or not closed_model.find_child("GateLeafPivot_Right", true, false) is Node3D:
+			_fail("The " + str(expected["id"]) + " gate must have two independent gate leaves.")
+			return
+		if not closed_model.find_children("*", "Light3D", true, false).is_empty():
+			_fail("Gate catalogue models must not add expensive realtime lights.")
+			return
+		closed_model.free()
+
+		var open_model := GateAssetsScript.create_gate_model(str(expected["id"]), true)
+		var left_pivot := open_model.find_child("GateLeafPivot_Left", true, false) as Node3D
+		var right_pivot := open_model.find_child("GateLeafPivot_Right", true, false) as Node3D
+		if left_pivot == null or right_pivot == null or not bool(open_model.get_meta("gate_passage_clear_when_open", false)):
+			_fail("The " + str(expected["id"]) + " gate must support its clear-open campus installation state.")
+			return
+		if not is_equal_approx(absf(left_pivot.rotation.y), PI * 0.5) or not is_equal_approx(absf(right_pivot.rotation.y), PI * 0.5):
+			_fail("The " + str(expected["id"]) + " gate leaves are not folded clear of the entrance.")
+			return
+		open_model.free()
+
+	var world := Node3D.new()
+	world.name = "OwnedPlotGateSmokeWorld"
+	root.add_child(world)
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "CampusGroundTest"
+	floor_body.position.y = -0.5
+	var floor_collision := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(1000.0, 1.0, 1000.0)
+	floor_collision.shape = floor_shape
+	floor_body.add_child(floor_collision)
+	world.add_child(floor_body)
+
+	var manager := GateConstructionManagerScript.new() as Node3D
+	world.add_child(manager)
+	manager.call("initialize", {"LAND-01":"standard"}, {}, 1577836800.0)
+	await process_frame
+
+	var asset_root := manager.get_node_or_null("Owned_Plot_Gate_Assets") as Node3D
+	var installed_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D if asset_root != null else null
+	if asset_root == null or installed_gate == null:
+		_fail("An installed player-owned gate must appear beneath its own dedicated campus asset root.")
+		return
+	if installed_gate.global_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
+		_fail("LAND-01's gate must align with the actual east-side player entrance.")
+		return
+	if str(installed_gate.get_meta("entrance_side", "")) != "east" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
+		_fail("The starter property gate must face the road and preserve the open player passage.")
+		return
+	if installed_gate.find_children("*", "CollisionShape3D", true, false).size() != 2:
+		_fail("The installed gate must retain physical support-pillar collision without blocking the open leaves.")
+		return
+	if installed_gate.is_in_group("locked_land_gates") or world.find_child("Property_Gates", true, false) != null:
+		_fail("Owned-plot entrance gates must not join or replace the locked unowned-plot gate system.")
+		return
+
+	if int(manager.get_meta("machinery_count", -1)) != 0 or bool(manager.get_meta("machinery_enabled", true)):
+		_fail("The owned gate installation manager must not create or enable construction machinery.")
+		return
+	if int(manager.call("get_expected_worker_count")) != 3:
+		_fail("Gate installation must use exactly three construction workers.")
+		return
+	var entrance: Dictionary = manager.call("get_plot_entrance_transform", "LAND-01")
+	if str(entrance.get("side", "")) != "east" or (entrance.get("position", Vector3.ZERO) as Vector3).distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
+		_fail("The plot entrance resolver does not match the starter plot entrance.")
+		return
+
+	manager.set("_pending", {
+		"plot_id":"LAND-01",
+		"design_id":"standard",
+		"duration_days":15,
+		"started_at_game_date_unix":1577836800.0
+	})
+	manager.set("_active_plot_id", "LAND-01")
+	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
+	for worker_index in range(3):
+		var profile: Dictionary = profiles[worker_index].duplicate(true)
+		profile["node_name"] = "GateWorker_%02d" % (worker_index + 1)
+		profile["label"] = "GATE INSTALLATION OBSERVER"
+		var mock_human := Node3D.new()
+		mock_human.name = "Mock_Gate_Worker_Model_%02d" % (worker_index + 1)
+		manager.call("_create_worker_actor", mock_human, profile, worker_index)
+	manager.call("_assign_workers_to_gate")
+	manager.call("_sync_worker_presence")
+	await physics_frame
+	await process_frame
+
+	var workers: Array = manager.get("_workers")
+	if workers.size() != 3 or int(manager.get_meta("worker_count", 0)) != 3:
+		_fail("The gate installation crew must contain exactly three live workers.")
+		return
+	var unique_start_positions: Dictionary = {}
+	for worker_value in workers:
+		var worker := worker_value as CharacterBody3D
+		if worker == null or not worker.is_in_group("campus_gate_workers"):
+			_fail("Every gate installation worker must be present in the campus gate-worker group.")
+			return
+		if not worker.visible or not bool(worker.get_meta("gate_installation_worker", false)):
+			_fail("Gate workers must be visible during an active installation.")
+			return
+		if str(worker.call("get_action_state")) != "observing_fence":
+			_fail("Gate workers must use the same stand-and-look state as fence installation.")
+			return
+		if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
+			_fail("Gate workers must retain the existing grounded physical worker actor.")
+			return
+		unique_start_positions[worker.global_position] = true
+	if unique_start_positions.size() != 3:
+		_fail("The three workers must be distributed to separate positions around the entrance.")
+
+	manager.call("set_clock_paused", true)
+	for worker_value in workers:
+		if bool((worker_value as CharacterBody3D).get("_work_enabled")):
+			_fail("Gate workers must pause when the campus game clock is paused.")
+			return
+	manager.call("set_clock_paused", false)
+	manager.call("update_game_date", 1577836800.0 + 7.5 * 86400.0)
+	var snapshot: Dictionary = manager.call("get_construction_snapshot")
+	if not is_equal_approx(float(snapshot.get("progress", 0.0)), 0.5):
+		_fail("Gate construction progress must follow the selected in-game day duration.")
+		return
+	if int(snapshot.get("machinery_count", -1)) != 0:
+		_fail("The gate installation snapshot must confirm zero machinery.")
+		return
+
+	manager.call("configure_state", {"LAND-01":"premium"}, {}, 1577836800.0 + 15.0 * 86400.0)
+	await process_frame
+	var updated_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
+	if updated_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium":
+		_fail("Completed gate replacement did not install the selected 3D design on the owned plot.")
+		return
+	if not (manager.get("_workers") as Array).is_empty():
+		_fail("The three installation workers must leave when gate construction is complete.")
+		return
+	if int(manager.get_meta("machinery_count", -1)) != 0:
+		_fail("The gate manager must remain machine-free after installation.")
+
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | player_plot_entrance=verified | independent_locked_gates=preserved | workers=3 | stand_and_look=verified | machinery=0 | game_clock_progress=verified")
+	world.queue_free()
+	await process_frame
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error("OWNED_PLOT_GATES_SMOKE_TEST: FAIL | " + message)
+	quit(1)
