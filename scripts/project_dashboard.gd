@@ -468,7 +468,6 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	else:
 		current_marketplace_design_index = 0
 
-	var category_title := _marketplace_category_title(category_id)
 	var selected_design: Dictionary = {}
 	if not current_catalogue_designs.is_empty():
 		selected_design = current_catalogue_designs[current_marketplace_design_index]
@@ -1227,6 +1226,14 @@ func _label(value: String, font_size: int, color: Color, alignment: int = HORIZO
 func _clear_content() -> void:
 	category_grid = null
 	utility_design_selector = null
+	marketplace_worksite_layout = null
+	marketplace_preview_region = null
+	marketplace_details_panel = null
+	marketplace_preview_center = null
+	marketplace_preview = null
+	marketplace_previous_button = null
+	marketplace_next_button = null
+	marketplace_selection_counter = null
 	for child in content_body.get_children():
 		content_body.remove_child(child)
 		child.queue_free()
