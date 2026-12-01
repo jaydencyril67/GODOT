@@ -717,7 +717,8 @@ func _set_machinery_state(enabled: bool, state: String) -> void:
 		if not is_instance_valid(machine):
 			continue
 		machine.set_meta("work_enabled", enabled)
-		machine.set_meta("construction_state", state if enabled else "security_building_" + state)
+		var machine_state := "idle_parked" if not enabled and state == "parked_idle" else (state if enabled else "security_building_" + state)
+		machine.set_meta("construction_state", machine_state)
 		machine.set_meta("animation_playback_enabled", enabled)
 		if index < _machine_animation_players.size():
 			var player := _machine_animation_players[index]
