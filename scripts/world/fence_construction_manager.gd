@@ -397,11 +397,17 @@ func _is_machine_route_contiguous(route: Array[Dictionary]) -> bool:
 		var previous: Dictionary = route[route_index - 1]
 		var current: Dictionary = route[route_index]
 		var previous_start: Vector3 = previous.get("start", Vector3.ZERO)
-		var previous_direction: Vector3 = previous.get("direction", Vector3.RIGHT)
+		var previous_direction: Vector3 = previous.get("direction", Vector3.RIGHT).normalized()
 		var previous_length := float(previous.get("length", 0.0))
+		var previous_reverse := bool(previous.get("reverse_travel", false))
 		var current_start: Vector3 = current.get("start", Vector3.ZERO)
-		var previous_end := previous_start + previous_direction * previous_length
-		if previous_end.distance_to(current_start) > 0.05:
+		var current_direction: Vector3 = current.get("direction", Vector3.RIGHT).normalized()
+		var current_length := float(current.get("length", 0.0))
+		var current_reverse := bool(current.get("reverse_travel", false))
+		var previous_travel_start := previous_start + previous_direction * previous_length if previous_reverse else previous_start
+		var previous_travel_end := previous_start if previous_reverse else previous_start + previous_direction * previous_length
+		var current_travel_start := current_start + current_direction * current_length if current_reverse else current_start
+		if previous_travel_end.distance_to(current_travel_start) > 0.05 or previous_travel_start.distance_squared_to(previous_travel_start) > 0.000001:
 			return false
 	return true
 
@@ -597,7 +603,7 @@ func _set_instance_range(
 
 
 
-func _set_collision_group_progress(segment_index: int, route_progress: float) -> void:
+func _set_collision_group_progress(segment_index: int, route_progress: float, reverse_travel: bool = false) -> void:
 	if not is_instance_valid(_old_collisions) or segment_index < 0 or segment_index >= _segments.size():
 		return
 	var segment: Dictionary = _segments[segment_index]
@@ -610,16 +616,18 @@ func _set_collision_group_progress(segment_index: int, route_progress: float) ->
 		0,
 		picket_count
 	)
+	var reverse_boundary := picket_start + picket_count - completed_pickets
+	var forward_boundary := picket_start + completed_pickets
 	for child_index in range(first, first + count):
 		if child_index < 0 or child_index >= _old_collisions.get_child_count():
 			continue
 		var collision := _old_collisions.get_child(child_index) as CollisionShape3D
 		if not is_instance_valid(collision):
 			continue
+		var span_start := int(collision.get_meta("picket_start", picket_start))
 		var span_end := int(collision.get_meta("picket_end", picket_start + picket_count))
-		var span_complete := span_end <= picket_start + completed_pickets
+		var span_complete := span_start >= reverse_boundary if reverse_travel else span_end <= forward_boundary
 		collision.disabled = span_complete if _phase == "demolition" else not span_complete
-
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
 	if not is_instance_valid(_old_collisions) or segment_index < 0 or segment_index >= _segments.size():
@@ -980,7 +988,12 @@ func _set_level_group_progress(level: int, segment_index: int, visible_ratio: fl
 
 
 
-func _set_level_installation_progress(level: int, segment_index: int, segment_progress: float) -> void:
+func _set_level_installation_progress(
+	level: int,
+	segment_index: int,
+	segment_progress: float,
+	reverse_travel: bool = false
+) -> void:
 	if not _level_sets.has(level):
 		return
 	var level_set: Dictionary = _level_sets[level]
@@ -1003,7 +1016,8 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		segment_progress,
 		INSTALL_POSTS_STAGE,
 		posts_chunk,
-		int(range_data.get("post_plot_start", 0))
+		int(range_data.get("post_plot_start", 0)),
+		reverse_travel
 	)
 	_set_installation_instance_range(
 		level_set.get("panels_node") as MultiMeshInstance3D,
@@ -1014,7 +1028,8 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		segment_progress,
 		INSTALL_PANELS_STAGE,
 		panels_chunk,
-		int(range_data.get("panel_plot_start", 0))
+		int(range_data.get("panel_plot_start", 0)),
+		reverse_travel
 	)
 	_set_installation_instance_range(
 		level_set.get("details_node") as MultiMeshInstance3D,
@@ -1025,10 +1040,9 @@ func _set_level_installation_progress(level: int, segment_index: int, segment_pr
 		segment_progress,
 		INSTALL_DETAILS_STAGE,
 		details_chunk,
-		int(range_data.get("detail_plot_start", 0))
+		int(range_data.get("detail_plot_start", 0)),
+		reverse_travel
 	)
-
-
 
 
 func _set_installation_instance_range(
@@ -1038,31 +1052,38 @@ func _set_installation_instance_range(
 	range_count: int,
 	segment_index: int,
 	segment_progress: float,
-	stage: Vector2,
+	_stage: Vector2,
 	render_instance: MultiMeshInstance3D = null,
-	render_range_start: int = -1
+	render_range_start: int = -1,
+	reverse_travel: bool = false
 ) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
 		return
+	if segment_index < 0 or segment_index >= _segments.size():
+		return
+	var segment: Dictionary = _segments[segment_index]
+	var segment_start: Vector3 = segment.get("start", Vector3.ZERO)
+	var segment_direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+	var segment_length := maxf(float(segment.get("length", 0.0)), 0.001)
 	var safe_start := maxi(range_start, 0)
 	var end_index := mini(range_start + range_count, originals.size())
 	var safe_progress := clampf(segment_progress, 0.0, 1.0)
-	var stage_progress := 0.0
-	if safe_progress >= stage.x:
-		stage_progress = clampf(inverse_lerp(stage.x, stage.y, safe_progress), 0.0, 1.0)
+	var reveal_window := clampf(1.8 / segment_length, 0.004, 0.03)
 	for index in range(safe_start, end_index):
 		var original: Transform3D = originals[index]
+		var along_ratio := clampf((original.origin - segment_start).dot(segment_direction) / segment_length, 0.0, 1.0)
+		var machine_ratio := 1.0 - along_ratio if reverse_travel else along_ratio
+		var reveal_start := maxf(machine_ratio - reveal_window * 0.5, 0.0)
+		var reveal_end := minf(reveal_start + reveal_window, 1.0)
+		var component_progress := clampf((safe_progress - reveal_start) / maxf(reveal_end - reveal_start, 0.0001), 0.0, 1.0)
 		var next_transform := _collapsed_transform(original)
-		if safe_progress >= stage.x:
-			next_transform = _get_installation_component_transform(original, segment_index, stage_progress)
+		if component_progress > 0.0:
+			next_transform = _get_installation_component_transform(original, segment_index, component_progress)
 		_queue_multimesh_transform(instance, index, next_transform)
 		if is_instance_valid(render_instance) and render_range_start >= 0:
 			var chunk_transform := next_transform
 			chunk_transform.origin -= render_instance.position
 			_queue_multimesh_transform(render_instance, render_range_start + index - range_start, chunk_transform)
-
-
-
 
 func _get_segment_outward_normal(segment: Dictionary) -> Vector3:
 	var stored_normal: Variant = segment.get("outward_normal", Vector3.ZERO)
@@ -1235,7 +1256,7 @@ func _update_construction_visuals() -> void:
 				# corner where each demolition route ended.
 				for index in active_indices:
 					_set_old_level_group_progress(index, 0.0)
-					_set_collision_group_progress(index, 0.0)
+					_set_collision_group_progress(index, 0.0, true)
 					_update_gate_for_segment(index, 0, 0.0, target_level, 0.0)
 				_set_level_set_visible(target_level, true)
 				if _installed_level > 1:
@@ -1709,8 +1730,9 @@ func _set_machinery_work_enabled(enabled: bool, requested_state: String = "worki
 	for machine in [_excavator_root, _telehandler_root]:
 		if not is_instance_valid(machine):
 			continue
+		var individual_state := "idle_parked" if state_name == "parked_idle" else ("inspection_parked" if state_name == "parked_inspection" else state_name)
 		machine.set_meta("work_enabled", active)
-		machine.set_meta("construction_state", state_name)
+		machine.set_meta("construction_state", individual_state)
 		machine.set_meta("animation_playback_enabled", active)
 		machine.set_meta("inspection_stationary", not active and state_name == "parked_inspection")
 	for player in [_excavator_animation_player, _telehandler_animation_player]:
@@ -1720,7 +1742,6 @@ func _set_machinery_work_enabled(enabled: bool, requested_state: String = "worki
 		player.set_physics_process(active)
 		if not active:
 			player.stop()
-
 
 func _get_machine_speed_for_phase(duration_days: float, phase_name: String, route_length: float) -> float:
 	var phase_share := DEMOLITION_SHARE if phase_name == "demolition" else INSTALLATION_SHARE
@@ -1814,8 +1835,8 @@ func _apply_machine_route_fence_progress(
 				_set_collision_group_progress(segment_index, segment_progress)
 				_update_gate_for_segment(segment_index, _installed_level, 1.0 - segment_progress, 0, 0.0)
 			else:
-				_set_level_installation_progress(target_level, segment_index, segment_progress)
-				_set_collision_group_progress(segment_index, segment_progress)
+				_set_level_installation_progress(target_level, segment_index, segment_progress, bool(route_segment.get("reverse_travel", false)))
+				_set_collision_group_progress(segment_index, segment_progress, bool(route_segment.get("reverse_travel", false)))
 				_update_gate_for_segment(segment_index, 0, 0.0, target_level, segment_progress)
 			_machine_segment_visual_progress[progress_key] = segment_progress
 		remaining_distance = maxf(remaining_distance - segment_length, 0.0)

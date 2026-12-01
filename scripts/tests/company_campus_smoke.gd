@@ -423,6 +423,17 @@ func _run_test() -> void:
 	if str(construction_manager.get_meta("machinery_control_mode", "")) != "independent_boundary_routes_demolition_and_reverse_installation":
 		_fail("The machinery controller is not using separate boundary paths for demolition and reverse-route installation.")
 		return
+	var excavator_install_route: Array = construction_manager.get("_machine_install_route")
+	var telehandler_install_route: Array = construction_manager.get("_telehandler_install_route")
+	if excavator_install_route.size() != 2 or telehandler_install_route.size() != 2:
+		_fail("Each machine must have a reverse installation route as well as its demolition route.")
+		return
+	if str(excavator_install_route[0].get("side", "")) != "west" or str(telehandler_install_route[0].get("side", "")) != "east" or not bool(excavator_install_route[0].get("reverse_travel", false)) or not bool(telehandler_install_route[0].get("reverse_travel", false)):
+		_fail("Installation must retrace each machine's own perimeter half in reverse, beginning at its demolition endpoint.")
+		return
+	if not bool(construction_manager.call("_is_machine_route_contiguous", excavator_install_route)) or not bool(construction_manager.call("_is_machine_route_contiguous", telehandler_install_route)):
+		_fail("The reverse installation paths must join continuously at their shared perimeter corners.")
+		return
 
 	var saved_excavator_transform := parked_excavator.global_transform
 	var south_segment: Dictionary = excavator_route[0]
@@ -577,6 +588,13 @@ func _run_test() -> void:
 	var installed_route_progress: Dictionary = construction_manager.get("_machine_segment_visual_progress")
 	if float(installed_route_progress.get("installation:3", 0.0)) <= 0.0 or float(installed_route_progress.get("installation:1", 0.0)) <= 0.0:
 		_fail("The two machines must build the replacement fence only along their own reverse-route sections.")
+		return
+	var west_collision_start := int(installation_segments[3].get("collision_start", 0))
+	var west_collision_count := int(installation_segments[3].get("collision_count", 0))
+	var first_west_span := fence_collisions.get_child(west_collision_start) as CollisionShape3D
+	var last_west_span := fence_collisions.get_child(west_collision_start + west_collision_count - 1) as CollisionShape3D
+	if first_west_span.disabled or not last_west_span.disabled:
+		_fail("Reverse-route installation must restore only the collision spans reached at the machine's current position.")
 		return
 	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	var all_plot_wooden_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
