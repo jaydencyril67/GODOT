@@ -1,7 +1,7 @@
 extends CharacterBody3D
-## Shared character actor for passive campus fence patrols and hands-on construction crews.
-## Fence patrol mode remains observation-only; owned-gate and Security Building modes
-## opt into role-specific tools, material handling, component placement and installation.
+## Shared character actor for passive campus fence patrols and construction-site roamers.
+## Gate and Security Building crews only stand and walk independently around their projects;
+## project managers advance construction separately from worker movement.
 
 const PATROL_REFERENCE_SPEED := 1.08
 const PATROL_ARRIVAL_DISTANCE := 0.24
@@ -418,12 +418,15 @@ func set_construction_roam_cycle(
 	set_meta("worker_site_walk_speed_metres_per_second", _patrol_speed)
 	set_meta("worker_individual_walk_and_stand_cycle", true)
 	set_meta("worker_interaction_mode", "hands_off_site_roaming_only")
+	set_meta("worker_can_perform_security_building_work", false)
 	set_meta("worker_can_use_tools", false)
 	set_meta("worker_can_carry_materials", false)
 	set_meta("worker_can_install_components", false)
 	set_meta("worker_can_pull_material_cart", false)
 	set_meta("worker_has_physical_tool", false)
 	set_meta("worker_tool_present", false)
+	set_meta("worker_tool_type", "none")
+	set_meta("worker_material_type", "none")
 	set_meta("worker_task_item_present", false)
 	set_meta("worker_uses_bend_work_pose", false)
 	set_meta("worker_uses_squat_work_pose", false)
