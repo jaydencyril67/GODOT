@@ -102,7 +102,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 					_box(leaf, "ModernHorizontalBlade_%02d" % blade_index, Vector3(leaf_span - 0.30, 0.13, 0.115), Vector3(0.0, y, 0.025), dark_steel if blade_index % 2 == 0 else steel_light)
 				_box(leaf, "ModernCentreInlay", Vector3(0.035, 1.66, 0.04), Vector3(0.0, 1.12, 0.11), bronze)
 			"premium":
-				_box(leaf, "PremiumGlassInset", Vector3(leaf_span - 0.34, 1.62, 0.045), Vector3(0.0, 1.12, -0.055), glass)
+				_box(leaf, "PremiumGlassInset", Vector3(leaf_span - 0.34, 1.62, 0.045), Vector3(0.0, 1.12, 0.055), glass)
 				_box(leaf, "PremiumPanelCore", Vector3(leaf_span - 0.30, 1.70, 0.06), Vector3(0.0, 1.12, 0.0), dark_panel)
 				for slat_index in range(9):
 					var x := -leaf_span * 0.5 + 0.34 + float(slat_index) * ((leaf_span - 0.68) / 8.0)
