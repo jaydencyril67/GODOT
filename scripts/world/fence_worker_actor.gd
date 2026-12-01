@@ -341,8 +341,11 @@ func _get_machine_yield_offset(safe_side: Vector3) -> float:
 			continue
 		var machine_basis := machine.global_transform.basis.orthonormalized()
 		var machine_local_offset := machine_basis.inverse() * (global_position - machine.global_position)
+		# Keep the avoidance envelope wider than the machine body. This
+		# hysteresis prevents a worker from snapping back into the vehicle's
+		# path immediately after reaching the safe passing position.
 		var inside_machine_sweep := (
-			absf(machine_local_offset.x) <= half_extents.x + 0.22
+			absf(machine_local_offset.x) <= half_extents.x + MACHINE_YIELD_CLEARANCE + 0.30
 			and absf(machine_local_offset.z) <= half_extents.z + 0.40
 		)
 		if not inside_machine_sweep:
