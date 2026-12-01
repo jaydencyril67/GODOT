@@ -195,6 +195,52 @@ func get_machine_count() -> int:
 	return MACHINE_COUNT
 
 
+func get_nearby_interactive_door(player_position: Vector3, max_distance: float = 3.6) -> Node3D:
+	if not is_instance_valid(_building_root):
+		return null
+	var closest_hinge: Node3D = null
+	var closest_distance := maxf(max_distance, 0.0)
+	for building_value in _building_root.get_children():
+		var building := building_value as Node3D
+		if not is_instance_valid(building):
+			continue
+		if str(building.get_meta("security_building_design_id", "")) != "standard_security_post":
+			continue
+		if float(building.get_meta("construction_progress", 0.0)) < 1.0:
+			continue
+		if str(building.get_meta("construction_state", "")) != "completed":
+			continue
+		var hinge_path: NodePath = building.get_meta("interactive_door_node_path", NodePath("Stage_Finishing/DoorHinge"))
+		var hinge := building.get_node_or_null(hinge_path) as Node3D
+		if not is_instance_valid(hinge):
+			continue
+		var door_centre := hinge.to_global(Vector3(0.48, 1.06, 0.0))
+		var distance := Vector2(player_position.x - door_centre.x, player_position.z - door_centre.z).length()
+		if distance <= closest_distance:
+			closest_distance = distance
+			closest_hinge = hinge
+	return closest_hinge
+
+
+func toggle_nearby_door(player_position: Vector3, max_distance: float = 3.6) -> bool:
+	var hinge := get_nearby_interactive_door(player_position, max_distance)
+	if not is_instance_valid(hinge) or bool(hinge.get_meta("door_animating", false)):
+		return false
+	var should_open := not bool(hinge.get_meta("door_open", false))
+	var target_angle := float(hinge.get_meta("door_open_angle_radians", -PI * 0.5)) if should_open else float(hinge.get_meta("door_closed_angle_radians", 0.0))
+	hinge.set_meta("door_open", should_open)
+	hinge.set_meta("door_animating", true)
+	var animation_seconds := maxf(float(hinge.get_meta("door_animation_seconds", 0.32)), 0.1)
+	var tween := create_tween()
+	tween.tween_property(hinge, "rotation:y", target_angle, animation_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func() -> void:
+		if is_instance_valid(hinge):
+			hinge.set_meta("door_animating", false)
+	)
+	set_meta("last_interactive_door_action", "open" if should_open else "close")
+	return true
+
+
 func _rebuild_building_models() -> void:
 	if is_instance_valid(_building_root):
 		remove_child(_building_root)
