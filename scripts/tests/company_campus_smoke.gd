@@ -449,6 +449,18 @@ func _run_test() -> void:
 		untouched_wood_post_scale,
 		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
 	])
+	var plot_one_post_chunk := fences.get_node_or_null("Fence_Visual_Chunks/Plot_01_Posts") as MultiMeshInstance3D
+	var plot_two_post_chunk := fences.get_node_or_null("Fence_Visual_Chunks/Plot_02_Posts") as MultiMeshInstance3D
+	var active_chunk_post_scale := plot_one_post_chunk.multimesh.get_instance_transform(int(active_plot_segment.get("post_plot_start", 0))).basis.get_scale().length() if is_instance_valid(plot_one_post_chunk) and plot_one_post_chunk.multimesh != null else -1.0
+	var untouched_chunk_post_scale := plot_two_post_chunk.multimesh.get_instance_transform(int(untouched_plot_segment.get("post_plot_start", 0))).basis.get_scale().length() if is_instance_valid(plot_two_post_chunk) and plot_two_post_chunk.multimesh != null else -1.0
+	print("FENCE_CHUNK_DEBUG: active_chunk=%s active_scale=%.5f untouched_chunk=%s untouched_scale=%.5f flushed=%d queued=%d" % [
+		str(is_instance_valid(plot_one_post_chunk)),
+		active_chunk_post_scale,
+		str(is_instance_valid(plot_two_post_chunk)),
+		untouched_chunk_post_scale,
+		int(construction_manager.get_meta("total_multimesh_transform_flushes", 0)),
+		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
+	])
 	var untouched_collision_index := int(untouched_plot_segment.get("collision_start", 0))
 	var untouched_collision := fence_collisions.get_child(untouched_collision_index) as CollisionShape3D if untouched_collision_index < fence_collisions.get_child_count() else null
 	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
