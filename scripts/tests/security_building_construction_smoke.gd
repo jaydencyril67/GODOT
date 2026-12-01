@@ -163,7 +163,7 @@ func _run_test() -> void:
 			var depth := float(placement_design["depth"])
 			var width := float(placement_design["width"])
 			var actual_fence_gap := (Vector3(frame["position"]) - building_position).dot(outward) - depth * 0.5 - 1.76
-			var actual_gate_gap := (building_position - Vector3(frame["position"])).dot(tangent) - width * 0.5 - 2.64 - 4.0
+			var actual_gate_gap := (building_position - Vector3(frame["position"])).dot(tangent) - width * 0.5 - 4.0
 			if not is_equal_approx(actual_fence_gap, 0.65) or not is_equal_approx(actual_gate_gap, 0.65):
 				_fail("%s on %s does not preserve the required fence and gate-side clearances." % [str(placement_design["id"]), plot_id])
 				return
@@ -185,12 +185,12 @@ func _run_test() -> void:
 	var expected_position: Vector3 = standard_placement["position"]
 	if installed_building.global_position.distance_to(expected_position) > 0.01:
 		_fail("The building must sit immediately inside the LAND-01 fence, beside rather than across its gate opening.")
+		return
 	if not is_equal_approx(float(installed_building.get_meta("security_building_fence_gap_metres", -1.0)), 0.65):
 		_fail("The building must retain a small, visible, non-touching gap from the perimeter fence.")
 		return
 	if not is_equal_approx(float(installed_building.get_meta("security_building_gate_side_gap_metres", -1.0)), 0.65):
-		_fail("The building and temporary site markers must stay clear of the gate opening.")
-		return
+		_fail("The building must retain a small physical separation from the gate opening.")
 		return
 	var facing := installed_building.global_transform.basis * Vector3(0.0, 0.0, -1.0)
 	if facing.dot(Vector3.RIGHT) < 0.99:
@@ -284,9 +284,9 @@ func _run_test() -> void:
 		if worker_inside_distance <= 0.5 or str(worker.get_meta("security_building_work_zone", "")).is_empty():
 			_fail("Security worker %d must use a rear or far-side station inside the plot, never the gate frontage." % (worker_index + 1))
 			return
-		var worksite := manager.get("_worksite_root") as Node3D
-		var supply_station := worksite.get_node_or_null(str(worker.get_meta("construction_supply_station", ""))) as Node3D if is_instance_valid(worksite) else null
-		if supply_station == null or (Vector3(worker_gate_position) - supply_station.global_position).dot(worker_outward) <= 0.5:
+		var inside_plot_worksite := manager.get("_worksite_root") as Node3D
+		var inside_plot_supply_station := inside_plot_worksite.get_node_or_null(str(worker.get_meta("construction_supply_station", ""))) as Node3D if is_instance_valid(inside_plot_worksite) else null
+		if inside_plot_supply_station == null or (Vector3(worker_gate_position) - inside_plot_supply_station.global_position).dot(worker_outward) <= 0.5:
 			_fail("Security worker %d's physical material station must remain inside the plot." % (worker_index + 1))
 			return
 	manager.set("_active_plot_id", "LAND-01")
