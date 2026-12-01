@@ -46,6 +46,15 @@ var _active_plot_root: Node3D
 var _active_ground: MeshInstance3D
 var _progress := 0.0
 var _last_texture_flush_progress := -1.0
+var _animation_clock := 0.0
+var _excavator_animation_player: AnimationPlayer
+var _telehandler_animation_player: AnimationPlayer
+var _telehandler_boom: Node3D
+var _telehandler_extension: Node3D
+var _telehandler_forks: Node3D
+var _telehandler_boom_rest_rotation := Vector3.ZERO
+var _telehandler_extension_rest_position := Vector3.ZERO
+var _telehandler_forks_rest_rotation := Vector3.ZERO
 
 
 func initialize(
@@ -238,6 +247,7 @@ func _build_machine_routes() -> void:
 		push_error("[GroundConstruction] Both existing campus machines are required.")
 		return
 	_machines = [excavator, telehandler]
+	_cache_machine_animations()
 	var plot_number := _get_plot_number(_active_plot_id)
 	var plot_index := plot_number - 1
 	var center := _get_plot_center(plot_number)
@@ -294,6 +304,69 @@ func _build_machine_routes() -> void:
 	set_meta("machine_lane_spacing_metres", GROUND_LANE_SPACING_METRES)
 	set_meta("machine_brush_radius_metres", BRUSH_RADIUS_METRES)
 	set_meta("machine_route_total_length_metres", _route_lengths[0] + _route_lengths[1])
+
+
+func _cache_machine_animations() -> void:
+	_excavator_animation_player = _find_animation_player(_machines[0]) if _machines.size() > 0 else null
+	_telehandler_animation_player = _find_animation_player(_machines[1]) if _machines.size() > 1 else null
+	var telehandler_model := _machines[1].get_node_or_null("Imported_Model") as Node3D if _machines.size() > 1 else null
+	_telehandler_boom = telehandler_model.find_child("boom", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	_telehandler_extension = telehandler_model.find_child("extension", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	_telehandler_forks = telehandler_model.find_child("forks", true, false) as Node3D if is_instance_valid(telehandler_model) else null
+	if is_instance_valid(_telehandler_boom):
+		_telehandler_boom_rest_rotation = _telehandler_boom.rotation
+	if is_instance_valid(_telehandler_extension):
+		_telehandler_extension_rest_position = _telehandler_extension.position
+	if is_instance_valid(_telehandler_forks):
+		_telehandler_forks_rest_rotation = _telehandler_forks.rotation
+	set_meta("excavator_animation_ready", is_instance_valid(_excavator_animation_player))
+	set_meta("telehandler_wheel_animation_ready", is_instance_valid(_telehandler_animation_player) and _telehandler_animation_player.has_animation("wheel-roll"))
+	set_meta("telehandler_boom_animation_ready", is_instance_valid(_telehandler_boom) and is_instance_valid(_telehandler_extension) and is_instance_valid(_telehandler_forks))
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if not is_instance_valid(node):
+		return null
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if is_instance_valid(found):
+			return found
+	return null
+
+
+func _animate_excavator() -> void:
+	if not is_instance_valid(_excavator_animation_player):
+		return
+	var clips := ["boom-open", "bucket-open", "bucket-close", "boom-close"]
+	var clip_index := posmod(floori(_animation_clock / 1.25), clips.size())
+	var clip_name := str(clips[clip_index])
+	if _excavator_animation_player.has_animation(clip_name):
+		if _excavator_animation_player.current_animation != clip_name or not _excavator_animation_player.is_playing():
+			_excavator_animation_player.play(clip_name, 0.10, 0.72)
+
+
+func _animate_telehandler() -> void:
+	if is_instance_valid(_telehandler_animation_player) and _telehandler_animation_player.has_animation("wheel-roll"):
+		if _telehandler_animation_player.current_animation != "wheel-roll" or not _telehandler_animation_player.is_playing():
+			_telehandler_animation_player.play("wheel-roll", 0.12, 0.70)
+	var reach_cycle := 0.5 - 0.5 * cos(_animation_clock * 1.55)
+	if is_instance_valid(_telehandler_boom):
+		_telehandler_boom.rotation = _telehandler_boom_rest_rotation + Vector3(deg_to_rad(-9.0 * reach_cycle), 0.0, 0.0)
+	if is_instance_valid(_telehandler_extension):
+		_telehandler_extension.position = _telehandler_extension_rest_position + Vector3(0.0, 0.0, 0.24 * reach_cycle)
+	if is_instance_valid(_telehandler_forks):
+		_telehandler_forks.rotation = _telehandler_forks_rest_rotation + Vector3(deg_to_rad(10.0 * reach_cycle), 0.0, 0.0)
+
+
+func _reset_telehandler_animation_pose() -> void:
+	if is_instance_valid(_telehandler_boom):
+		_telehandler_boom.rotation = _telehandler_boom_rest_rotation
+	if is_instance_valid(_telehandler_extension):
+		_telehandler_extension.position = _telehandler_extension_rest_position
+	if is_instance_valid(_telehandler_forks):
+		_telehandler_forks.rotation = _telehandler_forks_rest_rotation
 
 
 func _prepare_progressive_surface() -> void:
@@ -443,6 +516,14 @@ func _clear_active_surface_state() -> void:
 	_surface_materials.clear()
 
 
+func _process(delta: float) -> void:
+	if _pending.is_empty() or _clock_paused or not bool(get_meta("machines_enabled", false)):
+		return
+	_animation_clock += delta
+	_animate_excavator()
+	_animate_telehandler()
+
+
 func _set_machine_state(enabled: bool, state: String) -> void:
 	for machine in _machines:
 		if not is_instance_valid(machine):
@@ -451,8 +532,21 @@ func _set_machine_state(enabled: bool, state: String) -> void:
 		machine.set_meta("construction_state", state)
 		machine.set_meta("ground_project_active", not _pending.is_empty())
 		machine.visible = true
+	for animation_player in [_excavator_animation_player, _telehandler_animation_player]:
+		if not is_instance_valid(animation_player):
+			continue
+		animation_player.set_process(enabled)
+		animation_player.set_physics_process(enabled)
+		if not enabled:
+			animation_player.stop()
+	if not enabled:
+		_reset_telehandler_animation_pose()
 	set_meta("machines_enabled", enabled)
 	set_meta("machine_state", state)
+	set_meta("animation_playback_enabled", enabled)
+	for machine in _machines:
+		if is_instance_valid(machine):
+			machine.set_meta("animation_playback_enabled", enabled)
 
 
 func _park_machines() -> void:
