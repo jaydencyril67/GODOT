@@ -438,9 +438,9 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 	# Reuse the fence actor's stand/look/walk animation, not its fence crew identity.
 	worker.remove_from_group("campus_fence_workers")
 	worker.add_to_group("campus_gate_workers")
-	worker.set_meta("construction_assignment", "owned_plot_gate_component_installer")
-	worker.set_meta("worker_interaction_mode", "gate_component_carry_and_tool_installation")
-	worker.set_meta("worker_patrol_states", "collect_carry_position_tool_work_inspect_return")
+	worker.set_meta("construction_assignment", "owned_plot_gate_site_roamer")
+	worker.set_meta("worker_interaction_mode", "hands_off_site_roaming_only")
+	worker.set_meta("worker_patrol_states", "standing_walking_independent_random_loop")
 	worker.set_meta("worker_collision_with_gate_crew", true)
 	worker.collision_mask = 1 | 4
 	worker.set_meta("gate_installation_worker", true)
@@ -487,11 +487,11 @@ func _assign_workers_to_gate() -> void:
 			worker_index
 		)
 		worker.call("set_work_enabled", not _clock_paused)
-	set_meta("worker_patrol_mode", "three_separate_gate_lanes_with_material_collection_carry_pull_and_tool_work")
+	set_meta("worker_patrol_mode", "three_independent_gate_lanes_with_random_walk_and_stand_intervals")
 	set_meta("worker_work_standoff_metres", 1.05)
 	set_meta("worker_lane_separation_metres", 2.7)
 	set_meta("worker_mutual_collision_enabled", true)
-	set_meta("worker_tool_and_material_interaction_enabled", true)
+	set_meta("worker_tool_and_material_interaction_enabled", false)
 
 func _sync_worker_presence() -> void:
 	var should_be_present := not _pending.is_empty()
