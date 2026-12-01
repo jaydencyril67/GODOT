@@ -121,6 +121,9 @@ func _run_test() -> void:
 	root.add_child(test_root)
 	var machinery_root := Node3D.new()
 	machinery_root.name = "Campus_Construction_Machinery"
+	machinery_root.set_meta("machinery_count", 2)
+	machinery_root.set_meta("machinery_state", "fence_construction_active")
+	machinery_root.set_meta("work_enabled", true)
 	var parking: Dictionary = {
 		0: {
 			"excavator": Vector3(-190.0, 0.0, 205.0),
@@ -138,6 +141,10 @@ func _run_test() -> void:
 	var manager := SecurityBuildingConstructionManagerScript.new()
 	test_root.add_child(manager)
 	manager.call("initialize", Node3D.new(), machinery_root, {"LAND-01":"standard_security_post"}, {}, 1577836800.0)
+	manager.call("set_clock_paused", true)
+	if str(machinery_root.get_meta("machinery_state", "")) != "fence_construction_active" or not bool(machinery_root.get_meta("work_enabled", false)):
+		_fail("An idle Security manager must never pause or overwrite a shared fence/ground construction job.")
+		return
 	if int(manager.call("get_expected_worker_count")) != 10 or int(manager.call("get_machine_count")) != 2:
 		_fail("The construction manager must reserve exactly ten workers and two machines.")
 		return
