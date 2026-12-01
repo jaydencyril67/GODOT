@@ -12,7 +12,8 @@ signal staff_launch_requested(staff_screen_id: String)
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
-const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
+const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
+const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
@@ -147,6 +148,8 @@ var _plot_ground_mesh: PlaneMesh
 var _asphalt_texture: Texture2D
 var fence_construction_manager: Node
 var owned_plot_gate_construction_manager: Node
+var ground_construction_manager: Node
+var configured_pending_ground_upgrade: Dictionary = {}
 var configured_owned_plot_gates: Dictionary = {}
 var configured_pending_owned_plot_gate: Dictionary = {}
 var configured_fence_level := 1
@@ -204,6 +207,8 @@ func update_career_hud(
 			fence_construction_manager.call("set_clock_paused", career_clock_paused)
 		if is_instance_valid(owned_plot_gate_construction_manager):
 			owned_plot_gate_construction_manager.call("set_clock_paused", career_clock_paused)
+		if is_instance_valid(ground_construction_manager):
+			ground_construction_manager.call("set_clock_paused", career_clock_paused)
 
 
 func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
@@ -226,6 +231,25 @@ func update_fence_construction_clock(game_date_unix: float) -> void:
 
 func get_active_land_parcel_id() -> String:
 	return active_land_parcel_id
+
+
+func configure_ground_upgrade_state(parcel_values: Array, pending_ground: Dictionary, game_date_unix: float) -> void:
+	land_parcels.clear()
+	for parcel_value in parcel_values:
+		if parcel_value is Dictionary:
+			land_parcels.append(parcel_value.duplicate(true))
+	_ensure_default_land_parcels()
+	configured_pending_ground_upgrade = pending_ground.duplicate(true)
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(ground_construction_manager):
+		ground_construction_manager.call("configure_state", land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
+		ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
+
+
+func update_ground_construction_clock(game_date_unix: float) -> void:
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(ground_construction_manager):
+		ground_construction_manager.call("update_game_date", game_date_unix)
 
 
 func configure_owned_plot_gate_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
@@ -251,6 +275,8 @@ func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) ->
 	_ensure_default_land_parcels()
 	active_land_parcel_id = selected_parcel_id if _is_land_parcel_accessible(selected_parcel_id) else STARTER_LAND_PARCEL_ID
 	_refresh_explore_section_buttons()
+	if is_instance_valid(ground_construction_manager):
+		ground_construction_manager.call("configure_state", land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
 
 
 func _ensure_default_land_parcels() -> void:
@@ -693,15 +719,24 @@ func _create_asphalt_texture() -> Texture2D:
 func _add_plot_ground_surface(section: Node3D) -> void:
 	if _plot_ground_mesh == null or _plot_grass_material == null:
 		return
+	var plot_id := str(section.get_meta("property_id", "LAND-01"))
+	var ground_type := "natural_grass"
+	for parcel_value in land_parcels:
+		if parcel_value is Dictionary and str(parcel_value.get("id", "")) == plot_id:
+			var saved_type := str(parcel_value.get("ground_type", "natural_grass"))
+			if GroundSurfaceLibraryScript.is_valid_ground(saved_type):
+				ground_type = saved_type
+			break
 	var plot_ground := MeshInstance3D.new()
 	plot_ground.name = "Plot_Ground"
 	plot_ground.mesh = _plot_ground_mesh
 	plot_ground.position = Vector3(0.0, 0.02, 0.0)
-	plot_ground.material_override = _plot_grass_material
+	plot_ground.material_override = _plot_grass_material if ground_type == "natural_grass" else GroundSurfaceLibraryScript.create_material(ground_type)
 	plot_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plot_ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	plot_ground.set_meta("ground_type", "grass_plot")
+	plot_ground.set_meta("ground_type", ground_type)
 	plot_ground.set_meta("plot_ground_surface", true)
+	plot_ground.set_meta("property_id", plot_id)
 	section.add_child(plot_ground)
 
 
@@ -933,6 +968,20 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	)
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_build_idle_construction_machinery()
+
+	ground_construction_manager = GroundConstructionManagerScript.new()
+	ground_construction_manager.name = "Ground_Construction_Manager"
+	add_child(ground_construction_manager)
+	ground_construction_manager.call(
+		"initialize",
+		section_root,
+		get_node_or_null("Campus_Construction_Machinery"),
+		_plot_grass_material,
+		land_parcels,
+		configured_pending_ground_upgrade,
+		configured_game_date_unix
+	)
+	ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
 	# Player-owned entrance gates have their own root and installer. The older
 	# Property_Gates above continue to protect unowned plots and are not altered.
