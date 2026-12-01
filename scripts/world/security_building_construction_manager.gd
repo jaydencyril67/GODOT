@@ -211,7 +211,7 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	var centre: Vector3 = frame.get("centre", Vector3.ZERO)
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
 	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
-	var building_spawn_position: Vector3 = centre - outward * 18.0 + tangent * 11.0
+	var building_spawn_position: Vector3 = frame["position"] - outward * 18.0 + tangent * 11.0
 	var model := BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
 	if not is_instance_valid(model):
 		return null
@@ -221,7 +221,7 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	model.set_meta("plot_id", plot_id)
 	model.set_meta("section_index", section_index)
 	model.set_meta("gate_adjacent_security_site", true)
-	model.set_meta("security_building_position", position)
+	model.set_meta("security_building_position", building_spawn_position)
 	model.set_meta("security_building_facing", "toward_plot_gate")
 	model.set_meta("is_walkable_from_campus", true)
 	_building_root.add_child(model)
@@ -377,7 +377,8 @@ func _build_machine_routes() -> void:
 	var frame := _get_plot_entrance_transform(_active_plot_id)
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
-	var building_position: Vector3 = frame["centre"] - outward * 18.0 + tangent * 11.0
+	var gate_position: Vector3 = frame["position"]
+	var building_position: Vector3 = gate_position - outward * 18.0 + tangent * 11.0
 	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
 	var parking_value: Variant = parking_by_section.get(int(frame["section_index"]), {})
 	var parking: Dictionary = parking_value if parking_value is Dictionary else {}
@@ -388,11 +389,15 @@ func _build_machine_routes() -> void:
 		machine.position = parked_position
 		var side_sign := -1.0 if machine_index == 0 else 1.0
 		var side_offset := side_sign * (width * 0.5 + 5.0)
-		var front_position: Vector3 = building_position + tangent * side_offset + outward * (depth * 0.5 + 6.0)
-		var rear_position: Vector3 = building_position + tangent * side_offset - outward * (depth * 0.5 + 6.0)
+		var gate_lane_offset := side_sign * 2.25
+		var road_approach := gate_position + outward * 4.0 + tangent * gate_lane_offset
+		var inside_gate := gate_position - outward * 6.0 + tangent * gate_lane_offset
+		var front_position: Vector3 = building_position + tangent * side_offset + outward * (depth * 0.5 + 5.5)
+		var rear_position: Vector3 = building_position + tangent * side_offset - outward * (depth * 0.5 + 5.5)
 		var route: Array[Vector3] = [
 			machine.global_position,
-			front_position + outward * 3.0,
+			road_approach,
+			inside_gate,
 			front_position,
 			rear_position,
 			rear_position + tangent * (-side_sign * 2.0)
