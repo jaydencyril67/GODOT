@@ -435,6 +435,20 @@ func _run_test() -> void:
 	if level_two_ranges.size() > 4 and is_instance_valid(installation_level_two_posts) and installation_level_two_posts.multimesh != null:
 		var untouched_level_two_range: Dictionary = level_two_ranges[4]
 		untouched_level_two_post_scale = installation_level_two_posts.multimesh.get_instance_transform(int(untouched_level_two_range.get("post_start", 0))).basis.get_scale().length()
+	print("FENCE_SCOPE_DEBUG: section=%d active=%s pending=%s old_posts=%d old_cache=%d active_start=%d active_count=%d untouched_start=%d untouched_count=%d active_scale=%.5f untouched_scale=%.5f queued=%d" % [
+		int(construction_manager.call("get_active_section_index")),
+		str(construction_manager.call("_get_active_segment_indices")),
+		str(construction_manager.get("_pending")),
+		all_plot_wooden_posts.multimesh.instance_count if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1,
+		(construction_manager.get("_old_post_transforms") as Array).size(),
+		int(active_plot_segment.get("post_start", 0)),
+		int(active_plot_segment.get("post_count", 0)),
+		int(untouched_plot_segment.get("post_start", 0)),
+		int(untouched_plot_segment.get("post_count", 0)),
+		active_wood_post_scale,
+		untouched_wood_post_scale,
+		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
+	])
 	var untouched_collision_index := int(untouched_plot_segment.get("collision_start", 0))
 	var untouched_collision := fence_collisions.get_child(untouched_collision_index) as CollisionShape3D if untouched_collision_index < fence_collisions.get_child_count() else null
 	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
