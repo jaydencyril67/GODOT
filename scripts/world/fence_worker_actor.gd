@@ -77,7 +77,6 @@ var _task_variant_index := -1
 var _task_is_cart := false
 var _task_is_two_hand_load := false
 var _task_load_attached := false
-var _task_tool_only := false
 var _task_animation_phase := 0.0
 
 
@@ -289,7 +288,6 @@ func set_gate_work_cycle(
 	_task_variant_index = task_variant_index if task_variant_index >= 0 else _worker_index
 	_task_items_placed = 0
 	_task_max_materials = 2
-	_task_tool_only = false
 	_task_load_attached = false
 	_task_is_cart = false
 	_task_is_two_hand_load = false
@@ -499,7 +497,7 @@ func _spawn_task_material() -> void:
 			_task_add_box(item, "SurveyInstrument", Vector3(0.20, 0.13, 0.16), Vector3(0.0, 0.34, 0.0), safety)
 		"rebar_bundle":
 			for rod_index in range(4):
-				_task_add_cylinder(item, "RebarRod", 0.025, 0.92, Vector3((float(rod_index) - 1.5) * 0.06, (float(rod_index) % 2.0) * 0.045, 0.0), steel, Vector3(0.0, 0.0, PI * 0.5))
+				_task_add_cylinder(item, "RebarRod", 0.025, 0.92, Vector3((float(rod_index) - 1.5) * 0.06, float(rod_index % 2) * 0.045, 0.0), steel, Vector3(0.0, 0.0, PI * 0.5))
 			_task_add_box(item, "RebarTie", Vector3(0.42, 0.05, 0.07), Vector3(0.0, -0.08, 0.0), safety)
 		"mortar_bucket":
 			_task_add_cylinder(item, "MortarBucket", 0.16, 0.28, Vector3(0.0, 0.0, 0.0), concrete)
@@ -553,7 +551,6 @@ func _spawn_task_material() -> void:
 
 func _begin_gate_approach() -> void:
 	if _task_items_placed >= _task_max_materials:
-		_task_tool_only = true
 		_action_state = "walking_to_gate"
 	else:
 		_action_state = "walking_to_materials"
@@ -711,7 +708,6 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
 				if _task_items_placed >= _task_max_materials:
-					_task_tool_only = true
 				_begin_gate_approach()
 		"walking_to_materials", "walking_to_gate", "carrying_material_to_site", "walking_back_to_standby":
 			if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
@@ -750,7 +746,6 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 				_apply_tool_work_pose(_task_animation_phase)
 			_animate_task_tool(delta)
 			if _patrol_timer <= 0.0:
-				_task_tool_only = _task_items_placed >= _task_max_materials
 				_begin_gate_inspection()
 		"standing_inspecting_gate":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
