@@ -396,11 +396,14 @@ func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
 
 
 func _collapsed_transform(original: Transform3D) -> Transform3D:
-	# MultiMesh rejects singular zero-scale bases and silently retains the
-	# previous transform. A tiny non-zero scale remains invisible in-game
-	# while giving the renderer a valid, invertible instance transform.
-	const COLLAPSED_INSTANCE_SCALE := 0.0001
-	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * COLLAPSED_INSTANCE_SCALE), original.origin)
+	# MultiMesh rejects near-singular bases and may silently retain the previous
+	# visible transform. Keep a valid original basis and move removed instances
+	# far below the campus instead; this is deterministic for aggregate and
+	# plot-local render buffers and cannot leave a fence section visible.
+	const REMOVED_INSTANCE_DEPTH := 10000.0
+	var hidden_transform := original
+	hidden_transform.origin.y -= REMOVED_INSTANCE_DEPTH
+	return hidden_transform
 
 
 func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
