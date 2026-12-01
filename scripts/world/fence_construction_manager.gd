@@ -1853,7 +1853,7 @@ func _set_crew_visible(should_be_visible: bool) -> void:
 	if is_instance_valid(_status_board):
 		_status_board.visible = crew_active or (not _pending.is_empty() and _worker_assets_loading)
 	if is_instance_valid(_status_board) and not crew_active and not _worker_assets_loading:
-		_status_board.text = "FENCE CONSTRUCTION · CREW STANDING BY"
+		_status_board.text = "FENCE PATROL · CREW STANDING BY"
 
 
 func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) -> void:
