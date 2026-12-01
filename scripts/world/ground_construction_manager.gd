@@ -240,7 +240,6 @@ func _build_machine_routes() -> void:
 	var plot_index := plot_number - 1
 	var center := _get_plot_center(plot_number)
 	var half_width := 94.0
-	var half_depth := 69.0
 	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
 	var parking_value: Variant = parking_by_section.get(plot_index, {})
 	var parking: Dictionary = parking_value if parking_value is Dictionary else {}
@@ -331,9 +330,9 @@ func _update_machine_route(machine_index: int, drive_progress: float) -> void:
 		_stamp_route_range(machine_index, previous_distance, target_distance)
 		_last_machine_distances[machine_index] = target_distance
 	var pose := _get_route_pose(machine_index, target_distance)
-	var position: Vector3 = pose.get("position", machine.global_position)
+	var machine_position: Vector3 = pose.get("position", machine.global_position)
 	var direction: Vector3 = pose.get("direction", Vector3.FORWARD)
-	machine.global_position = position
+	machine.global_position = machine_position
 	if direction.length_squared() > 0.001:
 		machine.global_rotation.y = atan2(-direction.x, -direction.z) + float(machine.get_meta("route_yaw_offset", 0.0))
 	machine.set_meta("ground_route_distance_metres", target_distance)
@@ -577,10 +576,10 @@ func _assign_workers_to_ground() -> void:
 			Vector3(-WORKER_ZONE_HALF_X, 0.0, WORKER_ZONE_HALF_Z)
 		]
 		for offset in local_offsets:
-			var position: Vector3 = zone_center + (offset as Vector3)
+			var patrol_position: Vector3 = zone_center + (offset as Vector3)
 			points.append({
-				"position": position,
-				"fence_target": position - inward * 2.4,
+				"position": patrol_position,
+				"fence_target": patrol_position - inward * 2.4,
 				"outward": inward
 			})
 		worker.global_position = zone_center + local_offsets[worker_index % local_offsets.size()]
