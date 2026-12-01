@@ -356,9 +356,10 @@ func _assign_workers_to_site() -> void:
 		var worker := _workers[worker_index]
 		worker.global_position = standby
 		worker.reset_physics_interpolation()
-		worker.call("set_gate_work_cycle", work, standby, target, 0.35 + float(worker_index) * 0.29)
+		worker.call("set_security_building_work_cycle", work, standby, target, WORK_ROLES[worker_index], 0.35 + float(worker_index) * 0.29)
 		worker.call("set_work_enabled", not _clock_paused)
 		worker.set_meta("construction_work_role", WORK_ROLES[worker_index])
+		worker.set_meta("construction_assignment", WORK_ROLES[worker_index])
 		worker.set_meta("assigned_building_plot_id", _active_plot_id)
 	set_meta("worker_assignments", WORK_ROLES.duplicate())
 	set_meta("worker_work_pattern", "ten_individual_workstations_around_one_building")
