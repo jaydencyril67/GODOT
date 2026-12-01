@@ -29,6 +29,7 @@ var _ignored_collision_ids: Dictionary = {}
 var _patrol_waypoints: Array[Dictionary] = []
 var _patrol_waypoint_index := 0
 var _patrol_state := "waiting"
+var _action_state := "waiting"
 var _patrol_timer := 0.0
 var _patrol_speed := PATROL_REFERENCE_SPEED
 var _patrol_target_position := Vector3.ZERO
