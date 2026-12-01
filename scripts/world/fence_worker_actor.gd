@@ -54,6 +54,7 @@ var _pose_update_accumulator := 0.0
 var _pose_update_interval := NEAR_POSE_INTERVAL
 var _pose_budget_refresh := 0.0
 var _gate_work_mode := false
+var _custom_work_role := ""
 var _gate_work_position := Vector3.ZERO
 var _gate_standby_position := Vector3.ZERO
 var _gate_look_target := Vector3.ZERO
@@ -209,6 +210,21 @@ func set_fence_work_target(
 	set_patrol_route(single_waypoint, 0)
 
 
+
+
+func set_security_building_work_cycle(
+	work_position: Vector3,
+	standby_position: Vector3,
+	look_target: Vector3,
+	work_role: String,
+	initial_delay: float = 0.0
+) -> void:
+	_custom_work_role = work_role.strip_edges()
+	set_gate_work_cycle(work_position, standby_position, look_target, initial_delay)
+	set_meta("security_building_work_cycle_enabled", true)
+	set_meta("security_building_work_role", _custom_work_role)
+	set_meta("security_building_work_states", "walking_to_workstation_squatting_performing_building_task_standing_inspecting_work_walking_back")
+	set_meta("construction_work_task", _custom_work_role)
 
 
 func set_gate_work_cycle(
@@ -455,7 +471,7 @@ func get_work_profile() -> Dictionary:
 
 
 func get_work_role() -> String:
-	return "gate_installer" if _gate_work_mode else "patrol_observer"
+	return _custom_work_role if not _custom_work_role.is_empty() else ("gate_installer" if _gate_work_mode else "patrol_observer")
 
 
 func get_distance_walked() -> float:
