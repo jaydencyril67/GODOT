@@ -402,7 +402,9 @@ func _collapsed_transform(original: Transform3D) -> Transform3D:
 	# plot-local render buffers and cannot leave a fence section visible.
 	const REMOVED_INSTANCE_DEPTH := 10000.0
 	var hidden_transform := original
-	hidden_transform.origin.y -= REMOVED_INSTANCE_DEPTH
+	var hidden_origin: Vector3 = hidden_transform.origin
+	hidden_origin.y -= REMOVED_INSTANCE_DEPTH
+	hidden_transform.origin = hidden_origin
 	return hidden_transform
 
 
