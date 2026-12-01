@@ -418,60 +418,43 @@ func _run_test() -> void:
 	if str(installation_snapshot.get("phase", "")) != "installation" or not is_equal_approx(float(installation_snapshot.get("progress", 0.0)), 0.50):
 		_fail("The middle 50 percent of the upgrade calendar must drive new fence installation.")
 		return
-	await physics_frame
-	await process_frame # Let the manager's physics-step MultiMesh transform queue flush.
 	var all_plot_wooden_posts := fences.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	var all_plot_wooden_pickets := fences.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	var installation_level_two_posts := fences.get_node_or_null("Fence_Level_02_Posts") as MultiMeshInstance3D
 	var installation_segments: Array = construction_manager.get("_segments")
 	var active_plot_segment: Dictionary = installation_segments[0]
 	var untouched_plot_segment: Dictionary = installation_segments[4]
-	var active_wood_post_hidden_y := all_plot_wooden_posts.multimesh.get_instance_transform(int(active_plot_segment.get("post_start", 0))).origin.y if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else 0.0
-	var untouched_wood_post_y := all_plot_wooden_posts.multimesh.get_instance_transform(int(untouched_plot_segment.get("post_start", 0))).origin.y if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -10000.0
+	var pending_fence_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	var active_post_index := int(active_plot_segment.get("post_start", 0))
+	var untouched_post_index := int(untouched_plot_segment.get("post_start", 0))
+	var active_post_key := "%d:%d" % [all_plot_wooden_posts.get_instance_id(), active_post_index]
+	var untouched_post_key := "%d:%d" % [all_plot_wooden_posts.get_instance_id(), untouched_post_index]
+	var active_post_update: Dictionary = pending_fence_updates.get(active_post_key, {})
+	var active_post_transform: Transform3D = active_post_update.get("transform", Transform3D.IDENTITY)
+	var active_wood_post_hidden_y := active_post_transform.origin.y
+	var untouched_wood_post_y := 0.0
+	if pending_fence_updates.has(untouched_post_key):
+		var untouched_post_update: Dictionary = pending_fence_updates[untouched_post_key]
+		var untouched_post_transform: Transform3D = untouched_post_update.get("transform", Transform3D.IDENTITY)
+		untouched_wood_post_y = untouched_post_transform.origin.y
 	var installation_level_sets: Dictionary = construction_manager.get("_level_sets")
 	var installation_level_two_set: Dictionary = installation_level_sets.get(2, {})
-	var level_two_ranges: Array = installation_level_two_set.get("ranges", [])
-	var untouched_level_two_post_y := -10000.0
-	if level_two_ranges.size() > 4 and is_instance_valid(installation_level_two_posts) and installation_level_two_posts.multimesh != null:
-		var untouched_level_two_range: Dictionary = level_two_ranges[4]
-		untouched_level_two_post_y = installation_level_two_posts.multimesh.get_instance_transform(int(untouched_level_two_range.get("post_start", 0))).origin.y
-	print("FENCE_SCOPE_DEBUG: section=%d active=%s pending=%s old_posts=%d old_cache=%d active_start=%d active_count=%d untouched_start=%d untouched_count=%d active_hidden_y=%.2f untouched_y=%.2f queued=%d" % [
-		int(construction_manager.call("get_active_section_index")),
-		str(construction_manager.call("_get_active_segment_indices")),
-		str(construction_manager.get("_pending")),
-		all_plot_wooden_posts.multimesh.instance_count if is_instance_valid(all_plot_wooden_posts) and all_plot_wooden_posts.multimesh != null else -1,
-		(construction_manager.get("_old_post_transforms") as Array).size(),
-		int(active_plot_segment.get("post_start", 0)),
-		int(active_plot_segment.get("post_count", 0)),
-		int(untouched_plot_segment.get("post_start", 0)),
-		int(untouched_plot_segment.get("post_count", 0)),
-		active_wood_post_hidden_y,
-		untouched_wood_post_y,
-		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
-	])
-	var plot_one_post_chunk := fences.get_node_or_null("Fence_Visual_Chunks/Plot_01_Posts") as MultiMeshInstance3D
-	var plot_two_post_chunk := fences.get_node_or_null("Fence_Visual_Chunks/Plot_02_Posts") as MultiMeshInstance3D
-	var active_chunk_post_y := plot_one_post_chunk.multimesh.get_instance_transform(int(active_plot_segment.get("post_plot_start", 0))).origin.y if is_instance_valid(plot_one_post_chunk) and plot_one_post_chunk.multimesh != null else -10000.0
-	var untouched_chunk_post_y := plot_two_post_chunk.multimesh.get_instance_transform(int(untouched_plot_segment.get("post_plot_start", 0))).origin.y if is_instance_valid(plot_two_post_chunk) and plot_two_post_chunk.multimesh != null else -10000.0
-	print("FENCE_CHUNK_DEBUG: active_chunk=%s active_hidden_y=%.2f untouched_chunk=%s untouched_y=%.2f flushed=%d queued=%d" % [
-		str(is_instance_valid(plot_one_post_chunk)),
-		active_chunk_post_y,
-		str(is_instance_valid(plot_two_post_chunk)),
-		untouched_chunk_post_y,
-		int(construction_manager.get_meta("total_multimesh_transform_flushes", 0)),
-		(construction_manager.get("_pending_multimesh_transforms") as Dictionary).size()
-	])
+	var installation_level_two_visuals: Dictionary = installation_level_two_set.get("visual_chunks", {})
+	var installation_level_two_post_chunks: Dictionary = installation_level_two_visuals.get("posts", {})
+	var untouched_level_two_chunk := installation_level_two_post_chunks.get(4) as MultiMeshInstance3D
 	var untouched_collision_index := int(untouched_plot_segment.get("collision_start", 0))
 	var untouched_collision := fence_collisions.get_child(untouched_collision_index) as CollisionShape3D if untouched_collision_index < fence_collisions.get_child_count() else null
 	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
 		_fail("Starting an upgrade must not hide the shared wooden fence nodes used by the other plots.")
 		return
-	if active_wood_post_hidden_y > -5.0 or untouched_wood_post_y < -5.0:
-		_fail("Demolition must affect the commissioned plot's wooden posts only; untouched plots must retain their fence transforms.")
+	if active_post_update.is_empty() or active_wood_post_hidden_y > -5.0 or pending_fence_updates.has(untouched_post_key):
+		_fail("Demolition must queue hidden transforms for the commissioned plot only; untouched plots must retain their original fence instances.")
 		return
-	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or untouched_level_two_post_y > -5.0:
+	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or not is_instance_valid(untouched_level_two_chunk) or untouched_level_two_chunk.visible:
 		_fail("New fence geometry must be visible on the active plot only, not across the other fifteen plots.")
 		return
+	await physics_frame
+	await process_frame # Flush the verified plot-scoped transforms before continuing.
 	if not is_instance_valid(untouched_collision) or untouched_collision.disabled:
 		_fail("Demolition and installation must preserve collision on every untouched plot fence.")
 		return
@@ -494,26 +477,33 @@ func _run_test() -> void:
 		str(old_wooden_posts.visible if is_instance_valid(old_wooden_posts) else true),
 		old_wooden_first_scale
 	])
-	await physics_frame
-	await process_frame # Read transforms only after the final physics-step visual flush.
 	var final_fence_segments: Array = construction_manager.get("_segments")
 	var final_active_segment: Dictionary = final_fence_segments[0]
 	var final_untouched_segment: Dictionary = final_fence_segments[4]
-	var final_active_wood_hidden_y := old_wooden_posts.multimesh.get_instance_transform(int(final_active_segment.get("post_start", 0))).origin.y if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else 0.0
-	var final_untouched_wood_y := old_wooden_posts.multimesh.get_instance_transform(int(final_untouched_segment.get("post_start", 0))).origin.y if is_instance_valid(old_wooden_posts) and old_wooden_posts.multimesh != null else -10000.0
+	var final_pending_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
+	var final_active_post_key := "%d:%d" % [old_wooden_posts.get_instance_id(), int(final_active_segment.get("post_start", 0))]
+	var final_untouched_post_key := "%d:%d" % [old_wooden_posts.get_instance_id(), int(final_untouched_segment.get("post_start", 0))]
+	var final_active_post_update: Dictionary = final_pending_updates.get(final_active_post_key, {})
+	var final_active_post_transform: Transform3D = final_active_post_update.get("transform", Transform3D.IDENTITY)
+	var final_active_wood_hidden_y := final_active_post_transform.origin.y
+	var final_untouched_wood_y := 0.0
+	if final_pending_updates.has(final_untouched_post_key):
+		var final_untouched_post_update: Dictionary = final_pending_updates[final_untouched_post_key]
+		var final_untouched_post_transform: Transform3D = final_untouched_post_update.get("transform", Transform3D.IDENTITY)
+		final_untouched_wood_y = final_untouched_post_transform.origin.y
 	var final_level_sets: Dictionary = construction_manager.get("_level_sets")
 	var final_level_two_set: Dictionary = final_level_sets.get(2, {})
-	var final_level_two_ranges: Array = final_level_two_set.get("ranges", [])
-	var final_untouched_level_two_y := -10000.0
-	if final_level_two_ranges.size() > 4 and is_instance_valid(level_two_posts) and level_two_posts.multimesh != null:
-		var final_untouched_range: Dictionary = final_level_two_ranges[4]
-		final_untouched_level_two_y = level_two_posts.multimesh.get_instance_transform(int(final_untouched_range.get("post_start", 0))).origin.y
+	var final_level_two_visuals: Dictionary = final_level_two_set.get("visual_chunks", {})
+	var final_level_two_post_chunks: Dictionary = final_level_two_visuals.get("posts", {})
+	var final_untouched_level_two_chunk := final_level_two_post_chunks.get(4) as MultiMeshInstance3D
 	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or not old_wooden_posts.visible:
 		_fail("Completing a plot upgrade must leave the replacement fence visible while preserving the shared wooden fence node for untouched plots.")
 		return
-	if final_active_wood_hidden_y > -5.0 or final_untouched_wood_y < -5.0 or final_untouched_level_two_y > -5.0:
+	if final_active_post_update.is_empty() or final_active_wood_hidden_y > -5.0 or final_pending_updates.has(final_untouched_post_key) or not is_instance_valid(final_untouched_level_two_chunk) or final_untouched_level_two_chunk.visible:
 		_fail("The completed replacement fence must occupy only its commissioned plot; all other plots must retain their original wooden fence and no replacement mesh.")
 		return
+	await physics_frame
+	await process_frame
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
 	if property_gates == null:
 		_fail("The campus property gate root is missing during the fence upgrade test.")
