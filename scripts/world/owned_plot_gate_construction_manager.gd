@@ -232,6 +232,15 @@ func _on_workers_loaded() -> void:
 		_workers_loading = false
 		_workers_failed = true
 		return
+	# The shared character download can finish after a short installation has
+	# already completed or the pending project has otherwise been cleared.
+	# Never leave late-arriving workers on the campus after that hand-off.
+	if _pending.is_empty():
+		_workers_loading = false
+		_worker_loader.queue_free()
+		_worker_loader = null
+		set_meta("worker_asset_status", "loaded_after_installation_completed")
+		return
 	var loader := _worker_loader
 	for worker_index in range(EXPECTED_WORKER_COUNT):
 		var profile: Dictionary = _worker_profiles[worker_index].duplicate(true)
