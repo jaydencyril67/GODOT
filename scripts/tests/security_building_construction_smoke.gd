@@ -260,8 +260,8 @@ func _run_test() -> void:
 		if not bool(worker.get_meta("worker_individual_walk_and_stand_cycle", false)):
 			_fail("Each Security Building worker must own a separate walk and idle cycle.")
 			return
-		var worker_seed := int(worker.get_meta("worker_site_roam_seed", -1))
-		if worker_seed < 0 or unique_roam_seeds.has(worker_seed):
+		var worker_seed := str(worker.get_meta("worker_site_roam_seed", ""))
+		if worker_seed.is_empty() or unique_roam_seeds.has(worker_seed):
 			_fail("All ten Security Building workers must have independent random movement seeds.")
 			return
 		unique_roam_seeds[worker_seed] = true
