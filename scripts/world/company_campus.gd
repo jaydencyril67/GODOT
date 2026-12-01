@@ -27,6 +27,12 @@ const MOVEMENT_DECELERATION := 20.0
 const WALK_CAMERA_FOV := 78.0
 const RUN_CAMERA_FOV := 82.0
 const CAMERA_FOV_RESPONSE := 8.0
+const CAMPUS_CAMERA_FAR := 300.0
+const CAMPUS_FOG_START := 165.0
+const CAMPUS_FOG_END := 300.0
+const GRASS_CHUNK_VISIBILITY_END := 105.0
+const TREE_CHUNK_VISIBILITY_END := 270.0
+const FENCE_CHUNK_VISIBILITY_END := 205.0
 const GRAVITY := 9.8
 const FIRST_PERSON_EYE_HEIGHT := 1.62
 const CAMERA_SENSITIVITY := 0.0055
@@ -356,6 +362,13 @@ func _ready() -> void:
 	set_meta("mobile_render_profile", "performance_first_no_realtime_shadows")
 	set_meta("movement_grass_follow_enabled", false)
 	set_meta("camera_perspective", "first_person_eye_only")
+	set_meta("rendering_visibility_model", "camera_frustum_plus_spatial_multimesh_chunks")
+	set_meta("rendering_grass_chunk_count", LAND_PARCEL_COUNT)
+	set_meta("rendering_tree_chunk_count", 4)
+	set_meta("rendering_fence_chunk_count", LAND_PARCEL_COUNT)
+	set_meta("rendering_camera_far_metres", CAMPUS_CAMERA_FAR)
+	set_meta("rendering_fog_start_metres", CAMPUS_FOG_START)
+	set_meta("rendering_fog_end_metres", CAMPUS_FOG_END)
 	set_meta("player_spawn_zone", "starter_plot_01_east_entrance")
 	set_meta("player_spawn_land_parcel_id", STARTER_LAND_PARCEL_ID)
 	set_meta("player_spawn_position", STARTER_PLOT_SPAWN_POSITION)
@@ -536,6 +549,15 @@ func _build_environment_batched() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_energy = 0.72
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	# A light distance fog blends the campus into the sky before the camera's
+	# far plane, avoiding hard horizon cut-offs on the large 800 x 600 m map.
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#B9D7ED")
+	environment.fog_light_energy = 0.70
+	environment.fog_sun_scatter = 0.0
+	environment.fog_depth_begin = CAMPUS_FOG_START
+	environment.fog_depth_end = CAMPUS_FOG_END
+	environment.fog_depth_curve = 1.25
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.tonemap_exposure = 1.0
 	world_environment.environment = environment
@@ -695,6 +717,11 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	picket_mesh.size = Vector3(0.16, 1.18, 0.10)
 	var post_transforms: Array[Transform3D] = []
 	var picket_transforms: Array[Transform3D] = []
+	var plot_post_transforms: Array = []
+	var plot_picket_transforms: Array = []
+	for plot_index in range(LAND_PARCEL_COUNT):
+		plot_post_transforms.append([])
+		plot_picket_transforms.append([])
 	var fence_segment_data: Array[Dictionary] = []
 
 	var fence_collisions := StaticBody3D.new()
@@ -752,6 +779,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			var has_entrance := internal_sides.has(side_name)
 			var post_start := post_transforms.size()
 			var picket_start := picket_transforms.size()
+			var post_plot_start := plot_post_transforms[section_index].size()
+			var picket_plot_start := plot_picket_transforms[section_index].size()
 			var collision_start := fence_collisions.get_child_count()
 			var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
 			var side_progress_base := progress_start + float(segment_index) * side_progress_span
@@ -766,6 +795,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 				side_progress_base + side_progress_span,
 				has_entrance
 			)
+			for transform_index in range(post_start, post_transforms.size()):
+				plot_post_transforms[section_index].append(post_transforms[transform_index])
+			for transform_index in range(picket_start, picket_transforms.size()):
+				plot_picket_transforms[section_index].append(picket_transforms[transform_index])
 			fence_segment_data.append({
 				"segment_index": segment_index,
 				"section_index": section_index,
@@ -778,8 +811,10 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 				"gate_width": SECTION_GATE_WIDTH,
 				"post_start": post_start,
 				"post_count": post_transforms.size() - post_start,
+				"post_plot_start": post_plot_start,
 				"picket_start": picket_start,
 				"picket_count": picket_transforms.size() - picket_start,
+				"picket_plot_start": picket_plot_start,
 				"collision_start": collision_start,
 				"collision_count": fence_collisions.get_child_count() - collision_start
 			})
@@ -795,6 +830,44 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	var pickets: MultiMeshInstance3D = await _add_fence_multimesh_batched(fence_root, "Fence_Vertical_Pickets", picket_mesh, picket_material, picket_transforms, progress_start + (progress_end - progress_start) * 0.80, progress_start + (progress_end - progress_start) * 0.99)
 	posts.set_meta("fence_component", "structural_posts")
 	pickets.set_meta("fence_component", "vertical_pickets")
+	# These whole-campus buffers remain available to the construction controller,
+	# but are excluded from the player camera. Per-plot copies below receive the
+	# same live transform changes while allowing real frustum/distance culling.
+	posts.layers = 2
+	pickets.layers = 2
+	var fence_visual_chunks := Node3D.new()
+	fence_visual_chunks.name = "Fence_Visual_Chunks"
+	fence_visual_chunks.set_meta("chunk_count", LAND_PARCEL_COUNT)
+	fence_visual_chunks.set_meta("chunking_strategy", "one_plot_local_multimesh_pair")
+	fence_visual_chunks.set_meta("visibility_range_end_metres", FENCE_CHUNK_VISIBILITY_END)
+	fence_root.add_child(fence_visual_chunks)
+	for plot_index in range(LAND_PARCEL_COUNT):
+		var plot_center := Vector3(
+			SECTION_COLUMN_CENTERS[plot_index % 4],
+			0.0,
+			SECTION_ROW_CENTERS[floori(float(plot_index) / 4.0)]
+		)
+		_add_fence_plot_visual_chunk(
+			fence_visual_chunks,
+			"Plot_%02d_Posts" % (plot_index + 1),
+			post_mesh,
+			post_material,
+			plot_post_transforms[plot_index],
+			plot_center,
+			plot_index,
+			"posts"
+		)
+		_add_fence_plot_visual_chunk(
+			fence_visual_chunks,
+			"Plot_%02d_Pickets" % (plot_index + 1),
+			picket_mesh,
+			picket_material,
+			plot_picket_transforms[plot_index],
+			plot_center,
+			plot_index,
+			"pickets"
+		)
+	fence_root.set_meta("fence_visual_chunk_count", LAND_PARCEL_COUNT)
 	fence_root.set_meta("fence_style", "vertical_post_picket_only")
 	fence_root.set_meta("post_count", post_transforms.size())
 	fence_root.set_meta("horizontal_rail_count", 0)
@@ -1205,6 +1278,40 @@ func _append_fence_side_batched(
 	setup_progress.emit("Generating campus grounds and landscaping", progress_end)
 
 
+func _add_fence_plot_visual_chunk(
+	parent: Node3D,
+	node_name: String,
+	mesh: Mesh,
+	material: Material,
+	world_transforms: Array,
+	plot_center: Vector3,
+	plot_index: int,
+	component_name: String
+) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = world_transforms.size()
+	for index in range(world_transforms.size()):
+		var local_transform: Transform3D = world_transforms[index]
+		local_transform.origin -= plot_center
+		multi.set_instance_transform(index, local_transform)
+
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.position = plot_center
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	instance.visibility_range_end = FENCE_CHUNK_VISIBILITY_END
+	instance.set_meta("plot_index", plot_index)
+	instance.set_meta("fence_component", component_name)
+	instance.set_meta("render_chunk", true)
+	parent.add_child(instance)
+	return instance
+
+
 func _add_fence_multimesh_batched(
 	parent: Node3D,
 	node_name: String,
@@ -1481,11 +1588,22 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 
 	var blade_mesh := _create_grass_clump_mesh(blade_material, 0.19, GRASS_BLADE_COUNT)
 
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = blade_mesh
-	multi.instance_count = GRASS_INSTANCE_COUNT
+	# Keep the original full-campus MultiMesh as a non-rendering compatibility
+	# buffer for tests/tools. The player camera excludes its render layer.
+	var master_multi := MultiMesh.new()
+	master_multi.transform_format = MultiMesh.TRANSFORM_3D
+	master_multi.use_colors = true
+	master_multi.mesh = blade_mesh
+	master_multi.instance_count = GRASS_INSTANCE_COUNT
+
+	# A single campus-wide MultiMesh defeats per-instance frustum culling:
+	# one visible clump makes the renderer submit all 7,600 clumps. Split it into
+	# one independently-cullable batch per plot.
+	var plot_transforms: Array = []
+	var plot_colors: Array = []
+	for plot_index in range(LAND_PARCEL_COUNT):
+		plot_transforms.append([])
+		plot_colors.append([])
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 260911
@@ -1495,8 +1613,6 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	var road_safe_instance_count := 0
 	for index in range(GRASS_INSTANCE_COUNT):
 		var is_maintained := index < maintained_count
-		# Every grass clump is sampled from one of the sixteen plot interiors.
-		# No decorative grass is allowed to leak into shared black road/aisle land.
 		var plot_index := rng.randi_range(0, LAND_PARCEL_COUNT - 1)
 		var row_index := floori(float(plot_index) / 4.0)
 		var column_index := plot_index % 4
@@ -1510,19 +1626,26 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 
 		var scale_value := rng.randf_range(0.72, 0.98) if is_maintained else rng.randf_range(1.25, 2.05)
 		var grass_transform_basis := Basis.IDENTITY.scaled(Vector3(scale_value, scale_value, scale_value))
-		multi.set_instance_transform(index, Transform3D(grass_transform_basis, Vector3(x, 0.026, z)))
+		var grass_transform := Transform3D(grass_transform_basis, Vector3(x, 0.026, z))
 		var shade := rng.randf_range(0.90, 1.08) if is_maintained else rng.randf_range(0.72, 1.12)
 		var tint := Color(0.78, 0.94, 0.68, 1.0) if is_maintained else Color(0.74, 0.91, 0.61, 1.0)
-		multi.set_instance_color(index, Color(tint.r * shade, tint.g * shade, tint.b * shade, 1.0))
+		var grass_color := Color(tint.r * shade, tint.g * shade, tint.b * shade, 1.0)
+
+		master_multi.set_instance_transform(index, grass_transform)
+		master_multi.set_instance_color(index, grass_color)
+		plot_transforms[plot_index].append(grass_transform)
+		plot_colors[plot_index].append(grass_color)
+
 		if (index + 1) % 256 == 0 or index + 1 == GRASS_INSTANCE_COUNT:
 			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_start + (progress_end - progress_start) * 0.86, float(index + 1) / float(GRASS_INSTANCE_COUNT)))
 			await get_tree().process_frame
 
 	var grass := MultiMeshInstance3D.new()
 	grass.name = "Campus_Plot_Grass_Clumps"
-	grass.multimesh = multi
+	grass.multimesh = master_multi
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grass.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	grass.layers = 2
 	grass.set_meta("instance_count", GRASS_INSTANCE_COUNT)
 	grass.set_meta("blade_count_per_instance", GRASS_BLADE_COUNT)
 	grass.set_meta("maintained_plot_instance_count", maintained_count)
@@ -1532,7 +1655,50 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	grass.set_meta("plot_exclusion_enabled", plot_safe_instance_count == GRASS_INSTANCE_COUNT and plot_bounds_violation_count == 0)
 	grass.set_meta("road_safe_instance_count", road_safe_instance_count)
 	grass.set_meta("road_exclusion_enabled", road_safe_instance_count == GRASS_INSTANCE_COUNT)
+	grass.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
 	add_child(grass)
+
+	var grass_chunks_root := Node3D.new()
+	grass_chunks_root.name = "Campus_Plot_Grass_Chunks"
+	grass_chunks_root.set_meta("chunk_count", LAND_PARCEL_COUNT)
+	grass_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_plot")
+	grass_chunks_root.set_meta("visibility_range_end_metres", GRASS_CHUNK_VISIBILITY_END)
+	add_child(grass_chunks_root)
+
+	for plot_index in range(LAND_PARCEL_COUNT):
+		var center := Vector3(
+			SECTION_COLUMN_CENTERS[plot_index % 4],
+			0.0,
+			SECTION_ROW_CENTERS[floori(float(plot_index) / 4.0)]
+		)
+		var transforms: Array = plot_transforms[plot_index]
+		var colors: Array = plot_colors[plot_index]
+		var chunk_multi := MultiMesh.new()
+		chunk_multi.transform_format = MultiMesh.TRANSFORM_3D
+		chunk_multi.use_colors = true
+		chunk_multi.mesh = blade_mesh
+		chunk_multi.instance_count = transforms.size()
+		for local_index in range(transforms.size()):
+			var local_transform: Transform3D = transforms[local_index]
+			local_transform.origin -= center
+			chunk_multi.set_instance_transform(local_index, local_transform)
+			chunk_multi.set_instance_color(local_index, colors[local_index])
+
+		var chunk := MultiMeshInstance3D.new()
+		chunk.name = "Plot_Grass_Chunk_%02d" % (plot_index + 1)
+		chunk.position = center
+		chunk.multimesh = chunk_multi
+		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		chunk.visibility_range_end = GRASS_CHUNK_VISIBILITY_END
+		chunk.set_meta("plot_index", plot_index)
+		chunk.set_meta("instance_count", transforms.size())
+		grass_chunks_root.add_child(chunk)
+
+	set_meta("grass_render_chunk_count", LAND_PARCEL_COUNT)
+	set_meta("grass_render_total_instances", GRASS_INSTANCE_COUNT)
+
+
 
 
 func _create_grass_clump_mesh(material: Material, max_height: float, blade_count: int) -> ArrayMesh:
@@ -1595,6 +1761,16 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 	var trunk_mesh := _create_tree_trunk_mesh(trunk_material)
 	var canopy_mesh := _create_tree_canopy_mesh(leaf_material)
 	var positions: Array[Vector3] = []
+	var edge_centers := [
+		Vector3(-398.0, 0.0, 0.0),
+		Vector3(398.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, -298.0),
+		Vector3(0.0, 0.0, 298.0)
+	]
+	var edge_transforms: Array = []
+	for edge_index in range(4):
+		edge_transforms.append([])
+
 	# Keep all perimeter tree trunks outside the fenced plot footprints. The
 	# six-metre border strip remains green without placing blockers in plots or roads.
 	var perimeter_tree_z_positions := [-260.0, -220.0, -185.0, -110.0, -75.0, -35.0, 35.0, 75.0, 110.0, 185.0, 260.0]
@@ -1632,6 +1808,16 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		var tree_instance_transform := Transform3D(tree_instance_basis, positions[index])
 		trunk_multi.set_instance_transform(index, tree_instance_transform)
 		canopy_multi.set_instance_transform(index, tree_instance_transform)
+
+		var edge_index := 0
+		if absf(positions[index].x) > 390.0:
+			edge_index = 0 if positions[index].x < 0.0 else 1
+		else:
+			edge_index = 2 if positions[index].z < 0.0 else 3
+		var chunk_transform := tree_instance_transform
+		chunk_transform.origin -= edge_centers[edge_index]
+		edge_transforms[edge_index].append(chunk_transform)
+
 		var trunk_collision := CollisionShape3D.new()
 		trunk_collision.name = "TreeTrunkCollision_%02d" % (index + 1)
 		var trunk_shape := CylinderShape3D.new()
@@ -1641,15 +1827,20 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 		trunk_collision.position = positions[index] + Vector3.UP * (trunk_shape.height * 0.5)
 		tree_collision_body.add_child(trunk_collision)
 		if (index + 1) % 8 == 0 or index + 1 == positions.size():
-			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end, float(index + 1) / float(positions.size())))
+			setup_progress.emit("Generating campus grounds and landscaping", lerpf(progress_start, progress_end * 0.94, float(index + 1) / float(positions.size())))
 			await get_tree().process_frame
 	add_child(tree_collision_body)
+
+	# Aggregate compatibility buffers are retained off the player camera's
+	# render layer. The four spatial chunks below are what the camera draws.
 	var trunks := MultiMeshInstance3D.new()
 	trunks.name = "Campus_Tree_Trunks"
 	trunks.multimesh = trunk_multi
 	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	trunks.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	trunks.layers = 2
 	trunks.set_meta("tree_count", positions.size())
+	trunks.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
 	add_child(trunks)
 
 	var canopies := MultiMeshInstance3D.new()
@@ -1657,8 +1848,52 @@ func _build_campus_trees_batched(progress_start: float, progress_end: float) -> 
 	canopies.multimesh = canopy_multi
 	canopies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	canopies.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	canopies.layers = 2
 	canopies.set_meta("tree_count", positions.size())
+	canopies.set_meta("rendering_role", "compatibility_buffer_excluded_from_player_camera")
 	add_child(canopies)
+
+	var tree_chunks_root := Node3D.new()
+	tree_chunks_root.name = "Campus_Tree_Visual_Chunks"
+	tree_chunks_root.set_meta("chunk_count", 4)
+	tree_chunks_root.set_meta("chunking_strategy", "one_multimesh_per_campus_edge")
+	tree_chunks_root.set_meta("visibility_range_end_metres", TREE_CHUNK_VISIBILITY_END)
+	add_child(tree_chunks_root)
+
+	var edge_names := ["West", "East", "North", "South"]
+	for edge_index in range(4):
+		var transforms: Array = edge_transforms[edge_index]
+		var edge_multi := MultiMesh.new()
+		edge_multi.transform_format = MultiMesh.TRANSFORM_3D
+		edge_multi.mesh = trunk_mesh
+		edge_multi.instance_count = transforms.size()
+		var canopy_edge_multi := MultiMesh.new()
+		canopy_edge_multi.transform_format = MultiMesh.TRANSFORM_3D
+		canopy_edge_multi.mesh = canopy_mesh
+		canopy_edge_multi.instance_count = transforms.size()
+		for local_index in range(transforms.size()):
+			var tree_transform: Transform3D = transforms[local_index]
+			edge_multi.set_instance_transform(local_index, tree_transform)
+			canopy_edge_multi.set_instance_transform(local_index, tree_transform)
+		for component in [
+			{"suffix": "Trunks", "multi": edge_multi},
+			{"suffix": "Canopies", "multi": canopy_edge_multi}
+		]:
+			var chunk := MultiMeshInstance3D.new()
+			chunk.name = "Campus_Trees_%s_Chunk" % [edge_names[edge_index] + "_" + str(component["suffix"])]
+			chunk.position = edge_centers[edge_index]
+			chunk.multimesh = component["multi"]
+			chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			chunk.visibility_range_end = TREE_CHUNK_VISIBILITY_END
+			chunk.set_meta("tree_edge", edge_names[edge_index].to_lower())
+			chunk.set_meta("tree_count", transforms.size())
+			tree_chunks_root.add_child(chunk)
+
+	set_meta("tree_render_chunk_count", 4)
+	set_meta("tree_render_instance_count", positions.size())
+
+
 
 
 func _create_tree_trunk_mesh(material: Material) -> ArrayMesh:
@@ -1799,7 +2034,10 @@ func _build_camera() -> void:
 	player_camera.name = "PlayerCamera"
 	player_camera.fov = 78.0
 	player_camera.near = 0.08
-	player_camera.far = 500.0
+	player_camera.far = CAMPUS_CAMERA_FAR
+	# The campus player camera renders only the normal world layer. Compatibility
+	# MultiMeshes retained for construction bookkeeping live on layer 2.
+	player_camera.cull_mask = 1
 	# The camera follows the interpolated target manually in _process so touch
 	# look stays immediate instead of being delayed by physics interpolation.
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
