@@ -744,7 +744,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 					cost_text = "PRICE  " + _format_upgrade_cost(ground_price) + "  ·  ANOTHER PLOT GROUND PROJECT IS IN PROGRESS"
 					action_text = "GROUND PROJECT PENDING"
 			elif installed_ground_id == design_id:
-				cost_text = "CURRENT GROUND ON THIS PLOT"
+				cost_text = "PRICE  " + _format_upgrade_cost(ground_price) + ("  ·  INSTANT" if ground_duration_days == 0 else "  ·  WORK " + str(ground_duration_days) + " DAYS") + "  ·  CURRENT GROUND ON THIS PLOT"
 				action_text = "CURRENT PLOT GROUND"
 			elif ground_duration_days == 0:
 				cost_text = "RESTORE PRICE  $0  ·  INSTANT"
