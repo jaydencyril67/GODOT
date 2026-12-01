@@ -496,6 +496,11 @@ func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: i
 		return
 	if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
 		return
+	# Apply the render transform immediately on the main thread so the visible
+	# plot-local and aggregate buffers cannot lag behind a construction phase
+	# change. Keep the physics-tick queue as a deterministic synchronization
+	# pass for the next frame and for tests that inspect queued updates.
+	instance.multimesh.set_instance_transform(instance_index, instance_transform)
 	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
 	_pending_multimesh_transforms[update_key] = {
 		"instance": instance,
