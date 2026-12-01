@@ -611,6 +611,52 @@ func _run_test() -> void:
 	if int(grass.get_meta("blade_count_per_instance", 0)) != 6:
 		_fail("The mobile grass mesh must use the optimized six-blade clump geometry.")
 		return
+	var grass_chunks_root := campus.get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
+	if grass_chunks_root == null or grass_chunks_root.get_child_count() != 16 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 16:
+		_fail("Grass must be rendered as sixteen independently culled plot chunks, not one campus-wide visible MultiMesh.")
+		return
+	var grass_chunk_total := 0
+	for chunk_value in grass_chunks_root.get_children():
+		var grass_chunk := chunk_value as MultiMeshInstance3D
+		if grass_chunk == null or grass_chunk.multimesh == null or grass_chunk.multimesh.instance_count <= 0 or not is_equal_approx(grass_chunk.visibility_range_end, 105.0):
+			_fail("A plot grass chunk is missing its local MultiMesh or 105 m visibility limit.")
+			return
+		grass_chunk_total += grass_chunk.multimesh.instance_count
+	if grass_chunk_total != 7600:
+		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the sixteen plot chunks.")
+		return
+	var tree_chunks_root := campus.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D
+	if tree_chunks_root == null or tree_chunks_root.get_child_count() != 8 or int(tree_chunks_root.get_meta("chunk_count", 0)) != 4:
+		_fail("The perimeter trees must render as four independently culled campus-edge batches.")
+		return
+	var tree_render_instance_total := 0
+	for chunk_value in tree_chunks_root.get_children():
+		var tree_chunk := chunk_value as MultiMeshInstance3D
+		if tree_chunk == null or tree_chunk.multimesh == null or not is_equal_approx(tree_chunk.visibility_range_end, 270.0):
+			_fail("A perimeter tree render chunk is missing or does not use the intended view-distance limit.")
+			return
+		tree_render_instance_total += tree_chunk.multimesh.instance_count
+	if tree_render_instance_total != 88:
+		_fail("The tree render chunks must preserve all 44 trunks and 44 canopies.")
+		return
+	var fence_visual_chunks := campus.get_node_or_null("Campus_Wooden_Fences/Fence_Visual_Chunks") as Node3D
+	if fence_visual_chunks == null or fence_visual_chunks.get_child_count() != 32 or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
+		_fail("The wooden fence render must be split into independent post and picket chunks for all sixteen plots.")
+		return
+	var chunked_post_count := 0
+	var chunked_picket_count := 0
+	for chunk_value in fence_visual_chunks.get_children():
+		var fence_chunk := chunk_value as MultiMeshInstance3D
+		if fence_chunk == null or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
+			_fail("A plot fence render chunk is missing or does not use the intended view-distance limit.")
+			return
+		if str(fence_chunk.get_meta("fence_component", "")) == "posts":
+			chunked_post_count += fence_chunk.multimesh.instance_count
+		elif str(fence_chunk.get_meta("fence_component", "")) == "pickets":
+			chunked_picket_count += fence_chunk.multimesh.instance_count
+	if chunked_post_count != int(fences.get_meta("post_count", -1)) or chunked_picket_count != int(fences.get_meta("picket_count", -1)):
+		_fail("Plot-local fence chunks must preserve every wooden post and picket in the aggregate construction buffers.")
+		return
 	var daylight := campus.get_node_or_null("Soft_Daylight") as DirectionalLight3D
 	var shadow_check_trunks := campus.get_node_or_null("Campus_Tree_Trunks") as MultiMeshInstance3D
 	var shadow_check_canopies := campus.get_node_or_null("Campus_Tree_Canopies") as MultiMeshInstance3D
@@ -775,6 +821,16 @@ func _run_test() -> void:
 		return
 	if camera.get_parent() != campus or camera.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_OFF:
 		_fail("The first-person camera must remain independent and follow the interpolated player transform manually.")
+		return
+	if not is_equal_approx(camera.far, 300.0) or camera.cull_mask != 1:
+		_fail("The first-person camera must use the 300 m campus far plane and exclude aggregate compatibility render buffers.")
+		return
+	var campus_world_environment := campus.get_node_or_null("Campus_World_Environment") as WorldEnvironment
+	if campus_world_environment == null or campus_world_environment.environment == null or not campus_world_environment.environment.fog_enabled:
+		_fail("The campus must use distance fog to blend out far terrain before the camera far plane.")
+		return
+	if not is_equal_approx(campus_world_environment.environment.fog_depth_begin, 165.0) or not is_equal_approx(campus_world_environment.environment.fog_depth_end, 300.0):
+		_fail("The campus distance fog must begin at 165 m and blend fully by the 300 m far plane.")
 		return
 	if campus.get_meta("camera_perspective", "") != "first_person_eye_only":
 		_fail("The campus camera is not configured for strict eye-only first-person view.")
