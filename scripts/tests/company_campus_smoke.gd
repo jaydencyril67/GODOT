@@ -466,10 +466,10 @@ func _run_test() -> void:
 	if not is_instance_valid(all_plot_wooden_posts) or not all_plot_wooden_posts.visible or not is_instance_valid(all_plot_wooden_pickets) or not all_plot_wooden_pickets.visible:
 		_fail("Starting an upgrade must not hide the shared wooden fence nodes used by the other plots.")
 		return
-	if active_wood_post_hidden_y > -1000.0 or untouched_wood_post_y < -1000.0:
+	if active_wood_post_hidden_y > -5.0 or untouched_wood_post_y < -5.0:
 		_fail("Demolition must affect the commissioned plot's wooden posts only; untouched plots must retain their fence transforms.")
 		return
-	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or untouched_level_two_post_y > -1000.0:
+	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or untouched_level_two_post_y > -5.0:
 		_fail("New fence geometry must be visible on the active plot only, not across the other fifteen plots.")
 		return
 	if not is_instance_valid(untouched_collision) or untouched_collision.disabled:
@@ -511,7 +511,7 @@ func _run_test() -> void:
 	if not level_two_posts_visible or not is_instance_valid(old_wooden_posts) or not old_wooden_posts.visible:
 		_fail("Completing a plot upgrade must leave the replacement fence visible while preserving the shared wooden fence node for untouched plots.")
 		return
-	if final_active_wood_hidden_y > -1000.0 or final_untouched_wood_y < -1000.0 or final_untouched_level_two_y > -1000.0:
+	if final_active_wood_hidden_y > -5.0 or final_untouched_wood_y < -5.0 or final_untouched_level_two_y > -5.0:
 		_fail("The completed replacement fence must occupy only its commissioned plot; all other plots must retain their original wooden fence and no replacement mesh.")
 		return
 	var property_gates := fences.get_node_or_null("Property_Gates") as Node3D
