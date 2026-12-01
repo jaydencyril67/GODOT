@@ -15,6 +15,7 @@ const FenceConstructionManagerScript = preload("res://scripts/world/fence_constr
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const GroundConstructionManagerScript = preload("res://scripts/world/ground_construction_manager.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
+const SecurityBuildingConstructionManagerScript = preload("res://scripts/world/security_building_construction_manager.gd")
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
@@ -150,6 +151,9 @@ var _asphalt_texture: Texture2D
 var fence_construction_manager: Node
 var owned_plot_gate_construction_manager: Node
 var ground_construction_manager: Node
+var security_building_construction_manager: Node
+var configured_owned_security_buildings: Dictionary = {}
+var configured_pending_security_building: Dictionary = {}
 var configured_pending_ground_upgrade: Dictionary = {}
 var configured_owned_plot_gates: Dictionary = {}
 var configured_pending_owned_plot_gate: Dictionary = {}
@@ -210,6 +214,8 @@ func update_career_hud(
 			owned_plot_gate_construction_manager.call("set_clock_paused", career_clock_paused)
 		if is_instance_valid(ground_construction_manager):
 			ground_construction_manager.call("set_clock_paused", career_clock_paused)
+		if is_instance_valid(security_building_construction_manager):
+			security_building_construction_manager.call("set_clock_paused", career_clock_paused)
 
 
 func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
@@ -266,6 +272,21 @@ func update_owned_plot_gate_clock(game_date_unix: float) -> void:
 	configured_game_date_unix = game_date_unix
 	if is_instance_valid(owned_plot_gate_construction_manager):
 		owned_plot_gate_construction_manager.call("update_game_date", game_date_unix)
+
+
+func configure_security_building_state(installed_buildings: Dictionary, pending_building: Dictionary, game_date_unix: float) -> void:
+	configured_owned_security_buildings = installed_buildings.duplicate(true)
+	configured_pending_security_building = pending_building.duplicate(true)
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(security_building_construction_manager):
+		security_building_construction_manager.call("configure_state", configured_owned_security_buildings, configured_pending_security_building, configured_game_date_unix)
+		security_building_construction_manager.call("set_clock_paused", configured_game_clock_paused)
+
+
+func update_security_building_construction_clock(game_date_unix: float) -> void:
+	configured_game_date_unix = game_date_unix
+	if is_instance_valid(security_building_construction_manager):
+		security_building_construction_manager.call("update_game_date", game_date_unix)
 
 
 func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) -> void:
@@ -996,6 +1017,19 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		configured_game_date_unix
 	)
 	owned_plot_gate_construction_manager.call("set_clock_paused", configured_game_clock_paused)
+
+	security_building_construction_manager = SecurityBuildingConstructionManagerScript.new()
+	security_building_construction_manager.name = "Security_Building_Construction_Manager"
+	add_child(security_building_construction_manager)
+	security_building_construction_manager.call(
+		"initialize",
+		section_root,
+		get_node_or_null("Campus_Construction_Machinery"),
+		configured_owned_security_buildings,
+		configured_pending_security_building,
+		configured_game_date_unix
+	)
+	security_building_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 
 
 func _build_idle_construction_machinery() -> void:
