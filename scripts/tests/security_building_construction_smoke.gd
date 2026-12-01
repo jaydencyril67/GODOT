@@ -151,6 +151,22 @@ func _run_test() -> void:
 	var manager := SecurityBuildingConstructionManagerScript.new()
 	test_root.add_child(manager)
 	manager.call("initialize", Node3D.new(), machinery_root, {"LAND-01":"standard_security_post"}, {}, 1577836800.0)
+	for design_value in designs:
+		var placement_design: Dictionary = design_value
+		for section_index in range(16):
+			var plot_id := "LAND-%02d" % (section_index + 1)
+			var placement: Dictionary = manager.call("_get_building_placement", plot_id, placement_design)
+			var frame: Dictionary = manager.call("_get_plot_entrance_transform", plot_id)
+			var building_position: Vector3 = placement["position"]
+			var outward: Vector3 = frame["outward"]
+			var tangent: Vector3 = frame["tangent"]
+			var depth := float(placement_design["depth"])
+			var width := float(placement_design["width"])
+			var actual_fence_gap := (Vector3(frame["position"]) - building_position).dot(outward) - depth * 0.5 - 1.76
+			var actual_gate_gap := (building_position - Vector3(frame["position"])).dot(tangent) - width * 0.5 - 2.64 - 4.0
+			if not is_equal_approx(actual_fence_gap, 0.65) or not is_equal_approx(actual_gate_gap, 0.65):
+				_fail("%s on %s does not preserve the required fence and gate-side clearances." % [str(placement_design["id"]), plot_id])
+				return
 	manager.call("set_clock_paused", true)
 	if str(machinery_root.get_meta("machinery_state", "")) != "fence_construction_active" or not bool(machinery_root.get_meta("work_enabled", false)):
 		_fail("An idle Security manager must never pause or overwrite a shared fence/ground construction job.")
@@ -165,9 +181,16 @@ func _run_test() -> void:
 	if installed_building == null:
 		_fail("A completed building must be physically restored from its saved owned-building record.")
 		return
-	var expected_position := Vector3(-224.0, 0.0, 236.0)
+	var standard_placement: Dictionary = manager.call("_get_building_placement", "LAND-01", SecurityBuildingAssetsScript.get_design("standard_security_post"))
+	var expected_position: Vector3 = standard_placement["position"]
 	if installed_building.global_position.distance_to(expected_position) > 0.01:
-		_fail("The building must be located beside and inside the actual LAND-01 gate line.")
+		_fail("The building must sit immediately inside the LAND-01 fence, beside rather than across its gate opening.")
+	if not is_equal_approx(float(installed_building.get_meta("security_building_fence_gap_metres", -1.0)), 0.65):
+		_fail("The building must retain a small, visible, non-touching gap from the perimeter fence.")
+		return
+	if not is_equal_approx(float(installed_building.get_meta("security_building_gate_side_gap_metres", -1.0)), 0.65):
+		_fail("The building and temporary site markers must stay clear of the gate opening.")
+		return
 		return
 	var facing := installed_building.global_transform.basis * Vector3(0.0, 0.0, -1.0)
 	if facing.dot(Vector3.RIGHT) < 0.99:
@@ -252,12 +275,38 @@ func _run_test() -> void:
 	if unique_supply_stations.size() != 10:
 		_fail("The ten Security Building roles must use ten independent material-supply stations.")
 		return
+	var worker_frame: Dictionary = manager.call("_get_plot_entrance_transform", "LAND-01")
+	var worker_outward: Vector3 = worker_frame["outward"]
+	var worker_gate_position: Vector3 = worker_frame["position"]
+	for worker_index in range(test_workers.size()):
+		var worker := test_workers[worker_index]
+		var worker_inside_distance := (Vector3(worker_gate_position) - worker.global_position).dot(worker_outward)
+		if worker_inside_distance <= 0.5 or str(worker.get_meta("security_building_work_zone", "")).is_empty():
+			_fail("Security worker %d must use a rear or far-side station inside the plot, never the gate frontage." % (worker_index + 1))
+			return
+		var worksite := manager.get("_worksite_root") as Node3D
+		var supply_station := worksite.get_node_or_null(str(worker.get_meta("construction_supply_station", ""))) as Node3D if is_instance_valid(worksite) else null
+		if supply_station == null or (Vector3(worker_gate_position) - supply_station.global_position).dot(worker_outward) <= 0.5:
+			_fail("Security worker %d's physical material station must remain inside the plot." % (worker_index + 1))
+			return
 	manager.set("_active_plot_id", "LAND-01")
 	manager.set("_active_design_id", "standard_security_post")
 	manager.call("_build_machine_routes")
 	if not bool(manager.get_meta("machine_routes_valid", false)) or str(manager.get_meta("machine_route_separation", "")) != "excavator_left_side_telehandler_right_side":
 		_fail("The two machines must receive valid, separated construction-site routes.")
 		return
+	var machine_routes: Array = manager.get("_machine_routes")
+	for machine_index in range(machine_routes.size()):
+		var route: Array = machine_routes[machine_index]
+		if route.size() < 6:
+			_fail("Each construction machine must have a complete gate-entry and rear-service route.")
+			return
+		for route_index in range(2, route.size()):
+			var route_position: Vector3 = route[route_index]
+			var route_inside_distance := (Vector3(worker_gate_position) - route_position).dot(worker_outward)
+			if route_inside_distance <= 0.5:
+				_fail("Construction machines must remain inside the plot after passing through the gate.")
+				return
 	if str(excavator.get_meta("security_building_machine_role", "")) != "EXCAVATOR & SITE PREPARATION" or str(telehandler.get_meta("security_building_machine_role", "")) != "TELEHANDLER & MATERIAL LIFTING":
 		_fail("The two campus machines must have distinct security-building construction assignments.")
 		return

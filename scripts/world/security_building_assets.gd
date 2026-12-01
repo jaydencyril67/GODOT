@@ -61,8 +61,9 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	for x in [-width * 0.5 - 1.7, width * 0.5 + 1.7]:
 		for z in [-depth * 0.5 - 1.7, depth * 0.5 + 1.7]:
 			_add_box(site, "SurveyPeg", Vector3(0.12, 0.7, 0.12), Vector3(x, 0.35, z), accent_material)
-	_add_safety_cone(site, Vector3(-width * 0.5 - 2.4, 0.0, -depth * 0.5 - 2.4), accent_material)
-	_add_safety_cone(site, Vector3(width * 0.5 + 2.4, 0.0, -depth * 0.5 - 2.4), accent_material)
+	# Keep front survey cones inside the same fence stand-off as the building.
+	_add_safety_cone(site, Vector3(-width * 0.5 - 2.4, 0.0, -depth * 0.5 - 1.3), accent_material)
+	_add_safety_cone(site, Vector3(width * 0.5 + 2.4, 0.0, -depth * 0.5 - 1.3), accent_material)
 
 	var foundation := _stage(root, "Stage_Foundations")
 	foundation.set_meta("construction_stage", "foundation_and_floor")

@@ -15,6 +15,13 @@ const SECTION_COLUMN_CENTERS := [-300.0, -100.0, 100.0, 300.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 const SECTION_HALF_WIDTH := 94.0
 const SECTION_HALF_DEPTH := 69.0
+const SECTION_GATE_WIDTH := 8.0
+const SITE_FRONT_PROJECTION := 1.76
+const SITE_SIDE_PROJECTION := 2.64
+const SITE_VISIBLE_CLEARANCE := 0.65
+const WORKER_SITE_STANDOFF := 2.7
+const MACHINE_SITE_SIDE_STANDOFF := 1.5
+const MACHINE_REAR_STANDOFF := 5.5
 
 const WORK_ROLES := [
 	"SITE SUPERVISOR",
@@ -61,7 +68,7 @@ func initialize(
 	name = "Security_Building_Construction_Manager"
 	_sections_root = sections_root
 	_machinery_root = machinery_root
-	set_meta("manager_version", "walk_in_security_building_construction_v1")
+	set_meta("manager_version", "walk_in_security_building_construction_v2_fence_adjacent_layout")
 	set_meta("expected_worker_count", EXPECTED_WORKER_COUNT)
 	set_meta("machine_count", MACHINE_COUNT)
 	set_meta("worker_count", 0)
@@ -214,11 +221,12 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	var design: Dictionary = BuildingAssetsScript.get_design(design_id)
 	if design.is_empty():
 		return null
+	var placement := _get_building_placement(plot_id, design)
 	var frame := _get_plot_entrance_transform(plot_id)
 	var section_index := int(frame.get("section_index", 0))
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
 	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
-	var building_spawn_position: Vector3 = frame["position"] - outward * 18.0 + tangent * 11.0
+	var building_spawn_position: Vector3 = placement["position"]
 	var model: Node3D = BuildingAssetsScript.create_building_model(design_id, progress, under_construction)
 	if not is_instance_valid(model):
 		return null
@@ -230,6 +238,11 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 	model.set_meta("gate_adjacent_security_site", true)
 	model.set_meta("security_building_position", building_spawn_position)
 	model.set_meta("security_building_facing", "toward_plot_gate")
+	model.set_meta("security_building_placement_profile", "inside_plot_next_to_gate_with_independent_fence_gap")
+	model.set_meta("security_building_fence_gap_metres", float(placement["fence_clearance_metres"]))
+	model.set_meta("security_building_gate_side_gap_metres", float(placement["gate_clearance_metres"]))
+	model.set_meta("security_building_fence_normal_offset_metres", float(placement["fence_normal_offset_metres"]))
+	model.set_meta("security_building_gate_side_offset_metres", float(placement["gate_side_offset_metres"]))
 	model.set_meta("is_walkable_from_campus", true)
 	_building_root.add_child(model)
 	return model
@@ -251,6 +264,59 @@ func _get_plot_entrance_transform(plot_id: String) -> Dictionary:
 		"tangent": tangent,
 		"section_index": section_index,
 		"side": side
+	}
+
+
+func _get_building_placement(plot_id: String, design: Dictionary) -> Dictionary:
+	var frame := _get_plot_entrance_transform(plot_id)
+	var outward: Vector3 = frame["outward"]
+	var tangent: Vector3 = frame["tangent"]
+	var gate_position: Vector3 = frame["position"]
+	var width := maxf(float(design.get("width", 8.0)), 1.0)
+	var depth := maxf(float(design.get("depth", 7.0)), 1.0)
+	# The authored front canopy and temporary survey markers are the closest
+	# parts to the fence. Keep a visible 0.65 m gap after those projections.
+	var fence_normal_offset := depth * 0.5 + SITE_FRONT_PROJECTION + SITE_VISIBLE_CLEARANCE
+	# The site cones are the widest temporary pieces beside the gate opening.
+	# This places the complete building/worksite to one side of the gate.
+	var gate_side_offset := SECTION_GATE_WIDTH * 0.5 + width * 0.5 + SITE_SIDE_PROJECTION + SITE_VISIBLE_CLEARANCE
+	var building_position := gate_position - outward * fence_normal_offset + tangent * gate_side_offset
+	return {
+		"position": building_position,
+		"fence_normal_offset_metres": fence_normal_offset,
+		"gate_side_offset_metres": gate_side_offset,
+		"fence_clearance_metres": fence_normal_offset - depth * 0.5 - SITE_FRONT_PROJECTION,
+		"gate_clearance_metres": gate_side_offset - width * 0.5 - SITE_SIDE_PROJECTION - SECTION_GATE_WIDTH * 0.5
+	}
+
+
+func _get_worker_site_layout(
+	worker_index: int,
+	width: float,
+	depth: float,
+	building_position: Vector3,
+	outward: Vector3,
+	tangent: Vector3
+) -> Dictionary:
+	var safe_index := clampi(worker_index, 0, EXPECTED_WORKER_COUNT - 1)
+	if safe_index < 5:
+		var column := safe_index
+		var local_x := (float(column) - 2.0) * minf(width * 0.26, 3.0)
+		var station := building_position - outward * (depth * 0.5 + WORKER_SITE_STANDOFF) + tangent * local_x
+		var target := building_position - outward * (depth * 0.5 - 0.16) + tangent * (local_x * 0.45) + Vector3.UP * 1.25
+		return {
+			"station": station,
+			"target": target,
+			"zone": "rear_service_side"
+		}
+	var side_index := safe_index - 5
+	var local_z := (float(side_index) - 2.0) * depth * 0.17
+	var side_station := building_position + tangent * (width * 0.5 + WORKER_SITE_STANDOFF) - outward * local_z
+	var side_target := building_position + tangent * (width * 0.5 - 0.16) - outward * (local_z * 0.45) + Vector3.UP * 1.25
+	return {
+		"station": side_station,
+		"target": side_target,
+		"zone": "far_side_service_lane"
 	}
 
 
@@ -362,25 +428,12 @@ func _assign_workers_to_site() -> void:
 		"FinalInspectionTripod"
 	]
 	for worker_index in range(_workers.size()):
-		var row := floori(float(worker_index) / 5.0)
-		var column := worker_index % 5
-		var x := (float(column) - 2.0) * minf(width * 0.26, 3.0)
-		var z := -depth * 0.5 - 2.7 if row == 0 else depth * 0.5 + 2.7
-		if worker_index >= 8:
-			x = -width * 0.5 - 3.0 if worker_index == 8 else width * 0.5 + 3.0
-			z = 0.0
-		var station := building_position + tangent * x - outward * z
+		var layout := _get_worker_site_layout(worker_index, width, depth, building_position, outward, tangent)
+		var station: Vector3 = layout["station"]
+		var target: Vector3 = layout["target"]
 		var inward := (building_position - station).normalized()
 		var standby := station - inward * 1.35
 		var work := station + inward * 0.15
-		var target := Vector3.ZERO
-		if worker_index < 5:
-			target = building_position + tangent * (x * 0.45) + outward * (depth * 0.5 - 0.16) + Vector3.UP * 1.25
-		elif worker_index < 8:
-			target = building_position + tangent * (x * 0.45) - outward * (depth * 0.5 - 0.16) + Vector3.UP * 1.25
-		else:
-			var side_sign := -1.0 if worker_index == 8 else 1.0
-			target = building_position + tangent * (side_sign * (width * 0.5 - 0.16)) + Vector3.UP * 1.25
 		var worker := _workers[worker_index]
 		var supply_station: Node3D = null
 		if is_instance_valid(_worksite_root):
@@ -404,8 +457,9 @@ func _assign_workers_to_site() -> void:
 		worker.set_meta("construction_assignment", WORK_ROLES[worker_index])
 		worker.set_meta("assigned_building_plot_id", _active_plot_id)
 		worker.set_meta("construction_supply_station", role_equipment[worker_index])
+		worker.set_meta("security_building_work_zone", str(layout["zone"]))
 	set_meta("worker_assignments", WORK_ROLES.duplicate())
-	set_meta("worker_work_pattern", "ten_role_specific_material_handlers_and_tool_operators_around_a_walk_in_building")
+	set_meta("worker_work_pattern", "ten_role_specific_workers_on_rear_and_far_sides_clear_of_gate_frontage")
 	set_meta("worker_tool_and_material_interaction_enabled", true)
 	set_meta("worker_count", _workers.size())
 
@@ -425,7 +479,8 @@ func _build_machine_routes() -> void:
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
 	var gate_position: Vector3 = frame["position"]
-	var building_position: Vector3 = gate_position - outward * 18.0 + tangent * 11.0
+	var placement := _get_building_placement(_active_plot_id, design)
+	var building_position: Vector3 = placement["position"]
 	var parking_by_section: Dictionary = _machinery_root.get_meta("parking_positions_by_section", {})
 	var parking_value: Variant = parking_by_section.get(int(frame["section_index"]), {})
 	var parking: Dictionary = parking_value if parking_value is Dictionary else {}
@@ -435,19 +490,22 @@ func _build_machine_routes() -> void:
 		var parked_position: Vector3 = parking.get(parking_key, machine.global_position)
 		machine.position = parked_position
 		var side_sign := -1.0 if machine_index == 0 else 1.0
-		var side_offset := side_sign * (width * 0.5 + 5.0)
+		var side_offset := -width * 0.5 - MACHINE_SITE_SIDE_STANDOFF if machine_index == 0 else width * 0.5 + MACHINE_SITE_SIDE_STANDOFF
 		var gate_lane_offset := side_sign * 2.25
 		var road_approach := gate_position + outward * 4.0 + tangent * gate_lane_offset
 		var inside_gate := gate_position - outward * 6.0 + tangent * gate_lane_offset
-		var front_position: Vector3 = building_position + tangent * side_offset + outward * (depth * 0.5 + 5.5)
-		var rear_position: Vector3 = building_position + tangent * side_offset - outward * (depth * 0.5 + 5.5)
+		# After entering, both machines continue down the clear internal aisle
+		# before turning behind the building into separate rear service lanes.
+		var deep_entry_lane := gate_position - outward * (depth + 4.5) + tangent * gate_lane_offset
+		var rear_position := building_position + tangent * side_offset - outward * (depth * 0.5 + MACHINE_REAR_STANDOFF)
+		var work_position := rear_position - outward * 3.0
 		var route: Array[Vector3] = [
 			machine.global_position,
 			road_approach,
 			inside_gate,
-			front_position,
+			deep_entry_lane,
 			rear_position,
-			rear_position + tangent * (-side_sign * 2.0)
+			work_position
 		]
 		_machine_routes[machine_index] = route
 		var length := 0.0
@@ -458,9 +516,11 @@ func _build_machine_routes() -> void:
 		machine.set_meta("security_building_machine", true)
 		machine.set_meta("security_building_machine_role", "EXCAVATOR & SITE PREPARATION" if machine_index == 0 else "TELEHANDLER & MATERIAL LIFTING")
 		machine.set_meta("security_building_route_length_metres", length)
+		machine.set_meta("security_building_route_avoids_gate_frontage", true)
 		set_meta("machine_%d_route_waypoints" % machine_index, route.size())
 	set_meta("machine_routes_valid", _machine_routes[0].size() >= 3 and _machine_routes[1].size() >= 3)
 	set_meta("machine_route_separation", "excavator_left_side_telehandler_right_side")
+	set_meta("machine_route_access_model", "clear_gate_entry_then_separate_rear_service_lanes_inside_plot")
 
 
 func _build_worksite_set() -> void:
@@ -472,6 +532,7 @@ func _build_worksite_set() -> void:
 	_worksite_root.name = "SecurityBuilding_ActiveWorksite"
 	_worksite_root.set_meta("ten_task_specific_workstations", true)
 	_worksite_root.set_meta("site_equipment_visible_during_construction", true)
+	_worksite_root.set_meta("worksite_layout_model", "rear_and_far_sides_only_gate_frontage_clear")
 	_building_root.add_child(_worksite_root)
 
 	var design: Dictionary = BuildingAssetsScript.get_design(_active_design_id)
@@ -501,14 +562,8 @@ func _build_worksite_set() -> void:
 		"FinalInspectionTripod"
 	]
 	for worker_index in range(EXPECTED_WORKER_COUNT):
-		var row := floori(float(worker_index) / 5.0)
-		var column := worker_index % 5
-		var x := (float(column) - 2.0) * minf(width * 0.26, 3.0)
-		var z := -depth * 0.5 - 2.7 if row == 0 else depth * 0.5 + 2.7
-		if worker_index >= 8:
-			x = -width * 0.5 - 3.0 if worker_index == 8 else width * 0.5 + 3.0
-			z = 0.0
-		var station := building_position + tangent * x - outward * z
+		var layout := _get_worker_site_layout(worker_index, width, depth, building_position, outward, tangent)
+		var station: Vector3 = layout["station"]
 		var equipment_position := station + tangent * 1.0 + outward * 0.7
 		var equipment := Node3D.new()
 		equipment.name = role_equipment[worker_index]
