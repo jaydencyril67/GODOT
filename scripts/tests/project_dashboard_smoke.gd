@@ -1,7 +1,6 @@
 extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
-const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 
 const EXPECTED_CATEGORIES := [
 	"main_building",
