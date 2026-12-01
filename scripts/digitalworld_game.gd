@@ -11,6 +11,7 @@ const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboa
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const GateAssetLibraryScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
+const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
@@ -91,6 +92,7 @@ var last_fence_manager_progress_step := -1
 var last_fence_dashboard_progress_step := -1
 var last_owned_gate_dashboard_progress_step := -1
 var last_ground_dashboard_progress_step := -1
+var last_security_building_dashboard_progress_step := -1
 var career: Dictionary = {}
 var api_client
 var current_screen := "menu"
@@ -230,10 +232,12 @@ func _process(delta: float) -> void:
 	_advance_fence_upgrade_schedule()
 	_advance_owned_plot_gate_schedule()
 	_advance_ground_upgrade_schedule()
+	_advance_security_building_schedule()
 	if is_instance_valid(company_campus):
 		company_campus.call("update_fence_construction_clock", game_date_unix)
 		company_campus.call("update_owned_plot_gate_clock", game_date_unix)
 		company_campus.call("update_ground_construction_clock", game_date_unix)
+		company_campus.call("update_security_building_construction_clock", game_date_unix)
 	var current_day := floori(game_date_unix / 86400.0)
 	var current_month := _get_game_month_key(game_date_unix)
 	if current_month != previous_month:
@@ -380,6 +384,10 @@ func _normalize_land_parcel_state() -> void:
 	career["active_land_parcel_id"] = active_id if active_is_accessible else first_accessible_id
 	if not (career.get("pending_ground_upgrade", {}) is Dictionary):
 		career["pending_ground_upgrade"] = {}
+	if not (career.get("owned_security_buildings", {}) is Dictionary):
+		career["owned_security_buildings"] = {}
+	if not (career.get("pending_security_building", {}) is Dictionary):
+		career["pending_security_building"] = {}
 
 
 func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_status: String = "owned") -> bool:
@@ -695,6 +703,7 @@ func _show_home_scene() -> void:
 	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix, int(career.get("fence_section_index", 0)))
 	campus.call("configure_owned_plot_gate_state", career.get("owned_plot_gates", {}), career.get("pending_owned_plot_gate", {}), game_date_unix)
 	campus.call("configure_ground_upgrade_state", career.get("land_parcels", []), career.get("pending_ground_upgrade", {}), game_date_unix)
+	campus.call("configure_security_building_state", career.get("owned_security_buildings", {}), career.get("pending_security_building", {}), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
@@ -761,6 +770,7 @@ func _open_project_from_campus() -> void:
 	project_dashboard.connect("fence_upgrade_requested", Callable(self, "_on_fence_upgrade_requested"))
 	project_dashboard.connect("gate_purchase_requested", Callable(self, "_on_gate_purchase_requested"))
 	project_dashboard.connect("ground_upgrade_requested", Callable(self, "_on_ground_upgrade_requested"))
+	project_dashboard.connect("security_building_purchase_requested", Callable(self, "_on_security_building_purchase_requested"))
 	project_dashboard.call(
 		"configure_fence_upgrade_state",
 		int(career.get("fence_level", 1)),
@@ -784,6 +794,13 @@ func _open_project_from_campus() -> void:
 		career.get("pending_ground_upgrade", {}),
 		float(career.get("balance", STARTING_COMPANY_BALANCE))
 	)
+	project_dashboard.call(
+		"configure_security_building_state",
+		selected_plot_id,
+		career.get("owned_security_buildings", {}),
+		career.get("pending_security_building", {}),
+		float(career.get("balance", STARTING_COMPANY_BALANCE))
+	)
 	root.add_child(project_dashboard)
 	current_screen = "project_development"
 	var entrance := create_tween()
@@ -799,8 +816,8 @@ func _on_gate_purchase_requested(design_id: String, requested_cost: int, request
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the current Ground or fence project before commissioning an entrance gate.")
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
+		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the active Ground, fence, or Security Building project before commissioning an entrance gate. The shared crew and two machines can serve one project at a time.")
 		return
 	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
 	if pending_value is Dictionary and not pending_value.is_empty():
@@ -845,7 +862,7 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty():
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
 		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
 		return
 	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
@@ -969,8 +986,8 @@ func _advance_owned_plot_gate_schedule() -> void:
 func _on_fence_upgrade_requested(level: int, requested_cost: int) -> void:
 	var installed_level := clampi(int(career.get("fence_level", 1)), 1, 4)
 	var pending_value: Variant = career.get("pending_fence_upgrade", {})
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the current Ground, fence, or entrance-gate project before starting another construction job. The two campus machines and active crew are reserved for one project at a time.")
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
+		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the current Ground, entrance-gate, or Security Building project before starting another construction job. The two campus machines and ten-person crew are reserved for one project at a time.")
 		return
 	if pending_value is Dictionary and not pending_value.is_empty():
 		_show_notice("UPGRADE ALREADY PENDING", "A fence upgrade payment has already been recorded. Complete that construction project before commissioning another fence level.")
@@ -1003,7 +1020,7 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 		_show_notice("PAYMENT CANCELLED", "The fence upgrade selection is no longer valid. No money was deducted.")
 		return
 	var pending_value: Variant = career.get("pending_fence_upgrade", {})
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
 		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
 		return
 	if pending_value is Dictionary and not pending_value.is_empty():
@@ -1066,8 +1083,8 @@ func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, reques
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before changing its ground.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the current Ground, fence, or entrance-gate project before commissioning another. The two campus machines and active construction crew are reserved for one project at a time.")
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
+		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the active Ground, fence, entrance-gate, or Security Building project before commissioning another. The two campus machines and ten-person construction crew are reserved for one project at a time.")
 		return
 	var current_ground := "natural_grass"
 	for parcel_value in career.get("land_parcels", []):
@@ -1109,7 +1126,7 @@ func _complete_ground_upgrade_payment(ground_id: String, requested_cost: int, re
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
 		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
 		return
 	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
@@ -1252,6 +1269,177 @@ func _advance_ground_upgrade_schedule() -> void:
 		"GROUND CONSTRUCTION COMPLETED",
 		"%s is now installed on %s. The two machines have finished their coverage passes and the ten-person inspection crew has left the plot." % [
 			str(pending.get("design_name", design.get("name", "Ground finish"))),
+			str(pending.get("plot_id", "your plot"))
+		]
+	)
+
+
+func _on_security_building_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
+	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("SECURITY BUILDING NOT AVAILABLE", "That selection does not match one of the six approved Security Building catalogue designs.")
+		return
+	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
+		_show_notice("PLOT NOT AVAILABLE", "Choose a plot your company can access before commissioning its Security Building.")
+		return
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
+		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "The ten construction workers and two campus machines are already reserved by another project. Complete it before starting this building.")
+		return
+	var installed_value: Variant = career.get("owned_security_buildings", {})
+	var installed_buildings: Dictionary = installed_value if installed_value is Dictionary else {}
+	if not str(installed_buildings.get(plot_id, "")).is_empty():
+		_show_notice("SECURITY BUILDING ALREADY INSTALLED", "%s already has a Security Building. Each plot can currently host one gate-side Security Building." % plot_id)
+		return
+	var balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
+	if balance < float(requested_cost):
+		_show_notice("INSUFFICIENT COMPANY FUNDS", "This building requires %s. Your available company balance is %s." % [_format_balance(float(requested_cost)), _format_balance(balance)])
+		return
+	var remaining_balance := balance - float(requested_cost)
+	_show_confirmation(
+		"CONFIRM SECURITY BUILDING PAYMENT",
+		"Commission %s for %s?\n\nFull one-time building cost: %s\nConstruction duration: %d in-game days\nConstruction workforce: 10 workers\nConstruction machinery: 1 tracked excavator + 1 telehandler\n\nThe building will be erected beside the plot gate in visible stages. Its completed floor plan, interior, windows and open entrance will be physically walkable.\n\nAvailable balance: %s\nBalance after payment: %s" % [
+			str(design.get("name", "Security Building")),
+			plot_id,
+			_format_balance(float(requested_cost)),
+			requested_duration_days,
+			_format_balance(balance),
+			_format_balance(remaining_balance)
+		],
+		"CONFIRM PAYMENT",
+		Callable(self, "_complete_security_building_payment").bind(design_id, requested_cost, requested_duration_days, plot_id)
+	)
+
+
+func _complete_security_building_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
+	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("PAYMENT CANCELLED", "The selected Security Building is no longer valid. No money was deducted.")
+		return
+	if not _career_plot_is_accessible(plot_id):
+		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
+		return
+	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty() or not career.get("pending_security_building", {}).is_empty():
+		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
+		return
+	var installed_value: Variant = career.get("owned_security_buildings", {})
+	var installed_buildings: Dictionary = installed_value if installed_value is Dictionary else {}
+	if not str(installed_buildings.get(plot_id, "")).is_empty():
+		_show_notice("PAYMENT CANCELLED", "A Security Building was installed on this plot before payment confirmation. No money was deducted.")
+		return
+	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
+	if previous_balance < float(requested_cost):
+		_show_notice("PAYMENT CANCELLED", "Your available balance changed before confirmation. No money was deducted.")
+		return
+	var previous_pending_value: Variant = career.get("pending_security_building", {})
+	var previous_pending: Dictionary = previous_pending_value.duplicate(true) if previous_pending_value is Dictionary else {}
+	var previous_active_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
+	var start_date := game_date_unix
+	var completion_date := start_date + float(requested_duration_days) * 86400.0
+	career["balance"] = previous_balance - float(requested_cost)
+	career["active_land_parcel_id"] = plot_id
+	career["pending_security_building"] = {
+		"plot_id": plot_id,
+		"design_id": design_id,
+		"design_name": str(design.get("name", "Security Building")),
+		"cost": requested_cost,
+		"duration_days": requested_duration_days,
+		"status": "construction_in_progress",
+		"construction_phase": "site_preparation",
+		"construction_progress_percent": 0,
+		"construction_days_elapsed": 0.0,
+		"construction_days_remaining": float(requested_duration_days),
+		"worker_count": 10,
+		"machine_count": 2,
+		"started_at_game_date_unix": start_date,
+		"completes_at_game_date_unix": completion_date,
+		"paid_at_game_date_unix": start_date,
+		"paid_at": Time.get_datetime_string_from_system(true)
+	}
+	if not _save_career():
+		career["balance"] = previous_balance
+		career["pending_security_building"] = previous_pending
+		career["active_land_parcel_id"] = previous_active_plot_id
+		_show_notice("PAYMENT NOT SAVED", "The Security Building payment could not be saved. Your company balance has not changed.")
+		return
+	last_security_building_dashboard_progress_step = -1
+	_update_home_status_bar()
+	_refresh_security_building_state()
+	_show_notice(
+		"SECURITY BUILDING PAYMENT CONFIRMED",
+		"%s has been paid in full. The ten construction workers and two machines are mobilising at %s. The visible build will take %d in-game days." % [
+			str(design.get("name", "The Security Building")),
+			plot_id,
+			requested_duration_days
+		]
+	)
+
+
+func _refresh_security_building_state() -> void:
+	var installed_value: Variant = career.get("owned_security_buildings", {})
+	var installed_buildings: Dictionary = installed_value if installed_value is Dictionary else {}
+	var pending_value: Variant = career.get("pending_security_building", {})
+	var pending_building: Dictionary = pending_value if pending_value is Dictionary else {}
+	var selected_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
+	if is_instance_valid(company_campus):
+		selected_plot_id = str(company_campus.call("get_active_land_parcel_id"))
+		company_campus.call("configure_security_building_state", installed_buildings, pending_building, game_date_unix)
+	if is_instance_valid(project_dashboard):
+		project_dashboard.call(
+			"configure_security_building_state",
+			selected_plot_id,
+			installed_buildings,
+			pending_building,
+			float(career.get("balance", 0.0))
+		)
+
+
+func _advance_security_building_schedule() -> void:
+	var pending_value: Variant = career.get("pending_security_building", {})
+	if not (pending_value is Dictionary) or pending_value.is_empty():
+		if last_security_building_dashboard_progress_step != -1:
+			_refresh_security_building_state()
+			last_security_building_dashboard_progress_step = -1
+		return
+	var pending: Dictionary = pending_value.duplicate(true)
+	if str(pending.get("status", "")) != "construction_in_progress":
+		return
+	var design := SecurityBuildingAssetsScript.get_design(str(pending.get("design_id", "")))
+	if design.is_empty():
+		push_warning("[SecurityBuilding] Pending construction references an unknown design; retaining the saved project.")
+		return
+	var duration_days := maxf(float(pending.get("duration_days", design.get("duration_days", 1))), 1.0)
+	var start_date := float(pending.get("started_at_game_date_unix", game_date_unix))
+	var elapsed_days := maxf((game_date_unix - start_date) / 86400.0, 0.0)
+	var progress := clampf(elapsed_days / duration_days, 0.0, 1.0)
+	var progress_percent := roundi(progress * 100.0)
+	pending["construction_phase"] = SecurityBuildingAssetsScript.get_phase_for_progress(progress)
+	pending["construction_progress_percent"] = progress_percent
+	pending["construction_days_elapsed"] = minf(elapsed_days, duration_days)
+	pending["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
+	pending["completes_at_game_date_unix"] = start_date + duration_days * 86400.0
+	career["pending_security_building"] = pending
+	var dashboard_step := floori(float(progress_percent) / 5.0)
+	if dashboard_step != last_security_building_dashboard_progress_step:
+		_refresh_security_building_state()
+		last_security_building_dashboard_progress_step = dashboard_step
+	if progress < 1.0:
+		return
+	var previous_owned: Dictionary = career.get("owned_security_buildings", {}).duplicate(true)
+	var previous_pending := pending.duplicate(true)
+	var completed_buildings := previous_owned.duplicate(true)
+	completed_buildings[str(pending.get("plot_id", "LAND-01"))] = str(pending.get("design_id", ""))
+	career["owned_security_buildings"] = completed_buildings
+	career["pending_security_building"] = {}
+	if not _save_career():
+		career["owned_security_buildings"] = previous_owned
+		career["pending_security_building"] = previous_pending
+		return
+	last_security_building_dashboard_progress_step = -1
+	_refresh_security_building_state()
+	_show_notice(
+		"SECURITY BUILDING COMPLETED",
+		"%s is complete at %s. The building has been handed over with its full interior, accessible rooms, windows and open doorway. The construction crew and two machines have left the site." % [
+			str(pending.get("design_name", design.get("name", "Security Building"))),
 			str(pending.get("plot_id", "your plot"))
 		]
 	)
