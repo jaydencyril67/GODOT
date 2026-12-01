@@ -1275,7 +1275,7 @@ func _advance_ground_upgrade_schedule() -> void:
 
 
 func _on_security_building_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	var design: Dictionary = SecurityBuildingAssetsScript.get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("SECURITY BUILDING NOT AVAILABLE", "That selection does not match one of the six approved Security Building catalogue designs.")
 		return
@@ -1403,7 +1403,7 @@ func _advance_security_building_schedule() -> void:
 	var pending: Dictionary = pending_value.duplicate(true)
 	if str(pending.get("status", "")) != "construction_in_progress":
 		return
-	var design := SecurityBuildingAssetsScript.get_design(str(pending.get("design_id", "")))
+	var design: Dictionary = SecurityBuildingAssetsScript.get_design(str(pending.get("design_id", "")))
 	if design.is_empty():
 		push_warning("[SecurityBuilding] Pending construction references an unknown design; retaining the saved project.")
 		return
