@@ -88,6 +88,13 @@ var _task_is_cart := false
 var _task_is_two_hand_load := false
 var _task_load_attached := false
 var _task_animation_phase := 0.0
+var _construction_roam_mode := false
+var _construction_roam_rng := RandomNumberGenerator.new()
+var _construction_roam_center := Vector3.ZERO
+var _construction_roam_side_axis := Vector3.RIGHT
+var _construction_roam_forward_axis := Vector3.FORWARD
+var _construction_roam_half_width := 0.8
+var _construction_roam_half_depth := 1.0
 
 
 func initialize(
@@ -179,6 +186,7 @@ func initialize(
 
 
 func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float = 0.0) -> void:
+	_construction_roam_mode = false
 	_patrol_waypoints.clear()
 	for waypoint_value in waypoints:
 		if not waypoint_value is Dictionary:
@@ -277,8 +285,8 @@ func set_security_building_work_cycle(
 	)
 	set_meta("security_building_work_cycle_enabled", true)
 	set_meta("security_building_work_role", _custom_work_role)
-	set_meta("security_building_work_states", "walk_to_materials_collect_carry_place_tool_work_inspect_return")
-	set_meta("construction_work_task", _custom_work_role)
+	set_meta("security_building_work_states", "standing_walking_independent_site_roaming")
+	set_meta("construction_work_task", "stand_walk_site_roaming")
 
 
 func set_gate_work_cycle(
@@ -293,60 +301,135 @@ func set_gate_work_cycle(
 	task_role: String = "",
 	task_variant_index: int = -1
 ) -> void:
-	# Construction-only task cycle. Fence patrol actors never enter this path.
-	_gate_work_mode = true
+	# Gate and Security Building crews are visual site crews only. The manager
+	# advances the build stages; each worker independently walks and stands nearby.
 	_task_mode = task_mode
 	_task_role = task_role.strip_edges()
 	_custom_work_role = _task_role if not _task_role.is_empty() else _custom_work_role
 	_gate_work_position = work_position
 	_gate_standby_position = standby_position
 	_gate_look_target = look_target
-	_task_source_root = task_source_root
-	_task_output_root = task_output_root
-	_task_target_position = task_target_position if task_target_position != Vector3.ZERO else work_position + Vector3.UP * 0.95
-	_task_variant_index = task_variant_index if task_variant_index >= 0 else _worker_index
+	_task_source_root = null
+	_task_output_root = null
+	_task_target_position = Vector3.ZERO
 	_task_items_placed = 0
-	_task_max_materials = 2
 	_task_load_attached = false
 	_task_is_cart = false
 	_task_is_two_hand_load = false
 	_task_animation_phase = 0.0
-	_task_pickup_position = (
-		_task_source_root.global_position
-		if is_instance_valid(_task_source_root)
-		else standby_position
-	)
-	_resolve_task_specification()
-	_ensure_task_hand_attachments()
-	_create_task_tool()
-	_spawn_task_material()
+	if is_instance_valid(_task_tool_node):
+		_task_tool_node.queue_free()
+	_task_tool_node = null
+	if is_instance_valid(_task_item_node):
+		_task_item_node.queue_free()
+	_task_item_node = null
 
-	_patrol_state = "construction_work_cycle"
-	_action_state = "standing_looking_at_gate" if _task_mode == "gate" else "standing_at_worksite"
-	_at_workstation = false
-	_patrol_timer = maxf(initial_delay, 0.0)
-	_measured_walk_speed = 0.0
-	velocity = Vector3.ZERO
-	_face_target(_gate_look_target, 1.0)
-	_apply_work_ready_pose()
-	set_meta("gate_work_cycle_enabled", _task_mode == "gate")
-	set_meta("construction_work_cycle_enabled", _task_mode == "security")
-	set_meta("gate_work_states", "walk_to_supply_collect_carry_place_use_tool_inspect_return")
+	var forward_axis := work_position - standby_position
+	forward_axis.y = 0.0
+	if forward_axis.length_squared() <= 0.001:
+		forward_axis = Vector3.FORWARD
+	forward_axis = forward_axis.normalized()
+	var side_axis := Vector3.UP.cross(forward_axis)
+	if side_axis.length_squared() <= 0.001:
+		side_axis = Vector3.RIGHT
+	else:
+		side_axis = side_axis.normalized()
+	var is_security_site := task_mode == "security"
+	set_construction_roam_cycle(
+		(work_position + standby_position) * 0.5,
+		side_axis,
+		forward_axis,
+		0.58 if is_security_site else 0.88,
+		0.90 if is_security_site else 1.15,
+		initial_delay,
+		look_target,
+		_custom_work_role,
+		task_mode
+	)
+	set_meta("gate_work_cycle_enabled", task_mode == "gate")
+	set_meta("construction_work_cycle_enabled", is_security_site)
+	set_meta("gate_work_states", "standing_walking_independent_random_site_roaming")
 	set_meta("gate_work_uses_squat_pose", false)
-	set_meta("gate_worker_pose", "standing_ready_to_work")
-	set_meta("worker_interaction_mode", "physical_tool_and_material_handling")
-	set_meta("worker_can_use_tools", true)
-	set_meta("worker_can_carry_materials", true)
-	set_meta("worker_can_install_components", true)
-	set_meta("worker_can_pull_material_cart", _task_is_cart)
-	set_meta("worker_has_physical_tool", is_instance_valid(_task_tool_node))
-	set_meta("worker_tool_type", _task_tool_kind)
-	set_meta("worker_material_type", _task_item_kind)
-	set_meta("worker_task_item_present", is_instance_valid(_task_item_node))
+	set_meta("gate_worker_pose", "standing")
 	set_meta("worker_uses_bend_work_pose", false)
 	set_meta("worker_uses_squat_work_pose", false)
-	set_meta("worker_work_action_sequence", "collect_carry_position_tool_work_inspect_return")
-	set_physics_process(false)
+
+
+func set_construction_roam_cycle(
+	center: Vector3,
+	side_axis: Vector3,
+	forward_axis: Vector3,
+	half_width: float,
+	half_depth: float,
+	initial_delay: float,
+	look_target: Vector3,
+	work_role: String,
+	construction_mode: String
+) -> void:
+	_construction_roam_mode = true
+	_gate_work_mode = false
+	_task_mode = construction_mode
+	_task_role = work_role
+	_custom_work_role = work_role
+	_construction_roam_rng.randomize()
+
+	_construction_roam_center = center
+	_construction_roam_center.y = global_position.y
+	_construction_roam_forward_axis = forward_axis
+	_construction_roam_forward_axis.y = 0.0
+	if _construction_roam_forward_axis.length_squared() <= 0.001:
+		_construction_roam_forward_axis = Vector3.FORWARD
+	_construction_roam_forward_axis = _construction_roam_forward_axis.normalized()
+	_construction_roam_side_axis = side_axis
+	_construction_roam_side_axis.y = 0.0
+	_construction_roam_side_axis -= _construction_roam_forward_axis * _construction_roam_side_axis.dot(_construction_roam_forward_axis)
+	if _construction_roam_side_axis.length_squared() <= 0.001:
+		_construction_roam_side_axis = Vector3.UP.cross(_construction_roam_forward_axis)
+	_construction_roam_side_axis = _construction_roam_side_axis.normalized()
+	_construction_roam_half_width = maxf(half_width, 0.35)
+	_construction_roam_half_depth = maxf(half_depth, 0.45)
+	_gate_look_target = look_target
+
+	global_position = _construction_roam_center
+	reset_physics_interpolation()
+	_patrol_waypoints.clear()
+	_patrol_state = "observing_fence"
+	_action_state = "standing"
+	_at_workstation = true
+	_patrol_timer = maxf(initial_delay, 0.0) + _construction_roam_rng.randf_range(0.15, 1.35)
+	_patrol_speed = PATROL_REFERENCE_SPEED * _construction_roam_rng.randf_range(0.76, 1.18)
+	_patrol_target_position = _construction_roam_center
+	_patrol_fence_target = _gate_look_target
+	_patrol_outward = _construction_roam_forward_axis
+	_measured_walk_speed = 0.0
+	_last_physics_position = global_position
+	_has_physics_position = true
+	_has_cached_movement_target = false
+	_avoidance_refresh_timer = 0.0
+	velocity = Vector3.ZERO
+	_stop_walk_animation()
+	_apply_patrol_idle_pose()
+
+	set_meta("worker_site_movement_mode", "independent_random_stand_walk")
+	set_meta("worker_site_roaming_enabled", true)
+	set_meta("worker_site_roam_seed", _construction_roam_rng.seed)
+	set_meta("worker_site_roam_half_width_metres", _construction_roam_half_width)
+	set_meta("worker_site_roam_half_depth_metres", _construction_roam_half_depth)
+	set_meta("worker_site_walk_speed_metres_per_second", _patrol_speed)
+	set_meta("worker_individual_walk_and_stand_cycle", true)
+	set_meta("worker_interaction_mode", "hands_off_site_roaming_only")
+	set_meta("worker_can_use_tools", false)
+	set_meta("worker_can_carry_materials", false)
+	set_meta("worker_can_install_components", false)
+	set_meta("worker_can_pull_material_cart", false)
+	set_meta("worker_has_physical_tool", false)
+	set_meta("worker_tool_present", false)
+	set_meta("worker_task_item_present", false)
+	set_meta("worker_uses_bend_work_pose", false)
+	set_meta("worker_uses_squat_work_pose", false)
+	set_meta("worker_work_action_sequence", "stand_walk_random_loop")
+	set_meta("worker_idle_physics_mode", "sleep_while_standing_on_ground")
+	set_physics_process(not is_on_floor())
 	set_process(_work_enabled)
 
 
@@ -1065,15 +1148,36 @@ func _apply_current_waypoint() -> void:
 
 
 func _get_observation_duration() -> float:
-	# Each worker/waypoint pair gets its own repeatable pause length. This keeps
-	# the crew from stopping and starting as one synchronized group.
+	if _construction_roam_mode:
+		return _construction_roam_rng.randf_range(1.8, 5.2)
+	# Fence patrols keep their existing independent waypoint timing.
 	var variation := float(posmod(_worker_index * 17 + _patrol_waypoint_index * 11, 23)) / 22.0
 	return 1.45 + variation * 2.05
 
 
+func _get_next_construction_roam_target() -> Vector3:
+	var current_offset := global_position - _construction_roam_center
+	current_offset.y = 0.0
+	for attempt in range(14):
+		var side_offset := _construction_roam_rng.randf_range(-_construction_roam_half_width, _construction_roam_half_width)
+		var forward_offset := _construction_roam_rng.randf_range(-_construction_roam_half_depth, _construction_roam_half_depth)
+		var candidate := _construction_roam_center + _construction_roam_side_axis * side_offset + _construction_roam_forward_axis * forward_offset
+		candidate.y = global_position.y
+		if global_position.distance_to(candidate) >= 0.72:
+			return candidate
+
+	var side_sign := -1.0 if current_offset.dot(_construction_roam_side_axis) > 0.0 else 1.0
+	var forward_sign := -1.0 if current_offset.dot(_construction_roam_forward_axis) > 0.0 else 1.0
+	var fallback := _construction_roam_center
+	fallback += _construction_roam_side_axis * side_sign * _construction_roam_half_width * 0.92
+	fallback += _construction_roam_forward_axis * forward_sign * _construction_roam_half_depth * 0.92
+	fallback.y = global_position.y
+	return fallback
+
+
 func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 	_patrol_state = "observing_fence"
-	_action_state = "observing_fence"
+	_action_state = "standing" if _construction_roam_mode else "observing_fence"
 	_at_workstation = true
 	_measured_walk_speed = 0.0
 	_patrol_timer = _get_observation_duration() + maxf(extra_delay, 0.0)
@@ -1089,6 +1193,18 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 
 
 func _start_next_patrol_leg() -> void:
+	if _construction_roam_mode:
+		_patrol_target_position = _get_next_construction_roam_target()
+		_patrol_fence_target = _gate_look_target
+		_has_cached_movement_target = false
+		_avoidance_refresh_timer = 0.0
+		_patrol_state = "walking"
+		_action_state = "walking"
+		_at_workstation = false
+		_measured_walk_speed = 0.0
+		set_physics_process(true)
+		return
+
 	if _patrol_waypoints.size() < 2:
 		_begin_fence_observation()
 		return
