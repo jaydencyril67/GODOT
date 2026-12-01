@@ -661,12 +661,29 @@ func _has_valid_security_building_preview(container: SubViewportContainer, desig
 	var model := viewport.find_child("SecurityBuildingPreviewModel", true, false) as Node3D
 	if model == null or str(model.get_meta("security_building_design_id", "")) != design_id:
 		return false
-	if not bool(model.get_meta("actual_walk_in_building", false)) or float(model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
+	if not bool(model.get_meta("actual_walk_in_building", false)):
 		return false
-	if model.find_child("InteriorFloor_CollisionBody", true, false) == null or model.find_child("OpenDoorFrameLeft", true, false) == null:
+	if model.find_child("InteriorFloor_CollisionBody", true, false) == null:
 		return false
 	var collision_bodies := model.find_children("*", "StaticBody3D", true, false)
 	var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
+	if design_id == "standard_security_post":
+		var hinge := model.find_child("DoorHinge", true, false) as Node3D
+		var door_leaf := model.find_child("DoorLeaf", true, false) as AnimatableBody3D
+		var door_collision := door_leaf.get_node_or_null("DoorCollision") as CollisionShape3D if is_instance_valid(door_leaf) else null
+		return (
+			float(model.get_meta("doorway_clear_width_metres", 0.0)) >= 0.90
+			and model.find_child("OpenDoorFrameLeft", true, false) != null
+			and is_instance_valid(hinge)
+			and is_instance_valid(door_collision)
+			and collision_bodies.size() >= 8
+			and mesh_nodes.size() >= 24
+			and mesh_nodes.size() < 55
+		)
+	if float(model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
+		return false
+	if model.find_child("OpenDoorFrameLeft", true, false) == null:
+		return false
 	return collision_bodies.size() >= 20 and mesh_nodes.size() >= 45
 
 
