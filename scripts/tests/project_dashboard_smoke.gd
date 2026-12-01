@@ -336,6 +336,130 @@ func _run_test() -> void:
 		_fail("The Utilities gate catalogue must display live installation progress and remaining days.")
 		return
 
+	if int(dashboard.get_meta("ground_catalogue_count", 0)) != 4:
+		_fail("Utilities must expose exactly four independent Ground finishes.")
+		return
+	var expected_grounds := [
+		{"id":"natural_grass","price":0,"days":0},
+		{"id":"concrete_ground","price":10000000,"days":60},
+		{"id":"asphalt_ground","price":14500000,"days":65},
+		{"id":"interlock_tiles","price":20000000,"days":70}
+	]
+	var ground_purchase_requests: Array[Dictionary] = []
+	dashboard.connect("ground_upgrade_requested", func(ground_id: String, cost: int, duration_days: int, plot_id: String):
+		ground_purchase_requests.append({"id":ground_id,"cost":cost,"days":duration_days,"plot_id":plot_id})
+	)
+	dashboard.call(
+		"configure_ground_upgrade_state",
+		"LAND-01",
+		[{"id":"LAND-01","ground_type":"natural_grass"}],
+		{},
+		899990000.0
+	)
+	await process_frame
+	# The four Ground options follow the four fences and four gates.
+	next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	next_arrow.emit_signal("pressed")
+	await process_frame
+	for ground_index in range(expected_grounds.size()):
+		var expected_ground: Dictionary = expected_grounds[ground_index]
+		var ground_id := str(expected_ground["id"])
+		if str(dashboard.get_meta("current_utilities_design_id", "")) != ground_id or str(dashboard.get_meta("current_utilities_design_type", "")) != "ground":
+			_fail("Utilities Ground navigation did not select " + ground_id + " in the expected catalogue position.")
+			return
+		var ground_preview := dashboard.find_child("UtilityGround3DPreview", true, false) as SubViewportContainer
+		if ground_preview == null or not _has_valid_ground_3d_preview(ground_preview, ground_id):
+			_fail("The " + ground_id + " item does not display its own 3D ground surface.")
+			return
+		var ground_cost_label := dashboard.find_child("GroundUpgradeCost_" + ground_id, true, false) as Label
+		if ground_cost_label == null or not ground_cost_label.text.contains(_format_test_cost(int(expected_ground["price"]))):
+			_fail("The " + ground_id + " item must display its exact approved price.")
+			return
+		if int(expected_ground["days"]) > 0 and not ground_cost_label.text.contains("%d DAYS" % int(expected_ground["days"])):
+			_fail("The " + ground_id + " item must display its approved construction duration.")
+			return
+		if int(expected_ground["days"]) == 0 and not ground_cost_label.text.contains("INSTANT"):
+			_fail("Natural Grass must be listed as an instant restoration.")
+			return
+		var ground_button := dashboard.find_child("SelectGroundUpgradeButton_" + ground_id, true, false) as Button
+		if ground_button == null:
+			_fail("The " + ground_id + " item is missing its own Ground action.")
+			return
+		if ground_id == "natural_grass":
+			if not ground_button.disabled or ground_button.text != "CURRENT PLOT GROUND":
+				_fail("Natural Grass must be marked as the current surface on a grass plot.")
+				return
+		else:
+			if ground_button.disabled or ground_button.text != "UPGRADE GROUND":
+				_fail("The " + ground_id + " upgrade action should be available when it is not installed.")
+				return
+			ground_button.emit_signal("pressed")
+			await process_frame
+		if ground_index < expected_grounds.size() - 1:
+			next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+			next_arrow.emit_signal("pressed")
+			await process_frame
+
+	if ground_purchase_requests.size() != 3:
+		_fail("The three paid Ground items must each emit one commissioning request.")
+		return
+	var expected_paid_requests := [
+		{"id":"concrete_ground","cost":10000000,"days":60},
+		{"id":"asphalt_ground","cost":14500000,"days":65},
+		{"id":"interlock_tiles","cost":20000000,"days":70}
+	]
+	for request_index in range(expected_paid_requests.size()):
+		var actual_request: Dictionary = ground_purchase_requests[request_index]
+		var expected_request: Dictionary = expected_paid_requests[request_index]
+		if str(actual_request.get("id", "")) != str(expected_request["id"]) or int(actual_request.get("cost", -1)) != int(expected_request["cost"]) or int(actual_request.get("days", -1)) != int(expected_request["days"]) or str(actual_request.get("plot_id", "")) != "LAND-01":
+			_fail("A Ground purchase request did not emit its exact design, price, duration and selected plot.")
+			return
+
+	# Verify that Natural Grass can be selected as a free restoration from a paved plot.
+	dashboard.call(
+		"configure_ground_upgrade_state",
+		"LAND-01",
+		[{"id":"LAND-01","ground_type":"interlock_tiles"}],
+		{},
+		899990000.0
+	)
+	await process_frame
+	for _step in range(3):
+		previous_arrow = dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+		previous_arrow.emit_signal("pressed")
+		await process_frame
+	var grass_restore_button := dashboard.find_child("SelectGroundUpgradeButton_natural_grass", true, false) as Button
+	if grass_restore_button == null or grass_restore_button.disabled or grass_restore_button.text != "RESTORE NATURAL GRASS":
+		_fail("Natural Grass must be available as a free restoration when a plot has a different finish.")
+		return
+	grass_restore_button.emit_signal("pressed")
+	await process_frame
+	var grass_request: Dictionary = ground_purchase_requests.back()
+	if str(grass_request.get("id", "")) != "natural_grass" or int(grass_request.get("cost", -1)) != 0 or int(grass_request.get("days", -1)) != 0:
+		_fail("Natural Grass restoration must emit a zero-cost, instant request.")
+		return
+
+	# A pending Ground project must show progress and block a duplicate job.
+	dashboard.call(
+		"configure_ground_upgrade_state",
+		"LAND-01",
+		[{"id":"LAND-01","ground_type":"natural_grass"}],
+		{"plot_id":"LAND-01","ground_id":"concrete_ground","duration_days":60,"construction_progress_percent":40,"construction_days_remaining":36.0},
+		889990000.0
+	)
+	await process_frame
+	next_arrow = dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	next_arrow.emit_signal("pressed")
+	await process_frame
+	var pending_ground_button := dashboard.find_child("SelectGroundUpgradeButton_concrete_ground", true, false) as Button
+	var pending_ground_cost := dashboard.find_child("GroundUpgradeCost_concrete_ground", true, false) as Label
+	if pending_ground_button == null or not pending_ground_button.disabled or not pending_ground_button.text.contains("IN PROGRESS"):
+		_fail("A pending Ground installation must block a duplicate Ground purchase.")
+		return
+	if pending_ground_cost == null or not pending_ground_cost.text.contains("40%") or not pending_ground_cost.text.contains("36.0 DAYS"):
+		_fail("The Utilities Ground catalogue must display live progress and remaining construction days.")
+		return
+
 	back_button.emit_signal("pressed")
 	await process_frame
 	if str(dashboard.get_meta("active_page", "")) != "projects":
@@ -421,6 +545,22 @@ func _format_test_cost(value: int) -> String:
 			formatted += ","
 		formatted += digits.substr(index, 1)
 	return "$" + formatted
+
+
+func _has_valid_ground_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
+	if not bool(container.get_meta("actual_3d_preview", false)) or str(container.get_meta("ground_design_id", "")) != design_id:
+		return false
+	var viewport := container.get_child(0) as SubViewport
+	if viewport == null or not viewport.own_world_3d or not viewport.transparent_bg:
+		return false
+	var model := viewport.find_child("GroundPreviewModel_" + design_id, true, false) as Node3D
+	if model == null or str(model.get_meta("ground_design_id", "")) != design_id:
+		return false
+	var surface := model.find_child("GroundPreviewSurface_" + design_id, true, false) as MeshInstance3D
+	if surface == null or surface.mesh == null:
+		return false
+	var material := surface.material_override as StandardMaterial3D
+	return material != null and material.albedo_texture != null
 
 
 func _has_valid_gate_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
