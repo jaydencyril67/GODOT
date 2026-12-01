@@ -296,6 +296,11 @@ func _prepare_progressive_surface() -> void:
 	if not is_instance_valid(_active_ground):
 		return
 	var source := GroundLibraryScript.create_ground_image("natural_grass", IMAGE_WIDTH, IMAGE_HEIGHT)
+	if is_instance_valid(_grass_material) and _grass_material.albedo_texture is Texture2D:
+		var grass_image := (_grass_material.albedo_texture as Texture2D).get_image()
+		if grass_image != null and not grass_image.is_empty():
+			grass_image.resize(IMAGE_WIDTH, IMAGE_HEIGHT, Image.INTERPOLATE_LANCZOS)
+			source = grass_image
 	var target := GroundLibraryScript.create_ground_image(_target_ground_id, IMAGE_WIDTH, IMAGE_HEIGHT)
 	var source_texture := ImageTexture.create_from_image(source)
 	var material := StandardMaterial3D.new()
