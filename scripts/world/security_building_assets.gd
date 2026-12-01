@@ -3,7 +3,7 @@ extends RefCounted
 ## Every design has a real floor plan, doorway, collision walls, windows and fit-out.
 
 const DESIGNS := [
-	{"id":"standard_security_post","name":"Standard Security Post","descriptor":"COMPACT GUARD CHECKPOINT","price":8000000,"duration_days":25,"width":8.0,"depth":7.0,"wall_height":3.1,"accent":"#B58A55","wall":"#C9C8C0","roof":"#30383D","description":"A compact, fully enterable guard post with reception counter, seating, glazed viewing panels and a sheltered entrance."},
+	{"id":"standard_security_post","name":"Standard Security Post","descriptor":"LEVEL 1 COMPACT GUARDHOUSE","price":8000000,"duration_days":25,"width":4.8,"depth":4.2,"wall_height":2.65,"accent":"#B58A55","wall":"#C9C8C0","roof":"#30383D","description":"A small single-storey guardhouse with a sheltered entrance, viewing windows, a working desk and a hinged user-operated door."},
 	{"id":"modern_security_post","name":"Modern Security Post","descriptor":"CONTEMPORARY GLASS & CONCRETE","price":15000000,"duration_days":35,"width":10.5,"depth":8.5,"wall_height":3.5,"accent":"#BD9A67","wall":"#D6D8D7","roof":"#28343A","description":"A contemporary guard post with a clean concrete shell, broad windows, reception workspace and a private staff room."},
 	{"id":"executive_security_building","name":"Executive Security Building","descriptor":"PREMIUM ENTRANCE FACILITY","price":28000000,"duration_days":45,"width":13.0,"depth":10.0,"wall_height":3.8,"accent":"#C4A16A","wall":"#D9D2C5","roof":"#343B40","description":"A larger entrance facility with reception, supervisor office, staff rest area, secure storage and premium architectural finishes."},
 	{"id":"high_security_facility","name":"High-Security Facility","descriptor":"REINFORCED ACCESS CONTROL","price":45000000,"duration_days":60,"width":15.0,"depth":11.5,"wall_height":4.0,"accent":"#8B9BA3","wall":"#9DA7AA","roof":"#263139","description":"A reinforced security facility with controlled-access lobby, protected operations room, secure doors and high-level perimeter glazing."},
@@ -29,6 +29,8 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	var design: Dictionary = get_design(design_id)
 	if design.is_empty():
 		return null
+	if design_id == "standard_security_post":
+		return _create_level_one_guardhouse(design, progress_ratio, under_construction)
 	var root := Node3D.new()
 	root.name = "SecurityBuilding_" + design_id
 	root.set_meta("security_building_design_id", design_id)
@@ -419,3 +421,267 @@ static func _material(color: Color, roughness: float = 0.84, metallic: float = 0
 	material.roughness = roughness
 	material.metallic = metallic
 	return material
+
+
+static var _shared_unit_box_mesh: BoxMesh
+static var _shared_unit_box_shape: BoxShape3D
+
+
+static func _create_level_one_guardhouse(design: Dictionary, progress_ratio: float, under_construction: bool) -> Node3D:
+	var width := float(design.get("width", 4.8))
+	var depth := float(design.get("depth", 4.2))
+	var wall_height := float(design.get("wall_height", 2.65))
+	var progress := clampf(progress_ratio, 0.0, 1.0)
+	var door_width := 0.96
+	var door_height := 2.12
+	var wall_thickness := 0.18
+	var front_z := -depth * 0.5 + wall_thickness * 0.5
+	var back_z := depth * 0.5 - wall_thickness * 0.5
+	var side_x := width * 0.5 - wall_thickness * 0.5
+
+	var wall_material := _material(Color("#C9C8C0"), 0.92)
+	var trim_material := _material(Color("#B58A55"), 0.78, 0.08)
+	var roof_material := _material(Color("#30383D"), 0.88)
+	var dark_material := _material(Color("#252D32"), 0.68, 0.12)
+	var glass_material := StandardMaterial3D.new()
+	glass_material.albedo_color = Color(0.38, 0.62, 0.70, 0.34)
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.roughness = 0.20
+	glass_material.metallic = 0.10
+	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var floor_material := _material(Color("#777B78"), 0.96)
+
+	var root := Node3D.new()
+	root.name = "SecurityBuilding_standard_security_post"
+	root.set_meta("security_building_design_id", "standard_security_post")
+	root.set_meta("security_building_name", str(design.get("name", "Standard Security Post")))
+	root.set_meta("security_building_level", 1)
+	root.set_meta("blueprint_type", "compact_single_room_guardhouse")
+	root.set_meta("actual_walk_in_building", true)
+	root.set_meta("real_floor_plan", true)
+	root.set_meta("doorway_clear_width_metres", door_width)
+	root.set_meta("construction_state", "under_construction" if under_construction else "completed")
+	root.set_meta("construction_progress", progress)
+	root.set_meta("interior_accessible", progress >= 0.50)
+	root.set_meta("shared_unit_box_mesh_reuse", true)
+	root.set_meta("mesh_reuse_strategy", "one_cached_unit_box_mesh_for_guardhouse_boxes")
+	root.set_meta("camera_lod_strategy", "near_detail_0_to_38m_far_silhouette_34_to_145m")
+	root.set_meta("camera_lod_near_end_metres", 38.0)
+	root.set_meta("camera_lod_far_begin_metres", 34.0)
+	root.set_meta("camera_lod_far_end_metres", 145.0)
+	root.set_meta("door_interaction_enabled", true)
+	root.set_meta("door_open", false)
+
+	var site := _stage(root, "Stage_SitePreparation")
+	site.set_meta("construction_stage", "site_preparation")
+	_add_level_one_box(site, "SurveyMarkerLeft", Vector3(0.08, 0.36, 0.08), Vector3(-width * 0.5 - 0.35, 0.18, -depth * 0.5 - 0.35), trim_material, true)
+	_add_level_one_box(site, "SurveyMarkerRight", Vector3(0.08, 0.36, 0.08), Vector3(width * 0.5 + 0.35, 0.18, -depth * 0.5 - 0.35), trim_material, true)
+
+	var foundation := _stage(root, "Stage_Foundations")
+	foundation.set_meta("construction_stage", "foundation_and_floor")
+	_add_level_one_solid_box(foundation, "ReinforcedFoundation", Vector3(width + 0.22, 0.12, depth + 0.22), Vector3(0.0, 0.02, 0.0), _material(Color("#777B7B"), 0.96), true)
+	_add_level_one_solid_box(foundation, "InteriorFloor", Vector3(width - 0.20, 0.08, depth - 0.20), Vector3(0.0, 0.09, 0.0), floor_material, true)
+	_add_level_one_solid_box(foundation, "AccessibleEntryRamp", Vector3(1.28, 0.07, 0.72), Vector3(0.0, 0.045, -depth * 0.5 - 0.34), trim_material, true)
+	_add_level_one_box(foundation, "EntranceThreshold", Vector3(1.08, 0.035, 0.20), Vector3(0.0, 0.12, front_z - 0.10), dark_material, true)
+
+	var structure := _stage(root, "Stage_Structure")
+	structure.set_meta("construction_stage", "frame_and_masonry")
+	var wall_bottom_y := 0.13
+	var door_half := door_width * 0.5
+	var front_side_width := (width - door_width) * 0.5
+	var front_left_x := -width * 0.5 + front_side_width * 0.5
+	var front_right_x := width * 0.5 - front_side_width * 0.5
+	var lower_height := 0.98
+	var window_height := 0.98
+	var window_bottom_y := wall_bottom_y + lower_height
+	var window_center_y := window_bottom_y + window_height * 0.5
+	var upper_height := wall_height - lower_height - window_height
+	var upper_center_y := wall_bottom_y + lower_height + window_height + upper_height * 0.5
+	for side in ["Left", "Right"]:
+		var centre_x := front_left_x if side == "Left" else front_right_x
+		_add_level_one_solid_box(structure, "Front%sLowerWall" % side, Vector3(front_side_width, lower_height, wall_thickness), Vector3(centre_x, wall_bottom_y + lower_height * 0.5, front_z), wall_material, true)
+		_add_level_one_solid_box(structure, "Front%sUpperWall" % side, Vector3(front_side_width, upper_height, wall_thickness), Vector3(centre_x, upper_center_y, front_z), wall_material, true)
+		_add_level_one_window(structure, "Front%sWindow" % side, Vector3(minf(0.78, front_side_width - 0.28), 0.82, 0.055), Vector3(centre_x, window_center_y, front_z - 0.015), glass_material, trim_material)
+	_add_level_one_solid_box(structure, "FrontDoorHeader", Vector3(door_width + 0.12, wall_height - door_height - 0.13, wall_thickness), Vector3(0.0, wall_bottom_y + door_height + (wall_height - door_height - 0.13) * 0.5, front_z), wall_material, true)
+	_add_level_one_solid_box(structure, "RearWall", Vector3(width, wall_height, wall_thickness), Vector3(0.0, wall_bottom_y + wall_height * 0.5, back_z), wall_material, true)
+	_add_level_one_solid_box(structure, "WestWall", Vector3(wall_thickness, wall_height, depth), Vector3(-side_x, wall_bottom_y + wall_height * 0.5, 0.0), wall_material, true)
+	_add_level_one_solid_box(structure, "EastWall", Vector3(wall_thickness, wall_height, depth), Vector3(side_x, wall_bottom_y + wall_height * 0.5, 0.0), wall_material, true)
+	_add_level_one_box(structure, "FrontFacadeBand", Vector3(width + 0.12, 0.16, 0.13), Vector3(0.0, wall_bottom_y + wall_height - 0.15, front_z - 0.12), trim_material, true)
+	_add_level_one_box(structure, "SideWindowShade", Vector3(1.15, 0.10, 0.28), Vector3(side_x + 0.12, 1.78, 0.45), trim_material, true)
+
+	# A deliberately plain, low-polygon far silhouette replaces close façade detail
+	# when the camera moves away. Both LODs share the same cached unit box mesh.
+	var far_lod := _stage(structure, "Far_LOD_Silhouette")
+	far_lod.set_meta("camera_lod_role", "simplified_guardhouse_shell")
+	far_lod.set_meta("visibility_range_begin_metres", 34.0)
+	far_lod.set_meta("visibility_range_end_metres", 145.0)
+	_add_level_one_box(far_lod, "FarFrontWall", Vector3(width, wall_height, wall_thickness), Vector3(0.0, wall_bottom_y + wall_height * 0.5, front_z), wall_material, false, 34.0, 145.0)
+	_add_level_one_box(far_lod, "FarWestWall", Vector3(wall_thickness, wall_height, depth), Vector3(-side_x, wall_bottom_y + wall_height * 0.5, 0.0), wall_material, false, 34.0, 145.0)
+	_add_level_one_box(far_lod, "FarEastWall", Vector3(wall_thickness, wall_height, depth), Vector3(side_x, wall_bottom_y + wall_height * 0.5, 0.0), wall_material, false, 34.0, 145.0)
+	_add_level_one_box(far_lod, "FarRearWall", Vector3(width, wall_height, wall_thickness), Vector3(0.0, wall_bottom_y + wall_height * 0.5, back_z), wall_material, false, 34.0, 145.0)
+
+	var roof := _stage(root, "Stage_Roof")
+	roof.set_meta("construction_stage", "roofing_and_canopy")
+	_add_level_one_solid_box(roof, "FlatRoofDeck", Vector3(width + 0.34, 0.18, depth + 0.34), Vector3(0.0, wall_bottom_y + wall_height + 0.10, 0.0), roof_material, true)
+	_add_level_one_box(roof, "FrontCanopy", Vector3(2.10, 0.13, 0.82), Vector3(0.0, wall_bottom_y + wall_height - 0.03, -depth * 0.5 - 0.38), trim_material, true)
+	_add_level_one_box(roof, "RoofFrontLip", Vector3(width + 0.28, 0.10, 0.12), Vector3(0.0, wall_bottom_y + wall_height + 0.18, -depth * 0.5 - 0.06), dark_material, true)
+	_add_level_one_box(far_lod, "FarRoof", Vector3(width + 0.34, 0.18, depth + 0.34), Vector3(0.0, wall_bottom_y + wall_height + 0.10, 0.0), roof_material, false, 34.0, 145.0)
+
+	var finish := _stage(root, "Stage_Finishing")
+	finish.set_meta("construction_stage", "glazing_doors_electrical_and_fitout")
+	_add_level_one_box(finish, "OpenDoorFrameLeft", Vector3(0.09, door_height + 0.08, 0.18), Vector3(-door_half - 0.045, wall_bottom_y + (door_height + 0.08) * 0.5, front_z - 0.035), trim_material, true)
+	_add_level_one_box(finish, "OpenDoorFrameRight", Vector3(0.09, door_height + 0.08, 0.18), Vector3(door_half + 0.045, wall_bottom_y + (door_height + 0.08) * 0.5, front_z - 0.035), trim_material, true)
+	_add_level_one_box(finish, "DoorHead", Vector3(door_width + 0.18, 0.09, 0.18), Vector3(0.0, wall_bottom_y + door_height + 0.04, front_z - 0.035), trim_material, true)
+
+	var hinge := Node3D.new()
+	hinge.name = "DoorHinge"
+	hinge.position = Vector3(-door_half, wall_bottom_y, front_z - 0.12)
+	hinge.set_meta("door_open", false)
+	hinge.set_meta("door_open_angle_radians", -PI * 0.5)
+	hinge.set_meta("door_closed_angle_radians", 0.0)
+	hinge.set_meta("door_swings_inward", true)
+	hinge.set_meta("door_animation_seconds", 0.32)
+	var door_leaf := AnimatableBody3D.new()
+	door_leaf.name = "DoorLeaf"
+	door_leaf.position = Vector3(door_half, door_height * 0.5, 0.0)
+	door_leaf.collision_layer = 1
+	door_leaf.collision_mask = 1
+	var door_mesh := MeshInstance3D.new()
+	door_mesh.name = "DoorPanel"
+	door_mesh.mesh = _get_shared_unit_box_mesh()
+	door_mesh.scale = Vector3(door_width, door_height, 0.075)
+	door_mesh.material_override = dark_material
+	door_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	door_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	door_mesh.visibility_range_end = 38.0
+	door_leaf.add_child(door_mesh)
+	var door_collision := CollisionShape3D.new()
+	door_collision.name = "DoorCollision"
+	door_collision.shape = _get_shared_unit_box_shape()
+	door_collision.scale = Vector3(door_width, door_height, 0.075)
+	door_leaf.add_child(door_collision)
+	hinge.add_child(door_leaf)
+	finish.add_child(hinge)
+
+	_add_level_one_box(finish, "InteriorSecurityDesk", Vector3(1.22, 0.76, 0.52), Vector3(-0.82, 0.53, 0.30), trim_material, true)
+	_add_level_one_box(finish, "DeskWorkSurface", Vector3(1.30, 0.07, 0.56), Vector3(-0.82, 0.94, 0.30), dark_material, true)
+	_add_level_one_box(finish, "GuardChairSeat", Vector3(0.46, 0.12, 0.46), Vector3(-0.82, 0.56, 1.15), dark_material, true)
+	_add_level_one_box(finish, "GuardChairBack", Vector3(0.46, 0.58, 0.10), Vector3(-0.82, 0.88, 1.34), dark_material, true)
+	_add_level_one_box(finish, "SecurityMonitor", Vector3(0.32, 0.22, 0.055), Vector3(-0.82, 1.10, 0.10), dark_material, true)
+	_add_level_one_box(finish, "ExteriorCameraHousingFront", Vector3(0.20, 0.13, 0.22), Vector3(width * 0.5 - 0.20, wall_bottom_y + wall_height - 0.42, front_z - 0.18), dark_material, true)
+	_add_level_one_box(finish, "ExteriorCameraLensFront", Vector3(0.08, 0.08, 0.05), Vector3(width * 0.5 - 0.20, wall_bottom_y + wall_height - 0.42, front_z - 0.30), glass_material, true)
+	_add_level_one_box(finish, "ExteriorWallLight", Vector3(0.16, 0.22, 0.12), Vector3(-width * 0.5 + 0.20, wall_bottom_y + wall_height - 0.42, front_z - 0.18), trim_material, true)
+	_add_level_one_box(finish, "InteriorSkirting", Vector3(width - 0.40, 0.08, 0.06), Vector3(0.0, 0.17, back_z - 0.10), trim_material, true)
+	var interior_light := OmniLight3D.new()
+	interior_light.name = "GuardhouseInteriorLight"
+	interior_light.position = Vector3(0.0, wall_bottom_y + wall_height - 0.12, 0.35)
+	interior_light.light_color = Color("#FFF0D6")
+	interior_light.light_energy = 0.34
+	interior_light.omni_range = 5.5
+	interior_light.shadow_enabled = false
+	finish.add_child(interior_light)
+
+	var handover := _stage(root, "Stage_Handover")
+	handover.set_meta("construction_stage", "inspection_and_handover")
+	_add_level_one_box(handover, "BuildingNameplate", Vector3(1.55, 0.22, 0.045), Vector3(0.0, 2.35, front_z - 0.16), dark_material, true)
+	_add_level_one_box(handover, "NameplateTrim", Vector3(1.36, 0.035, 0.025), Vector3(0.0, 2.20, front_z - 0.18), trim_material, true)
+
+	_apply_stage_visibility(root, progress)
+	root.set_meta("construction_phase", get_phase_for_progress(progress))
+	root.set_meta("walk_in_access_state", "operable_hinged_door")
+	root.set_meta("interactive_door_node_path", NodePath("Stage_Finishing/DoorHinge"))
+	root.set_meta("far_lod_node_path", NodePath("Stage_Structure/Far_LOD_Silhouette"))
+	root.set_meta("guardhouse_mesh_instance_count", root.find_children("*", "MeshInstance3D", true, false).size())
+	return root
+
+
+static func _get_shared_unit_box_mesh() -> BoxMesh:
+	if _shared_unit_box_mesh == null:
+		_shared_unit_box_mesh = BoxMesh.new()
+		_shared_unit_box_mesh.size = Vector3.ONE
+		_shared_unit_box_mesh.subdivide_depth = 0
+		_shared_unit_box_mesh.subdivide_height = 0
+		_shared_unit_box_mesh.subdivide_width = 0
+	return _shared_unit_box_mesh
+
+
+static func _get_shared_unit_box_shape() -> BoxShape3D:
+	if _shared_unit_box_shape == null:
+		_shared_unit_box_shape = BoxShape3D.new()
+		_shared_unit_box_shape.size = Vector3.ONE
+	return _shared_unit_box_shape
+
+
+static func _add_level_one_box(
+	parent: Node3D,
+	node_name: String,
+	size: Vector3,
+	position: Vector3,
+	material: Material,
+	near_detail: bool = true,
+	lod_begin: float = 0.0,
+	lod_end: float = 38.0
+) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	mesh_instance.mesh = _get_shared_unit_box_mesh()
+	mesh_instance.scale = size
+	mesh_instance.position = position
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mesh_instance.visibility_range_begin = lod_begin if not near_detail else 0.0
+	mesh_instance.visibility_range_end = lod_end if not near_detail else 38.0
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+
+static func _add_level_one_solid_box(
+	parent: Node3D,
+	node_name: String,
+	size: Vector3,
+	position: Vector3,
+	material: Material,
+	near_detail: bool = true
+) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name + "_CollisionBody"
+	body.position = position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var visual := _add_level_one_box(body, node_name, size, Vector3.ZERO, material, near_detail)
+	var collision := CollisionShape3D.new()
+	collision.name = node_name + "_Collision"
+	collision.shape = _get_shared_unit_box_shape()
+	collision.scale = size
+	body.add_child(collision)
+	parent.add_child(body)
+	return body
+
+
+static func _add_level_one_window(
+	parent: Node3D,
+	window_name: String,
+	pane_size: Vector3,
+	position: Vector3,
+	glass_material: Material,
+	frame_material: Material
+) -> void:
+	var glass_body := StaticBody3D.new()
+	glass_body.name = "GlazedWindow_CollisionBody"
+	glass_body.position = position
+	glass_body.collision_layer = 1
+	glass_body.collision_mask = 1
+	_add_level_one_box(glass_body, window_name + "Pane", pane_size, Vector3.ZERO, glass_material, true)
+	var glass_collision := CollisionShape3D.new()
+	glass_collision.name = "GlazingCollision"
+	glass_collision.shape = _get_shared_unit_box_shape()
+	glass_collision.scale = pane_size
+	glass_body.add_child(glass_collision)
+	parent.add_child(glass_body)
+	var x_offset := pane_size.x * 0.5 + 0.055
+	var y_offset := pane_size.y * 0.5 + 0.055
+	_add_level_one_box(parent, window_name + "FrameTop", Vector3(pane_size.x + 0.14, 0.07, 0.12), position + Vector3(0.0, y_offset, 0.0), frame_material)
+	_add_level_one_box(parent, window_name + "FrameBottom", Vector3(pane_size.x + 0.14, 0.07, 0.12), position - Vector3(0.0, y_offset, 0.0), frame_material)
+	_add_level_one_box(parent, window_name + "FrameLeft", Vector3(0.07, pane_size.y + 0.14, 0.12), position - Vector3(x_offset, 0.0, 0.0), frame_material)
+	_add_level_one_box(parent, window_name + "FrameRight", Vector3(0.07, pane_size.y + 0.14, 0.12), position + Vector3(x_offset, 0.0, 0.0), frame_material)
