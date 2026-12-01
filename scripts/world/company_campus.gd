@@ -2490,9 +2490,14 @@ func _update_security_door_prompt() -> void:
 	security_door_button.set_meta("nearby_door_open", door_open)
 
 
-func _toggle_nearby_security_door() -> void:
-	if not is_instance_valid(player) or not is_instance_valid(security_building_construction_manager):
-		return
+func _toggle_nearby_security_door() -> bool:
+	if (
+		not career_overlay_requested_visible
+		or not is_instance_valid(player)
+		or not is_instance_valid(security_building_construction_manager)
+		or (is_instance_valid(phone_device) and phone_device.visible)
+	):
+		return false
 	var toggled := bool(security_building_construction_manager.call(
 		"toggle_nearby_door",
 		player.global_position,
@@ -2500,6 +2505,7 @@ func _toggle_nearby_security_door() -> void:
 	))
 	if toggled:
 		_update_security_door_prompt()
+	return toggled
 
 
 func _build_sprint_button(root: Control) -> void:
