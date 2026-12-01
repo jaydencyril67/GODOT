@@ -316,9 +316,36 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
 		_fail("The worker did not detect the source model's walk animation.")
 		return
-	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_synced_manual_rigged_walk":
-		_fail("Workers must use the mobile camera-distance-aware animation budget.")
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_rigged_walk":
+		_fail("Workers must use the mobile camera-distance-aware animation and processing budget.")
 		return
+	if str(worker.get_meta("worker_animation_rates_hz", "")) != "20_near_10_mid_4_far_1_distant":
+		_fail("Workers must use the reduced near, mid, far and distant animation rates.")
+		return
+	if not is_equal_approx(float(worker.get_meta("worker_avoidance_refresh_interval_seconds", 0.0)), 0.12):
+		_fail("Worker peer and machine avoidance must remain responsive with a bounded refresh interval.")
+		return
+	worker.call("_apply_distance_lod", 12.0)
+	if str(worker.get_meta("worker_lod_tier", "")) != "near" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 20.0):
+		_fail("Nearby workers must retain the highest animation and processing detail.")
+		return
+	worker.call("_apply_distance_lod", 36.0)
+	if str(worker.get_meta("worker_lod_tier", "")) != "mid" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 10.0):
+		_fail("Medium-distance workers must use the reduced update budget.")
+		return
+	worker.call("_apply_distance_lod", 78.0)
+	if str(worker.get_meta("worker_lod_tier", "")) != "far" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 4.0):
+		_fail("Far workers must keep lightweight movement with a four-hertz visual budget.")
+		return
+	worker.call("_apply_distance_lod", 150.0)
+	if str(worker.get_meta("worker_lod_tier", "")) != "distant" or worker_visual_root.visible:
+		_fail("Very distant worker rigs must be culled and stop expensive animation updates.")
+		return
+	worker.call("_apply_distance_lod", 100.0)
+	if not worker_visual_root.visible:
+		_fail("A worker rig must be restored when the player returns to viewing range.")
+		return
+	worker.call("_apply_distance_lod", 8.0)
 	var worker_animation_player := worker.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")

@@ -13,11 +13,16 @@ const WORKER_SEPARATION_RADIUS := 1.85
 const WORKER_SEPARATION_LATERAL_LIMIT := 0.88
 const WORKER_PASSING_LANE_OFFSET := 1.35
 const MACHINE_YIELD_CLEARANCE := 0.72
-const NEAR_ANIMATION_DISTANCE := 24.0
-const MID_ANIMATION_DISTANCE := 64.0
-const NEAR_POSE_INTERVAL := 1.0 / 24.0
-const MID_POSE_INTERVAL := 1.0 / 15.0
-const FAR_POSE_INTERVAL := 1.0 / 8.0
+const NEAR_ANIMATION_DISTANCE := 20.0
+const MID_ANIMATION_DISTANCE := 52.0
+const FAR_ANIMATION_DISTANCE := 100.0
+const WORKER_RENDER_DISTANCE := 140.0
+const WORKER_RENDER_REAPPEAR_DISTANCE := 126.0
+const NEAR_POSE_INTERVAL := 1.0 / 20.0
+const MID_POSE_INTERVAL := 1.0 / 10.0
+const FAR_POSE_INTERVAL := 1.0 / 4.0
+const DISTANT_POSE_INTERVAL := 0.75
+const AVOIDANCE_REFRESH_INTERVAL := 0.12
 
 var _worker_index := 0
 var _profile: Dictionary = {}
@@ -50,9 +55,14 @@ var _has_physics_position := false
 var _last_walk_distance := 0.0
 var _work_enabled := true
 var _at_workstation := true
-var _pose_update_accumulator := 0.0
+var _worker_update_accumulator := 0.0
+var _worker_safety_accumulator := 0.0
 var _pose_update_interval := NEAR_POSE_INTERVAL
 var _pose_budget_refresh := 0.0
+var _worker_lod_tier := "near"
+var _has_cached_movement_target := false
+var _cached_movement_target := Vector3.ZERO
+var _avoidance_refresh_timer := 0.0
 var _gate_work_mode := false
 var _custom_work_role := ""
 var _gate_work_position := Vector3.ZERO
@@ -89,6 +99,10 @@ func initialize(
 	_worker_index = worker_index
 	_profile = profile.duplicate(true)
 	_worker_model = worker_model
+	# Stagger LOD checks and update work so the crew does not spike together.
+	_pose_budget_refresh = float(worker_index % 5) * 0.06
+	_worker_update_accumulator = float(worker_index % 4) * 0.0025
+	_worker_safety_accumulator = float(worker_index % 6) * 0.015
 	name = str(profile.get("node_name", "FenceWorker_%02d" % (worker_index + 1)))
 	collision_layer = WORKER_COLLISION_LAYER
 	collision_mask = WORKER_COLLISION_MASK
@@ -139,8 +153,11 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("worker_animation_update_mode", "distance_synced_manual_rigged_walk")
-	set_meta("worker_animation_rates_hz", "24_near_15_mid_8_far")
+	set_meta("worker_animation_update_mode", "distance_lod_manual_rigged_walk")
+	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_1_distant")
+	set_meta("worker_process_throttle_mode", "distance_scaled_elapsed_time_accumulator")
+	set_meta("worker_visibility_cull_distance_metres", WORKER_RENDER_DISTANCE)
+	set_meta("worker_avoidance_refresh_interval_seconds", AVOIDANCE_REFRESH_INTERVAL)
 	set_meta("worker_idle_physics_mode", "sleep_while_standing_on_ground")
 	set_meta("worker_interaction_mode", "hands_off_independent_fence_patrol")
 	set_meta("worker_contact_enabled", false)
@@ -182,6 +199,8 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 		return
 
 	_patrol_waypoint_index = wrapi(start_index, 0, _patrol_waypoints.size())
+	_has_cached_movement_target = false
+	_avoidance_refresh_timer = 0.0
 	_apply_current_waypoint()
 	var waypoint_position: Vector3 = _patrol_target_position
 	if global_position.distance_to(waypoint_position) <= PATROL_ARRIVAL_DISTANCE * 1.5:
@@ -1076,6 +1095,8 @@ func _start_next_patrol_leg() -> void:
 	for attempt in range(_patrol_waypoints.size()):
 		_patrol_waypoint_index = wrapi(_patrol_waypoint_index + 1, 0, _patrol_waypoints.size())
 		_apply_current_waypoint()
+		_has_cached_movement_target = false
+		_avoidance_refresh_timer = 0.0
 		var offset := _patrol_target_position - global_position
 		offset.y = 0.0
 		if offset.length() > PATROL_ARRIVAL_DISTANCE * 2.0:
@@ -1229,7 +1250,14 @@ func _physics_process(delta: float) -> void:
 	route_offset.y = 0.0
 	var route_distance := route_offset.length()
 	var preferred_direction := route_offset.normalized() if route_distance > 0.001 else -global_basis.z
-	var movement_target := _get_dynamic_avoidance_target(preferred_direction)
+	# Recalculate group and machine avoidance several times per second while
+	# retaining continuous CharacterBody3D movement and collision resolution.
+	_avoidance_refresh_timer -= delta
+	if not _has_cached_movement_target or _avoidance_refresh_timer <= 0.0:
+		_cached_movement_target = _get_dynamic_avoidance_target(preferred_direction)
+		_has_cached_movement_target = true
+		_avoidance_refresh_timer = AVOIDANCE_REFRESH_INTERVAL
+	var movement_target := _cached_movement_target
 	var to_target := movement_target - global_position
 	to_target.y = 0.0
 	var remaining_distance := to_target.length()
@@ -1283,29 +1311,37 @@ func _process(delta: float) -> void:
 	if not _work_enabled:
 		return
 
-	# Observation workers normally sleep their physics loop. Wake them when an
-	# active machine enters their physical sweep so they can yield before contact.
-	if _patrol_state == "observing_fence" and _get_machine_yield_offset(_get_safe_avoidance_side()) > 0.01:
-		_patrol_state = "walking"
-		_action_state = "walking"
-		_at_workstation = false
-		_patrol_timer = 0.0
-		set_physics_process(true)
-
 	_refresh_pose_update_budget(delta)
-	_pose_update_accumulator += delta
-	var pose_delta := 0.0
-	if _pose_update_accumulator >= _pose_update_interval:
-		pose_delta = _pose_update_accumulator
-		_pose_update_accumulator = 0.0
+
+	# Machine safety is deliberately independent from visual LOD. It stays
+	# responsive even when a worker is too far away for detailed animation.
+	_worker_safety_accumulator += delta
+	if _worker_safety_accumulator >= AVOIDANCE_REFRESH_INTERVAL:
+		_worker_safety_accumulator = fposmod(_worker_safety_accumulator, AVOIDANCE_REFRESH_INTERVAL)
+		if _patrol_state == "observing_fence" and _get_machine_yield_offset(_get_safe_avoidance_side()) > 0.01:
+			_patrol_state = "walking"
+			_action_state = "walking"
+			_at_workstation = false
+			_patrol_timer = 0.0
+			set_physics_process(true)
+
+	_worker_update_accumulator += delta
+	if _worker_update_accumulator < _pose_update_interval:
+		return
+
+	# Run the whole visual/task state machine at the current distance budget.
+	# Accumulated time preserves task durations and production state transitions.
+	var update_delta := _worker_update_accumulator
+	_worker_update_accumulator = 0.0
+	var pose_delta := update_delta if _worker_lod_tier != "distant" else 0.0
 
 	if _gate_work_mode:
-		_process_gate_work_cycle(delta, pose_delta)
+		_process_gate_work_cycle(update_delta, pose_delta)
 		return
 
 	if _patrol_state == "observing_fence":
-		_patrol_timer = maxf(_patrol_timer - delta, 0.0)
-		_face_target(_patrol_fence_target, clampf(delta * 3.5, 0.0, 1.0))
+		_patrol_timer = maxf(_patrol_timer - update_delta, 0.0)
+		_face_target(_patrol_fence_target, clampf(update_delta * 3.5, 0.0, 1.0))
 		if pose_delta > 0.0:
 			_apply_patrol_idle_pose()
 		if _patrol_timer <= 0.0:
@@ -1313,6 +1349,12 @@ func _process(delta: float) -> void:
 		return
 
 	if _patrol_state == "walking":
+		if _worker_lod_tier == "distant":
+			# Freeze the rig at a neutral pose; world-space movement and collision
+			# continue independently at the regular physics rate.
+			if not _active_animation_name.is_empty():
+				_stop_walk_animation()
+			return
 		if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
 			if _measured_walk_speed > 0.06:
 				var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.28)
@@ -1482,20 +1524,52 @@ func _refresh_pose_update_budget(delta: float) -> void:
 	_pose_budget_refresh -= delta
 	if _pose_budget_refresh > 0.0:
 		return
-	_pose_budget_refresh = 0.5
+	# Stagger refreshes so the crew does not all reclassify on one frame.
+	_pose_budget_refresh = 0.42 + float(_worker_index % 5) * 0.035
 	var viewport := get_viewport()
 	var camera := viewport.get_camera_3d() if viewport != null else null
 	if not is_instance_valid(camera):
-		_pose_update_interval = NEAR_POSE_INTERVAL
+		_apply_distance_lod(0.0)
 	else:
-		var distance := camera.global_position.distance_to(global_position)
-		if distance <= NEAR_ANIMATION_DISTANCE:
-			_pose_update_interval = NEAR_POSE_INTERVAL
-		elif distance <= MID_ANIMATION_DISTANCE:
-			_pose_update_interval = MID_POSE_INTERVAL
-		else:
-			_pose_update_interval = FAR_POSE_INTERVAL
+		_apply_distance_lod(camera.global_position.distance_to(global_position))
+
+
+func _apply_distance_lod(distance: float) -> void:
+	if distance <= NEAR_ANIMATION_DISTANCE:
+		_worker_lod_tier = "near"
+		_pose_update_interval = NEAR_POSE_INTERVAL
+	elif distance <= MID_ANIMATION_DISTANCE:
+		_worker_lod_tier = "mid"
+		_pose_update_interval = MID_POSE_INTERVAL
+	elif distance <= FAR_ANIMATION_DISTANCE:
+		_worker_lod_tier = "far"
+		_pose_update_interval = FAR_POSE_INTERVAL
+	else:
+		_worker_lod_tier = "distant"
+		_pose_update_interval = DISTANT_POSE_INTERVAL
+
+	# Apply a wide render cull with hysteresis so visibility does not flicker.
+	if is_instance_valid(_visual_root):
+		if distance >= WORKER_RENDER_DISTANCE:
+			_visual_root.visible = false
+		elif distance <= WORKER_RENDER_REAPPEAR_DISTANCE:
+			_visual_root.visible = true
+
+	if _worker_lod_tier == "distant":
+		if is_instance_valid(_animation_player) and _animation_player.is_playing():
+			_animation_player.stop()
+			_active_animation_name = ""
+			if is_instance_valid(_skeleton):
+				_skeleton.reset_bone_poses()
+				if _gate_work_mode:
+					_apply_work_ready_pose()
+				else:
+					_apply_patrol_idle_pose()
+
+	set_meta("worker_lod_tier", _worker_lod_tier)
 	set_meta("worker_animation_step_hz", roundi(1.0 / _pose_update_interval))
+	set_meta("worker_process_step_hz", roundi(1.0 / _pose_update_interval))
+	set_meta("worker_rig_visible", is_instance_valid(_visual_root) and _visual_root.visible)
 
 
 func _play_worker_animation(animation_name: String, playback_speed: float) -> void:
@@ -1544,5 +1618,6 @@ func _apply_mobile_crowd_render_budget(node: Node) -> void:
 		var geometry := node as GeometryInstance3D
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		geometry.visibility_range_end = WORKER_RENDER_DISTANCE
 	for child in node.get_children():
 		_apply_mobile_crowd_render_budget(child)
