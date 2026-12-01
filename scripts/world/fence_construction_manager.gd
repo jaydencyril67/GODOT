@@ -91,7 +91,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var queued_updates := _pending_multimesh_transforms
 	_pending_multimesh_transforms = {}
-	var applied_update_count := 0
+	var updates_by_instance: Dictionary = {}
 	for update_value in queued_updates.values():
 		var update: Dictionary = update_value
 		var instance := update.get("instance") as MultiMeshInstance3D
@@ -100,16 +100,67 @@ func _physics_process(_delta: float) -> void:
 		var instance_index := int(update.get("index", -1))
 		if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
 			continue
-		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
-		instance.multimesh.set_instance_transform(instance_index, target_transform)
-		if instance == _old_posts and instance_index == 0:
-			print("FENCE_POST_FLUSH_READBACK: node=%s id=%d requested_y=%.2f actual_y=%.2f" % [
-				instance.name,
-				instance.get_instance_id(),
-				target_transform.origin.y,
-				instance.multimesh.get_instance_transform(instance_index).origin.y
-			])
-		applied_update_count += 1
+		var instance_id := instance.get_instance_id()
+		if not updates_by_instance.has(instance_id):
+			updates_by_instance[instance_id] = {"instance": instance, "updates": []}
+		var instance_updates: Array = updates_by_instance[instance_id]["updates"]
+		instance_updates.append(update)
+
+	var applied_update_count := 0
+	for group_value in updates_by_instance.values():
+		var group: Dictionary = group_value
+		var instance := group.get("instance") as MultiMeshInstance3D
+		if not is_instance_valid(instance) or instance.multimesh == null:
+			continue
+		var multimesh := instance.multimesh
+		if multimesh.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		# Write the packed transform buffer in one batch per MultiMesh. On
+		# Godot 4.7, repeated set_instance_transform calls can leave the
+		# CPU-side instance readback stale for these large generated buffers.
+		var stride := 12
+		if multimesh.use_colors:
+			stride += 4
+		if multimesh.use_custom_data:
+			stride += 4
+		var packed_buffer: PackedFloat32Array = multimesh.buffer
+		for update_value in group.get("updates", []):
+			var update: Dictionary = update_value
+			var instance_index := int(update.get("index", -1))
+			if instance_index < 0 or instance_index >= multimesh.instance_count:
+				continue
+			var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
+			var offset := instance_index * stride
+			if offset + 11 >= packed_buffer.size():
+				continue
+			var basis := target_transform.basis
+			var origin := target_transform.origin
+			packed_buffer[offset] = basis.x.x
+			packed_buffer[offset + 1] = basis.y.x
+			packed_buffer[offset + 2] = basis.z.x
+			packed_buffer[offset + 3] = origin.x
+			packed_buffer[offset + 4] = basis.x.y
+			packed_buffer[offset + 5] = basis.y.y
+			packed_buffer[offset + 6] = basis.z.y
+			packed_buffer[offset + 7] = origin.y
+			packed_buffer[offset + 8] = basis.x.z
+			packed_buffer[offset + 9] = basis.y.z
+			packed_buffer[offset + 10] = basis.z.z
+			packed_buffer[offset + 11] = origin.z
+			applied_update_count += 1
+		multimesh.buffer = packed_buffer
+		if instance == _old_posts:
+			for update_value in group.get("updates", []):
+				var update: Dictionary = update_value
+				if int(update.get("index", -1)) == 0:
+					var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
+					print("FENCE_POST_FLUSH_READBACK: node=%s id=%d requested_y=%.2f actual_y=%.2f" % [
+						instance.name,
+						instance.get_instance_id(),
+						target_transform.origin.y,
+						multimesh.get_instance_transform(0).origin.y
+					])
+					break
 	set_meta("last_multimesh_transform_flush_count", applied_update_count)
 	set_meta(
 		"total_multimesh_transform_flushes",
@@ -498,18 +549,8 @@ func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: i
 		return
 	if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
 		return
-	# Apply the render transform immediately on the main thread so the visible
-	# plot-local and aggregate buffers cannot lag behind a construction phase
-	# change. Keep the physics-tick queue as a deterministic synchronization
-	# pass for the next frame and for tests that inspect queued updates.
-	instance.multimesh.set_instance_transform(instance_index, instance_transform)
-	if instance == _old_posts and instance_index == 0:
-		print("FENCE_POST_IMMEDIATE_READBACK: requested_y=%.2f actual_y=%.2f format=%d count=%d" % [
-			instance_transform.origin.y,
-			instance.multimesh.get_instance_transform(instance_index).origin.y,
-			instance.multimesh.transform_format,
-			instance.multimesh.instance_count
-		])
+	# Batch all per-instance changes and flush the packed MultiMesh buffer
+	# once per render chunk on the next physics tick.
 	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
 	_pending_multimesh_transforms[update_key] = {
 		"instance": instance,
