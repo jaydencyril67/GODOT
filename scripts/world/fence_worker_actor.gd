@@ -226,37 +226,46 @@ func get_distance_walked() -> float:
 func _physics_process(delta: float) -> void:
 	if not _work_enabled:
 		return
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
-	else:
-		velocity.y = -0.05
 
 	var was_at_workstation := _at_workstation
 	var horizontal_target := _target_position - global_position
 	horizontal_target.y = 0.0
-	_at_workstation = not _has_target or horizontal_target.length() <= 0.12
+	_at_workstation = not _has_target or horizontal_target.length_squared() <= TARGET_WAKE_DISTANCE * TARGET_WAKE_DISTANCE
 	if _work_phase == "demolition" and _at_workstation and not was_at_workstation:
 		# Start a fresh grip/pull cycle only after the worker has physically reached
 		# the next stick. Walking time never consumes the hands-on work interval.
 		_action_time = 0.0
 		_demolition_step_issued = false
 		_last_demolition_action = ""
-	var movement_speed := INSPECTION_WALK_SPEED if _work_phase == "finishing" else WALK_SPEED
-	if _has_target and not _at_workstation:
+
+	if _at_workstation:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if is_on_floor():
+			velocity.y = -0.05
+			if not was_at_workstation:
+				move_and_slide()
+			set_physics_process(false)
+			return
+		velocity.y -= GRAVITY * delta
+	else:
+		if not is_on_floor():
+			velocity.y -= GRAVITY * delta
+		else:
+			velocity.y = -0.05
+		var movement_speed := INSPECTION_WALK_SPEED if _work_phase == "finishing" else WALK_SPEED
 		var direction := horizontal_target.normalized()
 		velocity.x = direction.x * movement_speed
 		velocity.z = direction.z * movement_speed
 		if direction.length_squared() > 0.001:
 			look_at(global_position + direction, Vector3.UP)
 		_action_state = "walking"
-	else:
-		velocity.x = move_toward(velocity.x, 0.0, movement_speed * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, movement_speed * 5.0 * delta)
-		if _work_phase == "demolition" and _has_fence_face_target:
+		if _work_phase == "demolition" and _has_fence_face_target and horizontal_target.length_squared() <= 0.20:
 			var face_direction := _fence_face_target - global_position
 			face_direction.y = 0.0
 			if face_direction.length_squared() > 0.01:
 				look_at(global_position + face_direction.normalized(), Vector3.UP)
+
 	move_and_slide()
 
 	var current_position := global_position
@@ -266,6 +275,8 @@ func _physics_process(delta: float) -> void:
 		_last_walk_distance += actual_step.length()
 	_last_physics_position = current_position
 	_has_physics_position = true
+	if _at_workstation and is_on_floor():
+		set_physics_process(false)
 
 
 func _process(delta: float) -> void:
