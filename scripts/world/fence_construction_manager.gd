@@ -407,6 +407,13 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	# People remove individual vertical sticks first. The excavator follows behind
 	# and pulls the structural posts after the picket run has been cleared.
 	var machine_post_progress := clampf((removed_progress - 0.22) / 0.78, 0.0, 1.0)
+	if section_index == _active_section_index:
+		print("FENCE_POST_REQUEST: seg=%d section=%d visible=%.3f removed=%.3f machine=%.3f start=%d count=%d chunk_start=%d chunk_ok=%s" % [
+			segment_index, section_index, visible_ratio, removed_progress, machine_post_progress,
+			int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
+			int(segment.get("post_plot_start", 0)),
+			str(is_instance_valid(_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D))
+		])
 	_set_ordered_instance_range(
 		_old_pickets, _old_picket_transforms,
 		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
@@ -457,6 +464,12 @@ func _set_ordered_instance_range(
 			var pivot := originals[index].origin - Vector3.UP * pivot_height
 			next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
 			next_transform.basis = rotation_basis * originals[index].basis
+		if instance == _old_posts and index == 0:
+			print("FENCE_POST_QUEUE: scale=%.5f render_ok=%s render_start=%d" % [
+				next_transform.basis.get_scale().length(),
+				str(is_instance_valid(render_instance)),
+				render_range_start
+			])
 		_queue_multimesh_transform(instance, index, next_transform)
 		if is_instance_valid(render_instance) and render_range_start >= 0:
 			var chunk_transform := next_transform
