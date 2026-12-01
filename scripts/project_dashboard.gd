@@ -90,6 +90,11 @@ var marketplace_preview: SubViewportContainer
 var marketplace_previous_button: GlassArrowButton
 var marketplace_next_button: GlassArrowButton
 var marketplace_selection_counter: Label
+var marketplace_header_title: Label
+var marketplace_header_spacer: Control
+var marketplace_worksite_layout: BoxContainer
+var marketplace_preview_region: Control
+var marketplace_details_panel: PanelContainer
 var current_catalogue_category_id := ""
 var current_catalogue_designs: Array[Dictionary] = []
 var current_marketplace_design_index := 0
@@ -384,19 +389,59 @@ func _set_worksite_page_mode(enabled: bool) -> void:
 			worksite_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(worksite_backdrop)
 			move_child(worksite_backdrop, 0)
+		var viewport_size := get_viewport_rect().size
+		var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
 		if is_instance_valid(top_bar):
 			top_bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+			top_bar.custom_minimum_size.y = 40.0 if compact else 48.0
 		if is_instance_valid(back_button):
 			back_button.text = "BACK"
 			back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			back_button.custom_minimum_size = Vector2(82.0, 48.0)
+			back_button.custom_minimum_size = Vector2(82.0, 40.0 if compact else 48.0)
 			_style_catalogue_worksite_button(back_button, false)
+		if is_instance_valid(top_bar):
+			if not is_instance_valid(marketplace_header_title):
+				marketplace_header_title = _label(
+					_marketplace_category_title(current_page),
+					18 if compact else 23,
+					TEXT_MAIN,
+					HORIZONTAL_ALIGNMENT_CENTER
+				)
+				marketplace_header_title.name = "MarketplaceWorksiteTitle"
+				marketplace_header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				marketplace_header_title.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				_apply_menu_3d_label(marketplace_header_title, 1)
+				top_bar.add_child(marketplace_header_title)
+			else:
+				marketplace_header_title.text = _marketplace_category_title(current_page)
+				marketplace_header_title.add_theme_font_size_override("font_size", 18 if compact else 23)
+			if not is_instance_valid(marketplace_header_spacer):
+				marketplace_header_spacer = Control.new()
+				marketplace_header_spacer.name = "MarketplaceHeaderBalanceSpacer"
+				marketplace_header_spacer.custom_minimum_size = Vector2(
+					back_button.custom_minimum_size.x if is_instance_valid(back_button) else 82.0,
+					0.0
+				)
+				top_bar.add_child(marketplace_header_spacer)
 	else:
 		if is_instance_valid(worksite_backdrop):
 			worksite_backdrop.queue_free()
 			worksite_backdrop = null
+		if is_instance_valid(marketplace_header_title):
+			if is_instance_valid(top_bar):
+				top_bar.remove_child(marketplace_header_title)
+			marketplace_header_title.queue_free()
+			marketplace_header_title = null
+		if is_instance_valid(marketplace_header_spacer):
+			if is_instance_valid(top_bar):
+				top_bar.remove_child(marketplace_header_spacer)
+			marketplace_header_spacer.queue_free()
+			marketplace_header_spacer = null
 		if is_instance_valid(top_bar):
 			top_bar.alignment = BoxContainer.ALIGNMENT_END
+			var viewport_size := get_viewport_rect().size
+			var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
+			top_bar.custom_minimum_size.y = 40.0 if compact else 48.0
 		if is_instance_valid(back_button):
 			back_button.text = "BACK  ‹"
 			back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -438,25 +483,35 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_body.add_child(canvas)
 
-	var heading := _label(category_title.to_upper(), 18 if compact else 23, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	heading.name = "MarketplaceWorksiteTitle"
-	heading.anchor_left = 0.15
-	heading.anchor_right = 0.85
-	heading.anchor_top = 0.0
-	heading.anchor_bottom = 0.0
-	heading.offset_top = 6.0
-	heading.offset_bottom = 42.0
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_apply_menu_3d_label(heading, 1)
-	canvas.add_child(heading)
+	# The catalogue title lives in the same top bar as BACK. The canvas below
+	# is reserved for the model and its details so neither can cover the header.
+	var columns := BoxContainer.new()
+	columns.name = "MarketplaceWorksiteColumns"
+	columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	columns.add_theme_constant_override("separation", 16 if not compact else 10)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	canvas.add_child(columns)
+	marketplace_worksite_layout = columns
+
+	var preview_region := Control.new()
+	preview_region.name = "MarketplacePreviewRegion"
+	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_region.mouse_filter = Control.MOUSE_FILTER_PASS
+	columns.add_child(preview_region)
+	marketplace_preview_region = preview_region
 
 	var preview_center := CenterContainer.new()
 	preview_center.name = "MarketplacePreviewCenter"
 	preview_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	preview_center.offset_top = -48.0
-	preview_center.offset_bottom = 48.0
+	preview_center.offset_left = 8.0
+	preview_center.offset_right = -8.0
+	preview_center.offset_top = 8.0
+	preview_center.offset_bottom = -8.0
 	preview_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(preview_center)
+	preview_center.set_meta("marketplace_preview_centered_in_left_region", true)
+	preview_region.add_child(preview_center)
 	marketplace_preview_center = preview_center
 
 	if category_id == "utilities" and not selected_design.is_empty():
@@ -465,44 +520,42 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		marketplace_preview.name = "UtilityFence3DPreview"
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
+		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
 		_set_utility_design_metadata(design_id, current_marketplace_design_index)
 	else:
 		marketplace_preview = _create_empty_marketplace_preview(category_id)
 		marketplace_preview.name = "MarketplaceEmpty3DPreview"
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
+		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
 	preview_center.add_child(marketplace_preview)
 
-	var preview_width := clampf(viewport_size.x * 0.72, 320.0, 980.0)
-	var preview_height := clampf(viewport_size.y * (0.56 if compact else 0.62), 190.0, 560.0)
-	if _is_portrait():
-		preview_width = clampf(viewport_size.x * 0.84, 280.0, 620.0)
-		preview_height = clampf(viewport_size.y * 0.44, 180.0, 360.0)
-	marketplace_preview.custom_minimum_size = Vector2(preview_width, preview_height)
-	marketplace_preview.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	marketplace_preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	marketplace_preview.custom_minimum_size = Vector2(
+		maxf(260.0, viewport_size.x * 0.36),
+		maxf(180.0, viewport_size.y * 0.42)
+	)
+	marketplace_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marketplace_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	marketplace_preview.stretch = true
 
 	var details_panel := PanelContainer.new()
 	details_panel.name = "MarketplaceSelectionDetails"
-	details_panel.anchor_left = 0.17
-	details_panel.anchor_right = 0.83
-	details_panel.anchor_top = 1.0
-	details_panel.anchor_bottom = 1.0
-	details_panel.offset_top = -190.0 if category_id == "utilities" else -142.0
-	details_panel.offset_bottom = -14.0
+	details_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	details_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	details_panel.add_theme_stylebox_override("panel", _make_panel_style())
-	canvas.add_child(details_panel)
+	columns.add_child(details_panel)
+	marketplace_details_panel = details_panel
 
 	var details := VBoxContainer.new()
 	details.name = "MarketplaceSelectionDetailsContent"
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.add_theme_constant_override("separation", 3)
+	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 3 if compact else 6)
 	details_panel.add_child(details)
 
 	marketplace_selection_counter = _label(
 		"DESIGN %02d / %02d" % [current_marketplace_design_index + 1, current_catalogue_designs.size()] if not current_catalogue_designs.is_empty() else "DESIGN 00 / 00",
-		9,
+		8 if compact else 9,
 		ACCENT_SOFT,
 		HORIZONTAL_ALIGNMENT_CENTER
 	)
@@ -513,14 +566,16 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var empty_panel := VBoxContainer.new()
 		empty_panel.name = "MarketplaceEmptyState"
 		empty_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		empty_panel.add_theme_constant_override("separation", 3)
+		empty_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		empty_panel.add_theme_constant_override("separation", 4 if compact else 7)
 		details.add_child(empty_panel)
-		var empty_title := _label("NO DESIGNS ADDED YET", 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_title := _label("NO DESIGNS ADDED YET", 14 if compact else 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 		empty_title.name = "MarketplaceEmptyStateTitle"
+		empty_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_panel.add_child(empty_title)
 		var empty_description := _label(
 			"Original 3D designs will appear here as separate marketplace items once they are created.",
-			10,
+			9 if compact else 11,
 			TEXT_MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
@@ -530,73 +585,94 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	else:
 		var design_number := current_marketplace_design_index + 1
 		var design_id := str(selected_design.get("id", ""))
-		var title := _label(str(selected_design.get("name", "Design")), 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		var title := _label(
+			str(selected_design.get("name", "Design")),
+			14 if compact else 18,
+			TEXT_MAIN,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
 		title.name = "FenceTitle_" + design_id
 		title.set_meta("marketplace_selected_design_title", true)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_apply_menu_3d_label(title, 1)
 		details.add_child(title)
 
-		var descriptor := _label(str(selected_design.get("descriptor", "")), 8, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		var descriptor := _label(
+			str(selected_design.get("descriptor", "")),
+			8 if compact else 9,
+			ACCENT_SOFT,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
 		descriptor.name = "MarketplaceSelectedDesignDescriptor"
+		descriptor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(descriptor)
 
-		var description := _label(str(selected_design.get("description", "")), 9, TEXT_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		var description := _label(
+			str(selected_design.get("description", "")),
+			8 if compact else 10,
+			TEXT_MUTED,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
 		description.name = "FenceDescription_" + design_id
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.max_lines_visible = 2
+		description.max_lines_visible = 3
 		details.add_child(description)
 
-		var level_number := design_number
 		var upgrade_cost := int(selected_design.get("upgrade_cost", 0))
-		var cost_text := "CURRENTLY INSTALLED" if level_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
+		var cost_text := "CURRENTLY INSTALLED" if design_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
 		var action_text := "CURRENT FENCE"
 		var action_enabled := false
 
 		if not pending_fence_upgrade.is_empty():
-			if int(pending_fence_upgrade.get("level", 0)) == level_number:
+			if int(pending_fence_upgrade.get("level", 0)) == design_number:
 				var stage_name := str(pending_fence_upgrade.get("construction_phase", "demolition")).to_upper()
 				var progress_percent := clampi(int(pending_fence_upgrade.get("construction_progress_percent", 0)), 0, 100)
 				var days_remaining := maxf(float(pending_fence_upgrade.get("construction_days_remaining", pending_fence_upgrade.get("duration_days", 0))), 0.0)
 				cost_text = "%s · %d%% · %.1f DAYS LEFT" % [stage_name, progress_percent, days_remaining]
 				action_text = "CONSTRUCTION IN PROGRESS"
-			elif level_number == current_fence_level:
+			elif design_number == current_fence_level:
 				cost_text = "CURRENTLY INSTALLED"
 				action_text = "CURRENT FENCE"
-			elif level_number < current_fence_level:
+			elif design_number < current_fence_level:
 				cost_text = "ALREADY INSTALLED PREVIOUSLY"
 				action_text = "PREVIOUS DESIGN"
 			else:
 				cost_text = "ANOTHER FENCE UPGRADE IS PENDING"
 				action_text = "UPGRADE PENDING"
-		elif level_number < current_fence_level:
+		elif design_number < current_fence_level:
 			cost_text = "ALREADY INSTALLED PREVIOUSLY"
 			action_text = "PREVIOUS DESIGN"
-		elif level_number == current_fence_level:
+		elif design_number == current_fence_level:
 			cost_text = "CURRENTLY INSTALLED"
 			action_text = "CURRENT FENCE"
-		elif level_number == current_fence_level + 1:
+		elif design_number == current_fence_level + 1:
 			action_text = "SELECT UPGRADE"
 			action_enabled = true
 		else:
 			action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
 
-		var cost_label := _label(cost_text, 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
+		var cost_label := _label(cost_text, 8 if compact else 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
 		cost_label.name = "FenceUpgradeCost_" + design_id
+		cost_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(cost_label)
-		var balance_label := _label("AVAILABLE BALANCE  " + _format_upgrade_cost(int(available_balance)), 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+		var balance_label := _label(
+			"AVAILABLE BALANCE  " + _format_upgrade_cost(int(available_balance)),
+			8 if compact else 9,
+			TEXT_MAIN,
+			HORIZONTAL_ALIGNMENT_CENTER
+		)
 		balance_label.name = "FenceAvailableBalance"
 		details.add_child(balance_label)
 
 		var upgrade_button := _make_button(action_text, action_enabled)
-		upgrade_button.name = "SelectFenceUpgradeButton_%02d" % level_number
-		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0)
+		upgrade_button.name = "SelectFenceUpgradeButton_%02d" % design_number
+		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0 if compact else 42.0)
 		upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		upgrade_button.disabled = not action_enabled
-		upgrade_button.add_theme_font_size_override("font_size", 10)
-		_style_marketplace_action_button(upgrade_button, action_enabled, 10)
+		upgrade_button.add_theme_font_size_override("font_size", 10 if compact else 11)
+		_style_marketplace_action_button(upgrade_button, action_enabled, 10 if compact else 11)
 		if action_enabled:
-			upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(level_number, upgrade_cost))
+			upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)
 
 		_set_utility_design_metadata(design_id, current_marketplace_design_index)
@@ -606,35 +682,64 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	marketplace_previous_button.points_right = false
 	marketplace_previous_button.anchor_left = 0.0
 	marketplace_previous_button.anchor_right = 0.0
-	marketplace_previous_button.anchor_top = 1.0
-	marketplace_previous_button.anchor_bottom = 1.0
-	marketplace_previous_button.offset_left = 20.0
-	marketplace_previous_button.offset_top = -74.0
-	marketplace_previous_button.offset_right = 74.0
-	marketplace_previous_button.offset_bottom = -20.0
+	marketplace_previous_button.anchor_top = 0.5
+	marketplace_previous_button.anchor_bottom = 0.5
+	marketplace_previous_button.offset_left = 12.0
+	marketplace_previous_button.offset_top = -27.0
+	marketplace_previous_button.offset_right = 66.0
+	marketplace_previous_button.offset_bottom = 27.0
 	marketplace_previous_button.disabled = current_catalogue_designs.size() <= 1
 	marketplace_previous_button.pressed.connect(_on_marketplace_previous_pressed)
-	canvas.add_child(marketplace_previous_button)
+	preview_region.add_child(marketplace_previous_button)
 
 	marketplace_next_button = GlassArrowButton.new()
 	marketplace_next_button.name = "MarketplaceNextButton"
 	marketplace_next_button.points_right = true
 	marketplace_next_button.anchor_left = 1.0
 	marketplace_next_button.anchor_right = 1.0
-	marketplace_next_button.anchor_top = 1.0
-	marketplace_next_button.anchor_bottom = 1.0
-	marketplace_next_button.offset_left = -74.0
-	marketplace_next_button.offset_top = -74.0
-	marketplace_next_button.offset_right = -20.0
-	marketplace_next_button.offset_bottom = -20.0
+	marketplace_next_button.anchor_top = 0.5
+	marketplace_next_button.anchor_bottom = 0.5
+	marketplace_next_button.offset_left = -66.0
+	marketplace_next_button.offset_top = -27.0
+	marketplace_next_button.offset_right = -12.0
+	marketplace_next_button.offset_bottom = 27.0
 	marketplace_next_button.disabled = current_catalogue_designs.size() <= 1
 	marketplace_next_button.pressed.connect(_on_marketplace_next_pressed)
-	canvas.add_child(marketplace_next_button)
+	preview_region.add_child(marketplace_next_button)
 
+	canvas.resized.connect(_apply_marketplace_worksite_layout)
+	_apply_marketplace_worksite_layout()
 	set_meta("marketplace_design_count", current_catalogue_designs.size())
 	set_meta("current_marketplace_design_index", current_marketplace_design_index)
 	set_meta("marketplace_preview_centered", true)
+	set_meta("marketplace_preview_layout", "60:40")
 	set_meta("marketplace_navigation", "previous_next_glass_arrows")
+
+
+func _apply_marketplace_worksite_layout(_canvas_size: Vector2 = Vector2.ZERO) -> void:
+	if not is_instance_valid(marketplace_worksite_layout):
+		return
+	if not is_instance_valid(marketplace_preview_region) or not is_instance_valid(marketplace_details_panel):
+		return
+	var viewport_size := get_viewport_rect().size
+	var is_wide := viewport_size.x >= viewport_size.y and viewport_size.x >= 700.0
+	marketplace_worksite_layout.vertical = not is_wide
+	if is_wide:
+		marketplace_preview_region.size_flags_stretch_ratio = 1.5
+		marketplace_details_panel.size_flags_stretch_ratio = 1.0
+		marketplace_preview_region.custom_minimum_size = Vector2.ZERO
+		marketplace_details_panel.custom_minimum_size = Vector2(280.0, 0.0)
+		set_meta("marketplace_preview_layout", "60:40")
+		set_meta("marketplace_preview_ratio", 1.5)
+		set_meta("marketplace_details_ratio", 1.0)
+	else:
+		marketplace_preview_region.size_flags_stretch_ratio = 1.0
+		marketplace_details_panel.size_flags_stretch_ratio = 0.92
+		marketplace_preview_region.custom_minimum_size = Vector2(0.0, maxf(150.0, viewport_size.y * 0.22))
+		marketplace_details_panel.custom_minimum_size = Vector2(0.0, maxf(220.0, viewport_size.y * 0.30))
+		set_meta("marketplace_preview_layout", "stacked")
+		set_meta("marketplace_preview_ratio", 1.0)
+		set_meta("marketplace_details_ratio", 0.92)
 
 
 func _marketplace_category_title(category_id: String) -> String:
