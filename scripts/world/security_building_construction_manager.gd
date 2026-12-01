@@ -383,10 +383,10 @@ func _on_workers_loaded() -> void:
 		worker.add_to_group("campus_gate_workers")
 		worker.add_to_group("security_building_construction_workers")
 		worker.set_meta("construction_assignment", WORK_ROLES[worker_index])
-		worker.set_meta("construction_work_cycle", "collect_material_carry_place_use_tool_inspect_return")
-		worker.set_meta("worker_can_perform_security_building_work", true)
-		worker.set_meta("worker_can_use_tools", true)
-		worker.set_meta("worker_can_carry_materials", true)
+		worker.set_meta("construction_work_cycle", "independent_random_stand_walk")
+		worker.set_meta("worker_can_perform_security_building_work", false)
+		worker.set_meta("worker_can_use_tools", false)
+		worker.set_meta("worker_can_carry_materials", false)
 		worker.set_meta("worker_uses_bend_work_pose", false)
 		worker.set_meta("worker_uses_squat_work_pose", false)
 		worker.collision_mask = 1 | 4
@@ -457,8 +457,8 @@ func _assign_workers_to_site() -> void:
 		worker.set_meta("construction_supply_station", role_equipment[worker_index])
 		worker.set_meta("security_building_work_zone", str(layout["zone"]))
 	set_meta("worker_assignments", WORK_ROLES.duplicate())
-	set_meta("worker_work_pattern", "ten_role_specific_workers_on_rear_and_far_sides_clear_of_gate_frontage")
-	set_meta("worker_tool_and_material_interaction_enabled", true)
+	set_meta("worker_work_pattern", "ten_independent_walk_stand_roamers_on_rear_and_far_sides_clear_of_gate_frontage")
+	set_meta("worker_tool_and_material_interaction_enabled", false)
 	set_meta("worker_count", _workers.size())
 
 
