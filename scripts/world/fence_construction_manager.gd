@@ -1602,7 +1602,8 @@ func _get_worker_patrol_waypoints() -> Array[Dictionary]:
 			outward = Vector3.BACK
 		result.append({
 			"position": _fence_root.to_global(local_fence_position + outward * PATROL_STANDOFF),
-			"fence_target": _fence_root.to_global(local_fence_position + Vector3.UP * 0.76)
+			"fence_target": _fence_root.to_global(local_fence_position + Vector3.UP * 0.76),
+			"outward": (_fence_root.global_transform.basis * outward).normalized()
 		})
 		route_distance += PATROL_WAYPOINT_SPACING
 	return result
@@ -1924,14 +1925,28 @@ func _place_machine_on_route(
 		remaining -= segment_length
 	var segment_direction: Vector3 = chosen.get("direction", Vector3.RIGHT).normalized()
 	var reverse_travel := bool(chosen.get("reverse_travel", false))
-	var travel_direction := -segment_direction if reverse_travel else segment_direction
+	var travel_direction_local := -segment_direction if reverse_travel else segment_direction
 	var distance_ratio := clampf(local_distance / maxf(float(chosen.get("length", 0.0)), 0.001), 0.0, 1.0)
 	if reverse_travel:
 		distance_ratio = 1.0 - distance_ratio
 	var start: Vector3 = chosen.get("start", Vector3.ZERO)
 	var fence_line_position := start + segment_direction * (float(chosen.get("length", 0.0)) * distance_ratio)
 	machine.global_position = _fence_root.to_global(fence_line_position)
-	machine.global_rotation.y = atan2(-travel_direction.x, -travel_direction.z) + yaw_offset
+
+	# Route directions are stored in fence-local space, while vehicle yaw is
+	# world-space. Transform the travel vector before deriving the chassis yaw;
+	# never add a side-facing quarter-turn to the route heading.
+	var travel_direction_world := _fence_root.global_transform.basis * travel_direction_local
+	travel_direction_world.y = 0.0
+	if travel_direction_world.length_squared() <= 0.001:
+		return
+	travel_direction_world = travel_direction_world.normalized()
+	var route_heading := atan2(-travel_direction_world.x, -travel_direction_world.z) + yaw_offset
+	machine.global_rotation.y = route_heading
+	var chassis_forward := -machine.global_transform.basis.z.normalized()
+	machine.set_meta("route_travel_direction_world", travel_direction_world)
+	machine.set_meta("route_heading_world_radians", route_heading)
+	machine.set_meta("route_heading_alignment_dot", chassis_forward.dot(travel_direction_world))
 	machine.set_meta("fence_contact_point_world", _fence_root.to_global(fence_line_position + Vector3.UP * 0.76))
 	machine.set_meta("fence_contact_segment_index", int(chosen.get("segment_index", -1)))
 	machine.set_meta("machine_boundary_alignment", "canonical_fence_centerline")
