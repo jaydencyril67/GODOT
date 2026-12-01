@@ -131,6 +131,63 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	return root
 
 
+static func get_assembly_stage(progress_ratio: float) -> int:
+	# Seven visible construction states: empty site, foundations, piers, caps,
+	# leaf frames, infill panels, then finishing hardware.
+	var progress := clampf(progress_ratio, 0.0, 1.0)
+	var stage := 0
+	for threshold in [0.06, 0.18, 0.34, 0.52, 0.72, 0.92]:
+		if progress >= float(threshold):
+			stage += 1
+	return stage
+
+
+static func apply_assembly_stage(model: Node3D, stage: int) -> void:
+	if not is_instance_valid(model):
+		return
+	var safe_stage := clampi(stage, 0, 6)
+	model.set_meta("gate_assembly_stage", safe_stage)
+	model.set_meta("gate_assembly_is_complete", safe_stage >= 6)
+	_apply_component_visibility(model, safe_stage)
+
+
+static func _apply_component_visibility(node: Node, stage: int) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		var component_stage := _get_component_assembly_stage(mesh_instance.name)
+		mesh_instance.visible = component_stage <= stage
+		mesh_instance.set_meta("gate_assembly_stage", component_stage)
+	elif node is Node3D and (node.name.begins_with("GateLeafPivot_") or node.name.begins_with("GateLeaf_")):
+		(node as Node3D).visible = stage >= 4
+	for child in node.get_children():
+		_apply_component_visibility(child, stage)
+
+
+static func _get_component_assembly_stage(component_name: String) -> int:
+	if component_name.contains("Foundation"):
+		return 1
+	if component_name.contains("EntrancePillar"):
+		return 2
+	if component_name.contains("Cap") or component_name.contains("HeaderBeam"):
+		return 3
+	if component_name.contains("HingeBlock") or component_name.contains("PillarLight"):
+		return 6
+	if (
+		component_name.contains("Picket")
+		or component_name.contains("Blade")
+		or component_name.contains("Inlay")
+		or component_name.contains("Glass")
+		or component_name.contains("PanelCore")
+		or component_name.contains("BronzeSlat")
+		or component_name.contains("LowerRailAccent")
+		or component_name.contains("SecurityBar")
+		or component_name.contains("SecurityFinial")
+		or component_name.contains("SecurityLowerInfill")
+	):
+		return 5
+	return 4
+
+
 static func _box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.name = node_name
