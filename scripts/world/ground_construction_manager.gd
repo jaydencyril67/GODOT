@@ -142,12 +142,17 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 
 func set_clock_paused(should_pause: bool) -> void:
 	_clock_paused = should_pause
+	set_meta("clock_paused", _clock_paused)
+	# This manager shares the campus excavator and telehandler with fences,
+	# gates and Security Buildings. When no Ground project is active, it must
+	# not relabel or pause another system's machines.
+	if _pending.is_empty():
+		return
 	for worker in _workers:
 		if is_instance_valid(worker):
-			worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
-	var machines_active := not _clock_paused and not _pending.is_empty() and _progress < GROUND_DRIVE_SHARE
+			worker.call("set_work_enabled", not _clock_paused)
+	var machines_active := not _clock_paused and _progress < GROUND_DRIVE_SHARE
 	_set_machine_state(machines_active, "ground_driving" if machines_active else ("clock_paused" if _clock_paused else "ground_inspection"))
-	set_meta("clock_paused", _clock_paused)
 
 
 func update_game_date(game_date_unix: float) -> void:
