@@ -79,8 +79,8 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	var wall_thickness := 0.24
 	var door_width := 1.55
 	var side_width := (width - door_width) * 0.5
-	_add_solid_box(structure, "FrontWallLeft", Vector3(side_width, wall_height, wall_thickness), Vector3(-width * 0.5 + side_width * 0.5, wall_y, front_z), wall_material)
-	_add_solid_box(structure, "FrontWallRight", Vector3(side_width, wall_height, wall_thickness), Vector3(width * 0.5 - side_width * 0.5, wall_y, front_z), wall_material)
+	_add_front_wall_section(structure, "FrontLeft", -width * 0.5, -door_width * 0.5, side_width, width * 0.5 - door_width * 0.5, wall_height, wall_thickness, front_z, wall_material, glass_material, accent_material)
+	_add_front_wall_section(structure, "FrontRight", door_width * 0.5, width * 0.5, side_width, width * 0.5 - door_width * 0.5, wall_height, wall_thickness, front_z, wall_material, glass_material, accent_material)
 	_add_solid_box(structure, "FrontDoorHeader", Vector3(door_width, 0.54, wall_thickness), Vector3(0.0, 0.48 + wall_height - 0.27, front_z), accent_material)
 	_add_solid_box(structure, "RearWall", Vector3(width, wall_height, wall_thickness), Vector3(0.0, wall_y, back_z), wall_material)
 	_add_side_wall_with_windows(structure, "West", -side_x, depth, wall_height, wall_thickness, wall_material, glass_material, accent_material)
@@ -106,9 +106,9 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	_add_box(finish, "OpenDoorFrameLeft", Vector3(0.12, 2.55, 0.16), Vector3(-0.77, 1.75, front_z - 0.06), accent_material)
 	_add_box(finish, "OpenDoorFrameRight", Vector3(0.12, 2.55, 0.16), Vector3(0.77, 1.75, front_z - 0.06), accent_material)
 	_add_box(finish, "DoorHead", Vector3(1.66, 0.12, 0.16), Vector3(0.0, 3.02, front_z - 0.06), accent_material)
-	_add_reception_desk(finish, Vector3(0.0, 0.48, -depth * 0.5 + 2.05), width, accent_material, dark_material)
-	_add_chair(finish, Vector3(-2.2, 0.48, -depth * 0.5 + 3.1), dark_material)
-	_add_workstation(finish, Vector3(2.0, 0.48, -depth * 0.5 + 3.0), accent_material, dark_material)
+	_add_reception_desk(finish, Vector3(-width * 0.23, 0.48, -depth * 0.02), width, accent_material, dark_material)
+	_add_chair(finish, Vector3(-width * 0.23, 0.48, depth * 0.16), dark_material)
+	_add_workstation(finish, Vector3(width * 0.23, 0.48, depth * 0.13), accent_material, dark_material)
 	_add_box(finish, "InteriorSkirting", Vector3(width - 0.45, 0.12, 0.08), Vector3(0.0, 0.56, depth * 0.5 - 0.45), accent_material)
 	_add_box(finish, "ExteriorFacadeBand", Vector3(width + 0.25, 0.24, 0.18), Vector3(0.0, 0.48 + wall_height - 0.26, front_z - 0.16), accent_material)
 	_add_interior_lights(finish, width, depth, wall_height)
@@ -221,6 +221,38 @@ static func _add_box(parent: Node3D, node_name: String, size: Vector3, position:
 	parent.add_child(visual)
 
 
+static func _add_front_wall_section(
+	parent: Node3D,
+	section_name: String,
+	section_min_x: float,
+	section_max_x: float,
+	section_width: float,
+	_full_width: float,
+	wall_height: float,
+	thickness: float,
+	z: float,
+	wall_material: Material,
+	glass_material: Material,
+	frame_material: Material
+) -> void:
+	var window_width := minf(1.45, section_width * 0.48)
+	var window_height := 1.10
+	var lower_height := 1.12
+	var window_y := 0.48 + lower_height + window_height * 0.5
+	var window_x := (section_min_x + section_max_x) * 0.5
+	_add_solid_box(parent, section_name + "LowerWall", Vector3(section_width, lower_height, thickness), Vector3(window_x, 0.48 + lower_height * 0.5, z), wall_material)
+	_add_solid_box(parent, section_name + "UpperWall", Vector3(section_width, wall_height - lower_height - window_height, thickness), Vector3(window_x, 0.48 + lower_height + window_height + (wall_height - lower_height - window_height) * 0.5, z), wall_material)
+	var window_min := window_x - window_width * 0.5
+	var window_max := window_x + window_width * 0.5
+	var left_pier_width := window_min - section_min_x
+	var right_pier_width := section_max_x - window_max
+	if left_pier_width > 0.05:
+		_add_solid_box(parent, section_name + "WindowLeftPier", Vector3(left_pier_width, window_height, thickness), Vector3((section_min_x + window_min) * 0.5, window_y, z), wall_material)
+	if right_pier_width > 0.05:
+		_add_solid_box(parent, section_name + "WindowRightPier", Vector3(right_pier_width, window_height, thickness), Vector3((window_max + section_max_x) * 0.5, window_y, z), wall_material)
+	_add_window_frame(parent, window_x, window_y, z - 0.14, window_width, window_height, glass_material, frame_material)
+
+
 static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: float, depth: float, wall_height: float, thickness: float, wall_material: Material, glass_material: Material, frame_material: Material) -> void:
 	var z_min := -depth * 0.5 + 0.12
 	var z_max := depth * 0.5 - 0.12
@@ -255,15 +287,16 @@ static func _add_window_frame(parent: Node3D, x: float, y: float, z: float, widt
 	pane.material_override = glass_material
 	parent.add_child(pane)
 	var frame_depth := 0.12
-	var bars := [
-		{"size":Vector3(0.10, height, frame_depth) if side_window else Vector3(width, 0.10, frame_depth), "offset":Vector3(x, y, z) + (Vector3(0.0, 0.0, -width * 0.5) if side_window else Vector3(0.0, height * 0.5, 0.0))},
-		{"size":Vector3(0.10, height, frame_depth) if side_window else Vector3(width, 0.10, frame_depth), "offset":Vector3(x, y, z) + (Vector3(0.0, 0.0, width * 0.5) if side_window else Vector3(0.0, -height * 0.5, 0.0))}
-	]
-	for bar in bars:
-		_add_box(parent, "WindowFrame", bar["size"], bar["offset"], frame_material)
 	if side_window:
+		_add_box(parent, "WindowFrame", Vector3(frame_depth, 0.10, width), Vector3(x, y + height * 0.5, z), frame_material)
+		_add_box(parent, "WindowFrame", Vector3(frame_depth, 0.10, width), Vector3(x, y - height * 0.5, z), frame_material)
 		_add_box(parent, "WindowFrame", Vector3(frame_depth, height, 0.10), Vector3(x, y, z - width * 0.5), frame_material)
 		_add_box(parent, "WindowFrame", Vector3(frame_depth, height, 0.10), Vector3(x, y, z + width * 0.5), frame_material)
+	else:
+		_add_box(parent, "WindowFrame", Vector3(width, 0.10, frame_depth), Vector3(x, y + height * 0.5, z), frame_material)
+		_add_box(parent, "WindowFrame", Vector3(width, 0.10, frame_depth), Vector3(x, y - height * 0.5, z), frame_material)
+		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x - width * 0.5, y, z), frame_material)
+		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x + width * 0.5, y, z), frame_material)
 	else:
 		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x - width * 0.5, y, z), frame_material)
 		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x + width * 0.5, y, z), frame_material)
