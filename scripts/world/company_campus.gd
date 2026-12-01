@@ -19,7 +19,14 @@ const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
 const HALF_WIDTH := CAMPUS_WIDTH * 0.5
 const HALF_DEPTH := CAMPUS_DEPTH * 0.5
-const MOVE_SPEED := 2.5
+const WALK_SPEED_MAX := 2.5
+const RUN_SPEED_MAX := 5.5
+const WALK_ACCELERATION := 16.0
+const RUN_ACCELERATION := 18.0
+const MOVEMENT_DECELERATION := 20.0
+const WALK_CAMERA_FOV := 78.0
+const RUN_CAMERA_FOV := 82.0
+const CAMERA_FOV_RESPONSE := 8.0
 const GRAVITY := 9.8
 const FIRST_PERSON_EYE_HEIGHT := 1.62
 const CAMERA_SENSITIVITY := 0.0055
@@ -100,6 +107,8 @@ var active_land_parcel_id := STARTER_LAND_PARCEL_ID
 var player: CharacterBody3D
 var player_camera: Camera3D
 var movement_joystick: Control
+var sprint_button: Button
+var sprint_requested := false
 var overlay_root: Control
 var phone_button: Button
 var phone_control_buttons: Array[Button] = []
@@ -337,9 +346,13 @@ func _ready() -> void:
 	set_meta("land_parcel_count", LAND_PARCEL_COUNT)
 	set_meta("initially_accessible_land_parcel_count", 1)
 	set_meta("active_land_parcel_id", active_land_parcel_id)
-	set_meta("move_speed_metres_per_second", MOVE_SPEED)
+	set_meta("move_speed_metres_per_second", WALK_SPEED_MAX)
+	set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
+	set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	set_meta("movement_model", "continuous_velocity")
-	set_meta("movement_response", "direct_analog_velocity_no_deadzone_no_temporal_acceleration")
+	set_meta("movement_response", "analog_walk_hold_to_sprint_with_acceleration_and_deceleration")
+	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
+	set_meta("movement_sprint_control", "hold_run_button_or_left_shift")
 	set_meta("mobile_render_profile", "performance_first_no_realtime_shadows")
 	set_meta("movement_grass_follow_enabled", false)
 	set_meta("camera_perspective", "first_person_eye_only")
@@ -372,6 +385,8 @@ func _ready() -> void:
 
 func set_career_home_overlay_visible(should_show: bool) -> void:
 	career_overlay_requested_visible = should_show
+	if not should_show:
+		_set_sprint_pressed(false)
 	var layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
 	if is_instance_valid(layer):
 		layer.visible = should_show
@@ -382,12 +397,22 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var move_input := _get_move_input()
-	var move_velocity := _calculate_move_velocity(move_input)
+	var sprinting := _is_sprint_requested() and move_input.length_squared() > 0.0
+	var target_horizontal_velocity := _calculate_move_velocity(move_input, sprinting)
+	var current_horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var movement_acceleration := MOVEMENT_DECELERATION
+	if target_horizontal_velocity.length_squared() > 0.000001:
+		movement_acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
+	var smoothed_horizontal_velocity := current_horizontal_velocity.move_toward(
+		target_horizontal_velocity,
+		movement_acceleration * delta
+	)
 
-	# Translation is driven only by continuous world-space velocity. No gait,
-	# step timer, animation cycle, or movement cadence controls player position.
-	player.velocity.x = move_velocity.x
-	player.velocity.z = move_velocity.z
+	# The joystick chooses the desired walk/run speed. A short, physics-based
+	# acceleration and braking response blends into that target without gait
+	# timers, visible body animation, or frame-rate-dependent movement.
+	player.velocity.x = smoothed_horizontal_velocity.x
+	player.velocity.z = smoothed_horizontal_velocity.z
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
 	elif player.velocity.y < 0.0:
@@ -409,7 +434,7 @@ func _get_move_input() -> Vector2:
 	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 
 
-func _calculate_move_velocity(move_input: Vector2) -> Vector3:
+func _calculate_move_velocity(move_input: Vector2, sprinting: bool = false) -> Vector3:
 	var input_strength := clampf(move_input.length(), 0.0, 1.0)
 	if input_strength <= 0.0:
 		return Vector3.ZERO
@@ -420,14 +445,20 @@ func _calculate_move_velocity(move_input: Vector2) -> Vector3:
 	if move_direction.length_squared() <= 0.000001:
 		return Vector3.ZERO
 
-	# Direction is normalized once. Map joystick strength to the requested
-	# speed curve while preserving a continuous ramp from zero input:
-	# 0%=0.0, 25%=1.0, 50%=1.5, 75%=2.0, 100%=2.5 metres/second.
-	var movement_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+	# Preserve the calibrated analog walking curve. Holding RUN scales the
+	# same curve to a 5.5 m/s maximum, without making diagonal movement faster.
+	var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+	var movement_speed := walk_speed
+	if sprinting:
+		movement_speed *= RUN_SPEED_MAX / WALK_SPEED_MAX
 	return move_direction.normalized() * movement_speed
 
 
-func _process(_delta: float) -> void:
+func _is_sprint_requested() -> bool:
+	return sprint_requested or Input.is_key_pressed(KEY_SHIFT)
+
+
+func _process(delta: float) -> void:
 	# CanvasLayers do not inherit Node3D visibility. Keep the touch HUD alive
 	# whenever this campus is the active visible world, even if another screen
 	# accidentally hides the layer during a transition.
@@ -435,6 +466,18 @@ func _process(_delta: float) -> void:
 		var controls_layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
 		if is_instance_valid(controls_layer) and not controls_layer.visible:
 			controls_layer.visible = true
+	var moving_and_running := (
+		is_instance_valid(player)
+		and _is_sprint_requested()
+		and Vector2(player.velocity.x, player.velocity.z).length() > 0.15
+	)
+	var target_fov := RUN_CAMERA_FOV if moving_and_running else WALK_CAMERA_FOV
+	if is_instance_valid(player_camera):
+		player_camera.fov = lerpf(
+			player_camera.fov,
+			target_fov,
+			clampf(delta * CAMERA_FOV_RESPONSE, 0.0, 1.0)
+		)
 	_update_camera()
 
 
@@ -1729,6 +1772,9 @@ func _build_player() -> void:
 	player.collision_mask = 1
 	player.set_meta("motion_model", "continuous_velocity")
 	player.set_meta("motion_animation_drives_translation", false)
+	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
+	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
+	player.set_meta("sprint_control", "hold_run_button_or_left_shift")
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player.floor_snap_length = 0.28
 	player.safe_margin = 0.06
@@ -1956,6 +2002,7 @@ func _build_overlay_batched() -> void:
 	movement_joystick.offset_bottom = -22.0
 	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 	root.add_child(movement_joystick)
+	_build_sprint_button(root)
 	setup_progress.emit("Setting up first-person campus controls", 55.0)
 	await get_tree().process_frame
 
@@ -1964,6 +2011,54 @@ func _build_overlay_batched() -> void:
 	call_deferred("_layout_phone_controls")
 	setup_progress.emit("Setting up first-person campus controls", 100.0)
 	await get_tree().process_frame
+
+
+func _build_sprint_button(root: Control) -> void:
+	sprint_button = Button.new()
+	sprint_button.name = "SprintButton"
+	sprint_button.text = "RUN"
+	sprint_button.tooltip_text = "Hold to run"
+	sprint_button.focus_mode = Control.FOCUS_NONE
+	sprint_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	sprint_button.toggle_mode = false
+	sprint_button.custom_minimum_size = Vector2(82.0, 82.0)
+	sprint_button.size = Vector2(82.0, 82.0)
+	sprint_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	sprint_button.offset_left = 270.0
+	sprint_button.offset_top = -198.0
+	sprint_button.offset_right = 352.0
+	sprint_button.offset_bottom = -116.0
+	sprint_button.set_meta("hold_to_sprint", true)
+	sprint_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
+	_style_sprint_button(sprint_button)
+	sprint_button.button_down.connect(_set_sprint_pressed.bind(true))
+	sprint_button.button_up.connect(_set_sprint_pressed.bind(false))
+	root.add_child(sprint_button)
+
+
+func _style_sprint_button(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#1C3037")
+		style.border_color = Color("#86BDB4")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(41)
+		if state == "hover":
+			style.bg_color = Color("#294A4F")
+		elif state == "pressed":
+			style.bg_color = Color("#397D70")
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_color_override("font_color", Color("#F0FAF7"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+
+func _set_sprint_pressed(pressed: bool) -> void:
+	sprint_requested = pressed
+	if is_instance_valid(sprint_button):
+		sprint_button.set_meta("sprint_active", pressed)
+		sprint_button.modulate = Color("#B7F3D8") if pressed else Color.WHITE
 
 
 func _build_phone_controls_batched(root: Control) -> void:
@@ -2589,6 +2684,7 @@ func _layout_phone_controls() -> void:
 func _toggle_phone() -> void:
 	if not is_instance_valid(phone_device):
 		return
+	_set_sprint_pressed(false)
 	phone_device.visible = not phone_device.visible
 	if is_instance_valid(phone_screen_ui):
 		phone_screen_ui.visible = phone_device.visible
