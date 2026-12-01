@@ -322,7 +322,7 @@ func _run_test() -> void:
 			for panel_index in range(panel_start, panel_start + panel_count):
 				var panel_transform: Transform3D = panel_transforms[panel_index]
 				if panel_transform.basis.z.normalized().dot(expected_normal) < 0.999 or panel_transform.basis.x.normalized().dot(expected_direction) < 0.999 or absf(panel_transform.basis.determinant() - 1.0) > 0.001:
-					_fail("Fence upgrade Level %d generated a panel with a reversed edge axis or wrong outward face on Plot %02d." % [upgrade_level, int(segment.get("section_index", 0)) + 1])
+					_fail("Fence upgrade Level %d generated a misaligned panel on Plot %02d %s (normal_dot=%.4f axis_dot=%.4f determinant=%.4f)." % [upgrade_level, int(segment.get("section_index", 0)) + 1, str(segment.get("side", "")), panel_transform.basis.z.normalized().dot(expected_normal), panel_transform.basis.x.normalized().dot(expected_direction), panel_transform.basis.determinant()])
 					return
 	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
 		_fail("Replacement fence panels must overlap at their structural posts to prevent visible joint holes.")
