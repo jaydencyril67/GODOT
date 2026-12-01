@@ -529,7 +529,8 @@ func _set_machine_state(enabled: bool, state: String) -> void:
 		if not is_instance_valid(machine):
 			continue
 		machine.set_meta("work_enabled", enabled)
-		machine.set_meta("construction_state", state)
+		var machine_state := "idle_parked" if not enabled and state == "parked_idle" else state
+		machine.set_meta("construction_state", machine_state)
 		machine.set_meta("ground_project_active", not _pending.is_empty())
 		machine.visible = true
 	for animation_player in [_excavator_animation_player, _telehandler_animation_player]:
