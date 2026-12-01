@@ -291,8 +291,8 @@ func _run_test() -> void:
 	if bool(worker.call("ignores_collision_body", fence)):
 		_fail("A construction worker must never ignore the physical fence collider.")
 		return
-	if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0:
-		_fail("Workers must retain physical collision with ground, fences and machines.")
+	if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0 or (worker.collision_mask & 4) == 0:
+		_fail("Workers must collide with ground, active fences, machines and other workers.")
 		return
 	var worker_visual_root := worker.get_node_or_null("VisualRoot") as Node3D
 	if worker_visual_root == null or not is_equal_approx(worker_visual_root.rotation.y, PI):
@@ -373,6 +373,56 @@ func _run_test() -> void:
 	if not bool(worker.get_meta("patrol_is_independent", false)) or not bool(second_worker.get_meta("patrol_is_independent", false)):
 		_fail("Each worker must own an independent patrol state machine.")
 		return
+
+	if not bool(worker.get_meta("worker_peer_collision_enabled", false)) or not bool(second_worker.get_meta("worker_peer_collision_enabled", false)):
+		_fail("Both patrol actors must expose solid peer collision instead of passing through one another.")
+		return
+
+	# A trailing worker must step into the road-side passing lane instead of
+	# walking through a colleague who is standing at an observation point.
+	var saved_worker_position := worker.global_position
+	var saved_second_worker_position := second_worker.global_position
+	var saved_worker_target: Vector3 = worker.get("_patrol_target_position")
+	var saved_worker_fence_target: Vector3 = worker.get("_patrol_fence_target")
+	var saved_worker_outward: Vector3 = worker.get("_patrol_outward")
+	worker.global_position = Vector3(0.0, 0.0, 1.55)
+	worker.set("_patrol_target_position", Vector3(0.0, 0.0, 1.55))
+	worker.set("_patrol_fence_target", Vector3.ZERO)
+	worker.set("_patrol_outward", Vector3.BACK)
+	second_worker.global_position = Vector3(0.72, 0.0, 1.55)
+	var peer_detour: Vector3 = worker.call("_get_dynamic_avoidance_target", Vector3.RIGHT)
+	if peer_detour.z < 2.50 or str(worker.get_meta("worker_avoidance_reason", "")) != "worker_passing_lane":
+		_fail("A trailing worker did not move into the clear road-side lane around a colleague.")
+		return
+
+	# The machine's physical footprint is registered once and reused by every
+	# worker. A worker yields outside that footprint, then rejoins its route.
+	second_worker.global_position = Vector3(24.0, 0.0, 24.0)
+	var test_machine := Node3D.new()
+	test_machine.name = "Moving_Fence_Machine_Avoidance_Test"
+	test_machine.add_to_group("campus_fence_machines")
+	test_machine.global_position = Vector3.ZERO
+	test_machine.global_rotation.y = -PI * 0.5
+	test_machine.set_meta("work_enabled", true)
+	test_machine.set_meta("machine_half_extents", Vector3(1.7, 1.0, 2.4))
+	world.add_child(test_machine)
+	var machine_detour: Vector3 = worker.call("_get_dynamic_avoidance_target", Vector3.RIGHT)
+	if machine_detour.z < 2.35 or str(worker.get_meta("worker_avoidance_reason", "")) != "yield_to_moving_machine":
+		_fail("A worker did not clear the moving excavator footprint before it passed.")
+		return
+	test_machine.set_meta("work_enabled", false)
+	var restored_route_target: Vector3 = worker.call("_get_dynamic_avoidance_target", Vector3.RIGHT)
+	if restored_route_target.distance_to(Vector3(0.0, 0.0, 1.55)) > 0.001:
+		_fail("A worker did not smoothly target its normal patrol route after machinery cleared.")
+		return
+	test_machine.queue_free()
+	worker.global_position = saved_worker_position
+	second_worker.global_position = saved_second_worker_position
+	worker.set("_patrol_target_position", saved_worker_target)
+	worker.set("_patrol_fence_target", saved_worker_fence_target)
+	worker.set("_patrol_outward", saved_worker_outward)
+	worker.reset_physics_interpolation()
+	second_worker.reset_physics_interpolation()
 
 	for frame_index in range(360):
 		await physics_frame
