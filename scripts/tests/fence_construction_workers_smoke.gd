@@ -385,6 +385,9 @@ func _run_test() -> void:
 	var saved_worker_target: Vector3 = worker.get("_patrol_target_position")
 	var saved_worker_fence_target: Vector3 = worker.get("_patrol_fence_target")
 	var saved_worker_outward: Vector3 = worker.get("_patrol_outward")
+	var saved_worker_patrol_state := str(worker.get("_patrol_state"))
+	var saved_worker_action_state := str(worker.get("_action_state"))
+	var saved_worker_velocity: Vector3 = worker.velocity
 	worker.global_position = Vector3(0.0, 0.0, 1.55)
 	worker.set("_patrol_target_position", Vector3(0.0, 0.0, 1.55))
 	worker.set("_patrol_fence_target", Vector3.ZERO)
@@ -416,13 +419,39 @@ func _run_test() -> void:
 		_fail("A worker did not smoothly target its normal patrol route after machinery cleared.")
 		return
 	test_machine.queue_free()
+
+	# Drive a real worker capsule directly toward the solid fence wall. The
+	# worker must stop on its original side instead of walking through it.
+	worker.global_position = Vector3.ZERO
+	worker.global_position.z = -2.0
+	worker.set("_patrol_target_position", Vector3(2.0, 0.0, -2.0))
+	worker.set("_patrol_fence_target", Vector3.ZERO)
+	worker.set("_patrol_outward", Vector3.ZERO)
+	worker.set("_patrol_state", "walking")
+	worker.set("_action_state", "walking")
+	worker.velocity = Vector3.ZERO
+	worker.reset_physics_interpolation()
+	worker.set_physics_process(true)
+	for frame_index in range(75):
+		await physics_frame
+	if worker.global_position.x >= 0.90:
+		_fail("A walking fence worker passed through the solid fence instead of stopping at its collision boundary.")
+		return
+	if worker.get_slide_collision_count() <= 0:
+		_fail("The worker reached the fence test without reporting a physical collision.")
+		return
+
 	worker.global_position = saved_worker_position
 	second_worker.global_position = saved_second_worker_position
 	worker.set("_patrol_target_position", saved_worker_target)
 	worker.set("_patrol_fence_target", saved_worker_fence_target)
 	worker.set("_patrol_outward", saved_worker_outward)
+	worker.set("_patrol_state", saved_worker_patrol_state)
+	worker.set("_action_state", saved_worker_action_state)
+	worker.velocity = saved_worker_velocity
 	worker.reset_physics_interpolation()
 	second_worker.reset_physics_interpolation()
+	worker.set_physics_process(saved_worker_patrol_state == "walking" or not worker.is_on_floor())
 
 	for frame_index in range(360):
 		await physics_frame
