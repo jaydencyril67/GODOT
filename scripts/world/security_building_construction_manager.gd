@@ -32,6 +32,7 @@ const WORK_ROLES := [
 var _sections_root: Node3D
 var _machinery_root: Node3D
 var _building_root: Node3D
+var _worksite_root: Node3D
 var _owned_buildings: Dictionary = {}
 var _pending: Dictionary = {}
 var _game_date_unix := 1577836800.0
@@ -107,6 +108,7 @@ func configure_state(owned_buildings: Dictionary, pending_building: Dictionary, 
 			_active_design_id = ""
 		else:
 			_build_machine_routes()
+			_build_worksite_set()
 			_begin_worker_loading()
 	update_game_date(game_date_unix)
 	_update_metadata()
@@ -414,6 +416,244 @@ func _build_machine_routes() -> void:
 		set_meta("machine_%d_route_waypoints" % machine_index, route.size())
 	set_meta("machine_routes_valid", _machine_routes[0].size() >= 3 and _machine_routes[1].size() >= 3)
 	set_meta("machine_route_separation", "excavator_left_side_telehandler_right_side")
+
+
+func _build_worksite_set() -> void:
+	if not is_instance_valid(_building_root) or not is_instance_valid(_active_building):
+		return
+	if is_instance_valid(_worksite_root):
+		_worksite_root.queue_free()
+	_worksite_root = Node3D.new()
+	_worksite_root.name = "SecurityBuilding_ActiveWorksite"
+	_worksite_root.set_meta("ten_task_specific_workstations", true)
+	_worksite_root.set_meta("site_equipment_visible_during_construction", true)
+	_building_root.add_child(_worksite_root)
+
+	var design: Dictionary = BuildingAssetsScript.get_design(_active_design_id)
+	var width := float(design.get("width", 8.0))
+	var depth := float(design.get("depth", 7.0))
+	var building_position: Vector3 = _active_building.global_position
+	var frame := _get_plot_entrance_transform(_active_plot_id)
+	var outward: Vector3 = frame["outward"]
+	var tangent: Vector3 = frame["tangent"]
+	var steel := _worksite_material(Color("#68777C"), 0.74, 0.35)
+	var timber := _worksite_material(Color("#976B42"), 0.9)
+	var concrete := _worksite_material(Color("#AAA9A2"), 0.94)
+	var safety := _worksite_material(Color("#D58A26"), 0.88)
+	var dark := _worksite_material(Color("#313A40"), 0.82)
+	var glass := _worksite_material(Color("#78A9B5"), 0.24, 0.12)
+
+	var role_equipment := [
+		"SurveyTripod",
+		"RebarAndFoundationBars",
+		"ConcreteBlockPallet",
+		"CementAndAggregateBags",
+		"TimberFormworkStack",
+		"SteelScaffoldFrames",
+		"GlazingTransportRack",
+		"ElectricalCableReels",
+		"InteriorFitoutWorkbench",
+		"FinalInspectionTripod"
+	]
+	for worker_index in range(EXPECTED_WORKER_COUNT):
+		var row := floori(float(worker_index) / 5.0)
+		var column := worker_index % 5
+		var x := (float(column) - 2.0) * minf(width * 0.26, 3.0)
+		var z := -depth * 0.5 - 2.7 if row == 0 else depth * 0.5 + 2.7
+		if worker_index >= 8:
+			x = -width * 0.5 - 3.0 if worker_index == 8 else width * 0.5 + 3.0
+			z = 0.0
+		var station := building_position + tangent * x - outward * z
+		var equipment_position := station + tangent * 1.0 + outward * 0.7
+		var equipment := Node3D.new()
+		equipment.name = role_equipment[worker_index]
+		equipment.position = equipment_position
+		equipment.set_meta("assigned_worker_role", WORK_ROLES[worker_index])
+		_worksite_root.add_child(equipment)
+		_add_pallet(equipment, timber)
+		match worker_index:
+			0, 9:
+				_add_tripod(equipment, steel, safety)
+			1:
+				_add_rebar_bundle(equipment, steel)
+			2:
+				_add_block_stack(equipment, concrete)
+			3:
+				_add_material_bags(equipment, concrete, safety)
+			4:
+				_add_formwork_stack(equipment, timber)
+		5:
+				_add_scaffold_frame(equipment, steel)
+		6:
+				_add_glazing_rack(equipment, steel, glass)
+		7:
+				_add_cable_reel(equipment, dark, safety)
+		8:
+				_add_interior_workbench(equipment, timber, dark)
+		for cone_index in range(2):
+			_add_worksite_cone(_worksite_root, equipment_position + tangent * (float(cone_index) * 1.0 - 0.5) - outward * 1.0, safety)
+
+	for side_index in range(2):
+		var lane_sign := -1.0 if side_index == 0 else 1.0
+		for cone_index in range(3):
+			var cone_position := building_position + tangent * lane_sign * (width * 0.5 + 5.0) - outward * (depth * 0.5 + 3.0 + float(cone_index) * 5.0)
+			_add_worksite_cone(_worksite_root, cone_position, safety)
+	var scaffold := Node3D.new()
+	scaffold.name = "FacadeFinishingScaffold"
+	_worksite_root.add_child(scaffold)
+	_add_scaffold_frame(scaffold, steel)
+	scaffold.position = building_position + tangent * (width * 0.5 + 2.0) - outward * 1.0
+	set_meta("worksite_equipment_count", _worksite_root.get_child_count())
+	set_meta("worksite_equipment_roles", role_equipment)
+
+
+func _add_worksite_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> void:
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = position
+	visual.material_override = material
+	parent.add_child(visual)
+
+
+func _add_pallet(parent: Node3D, material: Material) -> void:
+	_add_worksite_box(parent, "TimberPalletDeck", Vector3(1.15, 0.12, 0.9), Vector3(0.0, 0.14, 0.0), material)
+	for x in [-0.43, 0.0, 0.43]:
+		_add_worksite_box(parent, "PalletRunner", Vector3(0.12, 0.20, 0.86), Vector3(x, 0.05, 0.0), material)
+
+
+func _add_tripod(parent: Node3D, steel: Material, safety: Material) -> void:
+	for angle in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+		var leg := MeshInstance3D.new()
+		leg.name = "SurveyTripodLeg"
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.025
+		mesh.bottom_radius = 0.045
+		mesh.height = 0.95
+		leg.mesh = mesh
+		leg.position = Vector3(cos(angle) * 0.28, 0.48, sin(angle) * 0.28)
+		leg.rotation.z = -cos(angle) * 0.24
+		leg.rotation.x = sin(angle) * 0.24
+		leg.material_override = steel
+		parent.add_child(leg)
+	_add_worksite_box(parent, "SurveyInstrument", Vector3(0.26, 0.16, 0.22), Vector3(0.0, 0.94, 0.0), safety)
+
+
+func _add_rebar_bundle(parent: Node3D, steel: Material) -> void:
+	for row in range(4):
+		for index in range(4):
+			var bar := MeshInstance3D.new()
+			bar.name = "FoundationRebar"
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.035
+			mesh.bottom_radius = 0.035
+			mesh.height = 1.4
+			bar.mesh = mesh
+			bar.rotation.z = PI * 0.5
+			bar.position = Vector3((float(index) - 1.5) * 0.11, 0.24 + float(row) * 0.11, 0.0)
+			bar.material_override = steel
+			parent.add_child(bar)
+
+
+func _add_block_stack(parent: Node3D, material: Material) -> void:
+	for row in range(3):
+		for index in range(3 - row % 2):
+			_add_worksite_box(parent, "MasonryBlock", Vector3(0.52, 0.24, 0.36), Vector3((float(index) - 1.0) * 0.54, 0.28 + float(row) * 0.25, float(row % 2) * 0.04), material)
+
+
+func _add_material_bags(parent: Node3D, material: Material, accent: Material) -> void:
+	for index in range(4):
+		var bag := MeshInstance3D.new()
+		bag.name = "CementBag"
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.55, 0.22, 0.38)
+		bag.mesh = mesh
+		bag.position = Vector3((float(index % 2) - 0.5) * 0.58, 0.28 + float(floori(float(index) / 2.0)) * 0.24, 0.0)
+		bag.material_override = material if index % 2 == 0 else accent
+		parent.add_child(bag)
+
+
+func _add_formwork_stack(parent: Node3D, material: Material) -> void:
+	for index in range(4):
+		_add_worksite_box(parent, "TimberFormworkPanel", Vector3(1.15, 0.08, 0.48), Vector3(0.0, 0.28 + float(index) * 0.10, 0.0), material)
+
+
+func _add_scaffold_frame(parent: Node3D, material: Material) -> void:
+	for x in [-1.0, 1.0]:
+		for z in [-0.45, 0.45]:
+			var post := MeshInstance3D.new()
+			post.name = "ScaffoldStandard"
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.035
+			mesh.bottom_radius = 0.035
+			mesh.height = 3.0
+			post.mesh = mesh
+			post.position = Vector3(x, 1.5, z)
+			post.material_override = material
+			parent.add_child(post)
+	for y in [0.7, 1.6, 2.5]:
+		_add_worksite_box(parent, "ScaffoldLedger", Vector3(2.0, 0.07, 0.07), Vector3(0.0, y, -0.45), material)
+		_add_worksite_box(parent, "ScaffoldLedger", Vector3(2.0, 0.07, 0.07), Vector3(0.0, y, 0.45), material)
+
+
+func _add_glazing_rack(parent: Node3D, steel: Material, glass: Material) -> void:
+	_add_worksite_box(parent, "GlassTransportRackBase", Vector3(1.25, 0.18, 0.85), Vector3(0.0, 0.16, 0.0), steel)
+	for index in range(3):
+		var pane := MeshInstance3D.new()
+		pane.name = "GlazingPaneOnRack"
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.055, 1.4, 0.62)
+		pane.mesh = mesh
+		pane.position = Vector3((float(index) - 1.0) * 0.10, 0.91, 0.0)
+		pane.rotation.z = -0.14
+		pane.material_override = glass
+		parent.add_child(pane)
+
+
+func _add_cable_reel(parent: Node3D, dark: Material, accent: Material) -> void:
+	for side in [-1.0, 1.0]:
+		var flange := MeshInstance3D.new()
+		flange.name = "ElectricalCableReelFlange"
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.46
+		mesh.bottom_radius = 0.46
+		mesh.height = 0.12
+		flange.mesh = mesh
+		flange.rotation.z = PI * 0.5
+		flange.position = Vector3(side * 0.42, 0.62, 0.0)
+		flange.material_override = accent
+		parent.add_child(flange)
+	_add_worksite_box(parent, "CableReelCore", Vector3(0.78, 0.12, 0.12), Vector3(0.0, 0.62, 0.0), dark)
+
+
+func _add_interior_workbench(parent: Node3D, timber: Material, dark: Material) -> void:
+	_add_worksite_box(parent, "FitoutWorkbenchTop", Vector3(1.5, 0.12, 0.75), Vector3(0.0, 0.78, 0.0), timber)
+	for x in [-0.62, 0.62]:
+		_add_worksite_box(parent, "FitoutWorkbenchLeg", Vector3(0.10, 0.74, 0.10), Vector3(x, 0.37, 0.0), dark)
+	_add_worksite_box(parent, "Toolbox", Vector3(0.72, 0.36, 0.42), Vector3(0.0, 1.02, -0.08), dark)
+
+
+func _add_worksite_cone(parent: Node3D, position: Vector3, material: Material) -> void:
+	var cone := MeshInstance3D.new()
+	cone.name = "ConstructionSafetyCone"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.055
+	mesh.bottom_radius = 0.20
+	mesh.height = 0.52
+	cone.mesh = mesh
+	cone.position = position + Vector3.UP * 0.26
+	cone.material_override = material
+	parent.add_child(cone)
+
+
+func _worksite_material(color: Color, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
 
 
 func _cache_machines() -> void:
