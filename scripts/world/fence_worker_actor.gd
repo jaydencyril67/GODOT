@@ -52,6 +52,10 @@ var _at_workstation := true
 var _pose_update_accumulator := 0.0
 var _pose_update_interval := NEAR_POSE_INTERVAL
 var _pose_budget_refresh := 0.0
+var _gate_work_mode := false
+var _gate_work_position := Vector3.ZERO
+var _gate_standby_position := Vector3.ZERO
+var _gate_look_target := Vector3.ZERO
 
 
 func initialize(
@@ -204,6 +208,211 @@ func set_fence_work_target(
 	set_patrol_route(single_waypoint, 0)
 
 
+
+
+func set_gate_work_cycle(
+	work_position: Vector3,
+	standby_position: Vector3,
+	look_target: Vector3,
+	initial_delay: float = 0.0
+) -> void:
+	# Gate-only state machine: approach, crouch and work, inspect upright,
+	# return to a clear staging lane, then repeat. Fence patrols stay unchanged.
+	_gate_work_mode = true
+	_gate_work_position = work_position
+	_gate_standby_position = standby_position
+	_gate_look_target = look_target
+	_patrol_state = "gate_work_cycle"
+	_action_state = "standing_looking_at_gate"
+	_at_workstation = false
+	_patrol_timer = maxf(initial_delay, 0.0)
+	_measured_walk_speed = 0.0
+	velocity = Vector3.ZERO
+	_face_target(_gate_look_target, 1.0)
+	_apply_gate_inspection_pose()
+	set_meta("gate_work_cycle_enabled", true)
+	set_meta("gate_work_states", "walking_to_gate_squatting_at_gate_standing_inspecting_gate_walking_back_to_standby")
+	set_meta("gate_work_uses_squat_pose", true)
+	set_meta("gate_worker_pose", "standing_and_inspecting_gate")
+	set_physics_process(false)
+	set_process(_work_enabled)
+
+
+func _start_gate_approach() -> void:
+	_action_state = "walking_to_gate"
+	_at_workstation = false
+	_measured_walk_speed = 0.0
+	set_physics_process(true)
+
+
+func _begin_gate_squat() -> void:
+	_action_state = "squatting_at_gate"
+	_at_workstation = true
+	_patrol_timer = 2.15 + float(posmod(_worker_index * 7, 5)) * 0.32
+	_measured_walk_speed = 0.0
+	velocity = Vector3.ZERO
+	_face_target(_gate_look_target, 1.0)
+	_apply_gate_squat_pose()
+	set_physics_process(not is_on_floor())
+	set_meta("gate_work_action_count", int(get_meta("gate_work_action_count", 0)) + 1)
+
+
+func _begin_gate_inspection() -> void:
+	_action_state = "standing_inspecting_gate"
+	_at_workstation = true
+	_patrol_timer = 1.0 + float(posmod(_worker_index * 5, 4)) * 0.22
+	_measured_walk_speed = 0.0
+	_face_target(_gate_look_target, 1.0)
+	_apply_gate_inspection_pose()
+	set_physics_process(not is_on_floor())
+
+
+func _begin_gate_return() -> void:
+	_action_state = "walking_back_to_standby"
+	_at_workstation = false
+	_measured_walk_speed = 0.0
+	set_physics_process(true)
+
+
+func _begin_gate_standby() -> void:
+	_action_state = "standing_looking_at_gate"
+	_at_workstation = false
+	_patrol_timer = 1.15 + float(posmod(_worker_index * 3, 4)) * 0.24
+	_measured_walk_speed = 0.0
+	_face_target(_gate_look_target, 1.0)
+	_apply_gate_inspection_pose()
+	set_physics_process(not is_on_floor())
+
+
+func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
+	match _action_state:
+		"standing_looking_at_gate":
+			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
+			_face_target(_gate_look_target, clampf(delta * 2.8, 0.0, 1.0))
+			if pose_delta > 0.0:
+				_apply_gate_inspection_pose()
+			if _patrol_timer <= 0.0:
+				_start_gate_approach()
+		"walking_to_gate", "walking_back_to_standby":
+			if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
+				if _measured_walk_speed > 0.06:
+					var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.18)
+					_play_worker_animation(_walk_animation_name, speed_ratio)
+					if pose_delta > 0.0:
+						_animation_player.advance(pose_delta)
+				else:
+					_stop_walk_animation()
+			elif pose_delta > 0.0 and _measured_walk_speed > 0.06:
+				_apply_procedural_walk_pose()
+		"squatting_at_gate":
+			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
+			_face_target(_gate_look_target, clampf(delta * 3.0, 0.0, 1.0))
+			if pose_delta > 0.0:
+				_apply_gate_squat_pose()
+			if _patrol_timer <= 0.0:
+				_begin_gate_inspection()
+		"standing_inspecting_gate":
+			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
+			_face_target(_gate_look_target, clampf(delta * 2.8, 0.0, 1.0))
+			if pose_delta > 0.0:
+				_apply_gate_inspection_pose()
+			if _patrol_timer <= 0.0:
+				_begin_gate_return()
+
+
+func _gate_work_physics_process(delta: float) -> void:
+	var target := _gate_work_position if _action_state == "walking_to_gate" else _gate_standby_position
+	var to_target := target - global_position
+	to_target.y = 0.0
+	var remaining_distance := to_target.length()
+	if remaining_distance <= 0.28:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if is_on_floor():
+			velocity.y = -0.05
+		else:
+			velocity.y -= GRAVITY * delta
+		move_and_slide()
+		if _action_state == "walking_to_gate":
+			_begin_gate_squat()
+		else:
+			_begin_gate_standby()
+		return
+
+	var direction := to_target / maxf(remaining_distance, 0.001)
+	# Reserved work lanes keep the crew separated; this proximity correction
+	# and mutual CharacterBody collision prevent accidental overlap or passing.
+	var separation := Vector3.ZERO
+	var parent_node := get_parent()
+	if is_instance_valid(parent_node):
+		for peer_value in parent_node.get_children():
+			if peer_value == self or not peer_value is CharacterBody3D:
+				continue
+			var peer := peer_value as CharacterBody3D
+			if not peer.is_in_group("campus_gate_workers"):
+				continue
+			var away := global_position - peer.global_position
+			away.y = 0.0
+			var peer_distance := away.length()
+			if peer_distance > 0.001 and peer_distance < 0.92:
+				separation += away.normalized() * ((0.92 - peer_distance) / 0.92)
+	if separation.length_squared() > 0.001:
+		direction = (direction + separation * 1.35).normalized()
+
+	_face_target(global_position + direction, clampf(delta * 5.0, 0.0, 1.0))
+	var move_speed := minf(0.92, maxf(0.38, remaining_distance * 1.2))
+	velocity.x = direction.x * move_speed
+	velocity.z = direction.z * move_speed
+	if is_on_floor():
+		velocity.y = -0.05
+	else:
+		velocity.y -= GRAVITY * delta
+	move_and_slide()
+
+	var current_position := global_position
+	if _has_physics_position:
+		var actual_step := current_position - _last_physics_position
+		actual_step.y = 0.0
+		var actual_distance := actual_step.length()
+		_last_walk_distance += actual_distance
+		_measured_walk_speed = actual_distance / maxf(delta, 0.001)
+		if actual_distance > 0.0005:
+			_walk_phase = fposmod(_walk_phase + actual_distance * TAU / PATROL_STRIDE_LENGTH, TAU)
+	else:
+		_measured_walk_speed = 0.0
+	_last_physics_position = current_position
+	_has_physics_position = true
+
+
+func _apply_gate_squat_pose() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	_skeleton.reset_bone_poses()
+	# Balanced crouch with knees bent and both hands reaching toward the work.
+	_apply_bone_rotation("thigh_left", Vector3.RIGHT, -0.92)
+	_apply_bone_rotation("thigh_right", Vector3.RIGHT, -0.92)
+	_apply_bone_rotation("calf_left", Vector3.RIGHT, 1.18)
+	_apply_bone_rotation("calf_right", Vector3.RIGHT, 1.18)
+	_apply_bone_rotation("spine", Vector3.RIGHT, 0.22)
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.70)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.70)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, -0.88)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, -0.88)
+	set_meta("gate_worker_pose", "squatting_and_working")
+
+
+func _apply_gate_inspection_pose() -> void:
+	if not is_instance_valid(_skeleton):
+		return
+	_skeleton.reset_bone_poses()
+	_apply_bone_rotation("upperarm_left", Vector3.RIGHT, -0.18)
+	_apply_bone_rotation("upperarm_right", Vector3.RIGHT, -0.18)
+	_apply_bone_rotation("lowerarm_left", Vector3.RIGHT, 0.12)
+	_apply_bone_rotation("lowerarm_right", Vector3.RIGHT, 0.12)
+	_apply_bone_rotation("neck", Vector3.RIGHT, sin(_patrol_timer * 1.2 + float(_worker_index)) * 0.045)
+	set_meta("gate_worker_pose", "standing_and_inspecting_gate")
+
+
 func ignore_collision_body(body: PhysicsBody3D) -> void:
 	if not is_instance_valid(body):
 		return
@@ -227,7 +436,8 @@ func set_work_enabled(enabled: bool) -> void:
 		_active_animation_name = ""
 		return
 
-	var needs_physics := _patrol_state == "walking" or not is_on_floor()
+	var gate_is_moving := _gate_work_mode and _action_state in ["walking_to_gate", "walking_back_to_standby"]
+	var needs_physics := gate_is_moving or _patrol_state == "walking" or not is_on_floor()
 	set_physics_process(needs_physics)
 
 
@@ -244,7 +454,7 @@ func get_work_profile() -> Dictionary:
 
 
 func get_work_role() -> String:
-	return "patrol_observer"
+	return "gate_installer" if _gate_work_mode else "patrol_observer"
 
 
 func get_distance_walked() -> float:
@@ -402,6 +612,19 @@ func _get_dynamic_avoidance_target(direction: Vector3) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if _gate_work_mode:
+		if not _work_enabled:
+			return
+		if _action_state == "walking_to_gate" or _action_state == "walking_back_to_standby":
+			_gate_work_physics_process(delta)
+		elif not is_on_floor():
+			velocity.y -= GRAVITY * delta
+			move_and_slide()
+		else:
+			velocity = Vector3.ZERO
+			set_physics_process(false)
+		return
+
 	if not _work_enabled or _patrol_state != "walking":
 		if is_on_floor():
 			velocity = Vector3.ZERO
@@ -484,6 +707,10 @@ func _process(delta: float) -> void:
 	if _pose_update_accumulator >= _pose_update_interval:
 		pose_delta = _pose_update_accumulator
 		_pose_update_accumulator = 0.0
+
+	if _gate_work_mode:
+		_process_gate_work_cycle(delta, pose_delta)
+		return
 
 	if _patrol_state == "observing_fence":
 		_patrol_timer = maxf(_patrol_timer - delta, 0.0)
