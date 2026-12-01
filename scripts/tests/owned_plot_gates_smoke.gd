@@ -133,7 +133,7 @@ func _run_test() -> void:
 	manager.call("_assign_workers_to_gate")
 	manager.call("_sync_worker_presence")
 	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 3:
-		_fail("Gate construction must create three visible, separate physical material-supply stations.")
+		_fail("Gate construction must retain its three separate construction-site set-dressing stations.")
 		return
 	await physics_frame
 	await process_frame
@@ -142,6 +142,7 @@ func _run_test() -> void:
 		_fail("The gate installation crew must contain exactly three live workers.")
 		return
 	var unique_start_positions: Dictionary = {}
+	var unique_roam_seeds: Dictionary = {}
 	for worker_index in range(3):
 		var worker := manager.get_node_or_null("GateWorker_%02d" % (worker_index + 1)) as CharacterBody3D
 		if worker == null or not worker.is_in_group("campus_gate_workers"):
@@ -153,34 +154,31 @@ func _run_test() -> void:
 		if not worker.visible or not bool(worker.get_meta("gate_installation_worker", false)):
 			_fail("Gate workers must be visible during an active installation.")
 			return
-		if str(worker.call("get_action_state")) != "standing_looking_at_gate":
-			_fail("Gate workers must begin by standing and inspecting the entrance before approaching.")
+		if str(worker.call("get_action_state")) != "standing":
+			_fail("Gate workers must start in a neutral standing state.")
 			return
 		if not bool(worker.get_meta("gate_work_cycle_enabled", false)):
-			_fail("Each gate worker must be assigned the dedicated material-handling and tool-work cycle.")
+			_fail("Each gate worker must be assigned to the independent site-roaming loop.")
 			return
-		if not bool(worker.get_meta("worker_tool_present", false)) or not bool(worker.get_meta("worker_task_item_present", false)):
-			_fail("Every gate installer must visibly receive a 3D tool and a physical 3D gate component.")
+		if str(worker.get_meta("worker_site_movement_mode", "")) != "independent_random_stand_walk":
+			_fail("Gate workers must use their own independent random stand/walk movement mode.")
 			return
-		var tool_nodes := worker.find_children("WorkerTool_*", "Node3D", true, false)
-		if tool_nodes.is_empty() or (tool_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
-			_fail("Gate workers' tools must contain rendered 3D geometry, not metadata-only placeholders.")
+		if bool(worker.get_meta("worker_tool_present", false)) or bool(worker.get_meta("worker_task_item_present", false)):
+			_fail("Gate workers must not spawn with tools or carried construction items.")
 			return
-		var gate_worksite := manager.get("_gate_worksite_root") as Node3D
-		var supply_station: Node3D = null
-		if is_instance_valid(gate_worksite):
-			supply_station = gate_worksite.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
-		var material_nodes: Array[Node] = []
-		if is_instance_valid(supply_station):
-			material_nodes = supply_station.find_children("WorkerMaterial_*", "Node3D", true, false)
-		if material_nodes.is_empty() or (material_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
-			_fail("Gate workers must collect actual rendered 3D components from their own supply stations.")
+		if bool(worker.get_meta("worker_can_carry_materials", false)) or bool(worker.get_meta("worker_can_use_tools", false)) or bool(worker.get_meta("worker_can_install_components", false)):
+			_fail("Gate workers must remain hands-off while the gate assembles automatically.")
 			return
-		if not bool(worker.get_meta("worker_can_carry_materials", false)) or not bool(worker.get_meta("worker_can_use_tools", false)):
-			_fail("Gate installers must be equipped to carry components and operate tools.")
+		if not bool(worker.get_meta("worker_individual_walk_and_stand_cycle", false)):
+			_fail("Each gate worker must own an independent movement and idle cycle.")
 			return
+		var worker_seed := int(worker.get_meta("worker_site_roam_seed", -1))
+		if worker_seed < 0 or unique_roam_seeds.has(worker_seed):
+			_fail("Every gate worker must have an independent random movement seed.")
+			return
+		unique_roam_seeds[worker_seed] = true
 		if bool(worker.get_meta("worker_uses_squat_work_pose", true)) or bool(worker.get_meta("worker_uses_bend_work_pose", true)):
-			_fail("Gate work must not use the old crouching or bending placeholder poses.")
+			_fail("Gate workers must not use crouching or bending placeholder poses.")
 			return
 		if worker.collision_layer != 4 or (worker.collision_mask & 1) == 0 or (worker.collision_mask & 4) == 0:
 			_fail("Gate workers must collide with campus geometry and with each other to prevent overlap.")
@@ -218,11 +216,9 @@ func _run_test() -> void:
 		_fail("Gate leaf frames and infill must appear gradually in later construction stages.")
 		return
 
-	var observed_carry := false
-	var observed_tool_work := false
-	var observed_return := false
-	var observed_material_attached := false
-	var squat_pose_seen := false
+	var observed_standing := [false, false, false]
+	var observed_walking := [false, false, false]
+	var invalid_worker_state := ""
 	for frame_index in range(900):
 		await physics_frame
 		var live_workers: Array[CharacterBody3D] = []
@@ -231,22 +227,27 @@ func _run_test() -> void:
 			if live_worker != null:
 				live_workers.append(live_worker)
 				var worker_state := str(live_worker.call("get_action_state"))
-				observed_carry = observed_carry or worker_state == "carrying_material_to_site"
-				observed_tool_work = observed_tool_work or worker_state == "tool_working"
-				observed_return = observed_return or worker_state == "walking_back_to_standby"
-				observed_material_attached = observed_material_attached or bool(live_worker.call("is_carrying_load"))
-				squat_pose_seen = squat_pose_seen or bool(live_worker.get_meta("worker_uses_squat_work_pose", false))
+				if worker_state == "standing":
+					observed_standing[worker_index] = true
+			elif worker_state == "walking":
+					observed_walking[worker_index] = true
+			else:
+				invalid_worker_state = worker_state
+			if bool(live_worker.call("is_carrying_load")) or bool(live_worker.get_meta("worker_tool_present", false)) or bool(live_worker.get_meta("worker_task_item_present", false)):
+				_fail("Gate workers must never collect, carry or operate construction items.")
+				return
 		for first_index in range(live_workers.size()):
 			for second_index in range(first_index + 1, live_workers.size()):
 				if live_workers[first_index].global_position.distance_to(live_workers[second_index].global_position) < 0.54:
-					_fail("Gate installers overlapped during their independent movement cycles.")
+					_fail("Gate workers overlapped inside their individual roaming lanes.")
 					return
-	if not observed_carry or not observed_material_attached or not observed_tool_work or not observed_return:
-		_fail("The gate crew must collect, visibly carry/pull real 3D materials, operate hand tools, and return to separate lanes.")
+	if not invalid_worker_state.is_empty():
+		_fail("Gate workers may only stand or walk; unexpected state: " + invalid_worker_state)
 		return
-	if squat_pose_seen:
-		_fail("The gate worker system still enabled a squat placeholder pose.")
-		return
+	for worker_index in range(3):
+		if not observed_standing[worker_index] or not observed_walking[worker_index]:
+			_fail("Every gate worker must independently alternate between standing and walking.")
+			return
 
 	manager.call("configure_state", {"LAND-01":"premium"}, {}, 1577836800.0 + 15.0 * 86400.0)
 	await process_frame
@@ -261,7 +262,7 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | physical_material_carrying_and_tool_work=verified | no_squat_placeholders=verified | worker_separation=verified | player_plot_entrance=verified | independent_locked_gates=preserved | workers=3 | machinery=0 | game_clock_progress=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_roamers=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
