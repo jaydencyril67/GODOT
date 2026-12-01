@@ -131,6 +131,7 @@ var _asphalt_texture: Texture2D
 var fence_construction_manager: Node
 var configured_fence_level := 1
 var configured_pending_fence_upgrade: Dictionary = {}
+var configured_fence_section_index := 0
 var configured_game_date_unix := 1577836800.0
 var configured_game_clock_paused := false
 
@@ -183,12 +184,16 @@ func update_career_hud(
 			fence_construction_manager.call("set_clock_paused", career_clock_paused)
 
 
-func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
+func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
 	configured_fence_level = clampi(installed_level, 1, 4)
 	configured_pending_fence_upgrade = pending_upgrade.duplicate(true)
+	if configured_pending_fence_upgrade.has("section_index"):
+		configured_fence_section_index = clampi(int(configured_pending_fence_upgrade.get("section_index", configured_fence_section_index)), 0, LAND_PARCEL_COUNT - 1)
+	elif active_section_index >= 0:
+		configured_fence_section_index = clampi(active_section_index, 0, LAND_PARCEL_COUNT - 1)
 	configured_game_date_unix = game_date_unix
 	if is_instance_valid(fence_construction_manager):
-		fence_construction_manager.call("configure_state", configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix)
+		fence_construction_manager.call("configure_state", configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix, configured_fence_section_index)
 
 
 func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) -> void:
@@ -235,6 +240,13 @@ func _is_land_parcel_accessible(parcel_id: String) -> bool:
 		if str(parcel.get("id", "")) == parcel_id:
 			return bool(parcel.get("access_granted", false))
 	return false
+
+
+func get_active_land_parcel_section_index() -> int:
+	for parcel in land_parcels:
+		if str(parcel.get("id", "")) == active_land_parcel_id:
+			return clampi(int(parcel.get("section_index", 0)), 0, LAND_PARCEL_COUNT - 1)
+	return 0
 
 
 func _is_section_accessible(section_index: int) -> bool:
@@ -618,6 +630,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("fence_upgrade_currency", "USD")
 	fence_root.set_meta("gate_opening_width_metres", SECTION_GATE_WIDTH)
 	fence_root.set_meta("plot_count", LAND_PARCEL_COUNT)
+	fence_root.set_meta("active_construction_section_index", configured_fence_section_index)
 	add_child(fence_root)
 
 	var gates_root := Node3D.new()
@@ -757,7 +770,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		fence_root,
 		configured_fence_level,
 		configured_pending_fence_upgrade,
-		configured_game_date_unix
+		configured_game_date_unix,
+		configured_fence_section_index
 	)
 	fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	_build_idle_construction_machinery()
