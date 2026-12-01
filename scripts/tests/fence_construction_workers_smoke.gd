@@ -87,8 +87,8 @@ func _run_test() -> void:
 		return
 	var queued_update: Dictionary = queued_updates.values()[0]
 	var queued_transform: Transform3D = queued_update.get("transform", Transform3D.IDENTITY)
-	if queued_transform.basis.get_scale().length() > 0.01:
-		_fail("A demolition MultiMesh update did not queue the collapsed transform.")
+	if queued_transform.origin.y > -1000.0 or queued_transform.basis.get_scale().length() < 0.99:
+		_fail("A demolition MultiMesh update did not queue a valid transform safely below the rendered world.")
 		return
 	await physics_frame
 	await process_frame
@@ -163,8 +163,8 @@ func _run_test() -> void:
 	var first_removed_transform: Transform3D = first_picket_update.get("transform", Transform3D.IDENTITY)
 	var active_worker_contact_transform: Transform3D = active_picket_update.get("transform", Transform3D.IDENTITY)
 	var next_waiting_transform: Transform3D = next_picket_update.get("transform", Transform3D.IDENTITY)
-	if first_removed_transform.basis.get_scale().length() > 0.01:
-		_fail("The first removed fence stick must disappear completely.")
+	if first_removed_transform.origin.y > -1000.0 or first_removed_transform.basis.get_scale().length() < 0.99:
+		_fail("The first removed fence stick must disappear below the rendered world with a valid transform.")
 		return
 	if active_worker_contact_transform.basis.get_euler().length() < 0.1:
 		_fail("The active fence stick must retain its existing section-by-section fall animation.")
@@ -182,8 +182,8 @@ func _run_test() -> void:
 	construction_manager.call("_update_worker_picket_removals", 0.42)
 	var machine_picket_updates: Dictionary = construction_manager.get("_pending_multimesh_transforms")
 	var machine_removed_transform: Transform3D = machine_picket_updates.get("%d:%d" % [test_pickets.get_instance_id(), 1], {}).get("transform", Transform3D.IDENTITY)
-	if machine_removed_transform.basis.get_scale().length() > 0.01 or str(machine_picket_states.get(1, "")) != "completed":
-		_fail("A machine-contacted fence picket did not visibly complete its pull and disappear.")
+	if machine_removed_transform.origin.y > -1000.0 or machine_removed_transform.basis.get_scale().length() < 0.99 or str(machine_picket_states.get(1, "")) != "completed":
+		_fail("A machine-contacted fence picket did not complete its pull and move below the rendered world.")
 		return
 	# A single removed picket must not disable the whole span; once every
 	# picket inside that span is gone, its matching player collider must open.
