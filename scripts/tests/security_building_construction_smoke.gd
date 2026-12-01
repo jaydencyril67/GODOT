@@ -1,0 +1,169 @@
+extends SceneTree
+
+const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
+const SecurityBuildingConstructionManagerScript = preload("res://scripts/world/security_building_construction_manager.gd")
+
+const EXPECTED_DESIGNS := [
+	{"id":"standard_security_post","price":8000000,"days":25,"width":8.0,"depth":7.0},
+	{"id":"modern_security_post","price":15000000,"days":35,"width":10.5,"depth":8.5},
+	{"id":"executive_security_building","price":28000000,"days":45,"width":13.0,"depth":10.0},
+	{"id":"high_security_facility","price":45000000,"days":60,"width":15.0,"depth":11.5},
+	{"id":"advanced_surveillance_centre","price":65000000,"days":75,"width":17.0,"depth":12.5},
+	{"id":"command_control_centre","price":95000000,"days":90,"width":19.0,"depth":14.0}
+]
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var designs := SecurityBuildingAssetsScript.get_designs()
+	if designs.size() != EXPECTED_DESIGNS.size():
+		_fail("The security-building library must expose all six approved designs.")
+		return
+	for index in range(EXPECTED_DESIGNS.size()):
+		var design: Dictionary = designs[index]
+		var expected: Dictionary = EXPECTED_DESIGNS[index]
+		if str(design.get("id", "")) != str(expected["id"]):
+			_fail("Security building design ordering or identifier is incorrect at index %d." % index)
+			return
+		for key in ["price", "duration_days", "width", "depth"]:
+			var actual_value := float(design.get("duration_days" if key == "days" else key, -1.0))
+			var expected_value := float(expected["days"] if key == "days" else expected[key])
+			if not is_equal_approx(actual_value, expected_value):
+				_fail("%s has an incorrect %s value." % [str(expected["id"]), key])
+				return
+
+		var preview_model := SecurityBuildingAssetsScript.create_building_model(str(expected["id"]), 1.0, false)
+		if not is_instance_valid(preview_model):
+			_fail("%s could not generate its original 3D building model." % str(expected["id"]))
+			return
+		if not bool(preview_model.get_meta("actual_walk_in_building", false)) or not bool(preview_model.get_meta("real_floor_plan", false)):
+			_fail("%s is missing walk-in building metadata." % str(expected["id"]))
+			return
+		if float(preview_model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
+			_fail("%s does not have a human-sized clear entrance." % str(expected["id"]))
+			return
+		var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
+		var ramp_body := preview_model.find_child("AccessibleEntryRamp_CollisionBody", true, false) as StaticBody3D
+		var door_frame := preview_model.find_child("OpenDoorFrameLeft", true, false) as MeshInstance3D
+		if floor_body == null or ramp_body == null or door_frame == null:
+			_fail("%s is missing a physical floor, accessible entrance ramp or open doorway." % str(expected["id"]))
+			return
+		var mesh_count := preview_model.find_children("*", "MeshInstance3D", true, false).size()
+		var body_count := preview_model.find_children("*", "StaticBody3D", true, false).size()
+		if mesh_count < 45 or body_count < 20:
+			_fail("%s is too incomplete to count as a detailed walk-in building (meshes=%d bodies=%d)." % [str(expected["id"]), mesh_count, body_count])
+			return
+		if str(expected["id"]) in ["advanced_surveillance_centre", "command_control_centre"]:
+			if preview_model.find_child("SecurityMonitorWallBacking", true, false) == null or preview_model.find_child("ControlRoomConsole", true, false) == null:
+				_fail("%s is missing its surveillance/control-room equipment." % str(expected["id"]))
+				return
+		preview_model.free()
+
+	if not SecurityBuildingAssetsScript.get_design("not_a_security_building").is_empty():
+		_fail("Unknown security-building ids must not resolve to a catalogue design.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.05) != "site_preparation":
+		_fail("The construction schedule must begin with site preparation.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.15) != "foundation":
+		_fail("The construction schedule must progress into foundations.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.35) != "structure":
+		_fail("The construction schedule must progress into the structural build.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.55) != "roofing":
+		_fail("The construction schedule must include roofing.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.75) != "finishing":
+		_fail("The construction schedule must include finishing and interior fit-out.")
+		return
+	if SecurityBuildingAssetsScript.get_phase_for_progress(0.95) != "inspection_and_handover":
+		_fail("The construction schedule must finish with inspection and handover.")
+		return
+
+	var staged_model := SecurityBuildingAssetsScript.create_building_model("standard_security_post", 0.15, true)
+	if not is_instance_valid(staged_model):
+		_fail("The under-construction Standard Security Post could not be generated.")
+		return
+	var site_stage := staged_model.get_node_or_null("Stage_SitePreparation") as Node3D
+	var foundation_stage := staged_model.get_node_or_null("Stage_Foundations") as Node3D
+	var structure_stage := staged_model.get_node_or_null("Stage_Structure") as Node3D
+	var roof_stage := staged_model.get_node_or_null("Stage_Roof") as Node3D
+	if site_stage == null or foundation_stage == null or structure_stage == null or roof_stage == null:
+		_fail("The physical build is missing one or more staged construction groups.")
+		return
+	if not foundation_stage.visible or structure_stage.visible or roof_stage.visible:
+		_fail("The construction percentage is not revealing the correct physical build stage.")
+		return
+	var foundation_visible_components := 0
+	for child in foundation_stage.get_children():
+		if child is Node3D and (child as Node3D).visible:
+			foundation_visible_components += 1
+	if foundation_visible_components <= 0 or foundation_visible_components >= foundation_stage.get_child_count():
+		_fail("Foundation components must be visibly assembled progressively across their stage.")
+		return
+	SecurityBuildingAssetsScript.apply_construction_progress(staged_model, 0.55)
+	if not roof_stage.visible or structure_stage.get_child_count() == 0:
+		_fail("The roof stage did not activate at its scheduled progress.")
+		return
+	SecurityBuildingAssetsScript.apply_construction_progress(staged_model, 1.0)
+	if not staged_model.find_child("OpenDoorFrameLeft", true, false) is MeshInstance3D:
+		_fail("Completed buildings must retain their clear open entrance.")
+		return
+	staged_model.free()
+
+	var test_root := Node3D.new()
+	root.add_child(test_root)
+	var machinery_root := Node3D.new()
+	machinery_root.name = "Campus_Construction_Machinery"
+	var parking: Dictionary = {
+		0: {
+			"excavator": Vector3(-190.0, 0.0, 205.0),
+			"telehandler": Vector3(-190.0, 0.0, 245.0)
+		}
+	}
+	machinery_root.set_meta("parking_positions_by_section", parking)
+	var excavator := Node3D.new()
+	excavator.name = "Parked_Tracked_Excavator"
+	machinery_root.add_child(excavator)
+	var telehandler := Node3D.new()
+	telehandler.name = "Parked_Telehandler"
+	machinery_root.add_child(telehandler)
+	test_root.add_child(machinery_root)
+	var manager := SecurityBuildingConstructionManagerScript.new()
+	test_root.add_child(manager)
+	manager.call("initialize", Node3D.new(), machinery_root, {"LAND-01":"standard_security_post"}, {}, 1577836800.0)
+	if int(manager.call("get_expected_worker_count")) != 10 or int(manager.call("get_machine_count")) != 2:
+		_fail("The construction manager must reserve exactly ten workers and two machines.")
+		return
+	var building_root := manager.get_node_or_null("Security_Buildings") as Node3D
+	var installed_building := building_root.get_node_or_null("SecurityBuilding_LAND-01_standard_security_post") as Node3D if building_root != null else null
+	if installed_building == null:
+		_fail("A completed building must be physically restored from its saved owned-building record.")
+		return
+	var expected_position := Vector3(-224.0, 0.0, 236.0)
+	if installed_building.global_position.distance_to(expected_position) > 0.01:
+		_fail("The building must be located beside and inside the actual LAND-01 gate line.")
+		return
+	var facing := installed_building.global_transform.basis * Vector3(0.0, 0.0, -1.0)
+	if facing.dot(Vector3.RIGHT) < 0.99:
+		_fail("The entrance facade must face outward toward the plot gate.")
+		return
+	if not bool(installed_building.get_meta("gate_adjacent_security_site", false)) or not bool(installed_building.get_meta("is_walkable_from_campus", false)):
+		_fail("The saved building must remain a walkable gate-side campus asset.")
+		return
+	if int(manager.get_meta("expected_worker_count", 0)) != 10 or int(manager.get_meta("machine_count", 0)) != 2:
+		_fail("Construction crew and machinery requirements must remain exposed to workflow validation.")
+		return
+
+	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS")
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: FAIL: " + message)
+	quit(1)
