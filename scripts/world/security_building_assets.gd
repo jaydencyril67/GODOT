@@ -66,13 +66,30 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 
 	var foundation := _stage(root, "Stage_Foundations")
 	foundation.set_meta("construction_stage", "foundation_and_floor")
-	_add_solid_box(foundation, "ReinforcedFoundation", Vector3(width + 0.48, 0.38, depth + 0.48), Vector3(0.0, 0.19, 0.0), _material(Color("#777B7B"), 0.94))
-	_add_solid_box(foundation, "InteriorFloor", Vector3(width - 0.30, 0.12, depth - 0.30), Vector3(0.0, 0.43, 0.0), floor_material)
-	_add_box(foundation, "EntranceThreshold", Vector3(1.9, 0.10, 0.75), Vector3(0.0, 0.49, -depth * 0.5 - 0.32), accent_material)
+	_add_solid_box(foundation, "ReinforcedFoundation", Vector3(width + 0.48, 0.06, depth + 0.48), Vector3(0.0, 0.03, 0.0), _material(Color("#777B7B"), 0.94))
+	_add_solid_box(foundation, "InteriorFloor", Vector3(width - 0.30, 0.02, depth - 0.30), Vector3(0.0, 0.07, 0.0), floor_material)
+	_add_box(foundation, "EntranceThreshold", Vector3(1.9, 0.02, 0.75), Vector3(0.0, 0.07, -depth * 0.5 - 0.32), accent_material)
+	var entry_ramp := StaticBody3D.new()
+	entry_ramp.name = "AccessibleEntryRamp_CollisionBody"
+	entry_ramp.position = Vector3(0.0, 0.04, -depth * 0.5 - 0.56)
+	entry_ramp.rotation.x = -atan(0.08 / 1.12)
+	var ramp_visual := MeshInstance3D.new()
+	ramp_visual.name = "AccessibleEntryRamp"
+	var ramp_mesh := BoxMesh.new()
+	ramp_mesh.size = Vector3(1.9, 0.08, 1.12)
+	ramp_visual.mesh = ramp_mesh
+	ramp_visual.material_override = accent_material
+	entry_ramp.add_child(ramp_visual)
+	var ramp_collision := CollisionShape3D.new()
+	var ramp_shape := BoxShape3D.new()
+	ramp_shape.size = Vector3(1.9, 0.08, 1.12)
+	ramp_collision.shape = ramp_shape
+	entry_ramp.add_child(ramp_collision)
+	foundation.add_child(entry_ramp)
 
 	var structure := _stage(root, "Stage_Structure")
 	structure.set_meta("construction_stage", "frame_and_masonry")
-	var wall_y := 0.48 + wall_height * 0.5
+	var wall_y := 0.08 + wall_height * 0.5
 	var front_z := -depth * 0.5 + 0.12
 	var back_z := depth * 0.5 - 0.12
 	var side_x := width * 0.5 - 0.12
@@ -93,30 +110,30 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 
 	var roof := _stage(root, "Stage_Roof")
 	roof.set_meta("construction_stage", "roofing_and_canopy")
-	_add_solid_box(roof, "RoofDeck", Vector3(width + 0.8, 0.32, depth + 0.8), Vector3(0.0, 0.48 + wall_height + 0.16, 0.0), roof_material)
-	_add_box(roof, "FrontCanopy", Vector3(width * 0.58, 0.18, 1.8), Vector3(0.0, 0.48 + wall_height - 0.04, -depth * 0.5 - 0.82), accent_material)
+	_add_solid_box(roof, "RoofDeck", Vector3(width + 0.8, 0.32, depth + 0.8), Vector3(0.0, 0.08 + wall_height + 0.16, 0.0), roof_material)
+	_add_box(roof, "FrontCanopy", Vector3(width * 0.58, 0.18, 1.8), Vector3(0.0, 0.08 + wall_height - 0.04, -depth * 0.5 - 0.82), accent_material)
 	for x in [-width * 0.5, width * 0.5]:
-		_add_box(roof, "RoofParapet", Vector3(0.24, 0.42, depth + 0.45), Vector3(x, 0.48 + wall_height + 0.48, 0.0), accent_material)
+		_add_box(roof, "RoofParapet", Vector3(0.24, 0.42, depth + 0.45), Vector3(x, 0.08 + wall_height + 0.48, 0.0), accent_material)
 	_add_box(roof, "RearParapet", Vector3(width + 0.45, 0.42, 0.24), Vector3(0.0, 0.48 + wall_height + 0.48, depth * 0.5), accent_material)
 
 	var finish := _stage(root, "Stage_Finishing")
 	finish.set_meta("construction_stage", "glazing_doors_electrical_and_fitout")
 	_add_window_frame(finish, -width * 0.5 + 1.45, 1.85, front_z - 0.14, 1.45, 1.15, glass_material, accent_material)
 	_add_window_frame(finish, width * 0.5 - 1.45, 1.85, front_z - 0.14, 1.45, 1.15, glass_material, accent_material)
-	_add_box(finish, "OpenDoorFrameLeft", Vector3(0.12, 2.55, 0.16), Vector3(-0.77, 1.75, front_z - 0.06), accent_material)
-	_add_box(finish, "OpenDoorFrameRight", Vector3(0.12, 2.55, 0.16), Vector3(0.77, 1.75, front_z - 0.06), accent_material)
+	_add_box(finish, "OpenDoorFrameLeft", Vector3(0.12, 2.55, 0.16), Vector3(-0.77, 1.355, front_z - 0.06), accent_material)
+	_add_box(finish, "OpenDoorFrameRight", Vector3(0.12, 2.55, 0.16), Vector3(0.77, 1.355, front_z - 0.06), accent_material)
 	_add_box(finish, "DoorHead", Vector3(1.66, 0.12, 0.16), Vector3(0.0, 3.02, front_z - 0.06), accent_material)
-	_add_reception_desk(finish, Vector3(-width * 0.23, 0.48, -depth * 0.02), width, accent_material, dark_material)
-	_add_chair(finish, Vector3(-width * 0.23, 0.48, depth * 0.16), dark_material)
-	_add_workstation(finish, Vector3(width * 0.23, 0.48, depth * 0.13), accent_material, dark_material)
-	_add_box(finish, "InteriorSkirting", Vector3(width - 0.45, 0.12, 0.08), Vector3(0.0, 0.56, depth * 0.5 - 0.45), accent_material)
-	_add_box(finish, "ExteriorFacadeBand", Vector3(width + 0.25, 0.24, 0.18), Vector3(0.0, 0.48 + wall_height - 0.26, front_z - 0.16), accent_material)
+	_add_reception_desk(finish, Vector3(-width * 0.23, 0.08, -depth * 0.02), width, accent_material, dark_material)
+	_add_chair(finish, Vector3(-width * 0.23, 0.08, depth * 0.16), dark_material)
+	_add_workstation(finish, Vector3(width * 0.23, 0.08, depth * 0.13), accent_material, dark_material)
+	_add_box(finish, "InteriorSkirting", Vector3(width - 0.45, 0.12, 0.08), Vector3(0.0, 0.18, depth * 0.5 - 0.45), accent_material)
+	_add_box(finish, "ExteriorFacadeBand", Vector3(width + 0.25, 0.24, 0.18), Vector3(0.0, 0.08 + wall_height - 0.26, front_z - 0.16), accent_material)
 	_add_interior_lights(finish, width, depth, wall_height)
 	if design_id in ["advanced_surveillance_centre", "command_control_centre"]:
-		_add_monitor_wall(finish, Vector3(0.0, 0.48, depth * 0.5 - 0.75), width, dark_material, accent_material)
-		_add_operator_console(finish, Vector3(0.0, 0.48, 1.3), width, dark_material, accent_material)
+		_add_monitor_wall(finish, Vector3(0.0, 0.08, depth * 0.5 - 0.75), width, dark_material, accent_material)
+		_add_operator_console(finish, Vector3(0.0, 0.08, 1.3), width, dark_material, accent_material)
 	if design_id in ["executive_security_building", "high_security_facility", "command_control_centre"]:
-		_add_side_room_fitout(finish, Vector3(width * 0.27, 0.48, depth * 0.5 - 1.8), dark_material, accent_material)
+		_add_side_room_fitout(finish, Vector3(width * 0.27, 0.08, depth * 0.5 - 1.8), dark_material, accent_material)
 
 	var handover := _stage(root, "Stage_Handover")
 	handover.set_meta("construction_stage", "inspection_and_handover")
@@ -238,7 +255,7 @@ static func _add_front_wall_section(
 	var window_width := minf(1.45, section_width * 0.48)
 	var window_height := 1.10
 	var lower_height := 1.12
-	var window_y := 0.48 + lower_height + window_height * 0.5
+	var window_y := 0.08 + lower_height + window_height * 0.5
 	var window_x := (section_min_x + section_max_x) * 0.5
 	_add_solid_box(parent, section_name + "LowerWall", Vector3(section_width, lower_height, thickness), Vector3(window_x, 0.48 + lower_height * 0.5, z), wall_material)
 	_add_solid_box(parent, section_name + "UpperWall", Vector3(section_width, wall_height - lower_height - window_height, thickness), Vector3(window_x, 0.48 + lower_height + window_height + (wall_height - lower_height - window_height) * 0.5, z), wall_material)
@@ -269,7 +286,7 @@ static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: fl
 		var right_edge := centre + window_width * 0.5
 		var segment_length := left_edge - remaining_start
 		if segment_length > 0.05:
-			_add_solid_box(parent, side_name + "WallPier", Vector3(thickness, window_height, segment_length), Vector3(x, 0.48 + bottom_height + window_height * 0.5, (remaining_start + left_edge) * 0.5), wall_material)
+			_add_solid_box(parent, side_name + "WallPier", Vector3(thickness, window_height, segment_length), Vector3(x, 0.08 + bottom_height + window_height * 0.5, (remaining_start + left_edge) * 0.5), wall_material)
 		_add_window_frame(parent, x, 0.48 + bottom_height + window_height * 0.5, centre, window_width, window_height, glass_material, frame_material, true)
 		remaining_start = right_edge
 	var final_length := z_max - remaining_start
