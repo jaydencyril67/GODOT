@@ -660,9 +660,10 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			var pending_plot_id := str(pending_owned_plot_gate.get("plot_id", ""))
 			if not pending_owned_plot_gate.is_empty():
 				if pending_plot_id == active_plot_id:
+					var pending_design_name := str(pending_owned_plot_gate.get("design_name", "SELECTED GATE")).to_upper()
 					var progress_percent := clampi(int(pending_owned_plot_gate.get("construction_progress_percent", 0)), 0, 100)
 					var days_remaining := maxf(float(pending_owned_plot_gate.get("construction_days_remaining", gate_duration_days)), 0.0)
-					cost_text = "INSTALLATION · %d%% · %.1f DAYS LEFT" % [progress_percent, days_remaining]
+					cost_text = "%s INSTALLATION · %d%% · %.1f DAYS LEFT" % [pending_design_name, progress_percent, days_remaining]
 					action_text = "GATE INSTALLATION IN PROGRESS"
 				elif installed_gate_id == design_id:
 					cost_text = "INSTALLED ON THIS PLOT"
