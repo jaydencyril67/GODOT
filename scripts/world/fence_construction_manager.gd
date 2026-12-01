@@ -993,17 +993,15 @@ func _get_segment_outward_normal(segment: Dictionary) -> Vector3:
 			float(segment.get("length", 0.0)),
 			segment.get("plot_center", Vector3.ZERO)
 		)
-	# Compatibility fallback for isolated legacy/test segments without plot data.
-	# Preserve the old side-specific installation-facing convention for those
-	# synthetic segments; real parcel segments always carry plot-relative normals.
-	var legacy_outward := Vector3.FORWARD
+	# Compatibility fallback for isolated legacy/test routes without plot data.
+	var legacy_outward := Vector3.BACK
 	match str(segment.get("side", "")):
 		"north":
-			legacy_outward = Vector3.BACK
+			legacy_outward = Vector3.FORWARD
 		"east":
-			legacy_outward = Vector3.LEFT
-		"west":
 			legacy_outward = Vector3.RIGHT
+		"west":
+			legacy_outward = Vector3.LEFT
 	return legacy_outward
 
 
@@ -1015,8 +1013,19 @@ func _get_installation_component_transform(
 	if segment_index < 0 or segment_index >= _segments.size():
 		return original
 	var segment: Dictionary = _segments[segment_index]
-	var outward_normal := _get_segment_outward_normal(segment)
-	var inward_normal := -outward_normal
+	var inward_normal := Vector3.ZERO
+	if segment.has("outward_normal") or segment.has("plot_center"):
+		# Production parcel segments use the exact same plot-derived frame as
+		# the visible fence and collision geometry.
+		inward_normal = -_get_segment_outward_normal(segment)
+	else:
+		# Preserve the old direction-based behavior for isolated legacy test
+		# segments that do not describe a real parcel boundary.
+		var legacy_direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+		legacy_direction = legacy_direction.normalized()
+		inward_normal = Vector3(legacy_direction.z, 0.0, -legacy_direction.x)
+		if str(segment.get("side", "")) == "east":
+			inward_normal = -inward_normal
 	if inward_normal.length_squared() <= 0.001:
 		return original
 	var rotation_axis := Vector3.UP.cross(inward_normal.normalized()).normalized()
