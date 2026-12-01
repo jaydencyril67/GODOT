@@ -3,8 +3,10 @@ extends Control
 signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
 signal gate_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
+signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int, plot_id: String)
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
@@ -110,6 +112,8 @@ var current_utilities_design_index := 0
 var pending_fence_upgrade: Dictionary = {}
 var owned_plot_gates: Dictionary = {}
 var pending_owned_plot_gate: Dictionary = {}
+var plot_ground_types: Dictionary = {}
+var pending_ground_upgrade: Dictionary = {}
 var active_plot_id := "LAND-01"
 var available_balance := 0.0
 
@@ -133,6 +137,25 @@ func configure_gate_purchase_state(plot_id: String, installed_gates: Dictionary,
 	set_meta("active_plot_id", active_plot_id)
 	set_meta("owned_plot_gates", owned_plot_gates.duplicate(true))
 	set_meta("pending_owned_plot_gate", pending_owned_plot_gate.duplicate(true))
+	set_meta("available_balance", available_balance)
+	if current_page == "utilities" and is_instance_valid(content_body):
+		_show_utilities_catalogue()
+
+func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pending_ground: Dictionary, balance: float) -> void:
+	active_plot_id = plot_id if plot_id.begins_with("LAND-") else "LAND-01"
+	plot_ground_types.clear()
+	for parcel_value in parcel_values:
+		if parcel_value is Dictionary:
+			var parcel: Dictionary = parcel_value
+			var parcel_id := str(parcel.get("id", ""))
+			var ground_id := str(parcel.get("ground_type", "natural_grass"))
+			if not GroundSurfaceLibraryScript.get_design(ground_id).is_empty():
+				plot_ground_types[parcel_id] = ground_id
+	pending_ground_upgrade = pending_ground.duplicate(true)
+	available_balance = maxf(balance, 0.0)
+	set_meta("active_plot_id", active_plot_id)
+	set_meta("plot_ground_types", plot_ground_types.duplicate(true))
+	set_meta("pending_ground_upgrade", pending_ground_upgrade.duplicate(true))
 	set_meta("available_balance", available_balance)
 	if current_page == "utilities" and is_instance_valid(content_body):
 		_show_utilities_catalogue()
@@ -493,6 +516,10 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			var gate_design: Dictionary = gate_design_value.duplicate(true)
 			gate_design["asset_type"] = "gate"
 			current_catalogue_designs.append(gate_design)
+		for ground_design_value in GroundSurfaceLibraryScript.get_designs():
+			var ground_design: Dictionary = ground_design_value.duplicate(true)
+			ground_design["asset_type"] = "ground"
+			current_catalogue_designs.append(ground_design)
 		current_marketplace_design_index = clampi(current_utilities_design_index, 0, current_catalogue_designs.size() - 1)
 	else:
 		current_marketplace_design_index = 0
@@ -551,10 +578,14 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			marketplace_preview = _create_gate_preview(design_id)
 			marketplace_preview.name = "UtilityGate3DPreview"
 			marketplace_preview.set_meta("gate_design_id", design_id)
+		elif asset_type == "ground":
+			marketplace_preview = _create_ground_preview(design_id)
+			marketplace_preview.name = "UtilityGround3DPreview"
+			marketplace_preview.set_meta("ground_design_id", design_id)
 		else:
 			marketplace_preview = _create_fence_preview(design_id)
 			marketplace_preview.name = "UtilityFence3DPreview"
-		marketplace_preview.set_meta("fence_design_id", design_id)
+			marketplace_preview.set_meta("fence_design_id", design_id)
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
@@ -615,13 +646,14 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var design_number := current_marketplace_design_index + 1
 		var design_id := str(selected_design.get("id", ""))
 		var is_gate_design := str(selected_design.get("asset_type", "fence")) == "gate"
+		var is_ground_design := str(selected_design.get("asset_type", "fence")) == "ground"
 		var title := _label(
 			str(selected_design.get("name", "Design")),
 			14 if compact else 18,
 			TEXT_MAIN,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		title.name = ("GateTitle_" if is_gate_design else "FenceTitle_") + design_id
+		title.name = ("GroundTitle_" if is_ground_design else ("GateTitle_" if is_gate_design else "FenceTitle_")) + design_id
 		title.set_meta("marketplace_selected_design_title", true)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_apply_menu_3d_label(title, 1)
@@ -643,7 +675,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			TEXT_MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		description.name = ("GateDescription_" if is_gate_design else "FenceDescription_") + design_id
+		description.name = ("GroundDescription_" if is_ground_design else ("GateDescription_" if is_gate_design else "FenceDescription_")) + design_id
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.max_lines_visible = 3
 		details.add_child(description)
@@ -654,7 +686,36 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var action_enabled := false
 		var gate_duration_days := int(selected_design.get("duration_days", 0))
 
-		if is_gate_design:
+		if is_ground_design:
+			var ground_price := int(selected_design.get("price", 0))
+			var ground_duration_days := int(selected_design.get("duration_days", 0))
+			var installed_ground_id := str(plot_ground_types.get(active_plot_id, "natural_grass"))
+			var pending_ground_plot_id := str(pending_ground_upgrade.get("plot_id", ""))
+			var pending_ground_id := str(pending_ground_upgrade.get("ground_id", ""))
+			if not pending_ground_upgrade.is_empty():
+				if pending_ground_plot_id == active_plot_id and pending_ground_id == design_id:
+					var ground_progress := clampi(int(pending_ground_upgrade.get("construction_progress_percent", 0)), 0, 100)
+					var ground_days_remaining := maxf(float(pending_ground_upgrade.get("construction_days_remaining", ground_duration_days)), 0.0)
+					cost_text = "GROUND INSTALLATION · %d%% · %.1f DAYS LEFT" % [ground_progress, ground_days_remaining]
+					action_text = "GROUND WORK IN PROGRESS"
+				elif installed_ground_id == design_id:
+					cost_text = "CURRENT GROUND ON THIS PLOT"
+					action_text = "CURRENT PLOT GROUND"
+				else:
+					cost_text = "ANOTHER PLOT GROUND PROJECT IS IN PROGRESS"
+					action_text = "GROUND PROJECT PENDING"
+			elif installed_ground_id == design_id:
+				cost_text = "CURRENT GROUND ON THIS PLOT"
+				action_text = "CURRENT PLOT GROUND"
+			elif ground_duration_days == 0:
+				cost_text = "RESTORE PRICE  $0  ·  INSTANT"
+				action_text = "RESTORE NATURAL GRASS"
+				action_enabled = true
+			else:
+				cost_text = "FULL GROUND COST  " + _format_upgrade_cost(ground_price) + "  ·  WORK " + str(ground_duration_days) + " DAYS"
+				action_text = "UPGRADE GROUND"
+				action_enabled = ground_price > 0 and ground_duration_days > 0
+		elif is_gate_design:
 			var gate_price := int(selected_design.get("price", 0))
 			var installed_gate_id := str(owned_plot_gates.get(active_plot_id, ""))
 			var pending_plot_id := str(pending_owned_plot_gate.get("plot_id", ""))
@@ -712,7 +773,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
 
 		var cost_label := _label(cost_text, 8 if compact else 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-		cost_label.name = ("GatePurchaseCost_" if is_gate_design else "FenceUpgradeCost_") + design_id
+		cost_label.name = ("GroundUpgradeCost_" if is_ground_design else ("GatePurchaseCost_" if is_gate_design else "FenceUpgradeCost_")) + design_id
 		cost_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(cost_label)
 		var balance_label := _label(
@@ -725,14 +786,16 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		details.add_child(balance_label)
 
 		var upgrade_button := _make_button(action_text, action_enabled)
-		upgrade_button.name = ("SelectGatePurchaseButton_" + design_id) if is_gate_design else ("SelectFenceUpgradeButton_%02d" % design_number)
+		upgrade_button.name = ("SelectGroundUpgradeButton_" + design_id) if is_ground_design else (("SelectGatePurchaseButton_" + design_id) if is_gate_design else ("SelectFenceUpgradeButton_%02d" % design_number))
 		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0 if compact else 42.0)
 		upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		upgrade_button.disabled = not action_enabled
 		upgrade_button.add_theme_font_size_override("font_size", 10 if compact else 11)
 		_style_marketplace_action_button(upgrade_button, action_enabled, 10 if compact else 11)
 		if action_enabled:
-			if is_gate_design:
+			if is_ground_design:
+				upgrade_button.pressed.connect(_emit_ground_upgrade_request.bind(design_id, int(selected_design.get("price", 0)), int(selected_design.get("duration_days", 0)), active_plot_id))
+			elif is_gate_design:
 				upgrade_button.pressed.connect(_emit_gate_purchase_request.bind(design_id, int(selected_design.get("price", 0)), gate_duration_days, active_plot_id))
 			else:
 				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
@@ -852,12 +915,18 @@ func _set_utility_design_metadata(design_id: String, design_index: int) -> void:
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		if current_catalogue_category_id == "utilities":
-			marketplace_preview.name = "UtilityGate3DPreview" if not GateAssetsScript.get_design(design_id).is_empty() else "UtilityFence3DPreview"
-			set_meta("current_utilities_design_type", "gate" if not GateAssetsScript.get_design(design_id).is_empty() else "fence")
+			var ground_design := not GroundSurfaceLibraryScript.get_design(design_id).is_empty()
+			var gate_design := not GateAssetsScript.get_design(design_id).is_empty()
+			marketplace_preview.name = "UtilityGround3DPreview" if ground_design else ("UtilityGate3DPreview" if gate_design else "UtilityFence3DPreview")
+			set_meta("current_utilities_design_type", "ground" if ground_design else ("gate" if gate_design else "fence"))
 
 
 func _emit_gate_purchase_request(design_id: String, cost: int, duration_days: int, plot_id: String) -> void:
 	gate_purchase_requested.emit(design_id, cost, duration_days, plot_id)
+
+
+func _emit_ground_upgrade_request(ground_id: String, cost: int, duration_days: int, plot_id: String) -> void:
+	ground_upgrade_requested.emit(ground_id, cost, duration_days, plot_id)
 
 
 func category_id_is_utilities() -> bool:
@@ -996,6 +1065,98 @@ func _create_gate_preview(design_id: String) -> SubViewportContainer:
 	camera.current = true
 	viewport.add_child(camera)
 	viewport.set_meta("gate_design_id", design_id)
+	return container
+
+
+func _create_ground_preview(design_id: String) -> SubViewportContainer:
+	var container := SubViewportContainer.new()
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_meta("ground_design_id", design_id)
+	container.set_meta("actual_3d_preview", true)
+
+	var viewport := SubViewport.new()
+	viewport.name = "GroundPreviewViewport_" + design_id
+	viewport.size = Vector2i(640, 360)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	container.add_child(viewport)
+
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#D8D0BE")
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment_node.environment = environment
+	viewport.add_child(environment_node)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.name = "GroundPreviewKeyLight"
+	key_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	key_light.light_color = Color("#FFF0D9")
+	key_light.light_energy = 1.15
+	key_light.shadow_enabled = false
+	viewport.add_child(key_light)
+
+	var fill_light := OmniLight3D.new()
+	fill_light.name = "GroundPreviewFillLight"
+	fill_light.position = Vector3(-3.0, 3.0, 4.0)
+	fill_light.light_color = Color("#C7D8D8")
+	fill_light.light_energy = 0.34
+	fill_light.omni_range = 9.0
+	fill_light.shadow_enabled = false
+	viewport.add_child(fill_light)
+
+	var model_root := Node3D.new()
+	model_root.name = "GroundPreviewModel_" + design_id
+	model_root.set_meta("ground_design_id", design_id)
+	viewport.add_child(model_root)
+
+	var surface := MeshInstance3D.new()
+	surface.name = "GroundPreviewSurface_" + design_id
+	var surface_mesh := PlaneMesh.new()
+	surface_mesh.size = Vector2(11.0, 7.2)
+	surface_mesh.subdivide_width = 1
+	surface_mesh.subdivide_depth = 1
+	surface.mesh = surface_mesh
+	surface.position.y = 0.06
+	surface.material_override = GroundSurfaceLibraryScript.create_material(design_id)
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model_root.add_child(surface)
+
+	var edge_material := _preview_material(Color("#383B3C"), 0.96)
+	var edge_specs := [
+		{"size": Vector3(11.0, 0.10, 0.12), "position": Vector3(0.0, 0.0, -3.62)},
+		{"size": Vector3(11.0, 0.10, 0.12), "position": Vector3(0.0, 0.0, 3.62)},
+		{"size": Vector3(0.12, 0.10, 7.2), "position": Vector3(-5.5, 0.0, 0.0)},
+		{"size": Vector3(0.12, 0.10, 7.2), "position": Vector3(5.5, 0.0, 0.0)}
+	]
+	for edge_index in range(edge_specs.size()):
+		var edge := MeshInstance3D.new()
+		edge.name = "GroundPreviewEdge_%02d" % edge_index
+		var edge_mesh := BoxMesh.new()
+		edge_mesh.size = edge_specs[edge_index]["size"]
+		edge.mesh = edge_mesh
+		edge.position = edge_specs[edge_index]["position"]
+		edge.material_override = edge_material
+		edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model_root.add_child(edge)
+
+	var camera := Camera3D.new()
+	camera.name = "GroundPreviewCamera"
+	camera.position = Vector3(9.4, 6.8, 10.6)
+	camera.fov = 43.0
+	camera.near = 0.05
+	camera.far = 80.0
+	camera.look_at_from_position(camera.position, Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	camera.current = true
+	viewport.add_child(camera)
+	viewport.set_meta("ground_design_id", design_id)
 	return container
 
 
