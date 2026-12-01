@@ -167,6 +167,7 @@ func _ready() -> void:
 	set_meta("marketplace_category_count", 4)
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
 	set_meta("gate_catalogue_count", GateAssetsScript.get_designs().size())
+	set_meta("ground_catalogue_count", GroundSurfaceLibraryScript.get_designs().size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
 	_show_category_page()
