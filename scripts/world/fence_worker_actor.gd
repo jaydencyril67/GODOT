@@ -13,6 +13,14 @@ const DEMOLITION_ACTION_CYCLE_SECONDS := 3.9
 const DEMOLITION_HOLD_DURATION_SECONDS := 1.5
 const DEMOLITION_STEP_DISTANCE := 0.34
 const WORKER_COLLISION_LAYER := 4
+const TARGET_WAKE_DISTANCE := 0.12
+const NEAR_ANIMATION_DISTANCE := 24.0
+const MID_ANIMATION_DISTANCE := 64.0
+const NEAR_POSE_INTERVAL := 1.0 / 20.0
+const MID_POSE_INTERVAL := 1.0 / 12.0
+const FAR_POSE_INTERVAL := 1.0 / 8.0
+const FINGER_NAMES := ["thumb", "index", "middle", "ring", "pinky"]
+const FINGER_JOINT_CURL := [0.52, 0.76, 0.64]
 
 var _worker_index := 0
 var _profile: Dictionary = {}
