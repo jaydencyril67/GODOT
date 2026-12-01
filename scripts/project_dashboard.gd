@@ -4,7 +4,9 @@ signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
 signal gate_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
 signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int, plot_id: String)
+signal security_building_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
 
+const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 
@@ -114,6 +116,9 @@ var owned_plot_gates: Dictionary = {}
 var pending_owned_plot_gate: Dictionary = {}
 var plot_ground_types: Dictionary = {}
 var pending_ground_upgrade: Dictionary = {}
+var owned_security_buildings: Dictionary = {}
+var pending_security_building: Dictionary = {}
+var current_security_design_index := 0
 var active_plot_id := "LAND-01"
 var available_balance := 0.0
 
@@ -159,6 +164,20 @@ func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pendi
 	set_meta("available_balance", available_balance)
 	if current_page == "utilities" and is_instance_valid(content_body):
 		_show_utilities_catalogue()
+
+
+func configure_security_building_state(plot_id: String, installed_buildings: Dictionary, pending_building: Dictionary, balance: float) -> void:
+	active_plot_id = plot_id if plot_id.begins_with("LAND-") else "LAND-01"
+	owned_security_buildings = installed_buildings.duplicate(true)
+	pending_security_building = pending_building.duplicate(true)
+	available_balance = maxf(balance, 0.0)
+	set_meta("active_plot_id", active_plot_id)
+	set_meta("owned_security_buildings", owned_security_buildings.duplicate(true))
+	set_meta("pending_security_building", pending_security_building.duplicate(true))
+	set_meta("available_balance", available_balance)
+	set_meta("security_building_catalogue_count", SecurityBuildingAssetsScript.get_designs().size())
+	if current_page == "security_building" and is_instance_valid(content_body):
+		_show_catalogue_worksite("security_building")
 
 
 func _ready() -> void:
@@ -522,6 +541,12 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			ground_design["asset_type"] = "ground"
 			current_catalogue_designs.append(ground_design)
 		current_marketplace_design_index = clampi(current_utilities_design_index, 0, current_catalogue_designs.size() - 1)
+	elif category_id == "security_building":
+		for design_value in SecurityBuildingAssetsScript.get_designs():
+			var security_design: Dictionary = design_value.duplicate(true)
+			security_design["asset_type"] = "security"
+			current_catalogue_designs.append(security_design)
+		current_marketplace_design_index = clampi(current_security_design_index, 0, current_catalogue_designs.size() - 1)
 	else:
 		current_marketplace_design_index = 0
 
@@ -590,7 +615,18 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
-		_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		if current_catalogue_category_id == "utilities":
+			_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		elif current_catalogue_category_id == "security_building":
+			_set_security_design_metadata(design_id, current_marketplace_design_index)
+	elif category_id == "security_building" and not selected_design.is_empty():
+		var design_id := str(selected_design.get("id", ""))
+		marketplace_preview = _create_security_building_preview(design_id)
+		marketplace_preview.name = "SecurityBuilding3DPreview"
+		marketplace_preview.set_meta("security_building_design_id", design_id)
+		marketplace_preview.set_meta("marketplace_centered_preview", true)
+		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
+		_set_security_design_metadata(design_id, current_marketplace_design_index)
 	else:
 		marketplace_preview = _create_empty_marketplace_preview(category_id)
 		marketplace_preview.name = "MarketplaceEmpty3DPreview"
@@ -646,15 +682,17 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	else:
 		var design_number := current_marketplace_design_index + 1
 		var design_id := str(selected_design.get("id", ""))
-		var is_gate_design := str(selected_design.get("asset_type", "fence")) == "gate"
-		var is_ground_design := str(selected_design.get("asset_type", "fence")) == "ground"
+		var asset_type := str(selected_design.get("asset_type", "fence"))
+		var is_gate_design := asset_type == "gate"
+		var is_ground_design := asset_type == "ground"
+		var is_security_design := asset_type == "security"
 		var title := _label(
 			str(selected_design.get("name", "Design")),
 			14 if compact else 18,
 			TEXT_MAIN,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		title.name = ("GroundTitle_" if is_ground_design else ("GateTitle_" if is_gate_design else "FenceTitle_")) + design_id
+		title.name = ("SecurityBuildingTitle_" if is_security_design else ("GroundTitle_" if is_ground_design else ("GateTitle_" if is_gate_design else "FenceTitle_"))) + design_id
 		title.set_meta("marketplace_selected_design_title", true)
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_apply_menu_3d_label(title, 1)
@@ -676,7 +714,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			TEXT_MUTED,
 			HORIZONTAL_ALIGNMENT_CENTER
 		)
-		description.name = ("GroundDescription_" if is_ground_design else ("GateDescription_" if is_gate_design else "FenceDescription_")) + design_id
+		description.name = ("SecurityBuildingDescription_" if is_security_design else ("GroundDescription_" if is_ground_design else ("GateDescription_" if is_gate_design else "FenceDescription_"))) + design_id
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.max_lines_visible = 3
 		details.add_child(description)
@@ -741,6 +779,34 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				cost_text = "PURCHASE PRICE  " + _format_upgrade_cost(gate_price) + "  ·  INSTALLATION " + str(gate_duration_days) + " DAYS"
 				action_text = "PURCHASE GATE"
 				action_enabled = gate_price > 0 and gate_duration_days > 0
+		elif is_security_design:
+			var security_price := int(selected_design.get("price", 0))
+			var security_duration := int(selected_design.get("duration_days", 0))
+			var installed_security_id := str(owned_security_buildings.get(active_plot_id, ""))
+			var pending_security_plot_id := str(pending_security_building.get("plot_id", ""))
+			var pending_security_id := str(pending_security_building.get("design_id", ""))
+			if not pending_security_building.is_empty():
+				if pending_security_plot_id == active_plot_id and pending_security_id == design_id:
+					var security_progress := clampi(int(pending_security_building.get("construction_progress_percent", 0)), 0, 100)
+					var security_days_left := maxf(float(pending_security_building.get("construction_days_remaining", security_duration)), 0.0)
+					cost_text = "CONSTRUCTION · %d%% · %.1f DAYS LEFT" % [security_progress, security_days_left]
+					action_text = "BUILDING UNDER CONSTRUCTION"
+				elif installed_security_id == design_id:
+					cost_text = "COMPLETED ON THIS PLOT"
+					action_text = "SECURITY BUILDING COMPLETE"
+				else:
+					cost_text = "ANOTHER SECURITY BUILDING PROJECT IS IN PROGRESS"
+					action_text = "CONSTRUCTION ALREADY ACTIVE"
+			elif not installed_security_id.is_empty():
+				cost_text = "A SECURITY BUILDING IS ALREADY INSTALLED ON THIS PLOT"
+				action_text = "PLOT ALREADY HAS A SECURITY BUILDING"
+			elif security_price > available_balance:
+				cost_text = "PRICE  " + _format_upgrade_cost(security_price) + "  ·  INSUFFICIENT FUNDS"
+				action_text = "INSUFFICIENT COMPANY FUNDS"
+			else:
+				cost_text = "PURCHASE PRICE  " + _format_upgrade_cost(security_price) + "  ·  CONSTRUCTION " + str(security_duration) + " DAYS"
+				action_text = "BUILD SECURITY BUILDING"
+				action_enabled = security_price > 0 and security_duration > 0
 		else:
 			upgrade_cost = int(selected_design.get("upgrade_cost", 0))
 			cost_text = "CURRENTLY INSTALLED" if design_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
@@ -774,7 +840,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				action_text = "LOCKED · SELECT THE NEXT FENCE DESIGN"
 
 		var cost_label := _label(cost_text, 8 if compact else 9, ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER)
-		cost_label.name = ("GroundUpgradeCost_" if is_ground_design else ("GatePurchaseCost_" if is_gate_design else "FenceUpgradeCost_")) + design_id
+		cost_label.name = ("SecurityBuildingCost_" if is_security_design else ("GroundUpgradeCost_" if is_ground_design else ("GatePurchaseCost_" if is_gate_design else "FenceUpgradeCost_"))) + design_id
 		cost_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		details.add_child(cost_label)
 		var balance_label := _label(
@@ -787,7 +853,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		details.add_child(balance_label)
 
 		var upgrade_button := _make_button(action_text, action_enabled)
-		upgrade_button.name = ("SelectGroundUpgradeButton_" + design_id) if is_ground_design else (("SelectGatePurchaseButton_" + design_id) if is_gate_design else ("SelectFenceUpgradeButton_%02d" % design_number))
+		upgrade_button.name = ("SelectSecurityBuildingButton_" + design_id) if is_security_design else (("SelectGroundUpgradeButton_" + design_id) if is_ground_design else (("SelectGatePurchaseButton_" + design_id) if is_gate_design else ("SelectFenceUpgradeButton_%02d" % design_number)))
 		upgrade_button.custom_minimum_size = Vector2(0.0, 34.0 if compact else 42.0)
 		upgrade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		upgrade_button.disabled = not action_enabled
@@ -798,6 +864,8 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				upgrade_button.pressed.connect(_emit_ground_upgrade_request.bind(design_id, int(selected_design.get("price", 0)), int(selected_design.get("duration_days", 0)), active_plot_id))
 			elif is_gate_design:
 				upgrade_button.pressed.connect(_emit_gate_purchase_request.bind(design_id, int(selected_design.get("price", 0)), gate_duration_days, active_plot_id))
+			elif is_security_design:
+				upgrade_button.pressed.connect(_emit_security_building_purchase_request.bind(design_id, int(selected_design.get("price", 0)), gate_duration_days, active_plot_id))
 			else:
 				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)
@@ -930,6 +998,19 @@ func _emit_ground_upgrade_request(ground_id: String, cost: int, duration_days: i
 	ground_upgrade_requested.emit(ground_id, cost, duration_days, plot_id)
 
 
+func _set_security_design_metadata(design_id: String, design_index: int) -> void:
+	current_security_design_index = design_index
+	set_meta("current_security_design_id", design_id)
+	set_meta("current_security_design_index", design_index)
+	if is_instance_valid(marketplace_preview):
+		marketplace_preview.set_meta("security_building_design_id", design_id)
+		marketplace_preview.set_meta("actual_walk_in_building", true)
+
+
+func _emit_security_building_purchase_request(design_id: String, cost: int, duration_days: int, plot_id: String) -> void:
+	security_building_purchase_requested.emit(design_id, cost, duration_days, plot_id)
+
+
 func category_id_is_utilities() -> bool:
 	return current_catalogue_category_id == "utilities"
 
@@ -948,6 +1029,8 @@ func _navigate_marketplace_design(direction: int) -> void:
 	current_marketplace_design_index = posmod(current_marketplace_design_index + direction, current_catalogue_designs.size())
 	if current_catalogue_category_id == "utilities":
 		current_utilities_design_index = current_marketplace_design_index
+	elif current_catalogue_category_id == "security_building":
+		current_security_design_index = current_marketplace_design_index
 	_show_catalogue_worksite(current_catalogue_category_id)
 
 
@@ -1066,6 +1149,56 @@ func _create_gate_preview(design_id: String) -> SubViewportContainer:
 	camera.current = true
 	viewport.add_child(camera)
 	viewport.set_meta("gate_design_id", design_id)
+	return container
+
+
+func _create_security_building_preview(design_id: String) -> SubViewportContainer:
+	var container := SubViewportContainer.new()
+	container.name = "SecurityBuilding3DPreview"
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_meta("actual_3d_preview", true)
+	container.set_meta("actual_walk_in_building", true)
+	container.set_meta("security_building_design_id", design_id)
+	var viewport := SubViewport.new()
+	viewport.name = "SecurityBuildingPreviewViewport_" + design_id
+	viewport.size = Vector2i(720, 480)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	container.add_child(viewport)
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#D8D0BE")
+	environment.ambient_light_energy = 0.78
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment_node.environment = environment
+	viewport.add_child(environment_node)
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	key_light.light_color = Color("#FFF0D9")
+	key_light.light_energy = 1.15
+	key_light.shadow_enabled = false
+	viewport.add_child(key_light)
+	var model := SecurityBuildingAssetsScript.create_building_model(design_id, 1.0, false)
+	if is_instance_valid(model):
+		model.name = "SecurityBuildingPreviewModel"
+		viewport.add_child(model)
+	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	var size := maxf(float(design.get("width", 10.0)), float(design.get("depth", 8.0)))
+	var camera := Camera3D.new()
+	camera.name = "SecurityBuildingPreviewCamera"
+	camera.position = Vector3(size * 1.15, size * 0.82, size * 1.35)
+	camera.fov = 43.0
+	camera.near = 0.05
+	camera.far = 120.0
+	camera.look_at_from_position(camera.position, Vector3(0.0, 2.0, 0.0), Vector3.UP)
+	camera.current = true
+	viewport.add_child(camera)
 	return container
 
 
