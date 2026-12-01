@@ -269,8 +269,12 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 		return null
 	worker.call("initialize", human_model, profile, worker_index, self)
 	worker.name = "GateWorker_%02d" % (worker_index + 1)
+	# Reuse the fence actor's stand/look/walk animation, not its fence crew identity.
+	worker.remove_from_group("campus_fence_workers")
 	worker.add_to_group("campus_gate_workers")
 	worker.set_meta("construction_assignment", "owned_plot_gate_installation_observer")
+	worker.set_meta("worker_interaction_mode", "hands_off_gate_installation_observer")
+	worker.set_meta("worker_patrol_states", "walking_observing_gate_walking")
 	worker.set_meta("gate_installation_worker", true)
 	add_child(worker)
 	_workers.append(worker)
