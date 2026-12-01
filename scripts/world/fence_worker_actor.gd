@@ -31,6 +31,12 @@ var _animation_player: AnimationPlayer
 var _walk_animation_name := ""
 var _active_animation_name := ""
 var _bone_indices: Dictionary = {}
+var _bone_rest_rotations: Dictionary = {}
+var _last_finger_curl := -1.0
+var _last_pose_action := ""
+var _pose_update_accumulator := 0.0
+var _pose_update_interval := NEAR_POSE_INTERVAL
+var _pose_budget_refresh := 0.0
 var _ignored_collision_ids: Dictionary = {}
 var _physics_parent: Node3D
 var _target_position := Vector3.ZERO
@@ -117,6 +123,9 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
+	set_meta("worker_animation_update_mode", "camera_distance_aware_manual_animation_steps")
+	set_meta("worker_animation_rates_hz", "20_near_12_mid_8_far")
+	set_meta("worker_idle_physics_mode", "sleep_until_target_moves")
 	set_meta("demolition_method", "direct_hand_contact_static_hold_then_release")
 	set_meta("demolition_state_machine", "walk_check_grip_hold_release_step")
 	set_meta("installation_method", "crouch_lift_carry_lay_align_and_fastening")
@@ -148,8 +157,23 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 		_work_phase = phase_name
 		var cycle_length := DEMOLITION_ACTION_CYCLE_SECONDS if phase_name == "demolition" else ACTION_CYCLE_SECONDS
 		_action_time = fposmod(float(_worker_index) * 0.43, cycle_length)
+		_last_pose_action = ""
 	if not role_name.is_empty():
 		_work_role = role_name
+	if _work_enabled:
+		var needs_movement := _needs_physics_movement()
+		if needs_movement != is_physics_processing():
+			set_physics_process(needs_movement)
+		if not needs_movement:
+			velocity.x = 0.0
+			velocity.z = 0.0
+
+
+func _needs_physics_movement() -> bool:
+	if not _has_target:
+		return false
+	var horizontal_offset := Vector2(_target_position.x - global_position.x, _target_position.z - global_position.z)
+	return horizontal_offset.length_squared() > TARGET_WAKE_DISTANCE * TARGET_WAKE_DISTANCE
 
 
 func set_fence_work_target(
@@ -171,7 +195,7 @@ func set_work_enabled(enabled: bool) -> void:
 	_work_enabled = enabled
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
 	set_process(enabled)
-	set_physics_process(enabled)
+	set_physics_process(enabled and _needs_physics_movement())
 	if not enabled:
 		velocity = Vector3.ZERO
 		if is_instance_valid(_animation_player):
