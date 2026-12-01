@@ -229,13 +229,13 @@ func _run_test() -> void:
 				var worker_state := str(live_worker.call("get_action_state"))
 				if worker_state == "standing":
 					observed_standing[worker_index] = true
-			elif worker_state == "walking":
+				elif worker_state == "walking":
 					observed_walking[worker_index] = true
-			else:
-				invalid_worker_state = worker_state
-			if bool(live_worker.call("is_carrying_load")) or bool(live_worker.get_meta("worker_tool_present", false)) or bool(live_worker.get_meta("worker_task_item_present", false)):
-				_fail("Gate workers must never collect, carry or operate construction items.")
-				return
+				else:
+					invalid_worker_state = worker_state
+				if bool(live_worker.call("is_carrying_load")) or bool(live_worker.get_meta("worker_tool_present", false)) or bool(live_worker.get_meta("worker_task_item_present", false)):
+					_fail("Gate workers must never collect, carry or operate construction items.")
+					return
 		for first_index in range(live_workers.size()):
 			for second_index in range(first_index + 1, live_workers.size()):
 				if live_workers[first_index].global_position.distance_to(live_workers[second_index].global_position) < 0.54:
