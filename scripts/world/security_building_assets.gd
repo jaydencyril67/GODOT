@@ -118,8 +118,6 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 
 	var finish := _stage(root, "Stage_Finishing")
 	finish.set_meta("construction_stage", "glazing_doors_electrical_and_fitout")
-	_add_window_frame(finish, -width * 0.5 + 1.45, 1.85, front_z - 0.14, 1.45, 1.15, glass_material, accent_material)
-	_add_window_frame(finish, width * 0.5 - 1.45, 1.85, front_z - 0.14, 1.45, 1.15, glass_material, accent_material)
 	_add_box(finish, "OpenDoorFrameLeft", Vector3(0.12, 2.55, 0.16), Vector3(-0.77, 1.355, front_z - 0.06), accent_material)
 	_add_box(finish, "OpenDoorFrameRight", Vector3(0.12, 2.55, 0.16), Vector3(0.77, 1.355, front_z - 0.06), accent_material)
 	_add_box(finish, "DoorHead", Vector3(1.66, 0.12, 0.16), Vector3(0.0, 3.02, front_z - 0.06), accent_material)
