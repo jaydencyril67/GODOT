@@ -13,6 +13,8 @@ const INSTALL_DETAILS_STAGE := Vector2(0.70, 1.0)
 const INSPECTION_WALK_SPEED := 0.72
 const INSPECTION_WALK_STANDOFF := 0.90
 const INSPECTION_TARGET_LEAD := 0.85
+const PATROL_STANDOFF := 1.55
+const PATROL_WAYPOINT_SPACING := 18.0
 const EXPECTED_WORKER_COUNT := 10
 const EXCAVATOR_FENCE_STANDOFF := 2.0
 const TELEHANDLER_FENCE_STANDOFF := 2.0
@@ -47,6 +49,7 @@ var _crew_exit_progress_target := 0.0
 var _crew_exit_progress_display := 0.0
 var _inspection_route: Array[Dictionary] = []
 var _inspection_route_length := 0.0
+var _worker_patrol_waypoints: Array[Dictionary] = []
 var _crew_demolition_targets_set := false
 var _workers: Array[CharacterBody3D] = []
 var _worker_profiles: Array[Dictionary] = []
@@ -185,9 +188,12 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	if active_section_changed:
 		_refresh_level_set_scope()
 		_build_inspection_route()
+		_worker_patrol_waypoints.clear()
 		if is_instance_valid(_machinery_root):
 			_build_machine_route()
 	_update_construction_visuals()
+	if active_section_changed and not _workers.is_empty():
+		_assign_workers_to_patrol(true)
 	# Synchronize the machines immediately with the newly calculated phase;
 	# do not leave them parked until a later idle process frame.
 	_update_machinery(0.0)
@@ -331,23 +337,11 @@ func _build_machine_route() -> void:
 
 
 func _process(delta: float) -> void:
+	# Worker movement is autonomous and independent of the construction clock.
+	# Only machine contact may alter fence pieces; workers are patrol actors.
 	_animation_clock += delta
 	_update_worker_picket_removals(delta)
 	_update_machinery(delta)
-	if _workers.is_empty():
-		return
-	if _phase == "demolition" or _phase == "installation":
-		var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
-		var phase_share := DEMOLITION_SHARE if _phase == "demolition" else INSTALLATION_SHARE
-		var active_segment_count := maxi(get_active_segment_count(), 1)
-		var route_speed := float(active_segment_count) / maxf(duration_days * 3.0 * phase_share, 1.0)
-		_crew_segment_cursor_display = move_toward(_crew_segment_cursor_display, _crew_segment_cursor_target, delta * route_speed * 1.2)
-		_move_crew_along_active_segment(_crew_segment_cursor_display, _phase)
-	elif _phase == "finishing":
-		var finishing_duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
-		var inspection_duration_seconds := maxf(finishing_duration_days * 3.0 * FINISHING_SHARE, 1.0)
-		_crew_exit_progress_display = move_toward(_crew_exit_progress_display, _crew_exit_progress_target, delta / inspection_duration_seconds)
-		_move_crew_to_exit(_crew_exit_progress_display)
 
 
 func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
@@ -360,26 +354,15 @@ func _set_crew_motion_target(segment_cursor: float, phase_name: String) -> void:
 
 
 func _set_crew_exit_target(exit_progress: float) -> void:
-	var entering_inspection := _crew_motion_phase != "finishing"
-	if entering_inspection:
-		_crew_exit_progress_display = exit_progress
+	# Keep the same independent patrol running through the final 10 percent.
 	_crew_motion_phase = "finishing"
 	_crew_exit_progress_target = exit_progress
-	if entering_inspection:
-		_position_workers_for_inspection(_crew_exit_progress_display)
+	_crew_exit_progress_display = exit_progress
 
 
-func _position_workers_for_inspection(inspection_progress: float) -> void:
-	# Start the final phase with the ten workers already spaced around the fence,
-	# rather than making them cross the entire campus from the last build point.
-	for index in range(_workers.size()):
-		var worker := _workers[index]
-		if not is_instance_valid(worker):
-			continue
-		var target := _get_inspection_worker_target(index, inspection_progress)
-		worker.global_position = target
-		worker.reset_physics_interpolation()
-		worker.call("set_work_target", target, "finishing", "inspection_walk")
+func _position_workers_for_inspection(_inspection_progress: float) -> void:
+	# Compatibility hook: reassign without synchronizing the workers' pauses.
+	_assign_workers_to_patrol(false)
 
 
 func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
@@ -1329,7 +1312,7 @@ func _create_construction_crew() -> void:
 	_worker_profiles = FenceWorkerProfilesScript.get_profiles()
 	var board := Label3D.new()
 	board.name = "Fence_Construction_Status"
-	board.text = "FENCE CONSTRUCTION · CREW STANDING BY"
+	board.text = "FENCE PATROL · CREW STANDING BY"
 	board.font_size = 36
 	board.pixel_size = 0.012
 	board.modulate = Color("#F3E9D8")
@@ -1345,7 +1328,9 @@ func _create_construction_crew() -> void:
 	set_meta("worker_model_source", "Grab3D_CC0_rigged_construction_worker")
 	set_meta("worker_geometry_style", "complete_rigged_worker_asset_with_integrated_hardhat_and_uniform")
 	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
-	set_meta("worker_demolition_interaction", "outside_approach_two_hand_grip_timed_pull_sequential_pickets")
+	set_meta("worker_demolition_interaction", "disabled_hands_off_independent_perimeter_patrol")
+	set_meta("worker_interaction_mode", "walk_observe_walk_no_fence_contact")
+	set_meta("worker_patrol_timing_mode", "per_worker_independent_speeds_and_observation_pauses")
 	set_meta("worker_asset_status", "waiting_for_fence_upgrade")
 
 
@@ -1412,15 +1397,8 @@ func _on_worker_assets_loaded() -> void:
 			continue
 		worker.call("initialize", human_model, profile, worker_index, self)
 		add_child(worker)
-		# Spawn directly at the active fence work point. Starting every worker at
-		# the campus origin made the operation board arrive long before the crew.
-		var spawn_target := _get_worker_world_target(worker_index)
-		worker.global_position = spawn_target
 		worker.visible = not _pending.is_empty() and _phase != "idle"
 		worker.reset_physics_interpolation()
-		worker.call("set_work_target", spawn_target, _phase, _worker_role_for_index(worker_index, _phase))
-		worker.connect("fence_picket_pull_completed", Callable(self, "_on_worker_fence_picket_pull_completed"))
-		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
 		_workers.append(worker)
 	_worker_assets_loading = false
 	set_meta("worker_count", _workers.size())
@@ -1438,20 +1416,78 @@ func _on_worker_assets_loaded() -> void:
 
 
 func _position_workers_at_current_worksite() -> void:
+	_assign_workers_to_patrol(true)
+
+
+func _get_worker_patrol_waypoints() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not is_instance_valid(_fence_root):
+		return result
+	if _inspection_route.is_empty():
+		_build_inspection_route()
+	if _inspection_route.is_empty() or _inspection_route_length <= 0.01:
+		return result
+
+	var route_distance := 0.0
+	while route_distance < _inspection_route_length:
+		var sample := _get_inspection_route_sample(route_distance)
+		var local_fence_position: Vector3 = sample.get("local_position", Vector3.ZERO)
+		var outward: Vector3 = sample.get("outward", Vector3.BACK).normalized()
+		if outward.length_squared() <= 0.001:
+			outward = Vector3.BACK
+		result.append({
+			"position": _fence_root.to_global(local_fence_position + outward * PATROL_STANDOFF),
+			"fence_target": _fence_root.to_global(local_fence_position + Vector3.UP * 0.76)
+		})
+		route_distance += PATROL_WAYPOINT_SPACING
+	return result
+
+
+func _get_worker_patrol_start_index(worker_index: int, waypoint_count: int) -> int:
+	if waypoint_count <= 0:
+		return 0
+	var crew_slot := posmod(worker_index, EXPECTED_WORKER_COUNT)
+	return wrapi(
+		floori(float(waypoint_count) * float(crew_slot) / float(EXPECTED_WORKER_COUNT)),
+		0,
+		waypoint_count
+	)
+
+
+func _get_worker_patrol_initial_delay(worker_index: int) -> float:
+	# Separate start times so the crew never moves or pauses as one synchronized unit.
+	return float(posmod(worker_index * 7, EXPECTED_WORKER_COUNT)) * 0.17
+
+
+func _assign_workers_to_patrol(should_reposition: bool) -> void:
+	if _workers.is_empty():
+		return
+	_worker_patrol_waypoints = _get_worker_patrol_waypoints()
+	if _worker_patrol_waypoints.is_empty():
+		return
+
 	for worker_index in range(_workers.size()):
 		var worker := _workers[worker_index]
 		if not is_instance_valid(worker):
 			continue
-		var target := _get_worker_world_target(worker_index)
-		worker.global_position = target
-		var demolition_spot := _get_worker_demolition_spot(worker_index) if _phase == "demolition" else {}
+		var start_index := _get_worker_patrol_start_index(worker_index, _worker_patrol_waypoints.size())
+		var waypoint: Dictionary = _worker_patrol_waypoints[start_index]
+		var patrol_start: Vector3 = waypoint.get("position", _fence_root.global_position)
+		if should_reposition:
+			worker.global_position = patrol_start
+			worker.reset_physics_interpolation()
 		worker.call(
-			"set_fence_work_target", target, _get_worker_fence_world_target(worker_index),
-			_phase, _worker_role_for_index(worker_index, _phase), _get_worker_fence_direction(worker_index),
-			int(demolition_spot.get("segment_index", -1))
+			"set_patrol_route",
+			_worker_patrol_waypoints,
+			start_index,
+			_get_worker_patrol_initial_delay(worker_index)
 		)
-	if _phase == "demolition":
-		_crew_demolition_targets_set = true
+		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
+
+	set_meta("worker_patrol_waypoint_count", _worker_patrol_waypoints.size())
+	set_meta("worker_patrol_mode", "independent_perimeter_walk_pause_look_repeat")
+	set_meta("worker_patrol_standoff_metres", PATROL_STANDOFF)
+	set_meta("worker_patrol_contact_enabled", false)
 
 
 func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
@@ -1526,17 +1562,8 @@ func _get_worker_world_target(worker_index: int) -> Vector3:
 	return _fence_root.to_global(work_position + _worker_position_offset(worker_index, direction, side_normal))
 
 
-func _worker_role_for_index(worker_index: int, phase_name: String) -> String:
-	var demolition_roles := ["panel_removal", "debris_handling", "measuring", "tool_work", "material_handling"]
-	var installation_roles := ["post_alignment", "panel_lifting", "fastening", "level_check", "material_handling"]
-	var roles: Array = demolition_roles
-	if phase_name == "demolition":
-		return "picket_removal"
-	if phase_name == "finishing":
-		return "inspection_walk"
-	if phase_name == "installation":
-		roles = installation_roles
-	return str(roles[worker_index % roles.size()])
+func _worker_role_for_index(_worker_index: int, _phase_name: String) -> String:
+	return "patrol_observer"
 
 
 func _worker_along_offset(worker_index: int) -> float:
@@ -1736,15 +1763,9 @@ func _queue_contacted_fence_picket(segment_index: int, world_contact: Vector3, s
 	set_meta("last_machine_removal_source", source_name)
 
 
-func _on_worker_fence_picket_pull_completed(worker_index: int, segment_index: int, fence_target: Vector3) -> void:
-	if _phase != "demolition" or _installed_level != 1:
-		return
-	if not is_instance_valid(_old_pickets) or _old_pickets.multimesh == null:
-		return
-	if segment_index < 0 or segment_index >= _segments.size():
-		return
-	_queue_contacted_fence_picket(segment_index, fence_target, "worker:%d" % worker_index)
-	set_meta("last_worker_removed_by", worker_index)
+func _on_worker_fence_picket_pull_completed(_worker_index: int, _segment_index: int, _fence_target: Vector3) -> void:
+	# Legacy callback intentionally does nothing: only machinery can move fence pieces.
+	return
 
 
 func _update_worker_picket_removals(delta: float) -> void:
@@ -1836,41 +1857,19 @@ func _set_crew_visible(should_be_visible: bool) -> void:
 
 
 func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) -> void:
+	# Compatibility display hook only. Patrol actors own their own movement.
+	if not is_instance_valid(_status_board) or not is_instance_valid(_fence_root):
+		return
 	var active_indices := _get_active_segment_indices()
 	if active_indices.is_empty():
 		return
-	if phase_name == "demolition":
-		if not _crew_demolition_targets_set:
-			_position_workers_at_current_worksite()
-		if is_instance_valid(_status_board):
-			var first_segment: Dictionary = _segments[active_indices[0]]
-			var first_start: Vector3 = first_segment.get("start", Vector3.ZERO)
-			_status_board.global_position = _fence_root.to_global(first_start + Vector3(0.0, 4.8, 0.0))
-		return
 	var active_position := clampi(floori(segment_cursor), 0, active_indices.size() - 1)
-	var segment_index := active_indices[active_position]
-	var segment: Dictionary = _segments[segment_index]
-	var local_progress := clampf(segment_cursor - float(active_position), 0.0, 1.0)
+	var segment: Dictionary = _segments[active_indices[active_position]]
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
-	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
-	var side_normal := Vector3(direction.z, 0.0, -direction.x)
-	var work_position := start + direction * (float(segment.get("length", 0.0)) * local_progress)
-	for index in range(_workers.size()):
-		var worker := _workers[index]
-		if not is_instance_valid(worker):
-			continue
-		var target := _fence_root.to_global(work_position + _worker_position_offset(index, direction, side_normal))
-		var fence_contact := _fence_root.to_global(
-			work_position + direction * _worker_along_offset(index) + Vector3.UP * 0.76
-		)
-		worker.call("set_fence_work_target", target, fence_contact, phase_name, _worker_role_for_index(index, phase_name), direction)
-	if is_instance_valid(_status_board):
-		_status_board.global_position = _fence_root.to_global(work_position + Vector3(0.0, 4.8, 0.0))
-		var stage_title := "DEMOLITION" if phase_name == "demolition" else "INSTALLATION"
-		if _worker_assets_loading:
-			_status_board.text = "PREPARING 10 REALISTIC WORKERS · %d%%" % roundi(_overall_progress * 100.0)
-		else:
-			_status_board.text = "%s · %d%% · %d WORKERS" % [stage_title, roundi(_overall_progress * 100.0), _workers.size()]
+	_status_board.global_position = _fence_root.to_global(start + Vector3(0.0, 4.8, 0.0))
+	_status_board.text = "FENCE PATROL · %s · %d WORKERS" % [
+		phase_name.to_upper(), _workers.size()
+	]
 
 
 func _build_inspection_route() -> void:
@@ -1942,15 +1941,11 @@ func _get_inspection_worker_target(worker_index: int, inspection_progress: float
 	return _fence_root.to_global(local_target + outward * INSPECTION_WALK_STANDOFF)
 
 
-func _move_crew_to_exit(exit_progress: float) -> void:
-	for index in range(_workers.size()):
-		var worker := _workers[index]
-		if not is_instance_valid(worker):
-			continue
-		var target := _get_inspection_worker_target(index, exit_progress)
-		worker.call("set_work_target", target, "finishing", "inspection_walk")
-	if is_instance_valid(_status_board):
+func _move_crew_to_exit(_exit_progress: float) -> void:
+	if is_instance_valid(_status_board) and is_instance_valid(_fence_root):
 		var board_sample := _get_inspection_route_sample(0.0)
 		var board_position: Vector3 = board_sample.get("local_position", Vector3.ZERO)
 		_status_board.global_position = _fence_root.to_global(board_position + Vector3(0.0, 4.8, 0.0))
-		_status_board.text = "FINAL FENCE INSPECTION · %d WORKERS" % _workers.size()
+		_status_board.text = "FENCE PATROL · %d WORKERS" % _workers.size()
+
+
