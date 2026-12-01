@@ -210,7 +210,6 @@ func _add_building_model(plot_id: String, design_id: String, progress: float, un
 		return null
 	var frame := _get_plot_entrance_transform(plot_id)
 	var section_index := int(frame.get("section_index", 0))
-	var centre: Vector3 = frame.get("centre", Vector3.ZERO)
 	var outward: Vector3 = frame.get("outward", Vector3.RIGHT)
 	var tangent: Vector3 = frame.get("tangent", Vector3.BACK)
 	var building_spawn_position: Vector3 = frame["position"] - outward * 18.0 + tangent * 11.0
@@ -507,13 +506,13 @@ func _build_worksite_set() -> void:
 	set_meta("worksite_equipment_roles", role_equipment)
 
 
-func _add_worksite_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> void:
+func _add_worksite_box(parent: Node3D, node_name: String, size: Vector3, local_position: Vector3, material: Material) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	visual.mesh = mesh
-	visual.position = position
+	visual.position = local_position
 	visual.material_override = material
 	parent.add_child(visual)
 
@@ -635,7 +634,7 @@ func _add_interior_workbench(parent: Node3D, timber: Material, dark: Material) -
 	_add_worksite_box(parent, "Toolbox", Vector3(0.72, 0.36, 0.42), Vector3(0.0, 1.02, -0.08), dark)
 
 
-func _add_worksite_cone(parent: Node3D, position: Vector3, material: Material) -> void:
+func _add_worksite_cone(parent: Node3D, spawn_position: Vector3, material: Material) -> void:
 	var cone := MeshInstance3D.new()
 	cone.name = "ConstructionSafetyCone"
 	var mesh := CylinderMesh.new()
@@ -643,7 +642,7 @@ func _add_worksite_cone(parent: Node3D, position: Vector3, material: Material) -
 	mesh.bottom_radius = 0.20
 	mesh.height = 0.52
 	cone.mesh = mesh
-	cone.position = position + Vector3.UP * 0.26
+	cone.position = spawn_position + Vector3.UP * 0.26
 	cone.material_override = material
 	parent.add_child(cone)
 
