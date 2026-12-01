@@ -1311,7 +1311,7 @@ func _on_security_building_purchase_requested(design_id: String, requested_cost:
 
 
 func _complete_security_building_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	var design: Dictionary = SecurityBuildingAssetsScript.get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected Security Building is no longer valid. No money was deducted.")
 		return
