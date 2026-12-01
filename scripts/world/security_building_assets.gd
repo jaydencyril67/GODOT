@@ -98,14 +98,14 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	var side_width := (width - door_width) * 0.5
 	_add_front_wall_section(structure, "FrontLeft", -width * 0.5, -door_width * 0.5, side_width, width * 0.5 - door_width * 0.5, wall_height, wall_thickness, front_z, wall_material, glass_material, accent_material)
 	_add_front_wall_section(structure, "FrontRight", door_width * 0.5, width * 0.5, side_width, width * 0.5 - door_width * 0.5, wall_height, wall_thickness, front_z, wall_material, glass_material, accent_material)
-	_add_solid_box(structure, "FrontDoorHeader", Vector3(door_width, 0.54, wall_thickness), Vector3(0.0, 0.48 + wall_height - 0.27, front_z), accent_material)
+	_add_solid_box(structure, "FrontDoorHeader", Vector3(door_width, 0.54, wall_thickness), Vector3(0.0, 0.08 + wall_height - 0.27, front_z), accent_material)
 	_add_solid_box(structure, "RearWall", Vector3(width, wall_height, wall_thickness), Vector3(0.0, wall_y, back_z), wall_material)
 	_add_side_wall_with_windows(structure, "West", -side_x, depth, wall_height, wall_thickness, wall_material, glass_material, accent_material)
 	_add_side_wall_with_windows(structure, "East", side_x, depth, wall_height, wall_thickness, wall_material, glass_material, accent_material)
 	for x in [-width * 0.5 + 0.35, width * 0.5 - 0.35]:
 		_add_solid_box(structure, "FacadePier", Vector3(0.42, wall_height + 0.18, 0.42), Vector3(x, wall_y, front_z - 0.03), accent_material)
-	_add_solid_box(structure, "InteriorPartitionLeft", Vector3(width * 0.40, 2.5, 0.16), Vector3(-width * 0.30, 1.73, 0.65), interior_material)
-	_add_solid_box(structure, "InteriorPartitionRight", Vector3(width * 0.40, 2.5, 0.16), Vector3(width * 0.30, 1.73, 0.65), interior_material)
+	_add_solid_box(structure, "InteriorPartitionLeft", Vector3(width * 0.40, 2.5, 0.16), Vector3(-width * 0.30, 1.33, 0.65), interior_material)
+	_add_solid_box(structure, "InteriorPartitionRight", Vector3(width * 0.40, 2.5, 0.16), Vector3(width * 0.30, 1.33, 0.65), interior_material)
 	_add_solid_box(structure, "InteriorPartitionHeader", Vector3(width * 0.20, 0.34, 0.16), Vector3(0.0, 2.81, 0.65), interior_material)
 
 	var roof := _stage(root, "Stage_Roof")
@@ -114,7 +114,7 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	_add_box(roof, "FrontCanopy", Vector3(width * 0.58, 0.18, 1.8), Vector3(0.0, 0.08 + wall_height - 0.04, -depth * 0.5 - 0.82), accent_material)
 	for x in [-width * 0.5, width * 0.5]:
 		_add_box(roof, "RoofParapet", Vector3(0.24, 0.42, depth + 0.45), Vector3(x, 0.08 + wall_height + 0.48, 0.0), accent_material)
-	_add_box(roof, "RearParapet", Vector3(width + 0.45, 0.42, 0.24), Vector3(0.0, 0.48 + wall_height + 0.48, depth * 0.5), accent_material)
+	_add_box(roof, "RearParapet", Vector3(width + 0.45, 0.42, 0.24), Vector3(0.0, 0.08 + wall_height + 0.48, depth * 0.5), accent_material)
 
 	var finish := _stage(root, "Stage_Finishing")
 	finish.set_meta("construction_stage", "glazing_doors_electrical_and_fitout")
@@ -257,8 +257,8 @@ static func _add_front_wall_section(
 	var lower_height := 1.12
 	var window_y := 0.08 + lower_height + window_height * 0.5
 	var window_x := (section_min_x + section_max_x) * 0.5
-	_add_solid_box(parent, section_name + "LowerWall", Vector3(section_width, lower_height, thickness), Vector3(window_x, 0.48 + lower_height * 0.5, z), wall_material)
-	_add_solid_box(parent, section_name + "UpperWall", Vector3(section_width, wall_height - lower_height - window_height, thickness), Vector3(window_x, 0.48 + lower_height + window_height + (wall_height - lower_height - window_height) * 0.5, z), wall_material)
+	_add_solid_box(parent, section_name + "LowerWall", Vector3(section_width, lower_height, thickness), Vector3(window_x, 0.08 + lower_height * 0.5, z), wall_material)
+	_add_solid_box(parent, section_name + "UpperWall", Vector3(section_width, wall_height - lower_height - window_height, thickness), Vector3(window_x, 0.08 + lower_height + window_height + (wall_height - lower_height - window_height) * 0.5, z), wall_material)
 	var window_min := window_x - window_width * 0.5
 	var window_max := window_x + window_width * 0.5
 	var left_pier_width := window_min - section_min_x
@@ -277,8 +277,8 @@ static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: fl
 	var window_centres := [-depth * 0.19, depth * 0.19]
 	var bottom_height := 1.12
 	var window_height := 1.08
-	_add_solid_box(parent, side_name + "WallLower", Vector3(thickness, bottom_height, depth), Vector3(x, 0.48 + bottom_height * 0.5, 0.0), wall_material)
-	_add_solid_box(parent, side_name + "WallUpper", Vector3(thickness, wall_height - (bottom_height + window_height), depth), Vector3(x, 0.48 + bottom_height + window_height + (wall_height - bottom_height - window_height) * 0.5, 0.0), wall_material)
+	_add_solid_box(parent, side_name + "WallLower", Vector3(thickness, bottom_height, depth), Vector3(x, 0.08 + bottom_height * 0.5, 0.0), wall_material)
+	_add_solid_box(parent, side_name + "WallUpper", Vector3(thickness, wall_height - (bottom_height + window_height), depth), Vector3(x, 0.08 + bottom_height + window_height + (wall_height - bottom_height - window_height) * 0.5, 0.0), wall_material)
 	var remaining_start := z_min
 	for window_index in range(window_centres.size()):
 		var centre := float(window_centres[window_index])
@@ -287,11 +287,11 @@ static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: fl
 		var segment_length := left_edge - remaining_start
 		if segment_length > 0.05:
 			_add_solid_box(parent, side_name + "WallPier", Vector3(thickness, window_height, segment_length), Vector3(x, 0.08 + bottom_height + window_height * 0.5, (remaining_start + left_edge) * 0.5), wall_material)
-		_add_window_frame(parent, x, 0.48 + bottom_height + window_height * 0.5, centre, window_width, window_height, glass_material, frame_material, true)
+		_add_window_frame(parent, x, 0.08 + bottom_height + window_height * 0.5, centre, window_width, window_height, glass_material, frame_material, true)
 		remaining_start = right_edge
 	var final_length := z_max - remaining_start
 	if final_length > 0.05:
-		_add_solid_box(parent, side_name + "WallPierEnd", Vector3(thickness, window_height, final_length), Vector3(x, 0.48 + bottom_height + window_height * 0.5, (remaining_start + z_max) * 0.5), wall_material)
+		_add_solid_box(parent, side_name + "WallPierEnd", Vector3(thickness, window_height, final_length), Vector3(x, 0.08 + bottom_height + window_height * 0.5, (remaining_start + z_max) * 0.5), wall_material)
 
 
 static func _add_window_frame(parent: Node3D, x: float, y: float, z: float, width: float, height: float, glass_material: Material, frame_material: Material, side_window: bool = false) -> void:
@@ -357,7 +357,7 @@ static func _add_monitor_wall(parent: Node3D, position: Vector3, width: float, d
 
 
 static func _add_operator_console(parent: Node3D, position: Vector3, width: float, dark: Material, accent: Material) -> void:
-	_add_solid_box(parent, "ControlRoomConsole", Vector3(minf(width * 0.72, 9.0), 0.95, 1.0), position + Vector3(0.0, 0.48, 0.0), dark)
+	_add_solid_box(parent, "ControlRoomConsole", Vector3(minf(width * 0.72, 9.0), 0.95, 1.0), position + Vector3(0.0, 0.08, 0.0), dark)
 	for index in range(4):
 		_add_box(parent, "OperatorDisplay", Vector3(1.1, 0.62, 0.08), position + Vector3((float(index) - 1.5) * 1.5, 1.35, -0.20), accent)
 
