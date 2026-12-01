@@ -678,41 +678,55 @@ func _run_test() -> void:
 	if not bool(ProjectSettings.get_setting("physics/common/physics_interpolation", false)):
 		_fail("Project-wide physics interpolation must be enabled for smooth rendered movement.")
 		return
-	if campus.get_meta("movement_model", "") != "continuous_velocity" or campus.get_meta("movement_response", "") != "direct_analog_velocity_no_deadzone_no_temporal_acceleration":
-		_fail("Player movement must use a continuous velocity model with no gait timing or acceleration ramp.")
+	if campus.get_meta("movement_model", "") != "continuous_velocity" or campus.get_meta("movement_response", "") != "analog_walk_hold_to_sprint_with_acceleration_and_deceleration":
+		_fail("Player movement must use analog walk/run velocity with a controlled acceleration and braking response.")
 		return
 	if player.get_meta("motion_model", "") != "continuous_velocity" or bool(player.get_meta("motion_animation_drives_translation", true)):
-		_fail("Player translation must be controlled by continuous velocity, never by a walk animation.")
+		_fail("Player translation must remain physics-driven and independent of visible body animation.")
 		return
-	if not is_equal_approx(float(campus.get_meta("move_speed_metres_per_second", 0.0)), 2.0):
-		_fail("The continuous movement system must retain its calibrated 2.0 m/s top speed.")
+	if not is_equal_approx(float(campus.get_meta("move_speed_metres_per_second", 0.0)), 2.5):
+		_fail("The calibrated maximum walking speed must be 2.5 m/s.")
 		return
-	var full_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 1.0))
-	var half_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.5))
+	if not is_equal_approx(float(campus.get_meta("run_speed_max_metres_per_second", 0.0)), 5.5):
+		_fail("The calibrated maximum running speed must be 5.5 m/s.")
+		return
+	var walk_25_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.25))
+	var walk_50_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.50))
+	var walk_75_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.75))
+	var walk_100_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 1.0))
+	var run_25_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.25), true)
+	var run_50_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.50), true)
+	var run_75_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.75), true)
+	var run_100_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 1.0), true)
 	var slight_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 0.001))
 	var diagonal_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.7071068, 0.7071068))
 	var oversized_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 2.0))
 	var released_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2.ZERO)
-	if not is_equal_approx(full_input_velocity.length(), 2.0):
-		_fail("Full joystick input must produce the calibrated 2.0 m/s movement speed.")
+	var expected_walk_speeds := [1.0, 1.5, 2.0, 2.5]
+	var expected_run_speeds := [2.2, 3.3, 4.4, 5.5]
+	var walk_velocities := [walk_25_velocity, walk_50_velocity, walk_75_velocity, walk_100_velocity]
+	var run_velocities := [run_25_velocity, run_50_velocity, run_75_velocity, run_100_velocity]
+	for speed_index in range(expected_walk_speeds.size()):
+		if not is_equal_approx((walk_velocities[speed_index] as Vector3).length(), float(expected_walk_speeds[speed_index])):
+			_fail("The walking joystick curve must be 25%=1.0, 50%=1.5, 75%=2.0, and 100%=2.5 m/s.")
+			return
+		if not is_equal_approx((run_velocities[speed_index] as Vector3).length(), float(expected_run_speeds[speed_index])):
+			_fail("Holding RUN must scale the same analog curve to 2.2, 3.3, 4.4, and 5.5 m/s.")
+			return
+	if not is_equal_approx(walk_100_velocity.x, -2.5) or not is_equal_approx(walk_100_velocity.z, 0.0):
+		_fail("Forward walking must follow the west-facing heading through the open Plot 1 entrance.")
 		return
-	if not is_equal_approx(full_input_velocity.x, -2.0) or not is_equal_approx(full_input_velocity.z, 0.0):
-		_fail("Forward movement must follow the west-facing heading through the open Plot 1 entrance.")
+	if not is_equal_approx(slight_input_velocity.length(), 0.004):
+		_fail("Small non-zero joystick input must remain responsive without a dead zone.")
 		return
-	if not is_equal_approx(half_input_velocity.length(), 1.0):
-		_fail("Half joystick deflection must produce half of the calibrated 2.0 m/s maximum speed.")
+	if not is_equal_approx(diagonal_input_velocity.length(), 2.5):
+		_fail("Diagonal walking must remain normalized and must not move faster.")
 		return
-	if not is_equal_approx(slight_input_velocity.length(), 0.002):
-		_fail("Small non-zero joystick input must remain responsive and scale proportionally without a dead zone.")
-		return
-	if not is_equal_approx(diagonal_input_velocity.length(), 2.0):
-		_fail("Diagonal movement must remain normalized and must not move faster.")
-		return
-	if not is_equal_approx(oversized_input_velocity.length(), 2.0):
-		_fail("Joystick input above its unit radius must clamp to the 2.0 m/s maximum speed.")
+	if not is_equal_approx(oversized_input_velocity.length(), 2.5):
+		_fail("Joystick input above its unit radius must clamp to the 2.5 m/s walking maximum.")
 		return
 	if released_input_velocity.length_squared() > 0.000001:
-		_fail("Releasing the joystick must stop horizontal movement directly, without glide steps.")
+		_fail("Zero joystick input must have a zero target horizontal velocity.")
 		return
 	await physics_frame
 	await process_frame
@@ -765,6 +779,7 @@ func _run_test() -> void:
 		return
 
 	var joystick := campus.find_child("MovementJoystick", true, false) as Control
+	var sprint_button := campus.find_child("SprintButton", true, false) as Button
 	if joystick == null or joystick.custom_minimum_size != Vector2(235.2, 235.2):
 		_fail("The movement joystick must be enlarged uniformly to 1.2 times its previous 196-by-196 size.")
 		return
@@ -773,6 +788,26 @@ func _run_test() -> void:
 		return
 	if not is_equal_approx(float(joystick.get_meta("knob_radius", 0.0)), 53.04) or not is_equal_approx(float(joystick.get_meta("knob_scale_factor", 0.0)), 1.3):
 		_fail("The joystick knob must retain its 1.3-times relationship while scaling with the larger control.")
+		return
+	if sprint_button == null or not bool(sprint_button.get_meta("hold_to_sprint", false)):
+		_fail("The dedicated mobile RUN button is missing or is not configured as hold-to-sprint.")
+		return
+	if sprint_button.custom_minimum_size != Vector2(82.0, 82.0) or sprint_button.mouse_filter != Control.MOUSE_FILTER_STOP:
+		_fail("The RUN button must have a clear, touch-responsive 82-by-82 hit area.")
+		return
+	if sprint_button.position.x < joystick.position.x + joystick.size.x + 8.0:
+		_fail("The RUN button must sit beside, not overlap, the movement joystick.")
+		return
+	if sprint_button.position.x + sprint_button.size.x >= get_root().get_visible_rect().size.x * 0.52:
+		_fail("The RUN button must remain in the movement-control half of the landscape screen.")
+		return
+	sprint_button.emit_signal("button_down")
+	if not bool(campus.get("sprint_requested")):
+		_fail("Holding the RUN button did not activate sprint.")
+		return
+	sprint_button.emit_signal("button_up")
+	if bool(campus.get("sprint_requested")):
+		_fail("Releasing the RUN button did not deactivate sprint.")
 		return
 	if campus.find_child("BackToMenuButton", true, false) != null:
 		_fail("The campus overlay must not display a return-to-menu button.")
