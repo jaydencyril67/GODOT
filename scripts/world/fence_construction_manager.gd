@@ -21,6 +21,7 @@ const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_prof
 
 var _fence_root: Node3D
 var _segments: Array = []
+var _active_section_index := 0
 var _old_posts: MultiMeshInstance3D
 var _old_pickets: MultiMeshInstance3D
 var _old_collisions: StaticBody3D
@@ -106,12 +107,14 @@ func _physics_process(_delta: float) -> void:
 	)
 
 
-func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
+func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = 0) -> void:
 	_fence_root = fence_root
 	if not is_instance_valid(_fence_root):
 		push_error("[FenceConstruction] The campus fence root is missing.")
 		return
 	_segments = _fence_root.get_meta("construction_segments", [])
+	_active_section_index = clampi(int(pending_upgrade.get("section_index", active_section_index)), 0, 15)
+	_fence_root.set_meta("active_construction_section_index", _active_section_index)
 	_build_inspection_route()
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
@@ -132,19 +135,27 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	configure_state(installed_level, pending_upgrade, game_date_unix)
 
 
-func configure_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float) -> void:
+func configure_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
 	if not is_instance_valid(_fence_root):
 		return
 	var next_level := clampi(installed_level, 1, 4)
+	var requested_section_index := int(pending_upgrade.get("section_index", active_section_index))
+	if requested_section_index < 0:
+		requested_section_index = _active_section_index
+	var next_section_index := clampi(requested_section_index, 0, 15)
+	var active_section_changed := _active_section_index != next_section_index
 	var previous_upgrade_start := float(_pending.get("started_at_game_date_unix", -1.0))
 	var next_upgrade_start := float(pending_upgrade.get("started_at_game_date_unix", -1.0))
-	var upgrade_boundary_changed := _installed_level != next_level or _pending.is_empty() != pending_upgrade.is_empty()
+	var upgrade_boundary_changed := _installed_level != next_level or _pending.is_empty() != pending_upgrade.is_empty() or active_section_changed
 	if not pending_upgrade.is_empty() and not _pending.is_empty():
 		upgrade_boundary_changed = upgrade_boundary_changed or int(_pending.get("level", 0)) != int(pending_upgrade.get("level", 0)) or not is_equal_approx(previous_upgrade_start, next_upgrade_start)
 	if upgrade_boundary_changed:
 		_worker_removed_pickets.clear()
 		_pending_worker_picket_removals.clear()
 		_machine_last_contact_points.clear()
+		_pending_multimesh_transforms.clear()
+	_active_section_index = next_section_index
+	_fence_root.set_meta("active_construction_section_index", _active_section_index)
 	_installed_level = next_level
 	_pending = pending_upgrade.duplicate(true)
 	_game_date_unix = game_date_unix
@@ -154,6 +165,11 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	if not _pending.is_empty() and target_level > 1:
 		_ensure_level_set(target_level)
 		_ensure_workers_ready()
+	if active_section_changed:
+		_refresh_level_set_scope()
+		_build_inspection_route()
+		if is_instance_valid(_machinery_root):
+			_build_machine_route()
 	_update_construction_visuals()
 	# Synchronize the machines immediately with the newly calculated phase;
 	# do not leave them parked until a later idle process frame.
@@ -187,6 +203,8 @@ func get_construction_snapshot() -> Dictionary:
 		"progress": _overall_progress,
 		"phase_progress": _phase_progress,
 		"segment_count": _segments.size(),
+		"active_section_index": _active_section_index,
+		"active_segment_count": get_active_segment_count(),
 		"target_level": int(_pending.get("level", 0)),
 		"worker_count": _workers.size(),
 		"expected_worker_count": EXPECTED_WORKER_COUNT,
@@ -205,6 +223,27 @@ func get_worker_profile_count() -> int:
 
 func get_spawned_worker_count() -> int:
 	return _workers.size()
+
+
+func get_active_section_index() -> int:
+	return _active_section_index
+
+
+func get_active_segment_count() -> int:
+	return _get_active_segment_indices().size()
+
+
+func _get_active_segment_indices() -> Array[int]:
+	var result: Array[int] = []
+	for index in range(_segments.size()):
+		var segment: Dictionary = _segments[index]
+		if int(segment.get("section_index", -1)) == _active_section_index:
+			result.append(index)
+	return result
+
+
+func _get_active_segment_position(segment_index: int) -> int:
+	return _get_active_segment_indices().find(segment_index)
 
 
 func configure_machinery(machinery_root: Node3D) -> void:
@@ -244,7 +283,7 @@ func _build_machine_route() -> void:
 	# They work in parallel instead of driving nose-to-tail or jumping corners.
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
-		if int(segment.get("section_index", -1)) != 0:
+		if int(segment.get("section_index", -1)) != _active_section_index:
 			continue
 		var side_name := str(segment.get("side", ""))
 		if side_name == "south":
@@ -264,6 +303,8 @@ func _build_machine_route() -> void:
 		_telehandler_route_length = 0.0
 		for segment_value in _segments:
 			var segment: Dictionary = segment_value
+			if int(segment.get("section_index", -1)) != _active_section_index:
+				continue
 			var route_segment := segment.duplicate(true)
 			route_segment["reverse_travel"] = false
 			_machine_route.append(route_segment)
@@ -281,7 +322,8 @@ func _process(delta: float) -> void:
 	if _phase == "demolition" or _phase == "installation":
 		var duration_days := maxf(float(_pending.get("duration_days", 30.0)), 1.0)
 		var phase_share := DEMOLITION_SHARE if _phase == "demolition" else INSTALLATION_SHARE
-		var route_speed := float(_segments.size()) / maxf(duration_days * 3.0 * phase_share, 1.0)
+		var active_segment_count := maxi(get_active_segment_count(), 1)
+		var route_speed := float(active_segment_count) / maxf(duration_days * 3.0 * phase_share, 1.0)
 		_crew_segment_cursor_display = move_toward(_crew_segment_cursor_display, _crew_segment_cursor_target, delta * route_speed * 1.2)
 		_move_crew_along_active_segment(_crew_segment_cursor_display, _phase)
 	elif _phase == "finishing":
@@ -432,9 +474,10 @@ func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -
 	var picket_start := int(segment.get("picket_start", 0))
 	var picket_count := int(segment.get("picket_count", 0))
 	var scheduled_removed_count := 0
-	if _phase == "demolition" and _installed_level == 1:
-		var segment_cursor := _phase_progress * float(_segments.size())
-		var segment_removed_progress := clampf(segment_cursor - float(segment_index), 0.0, 1.0)
+	var active_segment_position := _get_active_segment_position(segment_index)
+	if _phase == "demolition" and _installed_level == 1 and active_segment_position >= 0:
+		var segment_cursor := _phase_progress * float(get_active_segment_count())
+		var segment_removed_progress := clampf(segment_cursor - float(active_segment_position), 0.0, 1.0)
 		scheduled_removed_count = clampi(floori(float(picket_count) * segment_removed_progress), 0, picket_count)
 	for child_index in range(first, first + count):
 		if child_index < 0 or child_index >= _old_collisions.get_child_count():
@@ -569,6 +612,37 @@ func _ensure_level_set(level: int) -> void:
 		"posts_node": post_instance, "panels_node": panel_instance, "details_node": detail_instance,
 		"posts": posts, "panels": panels, "details": details, "ranges": ranges
 	}
+	_set_level_set_scope(level)
+
+
+func _set_level_set_scope(level: int) -> void:
+	if not _level_sets.has(level):
+		return
+	var level_set: Dictionary = _level_sets[level]
+	var ranges: Array = level_set.get("ranges", [])
+	for segment_index in range(mini(_segments.size(), ranges.size())):
+		var segment: Dictionary = _segments[segment_index]
+		var should_exist := int(segment.get("section_index", -1)) == _active_section_index
+		var range_data: Dictionary = ranges[segment_index]
+		for component in [
+			{"node_key": "posts_node", "data_key": "posts", "start_key": "post_start", "count_key": "post_count"},
+			{"node_key": "panels_node", "data_key": "panels", "start_key": "panel_start", "count_key": "panel_count"},
+			{"node_key": "details_node", "data_key": "details", "start_key": "detail_start", "count_key": "detail_count"}
+		]:
+			var instance := level_set.get(component["node_key"]) as MultiMeshInstance3D
+			var originals: Array = level_set.get(component["data_key"], [])
+			if not is_instance_valid(instance) or instance.multimesh == null:
+				continue
+			var range_start := int(range_data.get(component["start_key"], 0))
+			var range_end := mini(range_start + int(range_data.get(component["count_key"], 0)), originals.size())
+			for instance_index in range(range_start, range_end):
+				var instance_transform: Transform3D = originals[instance_index] if should_exist else _collapsed_transform(originals[instance_index])
+				instance.multimesh.set_instance_transform(instance_index, instance_transform)
+
+
+func _refresh_level_set_scope() -> void:
+	for level_value in _level_sets.keys():
+		_set_level_set_scope(int(level_value))
 
 
 func _create_multimesh_instance(node_name: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
@@ -714,11 +788,13 @@ func _set_all_collisions(should_be_visible: bool) -> void:
 		_set_collision_group_visible(index, should_be_visible)
 
 
-func _set_base_wooden_fence_visible(should_be_visible: bool) -> void:
+func _set_base_wooden_fence_visible(_should_be_visible: bool) -> void:
+	# These MultiMesh nodes contain all 16 plots. Never hide them globally;
+	# the active plot is demolished by collapsing only its instance ranges.
 	if is_instance_valid(_old_posts):
-		_old_posts.visible = should_be_visible
+		_old_posts.visible = true
 	if is_instance_valid(_old_pickets):
-		_old_pickets.visible = should_be_visible
+		_old_pickets.visible = true
 
 
 func _set_old_level_group_progress(segment_index: int, visible_ratio: float) -> void:
@@ -729,27 +805,30 @@ func _set_old_level_group_progress(segment_index: int, visible_ratio: float) -> 
 
 
 func _update_construction_visuals() -> void:
+	var active_indices := _get_active_segment_indices()
+	if active_indices.is_empty():
+		push_error("[FenceConstruction] No fence segments exist for active plot %d." % _active_section_index)
+		return
+
+	# The shared wooden MultiMeshes remain visible for every untouched plot.
+	_set_base_wooden_fence_visible(true)
 	if _pending.is_empty():
 		_phase = "idle"
 		_crew_motion_phase = "idle"
 		_overall_progress = 1.0
 		_phase_progress = 1.0
 		if _installed_level == 1:
-			_set_base_wooden_fence_visible(true)
 			_set_old_group_progress_for_all(1.0)
 			for level in _level_sets.keys():
 				_set_level_set_visible(int(level), false)
 		else:
-			_set_base_wooden_fence_visible(false)
 			_set_old_group_progress_for_all(0.0)
-			_set_level_set_visible(_installed_level, true)
 			for level in _level_sets.keys():
-				if int(level) != _installed_level:
-					_set_level_set_visible(int(level), false)
-			for index in range(_segments.size()):
+				_set_level_set_visible(int(level), int(level) == _installed_level)
+			for index in active_indices:
 				_set_level_group_progress(_installed_level, index, 1.0)
 		_set_all_collisions(true)
-		for index in range(_segments.size()):
+		for index in active_indices:
 			_update_gate_for_segment(index, _installed_level, 1.0, 0, 0.0)
 		_set_crew_visible(false)
 		_sync_construction_presence()
@@ -761,12 +840,15 @@ func _update_construction_visuals() -> void:
 	_overall_progress = clampf(elapsed_days / duration_days, 0.0, 1.0)
 	var target_level := clampi(int(_pending.get("level", _installed_level + 1)), 2, 4)
 	_phase = "demolition" if _overall_progress < DEMOLITION_SHARE else ("installation" if _overall_progress < DEMOLITION_SHARE + INSTALLATION_SHARE else "finishing")
+	if _installed_level > 1:
+		_set_old_group_progress_for_all(0.0)
+
 	if _phase == "demolition":
-		_set_base_wooden_fence_visible(_installed_level == 1)
 		_phase_progress = _overall_progress / DEMOLITION_SHARE
-		var segment_cursor := _phase_progress * float(_segments.size())
-		for index in range(_segments.size()):
-			var local_removed := clampf(segment_cursor - float(index), 0.0, 1.0)
+		var segment_cursor := _phase_progress * float(active_indices.size())
+		for active_position in range(active_indices.size()):
+			var index := active_indices[active_position]
+			var local_removed := clampf(segment_cursor - float(active_position), 0.0, 1.0)
 			_set_old_level_group_progress(index, 1.0 - local_removed)
 			_set_collision_group_visible(index, local_removed < 0.98)
 			_update_gate_for_segment(index, _installed_level, 1.0 - local_removed, 0, 0.0)
@@ -775,28 +857,27 @@ func _update_construction_visuals() -> void:
 		_set_crew_visible(true)
 		_set_crew_motion_target(segment_cursor, "demolition")
 	elif _phase == "installation":
-		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE) / INSTALLATION_SHARE
 		_set_old_group_progress_for_all(0.0)
 		if _installed_level > 1:
 			_set_level_set_visible(_installed_level, false)
 		_set_level_set_visible(target_level, true)
-		var segment_cursor := _phase_progress * float(_segments.size())
-		for index in range(_segments.size()):
-			var local_built := clampf(segment_cursor - float(index), 0.0, 1.0)
+		var segment_cursor := _phase_progress * float(active_indices.size())
+		for active_position in range(active_indices.size()):
+			var index := active_indices[active_position]
+			var local_built := clampf(segment_cursor - float(active_position), 0.0, 1.0)
 			_set_level_installation_progress(target_level, index, local_built)
 			_set_collision_group_visible(index, local_built >= 0.98)
 			_update_gate_for_segment(index, 0, 0.0, target_level, local_built)
 		_set_crew_visible(true)
 		_set_crew_motion_target(segment_cursor, "installation")
 	else:
-		_set_base_wooden_fence_visible(false)
 		_phase_progress = (_overall_progress - DEMOLITION_SHARE - INSTALLATION_SHARE) / FINISHING_SHARE
 		_set_old_group_progress_for_all(0.0)
 		if _installed_level > 1:
 			_set_level_set_visible(_installed_level, false)
 		_set_level_set_visible(target_level, true)
-		for index in range(_segments.size()):
+		for index in active_indices:
 			_set_level_group_progress(target_level, index, 1.0)
 			_set_collision_group_visible(index, true)
 			_update_gate_for_segment(index, 0, 0.0, target_level, 1.0)
@@ -806,6 +887,8 @@ func _update_construction_visuals() -> void:
 	set_meta("construction_progress", _overall_progress)
 	set_meta("construction_phase_progress", _phase_progress)
 	set_meta("construction_target_level", target_level)
+	set_meta("active_section_index", _active_section_index)
+	set_meta("active_segment_count", active_indices.size())
 	if is_instance_valid(_fence_root):
 		_fence_root.set_meta("construction_phase", _phase)
 		_fence_root.set_meta("construction_progress", _overall_progress)
@@ -824,7 +907,7 @@ func _sync_construction_presence() -> void:
 
 
 func _set_old_group_progress_for_all(visible_ratio: float) -> void:
-	for index in range(_segments.size()):
+	for index in _get_active_segment_indices():
 		_set_old_group_progress(index, visible_ratio)
 
 
@@ -1086,13 +1169,14 @@ func _position_workers_at_current_worksite() -> void:
 
 
 func _get_worker_demolition_spot(worker_index: int) -> Dictionary:
-	if not is_instance_valid(_fence_root) or _segments.is_empty():
+	var active_indices := _get_active_segment_indices()
+	if not is_instance_valid(_fence_root) or active_indices.is_empty():
 		return {"work_position": global_position, "fence_position": global_position, "direction": Vector3.FORWARD}
-	# Ten workers are spread over four sides of the owned starter plot, with
-	# different working distances instead of lining up shoulder-to-shoulder.
+	# Ten workers are spread over the four sides of the commissioned plot.
 	var segment_indices := [0, 0, 0, 3, 3, 2, 2, 2, 1, 1]
 	var along_distances := [12.0, 48.0, 88.0, 24.0, 70.0, 18.0, 62.0, 112.0, 32.0, 95.0]
-	var segment_index := clampi(int(segment_indices[worker_index % segment_indices.size()]), 0, _segments.size() - 1)
+	var relative_segment_index := clampi(int(segment_indices[worker_index % segment_indices.size()]), 0, active_indices.size() - 1)
+	var segment_index := active_indices[relative_segment_index]
 	var segment: Dictionary = _segments[segment_index]
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
@@ -1118,15 +1202,17 @@ func _get_worker_fence_direction(worker_index: int) -> Vector3:
 
 
 func _get_worker_fence_world_target(worker_index: int) -> Vector3:
-	if not is_instance_valid(_fence_root) or _segments.is_empty():
+	var active_indices := _get_active_segment_indices()
+	if not is_instance_valid(_fence_root) or active_indices.is_empty():
 		return global_position
 	if _phase == "demolition":
 		return _get_worker_demolition_spot(worker_index).get("fence_position", global_position)
-	var segment_index := clampi(floori(_crew_segment_cursor_display), 0, _segments.size() - 1)
+	var active_position := clampi(floori(_crew_segment_cursor_display), 0, active_indices.size() - 1)
+	var segment_index := active_indices[active_position]
 	var segment: Dictionary = _segments[segment_index]
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
-	var local_progress := clampf(_crew_segment_cursor_display - float(segment_index), 0.0, 1.0)
+	var local_progress := clampf(_crew_segment_cursor_display - float(active_position), 0.0, 1.0)
 	var fence_point := start + direction * (float(segment.get("length", 0.0)) * local_progress)
 	fence_point += direction * _worker_along_offset(worker_index) + Vector3.UP * 0.76
 	return _fence_root.to_global(fence_point)
@@ -1139,12 +1225,14 @@ func _get_worker_world_target(worker_index: int) -> Vector3:
 		return _get_worker_demolition_spot(worker_index).get("work_position", _fence_root.global_position)
 	if _phase == "finishing":
 		return _get_inspection_worker_target(worker_index, _crew_exit_progress_display)
-	if _segments.is_empty():
+	var active_indices := _get_active_segment_indices()
+	if active_indices.is_empty():
 		return _fence_root.global_position
 	var cursor := _crew_segment_cursor_display
-	var segment_index := clampi(floori(cursor), 0, _segments.size() - 1)
+	var active_position := clampi(floori(cursor), 0, active_indices.size() - 1)
+	var segment_index := active_indices[active_position]
 	var segment: Dictionary = _segments[segment_index]
-	var local_progress := clampf(cursor - float(segment_index), 0.0, 1.0)
+	var local_progress := clampf(cursor - float(active_position), 0.0, 1.0)
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 	var side_normal := Vector3(direction.z, 0.0, -direction.x)
@@ -1466,19 +1554,21 @@ func _set_crew_visible(should_be_visible: bool) -> void:
 
 
 func _move_crew_along_active_segment(segment_cursor: float, phase_name: String) -> void:
-	if _segments.is_empty():
+	var active_indices := _get_active_segment_indices()
+	if active_indices.is_empty():
 		return
 	if phase_name == "demolition":
 		if not _crew_demolition_targets_set:
 			_position_workers_at_current_worksite()
-		if is_instance_valid(_status_board) and not _segments.is_empty():
-			var first_segment: Dictionary = _segments[0]
+		if is_instance_valid(_status_board):
+			var first_segment: Dictionary = _segments[active_indices[0]]
 			var first_start: Vector3 = first_segment.get("start", Vector3.ZERO)
 			_status_board.global_position = _fence_root.to_global(first_start + Vector3(0.0, 4.8, 0.0))
 		return
-	var segment_index := clampi(floori(segment_cursor), 0, _segments.size() - 1)
+	var active_position := clampi(floori(segment_cursor), 0, active_indices.size() - 1)
+	var segment_index := active_indices[active_position]
 	var segment: Dictionary = _segments[segment_index]
-	var local_progress := clampf(segment_cursor - float(segment_index), 0.0, 1.0)
+	var local_progress := clampf(segment_cursor - float(active_position), 0.0, 1.0)
 	var start: Vector3 = segment.get("start", Vector3.ZERO)
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 	var side_normal := Vector3(direction.z, 0.0, -direction.x)
@@ -1508,7 +1598,7 @@ func _build_inspection_route() -> void:
 	# This follows the real fence segments instead of walking to an off-site depot.
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
-		if int(segment.get("section_index", -1)) != 0:
+		if int(segment.get("section_index", -1)) != _active_section_index:
 			continue
 		var segment_length := maxf(float(segment.get("length", 0.0)), 0.0)
 		if segment_length <= 0.1:
