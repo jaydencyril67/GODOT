@@ -198,8 +198,10 @@ static func _apply_stage_visibility(root: Node3D, progress_ratio: float) -> void
 			continue
 		var window: Vector2 = stage_windows[stage_name]
 		var local_progress := clampf((p - window.x) / maxf(window.y - window.x, 0.001), 0.0, 1.0)
+		var is_transient_site_preparation := str(stage_name) == "Stage_SitePreparation"
+		var stage_in_schedule := p >= window.x and (not is_transient_site_preparation or p < window.y)
 		var stage_children := stage.get_children()
-		var visible_count := ceili(float(stage_children.size()) * local_progress)
+		var visible_count := ceili(float(stage_children.size()) * local_progress) if stage_in_schedule else 0
 		stage.visible = visible_count > 0
 		for child_index in range(stage_children.size()):
 			var child := stage_children[child_index] as Node3D
