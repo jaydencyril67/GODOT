@@ -13,6 +13,8 @@ const GROUND_DRIVE_SHARE := 0.90
 const ROUTE_MARGIN_X := 6.0
 const ROUTE_MARGIN_Z := 5.0
 const BRUSH_RADIUS_METRES := 7.4
+const GROUND_LANE_FIRST_OFFSET_METRES := 6.9
+const GROUND_LANE_SPACING_METRES := 13.8
 const BRUSH_STEP_METRES := 2.6
 const IMAGE_WIDTH := 256
 const IMAGE_HEIGHT := 192
@@ -262,7 +264,7 @@ func _build_machine_routes() -> void:
 		var lane_sign := -1.0 if machine_index == 0 else 1.0
 		var lane_values: Array[float] = []
 		for lane_index in range(5):
-			var offset := 10.0 + float(lane_index) * 13.5
+			var offset := GROUND_LANE_FIRST_OFFSET_METRES + float(lane_index) * GROUND_LANE_SPACING_METRES
 			lane_values.append(lane_sign * offset)
 		var route: Array[Vector3] = []
 		var first_z := center.z + lane_values[0]
@@ -287,7 +289,10 @@ func _build_machine_routes() -> void:
 		machine.set_meta("ground_target_plot_id", _active_plot_id)
 	set_meta("machine_route_lengths_metres", _route_lengths.duplicate())
 	set_meta("machine_route_lane_split", "excavator_south_half_telehandler_north_half")
-	set_meta("machine_route_coverage", "five_overlapping_serpentine_passes_per_machine")
+	set_meta("machine_route_coverage", "ten_overlapping_serpentine_passes_covering_full_plot_width")
+	set_meta("machine_lane_first_offset_metres", GROUND_LANE_FIRST_OFFSET_METRES)
+	set_meta("machine_lane_spacing_metres", GROUND_LANE_SPACING_METRES)
+	set_meta("machine_brush_radius_metres", BRUSH_RADIUS_METRES)
 	set_meta("machine_route_total_length_metres", _route_lengths[0] + _route_lengths[1])
 
 
