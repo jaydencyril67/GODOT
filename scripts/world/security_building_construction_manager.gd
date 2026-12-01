@@ -17,7 +17,6 @@ const SECTION_HALF_WIDTH := 94.0
 const SECTION_HALF_DEPTH := 69.0
 const SECTION_GATE_WIDTH := 8.0
 const SITE_FRONT_PROJECTION := 1.76
-const SITE_SIDE_PROJECTION := 2.64
 const SITE_VISIBLE_CLEARANCE := 0.65
 const WORKER_SITE_STANDOFF := 2.7
 const MACHINE_SITE_SIDE_STANDOFF := 1.5
@@ -277,16 +276,16 @@ func _get_building_placement(plot_id: String, design: Dictionary) -> Dictionary:
 	# The authored front canopy and temporary survey markers are the closest
 	# parts to the fence. Keep a visible 0.65 m gap after those projections.
 	var fence_normal_offset := depth * 0.5 + SITE_FRONT_PROJECTION + SITE_VISIBLE_CLEARANCE
-	# The site cones are the widest temporary pieces beside the gate opening.
-	# This places the complete building/worksite to one side of the gate.
-	var gate_side_offset := SECTION_GATE_WIDTH * 0.5 + width * 0.5 + SITE_SIDE_PROJECTION + SITE_VISIBLE_CLEARANCE
+	# Keep the building immediately beside the gate opening. Temporary
+	# equipment is deliberately assigned to the rear and far side instead.
+	var gate_side_offset := SECTION_GATE_WIDTH * 0.5 + width * 0.5 + SITE_VISIBLE_CLEARANCE
 	var building_position := gate_position - outward * fence_normal_offset + tangent * gate_side_offset
 	return {
 		"position": building_position,
 		"fence_normal_offset_metres": fence_normal_offset,
 		"gate_side_offset_metres": gate_side_offset,
 		"fence_clearance_metres": fence_normal_offset - depth * 0.5 - SITE_FRONT_PROJECTION,
-		"gate_clearance_metres": gate_side_offset - width * 0.5 - SITE_SIDE_PROJECTION - SECTION_GATE_WIDTH * 0.5
+		"gate_clearance_metres": gate_side_offset - width * 0.5 - SECTION_GATE_WIDTH * 0.5
 	}
 
 
