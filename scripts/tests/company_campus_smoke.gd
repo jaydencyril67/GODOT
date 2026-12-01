@@ -702,17 +702,12 @@ func _run_test() -> void:
 	var diagonal_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.7071068, 0.7071068))
 	var oversized_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2(0.0, 2.0))
 	var released_input_velocity: Vector3 = campus.call("_calculate_move_velocity", Vector2.ZERO)
-	var expected_walk_speeds := [1.0, 1.5, 2.0, 2.5]
-	var expected_run_speeds := [2.2, 3.3, 4.4, 5.5]
-	var walk_velocities := [walk_25_velocity, walk_50_velocity, walk_75_velocity, walk_100_velocity]
-	var run_velocities := [run_25_velocity, run_50_velocity, run_75_velocity, run_100_velocity]
-	for speed_index in range(expected_walk_speeds.size()):
-		if not is_equal_approx((walk_velocities[speed_index] as Vector3).length(), float(expected_walk_speeds[speed_index])):
-			_fail("The walking joystick curve must be 25%=1.0, 50%=1.5, 75%=2.0, and 100%=2.5 m/s.")
-			return
-		if not is_equal_approx((run_velocities[speed_index] as Vector3).length(), float(expected_run_speeds[speed_index])):
-			_fail("Holding RUN must scale the same analog curve to 2.2, 3.3, 4.4, and 5.5 m/s.")
-			return
+	if not is_equal_approx(walk_25_velocity.length(), 1.0) or not is_equal_approx(walk_50_velocity.length(), 1.5) or not is_equal_approx(walk_75_velocity.length(), 2.0) or not is_equal_approx(walk_100_velocity.length(), 2.5):
+		_fail("The walking joystick curve must be 25%=1.0, 50%=1.5, 75%=2.0, and 100%=2.5 m/s.")
+		return
+	if not is_equal_approx(run_25_velocity.length(), 2.2) or not is_equal_approx(run_50_velocity.length(), 3.3) or not is_equal_approx(run_75_velocity.length(), 4.4) or not is_equal_approx(run_100_velocity.length(), 5.5):
+		_fail("Holding RUN must scale the same analog curve to 2.2, 3.3, 4.4, and 5.5 m/s.")
+		return
 	if not is_equal_approx(walk_100_velocity.x, -2.5) or not is_equal_approx(walk_100_velocity.z, 0.0):
 		_fail("Forward walking must follow the west-facing heading through the open Plot 1 entrance.")
 		return
