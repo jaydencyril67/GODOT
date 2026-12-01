@@ -237,44 +237,37 @@ func _run_test() -> void:
 		test_workers.append(worker)
 	manager.set("_workers", test_workers)
 	manager.call("_assign_workers_to_site")
+	manager.call("set_clock_paused", false)
 
-	if int(manager.get_meta("worker_count", 0)) != 10 or not bool(manager.get_meta("worker_tool_and_material_interaction_enabled", false)):
-		_fail("All ten Security Building workers must be assigned to the live material-handling worksite.")
+	if int(manager.get_meta("worker_count", 0)) != 10 or bool(manager.get_meta("worker_tool_and_material_interaction_enabled", true)):
+		_fail("All ten Security Building workers must be assigned to hands-off independent site roaming.")
 		return
-	var unique_supply_stations: Dictionary = {}
+	var unique_roam_seeds: Dictionary = {}
 	for worker_index in range(test_workers.size()):
 		var worker := test_workers[worker_index]
-		if not bool(worker.get_meta("worker_tool_present", false)) or not bool(worker.get_meta("worker_task_item_present", false)):
-			_fail("Security worker %d must spawn with a real 3D tool and a role-specific construction item." % (worker_index + 1))
+		if str(worker.get_meta("worker_site_movement_mode", "")) != "independent_random_stand_walk":
+			_fail("Security worker %d must use independent random stand/walk movement." % (worker_index + 1))
 			return
-		var tool_nodes := worker.find_children("WorkerTool_*", "Node3D", true, false)
-		if tool_nodes.is_empty() or (tool_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
-			_fail("Security worker %d's tool must contain rendered 3D geometry." % (worker_index + 1))
+		if str(worker.call("get_action_state")) != "standing":
+			_fail("Security workers must begin in a neutral standing state.")
 			return
-		var worksite := manager.get("_worksite_root") as Node3D
-		var supply_station: Node3D = null
-		if is_instance_valid(worksite):
-			supply_station = worksite.get_node_or_null(str(worker.get_meta("construction_supply_station", ""))) as Node3D
-		var material_nodes: Array[Node] = []
-		if is_instance_valid(supply_station):
-			material_nodes = supply_station.find_children("WorkerMaterial_*", "Node3D", true, false)
-		if material_nodes.is_empty() or (material_nodes[0] as Node3D).find_children("*", "MeshInstance3D", true, false).is_empty():
-			_fail("Security worker %d must be assigned a rendered 3D material load at their role station." % (worker_index + 1))
+		if bool(worker.get_meta("worker_tool_present", false)) or bool(worker.get_meta("worker_task_item_present", false)):
+			_fail("Security workers must not spawn with tools or carried construction items.")
 			return
-		if not bool(worker.get_meta("worker_can_use_tools", false)) or not bool(worker.get_meta("worker_can_carry_materials", false)):
-			_fail("Security workers must be capable of tool operation and physical material handling.")
+		if bool(worker.get_meta("worker_can_perform_security_building_work", false)) or bool(worker.get_meta("worker_can_use_tools", false)) or bool(worker.get_meta("worker_can_carry_materials", false)):
+			_fail("Security workers must remain hands-off while the building assembles automatically.")
 			return
+		if not bool(worker.get_meta("worker_individual_walk_and_stand_cycle", false)):
+			_fail("Each Security Building worker must own a separate walk and idle cycle.")
+			return
+		var worker_seed := int(worker.get_meta("worker_site_roam_seed", -1))
+		if worker_seed < 0 or unique_roam_seeds.has(worker_seed):
+			_fail("All ten Security Building workers must have independent random movement seeds.")
+			return
+		unique_roam_seeds[worker_seed] = true
 		if bool(worker.get_meta("worker_uses_squat_work_pose", true)) or bool(worker.get_meta("worker_uses_bend_work_pose", true)):
-			_fail("Security Building work must not enable crouching or bending placeholder poses.")
+			_fail("Security Building workers must not use crouching or bending placeholder poses.")
 			return
-		var supply_name := str(worker.get_meta("construction_supply_station", ""))
-		if supply_name.is_empty():
-			_fail("Every Security Building worker must have a named, role-specific supply station.")
-			return
-		unique_supply_stations[supply_name] = true
-	if unique_supply_stations.size() != 10:
-		_fail("The ten Security Building roles must use ten independent material-supply stations.")
-		return
 	var worker_frame: Dictionary = manager.call("_get_plot_entrance_transform", "LAND-01")
 	var worker_outward: Vector3 = worker_frame["outward"]
 	var worker_gate_position: Vector3 = worker_frame["position"]
@@ -289,6 +282,37 @@ func _run_test() -> void:
 		if inside_plot_supply_station == null or (Vector3(worker_gate_position) - inside_plot_supply_station.global_position).dot(worker_outward) <= 0.5:
 			_fail("Security worker %d's physical material station must remain inside the plot." % (worker_index + 1))
 			return
+	var observed_standing: Array[bool] = []
+	var observed_walking: Array[bool] = []
+	for worker_index in range(test_workers.size()):
+		observed_standing.append(str(test_workers[worker_index].call("get_action_state")) == "standing")
+		observed_walking.append(false)
+	for frame_index in range(720):
+		await physics_frame
+		for worker_index in range(test_workers.size()):
+			var worker := test_workers[worker_index]
+			var worker_state := str(worker.call("get_action_state"))
+			if worker_state == "standing":
+				observed_standing[worker_index] = true
+			elif worker_state == "walking":
+				observed_walking[worker_index] = true
+			else:
+				_fail("Security workers may only stand or walk; unexpected state: " + worker_state)
+				return
+			if bool(worker.call("is_carrying_load")) or bool(worker.get_meta("worker_tool_present", false)) or bool(worker.get_meta("worker_task_item_present", false)):
+				_fail("Security workers must not perform material handling or tool actions.")
+				return
+	for worker_index in range(test_workers.size()):
+		if not observed_standing[worker_index] or not observed_walking[worker_index]:
+			_fail("Every Security Building worker must independently alternate between standing and walking.")
+			return
+
+	manager.call("update_game_date", 1577836800.0 + 12.5 * 86400.0)
+	var progress_snapshot: Dictionary = manager.call("get_construction_snapshot")
+	if not is_equal_approx(float(progress_snapshot.get("progress", 0.0)), 0.5):
+		_fail("Security Building construction must advance from game time independently of worker actions.")
+		return
+
 	manager.set("_active_plot_id", "LAND-01")
 	manager.set("_active_design_id", "standard_security_post")
 	manager.call("_build_machine_routes")
@@ -315,7 +339,7 @@ func _run_test() -> void:
 		_fail("Both existing campus machines must be assigned to the security-building site.")
 		return
 
-	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS | 10_role_specific_workers=verified | real_3d_tools_and_materials=verified | no_bend_or_squat_placeholders=verified | two_machines=verified | walk_in_building=verified")
+	print("SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS | 10_independent_stand_walk_workers=verified | no_worker_tools_or_material_actions=verified | automatic_time_based_build_progress=verified | two_machines=verified | walk_in_building=verified")
 	quit(0)
 
 
