@@ -400,7 +400,7 @@ func _collapsed_transform(original: Transform3D) -> Transform3D:
 	# visible transform. Keep a valid original basis and move removed instances
 	# far below the campus instead; this is deterministic for aggregate and
 	# plot-local render buffers and cannot leave a fence section visible.
-	const REMOVED_INSTANCE_DEPTH := 10000.0
+	const REMOVED_INSTANCE_DEPTH := 10.0
 	var hidden_transform := original
 	var hidden_origin: Vector3 = hidden_transform.origin
 	hidden_origin.y -= REMOVED_INSTANCE_DEPTH
