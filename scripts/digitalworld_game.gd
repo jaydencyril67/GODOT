@@ -777,10 +777,9 @@ func _on_gate_purchase_requested(design_id: String, requested_cost: int, request
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match a configured Utilities catalogue item.")
 		return
-	if not plot_id.begins_with("LAND-") or plot_id != str(career.get("active_land_parcel_id", "LAND-01")) and not _career_plot_is_accessible(plot_id):
-		if not _career_plot_is_accessible(plot_id):
-			_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
-			return
+	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
+		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
+		return
 	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
 	if pending_value is Dictionary and not pending_value.is_empty():
 		_show_notice("GATE INSTALLATION ALREADY PENDING", "A company gate installation is already in progress. Complete it before commissioning another entrance gate.")
@@ -834,9 +833,11 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 		return
 	var previous_pending: Dictionary = pending_value.duplicate(true) if pending_value is Dictionary else {}
 	var previous_gate_map: Dictionary = career.get("owned_plot_gates", {}).duplicate(true)
+	var previous_active_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
 	var start_date := game_date_unix
 	var completion_date := start_date + float(requested_duration_days) * 86400.0
 	career["balance"] = previous_balance - float(requested_cost)
+	career["active_land_parcel_id"] = plot_id
 	career["pending_owned_plot_gate"] = {
 		"plot_id": plot_id,
 		"design_id": design_id,
@@ -857,6 +858,7 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 		career["balance"] = previous_balance
 		career["pending_owned_plot_gate"] = previous_pending
 		career["owned_plot_gates"] = previous_gate_map
+		career["active_land_parcel_id"] = previous_active_plot_id
 		_show_notice("PAYMENT NOT SAVED", "The gate purchase could not be saved. Your company balance has not changed.")
 		return
 	last_owned_gate_dashboard_progress_step = -1
