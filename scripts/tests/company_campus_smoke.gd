@@ -391,7 +391,12 @@ func _run_test() -> void:
 		return
 	for machine in [parked_excavator, parked_telehandler]:
 		if str(machine.get_meta("construction_state", "")) != "idle_parked" or bool(machine.get_meta("work_enabled", true)) or bool(machine.get_meta("animation_playback_enabled", true)):
-			_fail("Parked machinery must remain idle with work and animation playback disabled.")
+			_fail("Parked machinery must remain idle: %s state=%s work=%s animation=%s." % [
+				machine.name,
+				str(machine.get_meta("construction_state", "")),
+				str(machine.get_meta("work_enabled", true)),
+				str(machine.get_meta("animation_playback_enabled", true))
+			])
 			return
 		if str(machine.get_meta("physics_mode", "")) != "static_vehicle_hull_with_fence_contact_query":
 			_fail("Construction machines must expose their solid vehicle collision mode.")
