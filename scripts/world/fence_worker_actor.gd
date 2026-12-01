@@ -42,6 +42,7 @@ var _patrol_fence_target := Vector3.ZERO
 var _patrol_outward := Vector3.ZERO
 var _avoidance_active := false
 var _avoidance_reason := "none"
+var _passing_peer_instance_id := 0
 var _walk_phase := 0.0
 var _measured_walk_speed := 0.0
 var _last_physics_position := Vector3.ZERO
@@ -570,6 +571,20 @@ func _get_peer_yield_offset(direction: Vector3) -> float:
 	if direction.length_squared() <= 0.001 or get_tree() == null:
 		return 0.0
 	var travel_direction := direction.normalized()
+
+	# Keep the chosen peer in front of us until we have actually passed them.
+	# Without this short-lived lock, the detour can end at the worker's side and
+	# pull the trailing actor straight back into the same collision.
+	if _passing_peer_instance_id != 0:
+		var passing_peer := instance_from_id(_passing_peer_instance_id) as CharacterBody3D
+		if is_instance_valid(passing_peer) and passing_peer != self:
+			var passing_separation := passing_peer.global_position - global_position
+			passing_separation.y = 0.0
+			var passing_along := passing_separation.dot(travel_direction)
+			if passing_separation.length() <= WORKER_SEPARATION_RADIUS + 0.60 and passing_along >= -0.70:
+				return WORKER_PASSING_LANE_OFFSET
+		_passing_peer_instance_id = 0
+
 	for peer_value in get_tree().get_nodes_in_group("campus_fence_workers"):
 		var peer := peer_value as CharacterBody3D
 		if not is_instance_valid(peer) or peer == self:
@@ -584,8 +599,9 @@ func _get_peer_yield_offset(direction: Vector3) -> float:
 			continue
 		var lateral_offset := (separation - travel_direction * along_route).length()
 		if lateral_offset <= WORKER_SEPARATION_LATERAL_LIMIT:
-			# The trailing worker takes the outer passing lane. The worker ahead
-			# keeps its route, so two people never sidestep into the same space.
+			# The trailing worker takes the outside passing lane and keeps the
+			# detour until it has physically cleared the colleague.
+			_passing_peer_instance_id = peer.get_instance_id()
 			return WORKER_PASSING_LANE_OFFSET
 	return 0.0
 
@@ -600,6 +616,13 @@ func _get_dynamic_avoidance_target(direction: Vector3) -> Vector3:
 	var peer_offset := _get_peer_yield_offset(direction)
 	var side_offset := maxf(machine_offset, peer_offset)
 	_avoidance_active = side_offset > 0.01
+	var passing_advance := Vector3.ZERO
+	if peer_offset > 0.01 and direction.length_squared() > 0.001:
+		var passing_peer := instance_from_id(_passing_peer_instance_id) as CharacterBody3D
+		if is_instance_valid(passing_peer):
+			var travel_direction := direction.normalized()
+			var peer_distance_ahead := (passing_peer.global_position - global_position).dot(travel_direction)
+			passing_advance = travel_direction * maxf(peer_distance_ahead + 1.05, 1.05)
 	if machine_offset > 0.01:
 		_avoidance_reason = "yield_to_moving_machine"
 	elif peer_offset > 0.01:
@@ -608,7 +631,7 @@ func _get_dynamic_avoidance_target(direction: Vector3) -> Vector3:
 		_avoidance_reason = "none"
 	set_meta("worker_avoidance_active", _avoidance_active)
 	set_meta("worker_avoidance_reason", _avoidance_reason)
-	return _patrol_target_position + safe_side * side_offset
+	return _patrol_target_position + safe_side * side_offset + passing_advance
 
 
 func _physics_process(delta: float) -> void:
