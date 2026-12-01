@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
+const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 
 
 func _initialize() -> void:
@@ -246,6 +247,85 @@ func _run_test() -> void:
 		return
 	if int(construction_manager.call("get_active_section_index")) != 0 or int(construction_manager.call("get_active_segment_count")) != 4:
 		_fail("A fence upgrade must target exactly the four perimeter sides of the currently active plot.")
+		return
+
+	var construction_segments: Array = fences.get_meta("construction_segments", [])
+	if construction_segments.size() != 64:
+		_fail("The fence geometry test requires all 64 plot-side construction sections.")
+		return
+	for plot_index in range(16):
+		var plot_center := sections.get_node("Section_%02d" % (plot_index + 1)).position
+		var side_names: Dictionary = {}
+		var corner_counts: Dictionary = {}
+		var plot_segment_count := 0
+		for segment_value in construction_segments:
+			var segment: Dictionary = segment_value
+			if int(segment.get("section_index", -1)) != plot_index:
+				continue
+			plot_segment_count += 1
+			var side_name := str(segment.get("side", ""))
+			side_names[side_name] = true
+			var start: Vector3 = segment.get("start", Vector3.ZERO)
+			var direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+			var segment_length := float(segment.get("length", 0.0))
+			var midpoint := start + direction * segment_length * 0.5
+			var expected_outward := Vector3(midpoint.x - plot_center.x, 0.0, midpoint.z - plot_center.z).normalized()
+			var outward: Vector3 = segment.get("outward_normal", Vector3.ZERO)
+			var edge_basis: Basis = segment.get("edge_basis", Basis.IDENTITY)
+			if outward.length_squared() <= 0.99 or outward.dot(expected_outward) < 0.999:
+				_fail("Plot %02d %s fence section does not face away from its own plot." % [plot_index + 1, side_name])
+				return
+			if edge_basis.z.normalized().dot(outward) < 0.999 or absf(edge_basis.x.normalized().dot(direction)) < 0.999 or absf(edge_basis.determinant() - 1.0) > 0.001:
+				_fail("Plot %02d %s fence basis is not a right-handed, outward-facing edge frame." % [plot_index + 1, side_name])
+				return
+			var expected_length := 188.0 if side_name in ["south", "north"] else 138.0
+			if absf(segment_length - expected_length) > 0.001:
+				_fail("Plot %02d %s fence edge is not a complete straight boundary." % [plot_index + 1, side_name])
+				return
+			var end_point := start + direction * segment_length
+			for corner_value in [start, end_point]:
+				var corner: Vector3 = corner_value
+				var corner_key := "%.2f:%.2f" % [corner.x, corner.z]
+				corner_counts[corner_key] = int(corner_counts.get(corner_key, 0)) + 1
+		if plot_segment_count != 4 or side_names.size() != 4:
+			_fail("Plot %02d does not have exactly four independently generated perimeter edges." % (plot_index + 1))
+			return
+		if corner_counts.size() != 4:
+			_fail("Plot %02d has a missing or extra perimeter corner." % (plot_index + 1))
+			return
+		for corner_count in corner_counts.values():
+			if int(corner_count) != 2:
+				_fail("Plot %02d has a perimeter corner that does not join exactly two fence edges." % (plot_index + 1))
+				return
+
+	# Exercise every replacement tier, not just the starter wooden fence.
+	# All panels/bars must keep their +Z face pointed outward on every side.
+	for upgrade_level in [2, 3, 4]:
+		construction_manager.call("_ensure_level_set", upgrade_level)
+		var level_sets: Dictionary = construction_manager.get("_level_sets")
+		var level_set: Dictionary = level_sets.get(upgrade_level, {})
+		var panel_transforms: Array = level_set.get("panels", [])
+		var level_ranges: Array = level_set.get("ranges", [])
+		if panel_transforms.is_empty() or level_ranges.size() != construction_segments.size():
+			_fail("Fence upgrade Level %d did not generate complete per-edge replacement geometry." % upgrade_level)
+			return
+		for segment_index in range(construction_segments.size()):
+			var segment: Dictionary = construction_segments[segment_index]
+			var range_data: Dictionary = level_ranges[segment_index]
+			var panel_start := int(range_data.get("panel_start", 0))
+			var panel_count := int(range_data.get("panel_count", 0))
+			var expected_normal: Vector3 = segment.get("outward_normal", Vector3.ZERO)
+			var expected_direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+			if panel_count <= 0:
+				_fail("Fence upgrade Level %d left Plot %02d %s without replacement panels." % [upgrade_level, int(segment.get("section_index", 0)) + 1, str(segment.get("side", ""))])
+				return
+			for panel_index in range(panel_start, panel_start + panel_count):
+				var panel_transform: Transform3D = panel_transforms[panel_index]
+				if panel_transform.basis.z.normalized().dot(expected_normal) < 0.999 or absf(panel_transform.basis.x.normalized().dot(expected_direction)) < 0.999:
+					_fail("Fence upgrade Level %d generated a panel with the wrong face direction on Plot %02d." % [upgrade_level, int(segment.get("section_index", 0)) + 1])
+					return
+	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
+		_fail("Replacement fence panels must overlap at their structural posts to prevent visible joint holes.")
 		return
 	if int(construction_manager.call("get_expected_worker_count")) != 10 or int(construction_manager.call("get_worker_profile_count")) != 10:
 		_fail("Fence construction must prepare ten individually profiled realistic workers.")

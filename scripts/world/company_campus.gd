@@ -12,6 +12,7 @@ signal staff_launch_requested(staff_screen_id: String)
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
 
@@ -782,6 +783,8 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			var post_plot_start: int = plot_post_transforms[section_index].size()
 			var picket_plot_start: int = plot_picket_transforms[section_index].size()
 			var collision_start := fence_collisions.get_child_count()
+			var edge_basis: Basis = FenceGeometryScript.get_edge_basis(side_start, side_direction, side_length, center)
+			var outward_normal: Vector3 = FenceGeometryScript.get_outward_normal(side_start, side_direction, side_length, center)
 			var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
 			var side_progress_base := progress_start + float(segment_index) * side_progress_span
 			await _append_fence_side_batched(
@@ -791,6 +794,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 				side_start,
 				side_direction,
 				side_length,
+				center,
 				side_progress_base,
 				side_progress_base + side_progress_span,
 				has_entrance
@@ -807,6 +811,9 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 				"start": side_start,
 				"direction": side_direction,
 				"length": side_length,
+				"plot_center": center,
+				"outward_normal": outward_normal,
+				"edge_basis": edge_basis,
 				"has_entrance": has_entrance,
 				"gate_width": SECTION_GATE_WIDTH,
 				"post_start": post_start,
@@ -1150,15 +1157,16 @@ func _append_fence_side(
 	start: Vector3,
 	direction: Vector3,
 	length: float,
-	has_entrance: bool = false
+	has_entrance: bool = false,
+	plot_center: Vector3 = Vector3.ZERO
 ) -> void:
 	var normalized_direction := direction.normalized()
+	var edge_basis: Basis = FenceGeometryScript.get_edge_basis(start, normalized_direction, length, plot_center)
 	var gate_start := (length - SECTION_GATE_WIDTH) * 0.5
 	var gate_end := gate_start + SECTION_GATE_WIDTH
 	var segments: Array[Vector2] = [Vector2(0.0, length)]
 	if has_entrance:
 		segments = [Vector2(0.0, gate_start), Vector2(gate_end, length)]
-	var yaw := 0.0 if absf(normalized_direction.x) > 0.5 else PI * 0.5
 
 	for segment in segments:
 		var segment_start: float = segment.x
@@ -1174,14 +1182,14 @@ func _append_fence_side(
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
 			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
-			var picket_basis := Basis(Vector3.UP, yaw)
+			var picket_basis := edge_basis
 			picket_transforms.append(Transform3D(picket_basis, picket_position))
 
 		var post_steps := maxi(1, ceili(segment_length / 3.4))
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.20, 1.44, 0.20))
+			var post_basis := edge_basis.scaled(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 
 		# Split the solid fence collider into short spans. Each span covers
@@ -1200,8 +1208,7 @@ func _append_fence_side(
 			var fence_box := BoxShape3D.new()
 			fence_box.size = Vector3(span_length, 1.52, 0.30)
 			fence_shape.shape = fence_box
-			fence_shape.position = span_center + Vector3.UP * 0.76
-			fence_shape.rotation.y = yaw
+			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * 0.76)
 			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
 			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
 			fence_collisions.add_child(fence_shape)
@@ -1214,17 +1221,18 @@ func _append_fence_side_batched(
 	start: Vector3,
 	direction: Vector3,
 	length: float,
+	plot_center: Vector3,
 	progress_start: float,
 	progress_end: float,
 	has_entrance: bool = false
 ) -> void:
 	var normalized_direction := direction.normalized()
+	var edge_basis: Basis = FenceGeometryScript.get_edge_basis(start, normalized_direction, length, plot_center)
 	var gate_start := (length - SECTION_GATE_WIDTH) * 0.5
 	var gate_end := gate_start + SECTION_GATE_WIDTH
 	var segments: Array[Vector2] = [Vector2(0.0, length)]
 	if has_entrance:
 		segments = [Vector2(0.0, gate_start), Vector2(gate_end, length)]
-	var yaw := 0.0 if absf(normalized_direction.x) > 0.5 else PI * 0.5
 	var total_pickets := 0
 	for segment_value in segments:
 		var segment_value_length := float(segment_value.y - segment_value.x)
@@ -1243,7 +1251,7 @@ func _append_fence_side_batched(
 		for picket_index in range(picket_count):
 			var picket_distance := minf(segment_length - 0.10, (float(picket_index) + 0.5) * segment_length / float(picket_count))
 			var picket_position := start + normalized_direction * (segment_start + picket_distance) + Vector3.UP * 0.76
-			picket_transforms.append(Transform3D(Basis(Vector3.UP, yaw), picket_position))
+			picket_transforms.append(Transform3D(edge_basis, picket_position))
 			processed_pickets += 1
 			if processed_pickets % 128 == 0 or processed_pickets == total_pickets:
 				var batch_ratio := float(processed_pickets) / maxf(float(total_pickets), 1.0)
@@ -1253,7 +1261,7 @@ func _append_fence_side_batched(
 		for post_index in range(post_steps + 1):
 			var post_distance := lerpf(segment_start, segment_end, float(post_index) / float(post_steps))
 			var post_position := start + normalized_direction * post_distance + Vector3.UP * 0.72
-			var post_basis := Basis(Vector3.UP, yaw).scaled(Vector3(0.20, 1.44, 0.20))
+			var post_basis := edge_basis.scaled(Vector3(0.20, 1.44, 0.20))
 			post_transforms.append(Transform3D(post_basis, post_position))
 		# Keep each ten-picket collider independent so completed demolition
 		# spans can be disabled without leaving an invisible full-length wall.
@@ -1270,8 +1278,7 @@ func _append_fence_side_batched(
 			var fence_box := BoxShape3D.new()
 			fence_box.size = Vector3(span_length, 1.52, 0.30)
 			fence_shape.shape = fence_box
-			fence_shape.position = span_center + Vector3.UP * 0.76
-			fence_shape.rotation.y = yaw
+			fence_shape.transform = Transform3D(edge_basis, span_center + Vector3.UP * 0.76)
 			fence_shape.set_meta("picket_start", side_picket_start + local_picket_start)
 			fence_shape.set_meta("picket_end", side_picket_start + local_picket_end)
 			fence_collisions.add_child(fence_shape)

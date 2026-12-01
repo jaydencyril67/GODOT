@@ -6,6 +6,7 @@ const DEMOLITION_SHARE := 0.40
 const INSTALLATION_SHARE := 0.50
 const FINISHING_SHARE := 0.10
 const PANEL_LENGTH := 3.0
+const PANEL_JOINT_OVERLAP := 0.04
 const INSTALL_POSTS_STAGE := Vector2(0.01, 0.54)
 const INSTALL_PANELS_STAGE := Vector2(0.26, 0.86)
 const INSTALL_DETAILS_STAGE := Vector2(0.70, 1.0)
@@ -19,6 +20,7 @@ const FENCE_VISUAL_CHUNK_VISIBILITY_END := 205.0
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
+const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 
 var _fence_root: Node3D
 var _segments: Array = []
@@ -141,6 +143,8 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	set_meta("installation_share", INSTALLATION_SHARE)
 	set_meta("finishing_share", FINISHING_SHARE)
 	set_meta("installation_method", "lay_flat_on_ground_then_raise_align_and_secure")
+	set_meta("fence_orientation_model", "plot_center_outward_normal_edge_basis")
+	set_meta("panel_joint_overlap_metres", PANEL_JOINT_OVERLAP)
 	set_meta("installation_stage_posts", INSTALL_POSTS_STAGE)
 	set_meta("installation_stage_panels", INSTALL_PANELS_STAGE)
 	set_meta("installation_stage_details", INSTALL_DETAILS_STAGE)
@@ -629,7 +633,7 @@ func _ensure_level_set(level: int) -> void:
 		var start: Vector3 = segment.get("start", Vector3.ZERO)
 		var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 		var length := float(segment.get("length", 0.0))
-		var yaw := 0.0 if absf(direction.x) > 0.5 else PI * 0.5
+		var edge_basis: Basis = segment.get("edge_basis", FenceGeometryScript.get_edge_basis(start, direction, length, plot_center))
 		var ranges_for_side: Array[Vector2] = []
 		if bool(segment.get("has_entrance", false)):
 			var gate_width := float(segment.get("gate_width", 8.0))
@@ -643,8 +647,8 @@ func _ensure_level_set(level: int) -> void:
 			while cursor < side_range.y - 0.1:
 				var panel_span := minf(PANEL_LENGTH, side_range.y - cursor)
 				var panel_center := start + direction * (cursor + panel_span * 0.5)
-				var panel_basis := Basis(Vector3.UP, yaw)
-				var panel_width := maxf(panel_span - 0.06, 0.12)
+				var panel_basis := edge_basis
+				var panel_width := maxf(panel_span + PANEL_JOINT_OVERLAP, 0.12)
 				var post_height := 1.82
 				var post_width := 0.30
 				match level:
@@ -974,6 +978,33 @@ func _set_installation_instance_range(
 
 
 
+func _get_segment_outward_normal(segment: Dictionary) -> Vector3:
+	var stored_normal: Variant = segment.get("outward_normal", Vector3.ZERO)
+	if stored_normal is Vector3:
+		var normal_value: Vector3 = stored_normal
+		if normal_value.length_squared() > 0.000001:
+			return normal_value.normalized()
+	if segment.has("plot_center"):
+		var segment_start: Vector3 = segment.get("start", Vector3.ZERO)
+		var segment_direction: Vector3 = segment.get("direction", Vector3.RIGHT)
+		return FenceGeometryScript.get_outward_normal(
+			segment_start,
+			segment_direction,
+			float(segment.get("length", 0.0)),
+			segment.get("plot_center", Vector3.ZERO)
+		)
+	# Compatibility fallback for isolated legacy/test segments without plot data.
+	var legacy_outward := Vector3.BACK
+	match str(segment.get("side", "")):
+		"north":
+			legacy_outward = Vector3.FORWARD
+		"east":
+			legacy_outward = Vector3.RIGHT
+		"west":
+			legacy_outward = Vector3.LEFT
+	return legacy_outward
+
+
 func _get_installation_component_transform(
 	original: Transform3D,
 	segment_index: int,
@@ -982,11 +1013,8 @@ func _get_installation_component_transform(
 	if segment_index < 0 or segment_index >= _segments.size():
 		return original
 	var segment: Dictionary = _segments[segment_index]
-	var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
-	direction = direction.normalized()
-	var inward_normal := Vector3(direction.z, 0.0, -direction.x)
-	if str(segment.get("side", "")) == "east":
-		inward_normal = -inward_normal
+	var outward_normal := _get_segment_outward_normal(segment)
+	var inward_normal := -outward_normal
 	if inward_normal.length_squared() <= 0.001:
 		return original
 	var rotation_axis := Vector3.UP.cross(inward_normal.normalized()).normalized()
@@ -1866,17 +1894,7 @@ func _get_inspection_route_sample(route_distance: float) -> Dictionary:
 			var direction: Vector3 = segment.get("direction", Vector3.RIGHT)
 			direction = direction.normalized()
 			var start: Vector3 = segment.get("start", Vector3.ZERO)
-			var side_name := str(segment.get("side", ""))
-			var outward := Vector3.BACK
-			match side_name:
-				"south":
-					outward = Vector3.BACK
-				"north":
-					outward = Vector3.FORWARD
-				"east":
-					outward = Vector3.RIGHT
-				"west":
-					outward = Vector3.LEFT
+			var outward := _get_segment_outward_normal(segment)
 			return {
 				"local_position": start + direction * clampf(remaining_distance, 0.0, segment_length),
 				"outward": outward,
