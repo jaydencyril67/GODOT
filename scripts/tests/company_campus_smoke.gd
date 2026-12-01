@@ -632,20 +632,30 @@ func _run_test() -> void:
 		_fail("The tree render chunks must preserve all 44 trunks and 44 canopies.")
 		return
 	var fence_visual_chunks := campus.get_node_or_null("Campus_Wooden_Fences/Fence_Visual_Chunks") as Node3D
-	if fence_visual_chunks == null or fence_visual_chunks.get_child_count() != 32 or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
+	if fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
 		_fail("The wooden fence render must be split into independent post and picket chunks for all sixteen plots.")
 		return
 	var chunked_post_count := 0
 	var chunked_picket_count := 0
+	var wooden_chunk_count := 0
 	for chunk_value in fence_visual_chunks.get_children():
 		var fence_chunk := chunk_value as MultiMeshInstance3D
-		if fence_chunk == null or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
+		if fence_chunk == null:
+			continue
+		var fence_component := str(fence_chunk.get_meta("fence_component", ""))
+		if fence_component != "posts" and fence_component != "pickets":
+			continue # Ignore separately scoped replacement-level render chunks.
+		wooden_chunk_count += 1
+		if fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
 			_fail("A plot fence render chunk is missing or does not use the intended view-distance limit.")
 			return
-		if str(fence_chunk.get_meta("fence_component", "")) == "posts":
+		if fence_component == "posts":
 			chunked_post_count += fence_chunk.multimesh.instance_count
-		elif str(fence_chunk.get_meta("fence_component", "")) == "pickets":
+		elif fence_component == "pickets":
 			chunked_picket_count += fence_chunk.multimesh.instance_count
+	if wooden_chunk_count != 32:
+		_fail("The wooden fence system must keep exactly two base render chunks for each of the sixteen plots.")
+		return
 	if chunked_post_count != int(fences.get_meta("post_count", -1)) or chunked_picket_count != int(fences.get_meta("picket_count", -1)):
 		_fail("Plot-local fence chunks must preserve every wooden post and picket in the aggregate construction buffers.")
 		return
