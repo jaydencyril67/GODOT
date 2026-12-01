@@ -26,6 +26,9 @@ var _workers_loading := false
 var _workers_failed := false
 var _active_plot_id := ""
 var _gate_roots: Dictionary = {}
+var _construction_gate_body: StaticBody3D
+var _construction_gate_model: Node3D
+var _last_assembly_stage := -1
 
 
 func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
@@ -40,37 +43,40 @@ func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date
 	set_meta("worker_count", 0)
 	set_meta("machinery_count", 0)
 	set_meta("machinery_enabled", false)
-	set_meta("installation_method", "three_independent_stand_look_walk_observers_no_machines")
+	set_meta("installation_method", "staged_gate_assembly_with_three_spaced_squat_inspect_walk_cycles_no_machines")
 	set_meta("worker_animation_source", "shared_fence_worker_actor_and_realistic_human_asset")
 	configure_state(installed_gates, pending_gate, game_date_unix)
 
 
 func configure_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
 	var previous_installed_gates := _installed_gates.duplicate(true)
-	_installed_gates = installed_gates.duplicate(true)
+	var previous_pending := _pending.duplicate(true)
 	var previous_pending_plot := str(_pending.get("plot_id", ""))
+	_installed_gates = installed_gates.duplicate(true)
 	_pending = pending_gate.duplicate(true)
 	_game_date_unix = game_date_unix
-	if previous_installed_gates != _installed_gates:
+	_active_plot_id = str(_pending.get("plot_id", "LAND-01")) if not _pending.is_empty() else ""
+
+	if previous_installed_gates != _installed_gates or previous_pending != _pending:
 		_sync_installed_gate_models()
+
 	if not _pending.is_empty():
-		_active_plot_id = str(_pending.get("plot_id", "LAND-01"))
 		if _workers.is_empty() and not _workers_loading and not _workers_failed:
 			_begin_worker_loading()
 		_sync_worker_presence()
 	else:
-		_active_plot_id = ""
 		_sync_worker_presence()
 		if previous_pending_plot != "":
 			_clear_workers()
+
 	set_meta("active_plot_id", _active_plot_id)
 	set_meta("pending_gate_design_id", str(_pending.get("design_id", "")))
 	set_meta("construction_phase", "installation" if not _pending.is_empty() else "idle")
 	set_meta("construction_progress", _get_progress_ratio())
+	set_meta("gate_assembly_stage", GateAssetsScript.get_assembly_stage(_get_progress_ratio()) if not _pending.is_empty() else 6)
 	set_meta("worker_count", _workers.size())
 	set_meta("machinery_count", 0)
 	set_meta("machinery_enabled", false)
-
 
 func set_clock_paused(should_pause: bool) -> void:
 	_clock_paused = should_pause
@@ -87,6 +93,7 @@ func update_game_date(game_date_unix: float) -> void:
 	set_meta("construction_progress_percent", roundi(progress * 100.0))
 	set_meta("construction_days_remaining", _get_days_remaining())
 	set_meta("construction_phase", "installation" if not _pending.is_empty() else "idle")
+	_sync_construction_gate_model()
 	_sync_worker_presence()
 
 
@@ -100,7 +107,8 @@ func get_construction_snapshot() -> Dictionary:
 		"expected_worker_count": EXPECTED_WORKER_COUNT,
 		"workers_loading": _workers_loading,
 		"workers_failed": _workers_failed,
-		"machinery_count": 0
+		"machinery_count": 0,
+		"assembly_stage": GateAssetsScript.get_assembly_stage(_get_progress_ratio())
 	}
 
 
@@ -157,40 +165,121 @@ func _sync_installed_gate_models() -> void:
 		_asset_root.remove_child(child)
 		child.queue_free()
 	_gate_roots.clear()
+	_construction_gate_body = null
+	_construction_gate_model = null
+	_last_assembly_stage = -1
+	var pending_plot_id := str(_pending.get("plot_id", ""))
+
 	for plot_id_value in _installed_gates.keys():
 		var plot_id := str(plot_id_value)
+		if not pending_plot_id.is_empty() and plot_id == pending_plot_id:
+			# The old version is replaced visually by the in-progress assembly.
+			continue
 		var design_id := str(_installed_gates[plot_id_value])
 		if GateAssetsScript.get_design(design_id).is_empty():
 			push_warning("[OwnedPlotGate] Ignoring unknown installed gate '%s' for %s." % [design_id, plot_id])
 			continue
-		var frame: Dictionary = get_plot_entrance_transform(plot_id)
-		var gate_body := StaticBody3D.new()
-		gate_body.name = "OwnedPlotGate_" + plot_id
-		gate_body.position = frame["position"]
-		gate_body.rotation.y = float(frame["rotation_y"])
-		gate_body.collision_layer = 1
-		gate_body.collision_mask = 1
-		gate_body.set_meta("gate_design_id", design_id)
-		gate_body.set_meta("property_id", plot_id)
-		gate_body.set_meta("entrance_side", str(frame["side"]))
-		gate_body.set_meta("gate_front_faces_internal_road", true)
-		gate_body.set_meta("gate_state", "open_for_player_access")
-		gate_body.set_meta("gate_passage_clear", true)
-		var model := GateAssetsScript.create_gate_model(design_id, true)
-		if is_instance_valid(model):
-			gate_body.add_child(model)
-		for post_x in [-3.70, 3.70]:
-			var collision := CollisionShape3D.new()
-			collision.name = "GatePillarCollision"
-			var shape := BoxShape3D.new()
-			shape.size = Vector3(0.60, 2.65, 0.68)
-			collision.shape = shape
-			collision.position = Vector3(post_x, 1.5, 0.0)
-			gate_body.add_child(collision)
+		var gate_body := _create_gate_body(plot_id, design_id, false)
 		_asset_root.add_child(gate_body)
 		_gate_roots[plot_id] = gate_body
+
+	if not _pending.is_empty():
+		_sync_construction_gate_model()
 	set_meta("installed_plot_gate_count", _gate_roots.size())
 
+
+func _create_gate_body(plot_id: String, design_id: String, under_construction: bool) -> StaticBody3D:
+	var frame: Dictionary = get_plot_entrance_transform(plot_id)
+	var gate_body := StaticBody3D.new()
+	gate_body.name = "OwnedPlotGate_" + plot_id
+	gate_body.position = frame["position"]
+	gate_body.rotation.y = float(frame["rotation_y"])
+	gate_body.collision_layer = 1
+	gate_body.collision_mask = 1
+	gate_body.set_meta("gate_design_id", design_id)
+	gate_body.set_meta("property_id", plot_id)
+	gate_body.set_meta("entrance_side", str(frame["side"]))
+	gate_body.set_meta("gate_front_faces_internal_road", true)
+	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open_for_player_access")
+	gate_body.set_meta("gate_passage_clear", true)
+	gate_body.set_meta("gate_passage_clear_when_open", true)
+	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
+	var model := GateAssetsScript.create_gate_model(design_id, true)
+	if is_instance_valid(model):
+		gate_body.add_child(model)
+		if under_construction:
+			_gate_roots[plot_id] = gate_body
+			_construction_gate_model = model
+		else:
+			GateAssetsScript.apply_assembly_stage(model, 6)
+	if not under_construction:
+		_add_gate_pillar_collisions(gate_body)
+	return gate_body
+
+
+func _add_gate_pillar_collisions(gate_body: StaticBody3D) -> void:
+	for post_x in [-3.70, 3.70]:
+		var collision := CollisionShape3D.new()
+		collision.name = "GatePillarCollision"
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.60, 2.65, 0.68)
+		collision.shape = shape
+		collision.position = Vector3(post_x, 1.5, 0.0)
+		gate_body.add_child(collision)
+
+
+func _sync_construction_gate_model() -> void:
+	if _pending.is_empty() or not is_instance_valid(_asset_root):
+		return
+	var plot_id := str(_pending.get("plot_id", _active_plot_id))
+	var design_id := str(_pending.get("design_id", ""))
+	if GateAssetsScript.get_design(design_id).is_empty():
+		return
+	if (
+		not is_instance_valid(_construction_gate_body)
+		or str(_construction_gate_body.get_meta("property_id", "")) != plot_id
+		or str(_construction_gate_body.get_meta("gate_design_id", "")) != design_id
+	):
+		if is_instance_valid(_construction_gate_body):
+			_asset_root.remove_child(_construction_gate_body)
+			_construction_gate_body.queue_free()
+		_gate_roots.erase(plot_id)
+		_construction_gate_body = _create_gate_body(plot_id, design_id, true)
+		_construction_gate_body.name = "OwnedPlotGate_" + plot_id
+		_asset_root.add_child(_construction_gate_body)
+		_gate_roots[plot_id] = _construction_gate_body
+		_construction_gate_model = _construction_gate_body.get_node_or_null("GateModel_" + design_id)
+		_last_assembly_stage = -1
+
+	var progress := _get_progress_ratio()
+	var assembly_stage := GateAssetsScript.get_assembly_stage(progress)
+	if assembly_stage == _last_assembly_stage:
+		return
+	_last_assembly_stage = assembly_stage
+	if is_instance_valid(_construction_gate_model):
+		GateAssetsScript.apply_assembly_stage(_construction_gate_model, assembly_stage)
+
+	# Pillar collision only comes online with the physical support piers. The
+	# entrance stays clear while foundations and the upper assembly are absent.
+	for child in _construction_gate_body.get_children():
+		if child is CollisionShape3D and child.name == "GatePillarCollision":
+			_construction_gate_body.remove_child(child)
+			child.queue_free()
+	if assembly_stage >= 2:
+		_add_gate_pillar_collisions(_construction_gate_body)
+	_construction_gate_body.set_meta("gate_assembly_stage", assembly_stage)
+	_construction_gate_body.set_meta("gate_assembly_progress", progress)
+	_construction_gate_body.set_meta("gate_assembly_state", [
+		"site_preparation",
+		"foundations",
+		"support_piers",
+		"caps_and_header",
+		"leaf_frames",
+		"gate_infill",
+		"final_hardware"
+	][assembly_stage])
+	set_meta("gate_assembly_stage", assembly_stage)
+	set_meta("gate_assembly_state", str(_construction_gate_body.get_meta("gate_assembly_state", "")))
 
 func _begin_worker_loading() -> void:
 	_worker_profiles = FenceWorkerProfilesScript.get_profiles()
@@ -273,8 +362,10 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 	worker.remove_from_group("campus_fence_workers")
 	worker.add_to_group("campus_gate_workers")
 	worker.set_meta("construction_assignment", "owned_plot_gate_installation_observer")
-	worker.set_meta("worker_interaction_mode", "hands_off_gate_installation_observer")
-	worker.set_meta("worker_patrol_states", "walking_observing_gate_walking")
+	worker.set_meta("worker_interaction_mode", "gate_component_installation_cycle")
+	worker.set_meta("worker_patrol_states", "walk_in_squat_work_stand_inspect_walk_back")
+	worker.set_meta("worker_collision_with_gate_crew", true)
+	worker.collision_mask = 1 | 4
 	worker.set_meta("gate_installation_worker", true)
 	add_child(worker)
 	_workers.append(worker)
@@ -289,25 +380,29 @@ func _assign_workers_to_gate() -> void:
 	var gate_position: Vector3 = frame["position"]
 	var outward: Vector3 = frame["outward"]
 	var tangent: Vector3 = frame["tangent"]
-	var route: Array[Dictionary] = []
-	for along in [-2.5, 0.0, 2.5]:
-		var worker_position: Vector3 = gate_position + outward * WORKER_STANDOFF + tangent * float(along)
-		route.append({
-			"position": worker_position,
-			"fence_target": gate_position + Vector3.UP * 1.1
-		})
+	var lane_offsets := [-2.7, 0.0, 2.7]
 	for worker_index in range(_workers.size()):
 		var worker := _workers[worker_index]
 		if not is_instance_valid(worker):
 			continue
-		var start_index := posmod(worker_index, route.size())
-		worker.global_position = route[start_index]["position"]
+		var along := float(lane_offsets[worker_index])
+		var standby_position: Vector3 = gate_position + outward * 3.55 + tangent * along
+		var work_position: Vector3 = gate_position + outward * 1.05 + tangent * along
+		var component_target: Vector3 = gate_position + tangent * along + Vector3.UP * 1.15
+		worker.global_position = standby_position
 		worker.reset_physics_interpolation()
-		worker.call("set_patrol_route", route, start_index, float(worker_index) * 0.22)
+		worker.call(
+			"set_gate_work_cycle",
+			work_position,
+			standby_position,
+			component_target,
+			0.55 + float(worker_index) * 0.38
+		)
 		worker.call("set_work_enabled", not _clock_paused)
-	set_meta("worker_patrol_mode", "three_independent_walk_observe_walk_loops")
-	set_meta("worker_standoff_metres", WORKER_STANDOFF)
-
+	set_meta("worker_patrol_mode", "three_separate_gate_lanes_with_approach_squat_inspect_and_return")
+	set_meta("worker_work_standoff_metres", 1.05)
+	set_meta("worker_lane_separation_metres", 2.7)
+	set_meta("worker_mutual_collision_enabled", true)
 
 func _sync_worker_presence() -> void:
 	var should_be_present := not _pending.is_empty()
