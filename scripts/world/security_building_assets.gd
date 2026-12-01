@@ -328,9 +328,6 @@ static func _add_window_frame(parent: Node3D, x: float, y: float, z: float, widt
 		_add_box(parent, "WindowFrame", Vector3(width, 0.10, frame_depth), Vector3(x, y - height * 0.5, z), frame_material)
 		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x - width * 0.5, y, z), frame_material)
 		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x + width * 0.5, y, z), frame_material)
-	else:
-		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x - width * 0.5, y, z), frame_material)
-		_add_box(parent, "WindowFrame", Vector3(0.10, height, frame_depth), Vector3(x + width * 0.5, y, z), frame_material)
 	_add_box(parent, "WindowMullion", Vector3(0.045, height - 0.08, frame_depth + 0.02) if not side_window else Vector3(frame_depth + 0.02, height - 0.08, 0.045), Vector3(x, y, z), frame_material)
 
 
