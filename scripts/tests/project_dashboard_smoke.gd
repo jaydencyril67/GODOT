@@ -415,7 +415,13 @@ func _has_centered_marketplace_preview(dashboard: Control, preview_name: String)
 	return true
 
 func _format_test_cost(value: int) -> String:
-	return "$" + String.num_int64(value)
+	var digits := str(maxi(value, 0))
+	var formatted := ""
+	for index in range(digits.length()):
+		if index > 0 and (digits.length() - index) % 3 == 0:
+			formatted += ","
+		formatted += digits.substr(index, 1)
+	return "$" + formatted
 
 
 func _has_valid_gate_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
