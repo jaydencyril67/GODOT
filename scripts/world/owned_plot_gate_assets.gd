@@ -47,35 +47,35 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	var dark_panel := _material(Color("#263238"), 0.48, 0.56)
 
 	# Independent reinforced foundations and architectural piers.
-	_box(root, "LeftFoundation", Vector3(0.78, 0.24, 0.82), Vector3(-4.12, 0.12, 0.0), concrete)
-	_box(root, "RightFoundation", Vector3(0.78, 0.24, 0.82), Vector3(4.12, 0.12, 0.0), concrete)
+	_box(root, "LeftFoundation", Vector3(0.78, 0.24, 0.82), Vector3(-3.61, 0.12, 0.0), concrete)
+	_box(root, "RightFoundation", Vector3(0.78, 0.24, 0.82), Vector3(3.61, 0.12, 0.0), concrete)
 
 	var pillar_material := concrete
-	var pillar_size := Vector3(0.52, 2.55, 0.62)
+	var pillar_size := Vector3(0.55, 2.55, 0.62)
 	if design_id == "premium":
 		pillar_material = stone
-		pillar_size = Vector3(0.76, 2.75, 0.80)
+		pillar_size = Vector3(0.65, 2.75, 0.80)
 	elif design_id == "high_security":
 		pillar_material = dark_steel
-		pillar_size = Vector3(0.70, 2.65, 0.72)
-	_box(root, "LeftEntrancePillar", pillar_size, Vector3(-4.12, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
-	_box(root, "RightEntrancePillar", pillar_size, Vector3(4.12, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
+		pillar_size = Vector3(0.62, 2.65, 0.72)
+	_box(root, "LeftEntrancePillar", pillar_size, Vector3(-3.72, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
+	_box(root, "RightEntrancePillar", pillar_size, Vector3(3.72, pillar_size.y * 0.5 + 0.18, 0.0), pillar_material)
 
 	if design_id == "premium":
-		_box(root, "PremiumLeftCap", Vector3(0.88, 0.14, 0.90), Vector3(-4.12, 2.90, 0.0), bronze)
-		_box(root, "PremiumRightCap", Vector3(0.88, 0.14, 0.90), Vector3(4.12, 2.90, 0.0), bronze)
-		_box(root, "PremiumHeaderBeam", Vector3(8.36, 0.22, 0.42), Vector3(0.0, 2.92, 0.0), dark_steel)
+		_box(root, "PremiumLeftCap", Vector3(0.72, 0.14, 0.90), Vector3(-3.675, 2.90, 0.0), bronze)
+		_box(root, "PremiumRightCap", Vector3(0.72, 0.14, 0.90), Vector3(3.675, 2.90, 0.0), bronze)
+		_box(root, "PremiumHeaderBeam", Vector3(7.98, 0.22, 0.42), Vector3(0.0, 2.92, 0.0), dark_steel)
 	elif design_id == "high_security":
-		_box(root, "SecurityLeftCap", Vector3(0.82, 0.18, 0.84), Vector3(-4.12, 2.92, 0.0), steel_light)
-		_box(root, "SecurityRightCap", Vector3(0.82, 0.18, 0.84), Vector3(4.12, 2.92, 0.0), steel_light)
+		_box(root, "SecurityLeftCap", Vector3(0.68, 0.18, 0.84), Vector3(-3.69, 2.92, 0.0), steel_light)
+		_box(root, "SecurityRightCap", Vector3(0.68, 0.18, 0.84), Vector3(3.69, 2.92, 0.0), steel_light)
 
-	var leaf_span := 3.82
+	var leaf_span := 3.35
 	var leaf_depth := 0.16 if design_id != "high_security" else 0.22
 	for leaf_index in range(2):
 		var left_leaf := leaf_index == 0
 		var pivot := Node3D.new()
 		pivot.name = "GateLeafPivot_Left" if left_leaf else "GateLeafPivot_Right"
-		pivot.position = Vector3(-3.86 if left_leaf else 3.86, 0.18, 0.0)
+		pivot.position = Vector3(-3.35 if left_leaf else 3.35, 0.18, 0.0)
 		if leaves_open:
 			pivot.rotation.y = PI * 0.5 if left_leaf else -PI * 0.5
 		root.add_child(pivot)
@@ -94,7 +94,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 		match design_id:
 			"standard":
 				for bar_index in range(12):
-					var x := -leaf_span * 0.5 + 0.28 + float(bar_index) * 0.295
+					var x := -leaf_span * 0.5 + 0.24 + float(bar_index) * ((leaf_span - 0.48) / 11.0)
 					_box(leaf, "StandardPicket_%02d" % bar_index, Vector3(0.075, 1.82, 0.09), Vector3(x, 1.12, 0.0), steel_light)
 			"modern":
 				for blade_index in range(7):
@@ -102,28 +102,29 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 					_box(leaf, "ModernHorizontalBlade_%02d" % blade_index, Vector3(leaf_span - 0.30, 0.13, 0.115), Vector3(0.0, y, 0.025), dark_steel if blade_index % 2 == 0 else steel_light)
 				_box(leaf, "ModernCentreInlay", Vector3(0.035, 1.66, 0.04), Vector3(0.0, 1.12, 0.11), bronze)
 			"premium":
+				_box(leaf, "PremiumGlassInset", Vector3(leaf_span - 0.34, 1.62, 0.045), Vector3(0.0, 1.12, -0.055), glass)
 				_box(leaf, "PremiumPanelCore", Vector3(leaf_span - 0.30, 1.70, 0.06), Vector3(0.0, 1.12, 0.0), dark_panel)
 				for slat_index in range(9):
-					var x := -leaf_span * 0.5 + 0.34 + float(slat_index) * 0.39
+					var x := -leaf_span * 0.5 + 0.34 + float(slat_index) * ((leaf_span - 0.68) / 8.0)
 					_box(leaf, "PremiumBronzeSlat_%02d" % slat_index, Vector3(0.055, 1.64, 0.12), Vector3(x, 1.12, 0.10), bronze)
 				_box(leaf, "PremiumLowerRailAccent", Vector3(leaf_span - 0.26, 0.045, 0.18), Vector3(0.0, 0.36, 0.12), bronze)
 			"high_security":
 				for bar_index in range(19):
-					var x := -leaf_span * 0.5 + 0.22 + float(bar_index) * 0.188
+					var x := -leaf_span * 0.5 + 0.20 + float(bar_index) * ((leaf_span - 0.40) / 18.0)
 					_box(leaf, "SecurityBar_%02d" % bar_index, Vector3(0.085, 1.95, 0.13), Vector3(x, 1.14, 0.0), steel_light)
 					_box(leaf, "SecurityFinial_%02d" % bar_index, Vector3(0.12, 0.16, 0.15), Vector3(x, 2.20, 0.0), dark_steel)
 				_box(leaf, "SecurityLowerInfill", Vector3(leaf_span - 0.26, 0.28, 0.18), Vector3(0.0, 0.32, 0.04), dark_steel)
 
 	# A small control/hinge detail distinguishes an actual entrance system from a loose fence panel.
-	_box(root, "LeftHingeBlock", Vector3(0.18, 0.42, 0.22), Vector3(-3.84, 1.0, 0.38), steel_light)
-	_box(root, "RightHingeBlock", Vector3(0.18, 0.42, 0.22), Vector3(3.84, 1.0, 0.38), steel_light)
+	_box(root, "LeftHingeBlock", Vector3(0.18, 0.42, 0.22), Vector3(-3.55, 1.0, 0.38), steel_light)
+	_box(root, "RightHingeBlock", Vector3(0.18, 0.42, 0.22), Vector3(3.55, 1.0, 0.38), steel_light)
 	if design_id in ["modern", "premium"]:
 		var light_material := _material(Color("#E6C88F"), 0.3, 0.15)
 		light_material.emission_enabled = true
 		light_material.emission = Color("#C79C5A")
 		light_material.emission_energy_multiplier = 0.55
-		_box(root, "LeftPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(-4.12, 2.25, 0.0), light_material)
-		_box(root, "RightPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(4.12, 2.25, 0.0), light_material)
+		_box(root, "LeftPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(-3.72, 2.25, 0.0), light_material)
+		_box(root, "RightPillarLight", Vector3(0.20, 0.09, 0.66), Vector3(3.72, 2.25, 0.0), light_material)
 
 	root.set_meta("gate_passage_clear_when_open", leaves_open)
 	root.set_meta("gate_leaf_material_profile", design_id)
