@@ -152,6 +152,8 @@ var fence_construction_manager: Node
 var owned_plot_gate_construction_manager: Node
 var ground_construction_manager: Node
 var security_building_construction_manager: Node
+var security_door_button: Button
+var _security_door_scan_elapsed := 0.0
 var configured_owned_security_buildings: Dictionary = {}
 var configured_pending_security_building: Dictionary = {}
 var configured_pending_ground_upgrade: Dictionary = {}
@@ -572,9 +574,17 @@ func _process(delta: float) -> void:
 			clampf(delta * CAMERA_FOV_RESPONSE, 0.0, 1.0)
 		)
 	_update_camera()
+	_security_door_scan_elapsed += delta
+	if _security_door_scan_elapsed >= 0.15:
+		_security_door_scan_elapsed = 0.0
+		_update_security_door_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		if _toggle_nearby_security_door():
+			get_viewport().set_input_as_handled()
+		return
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 
@@ -2409,6 +2419,7 @@ func _build_overlay_batched() -> void:
 	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 	root.add_child(movement_joystick)
 	_build_sprint_button(root)
+	_build_security_door_button(root)
 	setup_progress.emit("Setting up first-person campus controls", 55.0)
 	await get_tree().process_frame
 
@@ -2417,6 +2428,78 @@ func _build_overlay_batched() -> void:
 	call_deferred("_layout_phone_controls")
 	setup_progress.emit("Setting up first-person campus controls", 100.0)
 	await get_tree().process_frame
+
+
+
+
+func _build_security_door_button(root: Control) -> void:
+	security_door_button = Button.new()
+	security_door_button.name = "SecurityHouseDoorButton"
+	security_door_button.text = "OPEN DOOR"
+	security_door_button.tooltip_text = "Open nearby Level 1 security-house door"
+	security_door_button.focus_mode = Control.FOCUS_NONE
+	security_door_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	security_door_button.visible = false
+	security_door_button.custom_minimum_size = Vector2(168.0, 48.0)
+	security_door_button.size = Vector2(168.0, 48.0)
+	security_door_button.anchor_left = 0.5
+	security_door_button.anchor_right = 0.5
+	security_door_button.anchor_top = 1.0
+	security_door_button.anchor_bottom = 1.0
+	security_door_button.offset_left = -84.0
+	security_door_button.offset_right = 84.0
+	security_door_button.offset_top = -92.0
+	security_door_button.offset_bottom = -44.0
+	security_door_button.z_index = 12
+	security_door_button.set_meta("security_house_door_control", true)
+	_style_overlay_button(security_door_button)
+	security_door_button.add_theme_font_size_override("font_size", 11)
+	security_door_button.pressed.connect(_toggle_nearby_security_door)
+	root.add_child(security_door_button)
+
+
+func _update_security_door_prompt() -> void:
+	if not is_instance_valid(security_door_button):
+		return
+	if (
+		not career_overlay_requested_visible
+		or not visible
+		or not is_instance_valid(player)
+		or not is_instance_valid(security_building_construction_manager)
+		or (is_instance_valid(phone_device) and phone_device.visible)
+	):
+		security_door_button.visible = false
+		security_door_button.disabled = true
+		return
+	var hinge_value: Variant = security_building_construction_manager.call(
+		"get_nearby_interactive_door",
+		player.global_position,
+		3.6
+	)
+	var hinge := hinge_value as Node3D
+	if not is_instance_valid(hinge):
+		security_door_button.visible = false
+		security_door_button.disabled = true
+		return
+	var door_open := bool(hinge.get_meta("door_open", false))
+	var door_animating := bool(hinge.get_meta("door_animating", false))
+	security_door_button.visible = true
+	security_door_button.disabled = door_animating
+	security_door_button.text = "CLOSE DOOR" if door_open else "OPEN DOOR"
+	security_door_button.tooltip_text = "Close nearby security-house door" if door_open else "Open nearby security-house door"
+	security_door_button.set_meta("nearby_door_open", door_open)
+
+
+func _toggle_nearby_security_door() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(security_building_construction_manager):
+		return
+	var toggled := bool(security_building_construction_manager.call(
+		"toggle_nearby_door",
+		player.global_position,
+		3.6
+	))
+	if toggled:
+		_update_security_door_prompt()
 
 
 func _build_sprint_button(root: Control) -> void:
