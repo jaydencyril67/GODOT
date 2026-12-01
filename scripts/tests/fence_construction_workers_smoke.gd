@@ -316,6 +316,17 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
 		_fail("The worker did not detect the source model's walk animation.")
 		return
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "camera_distance_aware_manual_animation_steps":
+		_fail("Workers must use the mobile camera-distance-aware animation budget.")
+		return
+	var worker_animation_player := worker.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")
+		return
+	worker.call("set_work_target", worker.global_position, "installation", "panel_lifting")
+	if worker.is_physics_processing():
+		_fail("A worker already at its workstation must sleep its CharacterBody physics updates.")
+		return
 	if bool(worker.call("is_carrying_load")):
 		_fail("A worker must not start with construction material already in its hands.")
 		return
@@ -324,6 +335,9 @@ func _run_test() -> void:
 		return
 
 	worker.call("set_fence_work_target", Vector3(3.2, 0.0, 0.0), Vector3(3.2, 0.76, 0.0), "demolition", "picket_removal", Vector3.RIGHT)
+	if not worker.is_physics_processing():
+		_fail("A worker must wake its physics body when assigned a distant work target.")
+		return
 	for frame_index in range(300):
 		await physics_frame
 	if worker.global_position.x > 0.80 or worker.global_position.x < 0.35:
