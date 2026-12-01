@@ -832,7 +832,8 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_CLEAR
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#C8C1B5")
 	environment.ambient_light_energy = 0.72
@@ -879,7 +880,8 @@ func _create_fence_preview(design_id: String) -> SubViewportContainer:
 
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_CLEAR
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#D8D0BE")
 	environment.ambient_light_energy = 0.68

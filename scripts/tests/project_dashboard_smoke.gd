@@ -361,7 +361,7 @@ func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -
 	if environment_nodes.is_empty():
 		return false
 	var environment_node := environment_nodes[0] as WorldEnvironment
-	if environment_node == null or environment_node.environment == null or environment_node.environment.background_mode != Environment.BG_CLEAR:
+	if environment_node == null or environment_node.environment == null or environment_node.environment.background_mode != Environment.BG_COLOR or environment_node.environment.background_color.a > 0.001:
 		return false
 	var model := viewport.find_child("FencePreviewModel_" + design_id, true, false) as Node3D
 	if model == null or str(model.get_meta("fence_design_id", "")) != design_id:
