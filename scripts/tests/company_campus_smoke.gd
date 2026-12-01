@@ -161,7 +161,7 @@ func _run_test() -> void:
 		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(188.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
 			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
 			return
-		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "grass_plot":
+		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
 			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
 			return
 		if bool(section.get_meta("access_granted", false)) != (section_index == 1):
@@ -187,6 +187,17 @@ func _run_test() -> void:
 			if str(actual_sides[side_index]) != expected_sides[side_index]:
 				_fail("Plot %d has an incorrect inward-facing entrance side." % section_index)
 				return
+
+	var ground_manager := campus.get_node_or_null("Ground_Construction_Manager") as Node
+	if ground_manager == null:
+		_fail("The campus must initialize its dedicated per-plot Ground construction manager.")
+		return
+	if int(ground_manager.get_meta("expected_worker_count", 0)) != 10 or int(ground_manager.get_meta("machine_count", 0)) != 2:
+		_fail("The Ground system must reserve ten human inspectors and the two existing campus machines.")
+		return
+	if bool(ground_manager.get_meta("workers_do_ground_work", true)) or bool(ground_manager.get_meta("ground_project_active", true)):
+		_fail("Ground workers must remain hands-off when no Ground project is pending.")
+		return
 
 	var asphalt_roads := campus.get_node_or_null("Campus_Asphalt_Roads") as MeshInstance3D
 	var road_markings := campus.get_node_or_null("Campus_Road_Markings") as MultiMeshInstance3D
