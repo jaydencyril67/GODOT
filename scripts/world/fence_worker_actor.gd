@@ -162,6 +162,7 @@ func set_work_target(target: Vector3, phase_name: String, role_name: String = ""
 		_work_role = role_name
 	if _work_enabled:
 		var needs_movement := _needs_physics_movement()
+		_at_workstation = not needs_movement
 		if needs_movement != is_physics_processing():
 			set_physics_process(needs_movement)
 		if not needs_movement:
