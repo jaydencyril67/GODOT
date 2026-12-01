@@ -422,8 +422,7 @@ func _run_test() -> void:
 
 	# Drive a real worker capsule directly toward the solid fence wall. The
 	# worker must stop on its original side instead of walking through it.
-	worker.global_position = Vector3.ZERO
-	worker.global_position.z = -2.0
+	worker.global_position = Vector3(0.0, 0.0, -2.0)
 	worker.set("_patrol_target_position", Vector3(2.0, 0.0, -2.0))
 	worker.set("_patrol_fence_target", Vector3.ZERO)
 	worker.set("_patrol_outward", Vector3.ZERO)
