@@ -8,6 +8,11 @@ const PATROL_ARRIVAL_DISTANCE := 0.24
 const PATROL_STRIDE_LENGTH := 1.32
 const GRAVITY := 18.0
 const WORKER_COLLISION_LAYER := 4
+const WORKER_COLLISION_MASK := 1 | WORKER_COLLISION_LAYER
+const WORKER_SEPARATION_RADIUS := 1.60
+const WORKER_SEPARATION_LATERAL_LIMIT := 0.88
+const WORKER_PASSING_LANE_OFFSET := 1.05
+const MACHINE_YIELD_CLEARANCE := 0.72
 const NEAR_ANIMATION_DISTANCE := 24.0
 const MID_ANIMATION_DISTANCE := 64.0
 const NEAR_POSE_INTERVAL := 1.0 / 24.0
@@ -34,6 +39,9 @@ var _patrol_timer := 0.0
 var _patrol_speed := PATROL_REFERENCE_SPEED
 var _patrol_target_position := Vector3.ZERO
 var _patrol_fence_target := Vector3.ZERO
+var _patrol_outward := Vector3.ZERO
+var _avoidance_active := false
+var _avoidance_reason := "none"
 var _walk_phase := 0.0
 var _measured_walk_speed := 0.0
 var _last_physics_position := Vector3.ZERO
@@ -57,7 +65,7 @@ func initialize(
 	_worker_model = worker_model
 	name = str(profile.get("node_name", "FenceWorker_%02d" % (worker_index + 1)))
 	collision_layer = WORKER_COLLISION_LAYER
-	collision_mask = 1
+	collision_mask = WORKER_COLLISION_MASK
 	floor_snap_length = 0.30
 	floor_max_angle = deg_to_rad(48.0)
 	set_process_priority(250)
@@ -110,6 +118,11 @@ func initialize(
 	set_meta("worker_idle_physics_mode", "sleep_while_standing_on_ground")
 	set_meta("worker_interaction_mode", "hands_off_independent_fence_patrol")
 	set_meta("worker_contact_enabled", false)
+	set_meta("worker_peer_collision_enabled", true)
+	set_meta("worker_collision_mask", collision_mask)
+	set_meta("worker_peer_separation_metres", WORKER_SEPARATION_RADIUS)
+	set_meta("worker_passing_lane_offset_metres", WORKER_PASSING_LANE_OFFSET)
+	set_meta("worker_machine_yield_mode", "same_side_road_or_plot_detour")
 	set_meta("worker_can_pull_fence", false)
 	set_meta("worker_can_carry_materials", false)
 	set_meta("worker_can_install_components", false)
@@ -244,6 +257,13 @@ func _apply_current_waypoint() -> void:
 	var waypoint: Dictionary = _patrol_waypoints[_patrol_waypoint_index]
 	_patrol_target_position = waypoint.get("position", global_position)
 	_patrol_fence_target = waypoint.get("fence_target", _patrol_target_position + Vector3.FORWARD)
+	_patrol_outward = waypoint.get("outward", _patrol_target_position - _patrol_fence_target)
+	_patrol_outward.y = 0.0
+	if _patrol_outward.length_squared() > 0.001:
+		_patrol_outward = _patrol_outward.normalized()
+	else:
+		_patrol_outward = Vector3.ZERO
+	set_meta("patrol_outward_direction", _patrol_outward)
 
 
 func _get_observation_duration() -> float:
@@ -297,6 +317,87 @@ func _face_target(target: Vector3, turn_weight: float) -> void:
 	rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(turn_weight, 0.0, 1.0))
 
 
+func _get_safe_avoidance_side() -> Vector3:
+	if _patrol_outward.length_squared() <= 0.001:
+		return Vector3.ZERO
+	var outward := _patrol_outward.normalized()
+	var current_side := (global_position - _patrol_fence_target).dot(outward)
+	return outward if current_side >= -0.05 else -outward
+
+
+func _get_machine_yield_offset(safe_side: Vector3) -> float:
+	if safe_side.length_squared() <= 0.001 or get_tree() == null:
+		return 0.0
+	var required_offset := 0.0
+	for machine_value in get_tree().get_nodes_in_group("campus_fence_machines"):
+		var machine := machine_value as Node3D
+		if not is_instance_valid(machine) or not bool(machine.get_meta("work_enabled", false)):
+			continue
+		var extents_value: Variant = machine.get_meta("machine_half_extents", Vector3.ZERO)
+		if not extents_value is Vector3:
+			continue
+		var half_extents: Vector3 = extents_value
+		if half_extents.x <= 0.0 or half_extents.z <= 0.0:
+			continue
+		var machine_basis := machine.global_transform.basis.orthonormalized()
+		var machine_local_offset := machine_basis.inverse() * (global_position - machine.global_position)
+		var inside_machine_sweep := (
+			absf(machine_local_offset.x) <= half_extents.x + 0.22
+			and absf(machine_local_offset.z) <= half_extents.z + 0.40
+		)
+		if not inside_machine_sweep:
+			continue
+		var route_side_distance := (_patrol_target_position - _patrol_fence_target).dot(safe_side)
+		var safe_clear_distance := half_extents.x + MACHINE_YIELD_CLEARANCE
+		required_offset = maxf(required_offset, maxf(safe_clear_distance - route_side_distance, 0.0))
+	return required_offset
+
+
+func _get_peer_yield_offset(direction: Vector3) -> float:
+	if direction.length_squared() <= 0.001 or get_tree() == null:
+		return 0.0
+	var travel_direction := direction.normalized()
+	for peer_value in get_tree().get_nodes_in_group("campus_fence_workers"):
+		var peer := peer_value as CharacterBody3D
+		if not is_instance_valid(peer) or peer == self:
+			continue
+		var separation := peer.global_position - global_position
+		separation.y = 0.0
+		var distance := separation.length()
+		if distance > WORKER_SEPARATION_RADIUS:
+			continue
+		var along_route := separation.dot(travel_direction)
+		if along_route < -0.15:
+			continue
+		var lateral_offset := (separation - travel_direction * along_route).length()
+		if lateral_offset <= WORKER_SEPARATION_LATERAL_LIMIT:
+			# The trailing worker takes the outer passing lane. The worker ahead
+			# keeps its route, so two people never sidestep into the same space.
+			return WORKER_PASSING_LANE_OFFSET
+	return 0.0
+
+
+func _get_dynamic_avoidance_target(direction: Vector3) -> Vector3:
+	var safe_side := _get_safe_avoidance_side()
+	if safe_side.length_squared() <= 0.001:
+		_avoidance_active = false
+		_avoidance_reason = "none"
+		return _patrol_target_position
+	var machine_offset := _get_machine_yield_offset(safe_side)
+	var peer_offset := _get_peer_yield_offset(direction)
+	var side_offset := maxf(machine_offset, peer_offset)
+	_avoidance_active = side_offset > 0.01
+	if machine_offset > 0.01:
+		_avoidance_reason = "yield_to_moving_machine"
+	elif peer_offset > 0.01:
+		_avoidance_reason = "worker_passing_lane"
+	else:
+		_avoidance_reason = "none"
+	set_meta("worker_avoidance_active", _avoidance_active)
+	set_meta("worker_avoidance_reason", _avoidance_reason)
+	return _patrol_target_position + safe_side * side_offset
+
+
 func _physics_process(delta: float) -> void:
 	if not _work_enabled or _patrol_state != "walking":
 		if is_on_floor():
@@ -307,10 +408,15 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 		return
 
-	var to_target := _patrol_target_position - global_position
+	var route_offset := _patrol_target_position - global_position
+	route_offset.y = 0.0
+	var route_distance := route_offset.length()
+	var preferred_direction := route_offset.normalized() if route_distance > 0.001 else -global_basis.z
+	var movement_target := _get_dynamic_avoidance_target(preferred_direction)
+	var to_target := movement_target - global_position
 	to_target.y = 0.0
 	var remaining_distance := to_target.length()
-	if remaining_distance <= PATROL_ARRIVAL_DISTANCE:
+	if not _avoidance_active and route_distance <= PATROL_ARRIVAL_DISTANCE:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		if is_on_floor():
@@ -319,11 +425,15 @@ func _physics_process(delta: float) -> void:
 		_begin_fence_observation()
 		return
 
-	var direction := to_target / maxf(remaining_distance, 0.001)
-	_face_target(global_position + direction, clampf(delta * 5.0, 0.0, 1.0))
-	var move_speed := minf(_patrol_speed, maxf(0.40, remaining_distance * 1.35))
-	velocity.x = direction.x * move_speed
-	velocity.z = direction.z * move_speed
+	if remaining_distance <= PATROL_ARRIVAL_DISTANCE * 0.75 and _avoidance_active:
+		velocity.x = 0.0
+		velocity.z = 0.0
+	else:
+		var direction := to_target / maxf(remaining_distance, 0.001)
+		_face_target(global_position + direction, clampf(delta * 5.0, 0.0, 1.0))
+		var move_speed := minf(_patrol_speed, maxf(0.40, remaining_distance * 1.35))
+		velocity.x = direction.x * move_speed
+		velocity.z = direction.z * move_speed
 	if is_on_floor():
 		velocity.y = -0.05
 	else:
@@ -355,6 +465,15 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not _work_enabled:
 		return
+
+	# Observation workers normally sleep their physics loop. Wake them when an
+	# active machine enters their physical sweep so they can yield before contact.
+	if _patrol_state == "observing_fence" and _get_machine_yield_offset(_get_safe_avoidance_side()) > 0.01:
+		_patrol_state = "walking"
+		_action_state = "walking"
+		_at_workstation = false
+		_patrol_timer = 0.0
+		set_physics_process(true)
 
 	_refresh_pose_update_budget(delta)
 	_pose_update_accumulator += delta
