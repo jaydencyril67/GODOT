@@ -963,7 +963,7 @@ func _build_idle_construction_machinery() -> void:
 	# enough room between their real-world footprints to avoid overlap.
 	# The excavator faces the entrance and the telehandler faces inward.
 	# Park both machines beyond the starter plot's east boundary, clear of the
-	# player entrance. Their route-facing offsets stay separate from parked yaw.
+	# player entrance. Construction yaw is derived from each live route vector.
 	_add_parked_construction_machine(
 		machinery_root,
 		"Parked_Tracked_Excavator",
@@ -971,7 +971,7 @@ func _build_idle_construction_machinery() -> void:
 		"tracked_excavator",
 		Vector3(-198.0, 0.0, 215.0),
 		PI * 0.5,
-		PI * 0.5
+		0.0
 	)
 	_add_parked_construction_machine(
 		machinery_root,
@@ -980,7 +980,7 @@ func _build_idle_construction_machinery() -> void:
 		"telehandler",
 		Vector3(-198.0, 0.0, 235.0),
 		PI * 0.5,
-		-PI * 0.5
+		0.0
 	)
 	if is_instance_valid(fence_construction_manager):
 		fence_construction_manager.call("configure_machinery", machinery_root)
@@ -1031,6 +1031,7 @@ func _add_parked_construction_machine(
 	machine_root.set_meta("asset_license", "CC0-1.0")
 	machine_root.set_meta("physics_mode", "static_vehicle_hull_with_fence_contact_query")
 	machine_root.set_meta("route_yaw_offset", route_yaw_offset)
+	machine_root.add_to_group("campus_fence_machines")
 
 	var imported_model := imported_scene.instantiate() as Node3D
 	if imported_model == null:
@@ -1054,6 +1055,7 @@ func _add_parked_construction_machine(
 	else:
 		machine_box.size = Vector3(1.9, 2.4, 4.4)
 		machine_collision.position.y = 1.2
+	machine_root.set_meta("machine_half_extents", machine_box.size * 0.5)
 	machine_collision_shape.shape = machine_box
 	machine_collision.add_child(machine_collision_shape)
 	machine_collision.set_meta("vehicle_collision_proxy", true)
