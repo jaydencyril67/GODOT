@@ -224,6 +224,10 @@ func update_fence_construction_clock(game_date_unix: float) -> void:
 		fence_construction_manager.call("update_game_date", game_date_unix)
 
 
+func get_active_land_parcel_id() -> String:
+	return active_land_parcel_id
+
+
 func configure_owned_plot_gate_state(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
 	configured_owned_plot_gates = installed_gates.duplicate(true)
 	configured_pending_owned_plot_gate = pending_gate.duplicate(true)
