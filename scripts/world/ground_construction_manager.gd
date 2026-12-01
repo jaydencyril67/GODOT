@@ -81,6 +81,10 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 			float(_pending.get("started_at_game_date_unix", -2.0))
 		)
 	)
+	if same_project:
+		_pending = pending_ground.duplicate(true)
+		update_game_date(game_date_unix)
+		return
 	_apply_saved_ground_types(parcel_values)
 	if pending_ground.is_empty():
 		_pending.clear()
@@ -92,11 +96,6 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 		_set_machine_state(false, "parked_idle")
 		_clear_active_surface_state()
 		_update_manager_metadata()
-		return
-
-	if same_project:
-		_pending = pending_ground.duplicate(true)
-		update_game_date(game_date_unix)
 		return
 
 	_pending = pending_ground.duplicate(true)
@@ -123,6 +122,8 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 	_prepare_progressive_surface()
 	_last_machine_distances = [0.0, 0.0]
 	_last_texture_flush_progress = -1.0
+	_workers_failed = false
+	_workers_loading = false
 	_begin_worker_loading()
 	update_game_date(game_date_unix)
 	_update_manager_metadata()
@@ -427,10 +428,10 @@ func _clear_active_surface_state() -> void:
 		_active_ground.set_meta("ground_target_type", "")
 	_active_ground = null
 	_active_plot_root = null
-	_surface_images.erase(_active_plot_id)
-	_target_images.erase(_active_plot_id)
-	_surface_textures.erase(_active_plot_id)
-	_surface_materials.erase(_active_plot_id)
+	_surface_images.clear()
+	_target_images.clear()
+	_surface_textures.clear()
+	_surface_materials.clear()
 
 
 func _set_machine_state(enabled: bool, state: String) -> void:
