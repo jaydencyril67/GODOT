@@ -294,12 +294,12 @@ func set_gate_work_cycle(
 	standby_position: Vector3,
 	look_target: Vector3,
 	initial_delay: float = 0.0,
-	_task_source_root: Node3D = null,
-	_task_output_root: Node3D = null,
-	_task_target_position: Vector3 = Vector3.ZERO,
+	_unused_source_argument: Node3D = null,
+	_unused_output_argument: Node3D = null,
+	_unused_target_argument: Vector3 = Vector3.ZERO,
 	task_mode: String = "gate",
 	task_role: String = "",
-	_task_variant_index: int = -1
+	_unused_variant_argument: int = -1
 ) -> void:
 	# Gate and Security Building crews are visual site crews only. The manager
 	# advances the build stages; each worker independently walks and stands nearby.
