@@ -128,14 +128,12 @@ func _run_test() -> void:
 	await physics_frame
 	await process_frame
 
-	var workers_variant: Variant = manager.get("_workers")
-	var workers: Array = workers_variant
-	if workers.size() != 3 or int(manager.get_meta("worker_count", 0)) != 3:
+	if int(manager.get_meta("worker_count", 0)) != 3:
 		_fail("The gate installation crew must contain exactly three live workers.")
 		return
 	var unique_start_positions: Dictionary = {}
-	for worker_value in workers:
-		var worker := worker_value as CharacterBody3D
+	for worker_index in range(3):
+		var worker := manager.get_node_or_null("GateWorker_%02d" % (worker_index + 1)) as CharacterBody3D
 		if worker == null or not worker.is_in_group("campus_gate_workers"):
 			_fail("Every gate installation worker must be present in the campus gate-worker group.")
 			return
@@ -156,8 +154,9 @@ func _run_test() -> void:
 		_fail("The three workers must be distributed to separate positions around the entrance.")
 
 	manager.call("set_clock_paused", true)
-	for worker_value in workers:
-		if bool((worker_value as CharacterBody3D).get("_work_enabled")):
+	for worker_index in range(3):
+		var worker := manager.get_node_or_null("GateWorker_%02d" % (worker_index + 1)) as CharacterBody3D
+		if worker == null or bool(worker.get("_work_enabled")):
 			_fail("Gate workers must pause when the campus game clock is paused.")
 			return
 	manager.call("set_clock_paused", false)
