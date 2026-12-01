@@ -1187,11 +1187,11 @@ func _create_security_building_preview(design_id: String) -> SubViewportContaine
 	key_light.light_energy = 1.15
 	key_light.shadow_enabled = false
 	viewport.add_child(key_light)
-	var model := SecurityBuildingAssetsScript.create_building_model(design_id, 1.0, false)
+	var model: Node3D = SecurityBuildingAssetsScript.create_building_model(design_id, 1.0, false)
 	if is_instance_valid(model):
 		model.name = "SecurityBuildingPreviewModel"
 		viewport.add_child(model)
-	var design := SecurityBuildingAssetsScript.get_design(design_id)
+	var design: Dictionary = SecurityBuildingAssetsScript.get_design(design_id)
 	var preview_span := maxf(float(design.get("width", 10.0)), float(design.get("depth", 8.0)))
 	var camera := Camera3D.new()
 	camera.name = "SecurityBuildingPreviewCamera"
