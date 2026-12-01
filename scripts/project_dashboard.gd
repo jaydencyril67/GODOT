@@ -735,13 +735,13 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				if pending_ground_plot_id == active_plot_id and pending_ground_id == design_id:
 					var ground_progress := clampi(int(pending_ground_upgrade.get("construction_progress_percent", 0)), 0, 100)
 					var ground_days_remaining := maxf(float(pending_ground_upgrade.get("construction_days_remaining", ground_duration_days)), 0.0)
-					cost_text = "GROUND INSTALLATION · %d%% · %.1f DAYS LEFT" % [ground_progress, ground_days_remaining]
+					cost_text = "PAID  " + _format_upgrade_cost(ground_price) + "  ·  GROUND INSTALLATION  %d%%  ·  %.1f DAYS LEFT" % [ground_progress, ground_days_remaining]
 					action_text = "GROUND WORK IN PROGRESS"
 				elif installed_ground_id == design_id:
-					cost_text = "CURRENT GROUND ON THIS PLOT"
+					cost_text = "PRICE  " + _format_upgrade_cost(ground_price) + "  ·  CURRENT GROUND ON THIS PLOT"
 					action_text = "CURRENT PLOT GROUND"
 				else:
-					cost_text = "ANOTHER PLOT GROUND PROJECT IS IN PROGRESS"
+					cost_text = "PRICE  " + _format_upgrade_cost(ground_price) + "  ·  ANOTHER PLOT GROUND PROJECT IS IN PROGRESS"
 					action_text = "GROUND PROJECT PENDING"
 			elif installed_ground_id == design_id:
 				cost_text = "CURRENT GROUND ON THIS PLOT"
