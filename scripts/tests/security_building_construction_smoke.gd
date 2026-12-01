@@ -29,7 +29,7 @@ func _run_test() -> void:
 			_fail("Security building design ordering or identifier is incorrect at index %d." % index)
 			return
 		for key in ["price", "duration_days", "width", "depth"]:
-			var expected_key := "days" if key == "duration_days" else key
+			var expected_key: String = "days" if str(key) == "duration_days" else str(key)
 			var actual_value := float(design.get(key, -1.0))
 			var expected_value := float(expected[expected_key])
 			if not is_equal_approx(actual_value, expected_value):
