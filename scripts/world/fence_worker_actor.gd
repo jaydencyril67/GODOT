@@ -707,7 +707,6 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 			if pose_delta > 0.0:
 				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
-				if _task_items_placed >= _task_max_materials:
 				_begin_gate_approach()
 		"walking_to_materials", "walking_to_gate", "carrying_material_to_site", "walking_back_to_standby":
 			if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
