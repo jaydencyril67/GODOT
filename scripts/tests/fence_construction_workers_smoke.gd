@@ -301,8 +301,8 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_physics_mode", "")) != "character_body_respects_fence_and_gate_colliders":
 		_fail("The worker must use solid CharacterBody3D collision against fence and gate bodies.")
 		return
-	if int(worker.get_meta("finger_grip_bone_count", 0)) < 20:
-		_fail("The worker rig must expose hand and finger joints for visible two-handed fence gripping.")
+	if int(worker.get_meta("finger_grip_bone_count", 0)) != 0 or bool(worker.get_meta("finger_grip_animation_enabled", true)):
+		_fail("Patrol workers must not use gripping/finger poses or any fence-contact animation.")
 		return
 	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
 		_fail("The worker actor has no capsule physics body.")
@@ -316,7 +316,7 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
 		_fail("The worker did not detect the source model's walk animation.")
 		return
-	if str(worker.get_meta("worker_animation_update_mode", "")) != "camera_distance_aware_manual_animation_steps":
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_synced_manual_rigged_walk":
 		_fail("Workers must use the mobile camera-distance-aware animation budget.")
 		return
 	var worker_animation_player := worker.find_child("AnimationPlayer", true, false) as AnimationPlayer
