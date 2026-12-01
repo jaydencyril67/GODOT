@@ -52,6 +52,14 @@ func _run_test() -> void:
 		if floor_body == null or ramp_body == null or door_frame == null:
 			_fail("%s is missing a physical floor, accessible entrance ramp or open doorway." % str(expected["id"]))
 			return
+		var glazing_body := preview_model.find_child("GlazedWindow_CollisionBody", true, false) as StaticBody3D
+		var glazing_collision := glazing_body.get_node_or_null("GlazingCollision") as CollisionShape3D if glazing_body != null else null
+		if glazing_body == null or glazing_collision == null or not (glazing_collision.shape is BoxShape3D):
+			_fail("%s must have solid collision on its glazed windows." % str(expected["id"]))
+			return
+		if preview_model.find_child("DoorLeaf", true, false) != null or preview_model.find_child("DoorCollision", true, false) != null:
+			_fail("%s must retain a clear, walk-through entrance rather than a blocking placeholder door." % str(expected["id"]))
+			return
 		var mesh_count := preview_model.find_children("*", "MeshInstance3D", true, false).size()
 		var body_count := preview_model.find_children("*", "StaticBody3D", true, false).size()
 		if mesh_count < 45 or body_count < 20:
