@@ -471,25 +471,24 @@ func _build_worksite_set() -> void:
 		equipment.set_meta("assigned_worker_role", WORK_ROLES[worker_index])
 		_worksite_root.add_child(equipment)
 		_add_pallet(equipment, timber)
-		match worker_index:
-			0, 9:
-				_add_tripod(equipment, steel, safety)
-			1:
-				_add_rebar_bundle(equipment, steel)
-			2:
-				_add_block_stack(equipment, concrete)
-			3:
-				_add_material_bags(equipment, concrete, safety)
-			4:
-				_add_formwork_stack(equipment, timber)
-		5:
-				_add_scaffold_frame(equipment, steel)
-		6:
-				_add_glazing_rack(equipment, steel, glass)
-		7:
-				_add_cable_reel(equipment, dark, safety)
-		8:
-				_add_interior_workbench(equipment, timber, dark)
+		if worker_index == 0 or worker_index == 9:
+			_add_tripod(equipment, steel, safety)
+		elif worker_index == 1:
+			_add_rebar_bundle(equipment, steel)
+		elif worker_index == 2:
+			_add_block_stack(equipment, concrete)
+		elif worker_index == 3:
+			_add_material_bags(equipment, concrete, safety)
+		elif worker_index == 4:
+			_add_formwork_stack(equipment, timber)
+		elif worker_index == 5:
+			_add_scaffold_frame(equipment, steel)
+		elif worker_index == 6:
+			_add_glazing_rack(equipment, steel, glass)
+		elif worker_index == 7:
+			_add_cable_reel(equipment, dark, safety)
+		else:
+			_add_interior_workbench(equipment, timber, dark)
 		for cone_index in range(2):
 			_add_worksite_cone(_worksite_root, equipment_position + tangent * (float(cone_index) * 1.0 - 0.5) - outward * 1.0, safety)
 
