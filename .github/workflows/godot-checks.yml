@@ -126,13 +126,22 @@ jobs:
       log_name: research-dashboard-smoke.log
 
   project-dashboard-smoke:
-    name: Project app and 3D fence catalogue
+    name: Project app, fence and owned gate catalogues
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
       test_name: Project app and 3D fence catalogue
       script_path: scripts/tests/project_dashboard_smoke.gd
       pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
       log_name: project-dashboard-smoke.log
+
+  owned-plot-gates-smoke:
+    name: Owned plot gate catalogue, installation and three-worker crew
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Owned plot gate catalogue, installation and three-worker crew
+      script_path: scripts/tests/owned_plot_gates_smoke.gd
+      pass_marker: "OWNED_PLOT_GATES_SMOKE_TEST: PASS"
+      log_name: owned-plot-gates-smoke.log
 
   processor-worksite-smoke:
     name: Processor Worksite and 3D chip preview
