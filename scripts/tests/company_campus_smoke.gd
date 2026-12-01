@@ -455,6 +455,9 @@ func _run_test() -> void:
 		"_place_machine_on_route", parked_excavator, excavator_route, 30.0,
 		0.0, float(parked_excavator.get_meta("route_yaw_offset", 0.0))
 	)
+	if float(parked_excavator.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The excavator must face the exact direction it is driving along the straight fence segment.")
+		return
 	if parked_excavator.global_position.distance_to(expected_excavator_boundary) > 0.001:
 		_fail("The excavator chassis path must sit exactly on the fence centreline, without plot-side or road-side offset.")
 		return
@@ -471,6 +474,45 @@ func _run_test() -> void:
 		"_place_machine_on_route", parked_telehandler, telehandler_route, 30.0,
 		0.0, float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
 	)
+	if float(parked_telehandler.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The telehandler must face the exact direction it is driving along the straight fence segment.")
+		return
+	if not is_zero_approx(float(parked_excavator.get_meta("route_yaw_offset", 1.0))) or not is_zero_approx(float(parked_telehandler.get_meta("route_yaw_offset", 1.0))):
+		_fail("Imported machine heading must not contain a fixed ninety-degree side-facing route offset.")
+		return
+
+	# Exercise the corner turn on both independent routes and the reverse
+	# installation passes. The chassis forward vector must track every segment.
+	construction_manager.call(
+		"_place_machine_on_route", parked_excavator, excavator_route,
+		float(excavator_route[0].get("length", 0.0)) + 10.0, 0.0,
+		float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	)
+	if float(parked_excavator.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The excavator did not rotate to face the next perpendicular fence edge.")
+		return
+	construction_manager.call(
+		"_place_machine_on_route", parked_telehandler, telehandler_route,
+		float(telehandler_route[0].get("length", 0.0)) + 10.0, 0.0,
+		float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	)
+	if float(parked_telehandler.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The telehandler did not rotate to face the next perpendicular fence edge.")
+		return
+	construction_manager.call(
+		"_place_machine_on_route", parked_excavator, excavator_install_route, 10.0, 0.0,
+		float(parked_excavator.get_meta("route_yaw_offset", 0.0))
+	)
+	if float(parked_excavator.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The excavator did not face backward along its reverse installation route.")
+		return
+	construction_manager.call(
+		"_place_machine_on_route", parked_telehandler, telehandler_install_route, 10.0, 0.0,
+		float(parked_telehandler.get_meta("route_yaw_offset", 0.0))
+	)
+	if float(parked_telehandler.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
+		_fail("The telehandler did not face backward along its reverse installation route.")
+		return
 	if parked_telehandler.global_position.distance_to(expected_telehandler_boundary) > 0.001:
 		_fail("The telehandler chassis path must also sit exactly on its own fence centreline.")
 		return
