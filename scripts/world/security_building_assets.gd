@@ -649,7 +649,7 @@ static func _add_level_one_solid_box(
 	body.position = position
 	body.collision_layer = 1
 	body.collision_mask = 1
-	var visual := _add_level_one_box(body, node_name, size, Vector3.ZERO, material, near_detail)
+	_add_level_one_box(body, node_name, size, Vector3.ZERO, material, near_detail)
 	var collision := CollisionShape3D.new()
 	collision.name = node_name + "_Collision"
 	collision.shape = _get_shared_unit_box_shape()
@@ -668,7 +668,7 @@ static func _add_level_one_window(
 	frame_material: Material
 ) -> void:
 	var glass_body := StaticBody3D.new()
-	glass_body.name = "GlazedWindow_CollisionBody"
+	glass_body.name = "GlazedWindow_CollisionBody" if window_name == "FrontLeftWindow" else window_name + "_Glazing_CollisionBody"
 	glass_body.position = position
 	glass_body.collision_layer = 1
 	glass_body.collision_mask = 1
