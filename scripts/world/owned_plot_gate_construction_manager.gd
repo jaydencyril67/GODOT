@@ -154,6 +154,7 @@ func _sync_installed_gate_models() -> void:
 	if not is_instance_valid(_asset_root):
 		return
 	for child in _asset_root.get_children():
+		_asset_root.remove_child(child)
 		child.queue_free()
 	_gate_roots.clear()
 	for plot_id_value in _installed_gates.keys():
@@ -273,6 +274,7 @@ func _create_worker_actor(human_model: Node3D, profile: Dictionary, worker_index
 	worker.set_meta("gate_installation_worker", true)
 	add_child(worker)
 	_workers.append(worker)
+	set_meta("worker_count", _workers.size())
 	return worker
 
 
