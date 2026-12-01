@@ -41,7 +41,7 @@ func _run_test() -> void:
 		if meshes.size() < 20:
 			_fail("The " + str(expected["id"]) + " gate model does not contain enough architectural detail.")
 			return
-		if not closed_model.find_child("GateLeafPivot_Left", true, false) is Node3D or not closed_model.find_child("GateLeafPivot_Right", true, false) is Node3D:
+		if not (closed_model.find_child("GateLeafPivot_Left", true, false) is Node3D) or not (closed_model.find_child("GateLeafPivot_Right", true, false) is Node3D):
 			_fail("The " + str(expected["id"]) + " gate must have two independent gate leaves.")
 			return
 		if not closed_model.find_children("*", "Light3D", true, false).is_empty():
@@ -103,7 +103,8 @@ func _run_test() -> void:
 		_fail("Gate installation must use exactly three construction workers.")
 		return
 	var entrance: Dictionary = manager.call("get_plot_entrance_transform", "LAND-01")
-	if str(entrance.get("side", "")) != "east" or (entrance.get("position", Vector3.ZERO) as Vector3).distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
+	var entrance_position: Vector3 = entrance.get("position", Vector3.ZERO)
+	if str(entrance.get("side", "")) != "east" or entrance_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
 		_fail("The plot entrance resolver does not match the starter plot entrance.")
 		return
 
@@ -171,7 +172,8 @@ func _run_test() -> void:
 	if updated_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium":
 		_fail("Completed gate replacement did not install the selected 3D design on the owned plot.")
 		return
-	if not (manager.get("_workers") as Array).is_empty():
+	var remaining_workers: Array = manager.get("_workers")
+	if not remaining_workers.is_empty():
 		_fail("The three installation workers must leave when gate construction is complete.")
 		return
 	if int(manager.get_meta("machinery_count", -1)) != 0:
