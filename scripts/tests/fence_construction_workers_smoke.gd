@@ -394,8 +394,8 @@ func _run_test() -> void:
 	worker.set("_patrol_outward", Vector3.BACK)
 	second_worker.global_position = Vector3(0.72, 0.0, 1.55)
 	var peer_detour: Vector3 = worker.call("_get_dynamic_avoidance_target", Vector3.RIGHT)
-	if peer_detour.z < 2.50 or str(worker.get_meta("worker_avoidance_reason", "")) != "worker_passing_lane":
-		_fail("A trailing worker did not move into the clear road-side lane around a colleague.")
+	if peer_detour.z < 2.50 or peer_detour.x < second_worker.global_position.x + 0.80 or str(worker.get_meta("worker_avoidance_reason", "")) != "worker_passing_lane":
+		_fail("A trailing worker did not move into the clear road-side lane and beyond a standing colleague.")
 		return
 
 	# The machine's physical footprint is registered once and reused by every
