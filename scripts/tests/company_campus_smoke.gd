@@ -477,6 +477,9 @@ func _run_test() -> void:
 	if float(parked_telehandler.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
 		_fail("The telehandler must face the exact direction it is driving along the straight fence segment.")
 		return
+	if parked_telehandler.global_position.distance_to(expected_telehandler_boundary) > 0.001:
+		_fail("The telehandler chassis path must sit exactly on its own fence centreline.")
+		return
 	if not is_zero_approx(float(parked_excavator.get_meta("route_yaw_offset", 1.0))) or not is_zero_approx(float(parked_telehandler.get_meta("route_yaw_offset", 1.0))):
 		_fail("Imported machine heading must not contain a fixed ninety-degree side-facing route offset.")
 		return
@@ -512,9 +515,6 @@ func _run_test() -> void:
 	)
 	if float(parked_telehandler.get_meta("route_heading_alignment_dot", -1.0)) < 0.995:
 		_fail("The telehandler did not face backward along its reverse installation route.")
-		return
-	if parked_telehandler.global_position.distance_to(expected_telehandler_boundary) > 0.001:
-		_fail("The telehandler chassis path must also sit exactly on its own fence centreline.")
 		return
 	parked_telehandler.global_transform = saved_telehandler_transform
 	parked_excavator.global_transform = saved_excavator_transform
