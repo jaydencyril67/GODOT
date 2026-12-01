@@ -50,7 +50,7 @@ func initialize(
 	worker_model: Node3D,
 	profile: Dictionary,
 	worker_index: int,
-	physics_parent: Node3D
+	_physics_parent: Node3D
 ) -> void:
 	_worker_index = worker_index
 	_profile = profile.duplicate(true)
