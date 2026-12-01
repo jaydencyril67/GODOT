@@ -248,6 +248,17 @@ func _run_test() -> void:
 		_fail("A fence upgrade must target exactly the four perimeter sides of the currently active plot.")
 		return
 
+	var owned_gate_manager := campus.get_node_or_null("Owned_Plot_Gate_Construction_Manager") as Node
+	if owned_gate_manager == null or str(owned_gate_manager.get_meta("construction_target", "")) != "player_owned_plot_entrance_only":
+		_fail("The separate player-owned plot entrance gate installation manager is missing.")
+		return
+	var owned_gate_assets := owned_gate_manager.get_node_or_null("Owned_Plot_Gate_Assets") as Node3D
+	if owned_gate_assets == null or int(owned_gate_manager.get_meta("machinery_count", -1)) != 0 or bool(owned_gate_manager.get_meta("machinery_enabled", true)):
+		_fail("The owned-plot gate manager must have its own asset root and must not create construction machinery.")
+		return
+	if campus.call("get_active_land_parcel_id") != "LAND-01":
+		_fail("The owned-plot gate manager must use the currently selected player parcel.")
+
 	var construction_segments: Array = fences.get_meta("construction_segments", [])
 	if construction_segments.size() != 64:
 		_fail("The fence geometry test requires all 64 plot-side construction sections.")
