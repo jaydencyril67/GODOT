@@ -379,6 +379,8 @@ func _run_test() -> void:
 		return
 
 	var machinery_root := campus.get_node_or_null("Campus_Construction_Machinery") as Node3D
+	if machinery_root != null:
+		print("[CampusSmoke] machinery_count=", machinery_root.get_meta("machinery_count", -1), " machinery_state=", machinery_root.get_meta("machinery_state", "<missing>"), " root_visible=", machinery_root.visible, " child_count=", machinery_root.get_child_count())
 	var parked_excavator := campus.get_node_or_null("Campus_Construction_Machinery/Parked_Tracked_Excavator") as Node3D
 	var parked_telehandler := campus.get_node_or_null("Campus_Construction_Machinery/Parked_Telehandler") as Node3D
 	if machinery_root == null or int(machinery_root.get_meta("machinery_count", 0)) != 2 or str(machinery_root.get_meta("machinery_state", "")) != "parked_idle":
