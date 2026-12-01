@@ -111,7 +111,8 @@ func _run_test() -> void:
 		_fail("The roof stage did not activate at its scheduled progress.")
 		return
 	SecurityBuildingAssetsScript.apply_construction_progress(staged_model, 1.0)
-	if not staged_model.find_child("OpenDoorFrameLeft", true, false) is MeshInstance3D:
+	var completed_door_frame := staged_model.find_child("OpenDoorFrameLeft", true, false) as MeshInstance3D
+	if completed_door_frame == null:
 		_fail("Completed buildings must retain their clear open entrance.")
 		return
 	staged_model.free()
@@ -141,7 +142,9 @@ func _run_test() -> void:
 		_fail("The construction manager must reserve exactly ten workers and two machines.")
 		return
 	var building_root := manager.get_node_or_null("Security_Buildings") as Node3D
-	var installed_building := building_root.get_node_or_null("SecurityBuilding_LAND-01_standard_security_post") as Node3D if building_root != null else null
+	var installed_building: Node3D = null
+	if building_root != null:
+		installed_building = building_root.get_node_or_null("SecurityBuilding_LAND-01_standard_security_post") as Node3D
 	if installed_building == null:
 		_fail("A completed building must be physically restored from its saved owned-building record.")
 		return
