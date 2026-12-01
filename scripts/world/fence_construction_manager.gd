@@ -15,6 +15,7 @@ const INSPECTION_TARGET_LEAD := 0.85
 const EXPECTED_WORKER_COUNT := 10
 const EXCAVATOR_FENCE_STANDOFF := 2.0
 const TELEHANDLER_FENCE_STANDOFF := 2.0
+const FENCE_VISUAL_CHUNK_VISIBILITY_END := 205.0
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -27,6 +28,8 @@ var _old_pickets: MultiMeshInstance3D
 var _old_collisions: StaticBody3D
 var _old_post_transforms: Array[Transform3D] = []
 var _old_picket_transforms: Array[Transform3D] = []
+var _old_post_visual_chunks: Dictionary = {}
+var _old_picket_visual_chunks: Dictionary = {}
 var _level_sets: Dictionary = {}
 var _installed_level := 1
 var _pending: Dictionary = {}
@@ -119,6 +122,17 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
+	_old_post_visual_chunks.clear()
+	_old_picket_visual_chunks.clear()
+	for section_index in range(16):
+		var post_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)
+		var picket_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)
+		var post_chunk := _fence_root.get_node_or_null(post_chunk_name) as MultiMeshInstance3D
+		var picket_chunk := _fence_root.get_node_or_null(picket_chunk_name) as MultiMeshInstance3D
+		if is_instance_valid(post_chunk):
+			_old_post_visual_chunks[section_index] = post_chunk
+		if is_instance_valid(picket_chunk):
+			_old_picket_visual_chunks[section_index] = picket_chunk
 	_build_gate_visual_sets()
 	_old_post_transforms = _capture_transforms(_old_posts)
 	_old_picket_transforms = _capture_transforms(_old_pickets)
@@ -383,6 +397,7 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 		return
 	var segment: Dictionary = _segments[segment_index]
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+	var section_index := int(segment.get("section_index", 0))
 	# Rotate around the fence line so each picket tips inward toward the plot,
 	# rather than twisting sideways along the fence run.
 	var pull_axis := direction
@@ -395,12 +410,16 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	_set_ordered_instance_range(
 		_old_pickets, _old_picket_transforms,
 		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
-		removed_progress, pull_axis, 0.59
+		removed_progress, pull_axis, 0.59,
+		_old_picket_visual_chunks.get(section_index) as MultiMeshInstance3D,
+		int(segment.get("picket_plot_start", 0))
 	)
 	_set_ordered_instance_range(
 		_old_posts, _old_post_transforms,
 		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
-		machine_post_progress, pull_axis, 0.72
+		machine_post_progress, pull_axis, 0.72,
+		_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D,
+		int(segment.get("post_plot_start", 0))
 	)
 
 
@@ -411,7 +430,9 @@ func _set_ordered_instance_range(
 	range_count: int,
 	removed_progress: float,
 	pull_axis: Vector3,
-	pivot_height: float
+	pivot_height: float,
+	render_instance: MultiMeshInstance3D = null,
+	render_range_start: int = -1
 ) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
 		return
@@ -423,36 +444,70 @@ func _set_ordered_instance_range(
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
-		# Worker ownership keys belong to the picket MultiMesh index space only.
-		# Post indices start again at zero, so applying this guard to posts would
-		# accidentally leave structural posts standing when a same-numbered picket
-		# is being held by a worker.
 		if instance == _old_pickets and _worker_removed_pickets.has(index):
 			if str(_worker_removed_pickets[index]) == "completed":
 				next_transform = _collapsed_transform(originals[index])
 			else:
-				# The worker's animated pull owns this stick until it has fallen clear.
 				continue
 		elif local_index < removed_count:
 			next_transform = _collapsed_transform(originals[index])
 		elif local_index == removed_count and removed_count < range_count and active_fraction > 0.0:
-			# Each stick visibly bends out of its socket before it is removed.
-			# At the next progress boundary that one stick vanishes completely.
 			var angle := -1.12 * (0.5 - 0.5 * cos(active_fraction * PI))
 			var rotation_basis := Basis(pull_axis, angle)
 			var pivot := originals[index].origin - Vector3.UP * pivot_height
 			next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
 			next_transform.basis = rotation_basis * originals[index].basis
-		var update_key := "%d:%d" % [instance.get_instance_id(), index]
-		_pending_multimesh_transforms[update_key] = {
-			"instance": instance,
-			"index": index,
-			"transform": next_transform
-		}
+		_queue_multimesh_transform(instance, index, next_transform)
+		if is_instance_valid(render_instance) and render_range_start >= 0:
+			var chunk_transform := next_transform
+			chunk_transform.origin -= render_instance.position
+			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
+
+
+func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
+		return
+	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
+	_pending_multimesh_transforms[update_key] = {
+		"instance": instance,
+		"index": instance_index,
+		"transform": instance_transform
+	}
+
+
+func _queue_old_visual_chunk_transform(segment_index: int, component_name: String, global_index: int, world_transform: Transform3D) -> void:
+	if segment_index < 0 or segment_index >= _segments.size():
+		return
+	var segment: Dictionary = _segments[segment_index]
+	var section_index := int(segment.get("section_index", -1))
+	var chunk := (
+		_old_picket_visual_chunks.get(section_index) as MultiMeshInstance3D
+		if component_name == "pickets"
+		else _old_post_visual_chunks.get(section_index) as MultiMeshInstance3D
+	)
+	if not is_instance_valid(chunk):
+		return
+	var global_start := int(segment.get("picket_start" if component_name == "pickets" else "post_start", 0))
+	var plot_start := int(segment.get("picket_plot_start" if component_name == "pickets" else "post_plot_start", 0))
+	var local_index := plot_start + global_index - global_start
+	var local_transform := world_transform
+	local_transform.origin -= chunk.position
+	_queue_multimesh_transform(chunk, local_index, local_transform)
 
 
 
-func _set_instance_range(instance: MultiMeshInstance3D, originals: Array[Transform3D], range_start: int, range_count: int, visible_ratio: float) -> void:
+
+func _set_instance_range(
+	instance: MultiMeshInstance3D,
+	originals: Array[Transform3D],
+	range_start: int,
+	range_count: int,
+	visible_ratio: float,
+	render_instance: MultiMeshInstance3D = null,
+	render_range_start: int = -1
+) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
 		return
 	var safe_start := maxi(range_start, 0)
@@ -461,12 +516,13 @@ func _set_instance_range(instance: MultiMeshInstance3D, originals: Array[Transfo
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var instance_transform := originals[index] if local_index < visible_count else _collapsed_transform(originals[index])
-		var update_key := "%d:%d" % [instance.get_instance_id(), index]
-		_pending_multimesh_transforms[update_key] = {
-			"instance": instance,
-			"index": index,
-			"transform": instance_transform
-		}
+		_queue_multimesh_transform(instance, index, instance_transform)
+		if is_instance_valid(render_instance) and render_range_start >= 0:
+			var chunk_transform := instance_transform
+			chunk_transform.origin -= render_instance.position
+			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
+
+
 
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
@@ -724,7 +780,9 @@ func _set_installation_instance_range(
 	range_count: int,
 	segment_index: int,
 	segment_progress: float,
-	stage: Vector2
+	stage: Vector2,
+	render_instance: MultiMeshInstance3D = null,
+	render_range_start: int = -1
 ) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
 		return
@@ -739,12 +797,13 @@ func _set_installation_instance_range(
 		var next_transform := _collapsed_transform(original)
 		if safe_progress >= stage.x:
 			next_transform = _get_installation_component_transform(original, segment_index, stage_progress)
-		var update_key := "%d:%d" % [instance.get_instance_id(), index]
-		_pending_multimesh_transforms[update_key] = {
-			"instance": instance,
-			"index": index,
-			"transform": next_transform
-		}
+		_queue_multimesh_transform(instance, index, next_transform)
+		if is_instance_valid(render_instance) and render_range_start >= 0:
+			var chunk_transform := next_transform
+			chunk_transform.origin -= render_instance.position
+			_queue_multimesh_transform(render_instance, render_range_start + index - range_start, chunk_transform)
+
+
 
 
 func _get_installation_component_transform(
@@ -1496,12 +1555,8 @@ func _update_worker_picket_removals(delta: float) -> void:
 			next_transform.basis = rotation_basis * original.basis
 			event["progress"] = progress
 			remaining_events.append(event)
-		var update_key := "%d:%d" % [_old_pickets.get_instance_id(), picket_index]
-		_pending_multimesh_transforms[update_key] = {
-			"instance": _old_pickets,
-			"index": picket_index,
-			"transform": next_transform
-		}
+		_queue_multimesh_transform(_old_pickets, picket_index, next_transform)
+		_queue_old_visual_chunk_transform(segment_index, "pickets", picket_index, next_transform)
 	_pending_worker_picket_removals = remaining_events
 
 
