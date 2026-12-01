@@ -26,7 +26,7 @@ static func get_design(design_id: String) -> Dictionary:
 
 
 static func create_building_model(design_id: String, progress_ratio: float = 1.0, under_construction: bool = false) -> Node3D:
-	var design := get_design(design_id)
+	var design: Dictionary = get_design(design_id)
 	if design.is_empty():
 		return null
 	var root := Node3D.new()
