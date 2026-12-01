@@ -223,7 +223,10 @@ func set_clock_paused(should_pause: bool) -> void:
 		and not _pending.is_empty()
 		and _phase in ["demolition", "installation"]
 	)
-	var machine_state := "working_%s" % _phase if machines_should_work else ("clock_paused" if should_pause else "parked_idle")
+	var machine_state := (
+		"working_%s" % _phase if machines_should_work
+		else ("clock_paused" if should_pause else ("parked_inspection" if _phase == "finishing" else "parked_idle"))
+	)
 	_set_machinery_work_enabled(machines_should_work, machine_state)
 
 func get_schedule_split(duration_days: float) -> Dictionary:
@@ -482,27 +485,25 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 		return
 	var segment: Dictionary = _segments[segment_index]
 	var direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+	var start: Vector3 = segment.get("start", Vector3.ZERO)
+	var length := maxf(float(segment.get("length", 0.0)), 0.001)
 	var section_index := int(segment.get("section_index", 0))
-	# Rotate around the fence line so each picket tips inward toward the plot,
-	# rather than twisting sideways along the fence run.
-	var pull_axis := direction
-	if str(segment.get("side", "")) == "east":
-		pull_axis = -direction
+	# Each picket and post is removed by its real coordinate on this exact edge,
+	# not by array index. Gate openings therefore do not shift removal ahead of
+	# or behind the machine that is physically travelling the fence line.
 	var removed_progress := clampf(1.0 - visible_ratio, 0.0, 1.0)
-	# People remove individual vertical sticks first. The excavator follows behind
-	# and pulls the structural posts after the picket run has been cleared.
-	var machine_post_progress := clampf((removed_progress - 0.22) / 0.78, 0.0, 1.0)
 	_set_ordered_instance_range(
 		_old_pickets, _old_picket_transforms,
 		int(segment.get("picket_start", 0)), int(segment.get("picket_count", 0)),
-		removed_progress, pull_axis, 0.59,
+		removed_progress, start, direction, length, direction, 0.59, 0.0, 1.6,
 		_old_picket_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("picket_plot_start", 0))
 	)
 	_set_ordered_instance_range(
 		_old_posts, _old_post_transforms,
 		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
-		machine_post_progress, pull_axis, 0.72,
+		clampf(removed_progress - 0.005, 0.0, 1.0),
+		start, direction, length, direction, 0.72, 0.45, 2.2,
 		_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("post_plot_start", 0))
 	)
@@ -514,8 +515,13 @@ func _set_ordered_instance_range(
 	range_start: int,
 	range_count: int,
 	removed_progress: float,
+	segment_start: Vector3,
+	segment_direction: Vector3,
+	segment_length: float,
 	pull_axis: Vector3,
 	pivot_height: float,
+	start_delay_metres: float = 0.0,
+	removal_window_metres: float = 1.6,
 	render_instance: MultiMeshInstance3D = null,
 	render_range_start: int = -1
 ) -> void:
@@ -524,8 +530,9 @@ func _set_ordered_instance_range(
 	var safe_start := maxi(range_start, 0)
 	var end_index := mini(range_start + range_count, originals.size())
 	var safe_progress := clampf(removed_progress, 0.0, 1.0)
-	var removed_count := clampi(floori(float(range_count) * safe_progress), 0, range_count)
-	var active_fraction := clampf(safe_progress * float(range_count) - float(removed_count), 0.0, 1.0)
+	var safe_length := maxf(segment_length, 0.001)
+	var window_ratio := maxf(removal_window_metres / safe_length, 0.0001)
+	var delay_ratio := start_delay_metres / safe_length
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
@@ -534,20 +541,30 @@ func _set_ordered_instance_range(
 				next_transform = _collapsed_transform(originals[index])
 			else:
 				continue
-		elif local_index < removed_count:
-			next_transform = _collapsed_transform(originals[index])
-		elif local_index == removed_count and removed_count < range_count and active_fraction > 0.0:
-			var angle := -1.12 * (0.5 - 0.5 * cos(active_fraction * PI))
-			var rotation_basis := Basis(pull_axis, angle)
-			var pivot := originals[index].origin - Vector3.UP * pivot_height
-			next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
-			next_transform.basis = rotation_basis * originals[index].basis
+		else:
+			var along_ratio := clampf(
+				(originals[index].origin - segment_start).dot(segment_direction) / safe_length,
+				0.0,
+				1.0
+			)
+			var component_progress := clampf(
+				(safe_progress - along_ratio - delay_ratio + window_ratio * 0.25) / window_ratio,
+				0.0,
+				1.0
+			)
+			if component_progress >= 1.0:
+				next_transform = _collapsed_transform(originals[index])
+			elif component_progress > 0.0:
+				var angle := -1.12 * (0.5 - 0.5 * cos(component_progress * PI))
+				var rotation_basis := Basis(pull_axis, angle)
+				var pivot := originals[index].origin - Vector3.UP * pivot_height
+				next_transform.origin = pivot + rotation_basis * (originals[index].origin - pivot)
+				next_transform.basis = rotation_basis * originals[index].basis
 		_queue_multimesh_transform(instance, index, next_transform)
 		if is_instance_valid(render_instance) and render_range_start >= 0:
 			var chunk_transform := next_transform
 			chunk_transform.origin -= render_instance.position
 			_queue_multimesh_transform(render_instance, render_range_start + local_index, chunk_transform)
-
 
 func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
 	if not is_instance_valid(instance) or instance.multimesh == null:
@@ -617,24 +634,24 @@ func _set_collision_group_progress(segment_index: int, route_progress: float, re
 	var segment: Dictionary = _segments[segment_index]
 	var first := int(segment.get("collision_start", 0))
 	var count := int(segment.get("collision_count", 0))
-	var picket_start := int(segment.get("picket_start", 0))
-	var picket_count := int(segment.get("picket_count", 0))
-	var completed_pickets := clampi(
-		floori(float(picket_count) * clampf(route_progress, 0.0, 1.0)),
-		0,
-		picket_count
-	)
-	var reverse_boundary := picket_start + picket_count - completed_pickets
-	var forward_boundary := picket_start + completed_pickets
+	var segment_start: Vector3 = segment.get("start", Vector3.ZERO)
+	var segment_direction: Vector3 = segment.get("direction", Vector3.RIGHT).normalized()
+	var segment_length := maxf(float(segment.get("length", 0.0)), 0.001)
+	var progress := clampf(route_progress, 0.0, 1.0)
 	for child_index in range(first, first + count):
 		if child_index < 0 or child_index >= _old_collisions.get_child_count():
 			continue
 		var collision := _old_collisions.get_child(child_index) as CollisionShape3D
 		if not is_instance_valid(collision):
 			continue
-		var span_start := int(collision.get_meta("picket_start", picket_start))
-		var span_end := int(collision.get_meta("picket_end", picket_start + picket_count))
-		var span_complete := span_start >= reverse_boundary if reverse_travel else span_end <= forward_boundary
+		var collision_center: Vector3 = collision.position
+		var along_distance := (collision_center - segment_start).dot(segment_direction)
+		var collision_shape := collision.shape as BoxShape3D
+		var half_span := collision_shape.size.x * 0.5 if is_instance_valid(collision_shape) else 0.0
+		var centre_ratio := clampf(along_distance / segment_length, 0.0, 1.0)
+		var travel_centre_ratio := 1.0 - centre_ratio if reverse_travel else centre_ratio
+		var span_end_ratio := travel_centre_ratio + half_span / segment_length
+		var span_complete := span_end_ratio <= progress + 0.0001
 		collision.disabled = span_complete if _phase == "demolition" else not span_complete
 
 func _set_collision_group_visible(segment_index: int, should_be_visible: bool) -> void:
@@ -1822,6 +1839,8 @@ func _update_machinery(delta: float) -> void:
 	set_meta("demolition_time_budget_seconds", duration_days * 3.0 * DEMOLITION_SHARE)
 	set_meta("installation_time_budget_seconds", duration_days * 3.0 * INSTALLATION_SHARE)
 	set_meta("machinery_fence_standoff_metres", 0.0)
+	set_meta("excavator_route_sides", ["south", "west"])
+	set_meta("telehandler_route_sides", ["north", "east"])
 
 
 func _apply_machine_route_fence_progress(

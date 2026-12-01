@@ -551,8 +551,9 @@ func _run_test() -> void:
 	var south_collision_count := int(fence_segments[0].get("collision_count", 0))
 	var first_south_span := fence_collisions.get_child(south_collision_start) as CollisionShape3D
 	var last_south_span := fence_collisions.get_child(south_collision_start + south_collision_count - 1) as CollisionShape3D
-	if south_collision_count < 2 or not first_south_span.disabled or last_south_span.disabled:
-		_fail("Demolition collision spans must open only behind the excavator, while the untouched end of its route remains blocked.")
+	var south_machine_progress := float(construction_manager.get("_machine_distance")) / float(construction_manager.get_meta("machinery_route_length_metres", 1.0))
+	if south_collision_count < 2 or south_machine_progress <= 0.0 or first_south_span.disabled == last_south_span.disabled:
+		_fail("Demolition collision spans must be controlled by each span's physical fence-line position, leaving spans ahead of the excavator blocked.")
 		return
 	var excavator_players := parked_excavator.find_children("*", "AnimationPlayer", true, false)
 	var telehandler_players := parked_telehandler.find_children("*", "AnimationPlayer", true, false)
