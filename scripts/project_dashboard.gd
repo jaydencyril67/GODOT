@@ -89,6 +89,7 @@ var marketplace_preview_center: CenterContainer
 var marketplace_preview: SubViewportContainer
 var marketplace_previous_button: GlassArrowButton
 var marketplace_next_button: GlassArrowButton
+var marketplace_navigation_bar: HBoxContainer
 var marketplace_selection_counter: Label
 var marketplace_header_title: Label
 var marketplace_header_spacer: Control
@@ -120,6 +121,7 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 
 func _ready() -> void:
 	set_meta("project_dashboard_version", "four_category_marketplace_stage_one")
+	set_meta("project_worksite_layout_version", "category_header_bottom_navigation_shared_surface_v2")
 	set_meta("marketplace_category_count", 4)
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -400,29 +402,31 @@ func _set_worksite_page_mode(enabled: bool) -> void:
 			back_button.custom_minimum_size = Vector2(82.0, 40.0 if compact else 48.0)
 			_style_catalogue_worksite_button(back_button, false)
 		if is_instance_valid(top_bar):
+			# Keep BACK at the far left and the active category name at the far
+			# right. The expanding spacer is deliberately between those controls.
+			if not is_instance_valid(marketplace_header_spacer):
+				marketplace_header_spacer = Control.new()
+				marketplace_header_spacer.name = "MarketplaceHeaderBalanceSpacer"
+				marketplace_header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				marketplace_header_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				top_bar.add_child(marketplace_header_spacer)
 			if not is_instance_valid(marketplace_header_title):
 				marketplace_header_title = _label(
 					_marketplace_category_title(current_page),
 					18 if compact else 23,
 					TEXT_MAIN,
-					HORIZONTAL_ALIGNMENT_CENTER
+					HORIZONTAL_ALIGNMENT_RIGHT
 				)
 				marketplace_header_title.name = "MarketplaceWorksiteTitle"
-				marketplace_header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				marketplace_header_title.size_flags_horizontal = Control.SIZE_SHRINK_END
 				marketplace_header_title.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				marketplace_header_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				_apply_menu_3d_label(marketplace_header_title, 1)
 				top_bar.add_child(marketplace_header_title)
 			else:
 				marketplace_header_title.text = _marketplace_category_title(current_page)
+				marketplace_header_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				marketplace_header_title.add_theme_font_size_override("font_size", 18 if compact else 23)
-			if not is_instance_valid(marketplace_header_spacer):
-				marketplace_header_spacer = Control.new()
-				marketplace_header_spacer.name = "MarketplaceHeaderBalanceSpacer"
-				marketplace_header_spacer.custom_minimum_size = Vector2(
-					back_button.custom_minimum_size.x if is_instance_valid(back_button) else 82.0,
-					0.0
-				)
-				top_bar.add_child(marketplace_header_spacer)
 	else:
 		if is_instance_valid(worksite_backdrop):
 			worksite_backdrop.queue_free()
@@ -487,6 +491,8 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	var columns := BoxContainer.new()
 	columns.name = "MarketplaceWorksiteColumns"
 	columns.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Reserve a page-level footer for navigation; controls must never flank the 3D model.
+	columns.offset_bottom = -68.0
 	columns.add_theme_constant_override("separation", 16 if not compact else 10)
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -542,6 +548,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	details_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	details_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	details_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	details_panel.set_meta("shared_background_no_card", true)
 	columns.add_child(details_panel)
 	marketplace_details_panel = details_panel
 
@@ -551,15 +558,6 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	details.add_theme_constant_override("separation", 3 if compact else 6)
 	details_panel.add_child(details)
-
-	marketplace_selection_counter = _label(
-		"DESIGN %02d / %02d" % [current_marketplace_design_index + 1, current_catalogue_designs.size()] if not current_catalogue_designs.is_empty() else "DESIGN 00 / 00",
-		8 if compact else 9,
-		ACCENT_SOFT,
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-	marketplace_selection_counter.name = "MarketplaceSelectionCounter"
-	details.add_child(marketplace_selection_counter)
 
 	if current_catalogue_designs.is_empty():
 		var empty_panel := VBoxContainer.new()
@@ -676,35 +674,59 @@ func _show_catalogue_worksite(category_id: String) -> void:
 
 		_set_utility_design_metadata(design_id, current_marketplace_design_index)
 
+	marketplace_navigation_bar = HBoxContainer.new()
+	marketplace_navigation_bar.name = "MarketplaceWorksiteNavigation"
+	marketplace_navigation_bar.anchor_left = 0.0
+	marketplace_navigation_bar.anchor_right = 1.0
+	marketplace_navigation_bar.anchor_top = 1.0
+	marketplace_navigation_bar.anchor_bottom = 1.0
+	marketplace_navigation_bar.offset_left = 0.0
+	marketplace_navigation_bar.offset_right = 0.0
+	marketplace_navigation_bar.offset_top = -58.0
+	marketplace_navigation_bar.offset_bottom = 0.0
+	marketplace_navigation_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marketplace_navigation_bar.add_theme_constant_override("separation", 0)
+	canvas.add_child(marketplace_navigation_bar)
+
 	marketplace_previous_button = GlassArrowButton.new()
 	marketplace_previous_button.name = "MarketplacePreviousButton"
 	marketplace_previous_button.points_right = false
-	marketplace_previous_button.anchor_left = 0.0
-	marketplace_previous_button.anchor_right = 0.0
-	marketplace_previous_button.anchor_top = 0.5
-	marketplace_previous_button.anchor_bottom = 0.5
-	marketplace_previous_button.offset_left = 12.0
-	marketplace_previous_button.offset_top = -27.0
-	marketplace_previous_button.offset_right = 66.0
-	marketplace_previous_button.offset_bottom = 27.0
+	marketplace_previous_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	marketplace_previous_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	marketplace_previous_button.disabled = current_catalogue_designs.size() <= 1
 	marketplace_previous_button.pressed.connect(_on_marketplace_previous_pressed)
-	preview_region.add_child(marketplace_previous_button)
+	marketplace_navigation_bar.add_child(marketplace_previous_button)
+
+	var left_navigation_spacer := Control.new()
+	left_navigation_spacer.name = "MarketplaceNavigationLeftSpacer"
+	left_navigation_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_navigation_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marketplace_navigation_bar.add_child(left_navigation_spacer)
+
+	marketplace_selection_counter = _label(
+		"DESIGN %02d / %02d" % [current_marketplace_design_index + 1, current_catalogue_designs.size()] if not current_catalogue_designs.is_empty() else "DESIGN 00 / 00",
+		8 if compact else 9,
+		ACCENT_SOFT,
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+	marketplace_selection_counter.name = "MarketplaceSelectionCounter"
+	marketplace_selection_counter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	marketplace_navigation_bar.add_child(marketplace_selection_counter)
+
+	var right_navigation_spacer := Control.new()
+	right_navigation_spacer.name = "MarketplaceNavigationRightSpacer"
+	right_navigation_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_navigation_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marketplace_navigation_bar.add_child(right_navigation_spacer)
 
 	marketplace_next_button = GlassArrowButton.new()
 	marketplace_next_button.name = "MarketplaceNextButton"
 	marketplace_next_button.points_right = true
-	marketplace_next_button.anchor_left = 1.0
-	marketplace_next_button.anchor_right = 1.0
-	marketplace_next_button.anchor_top = 0.5
-	marketplace_next_button.anchor_bottom = 0.5
-	marketplace_next_button.offset_left = -66.0
-	marketplace_next_button.offset_top = -27.0
-	marketplace_next_button.offset_right = -12.0
-	marketplace_next_button.offset_bottom = 27.0
+	marketplace_next_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	marketplace_next_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	marketplace_next_button.disabled = current_catalogue_designs.size() <= 1
 	marketplace_next_button.pressed.connect(_on_marketplace_next_pressed)
-	preview_region.add_child(marketplace_next_button)
+	marketplace_navigation_bar.add_child(marketplace_next_button)
 
 	canvas.resized.connect(_apply_marketplace_worksite_layout)
 	_apply_marketplace_worksite_layout()
@@ -712,7 +734,9 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	set_meta("current_marketplace_design_index", current_marketplace_design_index)
 	set_meta("marketplace_preview_centered", true)
 	set_meta("marketplace_preview_layout", "60:40")
-	set_meta("marketplace_navigation", "previous_next_glass_arrows")
+	set_meta("marketplace_navigation", "bottom_edge_previous_next_glass_arrows")
+	set_meta("marketplace_worksite_header_alignment", "back_left_category_right")
+	set_meta("marketplace_details_background", "shared_page_background")
 
 
 func _apply_marketplace_worksite_layout(_canvas_size: Vector2 = Vector2.ZERO) -> void:
@@ -799,7 +823,7 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 	viewport.name = "MarketplaceEmpty3DViewport"
 	viewport.size = Vector2i(640, 420)
 	viewport.own_world_3d = true
-	viewport.transparent_bg = false
+	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -808,8 +832,7 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#343638")
+	environment.background_mode = Environment.BG_CLEAR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#C8C1B5")
 	environment.ambient_light_energy = 0.72
@@ -824,28 +847,9 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 	key_light.shadow_enabled = false
 	viewport.add_child(key_light)
 
-	var showroom := Node3D.new()
-	showroom.name = "MarketplaceEmptyShowroom"
-	viewport.add_child(showroom)
-	var showroom_floor := MeshInstance3D.new()
-	showroom_floor.name = "MarketplaceShowroomFloor"
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(7.0, 5.0)
-	showroom_floor.mesh = floor_mesh
-	showroom_floor.material_override = _preview_material(Color("#55585A"), 0.92)
-	showroom.add_child(showroom_floor)
-
-	var display_plinth := MeshInstance3D.new()
-	display_plinth.name = "MarketplaceEmptyDisplayPlinth"
-	var plinth_mesh := CylinderMesh.new()
-	plinth_mesh.top_radius = 1.15
-	plinth_mesh.bottom_radius = 1.25
-	plinth_mesh.height = 0.16
-	plinth_mesh.radial_segments = 48
-	display_plinth.mesh = plinth_mesh
-	display_plinth.position = Vector3(0.0, 0.08, 0.0)
-	display_plinth.material_override = _preview_material(Color("#7B766D"), 0.62, 0.18)
-	showroom.add_child(display_plinth)
+	var isolated_model_stage := Node3D.new()
+	isolated_model_stage.name = "MarketplaceIsolatedModelStage"
+	viewport.add_child(isolated_model_stage)
 
 	var camera := Camera3D.new()
 	camera.name = "MarketplaceEmptyShowroomCamera"
@@ -868,15 +872,14 @@ func _create_fence_preview(design_id: String) -> SubViewportContainer:
 	viewport.name = "FencePreviewViewport_" + design_id
 	viewport.size = Vector2i(640, 360)
 	viewport.own_world_3d = true
-	viewport.transparent_bg = false
+	viewport.transparent_bg = true
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	container.add_child(viewport)
 
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#1B2823")
+	environment.background_mode = Environment.BG_CLEAR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#D8D0BE")
 	environment.ambient_light_energy = 0.68
@@ -1157,16 +1160,17 @@ func _apply_menu_3d_label(label: Label, depth: int = 3) -> void:
 
 
 func _make_panel_style() -> StyleBoxFlat:
+	# Details sit directly on the worksite page; this empty style only preserves
+	# readable content insets and does not draw a separate card or background.
 	var style := StyleBoxFlat.new()
-	style.bg_color = CARD_BACKGROUND
-	style.border_color = CARD_BORDER
-	style.set_border_width_all(1)
-	style.border_width_top = 2
-	style.set_corner_radius_all(15)
-	style.shadow_color = Color(0.0, 0.018, 0.012, 0.38)
-	style.shadow_size = 10
-	style.shadow_offset = Vector2(0.0, 4.0)
-	style.anti_aliasing = true
+	style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(0)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.0)
+	style.shadow_size = 0
+	style.shadow_offset = Vector2.ZERO
+	style.anti_aliasing = false
 	style.content_margin_left = 14
 	style.content_margin_right = 14
 	style.content_margin_top = 12
@@ -1233,6 +1237,7 @@ func _clear_content() -> void:
 	marketplace_preview = null
 	marketplace_previous_button = null
 	marketplace_next_button = null
+	marketplace_navigation_bar = null
 	marketplace_selection_counter = null
 	for child in content_body.get_children():
 		content_body.remove_child(child)

@@ -103,7 +103,17 @@ func _run_test() -> void:
 	if not _has_centered_marketplace_preview(dashboard, "MarketplaceEmpty3DPreview"):
 		_fail("Main Building must use the centered worksite-style 3D preview stage.")
 		return
-	var empty_previous := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	var empty_preview := dashboard.find_child("MarketplaceEmpty3DPreview", true, false) as SubViewportContainer
+	if empty_preview == null or empty_preview.get_child_count() != 1:
+		_fail("The building preview must remain an isolated 3D viewport without showroom scenery.")
+		return
+	var empty_viewport := empty_preview.get_child(0) as SubViewport
+	if empty_viewport == null or not empty_viewport.transparent_bg:
+		_fail("The building preview must share the page background through a transparent 3D viewport.")
+		return
+	if empty_preview.find_child("MarketplaceShowroomFloor", true, false) != null or empty_preview.find_child("MarketplaceEmptyDisplayPlinth", true, false) != null:
+		_fail("The empty building preview must not add a floor, plinth or showroom scenery.")
+		return
 	var empty_next := dashboard.find_child("MarketplaceNextButton", true, false) as Button
 	if empty_previous == null or empty_next == null or not empty_previous.disabled or not empty_next.disabled:
 		_fail("Empty building catalogues must retain the worksite arrow controls but disable them until designs exist.")
@@ -172,6 +182,9 @@ func _run_test() -> void:
 		return
 	if not bool(dashboard.get_meta("marketplace_preview_centered", false)):
 		_fail("The marketplace must record its centered preview layout.")
+		return
+	if str(dashboard.get_meta("marketplace_navigation", "")) != "bottom_edge_previous_next_glass_arrows":
+		_fail("Project navigation must stay docked to the bottom edges of the full worksite page.")
 		return
 
 	next_arrow.emit_signal("pressed")
@@ -284,13 +297,43 @@ func _has_centered_marketplace_preview(dashboard: Control, preview_name: String)
 	var details := dashboard.find_child("MarketplaceSelectionDetails", true, false) as PanelContainer
 	var top_bar := dashboard.find_child("ProjectDevelopmentTopBar", true, false) as HBoxContainer
 	var header := dashboard.find_child("MarketplaceWorksiteTitle", true, false) as Label
+	var back := dashboard.find_child("ProjectBackButton", true, false) as Button
+	var header_spacer := dashboard.find_child("MarketplaceHeaderBalanceSpacer", true, false) as Control
+	var canvas := dashboard.find_child("MarketplaceWorksiteCanvas", true, false) as Control
+	var navigation := dashboard.find_child("MarketplaceWorksiteNavigation", true, false) as HBoxContainer
+	var previous := dashboard.find_child("MarketplacePreviousButton", true, false) as Button
+	var next := dashboard.find_child("MarketplaceNextButton", true, false) as Button
+	var counter := dashboard.find_child("MarketplaceSelectionCounter", true, false) as Label
 	if columns == null or preview_region == null or center == null or preview == null or details == null or top_bar == null or header == null:
+		return false
+	if back == null or header_spacer == null or canvas == null or navigation == null or previous == null or next == null or counter == null:
 		return false
 	if preview_region.get_parent() != columns or details.get_parent() != columns:
 		return false
 	if center.get_parent() != preview_region or preview.get_parent() != center:
 		return false
-	if top_bar.get_child_count() != 3 or header.get_parent() != top_bar:
+	if top_bar.get_child_count() != 3 or top_bar.get_child(0) != back or top_bar.get_child(1) != header_spacer or top_bar.get_child(2) != header:
+		return false
+	if header.horizontal_alignment != HORIZONTAL_ALIGNMENT_RIGHT:
+		return false
+	if (header_spacer.size_flags_horizontal & Control.SIZE_EXPAND) == 0:
+		return false
+	if navigation.get_parent() != canvas or previous.get_parent() != navigation or next.get_parent() != navigation or counter.get_parent() != navigation:
+		return false
+	if navigation.get_child_count() != 5 or navigation.get_child(0) != previous or navigation.get_child(2) != counter or navigation.get_child(4) != next:
+		return false
+	if not is_equal_approx(navigation.anchor_left, 0.0) or not is_equal_approx(navigation.anchor_right, 1.0):
+		return false
+	if not is_equal_approx(navigation.anchor_top, 1.0) or not is_equal_approx(navigation.anchor_bottom, 1.0):
+		return false
+	if not is_equal_approx(navigation.offset_left, 0.0) or not is_equal_approx(navigation.offset_right, 0.0):
+		return false
+	if not is_equal_approx(navigation.offset_top, -58.0):
+		return false
+	if not bool(details.get_meta("shared_background_no_card", false)):
+		return false
+	var details_style := details.get_theme_stylebox("panel") as StyleBoxFlat
+	if details_style == null or details_style.bg_color.a > 0.001 or details_style.border_color.a > 0.001:
 		return false
 	var expected_title := str(dashboard.get_meta("active_category", "")).replace("_", " ").to_upper()
 	if header.text != expected_title:
@@ -312,7 +355,10 @@ func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -
 	if str(container.get_meta("fence_design_id", "")) != design_id:
 		return false
 	var viewport := container.get_child(0) as SubViewport
-	if viewport == null or not viewport.own_world_3d:
+	if viewport == null or not viewport.own_world_3d or not viewport.transparent_bg:
+		return false
+	var environment_node := viewport.find_child("*", "WorldEnvironment", true, false) as WorldEnvironment
+	if environment_node == null or environment_node.environment == null or environment_node.environment.background_mode != Environment.BG_CLEAR:
 		return false
 	var model := viewport.find_child("FencePreviewModel_" + design_id, true, false) as Node3D
 	if model == null or str(model.get_meta("fence_design_id", "")) != design_id:
