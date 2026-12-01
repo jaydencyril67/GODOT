@@ -445,7 +445,8 @@ func _run_test() -> void:
 			_fail("The " + ground_id + " item does not display its own 3D ground surface.")
 			return
 		var ground_cost_label := dashboard.find_child("GroundUpgradeCost_" + ground_id, true, false) as Label
-		if ground_cost_label == null or not ground_cost_label.text.contains(_format_test_cost(int(expected_ground["price"]))):
+		var expected_ground_price_text := "$0" if int(expected_ground["price"]) == 0 else _format_test_cost(int(expected_ground["price"]))
+		if ground_cost_label == null or not ground_cost_label.text.contains(expected_ground_price_text):
 			_fail("The " + ground_id + " item must display its exact approved price.")
 			return
 		if int(expected_ground["days"]) > 0 and not ground_cost_label.text.contains("%d DAYS" % int(expected_ground["days"])):
