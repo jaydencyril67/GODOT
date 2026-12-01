@@ -783,8 +783,11 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			var post_plot_start: int = plot_post_transforms[section_index].size()
 			var picket_plot_start: int = plot_picket_transforms[section_index].size()
 			var collision_start := fence_collisions.get_child_count()
-			var edge_basis: Basis = FenceGeometryScript.get_edge_basis(side_start, side_direction, side_length, center)
-			var outward_normal: Vector3 = FenceGeometryScript.get_outward_normal(side_start, side_direction, side_length, center)
+			var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(side_start, side_direction, side_length, center)
+			side_start = edge_frame["start"]
+			side_direction = edge_frame["direction"]
+			var edge_basis: Basis = edge_frame["basis"]
+			var outward_normal: Vector3 = edge_frame["outward_normal"]
 			var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
 			var side_progress_base := progress_start + float(segment_index) * side_progress_span
 			await _append_fence_side_batched(
@@ -1160,8 +1163,11 @@ func _append_fence_side(
 	has_entrance: bool = false,
 	plot_center: Vector3 = Vector3.ZERO
 ) -> void:
-	var normalized_direction := direction.normalized()
-	var edge_basis: Basis = FenceGeometryScript.get_edge_basis(start, normalized_direction, length, plot_center)
+	var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(start, direction, length, plot_center)
+	var canonical_start: Vector3 = edge_frame["start"]
+	var normalized_direction: Vector3 = edge_frame["direction"]
+	var edge_basis: Basis = edge_frame["basis"]
+	start = canonical_start
 	var gate_start := (length - SECTION_GATE_WIDTH) * 0.5
 	var gate_end := gate_start + SECTION_GATE_WIDTH
 	var segments: Array[Vector2] = [Vector2(0.0, length)]
@@ -1226,8 +1232,10 @@ func _append_fence_side_batched(
 	progress_end: float,
 	has_entrance: bool = false
 ) -> void:
-	var normalized_direction := direction.normalized()
-	var edge_basis: Basis = FenceGeometryScript.get_edge_basis(start, normalized_direction, length, plot_center)
+	var edge_frame: Dictionary = FenceGeometryScript.get_edge_frame(start, direction, length, plot_center)
+	var normalized_direction: Vector3 = edge_frame["direction"]
+	var edge_basis: Basis = edge_frame["basis"]
+	start = edge_frame["start"]
 	var gate_start := (length - SECTION_GATE_WIDTH) * 0.5
 	var gate_end := gate_start + SECTION_GATE_WIDTH
 	var segments: Array[Vector2] = [Vector2(0.0, length)]
