@@ -181,21 +181,33 @@ static func _stage(root: Node3D, stage_name: String) -> Node3D:
 
 static func _apply_stage_visibility(root: Node3D, progress_ratio: float) -> void:
 	var p := clampf(progress_ratio, 0.0, 1.0)
-	var gates := {
-		"Stage_SitePreparation": p < 0.25,
-		"Stage_Foundations": p >= 0.10,
-		"Stage_Structure": p >= 0.25,
-		"Stage_Roof": p >= 0.50,
-		"Stage_Finishing": p >= 0.65,
-		"Stage_Handover": p >= 0.90
+	# Each stage owns an explicit slice of the overall schedule. Its components
+	# are revealed in authored order throughout that slice, not popped in as a
+	# single finished shell at one threshold.
+	var stage_windows := {
+		"Stage_SitePreparation": Vector2(0.00, 0.10),
+		"Stage_Foundations": Vector2(0.10, 0.25),
+		"Stage_Structure": Vector2(0.25, 0.50),
+		"Stage_Roof": Vector2(0.50, 0.65),
+		"Stage_Finishing": Vector2(0.65, 0.90),
+		"Stage_Handover": Vector2(0.90, 1.00)
 	}
-	for stage_name in gates:
+	for stage_name in stage_windows:
 		var stage := root.get_node_or_null(str(stage_name)) as Node3D
 		if not is_instance_valid(stage):
 			continue
-		var show_stage := bool(gates[stage_name])
-		stage.visible = show_stage
-		_set_collision_enabled(stage, show_stage)
+		var window: Vector2 = stage_windows[stage_name]
+		var local_progress := clampf((p - window.x) / maxf(window.y - window.x, 0.001), 0.0, 1.0)
+		var stage_children := stage.get_children()
+		var visible_count := ceili(float(stage_children.size()) * local_progress)
+		stage.visible = visible_count > 0
+		for child_index in range(stage_children.size()):
+			var child := stage_children[child_index] as Node3D
+			if not is_instance_valid(child):
+				continue
+			var component_visible := child_index < visible_count
+			child.visible = component_visible
+			_set_collision_enabled(child, component_visible)
 
 
 static func _set_collision_enabled(node: Node, enabled: bool) -> void:
