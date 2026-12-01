@@ -6,7 +6,7 @@ const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.g
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_DESIGNS := [
-	{"id":"standard_security_post","price":8000000,"days":25,"width":8.0,"depth":7.0},
+	{"id":"standard_security_post","price":8000000,"days":25,"width":4.8,"depth":4.2},
 	{"id":"modern_security_post","price":15000000,"days":35,"width":10.5,"depth":8.5},
 	{"id":"executive_security_building","price":28000000,"days":45,"width":13.0,"depth":10.0},
 	{"id":"high_security_facility","price":45000000,"days":60,"width":15.0,"depth":11.5},
@@ -45,28 +45,53 @@ func _run_test() -> void:
 		if not bool(preview_model.get_meta("actual_walk_in_building", false)) or not bool(preview_model.get_meta("real_floor_plan", false)):
 			_fail("%s is missing walk-in building metadata." % str(expected["id"]))
 			return
-		if float(preview_model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
+		var minimum_doorway_width := 0.90 if index == 0 else 1.5
+		if float(preview_model.get_meta("doorway_clear_width_metres", 0.0)) < minimum_doorway_width:
 			_fail("%s does not have a human-sized clear entrance." % str(expected["id"]))
 			return
 		var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
 		var ramp_body := preview_model.find_child("AccessibleEntryRamp_CollisionBody", true, false) as StaticBody3D
 		var door_frame := preview_model.find_child("OpenDoorFrameLeft", true, false) as MeshInstance3D
 		if floor_body == null or ramp_body == null or door_frame == null:
-			_fail("%s is missing a physical floor, accessible entrance ramp or open doorway." % str(expected["id"]))
+			_fail("%s is missing a physical floor, accessible entry ramp or doorway frame." % str(expected["id"]))
 			return
 		var glazing_body := preview_model.find_child("GlazedWindow_CollisionBody", true, false) as StaticBody3D
 		var glazing_collision := glazing_body.get_node_or_null("GlazingCollision") as CollisionShape3D if glazing_body != null else null
 		if glazing_body == null or glazing_collision == null or not (glazing_collision.shape is BoxShape3D):
 			_fail("%s must have solid collision on its glazed windows." % str(expected["id"]))
 			return
-		if preview_model.find_child("DoorLeaf", true, false) != null or preview_model.find_child("DoorCollision", true, false) != null:
-			_fail("%s must retain a clear, walk-through entrance rather than a blocking placeholder door." % str(expected["id"]))
-			return
 		var mesh_count := preview_model.find_children("*", "MeshInstance3D", true, false).size()
 		var body_count := preview_model.find_children("*", "StaticBody3D", true, false).size()
-		if mesh_count < 45 or body_count < 20:
-			_fail("%s is too incomplete to count as a detailed walk-in building (meshes=%d bodies=%d)." % [str(expected["id"]), mesh_count, body_count])
-			return
+		if index == 0:
+			var hinge := preview_model.find_child("DoorHinge", true, false) as Node3D
+			var door_leaf := preview_model.find_child("DoorLeaf", true, false) as AnimatableBody3D
+			var door_collision := door_leaf.get_node_or_null("DoorCollision") as CollisionShape3D if is_instance_valid(door_leaf) else null
+			var far_front_wall := preview_model.find_child("FarFrontWall", true, false) as MeshInstance3D
+			var near_front_band := preview_model.find_child("FrontFacadeBand", true, false) as MeshInstance3D
+			var foundation_visual := preview_model.find_child("ReinforcedFoundation", true, false) as MeshInstance3D
+			var desk_visual := preview_model.find_child("InteriorSecurityDesk", true, false) as MeshInstance3D
+			if hinge == null or door_leaf == null or door_collision == null or door_collision.shape == null:
+				_fail("Level 1 must have a real hinged door leaf with collision.")
+				return
+			if bool(hinge.get_meta("door_open", true)) or not bool(hinge.get_meta("door_swings_inward", false)):
+				_fail("Level 1 door must start closed and swing inward when opened.")
+				return
+			if far_front_wall == null or near_front_band == null or far_front_wall.visibility_range_begin < 34.0 or far_front_wall.visibility_range_end > 145.0 or near_front_band.visibility_range_end > 38.0:
+				_fail("Level 1 must switch from close detail to a simplified distance silhouette.")
+				return
+			if foundation_visual == null or desk_visual == null or foundation_visual.mesh != desk_visual.mesh or not bool(preview_model.get_meta("shared_unit_box_mesh_reuse", false)):
+				_fail("Level 1 rectangular details must reuse the shared low-poly box mesh.")
+				return
+			if mesh_count < 24 or mesh_count >= 55 or body_count < 8 or body_count >= 20:
+				_fail("Level 1 must remain a compact, low-mesh guardhouse (meshes=%d bodies=%d)." % [mesh_count, body_count])
+				return
+		else:
+			if preview_model.find_child("DoorLeaf", true, false) != null or preview_model.find_child("DoorCollision", true, false) != null:
+				_fail("%s must retain its current clear, walk-through entrance until its own refactor turn." % str(expected["id"]))
+				return
+			if mesh_count < 45 or body_count < 20:
+				_fail("%s is too incomplete to count as a detailed walk-in building (meshes=%d bodies=%d)." % [str(expected["id"]), mesh_count, body_count])
+				return
 		if str(expected["id"]) in ["advanced_surveillance_centre", "command_control_centre"]:
 			if preview_model.find_child("SecurityMonitorWallBacking", true, false) == null or preview_model.find_child("ControlRoomConsole", true, false) == null:
 				_fail("%s is missing its surveillance/control-room equipment." % str(expected["id"]))
@@ -180,6 +205,29 @@ func _run_test() -> void:
 		installed_building = building_root.get_node_or_null("SecurityBuilding_LAND-01_standard_security_post") as Node3D
 	if installed_building == null:
 		_fail("A completed building must be physically restored from its saved owned-building record.")
+		return
+	var interactive_hinge := installed_building.find_child("DoorHinge", true, false) as Node3D
+	if interactive_hinge == null:
+		_fail("The saved Level 1 guardhouse must restore its interactive door hinge.")
+		return
+	var door_use_position: Vector3 = interactive_hinge.to_global(Vector3(0.48, 1.06, -2.0))
+	var nearby_hinge := manager.call("get_nearby_interactive_door", door_use_position, 3.6) as Node3D
+	if nearby_hinge != interactive_hinge:
+		_fail("The manager must expose the Level 1 door only when the player is nearby.")
+		return
+	if not bool(manager.call("toggle_nearby_door", door_use_position, 3.6)) or not bool(interactive_hinge.get_meta("door_open", false)):
+		_fail("Nearby door interaction did not open the Level 1 guardhouse door.")
+		return
+	await create_timer(0.40).timeout
+	if not is_equal_approx(interactive_hinge.rotation.y, -PI * 0.5):
+		_fail("The Level 1 door did not complete its inward opening animation.")
+		return
+	if not bool(manager.call("toggle_nearby_door", door_use_position, 3.6)) or bool(interactive_hinge.get_meta("door_open", true)):
+		_fail("Nearby door interaction did not close the Level 1 guardhouse door.")
+		return
+	await create_timer(0.40).timeout
+	if not is_zero_approx(interactive_hinge.rotation.y):
+		_fail("The Level 1 door did not complete its closing animation.")
 		return
 	var standard_placement: Dictionary = manager.call("_get_building_placement", "LAND-01", SecurityBuildingAssetsScript.get_design("standard_security_post"))
 	var expected_position: Vector3 = standard_placement["position"]
