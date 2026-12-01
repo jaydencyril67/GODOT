@@ -676,7 +676,7 @@ func _show_home_scene() -> void:
 		game_clock_paused
 	)
 	campus.call("configure_land_parcels", career.get("land_parcels", []), str(career.get("active_land_parcel_id", "LAND-01")))
-	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix)
+	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix, int(career.get("fence_section_index", 0)))
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
@@ -796,9 +796,11 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 		_show_notice("PAYMENT CANCELLED", "Your available balance changed before confirmation. No money was deducted.")
 		return
 	var previous_pending: Dictionary = pending_value.duplicate(true) if pending_value is Dictionary else {}
+	var active_section_index := int(company_campus.call("get_active_land_parcel_section_index")) if is_instance_valid(company_campus) else int(career.get("fence_section_index", 0))
 	career["balance"] = previous_balance - float(requested_cost)
 	career["pending_fence_upgrade"] = {
 		"level": level,
+		"section_index": active_section_index,
 		"design_name": str(FENCE_UPGRADE_DESIGN_NAMES.get(level, "Fence Level %02d" % level)),
 		"cost": requested_cost,
 		"status": "upgrade_in_progress",
@@ -894,19 +896,23 @@ func _advance_fence_upgrade_schedule() -> void:
 		return
 
 	var previous_level := int(career.get("fence_level", 1))
+	var previous_section_index := int(career.get("fence_section_index", 0))
 	var previous_pending_value: Variant = career.get("pending_fence_upgrade", {})
 	var previous_pending: Dictionary = previous_pending_value.duplicate(true) if previous_pending_value is Dictionary else {}
+	var completed_section_index := clampi(int(previous_pending.get("section_index", previous_section_index)), 0, 15)
 	career["fence_level"] = target_level
+	career["fence_section_index"] = completed_section_index
 	career["pending_fence_upgrade"] = {}
 	if not _save_career():
 		career["fence_level"] = previous_level
+		career["fence_section_index"] = previous_section_index
 		career["pending_fence_upgrade"] = previous_pending
 		return
 
 	last_fence_manager_progress_step = -1
 	last_fence_dashboard_progress_step = -1
 	if is_instance_valid(company_campus):
-		company_campus.call("configure_fence_upgrade_state", target_level, {}, game_date_unix)
+		company_campus.call("configure_fence_upgrade_state", target_level, {}, game_date_unix, completed_section_index)
 	if is_instance_valid(project_dashboard):
 		project_dashboard.call("configure_fence_upgrade_state", target_level, {}, float(career.get("balance", 0.0)))
 	_show_notice(
@@ -1995,6 +2001,8 @@ func _create_company() -> void:
 		career["balance"] = STARTING_COMPANY_BALANCE
 	if not career.has("fence_level"):
 		career["fence_level"] = 1
+	if not career.has("fence_section_index"):
+		career["fence_section_index"] = 0
 	if not career.has("pending_fence_upgrade"):
 		career["pending_fence_upgrade"] = {}
 	if not career.has("development_start_balance_applied"):
