@@ -79,10 +79,10 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 				1.0
 			)
 			if ground_id == "interlock_tiles":
-				var tile_w := maxi(16, int(width / 8))
-				var tile_h := maxi(10, int(height / 8))
+				var tile_w: int = maxi(16, roundi(float(width) / 8.0))
+				var tile_h: int = maxi(10, roundi(float(height) / 8.0))
 				var row := floori(float(y) / float(tile_h))
-				var row_offset := tile_w / 2 if row % 2 == 1 else 0
+				var row_offset: int = floori(float(tile_w) / 2.0) if row % 2 == 1 else 0
 				var local_x := posmod(x + row_offset, tile_w)
 				var local_y := posmod(y, tile_h)
 				if local_x <= 1 or local_y <= 1:
