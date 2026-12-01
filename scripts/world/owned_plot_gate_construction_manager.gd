@@ -178,11 +178,11 @@ func _sync_installed_gate_models() -> void:
 		var model := GateAssetsScript.create_gate_model(design_id, true)
 		if is_instance_valid(model):
 			gate_body.add_child(model)
-		for post_x in [-4.12, 4.12]:
+		for post_x in [-3.70, 3.70]:
 			var collision := CollisionShape3D.new()
 			collision.name = "GatePillarCollision"
 			var shape := BoxShape3D.new()
-			shape.size = Vector3(0.58, 2.65, 0.68)
+			shape.size = Vector3(0.60, 2.65, 0.68)
 			collision.shape = shape
 			collision.position = Vector3(post_x, 1.5, 0.0)
 			gate_body.add_child(collision)
