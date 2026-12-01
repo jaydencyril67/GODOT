@@ -275,8 +275,8 @@ func _run_test() -> void:
 			if outward.length_squared() <= 0.99 or outward.dot(expected_outward) < 0.999:
 				_fail("Plot %02d %s fence section does not face away from its own plot." % [plot_index + 1, side_name])
 				return
-			if edge_basis.z.normalized().dot(outward) < 0.999 or absf(edge_basis.x.normalized().dot(direction)) < 0.999 or absf(edge_basis.determinant() - 1.0) > 0.001:
-				_fail("Plot %02d %s fence basis is not a right-handed, outward-facing edge frame." % [plot_index + 1, side_name])
+			if edge_basis.z.normalized().dot(outward) < 0.999 or edge_basis.x.normalized().dot(direction) < 0.999 or absf(edge_basis.determinant() - 1.0) > 0.001:
+				_fail("Plot %02d %s fence basis is not a right-handed frame aligned with its canonical edge direction." % [plot_index + 1, side_name])
 				return
 			var expected_length := 188.0 if side_name in ["south", "north"] else 138.0
 			if absf(segment_length - expected_length) > 0.001:
@@ -321,8 +321,8 @@ func _run_test() -> void:
 				return
 			for panel_index in range(panel_start, panel_start + panel_count):
 				var panel_transform: Transform3D = panel_transforms[panel_index]
-				if panel_transform.basis.z.normalized().dot(expected_normal) < 0.999 or absf(panel_transform.basis.x.normalized().dot(expected_direction)) < 0.999:
-					_fail("Fence upgrade Level %d generated a panel with the wrong face direction on Plot %02d." % [upgrade_level, int(segment.get("section_index", 0)) + 1])
+				if panel_transform.basis.z.normalized().dot(expected_normal) < 0.999 or panel_transform.basis.x.normalized().dot(expected_direction) < 0.999 or absf(panel_transform.basis.determinant() - 1.0) > 0.001:
+					_fail("Fence upgrade Level %d generated a panel with a reversed edge axis or wrong outward face on Plot %02d." % [upgrade_level, int(segment.get("section_index", 0)) + 1])
 					return
 	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
 		_fail("Replacement fence panels must overlap at their structural posts to prevent visible joint holes.")
