@@ -9,6 +9,7 @@ const CameraResearchDashboardScene: PackedScene = preload("res://scenes/camera_r
 const ProcessorResearchDashboardScene: PackedScene = preload("res://scenes/processor_research_dashboard.tscn")
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
+const GateAssetLibraryScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
@@ -87,6 +88,7 @@ var research_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
 var last_fence_manager_progress_step := -1
 var last_fence_dashboard_progress_step := -1
+var last_owned_gate_dashboard_progress_step := -1
 var career: Dictionary = {}
 var api_client
 var current_screen := "menu"
@@ -224,8 +226,10 @@ func _process(delta: float) -> void:
 		if is_instance_valid(research_allocation_dashboard):
 			research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
 	_advance_fence_upgrade_schedule()
+	_advance_owned_plot_gate_schedule()
 	if is_instance_valid(company_campus):
 		company_campus.call("update_fence_construction_clock", game_date_unix)
+		company_campus.call("update_owned_plot_gate_clock", game_date_unix)
 	var current_day := floori(game_date_unix / 86400.0)
 	var current_month := _get_game_month_key(game_date_unix)
 	if current_month != previous_month:
@@ -679,6 +683,7 @@ func _show_home_scene() -> void:
 	)
 	campus.call("configure_land_parcels", career.get("land_parcels", []), str(career.get("active_land_parcel_id", "LAND-01")))
 	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix, int(career.get("fence_section_index", 0)))
+	campus.call("configure_owned_plot_gate_state", career.get("owned_plot_gates", {}), career.get("pending_owned_plot_gate", {}), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
@@ -743,10 +748,21 @@ func _open_project_from_campus() -> void:
 	project_dashboard.name = "CompanyProjectDashboard"
 	project_dashboard.connect("back_requested", Callable(self, "_return_from_project_dashboard"))
 	project_dashboard.connect("fence_upgrade_requested", Callable(self, "_on_fence_upgrade_requested"))
+	project_dashboard.connect("gate_purchase_requested", Callable(self, "_on_gate_purchase_requested"))
 	project_dashboard.call(
 		"configure_fence_upgrade_state",
 		int(career.get("fence_level", 1)),
 		career.get("pending_fence_upgrade", {}),
+		float(career.get("balance", STARTING_COMPANY_BALANCE))
+	)
+	var selected_plot_id := str(career.get("active_land_parcel_id", "LAND-01"))
+	if is_instance_valid(company_campus):
+		selected_plot_id = str(company_campus.call("get_active_land_parcel_id"))
+	project_dashboard.call(
+		"configure_gate_purchase_state",
+		selected_plot_id,
+		career.get("owned_plot_gates", {}),
+		career.get("pending_owned_plot_gate", {}),
 		float(career.get("balance", STARTING_COMPANY_BALANCE))
 	)
 	root.add_child(project_dashboard)
@@ -754,6 +770,173 @@ func _open_project_from_campus() -> void:
 	var entrance := create_tween()
 	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(root, "modulate:a", 1.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
+	var design := GateAssetLibraryScript.get_design(design_id)
+	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match a configured Utilities catalogue item.")
+		return
+	if not plot_id.begins_with("LAND-") or plot_id != str(career.get("active_land_parcel_id", "LAND-01")) and not _career_plot_is_accessible(plot_id):
+		if not _career_plot_is_accessible(plot_id):
+			_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
+			return
+	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
+	if pending_value is Dictionary and not pending_value.is_empty():
+		_show_notice("GATE INSTALLATION ALREADY PENDING", "A company gate installation is already in progress. Complete it before commissioning another entrance gate.")
+		return
+	var balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
+	if balance < float(requested_cost):
+		_show_notice("INSUFFICIENT COMPANY FUNDS", "This gate requires %s. Your available company balance is %s." % [_format_balance(float(requested_cost)), _format_balance(balance)])
+		return
+	var remaining_balance := balance - float(requested_cost)
+	_show_confirmation(
+		"CONFIRM ENTRANCE GATE PAYMENT",
+		"Commission %s for %s?\n\nFull one-time gate cost: %s\nInstallation duration: %d in-game days\nAvailable balance: %s\nBalance after payment: %s\n\nConfirming records the payment and starts construction at %s. Three construction workers will be present during installation. No construction machines are used for gate installation." % [
+			str(design.get("name", "Selected Gate")),
+			plot_id,
+			_format_balance(float(requested_cost)),
+			requested_duration_days,
+			_format_balance(balance),
+			_format_balance(remaining_balance),
+			plot_id
+		],
+		"CONFIRM PAYMENT",
+		Callable(self, "_complete_gate_purchase_payment").bind(design_id, requested_cost, requested_duration_days, plot_id)
+	)
+
+
+func _career_plot_is_accessible(plot_id: String) -> bool:
+	for parcel_value in career.get("land_parcels", []):
+		if not (parcel_value is Dictionary):
+			continue
+		var parcel: Dictionary = parcel_value
+		if str(parcel.get("id", "")) == plot_id:
+			return bool(parcel.get("access_granted", false)) and str(parcel.get("tenure_status", "")) in ["starter_access", "owned", "rented"]
+	return plot_id == "LAND-01"
+
+
+func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
+	var design := GateAssetLibraryScript.get_design(design_id)
+	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("PAYMENT CANCELLED", "The selected gate is no longer valid. No money was deducted.")
+		return
+	if not _career_plot_is_accessible(plot_id):
+		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
+		return
+	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
+	if pending_value is Dictionary and not pending_value.is_empty():
+		_show_notice("PAYMENT CANCELLED", "Another gate installation is already pending. No money was deducted.")
+		return
+	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
+	if previous_balance < float(requested_cost):
+		_show_notice("PAYMENT CANCELLED", "Your available balance changed before confirmation. No money was deducted.")
+		return
+	var previous_pending: Dictionary = pending_value.duplicate(true) if pending_value is Dictionary else {}
+	var previous_gate_map: Dictionary = career.get("owned_plot_gates", {}).duplicate(true)
+	var start_date := game_date_unix
+	var completion_date := start_date + float(requested_duration_days) * 86400.0
+	career["balance"] = previous_balance - float(requested_cost)
+	career["pending_owned_plot_gate"] = {
+		"plot_id": plot_id,
+		"design_id": design_id,
+		"design_name": str(design.get("name", "Selected Gate")),
+		"cost": requested_cost,
+		"duration_days": requested_duration_days,
+		"status": "installation_in_progress",
+		"construction_phase": "installation",
+		"construction_progress_percent": 0,
+		"construction_days_elapsed": 0.0,
+		"construction_days_remaining": float(requested_duration_days),
+		"started_at_game_date_unix": start_date,
+		"completes_at_game_date_unix": completion_date,
+		"paid_at_game_date_unix": start_date,
+		"paid_at": Time.get_datetime_string_from_system(true)
+	}
+	if not _save_career():
+		career["balance"] = previous_balance
+		career["pending_owned_plot_gate"] = previous_pending
+		career["owned_plot_gates"] = previous_gate_map
+		_show_notice("PAYMENT NOT SAVED", "The gate purchase could not be saved. Your company balance has not changed.")
+		return
+	last_owned_gate_dashboard_progress_step = -1
+	_update_home_status_bar()
+	_refresh_owned_gate_installation_state()
+	_show_notice(
+		"GATE PAYMENT CONFIRMED",
+		"%s has been paid in full for %s. Installation has started and will take %d in-game days. Three workers will be present at the entrance; no machines are used." % [
+			_format_balance(float(requested_cost)),
+			str(design.get("name", "the selected gate")),
+			requested_duration_days
+		]
+	)
+
+
+func _refresh_owned_gate_installation_state() -> void:
+	var installed_gates: Dictionary = career.get("owned_plot_gates", {})
+	var pending_gate: Dictionary = career.get("pending_owned_plot_gate", {})
+	if is_instance_valid(company_campus):
+		company_campus.call("configure_owned_plot_gate_state", installed_gates, pending_gate, game_date_unix)
+	if is_instance_valid(project_dashboard):
+		project_dashboard.call(
+			"configure_gate_purchase_state",
+			str(career.get("active_land_parcel_id", "LAND-01")),
+			installed_gates,
+			pending_gate,
+			float(career.get("balance", 0.0))
+		)
+
+
+func _advance_owned_plot_gate_schedule() -> void:
+	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
+	if not (pending_value is Dictionary) or pending_value.is_empty():
+		if last_owned_gate_dashboard_progress_step != -1:
+			_refresh_owned_gate_installation_state()
+			last_owned_gate_dashboard_progress_step = -1
+		return
+	var pending: Dictionary = pending_value.duplicate(true)
+	if str(pending.get("status", "")) != "installation_in_progress":
+		return
+	var design := GateAssetLibraryScript.get_design(str(pending.get("design_id", "")))
+	if design.is_empty():
+		push_warning("[OwnedPlotGate] Pending installation references an unknown gate design.")
+		return
+	var duration_days := maxf(float(pending.get("duration_days", design.get("duration_days", 1))), 1.0)
+	var start_date := float(pending.get("started_at_game_date_unix", game_date_unix))
+	var elapsed_days := maxf((game_date_unix - start_date) / 86400.0, 0.0)
+	var overall_progress := clampf(elapsed_days / duration_days, 0.0, 1.0)
+	var progress_percent := roundi(overall_progress * 100.0)
+	pending["construction_phase"] = "installation"
+	pending["construction_progress_percent"] = progress_percent
+	pending["construction_days_elapsed"] = minf(elapsed_days, duration_days)
+	pending["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
+	pending["completes_at_game_date_unix"] = start_date + duration_days * 86400.0
+	career["pending_owned_plot_gate"] = pending
+	var dashboard_step := floori(float(progress_percent) / 5.0)
+	if dashboard_step != last_owned_gate_dashboard_progress_step:
+		_refresh_owned_gate_installation_state()
+		last_owned_gate_dashboard_progress_step = dashboard_step
+	if overall_progress < 1.0:
+		return
+	var previous_gate_map: Dictionary = career.get("owned_plot_gates", {}).duplicate(true)
+	var previous_pending := pending.duplicate(true)
+	var installed_gates: Dictionary = previous_gate_map.duplicate(true)
+	installed_gates[str(pending.get("plot_id", "LAND-01"))] = str(pending.get("design_id", ""))
+	career["owned_plot_gates"] = installed_gates
+	career["pending_owned_plot_gate"] = {}
+	if not _save_career():
+		career["owned_plot_gates"] = previous_gate_map
+		career["pending_owned_plot_gate"] = previous_pending
+		return
+	last_owned_gate_dashboard_progress_step = -1
+	_refresh_owned_gate_installation_state()
+	_show_notice(
+		"ENTRANCE GATE COMPLETED",
+		"%s is now installed at %s. The three-person installation crew has left the campus." % [
+			str(pending.get("design_name", "Your new gate")),
+			str(pending.get("plot_id", "your plot"))
+		]
+	)
 
 
 func _on_fence_upgrade_requested(level: int, requested_cost: int) -> void:
