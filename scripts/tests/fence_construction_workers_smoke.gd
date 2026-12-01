@@ -323,100 +323,82 @@ func _run_test() -> void:
 	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")
 		return
-	worker.call("set_work_target", worker.global_position, "installation", "panel_lifting")
-	if worker.is_physics_processing():
-		_fail("A worker already at its workstation must sleep its CharacterBody physics updates.")
+	# Workers are now scenery/patrol actors only. They must never signal a
+	# fence-picket removal, grip, carry, install, sweep, or use tools.
+	var patrol_route: Array[Dictionary] = [
+		{"position": Vector3(2.0, 0.0, -2.0), "fence_target": Vector3(1.0, 0.76, -2.0)},
+		{"position": Vector3(4.0, 0.0, -2.0), "fence_target": Vector3(4.0, 0.76, -1.0)},
+		{"position": Vector3(4.0, 0.0, 2.0), "fence_target": Vector3(3.0, 0.76, 2.0)},
+		{"position": Vector3(2.0, 0.0, 2.0), "fence_target": Vector3(1.0, 0.76, 2.0)}
+	]
+	worker.global_position = patrol_route[0]["position"]
+	worker.reset_physics_interpolation()
+	worker.call("set_patrol_route", patrol_route, 0, 0.0)
+	worker.call("set_work_enabled", true)
+	worker.set("_walk_animation_name", "")
+	if str(worker.call("get_action_state")) != "observing_fence":
+		_fail("A patrol worker must begin by standing and looking toward the fence.")
 		return
-	if bool(worker.call("is_carrying_load")):
-		_fail("A worker must not start with construction material already in its hands.")
+	if worker.has_signal("fence_picket_pull_completed"):
+		_fail("Patrol workers must not expose a signal that can remove fence components.")
+		return
+	for forbidden_meta in ["worker_contact_enabled", "worker_can_pull_fence", "worker_can_carry_materials", "worker_can_install_components", "worker_can_use_tools"]:
+		if bool(worker.get_meta(forbidden_meta, true)):
+			_fail("Workers must remain hands-off; forbidden capability is enabled: " + forbidden_meta)
+			return
+	if bool(worker.call("is_carrying_load")) or bool(worker.get_meta("carries_tools_or_materials", true)):
+		_fail("Patrol workers must remain empty-handed and carry no materials or tools.")
 		return
 	if _contains_box_mesh(worker):
 		_fail("The worker actor contains forbidden box-built body or clothing geometry.")
 		return
 
-	worker.call("set_fence_work_target", Vector3(3.2, 0.0, 0.0), Vector3(3.2, 0.76, 0.0), "demolition", "picket_removal", Vector3.RIGHT)
-	if not worker.is_physics_processing():
-		_fail("A worker must wake its physics body when assigned a distant work target.")
-		return
-	for frame_index in range(300):
-		await physics_frame
-	if worker.global_position.x > 0.80 or worker.global_position.x < 0.35:
-		_fail("The worker crossed the fence or failed to stop against its solid collision body.")
-		return
-	if bool(worker.call("is_carrying_load")):
-		_fail("Demolition workers must pull the fence directly and must never carry a separate prop.")
-		return
-	if worker.find_child("Carry_Anchor", true, false) != null or worker.find_child("Fence_Material_Roll", true, false) != null:
-		_fail("The old carried-material placeholder is still attached to the worker.")
-		return
-	if str(worker.call("_get_action_for_time", 0.25)) != "checking_fence":
-		_fail("The worker must pause to inspect the individual stick before gripping it.")
-		return
-	if str(worker.call("_get_action_for_time", 1.8)) != "holding_fence":
-		_fail("The demolition action cycle does not include the two-handed fence-pulling motion.")
-		return
-	if str(worker.call("_get_action_for_time", 0.8)) != "gripping_fence" or str(worker.call("_get_action_for_time", 2.8)) != "releasing_fence" or str(worker.call("_get_action_for_time", 3.3)) != "standing":
-		_fail("The demolition action cycle is missing its hold, release or stand phases.")
-		return
-	if str(worker.call("_get_action_for_time", 3.8)) != "step_to_next":
-		_fail("The worker must advance only after the stick has been pulled and released.")
-		return
-	if not bool(worker.get_meta("hand_contact_enabled", false)) or str(worker.get_meta("demolition_state_machine", "")) != "walk_check_grip_hold_release_step":
-		_fail("The worker is not configured for visible two-handed fence contact and an ordered work cycle.")
-		return
-	if str(worker.get_meta("demolition_method", "")) != "direct_hand_contact_static_hold_then_release" or bool(worker.get_meta("carries_tools_or_materials", true)):
-		_fail("The worker is not configured for direct, empty-handed fence removal.")
-		return
-
-	for frame_index in range(180):
-		await physics_frame
-	if bool(worker.call("is_carrying_load")):
-		_fail("A demolition worker unexpectedly acquired a carried prop.")
-		return
-	if float(worker.call("get_distance_walked")) <= 0.5:
-		_fail("The source walk animation and actual physics displacement were not exercised.")
-		return
-
-	var second_fence := StaticBody3D.new()
-	second_fence.name = "Fence_For_Grip_Cycle"
-	second_fence.collision_layer = 1
-	var second_fence_shape := CollisionShape3D.new()
-	var second_fence_box := BoxShape3D.new()
-	second_fence_box.size = Vector3(0.18, 2.2, 8.0)
-	second_fence_shape.shape = second_fence_box
-	second_fence.position = Vector3(1.0, 1.1, 10.0)
-	second_fence.add_child(second_fence_shape)
-	world.add_child(second_fence)
-
 	var second_model := _make_mock_rigged_worker()
 	var second_worker := FenceWorkerActorScript.new() as CharacterBody3D
 	if second_worker == null:
-		_fail("A second worker could not be created for the real grip-cycle test.")
+		_fail("A second patrol worker could not be created.")
 		return
 	second_worker.call("initialize", second_model, profiles[1], 1, construction_root)
 	construction_root.add_child(second_worker)
-	second_worker.global_position = Vector3(0.0, 0.0, 10.0)
-	var pull_event := {"completed": false, "segment_index": -1}
-	second_worker.fence_picket_pull_completed.connect(func(_worker_index: int, segment_index: int, _fence_target: Vector3):
-		pull_event["completed"] = true
-		pull_event["segment_index"] = segment_index
-	)
-	second_worker.call(
-		"set_fence_work_target",
-		Vector3(0.58, 0.0, 10.0),
-		Vector3(1.0, 0.76, 10.0),
-		"demolition",
-		"picket_removal",
-		Vector3.RIGHT,
-		0
-	)
-	for frame_index in range(300):
-		await physics_frame
-	if not bool(pull_event["completed"]) or int(pull_event["segment_index"]) != 0:
-		_fail("A worker who reaches the fence must maintain hand contact for the hold interval before emitting its removal event.")
+	second_worker.global_position = patrol_route[2]["position"]
+	second_worker.reset_physics_interpolation()
+	second_worker.call("set_patrol_route", patrol_route, 2, 0.65)
+	second_worker.call("set_work_enabled", true)
+	if int(worker.get_meta("patrol_start_waypoint", -1)) == int(second_worker.get_meta("patrol_start_waypoint", -1)):
+		_fail("Workers must begin at separately distributed patrol points.")
 		return
-	if str(second_worker.call("get_action_state")) not in ["releasing_fence", "standing", "step_to_next", "walking"]:
-		_fail("The worker did not complete the expected grip-hold-and-release state sequence.")
+	if is_equal_approx(float(worker.get_meta("patrol_look_duration_seconds", 0.0)), float(second_worker.get_meta("patrol_look_duration_seconds", 0.0))):
+		_fail("Workers must have independent observation timing rather than synchronized pauses.")
+		return
+	if not bool(worker.get_meta("patrol_is_independent", false)) or not bool(second_worker.get_meta("patrol_is_independent", false)):
+		_fail("Each worker must own an independent patrol state machine.")
+		return
+
+	for frame_index in range(360):
+		await physics_frame
+		await process_frame
+	if float(worker.call("get_distance_walked")) <= 0.5 or float(second_worker.call("get_distance_walked")) <= 0.5:
+		_fail("Patrol workers must physically walk along their route, not stand in place.")
+		return
+	if not worker.is_on_floor() or not second_worker.is_on_floor() or absf(worker.global_position.y) > 0.06 or absf(second_worker.global_position.y) > 0.06:
+		_fail("Patrol workers must remain grounded instead of floating above or sinking into the campus.")
+		return
+	if str(worker.call("get_action_state")) not in ["walking", "observing_fence"] or str(second_worker.call("get_action_state")) not in ["walking", "observing_fence"]:
+		_fail("Workers may only alternate between walking and observing the fence.")
+		return
+	var worker_skeleton := worker.find_child("WorkerSkeleton", true, false) as Skeleton3D
+	if worker_skeleton == null:
+		_fail("The procedural human gait fallback could not find its skeleton.")
+		return
+	var left_leg_bone := worker_skeleton.find_bone("mixamorig_LeftUpLeg")
+	if left_leg_bone < 0:
+		_fail("The worker rig is missing its left upper-leg bone.")
+		return
+	if worker_skeleton.get_bone_pose_rotation(left_leg_bone).is_equal_approx(Quaternion.IDENTITY):
+		_fail("The fallback walk cycle must animate the leg joints in sync with actual ground movement.")
+		return
+	if bool(worker.call("is_carrying_load")) or bool(second_worker.call("is_carrying_load")):
+		_fail("Patrol workers unexpectedly acquired construction materials.")
 		return
 
 	# The replacement fence must begin laid flat toward the plot interior and
@@ -442,29 +424,13 @@ func _run_test() -> void:
 		_fail("A completed installation animation must return to the exact upright fence transform.")
 		return
 
-	second_worker.call("set_work_target", second_worker.global_position, "installation", "panel_lifting")
-	if str(second_worker.call("_get_action_for_time", 1.4)) != "lifting":
-		_fail("The installation worker action cycle is missing its lifting phase.")
+	# The same hands-off behavior is used during demolition, installation and
+	# final inspection; phase labels never grant workers construction actions.
+	if second_worker.has_signal("fence_picket_pull_completed") or bool(second_worker.get_meta("worker_contact_enabled", true)):
+		_fail("Changing construction phase must never enable worker contact with the fence.")
 		return
-	if str(second_worker.call("_get_action_for_time", 2.8)) != "carrying":
-		_fail("The installation worker action cycle is missing its carrying phase.")
-		return
-	if str(second_worker.call("_get_action_for_time", 4.8)) != "laying_panel":
-		_fail("The installation worker action cycle is missing its panel-laying phase.")
-		return
-	if str(second_worker.call("_get_action_for_time", 5.7)) != "aligning_panel":
-		_fail("The installation worker action cycle is missing its panel-alignment phase.")
-		return
-
-	# During final inspection, every worker role must use a relaxed walking-only
-	# cycle. No quality-check, cleanup, lifting, carrying, dropping, or sweeping.
-	second_worker.call("set_work_target", second_worker.global_position, "finishing", "site_cleanup")
-	for inspection_time in [0.2, 2.8, 4.8, 6.4, 8.2]:
-		if str(second_worker.call("_get_action_for_time", inspection_time)) != "inspection_walk":
-			_fail("Final inspection must remain a hands-off walking phase for every worker role.")
-			return
-	if str(second_worker.get_meta("finishing_method", "")) != "slow_fence_perimeter_walk_only_no_component_contact":
-		_fail("Workers are not marked for a slow, non-contact fence inspection walk.")
+	if str(second_worker.call("get_work_role")) != "patrol_observer":
+		_fail("Every construction phase must keep workers in the patrol-observer role.")
 		return
 
 	# Build a compact four-sided patrol loop and verify that the inspection route
@@ -486,6 +452,28 @@ func _run_test() -> void:
 	var route_wrap_position: Vector3 = route_wrap.get("local_position", Vector3.ZERO)
 	if route_start_position.distance_to(route_wrap_position) > 0.001:
 		_fail("The inspection patrol route must loop smoothly around the complete fence perimeter.")
+		return
+	var patrol_waypoints: Array = construction_manager.call("_get_worker_patrol_waypoints")
+	if patrol_waypoints.size() < 3:
+		_fail("The crew patrol route must include multiple points around the active plot.")
+		return
+	for waypoint_value in patrol_waypoints:
+		var waypoint: Dictionary = waypoint_value
+		var patrol_position: Vector3 = waypoint.get("position", Vector3.ZERO)
+		var fence_look_target: Vector3 = waypoint.get("fence_target", Vector3.ZERO)
+		if patrol_position.distance_to(fence_look_target) < 1.4:
+			_fail("Workers must keep a safe non-contact standoff from the fence while observing it.")
+			return
+	var patrol_start_a := int(construction_manager.call("_get_worker_patrol_start_index", 0, patrol_waypoints.size()))
+	var patrol_start_b := int(construction_manager.call("_get_worker_patrol_start_index", 5, patrol_waypoints.size()))
+	if patrol_start_a == patrol_start_b:
+		_fail("The patrol distributor must assign workers across different points of the perimeter.")
+		return
+	if is_equal_approx(
+		float(construction_manager.call("_get_worker_patrol_initial_delay", 0)),
+		float(construction_manager.call("_get_worker_patrol_initial_delay", 1))
+	):
+		_fail("The patrol distributor must stagger the crew's initial movement times.")
 		return
 	var route_start_outward: Vector3 = route_start.get("outward", Vector3.ZERO)
 	if route_start_outward != Vector3.BACK:
@@ -519,7 +507,7 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | direct_picket_hold=verified | grip_hold_release_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_skin_tints.size(), unique_body_builds.size()
 	])
 	world.queue_free()
