@@ -134,6 +134,15 @@ jobs:
       pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
       log_name: project-dashboard-smoke.log
 
+  ground-construction-smoke:
+    name: Per-plot Ground surfaces and construction configuration
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Per-plot Ground surfaces, prices and machine schedule
+      script_path: scripts/tests/ground_construction_smoke.gd
+      pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
+      log_name: ground-construction-smoke.log
+
   owned-plot-gates-smoke:
     name: Owned plot gate catalogue, installation and three-worker crew
     uses: ./.github/workflows/godot-smoke-test.yml
