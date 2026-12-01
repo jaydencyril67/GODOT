@@ -129,8 +129,8 @@ func _run_test() -> void:
 	picket_multi.instance_count = 3
 	var picket_transforms: Array[Transform3D] = [
 		Transform3D(Basis.IDENTITY, Vector3(2.0, 0.76, 3.0)),
-		Transform3D(Basis.IDENTITY, Vector3(2.34, 0.76, 3.0)),
-		Transform3D(Basis.IDENTITY, Vector3(2.68, 0.76, 3.0))
+		Transform3D(Basis.IDENTITY, Vector3(7.7, 0.76, 3.0)),
+		Transform3D(Basis.IDENTITY, Vector3(8.5, 0.76, 3.0))
 	]
 	for picket_index in range(picket_transforms.size()):
 		picket_multi.set_instance_transform(picket_index, picket_transforms[picket_index])
