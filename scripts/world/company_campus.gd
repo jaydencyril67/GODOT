@@ -19,7 +19,7 @@ const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
 const HALF_WIDTH := CAMPUS_WIDTH * 0.5
 const HALF_DEPTH := CAMPUS_DEPTH * 0.5
-const MOVE_SPEED := 2.0
+const MOVE_SPEED := 2.5
 const GRAVITY := 9.8
 const FIRST_PERSON_EYE_HEIGHT := 1.62
 const CAMERA_SENSITIVITY := 0.0055
@@ -420,10 +420,11 @@ func _calculate_move_velocity(move_input: Vector2) -> Vector3:
 	if move_direction.length_squared() <= 0.000001:
 		return Vector3.ZERO
 
-	# Direction is normalized once; input magnitude remains analog. Godot's
-	# CharacterBody3D integrates this velocity through move_and_slide() each
-	# physics tick, keeping travel continuous and collision-resolved.
-	return move_direction.normalized() * MOVE_SPEED * input_strength
+	# Direction is normalized once. Map joystick strength to the requested
+	# speed curve while preserving a continuous ramp from zero input:
+	# 0%=0.0, 25%=1.0, 50%=1.5, 75%=2.0, 100%=2.5 metres/second.
+	var movement_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+	return move_direction.normalized() * movement_speed
 
 
 func _process(_delta: float) -> void:
