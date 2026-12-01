@@ -631,28 +631,29 @@ func _run_test() -> void:
 	if tree_render_instance_total != 88:
 		_fail("The tree render chunks must preserve all 44 trunks and 44 canopies.")
 		return
-	var fence_visual_chunks := campus.get_node_or_null("Campus_Wooden_Fences/Fence_Visual_Chunks") as Node3D
-	if fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
+	var old_post_chunks: Dictionary = construction_manager.get("_old_post_visual_chunks")
+	var old_picket_chunks: Dictionary = construction_manager.get("_old_picket_visual_chunks")
+	var first_post_chunk := old_post_chunks.get(0) as MultiMeshInstance3D
+	var fence_visual_chunks := first_post_chunk.get_parent() as Node3D if is_instance_valid(first_post_chunk) else null
+	if old_post_chunks.size() != 16 or old_picket_chunks.size() != 16 or fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
 		_fail("The wooden fence render must be split into independent post and picket chunks for all sixteen plots.")
 		return
 	var chunked_post_count := 0
 	var chunked_picket_count := 0
 	var wooden_chunk_count := 0
-	for chunk_value in fence_visual_chunks.get_children():
-		var fence_chunk := chunk_value as MultiMeshInstance3D
-		if fence_chunk == null:
-			continue
-		var fence_component := str(fence_chunk.get_meta("fence_component", ""))
-		if fence_component != "posts" and fence_component != "pickets":
-			continue # Ignore separately scoped replacement-level render chunks.
-		wooden_chunk_count += 1
-		if fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
-			_fail("A plot fence render chunk is missing or does not use the intended view-distance limit.")
+	for plot_index in range(16):
+		var post_chunk := old_post_chunks.get(plot_index) as MultiMeshInstance3D
+		var picket_chunk := old_picket_chunks.get(plot_index) as MultiMeshInstance3D
+		if not is_instance_valid(post_chunk) or not is_instance_valid(picket_chunk):
+			_fail("Each plot must have independent wooden post and picket render chunks.")
 			return
-		if fence_component == "posts":
-			chunked_post_count += fence_chunk.multimesh.instance_count
-		elif fence_component == "pickets":
-			chunked_picket_count += fence_chunk.multimesh.instance_count
+		for fence_chunk in [post_chunk, picket_chunk]:
+			wooden_chunk_count += 1
+			if fence_chunk.get_parent() != fence_visual_chunks or fence_chunk.multimesh == null or not is_equal_approx(fence_chunk.visibility_range_end, 205.0):
+				_fail("A plot fence render chunk is missing, misplaced, or does not use the intended view-distance limit.")
+				return
+		chunked_post_count += post_chunk.multimesh.instance_count
+		chunked_picket_count += picket_chunk.multimesh.instance_count
 	if wooden_chunk_count != 32:
 		_fail("The wooden fence system must keep exactly two base render chunks for each of the sixteen plots.")
 		return
