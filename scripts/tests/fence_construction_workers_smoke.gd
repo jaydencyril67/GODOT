@@ -298,7 +298,7 @@ func _run_test() -> void:
 	if worker_visual_root == null or not is_equal_approx(worker_visual_root.rotation.y, PI):
 		_fail("The worker's imported +Z-facing rig must be corrected to face the fence target, not show its back.")
 		return
-	if str(worker.get_meta("worker_physics_mode", "")) != "character_body_respects_fence_and_gate_colliders":
+	if str(worker.get_meta("worker_physics_mode", "")) != "character_body_respects_ground_fence_and_gate_colliders":
 		_fail("The worker must use solid CharacterBody3D collision against fence and gate bodies.")
 		return
 	if int(worker.get_meta("finger_grip_bone_count", 0)) != 0 or bool(worker.get_meta("finger_grip_animation_enabled", true)):
@@ -327,8 +327,8 @@ func _run_test() -> void:
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
 	var patrol_route: Array[Dictionary] = [
 		{"position": Vector3(2.0, 0.0, -2.0), "fence_target": Vector3(1.0, 0.76, -2.0)},
-		{"position": Vector3(4.0, 0.0, -2.0), "fence_target": Vector3(4.0, 0.76, -1.0)},
-		{"position": Vector3(4.0, 0.0, 2.0), "fence_target": Vector3(3.0, 0.76, 2.0)},
+		{"position": Vector3(18.0, 0.0, -2.0), "fence_target": Vector3(18.0, 0.76, -1.0)},
+		{"position": Vector3(18.0, 0.0, 2.0), "fence_target": Vector3(17.0, 0.76, 2.0)},
 		{"position": Vector3(2.0, 0.0, 2.0), "fence_target": Vector3(1.0, 0.76, 2.0)}
 	]
 	worker.global_position = patrol_route[0]["position"]
@@ -393,6 +393,9 @@ func _run_test() -> void:
 	var left_leg_bone := worker_skeleton.find_bone("mixamorig_LeftUpLeg")
 	if left_leg_bone < 0:
 		_fail("The worker rig is missing its left upper-leg bone.")
+		return
+	if int(worker.get_meta("walk_fallback_pose_update_count", 0)) <= 0:
+		_fail("The fallback human walk cycle must update its full-body gait from real ground displacement.")
 		return
 	if worker_skeleton.get_bone_pose_rotation(left_leg_bone).is_equal_approx(Quaternion.IDENTITY):
 		_fail("The fallback walk cycle must animate the leg joints in sync with actual ground movement.")
