@@ -103,11 +103,11 @@ func _physics_process(_delta: float) -> void:
 		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
 		instance.multimesh.set_instance_transform(instance_index, target_transform)
 		if instance == _old_posts and instance_index == 0:
-			print("FENCE_POST_FLUSH_READBACK: node=%s id=%d requested=%.5f actual=%.5f" % [
+			print("FENCE_POST_FLUSH_READBACK: node=%s id=%d requested_y=%.2f actual_y=%.2f" % [
 				instance.name,
 				instance.get_instance_id(),
-				target_transform.basis.get_scale().length(),
-				instance.multimesh.get_instance_transform(instance_index).basis.get_scale().length()
+				target_transform.origin.y,
+				instance.multimesh.get_instance_transform(instance_index).origin.y
 			])
 		applied_update_count += 1
 	set_meta("last_multimesh_transform_flush_count", applied_update_count)
@@ -503,6 +503,13 @@ func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: i
 	# change. Keep the physics-tick queue as a deterministic synchronization
 	# pass for the next frame and for tests that inspect queued updates.
 	instance.multimesh.set_instance_transform(instance_index, instance_transform)
+	if instance == _old_posts and instance_index == 0:
+		print("FENCE_POST_IMMEDIATE_READBACK: requested_y=%.2f actual_y=%.2f format=%d count=%d" % [
+			instance_transform.origin.y,
+			instance.multimesh.get_instance_transform(instance_index).origin.y,
+			instance.multimesh.transform_format,
+			instance.multimesh.instance_count
+		])
 	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
 	_pending_multimesh_transforms[update_key] = {
 		"instance": instance,
