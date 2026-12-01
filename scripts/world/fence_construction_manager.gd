@@ -396,7 +396,11 @@ func _capture_transforms(instance: MultiMeshInstance3D) -> Array[Transform3D]:
 
 
 func _collapsed_transform(original: Transform3D) -> Transform3D:
-	return Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), original.origin)
+	# MultiMesh rejects singular zero-scale bases and silently retains the
+	# previous transform. A tiny non-zero scale remains invisible in-game
+	# while giving the renderer a valid, invertible instance transform.
+	const COLLAPSED_INSTANCE_SCALE := 0.0001
+	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * COLLAPSED_INSTANCE_SCALE), original.origin)
 
 
 func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
