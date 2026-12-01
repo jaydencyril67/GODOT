@@ -1,7 +1,6 @@
 extends SceneTree
 
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
-const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 
 
 func _initialize() -> void:
@@ -254,7 +253,8 @@ func _run_test() -> void:
 		_fail("The fence geometry test requires all 64 plot-side construction sections.")
 		return
 	for plot_index in range(16):
-		var plot_center := sections.get_node("Section_%02d" % (plot_index + 1)).position
+		var plot_node := sections.get_node("Section_%02d" % (plot_index + 1)) as Node3D
+		var plot_center: Vector3 = plot_node.position
 		var side_names: Dictionary = {}
 		var corner_counts: Dictionary = {}
 		var plot_segment_count := 0

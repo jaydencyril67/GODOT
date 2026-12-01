@@ -994,14 +994,16 @@ func _get_segment_outward_normal(segment: Dictionary) -> Vector3:
 			segment.get("plot_center", Vector3.ZERO)
 		)
 	# Compatibility fallback for isolated legacy/test segments without plot data.
-	var legacy_outward := Vector3.BACK
+	# Preserve the old side-specific installation-facing convention for those
+	# synthetic segments; real parcel segments always carry plot-relative normals.
+	var legacy_outward := Vector3.FORWARD
 	match str(segment.get("side", "")):
 		"north":
-			legacy_outward = Vector3.FORWARD
+			legacy_outward = Vector3.BACK
 		"east":
-			legacy_outward = Vector3.RIGHT
-		"west":
 			legacy_outward = Vector3.LEFT
+		"west":
+			legacy_outward = Vector3.RIGHT
 	return legacy_outward
 
 
