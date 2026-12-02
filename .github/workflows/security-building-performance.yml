@@ -47,17 +47,14 @@ jobs:
           restore_project
           trap - EXIT
 
-          # This repository currently contains a known corrupt, standalone
-          # worker-preview source GLB. It is not used by the security-building
-          # runtime/test; allow only its specific import diagnostics here.
-          if grep -E 'Parse Error:|SCRIPT ERROR:' godot-import.log; then
-            exit 1
-          fi
-          if grep -E 'ERROR:' godot-import.log | grep -v -E 'Condition "len != chunk_length"|Condition "err != OK"|Error importing .res://assets/characters/worker_rigged_test\.glb.'; then
+          # Human preview now uses the same validated shared worker loader as
+          # the ten-worker crew, so every project import error is actionable.
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' godot-import.log; then
             exit 1
           fi
           if [ "$import_status" -ne 0 ]; then
-            echo "Godot import exited with status $import_status; continuing only because the known isolated worker-preview GLB is corrupt."
+            echo "::error::Godot resource import exited with status $import_status."
+            exit "$import_status"
           fi
 
       - name: Run security-building construction and performance smoke test

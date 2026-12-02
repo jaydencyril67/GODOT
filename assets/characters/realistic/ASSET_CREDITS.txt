@@ -1,6 +1,6 @@
-REALISTIC HUMAN FOUNDATION — ASSET PROVENANCE
+DIGITAL WORLD WORKER ASSET PROVENANCE
 
-ACTIVE FENCE-CONSTRUCTION WORKER
+ACTIVE TEN-WORKER CREW
 
   Model: Free Construction Worker 3D Model
   Creator/source: Grab3D
@@ -8,30 +8,12 @@ ACTIVE FENCE-CONSTRUCTION WORKER
   Rigged GLB: https://grab3d.com/dl/construction-worker-rigged/construction-worker-rigged.glb
   License: CC0 1.0 (public domain dedication)
   Runtime use: Downloaded once per device and cached under user://character_asset_cache/
-  Features listed by the source: complete construction uniform, white hard hat,
-  humanoid rig, walk and run animation clips.
 
-The game creates ten independent worker actors from one cached source scene. Mesh
-resources are shared between actors; skeletons, animation players, and material
-overrides are independent. The source model contains one face/hair design, so the
-current crew varies skin tint and stature/build rather than claiming ten different
-facial models.
+The ten campus workers are created from one shared source scene. Mesh resources
+and textures are shared, while each worker has its own skeleton, animation
+player, and material overrides. The source includes a complete construction
+uniform, integrated white hard hat, humanoid rig, and animation clips.
 
-LEGACY HUMAN-ASSET FOUNDATION
-
-This folder also retains the earlier game-ready human asset foundation built from
-generated CC0 assets published in:
-
-  Repository: https://github.com/kblood/CharacterCreator
-  Asset source files:
-    output/base_body.glb
-    output/hair_short04.glb
-    output/clothing_shorts.glb
-
-The upstream project states that its generated body, hair and garment GLBs are
-CC0-1.0 when sourced exclusively from the MakeHuman CC0 system assets and the
-project's own generated data. The upstream generator code is GPL-3.0-or-later,
-but that generator code is NOT included or linked into this game.
-
-Asset licence reference:
-  https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md
+No separate prototype, legacy-human, or corrupt worker GLB backups are bundled
+with the project. The Human Factory preview uses the same shared worker loader
+as the ten-worker crew.
