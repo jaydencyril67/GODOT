@@ -956,16 +956,30 @@ func _set_level_set_scope(level: int) -> void:
 			var range_end := mini(range_start + range_count, originals.size())
 			for instance_index in range(range_start, range_end):
 				var instance_transform: Transform3D = originals[instance_index] if should_exist else _collapsed_transform(originals[instance_index])
-				master.multimesh.set_instance_transform(instance_index, instance_transform)
+				_queue_multimesh_transform(master, instance_index, instance_transform)
 				if is_instance_valid(chunk) and chunk.multimesh != null:
 					var local_index := plot_range_start + instance_index - range_start
 					if local_index >= 0 and local_index < plot_originals.size():
 						var local_transform: Transform3D = plot_originals[local_index] if should_exist else _collapsed_transform(plot_originals[local_index])
-						chunk.multimesh.set_instance_transform(local_index, local_transform)
+						_queue_multimesh_transform(chunk, local_index, local_transform)
 			if is_instance_valid(chunk):
 				chunk.visible = should_exist
 
 
+
+
+func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
+		return
+	# MultiMesh interpolation-sensitive transforms are applied only in _physics_process.
+	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
+	_pending_multimesh_transforms[update_key] = {
+		"instance": instance,
+		"index": instance_index,
+		"transform": instance_transform
+	}
 
 
 func _refresh_level_set_scope() -> void:
