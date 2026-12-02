@@ -82,6 +82,15 @@ jobs:
             exit 1
           fi
 
+  building-factory-smoke:
+    name: Login-free Building Factory map and view controls
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Login-free Building Factory map and view controls
+      script_path: scripts/tests/building_factory_smoke.gd
+      pass_marker: "BUILDING_FACTORY_SMOKE_TEST: PASS"
+      log_name: building-factory-smoke.log
+
   project-import-parse:
     name: Import resources and parse project
     runs-on: ubuntu-latest
