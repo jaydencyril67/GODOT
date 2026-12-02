@@ -14,6 +14,7 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
+const WorkerPreviewScene: PackedScene = preload("res://scenes/worker_preview.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -132,6 +133,7 @@ var pending_authenticated_action := ""
 var account_state_ready := false
 var landing_reveal_finished := false
 var landing_menu_buttons: Array[Button] = []
+var worker_preview_button: Button
 var auth_email_input: LineEdit
 var auth_password_input: LineEdit
 var auth_confirm_password_input: LineEdit
@@ -597,6 +599,7 @@ func _show_menu() -> void:
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
+	worker_preview_button = _add_action_button(menu, "WORKER PREVIEW", false, _open_worker_preview)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	var landing_buttons: Array[Button] = [new_game, continue_game, account, settings, exit_game]
@@ -615,6 +618,10 @@ func _show_menu() -> void:
 	menu.add_child(footer)
 
 	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
+
+
+func _open_worker_preview() -> void:
+	get_tree().change_scene_to_packed(WorkerPreviewScene)
 
 
 func _suspend_company_campus_for_phone_app() -> void:
