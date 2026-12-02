@@ -54,8 +54,8 @@ func _run_test() -> void:
 			var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
 			floor_collision = floor_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if floor_body != null else null
 		else:
-			var foundation_stage := preview_model.get_node_or_null("Stage_Foundations") as Node3D
-			var shared_foundation_body := foundation_stage.get_node_or_null("SharedCollisionBody") as StaticBody3D if foundation_stage != null else null
+			var shared_foundation_stage := preview_model.get_node_or_null("Stage_Foundations") as Node3D
+			var shared_foundation_body := shared_foundation_stage.get_node_or_null("SharedCollisionBody") as StaticBody3D if shared_foundation_stage != null else null
 			floor_collision = shared_foundation_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if shared_foundation_body != null else null
 		var ramp_body := preview_model.find_child("AccessibleEntryRamp_CollisionBody", true, false) as StaticBody3D
 		var door_frame := preview_model.find_child("OpenDoorFrameLeft", true, false) as MeshInstance3D
