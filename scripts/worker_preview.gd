@@ -2,6 +2,7 @@ extends Node3D
 ## Standalone public worker preview. The source GLB is kept intact; a spatial
 ## humanoid skin is assembled at runtime so this page remains self-contained.
 
+const RIGGED_MODEL_PATH := "res://assets/characters/worker_rigged_test.glb"
 const MODEL_PATH := "res://assets/worker_replacement.glb"
 const GOLD := Color("#C58A3A")
 const BONE_NAMES := [
@@ -91,9 +92,11 @@ func _build_stage() -> void:
 
 
 func _load_and_rig_worker() -> void:
-	var packed := load(MODEL_PATH) as PackedScene
+	var use_saved_rig := ResourceLoader.exists(RIGGED_MODEL_PATH)
+	var selected_path := RIGGED_MODEL_PATH if use_saved_rig else MODEL_PATH
+	var packed := load(selected_path) as PackedScene
 	if packed == null:
-		_set_status("Could not load res://assets/worker_replacement.glb")
+		_set_status("Could not load the worker GLB: " + selected_path)
 		return
 	model_root = packed.instantiate() as Node3D
 	if model_root == null:
@@ -101,6 +104,13 @@ func _load_and_rig_worker() -> void:
 		return
 	model_root.name = "WorkerRigPreviewModel"
 	turntable.add_child(model_root)
+	if use_saved_rig:
+		skeleton = _find_skeleton(model_root)
+		if skeleton == null:
+			_set_status("The saved rigged GLB has no Skeleton3D")
+			return
+		_set_status("Saved rig loaded · %d bones" % skeleton.get_bone_count())
+		return
 	skeleton = Skeleton3D.new()
 	skeleton.name = "WorkerSkeleton"
 	model_root.add_child(skeleton)
@@ -109,7 +119,17 @@ func _load_and_rig_worker() -> void:
 	if mesh_count == 0:
 		_set_status("No compatible worker mesh could be skinned")
 	else:
-		_set_status("Preview rig ready · %d mesh node(s) · 22 bones" % mesh_count)
+		_set_status("Runtime preview rig ready · %d mesh node(s) · 22 bones" % mesh_count)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 
 func _create_skeleton() -> void:
