@@ -98,23 +98,23 @@ func _build_environment() -> void:
 
 
 func _build_worksite_map() -> void:
-	var floor := MeshInstance3D.new()
-	floor.name = "FactoryWorksiteFloor"
+	var worksite_floor := MeshInstance3D.new()
+	worksite_floor.name = "FactoryWorksiteFloor"
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(MAP_WIDTH, MAP_DEPTH)
 	floor_mesh.subdivide_width = 1
 	floor_mesh.subdivide_depth = 1
-	floor.mesh = floor_mesh
+	worksite_floor.mesh = floor_mesh
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#596168")
 	floor_material.roughness = 0.96
 	floor_material.metallic = 0.0
 	floor_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	floor.material_override = floor_material
-	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	floor.set_meta("surface_role", "empty_manual_building_worksite")
-	add_child(floor)
+	worksite_floor.material_override = floor_material
+	worksite_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	worksite_floor.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	worksite_floor.set_meta("surface_role", "empty_manual_building_worksite")
+	add_child(worksite_floor)
 
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "FactoryGroundCollider"

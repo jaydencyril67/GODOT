@@ -17,7 +17,7 @@ func _run_building_factory_test() -> void:
 
 	var expected_dimensions := Vector2(94.0, 69.0)
 	var map_dimensions: Vector2 = factory.get_meta("map_dimensions_metres")
-	var floor := factory.find_child("FactoryWorksiteFloor", true, false) as MeshInstance3D
+	var worksite_floor := factory.find_child("FactoryWorksiteFloor", true, false) as MeshInstance3D
 	var grid := factory.find_child("FactoryMeasurementGrid", true, false) as MultiMeshInstance3D
 	var player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	var player_camera := factory.find_child("CharacterViewCamera", true, false) as Camera3D
@@ -29,10 +29,10 @@ func _run_building_factory_test() -> void:
 	if not map_dimensions.is_equal_approx(expected_dimensions):
 		_fail("The factory map must be 94 × 69 metres, half the dimensions of a campus plot.")
 		return
-	if floor == null or floor.mesh == null or not floor.mesh is PlaneMesh:
+	if worksite_floor == null or worksite_floor.mesh == null or not worksite_floor.mesh is PlaneMesh:
 		_fail("The factory needs one simple, empty worksite floor.")
 		return
-	var floor_mesh := floor.mesh as PlaneMesh
+	var floor_mesh := worksite_floor.mesh as PlaneMesh
 	if not floor_mesh.size.is_equal_approx(expected_dimensions):
 		_fail("The worksite floor dimensions do not match the factory map.")
 		return
