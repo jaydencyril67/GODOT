@@ -1,0 +1,71 @@
+name: Security Building Performance Regression
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/world/security_building_assets.gd"
+      - "scripts/world/security_building_construction_manager.gd"
+      - "scripts/tests/security_building_construction_smoke.gd"
+      - ".github/workflows/security-building-performance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-building-performance:
+    name: Six security buildings and shared collision regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp project.godot project.godot.ci-backup
+          restore_project() {
+            if [ -f project.godot.ci-backup ]; then mv project.godot.ci-backup project.godot; fi
+          }
+          trap restore_project EXIT
+          sed -i '/^theme\/custom=/d' project.godot
+          set +e
+          godot --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
+          import_status=${PIPESTATUS[0]}
+          set -e
+          restore_project
+          trap - EXIT
+
+          # This repository currently contains a known corrupt, standalone
+          # worker-preview source GLB. It is not used by the security-building
+          # runtime/test; allow only its specific import diagnostics here.
+          if grep -E 'Parse Error:|SCRIPT ERROR:' godot-import.log; then
+            exit 1
+          fi
+          if grep -E 'ERROR:' godot-import.log | grep -v -E 'Condition "len != chunk_length"|Condition "err != OK"|Error importing .res://assets/characters/worker_rigged_test\.glb.'; then
+            exit 1
+          fi
+          if [ "$import_status" -ne 0 ]; then
+            echo "Godot import exited with status $import_status; continuing only because the known isolated worker-preview GLB is corrupt."
+          fi
+
+      - name: Run security-building construction and performance smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script scripts/tests/security_building_construction_smoke.gd 2>&1 | tee security-building-performance.log
+          grep -Fq "SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS" security-building-performance.log
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST:.*(FAIL|ERROR)' security-building-performance.log; then
+            exit 1
+          fi
