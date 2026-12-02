@@ -1564,7 +1564,8 @@ func _update_landing_button_states() -> void:
 	for button in landing_menu_buttons:
 		if not is_instance_valid(button):
 			continue
-		var enabled := landing_reveal_finished and current_screen == "menu" and account_state_ready
+		var is_public_worker_preview := button == worker_preview_button
+		var enabled := landing_reveal_finished and current_screen == "menu" and (account_state_ready or is_public_worker_preview)
 		button.disabled = not enabled
 
 
