@@ -968,20 +968,6 @@ func _set_level_set_scope(level: int) -> void:
 
 
 
-func _queue_multimesh_transform(instance: MultiMeshInstance3D, instance_index: int, instance_transform: Transform3D) -> void:
-	if not is_instance_valid(instance) or instance.multimesh == null:
-		return
-	if instance_index < 0 or instance_index >= instance.multimesh.instance_count:
-		return
-	# MultiMesh interpolation-sensitive transforms are applied only in _physics_process.
-	var update_key := "%d:%d" % [instance.get_instance_id(), instance_index]
-	_pending_multimesh_transforms[update_key] = {
-		"instance": instance,
-		"index": instance_index,
-		"transform": instance_transform
-	}
-
-
 func _refresh_level_set_scope() -> void:
 	for level_value in _level_sets.keys():
 		_set_level_set_scope(int(level_value))
