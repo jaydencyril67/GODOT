@@ -49,15 +49,26 @@ func _run_test() -> void:
 		if float(preview_model.get_meta("doorway_clear_width_metres", 0.0)) < minimum_doorway_width:
 			_fail("%s does not have a human-sized clear entrance." % str(expected["id"]))
 			return
-		var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
+		var floor_collision: CollisionShape3D = null
+		if index == 0:
+			var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
+			floor_collision = floor_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if floor_body != null else null
+		else:
+			var foundation_stage := preview_model.get_node_or_null("Stage_Foundations") as Node3D
+			var shared_foundation_body := foundation_stage.get_node_or_null("SharedCollisionBody") as StaticBody3D if foundation_stage != null else null
+			floor_collision = shared_foundation_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if shared_foundation_body != null else null
 		var ramp_body := preview_model.find_child("AccessibleEntryRamp_CollisionBody", true, false) as StaticBody3D
 		var door_frame := preview_model.find_child("OpenDoorFrameLeft", true, false) as MeshInstance3D
-		if floor_body == null or ramp_body == null or door_frame == null:
+		if floor_collision == null or ramp_body == null or door_frame == null:
 			_fail("%s is missing a physical floor, accessible entry ramp or doorway frame." % str(expected["id"]))
 			return
-		var glazing_body := preview_model.find_child("GlazedWindow_CollisionBody", true, false) as StaticBody3D
-		var glazing_collision := glazing_body.get_node_or_null("GlazingCollision") as CollisionShape3D if glazing_body != null else null
-		if glazing_body == null or glazing_collision == null or not (glazing_collision.shape is BoxShape3D):
+		var glazing_collision: CollisionShape3D = null
+		if index == 0:
+			var glazing_body := preview_model.find_child("GlazedWindow_CollisionBody", true, false) as StaticBody3D
+			glazing_collision = glazing_body.get_node_or_null("GlazingCollision") as CollisionShape3D if glazing_body != null else null
+		else:
+			glazing_collision = preview_model.find_child("GlazedWindow_Collision", true, false) as CollisionShape3D
+		if glazing_collision == null or not (glazing_collision.shape is BoxShape3D):
 			_fail("%s must have solid collision on its glazed windows." % str(expected["id"]))
 			return
 		var mesh_count := preview_model.find_children("*", "MeshInstance3D", true, false).size()
@@ -89,8 +100,12 @@ func _run_test() -> void:
 			if preview_model.find_child("DoorLeaf", true, false) != null or preview_model.find_child("DoorCollision", true, false) != null:
 				_fail("%s must retain its current clear, walk-through entrance until its own refactor turn." % str(expected["id"]))
 				return
-			if mesh_count < 45 or body_count < 20:
-				_fail("%s is too incomplete to count as a detailed walk-in building (meshes=%d bodies=%d)." % [str(expected["id"]), mesh_count, body_count])
+			if mesh_count < 45 or body_count > 8 or body_count < 4:
+				_fail("%s must retain detailed geometry while consolidating static collision bodies (meshes=%d bodies=%d)." % [str(expected["id"]), mesh_count, body_count])
+				return
+			var shared_collision_bodies := preview_model.find_children("SharedCollisionBody", "StaticBody3D", true, false)
+			if shared_collision_bodies.size() < 4:
+				_fail("%s must use stage-level shared collision bodies instead of one body per architectural box." % str(expected["id"]))
 				return
 		if str(expected["id"]) in ["advanced_surveillance_centre", "command_control_centre"]:
 			if preview_model.find_child("SecurityMonitorWallBacking", true, false) == null or preview_model.find_child("ControlRoomConsole", true, false) == null:
