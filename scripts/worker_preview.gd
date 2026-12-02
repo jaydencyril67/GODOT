@@ -305,8 +305,8 @@ func _process(delta: float) -> void:
 	var phase := elapsed * (5.4 if motion == "WALK" else 1.6)
 	if motion == "WALK":
 		var swing := sin(phase) * 0.48
-		_pose(14, Vector3(0, 0, swing))
-		_pose(18, Vector3(0, 0, -swing))
+		_pose(14, Vector3(swing, 0, 0))
+		_pose(18, Vector3(-swing, 0, 0))
 		_pose(7, Vector3(0, 0, -swing * 0.68))
 		_pose(11, Vector3(0, 0, swing * 0.68))
 		_pose(15, Vector3(sin(phase + PI) * 0.22, 0, 0))
