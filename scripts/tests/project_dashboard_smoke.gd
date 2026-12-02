@@ -663,11 +663,22 @@ func _has_valid_security_building_preview(container: SubViewportContainer, desig
 		return false
 	if not bool(model.get_meta("actual_walk_in_building", false)):
 		return false
-	if model.find_child("InteriorFloor_CollisionBody", true, false) == null:
+
+	var floor_collision: CollisionShape3D = null
+	var is_legacy_standard_post := design_id == "standard_security_post"
+	if is_legacy_standard_post:
+		var floor_body := model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
+		floor_collision = floor_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if floor_body != null else null
+	else:
+		var foundation_stage := model.get_node_or_null("Stage_Foundations") as Node3D
+		var foundation_body := foundation_stage.get_node_or_null("SharedCollisionBody") as StaticBody3D if foundation_stage != null else null
+		floor_collision = foundation_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if foundation_body != null else null
+	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
 		return false
-	var collision_bodies := model.find_children("*", "StaticBody3D", true, false)
+
 	var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
-	if design_id == "standard_security_post":
+	var collision_bodies := model.find_children("*", "StaticBody3D", true, false)
+	if is_legacy_standard_post:
 		var hinge := model.find_child("DoorHinge", true, false) as Node3D
 		var door_leaf := model.find_child("DoorLeaf", true, false) as AnimatableBody3D
 		var door_collision := door_leaf.get_node_or_null("DoorCollision") as CollisionShape3D if is_instance_valid(door_leaf) else null
@@ -680,12 +691,21 @@ func _has_valid_security_building_preview(container: SubViewportContainer, desig
 			and mesh_nodes.size() >= 24
 			and mesh_nodes.size() < 55
 		)
+
 	if float(model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
 		return false
 	if model.find_child("OpenDoorFrameLeft", true, false) == null:
 		return false
-	return collision_bodies.size() >= 20 and mesh_nodes.size() >= 45
-
+	var glazing_collision := model.find_child("GlazedWindow_Collision", true, false) as CollisionShape3D
+	var shared_collision_bodies := model.find_children("SharedCollisionBody", "StaticBody3D", true, false)
+	return (
+		glazing_collision != null
+		and glazing_collision.shape is BoxShape3D
+		and collision_bodies.size() >= 4
+		and collision_bodies.size() <= 8
+		and shared_collision_bodies.size() >= 4
+		and mesh_nodes.size() >= 45
+	)
 
 func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
 	if not bool(container.get_meta("actual_3d_preview", false)):
