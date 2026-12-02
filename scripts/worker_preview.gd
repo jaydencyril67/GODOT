@@ -73,17 +73,17 @@ func _build_stage() -> void:
 	fill.omni_range = 5.0
 	add_child(fill)
 
-	var floor := MeshInstance3D.new()
+	var floor_instance := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(5.0, 5.0)
-	floor.mesh = plane
-	floor.position.y = -0.025
+	floor_instance.mesh = plane
+	floor_instance.position.y = -0.025
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#202426")
 	floor_material.roughness = 0.9
-	floor.material_override = floor_material
-	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(floor)
+	floor_instance.material_override = floor_material
+	floor_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(floor_instance)
 
 	turntable = Node3D.new()
 	turntable.name = "WorkerTurntable"
@@ -255,9 +255,9 @@ func _build_interface() -> void:
 	var wave := _make_button("WAVE")
 	wave.pressed.connect(func(): _set_motion("WAVE"))
 	motion_row.add_child(wave)
-	var rotate := _make_button("AUTO ROTATE")
-	rotate.pressed.connect(func(): _set_motion("ROTATE"))
-	motion_row.add_child(rotate)
+	var auto_rotate_button := _make_button("AUTO ROTATE")
+	auto_rotate_button.pressed.connect(func(): _set_motion("ROTATE"))
+	motion_row.add_child(auto_rotate_button)
 	var left := _make_button("TURN LEFT")
 	left.pressed.connect(func(): turntable.rotation.y -= deg_to_rad(30.0))
 	motion_row.add_child(left)
