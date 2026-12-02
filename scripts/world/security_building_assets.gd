@@ -201,16 +201,23 @@ static func _apply_stage_visibility(root: Node3D, progress_ratio: float) -> void
 		var local_progress := clampf((p - window.x) / maxf(window.y - window.x, 0.001), 0.0, 1.0)
 		var is_transient_site_preparation := str(stage_name) == "Stage_SitePreparation"
 		var stage_in_schedule := p >= window.x and (not is_transient_site_preparation or p < window.y)
-		var stage_children := stage.get_children()
-		var visible_count := ceili(float(stage_children.size()) * local_progress) if stage_in_schedule else 0
-		stage.visible = visible_count > 0
-		for child_index in range(stage_children.size()):
-			var child := stage_children[child_index] as Node3D
-			if not is_instance_valid(child):
+		var stage_components: Array[Node3D] = []
+		for stage_child in stage.get_children():
+			var component := stage_child as Node3D
+			if not is_instance_valid(component) or component.name == "SharedCollisionBody":
 				continue
+			stage_components.append(component)
+		var visible_count := ceili(float(stage_components.size()) * local_progress) if stage_in_schedule else 0
+		stage.visible = visible_count > 0
+		for child_index in range(stage_components.size()):
+			var child := stage_components[child_index]
 			var component_visible := child_index < visible_count
 			child.visible = component_visible
-			_set_collision_enabled(child, component_visible)
+			var shared_collision := child.get_meta("security_shared_collision_shape", null) as CollisionShape3D
+			if is_instance_valid(shared_collision):
+				shared_collision.disabled = not component_visible
+			else:
+				_set_collision_enabled(child, component_visible)
 
 
 static func _set_collision_enabled(node: Node, enabled: bool) -> void:
@@ -220,34 +227,46 @@ static func _set_collision_enabled(node: Node, enabled: bool) -> void:
 		_set_collision_enabled(child, enabled)
 
 
-static func _add_solid_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> void:
+static func _get_or_create_stage_collision_body(parent: Node3D) -> StaticBody3D:
+	var existing := parent.get_node_or_null("SharedCollisionBody") as StaticBody3D
+	if is_instance_valid(existing):
+		return existing
 	var body := StaticBody3D.new()
-	body.name = node_name + "_CollisionBody"
+	body.name = "SharedCollisionBody"
 	body.collision_layer = 1
 	body.collision_mask = 1
-	body.position = position
+	body.set_meta("shared_building_stage_collision", true)
+	parent.add_child(body)
+	return body
+
+
+static func _add_solid_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> void:
+	# All fixed box geometry in a construction stage shares one StaticBody3D.
+	# Each component retains its own CollisionShape3D so staged construction
+	# can enable/disable it independently without creating dozens of physics bodies.
+	var body := _get_or_create_stage_collision_body(parent)
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	visual.mesh = mesh
+	visual.mesh = _get_shared_unit_box_mesh()
+	visual.scale = size
+	visual.position = position
 	visual.material_override = material
-	body.add_child(visual)
+	parent.add_child(visual)
+
 	var collision := CollisionShape3D.new()
 	collision.name = node_name + "_Collision"
-	var shape := BoxShape3D.new()
-	shape.size = size
-	collision.shape = shape
+	collision.shape = _get_shared_unit_box_shape()
+	collision.scale = size
+	collision.position = position
 	body.add_child(collision)
-	parent.add_child(body)
+	visual.set_meta("security_shared_collision_shape", collision)
 
 
 static func _add_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, material: Material) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	visual.mesh = mesh
+	visual.mesh = _get_shared_unit_box_mesh()
+	visual.scale = size
 	visual.position = position
 	visual.material_override = material
 	parent.add_child(visual)
@@ -310,25 +329,8 @@ static func _add_side_wall_with_windows(parent: Node3D, side_name: String, x: fl
 
 
 static func _add_window_frame(parent: Node3D, x: float, y: float, z: float, width: float, height: float, glass_material: Material, frame_material: Material, side_window: bool = false) -> void:
-	var glass_body := StaticBody3D.new()
-	glass_body.name = "GlazedWindow_CollisionBody"
-	glass_body.position = Vector3(x, y, z)
-	glass_body.collision_layer = 1
-	glass_body.collision_mask = 1
-	var pane := MeshInstance3D.new()
-	pane.name = "GlazedWindow"
-	var pane_mesh := BoxMesh.new()
-	pane_mesh.size = Vector3(0.045, height - 0.12, width - 0.12) if side_window else Vector3(width - 0.12, height - 0.12, 0.045)
-	pane.mesh = pane_mesh
-	pane.material_override = glass_material
-	glass_body.add_child(pane)
-	var pane_collision := CollisionShape3D.new()
-	pane_collision.name = "GlazingCollision"
-	var pane_shape := BoxShape3D.new()
-	pane_shape.size = pane_mesh.size
-	pane_collision.shape = pane_shape
-	glass_body.add_child(pane_collision)
-	parent.add_child(glass_body)
+	var pane_size := Vector3(0.045, height - 0.12, width - 0.12) if side_window else Vector3(width - 0.12, height - 0.12, 0.045)
+	_add_solid_box(parent, "GlazedWindow", pane_size, Vector3(x, y, z), glass_material)
 	var frame_depth := 0.12
 	if side_window:
 		_add_box(parent, "WindowFrame", Vector3(frame_depth, 0.10, width), Vector3(x, y + height * 0.5, z), frame_material)
