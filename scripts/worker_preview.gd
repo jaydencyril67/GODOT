@@ -1,129 +1,337 @@
 extends Node3D
-const MODEL_PATH := "res://assets/characters/worker_rigged_test.glb"
-const BONES := ["Pelvis","Spine_01","Spine_02","Neck","Head","L_Clavicle","L_UpperArm","L_Forearm","L_Hand","R_Clavicle","R_UpperArm","R_Forearm","R_Hand","L_UpperLeg","L_LowerLeg","L_Foot","R_UpperLeg","R_LowerLeg","R_Foot"]
+## Standalone public worker preview. The source GLB is kept intact; a spatial
+## humanoid skin is assembled at runtime so this page remains self-contained.
+
+const MODEL_PATH := "res://assets/worker_replacement.glb"
+const GOLD := Color("#C58A3A")
+const BONE_NAMES := [
+	"Root", "Pelvis", "Spine_01", "Spine_02", "Neck", "Head",
+	"L_Clavicle", "L_UpperArm", "L_Forearm", "L_Hand",
+	"R_Clavicle", "R_UpperArm", "R_Forearm", "R_Hand",
+	"L_UpperLeg", "L_LowerLeg", "L_Foot", "L_Toe",
+	"R_UpperLeg", "R_LowerLeg", "R_Foot", "R_Toe"
+]
+const BONE_POSITIONS := [
+	Vector3.ZERO, Vector3(0, 0.52, 0), Vector3(0, 0.68, 0),
+	Vector3(0, 0.83, 0), Vector3(0, 0.99, 0), Vector3(0, 1.09, 0),
+	Vector3(-0.075, 0.91, 0), Vector3(-0.13, 0.88, 0),
+	Vector3(-0.18, 0.75, 0), Vector3(-0.205, 0.65, 0),
+	Vector3(0.075, 0.91, 0), Vector3(0.13, 0.88, 0),
+	Vector3(0.18, 0.75, 0), Vector3(0.205, 0.65, 0),
+	Vector3(-0.075, 0.48, 0), Vector3(-0.08, 0.25, 0),
+	Vector3(-0.08, 0.07, 0), Vector3(-0.08, 0.025, -0.09),
+	Vector3(0.075, 0.48, 0), Vector3(0.08, 0.25, 0),
+	Vector3(0.08, 0.07, 0), Vector3(0.08, 0.025, -0.09)
+]
+
 var skeleton: Skeleton3D
-var rest := {}
-var motion := "Idle"
-var elapsed := 0.0
 var model_root: Node3D
+var turntable: Node3D
+var motion := "STAND"
+var elapsed := 0.0
 var status_label: Label
-var picker: OptionButton
+var stand_button: Button
+var walk_button: Button
+
 
 func _ready() -> void:
-	_build_world()
-	_build_ui()
-	_load_model()
+	_build_stage()
+	_build_interface()
+	_load_and_rig_worker()
+	set_process(true)
 
-func _process(delta: float) -> void:
-	elapsed += delta
-	if not is_instance_valid(skeleton): return
-	for bone_name in BONES:
-		var i := skeleton.find_bone(bone_name)
-		if i < 0: continue
-		var r := Vector3.ZERO
-		match motion:
-			"Walk":
-				if bone_name == "L_UpperArm": r.x = sin(elapsed*5.5)*0.38
-				elif bone_name == "R_UpperArm": r.x = -sin(elapsed*5.5)*0.38
-				elif bone_name == "L_UpperLeg": r.x = -sin(elapsed*5.5)*0.48
-				elif bone_name == "R_UpperLeg": r.x = sin(elapsed*5.5)*0.48
-				elif bone_name == "L_LowerLeg": r.x = maxf(0.0,sin(elapsed*5.5+1.4))*0.55
-				elif bone_name == "R_LowerLeg": r.x = maxf(0.0,-sin(elapsed*5.5+1.4))*0.55
-			"Arm Raise":
-				if bone_name in ["L_UpperArm","R_UpperArm"]: r.z = -1.05
-			"Wave":
-				if bone_name == "R_UpperArm": r.z = -1.15
-				elif bone_name == "R_Forearm": r.x = sin(elapsed*5.0)*0.75
-			_:
-				if bone_name == "Spine_01": r.x = sin(elapsed*1.8)*0.025
-		skeleton.set_bone_pose_rotation(i, rest.get(bone_name,Quaternion.IDENTITY)*Quaternion.from_euler(r))
-	if is_instance_valid(model_root):
-		model_root.position.y = 0.025*absf(sin(elapsed*11.0)) if motion == "Walk" else 0.0
 
-func _build_world() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("#111820")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#8C9BAA")
-	e.ambient_light_energy = 0.65
-	env.environment = e
-	add_child(env)
-	var cam := Camera3D.new()
-	cam.position = Vector3(2.6,1.25,3.2)
-	cam.look_at(Vector3(0,0.62,0))
-	cam.current = true
-	add_child(cam)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-35,-25,0)
-	light.light_energy = 1.25
-	add_child(light)
+func _build_stage() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#101315")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#D8D0C4")
+	environment.ambient_light_energy = 0.8
+	world.environment = environment
+	add_child(world)
+
+	var camera := Camera3D.new()
+	camera.position = Vector3(0.0, 0.92, 3.25)
+	camera.fov = 38.0
+	add_child(camera)
+	camera.look_at(Vector3(0.0, 0.60, 0.0), Vector3.UP)
+	camera.current = true
+
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
+	key.light_energy = 1.25
+	key.shadow_enabled = true
+	key.directional_shadow_max_distance = 8.0
+	add_child(key)
+
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(-2,2,1)
+	fill.position = Vector3(-1.8, 2.2, 1.4)
+	fill.light_color = Color("#D4B88E")
 	fill.light_energy = 0.8
+	fill.omni_range = 5.0
 	add_child(fill)
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(8,8)
-	ground.mesh = plane
-	ground.position.y = -0.02
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#29343A")
-	ground.material_override = mat
-	add_child(ground)
 
-func _load_model() -> void:
-	if not ResourceLoader.exists(MODEL_PATH):
-		status_label.text = "Model missing: add worker_rigged_test.glb to assets/characters/"
-		return
+	var floor := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(5.0, 5.0)
+	floor.mesh = plane
+	floor.position.y = -0.025
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = Color("#202426")
+	floor_material.roughness = 0.9
+	floor.material_override = floor_material
+	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(floor)
+
+	turntable = Node3D.new()
+	turntable.name = "WorkerTurntable"
+	add_child(turntable)
+
+
+func _load_and_rig_worker() -> void:
 	var packed := load(MODEL_PATH) as PackedScene
 	if packed == null:
-		status_label.text = "GLB import failed."
+		_set_status("Could not load res://assets/worker_replacement.glb")
 		return
 	model_root = packed.instantiate() as Node3D
-	add_child(model_root)
-	skeleton = _find_skeleton(model_root)
-	if skeleton == null:
-		status_label.text = "No Skeleton3D found in GLB."
+	if model_root == null:
+		_set_status("The worker GLB did not create a 3D scene")
 		return
-	for name in BONES:
-		var i := skeleton.find_bone(name)
-		if i >= 0: rest[name] = skeleton.get_bone_pose_rotation(i)
-	status_label.text = "Rig loaded · %d bones" % skeleton.get_bone_count()
+	model_root.name = "WorkerRigPreviewModel"
+	turntable.add_child(model_root)
+	skeleton = Skeleton3D.new()
+	skeleton.name = "WorkerSkeleton"
+	model_root.add_child(skeleton)
+	_create_skeleton()
+	var mesh_count := _skin_meshes(model_root)
+	if mesh_count == 0:
+		_set_status("No compatible worker mesh could be skinned")
+	else:
+		_set_status("Preview rig ready · %d mesh node(s) · 22 bones" % mesh_count)
 
-func _find_skeleton(n: Node) -> Skeleton3D:
-	if n is Skeleton3D: return n
-	for child in n.get_children():
-		var found := _find_skeleton(child)
-		if found != null: return found
-	return null
 
-func _build_ui() -> void:
+func _create_skeleton() -> void:
+	for bone_name in BONE_NAMES:
+		skeleton.add_bone(bone_name)
+	for index in range(1, BONE_NAMES.size()):
+		skeleton.set_bone_parent(index, 0)
+	for index in range(BONE_NAMES.size()):
+		skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, BONE_POSITIONS[index]))
+
+
+func _skin_meshes(node: Node) -> int:
+	var count := 0
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh is ArrayMesh:
+		if _skin_one_mesh(node as MeshInstance3D):
+			count += 1
+	for child in node.get_children():
+		count += _skin_meshes(child)
+	return count
+
+
+func _skin_one_mesh(instance: MeshInstance3D) -> bool:
+	var source := instance.mesh as ArrayMesh
+	var rebuilt := ArrayMesh.new()
+	var skin := Skin.new()
+	for bone_index in range(BONE_NAMES.size()):
+		skin.add_bind(bone_index, skeleton.get_bone_global_rest(bone_index).affine_inverse())
+	for surface_index in range(source.get_surface_count()):
+		var arrays := source.surface_get_arrays(surface_index)
+		var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		if vertices.is_empty():
+			continue
+		var bones := PackedInt32Array()
+		var weights := PackedFloat32Array()
+		bones.resize(vertices.size() * 4)
+		weights.resize(vertices.size() * 4)
+		for vertex_index in range(vertices.size()):
+			var influence := _weights_for_vertex(vertices[vertex_index])
+			for slot in range(4):
+				bones[vertex_index * 4 + slot] = int(influence[slot * 2])
+				weights[vertex_index * 4 + slot] = float(influence[slot * 2 + 1])
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var new_surface := rebuilt.get_surface_count() - 1
+		var material := source.surface_get_material(surface_index)
+		if material != null:
+			rebuilt.surface_set_material(new_surface, material)
+	if rebuilt.get_surface_count() == 0:
+		return false
+	instance.mesh = rebuilt
+	instance.skin = skin
+	instance.skeleton = instance.get_path_to(skeleton)
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return true
+
+
+func _weights_for_vertex(vertex: Vector3) -> Array:
+	var ax := absf(vertex.x)
+	var y := vertex.y
+	if y < 0.49:
+		var side := 14 if vertex.x < 0.0 else 18
+		var lower := 15 if vertex.x < 0.0 else 19
+		var foot := 16 if vertex.x < 0.0 else 20
+		var toe := 17 if vertex.x < 0.0 else 21
+		if y < 0.12:
+			return [foot, 0.70, toe, 0.20, lower, 0.10, 0, 0.0]
+		if y < 0.29:
+			return [lower, 0.82, side, 0.18, 0, 0.0, 0, 0.0]
+		return [side, 0.82, lower, 0.18, 1, 0.0, 0, 0.0]
+	if ax > 0.105 and y > 0.58:
+		var clavicle := 6 if vertex.x < 0.0 else 10
+		var upper := 7 if vertex.x < 0.0 else 11
+		var forearm := 8 if vertex.x < 0.0 else 12
+		var hand := 9 if vertex.x < 0.0 else 13
+		if ax > 0.185:
+			return [hand, 0.68, forearm, 0.24, upper, 0.08, clavicle, 0.0]
+		if ax > 0.145:
+			return [forearm, 0.78, upper, 0.18, hand, 0.04, clavicle, 0.0]
+		return [upper, 0.78, clavicle, 0.18, forearm, 0.04, 2, 0.0]
+	if y > 1.0:
+		return [5, 0.82, 4, 0.18, 3, 0.0, 0, 0.0]
+	if y > 0.91:
+		return [4, 0.72, 3, 0.28, 2, 0.0, 0, 0.0]
+	if y > 0.79:
+		return [3, 0.72, 2, 0.28, 1, 0.0, 0, 0.0]
+	if y > 0.62:
+		return [2, 0.75, 1, 0.25, 0, 0.0, 0, 0.0]
+	return [1, 0.9, 2, 0.1, 0, 0.0, 0, 0.0]
+
+
+func _build_interface() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.02
-	panel.anchor_top = 0.03
-	panel.anchor_right = 0.98
-	panel.anchor_bottom = 0.25
-	layer.add_child(panel)
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-	var title := Label.new()
-	title.text = "WORKER RIG PREVIEW"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	status_label = Label.new()
-	status_label.text = "Loading..."
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(status_label)
-	picker = OptionButton.new()
-	for item in ["Idle","Walk","Arm Raise","Wave"]: picker.add_item(item)
-	picker.item_selected.connect(func(i: int): motion = picker.get_item_text(i); elapsed = 0.0)
-	box.add_child(picker)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root)
+
+	var header := HBoxContainer.new()
+	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	header.offset_left = 18
+	header.offset_top = 14
+	header.offset_right = -18
+	header.custom_minimum_size.y = 48
+	root.add_child(header)
+
 	var back := Button.new()
-	back.text = "BACK TO LANDING PAGE"
+	back.text = "‹  BACK"
+	back.custom_minimum_size = Vector2(104, 42)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
-	box.add_child(back)
+	header.add_child(back)
+	var heading := Label.new()
+	heading.text = "HUMAN FACTORY  /  WORKER PREVIEW"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#E9E4DA"))
+	header.add_child(heading)
+
+	var controls := VBoxContainer.new()
+	controls.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	controls.offset_left = 16
+	controls.offset_right = -16
+	controls.offset_top = -142
+	controls.offset_bottom = -18
+	controls.add_theme_constant_override("separation", 8)
+	root.add_child(controls)
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_color_override("font_color", Color("#D8C7A9"))
+	controls.add_child(status_label)
+
+	var motion_row := HBoxContainer.new()
+	motion_row.add_theme_constant_override("separation", 6)
+	controls.add_child(motion_row)
+	stand_button = _make_button("STAND")
+	stand_button.pressed.connect(func(): _set_motion("STAND"))
+	motion_row.add_child(stand_button)
+	walk_button = _make_button("WALK")
+	walk_button.pressed.connect(func(): _set_motion("WALK"))
+	motion_row.add_child(walk_button)
+	var wave := _make_button("WAVE")
+	wave.pressed.connect(func(): _set_motion("WAVE"))
+	motion_row.add_child(wave)
+	var rotate := _make_button("AUTO ROTATE")
+	rotate.pressed.connect(func(): _set_motion("ROTATE"))
+	motion_row.add_child(rotate)
+	var left := _make_button("TURN LEFT")
+	left.pressed.connect(func(): turntable.rotation.y -= deg_to_rad(30.0))
+	motion_row.add_child(left)
+	var right := _make_button("TURN RIGHT")
+	right.pressed.connect(func(): turntable.rotation.y += deg_to_rad(30.0))
+	motion_row.add_child(right)
+	_set_motion("STAND")
+
+
+func _make_button(caption: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 42
+	button.add_theme_color_override("font_color", Color("#F3EDE3"))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#282B2C")
+	style.border_color = GOLD
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	button.add_theme_stylebox_override("normal", style)
+	var hover := style.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#49402F")
+	button.add_theme_stylebox_override("hover", hover)
+	return button
+
+
+func _set_motion(next_motion: String) -> void:
+	motion = next_motion
+	elapsed = 0.0
+	stand_button.disabled = motion == "STAND"
+	walk_button.disabled = motion == "WALK"
+	status_label.text = "MOTION: " + motion + "  ·  PREVIEW ONLY"
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(skeleton):
+		return
+	elapsed += delta
+	if motion == "ROTATE":
+		turntable.rotation.y += delta * 0.35
+		_reset_pose()
+		return
+	_reset_pose()
+	var phase := elapsed * (5.4 if motion == "WALK" else 1.6)
+	if motion == "WALK":
+		var swing := sin(phase) * 0.48
+		_pose(14, Vector3(0, 0, swing))
+		_pose(18, Vector3(0, 0, -swing))
+		_pose(7, Vector3(0, 0, -swing * 0.68))
+		_pose(11, Vector3(0, 0, swing * 0.68))
+		_pose(15, Vector3(sin(phase + PI) * 0.22, 0, 0))
+		_pose(19, Vector3(sin(phase) * 0.22, 0, 0))
+		_pose(2, Vector3(0, 0, sin(phase * 2.0) * 0.025))
+	elif motion == "WAVE":
+		_pose(11, Vector3(0, 0, -1.15 + sin(elapsed * 5.0) * 0.22))
+		_pose(12, Vector3(-0.35, 0, 0))
+		_pose(5, Vector3(0, sin(elapsed * 1.8) * 0.08, 0))
+	else:
+		_pose(7, Vector3(0, 0, -0.08))
+		_pose(11, Vector3(0, 0, 0.08))
+		_pose(5, Vector3(0, sin(phase) * 0.025, 0))
+
+
+func _reset_pose() -> void:
+	for index in range(1, BONE_NAMES.size()):
+		skeleton.set_bone_pose_rotation(index, Quaternion.IDENTITY)
+		skeleton.set_bone_pose_position(index, Vector3.ZERO)
+
+
+func _pose(index: int, euler: Vector3) -> void:
+	skeleton.set_bone_pose_rotation(index, Quaternion.from_euler(euler))
+
+
+func _set_status(message: String) -> void:
+	if is_instance_valid(status_label):
+		status_label.text = message
