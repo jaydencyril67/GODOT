@@ -213,7 +213,9 @@ static func _apply_stage_visibility(root: Node3D, progress_ratio: float) -> void
 			var child := stage_components[child_index]
 			var component_visible := child_index < visible_count
 			child.visible = component_visible
-			var shared_collision := child.get_meta("security_shared_collision_shape", null) as CollisionShape3D
+			var shared_collision: CollisionShape3D = null
+			if child.has_meta("security_shared_collision_shape"):
+				shared_collision = child.get_meta("security_shared_collision_shape") as CollisionShape3D
 			if is_instance_valid(shared_collision):
 				shared_collision.disabled = not component_visible
 			else:
