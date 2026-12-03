@@ -63,7 +63,7 @@ func _ready() -> void:
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-		set_meta("mobile_performance_profile", "single_grid_multimesh_no_realtime_shadows")
+	set_meta("mobile_performance_profile", "single_grid_multimesh_no_realtime_shadows")
 
 	_build_environment()
 	_build_worksite_map()
