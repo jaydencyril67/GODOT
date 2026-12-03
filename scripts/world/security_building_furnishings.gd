@@ -328,9 +328,10 @@ static func build(parent: Node3D) -> Dictionary:
 		var zone_mesh := ArrayMesh.new()
 		for material_key in ["wood", "fabric", "metal", "screen", "stone", "foliage", "light"]:
 			var tool_set: Dictionary = tools[material_key]
-			var surface_tool: SurfaceTool = tool_set[zone_name]
-			if surface_tool.get_aabb().size == Vector3.ZERO:
+			var zone_use_counts: Dictionary = tool_set["__zone_use_counts"]
+			if int(zone_use_counts[zone_name]) == 0:
 				continue
+			var surface_tool: SurfaceTool = tool_set[zone_name]
 			surface_tool.generate_normals()
 			surface_tool.index()
 			var surface_index := zone_mesh.get_surface_count()
@@ -450,10 +451,13 @@ static func _create_surface_tools() -> Dictionary:
 	result["tile"] = tile_tool
 	for material_key in ["wood", "fabric", "metal", "screen", "stone", "foliage", "light"]:
 		var zone_tools: Dictionary = {}
+		var zone_use_counts: Dictionary = {}
 		for zone_name in RENDER_ZONE_NAMES:
 			var tool := SurfaceTool.new()
 			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 			zone_tools[zone_name] = tool
+			zone_use_counts[zone_name] = 0
+		zone_tools["__zone_use_counts"] = zone_use_counts
 		result[material_key] = zone_tools
 	return result
 
@@ -502,7 +506,11 @@ static func _get_render_zone_for_position(position: Vector3) -> String:
 static func _get_zone_tool(tool_or_zones: Variant, position: Vector3) -> SurfaceTool:
 	if tool_or_zones is SurfaceTool:
 		return tool_or_zones as SurfaceTool
-	return tool_or_zones[_get_render_zone_for_position(position)] as SurfaceTool
+	var zone_tools: Dictionary = tool_or_zones
+	var zone_name := _get_render_zone_for_position(position)
+	var zone_use_counts: Dictionary = zone_tools["__zone_use_counts"]
+	zone_use_counts[zone_name] = int(zone_use_counts[zone_name]) + 1
+	return zone_tools[zone_name] as SurfaceTool
 
 
 static func _box(tool_or_zones: Variant, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
