@@ -47,6 +47,8 @@ var operable_doors: Array[AnimatableBody3D] = []
 var nearest_operable_door: AnimatableBody3D
 var door_control_button: Button
 var building_roof: Node3D
+var render_focus_update_timer := 0.0
+var active_render_zone_count := 0
 
 
 func _ready() -> void:
@@ -64,7 +66,10 @@ func _ready() -> void:
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-	set_meta("mobile_performance_profile", "single_grid_eight_static_fitout_batches_no_dynamic_furniture")
+	set_meta("mobile_performance_profile", "shared_structure_collision_seven_spatial_furniture_zones_front_focus_and_distance_culling")
+	set_meta("render_focus_mode", "camera_forward_room_zone_focus")
+	set_meta("render_distance_culling_end_metres", 44.0)
+	set_meta("render_distance_culling_margin_metres", 6.0)
 
 	_build_environment()
 	_build_worksite_map()
@@ -156,8 +161,8 @@ func _build_security_building_01() -> void:
 	building.set_meta("wall_sides", 4)
 	building.set_meta("main_door_opening_width_metres", BUILDING_01_DOOR_WIDTH)
 	building.set_meta("main_door_leaf_count", 2)
-	building.set_meta("has_foundation", false)
-	building.set_meta("has_floor_slab", false)
+	building.set_meta("has_foundation", true)
+	building.set_meta("has_floor_slab", true)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_ceiling", false)
 	building.set_meta("window_count", 10)
@@ -167,6 +172,12 @@ func _build_security_building_01() -> void:
 	building.set_meta("furniture_count", 0)
 	building.set_meta("decoration_count", 0)
 	add_child(building)
+	var foundation_summary: Dictionary = FurnishingsScript.build_foundation(building)
+	for foundation_key in foundation_summary.keys():
+		building.set_meta(str(foundation_key), foundation_summary[foundation_key])
+	var floor_slab_summary: Dictionary = FurnishingsScript.build_floor_slab(building)
+	for slab_key in floor_slab_summary.keys():
+		building.set_meta(str(slab_key), floor_slab_summary[slab_key])
 
 	var half_width := BUILDING_01_WIDTH * 0.5
 	var half_depth := BUILDING_01_DEPTH * 0.5
@@ -245,6 +256,7 @@ func _build_security_building_01() -> void:
 		building.set_meta(str(summary_key), furnishing_summary[summary_key])
 	building.set_meta("prop_count", furnishing_summary["decorative_accessory_count"])
 	building.set_meta("decoration_count", furnishing_summary["decorative_accessory_count"])
+	building.set_meta("procedural_texture_count", 7)
 	building.set_meta("operable_door_leaf_count", operable_doors.size())
 	building.set_meta("doors_start_open", true)
 	building.set_meta("door_interaction", "nearby_touch_button_or_E_key")
@@ -253,9 +265,12 @@ func _build_security_building_01() -> void:
 		"east_wing_two_rooms", "rear_west_room", "rear_centre_room", "rear_east_room"
 	])
 	set_meta("building_count", 1)
-	set_meta("construction_stage", "security_building_01_complete_textured_interior_fitout")
+	set_meta("construction_stage", "security_building_01_foundation_slab_and_complete_textured_interior")
 	set_meta("interior_finish", "warm_modern_painted_walls_oak_porcelain_and_neutral_fabric")
-	set_meta("mobile_fitout_profile", "eight_merged_material_batches_static_collision_no_dynamic_furniture")
+	set_meta("mobile_fitout_profile", "seven_spatial_zones_shared_material_surfaces_static_collision_no_dynamic_furniture")
+	set_meta("render_focus_mode", "camera_forward_focus_with_native_frustum_culling")
+	set_meta("render_distance_culling_end_metres", 62.0)
+	set_meta("render_distance_culling_margin_metres", 8.0)
 
 
 func _build_window_wall_x(
@@ -658,7 +673,7 @@ func _build_cameras() -> void:
 	player_camera.name = "CharacterViewCamera"
 	player_camera.fov = 78.0
 	player_camera.near = 0.08
-	player_camera.far = 145.0
+	player_camera.far = 105.0
 	player_camera.cull_mask = 1
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(player_camera)
@@ -794,9 +809,36 @@ func _physics_process(delta: float) -> void:
 	player.rotation.y = -camera_yaw
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_door_interaction()
 	_update_character_camera()
+	render_focus_update_timer += delta
+	if render_focus_update_timer >= 0.2:
+		render_focus_update_timer = 0.0
+		_update_render_focus()
+
+
+func _update_render_focus() -> void:
+	if not is_instance_valid(player_camera):
+		return
+	var camera_position := player_camera.global_position
+	var camera_forward := -player_camera.global_transform.basis.z.normalized()
+	active_render_zone_count = 0
+	var render_zones := get_tree().get_nodes_in_group("security_building_render_zones")
+	for zone_value in render_zones:
+		var zone := zone_value as MeshInstance3D
+		if zone == null or zone.mesh == null:
+			continue
+		var zone_center := zone.to_global(zone.get_aabb().get_center())
+		var offset := zone_center - camera_position
+		var distance := offset.length()
+		var is_near_player := distance <= 12.0
+		var is_in_front_focus := is_near_player or camera_forward.dot(offset / maxf(distance, 0.001)) >= -0.12
+		zone.visible = is_in_front_focus
+		if is_in_front_focus:
+			active_render_zone_count += 1
+	set_meta("active_render_zone_count", active_render_zone_count)
+	set_meta("render_focus_zone_total", render_zones.size())
 
 
 func _update_character_camera() -> void:

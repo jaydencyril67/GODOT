@@ -180,8 +180,42 @@ func _run_building_factory_test() -> void:
 		_fail("The double entrance did not reach its fully open position.")
 		return
 
-	if bool(building.get_meta("has_foundation")) or bool(building.get_meta("has_floor_slab")):
-		_fail("The fit-out must not silently add a structural foundation or floor slab.")
+	if not bool(building.get_meta("has_foundation")) or not bool(building.get_meta("has_floor_slab")):
+		_fail("Security Building 01 must include both a structural foundation and separate floor slab.")
+		return
+	var foundation := building.find_child("FoundationAssembly", true, false) as Node3D
+	var foundation_visual := building.find_child("FoundationConcreteBatch", true, false) as MeshInstance3D
+	var foundation_collision := building.find_child("FoundationCollision", true, false) as StaticBody3D
+	if foundation == null or foundation_visual == null or foundation_visual.mesh == null or foundation_collision == null:
+		_fail("The foundation assembly needs one batched concrete mesh and shared collision body.")
+		return
+	if int(foundation.get_meta("perimeter_strip_footing_count")) != 4 or int(foundation.get_meta("isolated_pad_footing_count")) != 12 or int(foundation.get_meta("connecting_ground_beam_count")) != 7:
+		_fail("Foundation geometry must contain four strip footings, twelve pads and seven connecting ground beams.")
+		return
+	if foundation_collision.get_child_count() != 23 or int(foundation.get_meta("collision_shape_count")) != 23:
+		_fail("Foundation components must share one static body with 23 collision shapes.")
+		return
+	if foundation.get_child_count() != 2 or foundation_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		_fail("The foundation must remain one visual mesh with no real-time shadow cost.")
+		return
+	var floor_slab := building.find_child("FloorSlab", true, false) as StaticBody3D
+	if floor_slab == null:
+		_fail("The separate concrete floor slab is missing.")
+		return
+	var slab_visual := floor_slab.find_child("FloorSlabConcreteMesh", true, false) as MeshInstance3D
+	var slab_collision := floor_slab.find_child("FloorSlabCollision", true, false) as CollisionShape3D
+	if slab_visual == null or slab_visual.mesh == null or slab_collision == null:
+		_fail("The floor slab needs a visual mesh and one matching collision shape.")
+		return
+	var slab_mesh := slab_visual.mesh as BoxMesh
+	if slab_mesh == null or not slab_mesh.size.is_equal_approx(Vector3(47.6, 0.18, 31.6)):
+		_fail("The reinforced floor slab must be 47.6 × 31.6 metres and 180 mm thick.")
+		return
+	if not is_equal_approx(slab_visual.position.y, -0.09):
+		_fail("The floor slab top must align with the building's finished floor datum.")
+		return
+	if int(building.get_meta("floor_slab_collision_shape_count")) != 1:
+		_fail("The floor slab must use one simple collision shape.")
 		return
 	if fitout == null:
 		_fail("The building must include its complete InteriorFitOut.")
@@ -191,34 +225,71 @@ func _run_building_factory_test() -> void:
 		if child is MeshInstance3D:
 			furniture_batches += 1
 			var batch := child as MeshInstance3D
-			if batch.mesh == null or batch.material_override == null:
-				_fail("Every furniture batch must have a combined mesh and shared material.")
+			if batch.mesh == null or batch.mesh.get_surface_count() == 0:
+				_fail("Every furniture batch must have a combined mesh and at least one surface.")
 				return
+			if batch.material_override == null:
+				for surface_index in range(batch.mesh.get_surface_count()):
+					if batch.mesh.surface_get_material(surface_index) == null:
+						_fail("Every room-zone surface must retain its shared material assignment.")
+						return
 			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 				_fail("Furniture batches must not introduce real-time shadows or GI costs.")
 				return
-	if furniture_batches != 8 or int(building.get_meta("furniture_mesh_batch_count")) != 8:
-		_fail("The complete fit-out must remain grouped into eight static material batches.")
+	if furniture_batches != 8 or int(building.get_meta("furniture_mesh_batch_count")) != 8 or int(building.get_meta("furniture_render_zone_count")) != 7:
+		_fail("The fit-out must remain grouped into seven room zones plus one separate floor-finish batch.")
 		return
-	for batch_name in [
-		"FitOutBatch_wood", "FitOutBatch_fabric", "FitOutBatch_metal",
-		"FitOutBatch_screen", "FitOutBatch_tile", "FitOutBatch_stone",
-		"FitOutBatch_foliage", "FitOutBatch_light"
-	]:
-		if fitout.find_child(batch_name, true, false) == null:
-			_fail("A required textured furniture material batch is missing: " + batch_name)
+	if int(building.get_meta("furniture_material_surface_count")) < 30:
+		_fail("Spatially batched furniture must retain shared material surfaces in each visible room zone.")
+		return
+	if int(building.get_meta("furniture_distance_culling_end_metres")) != 44 or int(building.get_meta("furniture_distance_culling_margin_metres")) != 6:
+		_fail("Furniture must preserve its configured distance-based culling thresholds.")
+		return
+	if not bool(building.get_meta("furniture_camera_frustum_culling")) or not bool(building.get_meta("furniture_front_focus_culling")):
+		_fail("Furniture batches must enable camera-frustum and front-focus visibility management.")
+		return
+	var floor_finish := fitout.find_child("FloorFinishSurface", true, false) as MeshInstance3D
+	if floor_finish == null or floor_finish.mesh == null:
+		_fail("The porcelain floor finish must be a separate combined surface on top of the concrete slab.")
+		return
+	for zone_name in ["front_lobby", "middle_west", "middle_centre", "middle_east", "rear_west", "rear_server", "rear_east"]:
+		var zone := fitout.find_child("FitOutZone_" + zone_name, true, false) as MeshInstance3D
+		if zone == null or zone.mesh == null or zone.mesh.get_surface_count() < 3:
+			_fail("A room-specific furniture render zone is missing or has too few shared material surfaces: " + zone_name)
 			return
-	var wood_batch := fitout.find_child("FitOutBatch_wood", true, false) as MeshInstance3D
-	var fabric_batch := fitout.find_child("FitOutBatch_fabric", true, false) as MeshInstance3D
-	var tile_batch := fitout.find_child("FitOutBatch_tile", true, false) as MeshInstance3D
-	if not (wood_batch.material_override is StandardMaterial3D) or (wood_batch.material_override as StandardMaterial3D).albedo_texture == null:
-		_fail("Furniture wood must use its procedural grain texture.")
+		if not zone.is_in_group("security_building_render_zones"):
+			_fail("Every furniture zone must participate in camera focus culling.")
+			return
+		if not is_equal_approx(zone.visibility_range_end, 44.0) or not is_equal_approx(zone.visibility_range_end_margin, 6.0):
+			_fail("Furniture zones must use the configured distance-based visibility range.")
+			return
+		if zone.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED:
+			_fail("Compatibility rendering must use fast hysteresis-based distance culling, not transparent fading.")
+			return
+	var wood_batch := fitout.find_child("FitOutZone_middle_centre", true, false) as MeshInstance3D
+	var fabric_batch := fitout.find_child("FitOutZone_front_lobby", true, false) as MeshInstance3D
+	var tile_batch := floor_finish
+	var wood_texture_found := false
+	for surface_index in range(wood_batch.mesh.get_surface_count()):
+		var surface_material := wood_batch.mesh.surface_get_material(surface_index) as StandardMaterial3D
+		if surface_material != null and surface_material.albedo_texture != null:
+			wood_texture_found = true
+	if not wood_texture_found:
+		_fail("Furniture wood must use its procedural grain texture within its shared material surfaces.")
 		return
-	if not (fabric_batch.material_override is StandardMaterial3D) or (fabric_batch.material_override as StandardMaterial3D).albedo_texture == null:
-		_fail("Seating upholstery must use its procedural fabric texture.")
+	var fabric_texture_found := false
+	for surface_index in range(fabric_batch.mesh.get_surface_count()):
+		var surface_material := fabric_batch.mesh.surface_get_material(surface_index) as StandardMaterial3D
+		if surface_material != null and surface_material.albedo_texture != null:
+			fabric_texture_found = true
+	if not fabric_texture_found:
+		_fail("Seating upholstery must use its procedural fabric texture within its shared material surfaces.")
 		return
 	if not (tile_batch.material_override is StandardMaterial3D) or (tile_batch.material_override as StandardMaterial3D).albedo_texture == null:
 		_fail("The floor finish must use its procedural porcelain tile texture.")
+		return
+	if int(building.get_meta("procedural_texture_count")) != 7:
+		_fail("The building must reuse seven procedural texture maps across its interior and structural finishes.")
 		return
 	if int(building.get_meta("furniture_count")) < 90 or int(building.get_meta("decoration_count")) < 30:
 		_fail("All nine rooms must be fully furnished with practical accessories.")
@@ -234,7 +305,7 @@ func _run_building_factory_test() -> void:
 		_fail("The fit-out must use static, shadow-free furniture for mobile performance.")
 		return
 	if int(building.get_meta("interior_light_count")) != 4:
-		_fail("Each interior zone must have local soft lighting.")
+		_fail("The interior must retain four local soft lights for mobile performance.")
 		return
 	if int(building.get_meta("emissive_light_panel_count")) != 20:
 		_fail("The roof soffit should use twenty batched emissive light panels.")
@@ -242,6 +313,28 @@ func _run_building_factory_test() -> void:
 	if int(building.get_meta("prop_count")) < 30:
 		_fail("The complete interior should include practical accessories as well as furniture.")
 		return
+	# The camera-forward focus pass should keep near furniture visible and
+	# suppress distant room zones that sit behind the player's viewing direction.
+	factory.set("camera_yaw", PI)
+	factory.set("camera_pitch", 0.0)
+	factory.call("_update_character_camera")
+	factory.call("_update_render_focus")
+	var total_render_zones := get_tree().get_nodes_in_group("security_building_render_zones").size()
+	var visible_render_zones := 0
+	for zone_value in get_tree().get_nodes_in_group("security_building_render_zones"):
+		var zone := zone_value as MeshInstance3D
+		if zone != null and zone.visible:
+			visible_render_zones += 1
+	if total_render_zones != 7 or visible_render_zones <= 0 or visible_render_zones >= total_render_zones:
+		_fail("Front-focus rendering must retain nearby zones and cull zones behind the camera.")
+		return
+	factory.set("camera_yaw", 0.0)
+	factory.call("_update_character_camera")
+	factory.call("_update_render_focus")
+	if int(factory.get_meta("render_focus_zone_total")) != 7 or int(factory.get_meta("active_render_zone_count")) != 7:
+		_fail("The live camera focus controller must track and reveal the seven zones that are in front of the camera.")
+		return
+
 	if int(factory.get_meta("building_count")) != 1 or int(factory.get_meta("initial_building_count")) != 1:
 		_fail("The factory must report exactly one constructed building.")
 		return

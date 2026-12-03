@@ -1,17 +1,33 @@
 extends RefCounted
 ## Mobile-first interior fit-out for Security Building 01.
-## All static furniture is merged into a small set of material batches.
-## Only a single static body owns coarse furniture collision shapes.
+## Static furniture is merged by material inside seven room-sized render zones.
+## One shared static body owns coarse furniture collision shapes.
 
 const BUILDING_WIDTH := 48.0
 const BUILDING_DEPTH := 32.0
 const TEXTURE_SIZE := 128
+const RENDER_ZONE_NAMES := [
+	"front_lobby",
+	"middle_west",
+	"middle_centre",
+	"middle_east",
+	"rear_west",
+	"rear_server",
+	"rear_east"
+]
+const FURNITURE_VISIBILITY_END := 44.0
+const FURNITURE_VISIBILITY_MARGIN := 6.0
 
 static var _unit_box: BoxMesh
 static var _unit_cylinder: CylinderMesh
+static var _painted_wall_material: StandardMaterial3D
+static var _roof_soffit_material: StandardMaterial3D
+static var _structural_concrete_material: StandardMaterial3D
 
 
 static func create_painted_wall_material() -> StandardMaterial3D:
+	if _painted_wall_material != null:
+		return _painted_wall_material
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("#F0ECE3")
 	material.albedo_texture = _make_texture("paint", 17)
@@ -19,10 +35,13 @@ static func create_painted_wall_material() -> StandardMaterial3D:
 	material.uv1_scale = Vector3(3.0, 3.0, 1.0)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+	_painted_wall_material = material
+	return _painted_wall_material
 
 
 static func create_roof_soffit_material() -> StandardMaterial3D:
+	if _roof_soffit_material != null:
+		return _roof_soffit_material
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("#EEE9DF")
 	material.albedo_texture = _make_texture("paint", 23)
@@ -30,7 +49,139 @@ static func create_roof_soffit_material() -> StandardMaterial3D:
 	material.uv1_scale = Vector3(4.0, 4.0, 1.0)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+	_roof_soffit_material = material
+	return _roof_soffit_material
+
+
+static func create_structural_concrete_material() -> StandardMaterial3D:
+	if _structural_concrete_material != null:
+		return _structural_concrete_material
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#A9A9A3")
+	material.albedo_texture = _make_texture("stone", 83)
+	material.roughness = 0.94
+	material.uv1_scale = Vector3(8.0, 8.0, 1.0)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_structural_concrete_material = material
+	return _structural_concrete_material
+
+
+static func build_foundation(parent: Node3D) -> Dictionary:
+	var assembly := Node3D.new()
+	assembly.name = "FoundationAssembly"
+	assembly.set_meta("foundation_type", "continuous_perimeter_strip_with_isolated_pad_footings_and_ground_beams")
+	assembly.set_meta("below_grade_depth_metres", 0.65)
+	parent.add_child(assembly)
+
+	var concrete_tool := SurfaceTool.new()
+	concrete_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "FoundationCollision"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+
+	# Continuous perimeter strip footings directly below all four exterior walls.
+	_append_structural_box(concrete_tool, collision_body, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, -16.0))
+	_append_structural_box(concrete_tool, collision_body, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, 16.0))
+	_append_structural_box(concrete_tool, collision_body, Vector3(0.9, 0.65, 32.0), Vector3(-24.0, -0.325, 0.0))
+	_append_structural_box(concrete_tool, collision_body, Vector3(0.9, 0.65, 32.0), Vector3(24.0, -0.325, 0.0))
+
+	# Twelve reinforced pad footings on a 12 m × 12 m structural column grid.
+	for z in [-12.0, 0.0, 12.0]:
+		for x in [-18.0, -6.0, 6.0, 18.0]:
+			_append_structural_box(concrete_tool, collision_body,
+				Vector3(1.8, 0.65, 1.8), Vector3(x, -0.325, z))
+
+	# Seven connecting ground beams tie the column pads into one foundation system.
+	for z in [-12.0, 0.0, 12.0]:
+		_append_structural_box(concrete_tool, collision_body,
+			Vector3(36.0, 0.42, 0.42), Vector3(0.0, -0.31, z))
+	for x in [-18.0, -6.0, 6.0, 18.0]:
+		_append_structural_box(concrete_tool, collision_body,
+			Vector3(0.42, 0.42, 24.0), Vector3(x, -0.31, 0.0))
+
+	concrete_tool.generate_normals()
+	concrete_tool.index()
+	var concrete_mesh := concrete_tool.commit()
+	var foundation_visual := MeshInstance3D.new()
+	foundation_visual.name = "FoundationConcreteBatch"
+	foundation_visual.mesh = concrete_mesh
+	foundation_visual.material_override = create_structural_concrete_material()
+	foundation_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	foundation_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	foundation_visual.set_meta("structural_batch", true)
+	assembly.add_child(foundation_visual)
+	assembly.add_child(collision_body)
+
+	assembly.set_meta("perimeter_strip_footing_count", 4)
+	assembly.set_meta("isolated_pad_footing_count", 12)
+	assembly.set_meta("connecting_ground_beam_count", 7)
+	assembly.set_meta("shared_static_collision_body_count", 1)
+	assembly.set_meta("collision_shape_count", collision_body.get_child_count())
+	assembly.set_meta("foundation_visual_mesh_count", 1)
+	assembly.set_meta("foundation_has_realtime_shadows", false)
+	return {
+		"has_foundation": true,
+		"perimeter_strip_footing_count": 4,
+		"pad_footing_count": 12,
+		"ground_beam_count": 7,
+		"foundation_collision_shape_count": collision_body.get_child_count()
+	}
+
+
+static func build_floor_slab(parent: Node3D) -> Dictionary:
+	var slab := StaticBody3D.new()
+	slab.name = "FloorSlab"
+	slab.collision_layer = 1
+	slab.collision_mask = 1
+	slab.set_meta("structural_role", "separate_reinforced_concrete_floor_slab")
+	slab.set_meta("footprint_metres", Vector2(47.6, 31.6))
+	slab.set_meta("thickness_metres", 0.18)
+	slab.set_meta("top_surface_height_metres", 0.0)
+
+	var slab_mesh := BoxMesh.new()
+	slab_mesh.size = Vector3(47.6, 0.18, 31.6)
+	var visual := MeshInstance3D.new()
+	visual.name = "FloorSlabConcreteMesh"
+	visual.mesh = slab_mesh
+	visual.position = Vector3(0.0, -0.09, 0.0)
+	visual.material_override = create_structural_concrete_material()
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	slab.add_child(visual)
+
+	var collision := CollisionShape3D.new()
+	collision.name = "FloorSlabCollision"
+	var shape := BoxShape3D.new()
+	shape.size = slab_mesh.size
+	collision.shape = shape
+	collision.position = visual.position
+	slab.add_child(collision)
+	parent.add_child(slab)
+	return {
+		"has_floor_slab": true,
+		"floor_slab_thickness_metres": 0.18,
+		"floor_slab_footprint_metres": Vector2(47.6, 31.6),
+		"floor_slab_collision_shape_count": 1
+	}
+
+
+static func _append_structural_box(
+	tool: SurfaceTool,
+	collision_body: StaticBody3D,
+	dimensions: Vector3,
+	position: Vector3
+) -> void:
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+		_unit_box.size = Vector3.ONE
+	tool.append_from(_unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), position))
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	collision.position = position
+	collision_body.add_child(collision)
 
 
 static func build(parent: Node3D) -> Dictionary:
@@ -58,7 +209,7 @@ static func build(parent: Node3D) -> Dictionary:
 	blockers.collision_mask = 1
 
 	# Continuous warm porcelain tile finish over the existing ground plane.
-	_box(tools["tile"], Vector3(47.7, 0.035, 31.7), Vector3(0.0, 0.0, 0.0))
+	_box(tools["tile"], Vector3(47.3, 0.025, 31.3), Vector3(0.0, 0.0125, 0.0))
 	# Lobby runner and wall treatment create a clear arrival zone.
 	_box(tools["fabric"], Vector3(11.0, 0.025, 4.8), Vector3(8.5, 0.026, 11.9))
 	for panel_index in range(9):
@@ -151,24 +302,60 @@ static func build(parent: Node3D) -> Dictionary:
 	_add_accessories(tools)
 	_add_ceiling_lights(tools)
 
-	# Static geometry is merged by material; there are no individual furniture nodes.
-	var batch_count := 0
-	for material_key in tools.keys():
-		var tool: SurfaceTool = tools[material_key]
-		tool.generate_normals()
-		tool.index()
-		var mesh := tool.commit()
-		if mesh == null or mesh.get_surface_count() == 0:
+	# One separate large surface finish batch sits directly on the concrete slab.
+	var tile_tool: SurfaceTool = tools["tile"]
+	var floor_finish_batch_count := 0
+	tile_tool.generate_normals()
+	tile_tool.index()
+	var tile_mesh := tile_tool.commit()
+	if tile_mesh != null and tile_mesh.get_surface_count() > 0:
+		var floor_finish := MeshInstance3D.new()
+		floor_finish.name = "FloorFinishSurface"
+		floor_finish.mesh = tile_mesh
+		floor_finish.material_override = materials["tile"]
+		floor_finish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		floor_finish.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		floor_finish.set_meta("floor_finish", true)
+		fit_out.add_child(floor_finish)
+		floor_finish_batch_count = 1
+
+	# Furniture is spatially divided into seven room zones. Each zone is one
+	# combined mesh with shared material surfaces, giving the camera tight
+	# bounds for frustum/focus culling instead of one building-sized mesh.
+	var render_zone_count := 0
+	var material_surface_count := 0
+	for zone_name in RENDER_ZONE_NAMES:
+		var zone_mesh := ArrayMesh.new()
+		for material_key in ["wood", "fabric", "metal", "screen", "stone", "foliage", "light"]:
+			var tool_set: Dictionary = tools[material_key]
+			var surface_tool: SurfaceTool = tool_set[zone_name]
+			if surface_tool.get_vertex_array().is_empty():
+				continue
+			surface_tool.generate_normals()
+			surface_tool.index()
+			var surface_index := zone_mesh.get_surface_count()
+			surface_tool.commit(zone_mesh)
+			if zone_mesh.get_surface_count() > surface_index:
+				zone_mesh.surface_set_material(surface_index, materials[material_key])
+				material_surface_count += 1
+		if zone_mesh.get_surface_count() == 0:
 			continue
-		var instance := MeshInstance3D.new()
-		instance.name = "FitOutBatch_" + str(material_key)
-		instance.mesh = mesh
-		instance.material_override = materials[material_key]
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		instance.set_meta("static_material_batch", true)
-		fit_out.add_child(instance)
-		batch_count += 1
+		var zone_instance := MeshInstance3D.new()
+		zone_instance.name = "FitOutZone_" + zone_name
+		zone_instance.mesh = zone_mesh
+		zone_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		zone_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		zone_instance.visibility_range_end = FURNITURE_VISIBILITY_END
+		zone_instance.visibility_range_end_margin = FURNITURE_VISIBILITY_MARGIN
+		zone_instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		zone_instance.add_to_group("security_building_render_zones")
+		zone_instance.set_meta("render_zone", zone_name)
+		zone_instance.set_meta("camera_frustum_culling", true)
+		zone_instance.set_meta("front_focus_culling", true)
+		zone_instance.set_meta("distance_culling_end_metres", FURNITURE_VISIBILITY_END)
+		zone_instance.set_meta("distance_culling_margin_metres", FURNITURE_VISIBILITY_MARGIN)
+		fit_out.add_child(zone_instance)
+		render_zone_count += 1
 
 	fit_out.add_child(blockers)
 	_add_soft_room_lighting(fit_out)
@@ -178,16 +365,24 @@ static func build(parent: Node3D) -> Dictionary:
 		"decorative_accessory_count": 36,
 		"furnished_room_count": 9,
 		"furnished_rooms": fit_out.get_meta("room_plan"),
-		"furniture_mesh_batch_count": batch_count,
+		"furniture_mesh_batch_count": render_zone_count + floor_finish_batch_count,
+		"furniture_render_zone_count": render_zone_count,
+		"furniture_material_surface_count": material_surface_count + floor_finish_batch_count,
+		"furniture_floor_finish_batch_count": floor_finish_batch_count,
 		"furniture_collision_shape_count": collision_shape_count,
 		"furniture_dynamic_body_count": 0,
 		"furniture_realtime_shadow_count": 0,
-		"procedural_texture_count": 5,
+		"procedural_texture_count": 4,
 		"interior_light_count": fit_out.get_meta("interior_light_count", 4),
 		"emissive_light_panel_count": 20,
 		"furniture_style": "warm_modern_security_facility",
-		"furniture_is_static_and_batched": true
+		"furniture_is_static_and_batched": true,
+		"furniture_camera_frustum_culling": true,
+		"furniture_front_focus_culling": true,
+		"furniture_distance_culling_end_metres": FURNITURE_VISIBILITY_END,
+		"furniture_distance_culling_margin_metres": FURNITURE_VISIBILITY_MARGIN
 	}
+
 	for key in furniture_summary.keys():
 		fit_out.set_meta(str(key), furniture_summary[key])
 	return furniture_summary
@@ -250,10 +445,16 @@ static func _create_materials() -> Dictionary:
 
 static func _create_surface_tools() -> Dictionary:
 	var result := {}
-	for key in ["wood", "fabric", "metal", "screen", "tile", "stone", "foliage", "light"]:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		result[key] = tool
+	var tile_tool := SurfaceTool.new()
+	tile_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	result["tile"] = tile_tool
+	for material_key in ["wood", "fabric", "metal", "screen", "stone", "foliage", "light"]:
+		var zone_tools: Dictionary = {}
+		for zone_name in RENDER_ZONE_NAMES:
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			zone_tools[zone_name] = tool
+		result[material_key] = zone_tools
 	return result
 
 
@@ -278,23 +479,48 @@ static func _make_texture(kind: String, seed_value: int) -> Texture2D:
 				shade = (0.92 + broad * 0.055 + fine * 0.02) * grout
 			var value := clampf(shade, 0.55, 1.08)
 			image.set_pixel(x, y, Color(value, value, value, 1.0))
+	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
 
-static func _box(tool: SurfaceTool, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
+static func _get_render_zone_for_position(position: Vector3) -> String:
+	if position.z > 8.0:
+		return "front_lobby"
+	if position.z < -8.0:
+		if position.x < -8.0:
+			return "rear_west"
+		if position.x > 8.0:
+			return "rear_east"
+		return "rear_server"
+	if position.x < -12.0:
+		return "middle_west"
+	if position.x > 12.0:
+		return "middle_east"
+	return "middle_centre"
+
+
+static func _get_zone_tool(tool_or_zones: Variant, position: Vector3) -> SurfaceTool:
+	if tool_or_zones is SurfaceTool:
+		return tool_or_zones as SurfaceTool
+	return tool_or_zones[_get_render_zone_for_position(position)] as SurfaceTool
+
+
+static func _box(tool_or_zones: Variant, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
 	if _unit_box == null:
 		_unit_box = BoxMesh.new()
 		_unit_box.size = Vector3.ONE
+	var tool := _get_zone_tool(tool_or_zones, position)
 	var basis := Basis(Vector3.UP, yaw).scaled(size)
 	tool.append_from(_unit_box, 0, Transform3D(basis, position))
 
 
-static func _cylinder(tool: SurfaceTool, radius: float, height: float, position: Vector3) -> void:
+static func _cylinder(tool_or_zones: Variant, radius: float, height: float, position: Vector3) -> void:
 	if _unit_cylinder == null:
 		_unit_cylinder = CylinderMesh.new()
 		_unit_cylinder.top_radius = 0.5
 		_unit_cylinder.bottom_radius = 0.5
 		_unit_cylinder.height = 1.0
+	var tool := _get_zone_tool(tool_or_zones, position)
 	var basis := Basis.IDENTITY.scaled(Vector3(radius * 2.0, height, radius * 2.0))
 	tool.append_from(_unit_cylinder, 0, Transform3D(basis, position))
 
