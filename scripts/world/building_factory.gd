@@ -14,7 +14,7 @@ const BUILDING_01_WALL_HEIGHT := 6.0
 const BUILDING_01_WALL_THICKNESS := 0.3
 const BUILDING_01_DOOR_WIDTH := 4.0
 const BUILDING_01_DOOR_HEIGHT := 4.2
-const BUILDING_01_DOOR_LEAF_WIDTH := 2.0
+const BUILDING_01_DOOR_LEAF_WIDTH := 2.04
 const BUILDING_01_WINDOW_WIDTH := 3.2
 const BUILDING_01_WINDOW_HEIGHT := 1.6
 const BUILDING_01_WINDOW_BOTTOM := 1.8
@@ -32,26 +32,15 @@ const DECELERATION := 20.0
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0055
-const GOD_VIEW_HEIGHT := 88.0
-const GOD_VIEW_DEFAULT_SIZE := 78.0
-const GOD_VIEW_MIN_SIZE := 36.0
-const GOD_VIEW_MAX_SIZE := 112.0
-const GOD_VIEW_PAN_SPEED := 22.0
 
 var player: CharacterBody3D
 var player_camera: Camera3D
-var god_view_camera: Camera3D
 var movement_joystick: Control
-var mode_toggle_button: Button
-var god_view_zoom_in_button: Button
-var god_view_zoom_out_button: Button
 var view_hint_label: Label
-var active_view_mode := "character"
 var camera_yaw := 0.0
 var camera_pitch := 0.0
 var camera_touch_index := -1
 var mouse_look_active := false
-var god_view_target := Vector3.ZERO
 var sprint_requested := false
 var operable_doors: Array[AnimatableBody3D] = []
 var nearest_operable_door: AnimatableBody3D
@@ -74,8 +63,7 @@ func _ready() -> void:
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-	set_meta("god_view_mode", "orthographic_top_down")
-	set_meta("mobile_performance_profile", "single_grid_multimesh_no_realtime_shadows")
+		set_meta("mobile_performance_profile", "single_grid_multimesh_no_realtime_shadows")
 
 	_build_environment()
 	_build_worksite_map()
@@ -84,7 +72,6 @@ func _ready() -> void:
 	_build_cameras()
 	_build_interface()
 	_update_character_camera()
-	_update_god_view_camera()
 
 
 func _build_environment() -> void:
@@ -230,11 +217,11 @@ func _build_security_building_01() -> void:
 	_add_operable_door(building, "MainDoorLeafWest",
 		Vector3(-2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
 		Vector3(BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
-		0.0, -PI * 0.5, true, door_material, "main_entrance")
+		0.0, -PI * 0.5, true, door_material, "main_entrance", BUILDING_01_DOOR_WIDTH)
 	_add_operable_door(building, "MainDoorLeafEast",
 		Vector3(2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
 		Vector3(-BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
-		0.0, PI * 0.5, true, door_material, "main_entrance")
+		0.0, PI * 0.5, true, door_material, "main_entrance", BUILDING_01_DOOR_WIDTH)
 
 	# Interior walls define circulation and room boundaries without adding props.
 	var partition_h := BUILDING_01_PARTITION_HEIGHT
@@ -381,18 +368,21 @@ func _build_partition_wall_x(
 			Vector3(opening_center, BUILDING_01_INTERNAL_DOOR_HEIGHT + lintel_height * 0.5, wall_z), wall_material)
 		var group_name := wall_name + "Opening" + str(opening_index)
 		if opening_width >= 3.5:
+			var leaf_width := opening_width * 0.5 + 0.02
 			_add_operable_door(parent, wall_name + "DoorWest" + str(opening_index),
-				Vector3(left_edge + 0.1, 0.0, wall_z), Vector3(2.0, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
-				Vector3(1.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0), 0.0, -PI * 0.5, true, door_material, group_name)
-			_add_operable_door(parent, wall_name + "DoorEast" + str(opening_index),
-				Vector3(right_edge - 0.1, 0.0, wall_z), Vector3(2.0, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
-				Vector3(-1.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0), 0.0, PI * 0.5, true, door_material, group_name)
-		else:
-			var leaf_width := minf(BUILDING_01_INTERNAL_DOOR_WIDTH, opening_width - 0.2)
-			_add_operable_door(parent, wall_name + "Door" + str(opening_index),
-				Vector3(left_edge + 0.1, 0.0, wall_z), Vector3(leaf_width, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(left_edge, 0.0, wall_z), Vector3(leaf_width, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
 				Vector3(leaf_width * 0.5, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0),
-				0.0, -PI * 0.5, true, door_material, group_name)
+				0.0, -PI * 0.5, true, door_material, group_name, opening_width)
+			_add_operable_door(parent, wall_name + "DoorEast" + str(opening_index),
+				Vector3(right_edge, 0.0, wall_z), Vector3(leaf_width, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(-leaf_width * 0.5, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0),
+				0.0, PI * 0.5, true, door_material, group_name, opening_width)
+		else:
+			var leaf_width := opening_width + 0.04
+			_add_operable_door(parent, wall_name + "Door" + str(opening_index),
+				Vector3(left_edge - 0.02, 0.0, wall_z), Vector3(leaf_width, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(leaf_width * 0.5, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0),
+				0.0, -PI * 0.5, true, door_material, group_name, opening_width)
 		cursor = right_edge
 		opening_index += 1
 	if cursor < end_x:
@@ -414,11 +404,11 @@ func _build_partition_wall_z(
 	var lintel_height := wall_height - BUILDING_01_INTERNAL_DOOR_HEIGHT
 	_add_static_box(parent, wall_name + "Lintel", Vector3(wall_thickness, lintel_height, opening_width),
 		Vector3(wall_x, BUILDING_01_INTERNAL_DOOR_HEIGHT + lintel_height * 0.5, opening_center_z), wall_material)
-	var leaf_width := minf(BUILDING_01_INTERNAL_DOOR_WIDTH, opening_width - 0.2)
+	var leaf_width := opening_width + 0.04
 	_add_operable_door(parent, wall_name + "Door",
-		Vector3(wall_x, 0.0, left_edge + 0.1), Vector3(0.12, BUILDING_01_INTERNAL_DOOR_HEIGHT, leaf_width),
+		Vector3(wall_x, 0.0, left_edge - 0.02), Vector3(0.12, BUILDING_01_INTERNAL_DOOR_HEIGHT, leaf_width),
 		Vector3(0.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, leaf_width * 0.5),
-		0.0, PI * 0.5, true, door_material, wall_name)
+		0.0, PI * 0.5, true, door_material, wall_name, opening_width)
 	if right_edge < end_z:
 		_add_static_box(parent, wall_name + "SectionB", Vector3(wall_thickness, wall_height, end_z - right_edge),
 			Vector3(wall_x, wall_height * 0.5, (right_edge + end_z) * 0.5), wall_material)
@@ -428,7 +418,8 @@ func _add_operable_door(
 	parent: Node3D, node_name: String, hinge_position: Vector3,
 	panel_dimensions: Vector3, panel_center: Vector3,
 	closed_rotation_y: float, open_rotation_y: float, start_open: bool, material: Material,
-	door_group: String = ""
+	door_group: String = "",
+	clear_opening_width: float = 0.0
 ) -> AnimatableBody3D:
 	var door := AnimatableBody3D.new()
 	door.name = node_name
@@ -442,6 +433,8 @@ func _add_operable_door(
 	door.set_meta("open_rotation_y", open_rotation_y)
 	door.set_meta("door_id", node_name)
 	door.set_meta("door_group", door_group if not door_group.is_empty() else node_name)
+	door.set_meta("closed_leaf_width_metres", maxf(panel_dimensions.x, panel_dimensions.z))
+	door.set_meta("clear_opening_width_metres", clear_opening_width)
 	var panel := MeshInstance3D.new()
 	panel.name = node_name + "Mesh"
 	var panel_mesh := BoxMesh.new()
@@ -473,6 +466,7 @@ func _build_building_roof(parent: Node3D) -> void:
 	var roof_material := StandardMaterial3D.new()
 	roof_material.albedo_color = Color("#737B80")
 	roof_material.roughness = 0.88
+	roof_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var parapet_material := StandardMaterial3D.new()
 	parapet_material.albedo_color = Color("#59656C")
 	parapet_material.roughness = 0.84
@@ -551,7 +545,7 @@ func _toggle_nearest_door() -> void:
 
 func _update_door_interaction() -> void:
 	nearest_operable_door = null
-	if active_view_mode == "character" and is_instance_valid(player):
+	if is_instance_valid(player):
 		var closest_distance := 3.8
 		for door in operable_doors:
 			if not is_instance_valid(door):
@@ -564,18 +558,6 @@ func _update_door_interaction() -> void:
 		door_control_button.visible = is_instance_valid(nearest_operable_door)
 		if is_instance_valid(nearest_operable_door):
 			door_control_button.text = "CLOSE DOOR" if bool(nearest_operable_door.get_meta("is_open", false)) else "OPEN DOOR"
-
-
-func _update_building_roof_visibility() -> void:
-	if not is_instance_valid(building_roof):
-		return
-	var player_inside := false
-	if active_view_mode == "character" and is_instance_valid(player):
-		var inside_x := absf(player.global_position.x) < BUILDING_01_WIDTH * 0.5 - 0.4
-		var inside_z := absf(player.global_position.z) < BUILDING_01_DEPTH * 0.5 - 0.4
-		player_inside = inside_x and inside_z and player.global_position.y < BUILDING_01_WALL_HEIGHT
-	building_roof.visible = not player_inside
-	building_roof.set_meta("temporarily_hidden_for_interior_view", player_inside)
 
 
 func _build_grid() -> void:
@@ -683,19 +665,6 @@ func _build_cameras() -> void:
 	add_child(player_camera)
 	player_camera.make_current()
 
-	god_view_camera = Camera3D.new()
-	god_view_camera.name = "GodViewCamera"
-	god_view_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	god_view_camera.size = GOD_VIEW_DEFAULT_SIZE
-	god_view_camera.near = 0.1
-	god_view_camera.far = 145.0
-	god_view_camera.cull_mask = 1
-	god_view_camera.current = false
-	add_child(god_view_camera)
-	god_view_camera.set_meta("camera_mode", "true_top_down_orthographic")
-	god_view_camera.set_meta("zoom_min", GOD_VIEW_MIN_SIZE)
-	god_view_camera.set_meta("zoom_max", GOD_VIEW_MAX_SIZE)
-
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
@@ -732,32 +701,12 @@ func _build_interface() -> void:
 	dimensions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dimensions)
 
-	mode_toggle_button = _make_ui_button("GOD VIEW", Vector2(-154.0, 14.0), Vector2(138.0, 44.0))
-	mode_toggle_button.name = "ViewModeToggleButton"
-	mode_toggle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	mode_toggle_button.pressed.connect(toggle_view_mode)
-	root.add_child(mode_toggle_button)
-
 	door_control_button = _make_ui_button("OPEN DOOR", Vector2(-178.0, -88.0), Vector2(160.0, 48.0))
 	door_control_button.name = "DoorOpenCloseButton"
 	door_control_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	door_control_button.visible = false
 	door_control_button.pressed.connect(_toggle_nearest_door)
 	root.add_child(door_control_button)
-
-	god_view_zoom_in_button = _make_ui_button("+", Vector2(-58.0, 72.0), Vector2(44.0, 44.0))
-	god_view_zoom_in_button.name = "GodViewZoomInButton"
-	god_view_zoom_in_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	god_view_zoom_in_button.visible = false
-	god_view_zoom_in_button.pressed.connect(_zoom_god_view_in)
-	root.add_child(god_view_zoom_in_button)
-
-	god_view_zoom_out_button = _make_ui_button("−", Vector2(-58.0, 122.0), Vector2(44.0, 44.0))
-	god_view_zoom_out_button.name = "GodViewZoomOutButton"
-	god_view_zoom_out_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	god_view_zoom_out_button.visible = false
-	god_view_zoom_out_button.pressed.connect(_zoom_god_view_out)
-	root.add_child(god_view_zoom_out_button)
 
 	view_hint_label = Label.new()
 	view_hint_label.name = "ViewControlsHint"
@@ -809,50 +758,6 @@ func _on_back_pressed() -> void:
 	back_requested.emit()
 
 
-func toggle_view_mode() -> void:
-	set_view_mode("god" if active_view_mode == "character" else "character")
-
-
-func set_view_mode(mode: String) -> void:
-	if mode not in ["character", "god"]:
-		return
-	active_view_mode = mode
-	if is_instance_valid(player):
-		player.velocity = Vector3.ZERO
-		player.reset_physics_interpolation()
-	if mode == "god":
-		god_view_target = Vector3.ZERO
-		_update_god_view_camera()
-		god_view_camera.make_current()
-		mode_toggle_button.text = "CHARACTER VIEW"
-		god_view_zoom_in_button.show()
-		god_view_zoom_out_button.show()
-		view_hint_label.text = "LEFT STICK: PAN     DRAG RIGHT SIDE: PAN     + / −: ZOOM"
-	else:
-		player_camera.make_current()
-		mode_toggle_button.text = "GOD VIEW"
-		god_view_zoom_in_button.hide()
-		god_view_zoom_out_button.hide()
-		view_hint_label.text = "LEFT STICK: MOVE     DRAG RIGHT SIDE: LOOK"
-	set_meta("active_view_mode", active_view_mode)
-
-
-func get_view_mode() -> String:
-	return active_view_mode
-
-
-func _zoom_god_view_in() -> void:
-	if not is_instance_valid(god_view_camera):
-		return
-	god_view_camera.size = clampf(god_view_camera.size - 8.0, GOD_VIEW_MIN_SIZE, GOD_VIEW_MAX_SIZE)
-
-
-func _zoom_god_view_out() -> void:
-	if not is_instance_valid(god_view_camera):
-		return
-	god_view_camera.size = clampf(god_view_camera.size + 8.0, GOD_VIEW_MIN_SIZE, GOD_VIEW_MAX_SIZE)
-
-
 func _get_move_input() -> Vector2:
 	if is_instance_valid(movement_joystick):
 		var value: Variant = movement_joystick.call("get_value")
@@ -862,9 +767,7 @@ func _get_move_input() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
-	if active_view_mode != "character" or not is_instance_valid(player):
-		if is_instance_valid(player):
-			player.velocity = Vector3.ZERO
+	if not is_instance_valid(player):
 		return
 
 	var move_input := _get_move_input()
@@ -892,17 +795,9 @@ func _physics_process(delta: float) -> void:
 	player.rotation.y = -camera_yaw
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_update_door_interaction()
-	_update_building_roof_visibility()
-	if active_view_mode == "character":
-		_update_character_camera()
-	else:
-		var pan_input := _get_move_input()
-		if pan_input.length_squared() > 0.0001:
-			god_view_target += Vector3(pan_input.x, 0.0, -pan_input.y) * GOD_VIEW_PAN_SPEED * delta
-			_clamp_god_view_target()
-		_update_god_view_camera()
+	_update_character_camera()
 
 
 func _update_character_camera() -> void:
@@ -918,18 +813,6 @@ func _update_character_camera() -> void:
 	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
 
 
-func _update_god_view_camera() -> void:
-	if not is_instance_valid(god_view_camera):
-		return
-	god_view_camera.global_position = god_view_target + Vector3.UP * GOD_VIEW_HEIGHT
-	god_view_camera.look_at(god_view_target, Vector3.FORWARD)
-
-
-func _clamp_god_view_target() -> void:
-	god_view_target.x = clampf(god_view_target.x, -MAP_HALF_WIDTH * 0.35, MAP_HALF_WIDTH * 0.35)
-	god_view_target.z = clampf(god_view_target.z, -MAP_HALF_DEPTH * 0.35, MAP_HALF_DEPTH * 0.35)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
 		_toggle_nearest_door()
@@ -943,30 +826,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == camera_touch_index:
 			camera_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == camera_touch_index:
-		if active_view_mode == "character":
-			_rotate_character_camera(event.relative)
-		else:
-			_pan_god_view(event.relative)
+		_rotate_character_camera(event.relative)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		mouse_look_active = event.pressed and event.position.x >= camera_start_x
 	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		if active_view_mode == "character":
-			_rotate_character_camera(event.relative)
-		else:
-			_pan_god_view(event.relative)
+		_rotate_character_camera(event.relative)
 
 
 func _rotate_character_camera(relative_motion: Vector2) -> void:
 	camera_yaw += relative_motion.x * LOOK_SENSITIVITY
-	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -0.45, 1.25)
+	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -1.42, 1.25)
 
 
-func _pan_god_view(relative_motion: Vector2) -> void:
-	if not is_instance_valid(god_view_camera):
-		return
-	var viewport_height := maxf(1.0, get_viewport().get_visible_rect().size.y)
-	var world_per_pixel := god_view_camera.size / viewport_height
-	god_view_target.x -= relative_motion.x * world_per_pixel
-	god_view_target.z += relative_motion.y * world_per_pixel
-	_clamp_god_view_target()
-	_update_god_view_camera()
