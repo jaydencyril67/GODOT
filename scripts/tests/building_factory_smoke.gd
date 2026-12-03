@@ -319,9 +319,9 @@ func _run_building_factory_test() -> void:
 	factory.set("camera_pitch", 0.0)
 	factory.call("_update_character_camera")
 	factory.call("_update_render_focus")
-	var total_render_zones := get_tree().get_nodes_in_group("security_building_render_zones").size()
+	var total_render_zones: int = factory.get_tree().get_nodes_in_group("security_building_render_zones").size()
 	var visible_render_zones := 0
-	for zone_value in get_tree().get_nodes_in_group("security_building_render_zones"):
+	for zone_value in factory.get_tree().get_nodes_in_group("security_building_render_zones"):
 		var zone := zone_value as MeshInstance3D
 		if zone != null and zone.visible:
 			visible_render_zones += 1
