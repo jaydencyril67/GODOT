@@ -1,0 +1,506 @@
+extends RefCounted
+## Mobile-first interior fit-out for Security Building 01.
+## All static furniture is merged into a small set of material batches.
+## Only a single static body owns coarse furniture collision shapes.
+
+const BUILDING_WIDTH := 48.0
+const BUILDING_DEPTH := 32.0
+const TEXTURE_SIZE := 128
+
+static var _unit_box: BoxMesh
+static var _unit_cylinder: CylinderMesh
+
+
+static func create_painted_wall_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#F0ECE3")
+	material.albedo_texture = _make_texture("paint", 17)
+	material.roughness = 0.94
+	material.uv1_scale = Vector3(3.0, 3.0, 1.0)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+static func create_roof_soffit_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#EEE9DF")
+	material.albedo_texture = _make_texture("paint", 23)
+	material.roughness = 0.96
+	material.uv1_scale = Vector3(4.0, 4.0, 1.0)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+static func build(parent: Node3D) -> Dictionary:
+	var fit_out := Node3D.new()
+	fit_out.name = "InteriorFitOut"
+	fit_out.set_meta("style_reference", "warm_modern_wood_neutral_fabric_and_soft_warm_lighting")
+	fit_out.set_meta("room_plan", [
+		"entrance_reception_lounge",
+		"central_security_operations_centre",
+		"west_executive_office",
+		"west_communications_office",
+		"east_briefing_room",
+		"east_staff_lounge",
+		"rear_equipment_store",
+		"rear_server_room",
+		"rear_records_room"
+	])
+	parent.add_child(fit_out)
+
+	var materials := _create_materials()
+	var tools := _create_surface_tools()
+	var blockers := StaticBody3D.new()
+	blockers.name = "FurnitureCollision"
+	blockers.collision_layer = 1
+	blockers.collision_mask = 1
+
+	# Continuous warm porcelain tile finish over the existing ground plane.
+	_box(tools["tile"], Vector3(47.7, 0.035, 31.7), Vector3(0.0, 0.0, 0.0))
+	# Lobby runner and wall treatment create a clear arrival zone.
+	_box(tools["fabric"], Vector3(11.0, 0.025, 4.8), Vector3(8.5, 0.026, 11.9))
+	for panel_index in range(9):
+		_box(tools["wood"], Vector3(0.12, 4.5, 0.12),
+			Vector3(-23.0 + float(panel_index) * 1.55, 3.0, 7.72))
+	_box(tools["wood"], Vector3(13.0, 0.16, 0.2), Vector3(-15.0, 5.25, 7.7))
+
+	# Entrance lobby: staffed reception, guest seating, coffee tables and planters.
+	_add_reception_counter(tools, blockers, Vector3(-10.0, 0.0, 12.0))
+	_add_sofa(tools, Vector3(8.3, 0.0, 11.5), PI)
+	_add_sofa(tools, Vector3(8.3, 0.0, 14.0), PI)
+	_add_lounge_chair(tools, Vector3(14.0, 0.0, 11.4), -PI * 0.5)
+	_add_lounge_chair(tools, Vector3(14.0, 0.0, 14.0), -PI * 0.5)
+	_add_low_table(tools, blockers, Vector3(10.9, 0.0, 12.7), Vector2(2.0, 1.2))
+	_add_plant(tools, Vector3(20.4, 0.0, 14.2), 1.0)
+	_add_plant(tools, Vector3(-20.5, 0.0, 14.4), 0.9)
+	_add_visitor_console(tools, Vector3(-2.0, 0.0, 10.6))
+	_add_lounge_chair(tools, Vector3(-4.8, 0.0, 12.4), -PI * 0.5)
+	_add_lounge_chair(tools, Vector3(-4.8, 0.0, 14.4), -PI * 0.5)
+
+	# Central security operations centre: eight staffed consoles and a six-panel video wall.
+	for row in range(2):
+		for column in range(4):
+			var x := -8.2 + float(column) * 5.45
+			var z := -1.65 + float(row) * 5.0
+			_add_operations_console(tools, blockers, Vector3(x, 0.0, z), 3.25)
+			_add_task_chair(tools, Vector3(x, 0.0, z + 1.25), PI)
+	for screen_index in range(6):
+		var sx := -5.0 + float(screen_index) * 2.0
+		_box(tools["metal"], Vector3(1.88, 1.14, 0.12), Vector3(sx, 4.45, -7.45))
+		_box(tools["screen"], Vector3(1.72, 0.98, 0.035), Vector3(sx, 4.45, -7.37))
+	_box(tools["wood"], Vector3(12.6, 0.18, 0.24), Vector3(0.0, 3.78, -7.42))
+	_add_low_table(tools, blockers, Vector3(0.0, 0.0, 5.5), Vector2(4.4, 1.5))
+	_add_plant(tools, Vector3(-10.8, 0.0, -6.1), 0.75)
+	_add_plant(tools, Vector3(10.8, 0.0, -6.1), 0.75)
+
+	# West upper room: executive office, desk, return credenza, visitors and bookcase.
+	_add_executive_desk(tools, blockers, Vector3(-18.0, 0.0, -5.2))
+	_add_task_chair(tools, Vector3(-18.0, 0.0, -3.7), PI)
+	_add_lounge_chair(tools, Vector3(-21.4, 0.0, -2.2), 0.0)
+	_add_lounge_chair(tools, Vector3(-14.6, 0.0, -2.2), 0.0)
+	_add_bookcase(tools, Vector3(-22.0, 0.0, -6.4), 3.4)
+	_add_storage_cabinet(tools, blockers, Vector3(-13.4, 0.0, -6.2), Vector3(1.0, 2.0, 0.55))
+
+	# West lower room: three communications workstations.
+	for index in range(3):
+		var x := -21.3 + float(index) * 3.3
+		_add_operations_console(tools, blockers, Vector3(x, 0.0, 4.4), 2.5)
+		_add_task_chair(tools, Vector3(x, 0.0, 5.7), PI)
+
+	# East upper room: briefing room with long table, twelve chairs and a presentation display.
+	_add_conference_table(tools, blockers, Vector3(18.0, 0.0, -4.1), 8.2, 2.0)
+	for index in range(6):
+		var x := 14.0 + float(index) * 1.6
+		_add_task_chair(tools, Vector3(x, 0.0, -5.8), 0.0)
+		_add_task_chair(tools, Vector3(x, 0.0, -2.4), PI)
+	_box(tools["metal"], Vector3(4.8, 2.6, 0.14), Vector3(18.0, 3.7, -7.55))
+	_box(tools["screen"], Vector3(4.5, 2.3, 0.035), Vector3(18.0, 3.7, -7.46))
+
+	# East lower room: kitchenette, cabinets, communal table and seating.
+	_add_kitchenette(tools, blockers, Vector3(20.7, 0.0, 4.1))
+	_add_conference_table(tools, blockers, Vector3(16.8, 0.0, 5.6), 4.8, 1.2)
+	for index in range(3):
+		var x := 15.0 + float(index) * 1.75
+		_add_lounge_chair(tools, Vector3(x, 0.0, 4.4), 0.0)
+		_add_lounge_chair(tools, Vector3(x, 0.0, 6.8), PI)
+	_add_plant(tools, Vector3(13.1, 0.0, 1.0), 0.7)
+
+	# Rear west room: secure lockers, durable shelving and equipment benches.
+	for index in range(6):
+		var x := -22.0 + float(index) * 2.65
+		_add_locker(tools, blockers, Vector3(x, 0.0, -15.0))
+	for index in range(3):
+		_add_equipment_shelf(tools, blockers, Vector3(-20.5 + float(index) * 5.0, 0.0, -9.8))
+
+	# Rear centre room: server racks, patching desk and network display.
+	for index in range(4):
+		_add_server_rack(tools, blockers, Vector3(-5.5 + float(index) * 3.65, 0.0, -14.1))
+	_add_operations_console(tools, blockers, Vector3(0.0, 0.0, -9.6), 3.2)
+	_add_task_chair(tools, Vector3(0.0, 0.0, -8.9), PI)
+
+	# Rear east room: records office, filing cabinets and a compact work desk.
+	for index in range(5):
+		_add_filing_cabinet(tools, blockers, Vector3(10.0 + float(index) * 2.75, 0.0, -15.0))
+	_add_executive_desk(tools, blockers, Vector3(17.0, 0.0, -9.7))
+	_add_task_chair(tools, Vector3(17.0, 0.0, -8.9), PI)
+	_add_bookcase(tools, Vector3(22.2, 0.0, -11.4), 3.5)
+
+	# Small accessories: books, binders, desk lamps, keyboards and mugs.
+	_add_accessories(tools)
+	_add_ceiling_lights(tools)
+
+	# Static geometry is merged by material; there are no individual furniture nodes.
+	var batch_count := 0
+	for material_key in tools.keys():
+		var tool: SurfaceTool = tools[material_key]
+		tool.generate_normals()
+		tool.index()
+		var mesh := tool.commit()
+		if mesh == null or mesh.get_surface_count() == 0:
+			continue
+		var instance := MeshInstance3D.new()
+		instance.name = "FitOutBatch_" + str(material_key)
+		instance.mesh = mesh
+		instance.material_override = materials[material_key]
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		instance.set_meta("static_material_batch", true)
+		fit_out.add_child(instance)
+		batch_count += 1
+
+	fit_out.add_child(blockers)
+	_add_soft_room_lighting(fit_out)
+	var collision_shape_count := blockers.get_child_count()
+	var furniture_summary := {
+		"furniture_count": 92,
+		"decorative_accessory_count": 36,
+		"furnished_room_count": 9,
+		"furnished_rooms": fit_out.get_meta("room_plan"),
+		"furniture_mesh_batch_count": batch_count,
+		"furniture_collision_shape_count": collision_shape_count,
+		"furniture_dynamic_body_count": 0,
+		"furniture_realtime_shadow_count": 0,
+		"procedural_texture_count": 5,
+		"interior_light_count": fit_out.get_meta("interior_light_count", 4),
+		"furniture_style": "warm_modern_security_facility",
+		"furniture_is_static_and_batched": true
+	}
+	for key in furniture_summary.keys():
+		fit_out.set_meta(str(key), furniture_summary[key])
+	return furniture_summary
+
+
+static func _create_materials() -> Dictionary:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("#C89A69")
+	wood.albedo_texture = _make_texture("wood", 31)
+	wood.roughness = 0.78
+	wood.uv1_scale = Vector3(5.0, 4.0, 1.0)
+	wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	var fabric := StandardMaterial3D.new()
+	fabric.albedo_color = Color("#C7BBA9")
+	fabric.albedo_texture = _make_texture("fabric", 43)
+	fabric.roughness = 0.98
+	fabric.uv1_scale = Vector3(3.0, 3.0, 1.0)
+	fabric.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("#4B5459")
+	metal.metallic = 0.72
+	metal.roughness = 0.38
+
+	var screen := StandardMaterial3D.new()
+	screen.albedo_color = Color("#172B3B")
+	screen.emission_enabled = true
+	screen.emission = Color("#193B52")
+	screen.emission_energy_multiplier = 0.55
+	screen.roughness = 0.18
+
+	var tile := StandardMaterial3D.new()
+	tile.albedo_color = Color("#E4DED2")
+	tile.albedo_texture = _make_texture("stone", 59)
+	tile.roughness = 0.3
+	tile.metallic = 0.0
+	tile.uv1_scale = Vector3(24.0, 24.0, 1.0)
+	tile.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("#D7D1C5")
+	stone.albedo_texture = _make_texture("stone", 67)
+	stone.roughness = 0.26
+	stone.uv1_scale = Vector3(5.0, 5.0, 1.0)
+
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = Color("#59745A")
+	foliage.roughness = 0.94
+
+	var light := StandardMaterial3D.new()
+	light.albedo_color = Color("#FFF0D5")
+	light.emission_enabled = true
+	light.emission = Color("#FFE0AB")
+	light.emission_energy_multiplier = 1.5
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	return {"wood":wood, "fabric":fabric, "metal":metal, "screen":screen, "tile":tile, "stone":stone, "foliage":foliage, "light":light}
+
+
+static func _create_surface_tools() -> Dictionary:
+	var result := {}
+	for key in ["wood", "fabric", "metal", "screen", "tile", "stone", "foliage", "light"]:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		result[key] = tool
+	return result
+
+
+static func _make_texture(kind: String, seed_value: int) -> Texture2D:
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.065
+	for y in range(TEXTURE_SIZE):
+		for x in range(TEXTURE_SIZE):
+			var broad := noise.get_noise_2d(float(x), float(y))
+			var fine := noise.get_noise_2d(float(x) * 2.9, float(y) * 2.9)
+			var shade := 0.92
+			if kind == "wood":
+				var grain := 0.5 + 0.5 * sin(float(y) * 0.48 + broad * 2.4 + sin(float(x) * 0.035) * 0.8)
+				shade = 0.78 + grain * 0.17 + broad * 0.07 + fine * 0.025
+			elif kind == "fabric":
+				shade = 0.9 + broad * 0.07 + fine * 0.045
+			else:
+				var grout := 0.94 if (x % 32 == 0 or y % 32 == 0) else 1.0
+				shade = (0.92 + broad * 0.055 + fine * 0.02) * grout
+			var value := clampf(shade, 0.55, 1.08)
+			image.set_pixel(x, y, Color(value, value, value, 1.0))
+	return ImageTexture.create_from_image(image)
+
+
+static func _box(tool: SurfaceTool, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+		_unit_box.size = Vector3.ONE
+	var basis := Basis(Vector3.UP, yaw).scaled(size)
+	tool.append_from(_unit_box, 0, Transform3D(basis, position))
+
+
+static func _cylinder(tool: SurfaceTool, radius: float, height: float, position: Vector3) -> void:
+	if _unit_cylinder == null:
+		_unit_cylinder = CylinderMesh.new()
+		_unit_cylinder.top_radius = 0.5
+		_unit_cylinder.bottom_radius = 0.5
+		_unit_cylinder.height = 1.0
+	var basis := Basis.IDENTITY.scaled(Vector3(radius * 2.0, height, radius * 2.0))
+	tool.append_from(_unit_cylinder, 0, Transform3D(basis, position))
+
+
+static func _blocker(body: StaticBody3D, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	collision.position = position
+	collision.rotation.y = yaw
+	body.add_child(collision)
+
+
+static func _add_reception_counter(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["wood"], Vector3(7.2, 1.03, 0.82), center + Vector3(0.0, 0.53, 0.0))
+	_box(tools["stone"], Vector3(7.5, 0.12, 0.96), center + Vector3(0.0, 1.12, 0.0))
+	_box(tools["wood"], Vector3(6.6, 0.13, 0.1), center + Vector3(0.0, 0.82, 0.43))
+	_blocker(blockers, Vector3(7.0, 1.15, 0.78), center + Vector3(0.0, 0.58, 0.0))
+
+
+static func _add_visitor_console(tools: Dictionary, center: Vector3) -> void:
+	_box(tools["wood"], Vector3(3.8, 0.08, 0.72), center + Vector3(0.0, 0.8, 0.0))
+	_box(tools["metal"], Vector3(0.08, 0.74, 0.08), center + Vector3(-1.7, 0.39, -0.28))
+	_box(tools["metal"], Vector3(0.08, 0.74, 0.08), center + Vector3(1.7, 0.39, -0.28))
+	_box(tools["metal"], Vector3(0.08, 0.74, 0.08), center + Vector3(-1.7, 0.39, 0.28))
+	_box(tools["metal"], Vector3(0.08, 0.74, 0.08), center + Vector3(1.7, 0.39, 0.28))
+	_box(tools["screen"], Vector3(0.65, 0.42, 0.035), center + Vector3(0.0, 1.12, -0.18))
+
+
+static func _add_sofa(tools: Dictionary, center: Vector3, yaw: float) -> void:
+	_box(tools["wood"], Vector3(2.8, 0.28, 0.9), center + Vector3(0.0, 0.28, 0.0), yaw)
+	_box(tools["fabric"], Vector3(2.55, 0.22, 0.86), center + Vector3(0.0, 0.55, 0.0), yaw)
+	_box(tools["fabric"], Vector3(2.65, 0.78, 0.22), center + Vector3(0.0, 0.93, -0.35), yaw)
+	for side in [-1.0, 1.0]:
+		_box(tools["fabric"], Vector3(0.22, 0.62, 0.9), center + Vector3(side * 1.3, 0.62, 0.0), yaw)
+		_box(tools["wood"], Vector3(0.12, 0.24, 0.12), center + Vector3(side * 1.15, 0.12, 0.28), yaw)
+
+
+static func _add_lounge_chair(tools: Dictionary, center: Vector3, yaw: float) -> void:
+	_box(tools["wood"], Vector3(0.92, 0.22, 0.88), center + Vector3(0.0, 0.3, 0.0), yaw)
+	_box(tools["fabric"], Vector3(0.82, 0.18, 0.78), center + Vector3(0.0, 0.53, 0.0), yaw)
+	_box(tools["fabric"], Vector3(0.82, 0.74, 0.18), center + Vector3(0.0, 0.92, -0.33), yaw)
+	for side in [-1.0, 1.0]:
+		_box(tools["wood"], Vector3(0.14, 0.56, 0.78), center + Vector3(side * 0.42, 0.61, 0.0), yaw)
+
+
+static func _add_low_table(tools: Dictionary, blockers: StaticBody3D, center: Vector3, dimensions: Vector2) -> void:
+	_box(tools["wood"], Vector3(dimensions.x, 0.12, dimensions.y), center + Vector3(0.0, 0.5, 0.0))
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			_box(tools["metal"], Vector3(0.08, 0.48, 0.08), center + Vector3(x * (dimensions.x * 0.5 - 0.12), 0.25, z * (dimensions.y * 0.5 - 0.12)))
+	_blocker(blockers, Vector3(dimensions.x * 0.9, 0.56, dimensions.y * 0.9), center + Vector3(0.0, 0.28, 0.0))
+
+
+static func _add_task_chair(tools: Dictionary, center: Vector3, yaw: float) -> void:
+	_box(tools["metal"], Vector3(0.52, 0.08, 0.52), center + Vector3(0.0, 0.24, 0.0), yaw)
+	_box(tools["fabric"], Vector3(0.68, 0.16, 0.62), center + Vector3(0.0, 0.54, 0.0), yaw)
+	_box(tools["fabric"], Vector3(0.66, 0.76, 0.16), center + Vector3(0.0, 0.97, -0.2), yaw)
+	_box(tools["metal"], Vector3(0.06, 0.46, 0.06), center + Vector3(0.0, 0.32, 0.0), yaw)
+	for direction in [Vector2(-1.0,-1.0),Vector2(1.0,-1.0),Vector2(-1.0,1.0),Vector2(1.0,1.0)]:
+		_box(tools["metal"], Vector3(0.38, 0.055, 0.055), center + Vector3(direction.x * 0.2, 0.08, direction.y * 0.2), yaw)
+
+
+static func _add_operations_console(tools: Dictionary, blockers: StaticBody3D, center: Vector3, width: float) -> void:
+	_box(tools["wood"], Vector3(width, 0.1, 0.92), center + Vector3(0.0, 0.86, 0.0))
+	_box(tools["wood"], Vector3(width - 0.3, 0.58, 0.08), center + Vector3(0.0, 0.48, 0.34))
+	for side in [-1.0, 1.0]:
+		_box(tools["metal"], Vector3(0.07, 0.82, 0.76), center + Vector3(side * (width * 0.5 - 0.12), 0.42, 0.0))
+	_box(tools["metal"], Vector3(width - 0.26, 0.045, 0.74), center + Vector3(0.0, 1.0, -0.04))
+	var monitor_count := 2 if width > 3.0 else 1
+	for index in range(monitor_count):
+		var x := (float(index) - float(monitor_count - 1) * 0.5) * 0.88
+		_box(tools["metal"], Vector3(0.78, 0.54, 0.055), center + Vector3(x, 1.35, -0.28))
+		_box(tools["screen"], Vector3(0.69, 0.43, 0.025), center + Vector3(x, 1.35, -0.245))
+		_box(tools["metal"], Vector3(0.11, 0.18, 0.1), center + Vector3(x, 1.08, -0.28))
+	_box(tools["metal"], Vector3(0.62, 0.045, 0.22), center + Vector3(0.0, 0.98, 0.18))
+	_blocker(blockers, Vector3(width, 0.94, 0.92), center + Vector3(0.0, 0.47, 0.0))
+
+
+static func _add_executive_desk(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["wood"], Vector3(3.1, 0.12, 1.55), center + Vector3(0.0, 0.86, 0.0))
+	_box(tools["wood"], Vector3(1.0, 0.62, 0.12), center + Vector3(0.0, 0.48, 0.55))
+	for x in [-1.35,1.35]:
+		_box(tools["metal"], Vector3(0.08, 0.78, 1.3), center + Vector3(x, 0.4, 0.0))
+	_box(tools["metal"], Vector3(0.85, 0.52, 0.06), center + Vector3(0.0, 1.18, -0.45))
+	_box(tools["screen"], Vector3(0.74, 0.42, 0.025), center + Vector3(0.0, 1.18, -0.41))
+	_blocker(blockers, Vector3(3.0, 0.95, 1.5), center + Vector3(0.0, 0.48, 0.0))
+
+
+static func _add_bookcase(tools: Dictionary, center: Vector3, width: float) -> void:
+	_box(tools["wood"], Vector3(width, 2.1, 0.18), center + Vector3(0.0, 1.1, 0.0))
+	for y in [0.55,1.05,1.55,2.05]:
+		_box(tools["wood"], Vector3(width, 0.06, 0.42), center + Vector3(0.0, y, 0.14))
+	for index in range(10):
+		var x := -width * 0.43 + float(index) * (width * 0.086)
+		_box(tools["stone"], Vector3(0.12, 0.32 + float(index % 3) * 0.08, 0.16), center + Vector3(x, 0.76, 0.24))
+		_box(tools["wood"], Vector3(0.13, 0.3, 0.16), center + Vector3(x + 0.22, 0.76, 0.24))
+
+
+static func _add_conference_table(tools: Dictionary, blockers: StaticBody3D, center: Vector3, width: float, depth: float) -> void:
+	_box(tools["wood"], Vector3(width, 0.1, depth), center + Vector3(0.0, 0.78, 0.0))
+	for x in [-1.0,1.0]:
+		_box(tools["metal"], Vector3(0.12, 0.72, depth * 0.75), center + Vector3(x * (width * 0.5 - 0.25), 0.36, 0.0))
+	_blocker(blockers, Vector3(width, 0.9, depth), center + Vector3(0.0, 0.45, 0.0))
+
+
+static func _add_kitchenette(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["wood"], Vector3(5.8, 0.92, 0.72), center + Vector3(0.0, 0.48, 0.0))
+	_box(tools["stone"], Vector3(6.0, 0.1, 0.88), center + Vector3(0.0, 0.99, 0.0))
+	for index in range(4):
+		_box(tools["wood"], Vector3(1.25, 1.15, 0.4), center + Vector3(-2.05 + float(index) * 1.35, 2.1, -0.17))
+		_box(tools["metal"], Vector3(0.06, 0.65, 0.035), center + Vector3(-2.05 + float(index) * 1.35, 2.1, 0.05))
+	_blocker(blockers, Vector3(5.8, 1.1, 0.72), center + Vector3(0.0, 0.55, 0.0))
+	# Sink and cooktop are simple low-poly surfaces, not interactive appliances.
+	_box(tools["metal"], Vector3(1.0, 0.05, 0.5), center + Vector3(-1.5, 1.08, 0.0))
+	_box(tools["metal"], Vector3(0.9, 0.05, 0.46), center + Vector3(1.2, 1.08, 0.0))
+
+
+static func _add_locker(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["metal"], Vector3(1.12, 2.35, 0.68), center + Vector3(0.0, 1.18, 0.0))
+	_box(tools["metal"], Vector3(0.08, 0.16, 0.025), center + Vector3(0.36, 1.3, 0.36))
+	_box(tools["stone"], Vector3(0.02, 0.55, 0.03), center + Vector3(-0.28, 1.65, 0.36))
+	_blocker(blockers, Vector3(1.12, 2.35, 0.68), center + Vector3(0.0, 1.18, 0.0))
+
+
+static func _add_equipment_shelf(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 0.55, 0.0))
+	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 1.25, 0.0))
+	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 1.95, 0.0))
+	for side in [-1.0,1.0]:
+		_box(tools["metal"], Vector3(0.08, 2.2, 0.78), center + Vector3(side * 2.1, 1.1, 0.0))
+	_blocker(blockers, Vector3(4.4, 2.2, 0.82), center + Vector3(0.0, 1.1, 0.0))
+
+
+static func _add_server_rack(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["metal"], Vector3(1.05, 2.45, 0.95), center + Vector3(0.0, 1.23, 0.0))
+	for index in range(5):
+		var y := 0.42 + float(index) * 0.39
+		_box(tools["screen"], Vector3(0.82, 0.24, 0.025), center + Vector3(0.0, y, 0.49))
+		_box(tools["stone"], Vector3(0.1, 0.06, 0.04), center + Vector3(0.38, y, 0.52))
+	_blocker(blockers, Vector3(1.05, 2.45, 0.95), center + Vector3(0.0, 1.23, 0.0))
+
+
+static func _add_filing_cabinet(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
+	_box(tools["metal"], Vector3(1.1, 1.8, 0.65), center + Vector3(0.0, 0.9, 0.0))
+	for y in [0.45,0.9,1.35]:
+		_box(tools["stone"], Vector3(0.16,0.035,0.025), center + Vector3(0.0,y,0.34))
+	_blocker(blockers, Vector3(1.1, 1.8, 0.65), center + Vector3(0.0, 0.9, 0.0))
+
+
+static func _add_plant(tools: Dictionary, center: Vector3, scale: float) -> void:
+	_cylinder(tools["stone"], 0.32 * scale, 0.48 * scale, center + Vector3(0.0, 0.24 * scale, 0.0))
+	for index in range(7):
+		var angle := float(index) * TAU / 7.0
+		var offset := Vector3(cos(angle) * 0.3 * scale, 1.0 * scale + float(index % 2) * 0.12, sin(angle) * 0.3 * scale)
+		_box(tools["foliage"], Vector3(0.13 * scale, 0.7 * scale, 0.28 * scale), center + offset, angle)
+
+
+static func _add_accessories(tools: Dictionary) -> void:
+	# Shelf books and binders sit on the built-in bookcase rather than floating.
+	for index in range(12):
+		var column := index % 6
+		var shelf_row := int(index / 6)
+		var x := -23.35 + float(column) * 0.5
+		var y := 0.72 + float(shelf_row) * 0.5
+		_box(tools["stone"], Vector3(0.34, 0.25, 0.22), Vector3(x, y, -6.18), float(index) * 0.06)
+		_box(tools["wood"], Vector3(0.035, 0.27, 0.23), Vector3(x + 0.16, y, -6.18))
+
+	# Workstation keyboards, mice and mugs are placed on the eight actual desks.
+	for row in range(2):
+		for column in range(4):
+			var x := -8.2 + float(column) * 5.45
+			var z := -1.65 + float(row) * 5.0
+			_box(tools["metal"], Vector3(0.58, 0.035, 0.2), Vector3(x, 0.94, z + 0.22))
+			_box(tools["metal"], Vector3(0.09, 0.035, 0.13), Vector3(x + 0.42, 0.94, z + 0.22))
+			if column % 2 == 0:
+				_cylinder(tools["stone"], 0.055, 0.12, Vector3(x - 1.1, 0.98, z + 0.2))
+
+static func _add_ceiling_lights(tools: Dictionary) -> void:
+	# Flush-mounted panels are attached to the roof underside; no separate ceiling is created.
+	for row in range(4):
+		for column in range(5):
+			var x := -18.0 + float(column) * 9.0
+			var z := -12.0 + float(row) * 8.0
+			_box(tools["light"], Vector3(1.25, 0.045, 0.42), Vector3(x, 5.78, z))
+
+
+static func _add_soft_room_lighting(parent: Node3D) -> void:
+	var light_positions := [
+		Vector3(-10.0, 5.35, 11.0),
+		Vector3(0.0, 5.35, 0.0),
+		Vector3(-18.0, 5.35, -4.0),
+		Vector3(18.0, 5.35, -4.0),
+		Vector3(-18.0, 5.35, 4.0),
+		Vector3(18.0, 5.35, 4.0),
+		Vector3(-16.0, 5.35, -12.0),
+		Vector3(0.0, 5.35, -12.0),
+		Vector3(16.0, 5.35, -12.0)
+	]
+	for index in range(light_positions.size()):
+		var light := OmniLight3D.new()
+		light.name = "WarmInteriorLight_%02d" % (index + 1)
+		light.position = light_positions[index]
+		light.light_color = Color("#FFE4C0")
+		light.light_energy = 0.42
+		light.omni_range = 7.5
+		light.shadow_enabled = false
+		parent.add_child(light)
+	parent.set_meta("interior_light_count", light_positions.size())

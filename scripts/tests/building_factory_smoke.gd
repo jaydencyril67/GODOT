@@ -26,6 +26,7 @@ func _run_building_factory_test() -> void:
 	var back_button := factory.find_child("FactoryBackButton", true, false) as Button
 	var door_button := factory.find_child("DoorOpenCloseButton", true, false) as Button
 	var building := factory.find_child("SecurityBuilding01", true, false) as Node3D
+	var fitout := building.find_child("InteriorFitOut", true, false) as Node3D if building != null else null
 
 	if not map_dimensions.is_equal_approx(expected_map_dimensions):
 		_fail("The factory map must remain 94 × 69 metres.")
@@ -180,10 +181,63 @@ func _run_building_factory_test() -> void:
 		return
 
 	if bool(building.get_meta("has_foundation")) or bool(building.get_meta("has_floor_slab")):
-		_fail("No foundation or raised floor slab should be added in this stage.")
+		_fail("The fit-out must not silently add a structural foundation or floor slab.")
 		return
-	if int(building.get_meta("prop_count")) != 0 or int(building.get_meta("furniture_count")) != 0 or int(building.get_meta("decoration_count")) != 0:
-		_fail("The building must remain free of furniture, equipment and decorative props.")
+	if fitout == null:
+		_fail("The building must include its complete InteriorFitOut.")
+		return
+	var furniture_batches := 0
+	for child in fitout.get_children():
+		if child is MeshInstance3D:
+			furniture_batches += 1
+			var batch := child as MeshInstance3D
+			if batch.mesh == null or batch.material_override == null:
+				_fail("Every furniture batch must have a combined mesh and shared material.")
+				return
+			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+				_fail("Furniture batches must not introduce real-time shadows or GI costs.")
+				return
+	if furniture_batches != 8 or int(building.get_meta("furniture_mesh_batch_count")) != 8:
+		_fail("The complete fit-out must remain grouped into eight static material batches.")
+		return
+	for batch_name in [
+		"FitOutBatch_wood", "FitOutBatch_fabric", "FitOutBatch_metal",
+		"FitOutBatch_screen", "FitOutBatch_tile", "FitOutBatch_stone",
+		"FitOutBatch_foliage", "FitOutBatch_light"
+	]:
+		if fitout.find_child(batch_name, true, false) == null:
+			_fail("A required textured furniture material batch is missing: " + batch_name)
+			return
+	var wood_batch := fitout.find_child("FitOutBatch_wood", true, false) as MeshInstance3D
+	var fabric_batch := fitout.find_child("FitOutBatch_fabric", true, false) as MeshInstance3D
+	var tile_batch := fitout.find_child("FitOutBatch_tile", true, false) as MeshInstance3D
+	if not (wood_batch.material_override is StandardMaterial3D) or (wood_batch.material_override as StandardMaterial3D).albedo_texture == null:
+		_fail("Furniture wood must use its procedural grain texture.")
+		return
+	if not (fabric_batch.material_override is StandardMaterial3D) or (fabric_batch.material_override as StandardMaterial3D).albedo_texture == null:
+		_fail("Seating upholstery must use its procedural fabric texture.")
+		return
+	if not (tile_batch.material_override is StandardMaterial3D) or (tile_batch.material_override as StandardMaterial3D).albedo_texture == null:
+		_fail("The floor finish must use its procedural porcelain tile texture.")
+		return
+	if int(building.get_meta("furniture_count")) < 90 or int(building.get_meta("decoration_count")) < 30:
+		_fail("All nine rooms must be fully furnished with practical accessories.")
+		return
+	var furnished_rooms: Array = building.get_meta("furnished_rooms")
+	if furnished_rooms.size() != 9:
+		_fail("Every designated building room must be furnished.")
+		return
+	if int(building.get_meta("furniture_collision_shape_count")) < 25:
+		_fail("Major furniture must have shared static collision so the player cannot walk through it.")
+		return
+	if int(building.get_meta("furniture_dynamic_body_count")) != 0 or int(building.get_meta("furniture_realtime_shadow_count")) != 0:
+		_fail("The fit-out must use static, shadow-free furniture for mobile performance.")
+		return
+	if int(building.get_meta("interior_light_count")) != 9:
+		_fail("Each interior zone must have local soft lighting.")
+		return
+	if int(building.get_meta("prop_count")) < 30:
+		_fail("The complete interior should include practical accessories as well as furniture.")
 		return
 	if int(factory.get_meta("building_count")) != 1 or int(factory.get_meta("initial_building_count")) != 1:
 		_fail("The factory must report exactly one constructed building.")

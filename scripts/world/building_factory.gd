@@ -1,6 +1,6 @@
 extends Node3D
-## Login-free architectural worksite. The map is half the dimensions of one
-## campus plot and deliberately starts empty for manual building construction.
+## Login-free architectural worksite for staged, manual building development.
+## Security Building 01 is assembled from reusable native Godot geometry.
 
 signal back_requested
 
@@ -59,11 +59,11 @@ func _ready() -> void:
 	set_meta("initial_building_count", 1)
 	set_meta("building_01_footprint_metres", Vector2(BUILDING_01_WIDTH, BUILDING_01_DEPTH))
 	set_meta("building_01_wall_height_metres", BUILDING_01_WALL_HEIGHT)
-	set_meta("building_01_stage", "roof_windows_partitions_and_operable_doors")
+	set_meta("building_01_stage", "fully_furnished_modern_security_facility")
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-	set_meta("mobile_performance_profile", "single_grid_multimesh_no_realtime_shadows")
+	set_meta("mobile_performance_profile", "single_grid_eight_static_fitout_batches_no_dynamic_furniture")
 
 	_build_environment()
 	_build_worksite_map()
