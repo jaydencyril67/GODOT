@@ -445,6 +445,16 @@ static func _add_filing_cabinet(tools: Dictionary, blockers: StaticBody3D, cente
 	_blocker(blockers, Vector3(1.1, 1.8, 0.65), center + Vector3(0.0, 0.9, 0.0))
 
 
+static func _add_storage_cabinet(tools: Dictionary, blockers: StaticBody3D, center: Vector3, dimensions: Vector3) -> void:
+	_box(tools["wood"], dimensions, center + Vector3(0.0, dimensions.y * 0.5, 0.0))
+	_box(tools["metal"], Vector3(dimensions.x * 0.82, dimensions.y * 0.72, 0.035),
+		center + Vector3(0.0, dimensions.y * 0.52, dimensions.z * 0.5 + 0.02))
+	_box(tools["metal"], Vector3(0.055, dimensions.y * 0.62, 0.04),
+		center + Vector3(0.0, dimensions.y * 0.52, dimensions.z * 0.5 + 0.055))
+	_blocker(blockers, Vector3(dimensions.x, dimensions.y, dimensions.z),
+		center + Vector3(0.0, dimensions.y * 0.5, 0.0))
+
+
 static func _add_plant(tools: Dictionary, center: Vector3, scale: float) -> void:
 	_cylinder(tools["stone"], 0.32 * scale, 0.48 * scale, center + Vector3(0.0, 0.24 * scale, 0.0))
 	for index in range(7):
