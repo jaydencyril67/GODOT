@@ -329,7 +329,7 @@ static func build(parent: Node3D) -> Dictionary:
 		for material_key in ["wood", "fabric", "metal", "screen", "stone", "foliage", "light"]:
 			var tool_set: Dictionary = tools[material_key]
 			var surface_tool: SurfaceTool = tool_set[zone_name]
-			if surface_tool.get_vertex_array().is_empty():
+			if surface_tool.get_aabb().size == Vector3.ZERO:
 				continue
 			surface_tool.generate_normals()
 			surface_tool.index()
