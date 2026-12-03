@@ -76,15 +76,26 @@ func _run_building_factory_test() -> void:
 		_fail("The roof must remain present without a separate ceiling.")
 		return
 	var roof := building.find_child("RoofAssembly", true, false) as Node3D
-	var roof_slab := building.find_child("RoofSlab", true, false) as StaticBody3D
-	if roof == null or roof_slab == null or roof_slab.find_child("RoofSlabCollision", true, false) == null:
-		_fail("The flat roof slab and collision are missing.")
+	var roof_slab := building.find_child("RoofSlab", true, false) as Node3D
+	var structure_collision := building.find_child("StructureCollision", true, false) as StaticBody3D
+	var structure_collision_shape := structure_collision.find_child("StructureCollisionShape", true, false) as CollisionShape3D if structure_collision != null else null
+	if roof == null or roof_slab == null or structure_collision == null or structure_collision_shape == null:
+		_fail("The roof and shared static structure collider are missing.")
 		return
-	var roof_mesh := roof_slab.find_child("RoofSlabMesh", true, false) as MeshInstance3D
-	if roof_mesh == null or not roof_mesh.material_override is StandardMaterial3D:
+	if not structure_collision_shape.shape is ConcavePolygonShape3D:
+		_fail("Fixed walls, window panes and roof must share one static triangle-mesh collider.")
+		return
+	var structure_visual_batch := building.find_child("StructureVisualBatch", true, false) as MeshInstance3D
+	if structure_visual_batch == null or structure_visual_batch.mesh == null or structure_visual_batch.mesh.get_surface_count() < 3:
+		_fail("Static wall, glass, frame and roof geometry must be combined into one multi-material visual batch.")
+		return
+	if int(building.get_meta("structure_static_body_count")) != 1 or int(building.get_meta("structure_visual_batch_count")) != 1:
+		_fail("The fixed structure must use one static body and one visual batch.")
+		return
+	var roof_material := roof_slab.get_meta("material") as StandardMaterial3D
+	if roof_material == null:
 		_fail("The roof underside material is missing.")
 		return
-	var roof_material := roof_mesh.material_override as StandardMaterial3D
 	if roof_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		_fail("The roof must render when viewed from underneath.")
 		return
@@ -108,9 +119,9 @@ func _run_building_factory_test() -> void:
 		"WestWallWindow0Glass", "WestWallWindow1Glass",
 		"EastWallWindow0Glass", "EastWallWindow1Glass"
 	]:
-		var glass := building.find_child(window_glass, true, false) as StaticBody3D
-		if glass == null or glass.find_child(window_glass + "Collision", true, false) == null:
-			_fail("A window pane or collision is missing: " + window_glass)
+		var glass := building.find_child(window_glass, true, false) as Node3D
+		if glass == null or not bool(glass.get_meta("collidable", false)):
+			_fail("A window pane is missing from the consolidated collision mesh: " + window_glass)
 			return
 
 	# Verify the interior partitions remain wall-only room demarcations.
@@ -144,6 +155,10 @@ func _run_building_factory_test() -> void:
 		if not bool(door.get_meta("is_open")):
 			_fail("Doors should start open for inspection.")
 			return
+		var door_collision := door.find_child(door.name + "Collision", true, false) as CollisionShape3D
+		if door_collision == null or not door_collision.disabled or door.collision_layer != 0 or door.collision_mask != 0:
+			_fail("Open doors must disable their collision until they are closed.")
+			return
 		var group_name := str(door.get_meta("door_group"))
 		var leaf_width := float(door.get_meta("closed_leaf_width_metres"))
 		var clear_width := float(door.get_meta("clear_opening_width_metres"))
@@ -171,10 +186,17 @@ func _run_building_factory_test() -> void:
 	if not is_equal_approx(main_door.rotation.y, 0.0) or not is_equal_approx(main_door_pair.rotation.y, 0.0):
 		_fail("The double entrance did not reach its flush closed position.")
 		return
+	var main_door_collision := main_door.find_child(main_door.name + "Collision", true, false) as CollisionShape3D
+	if main_door_collision == null or main_door_collision.disabled or main_door.collision_layer != 1:
+		_fail("A closed door must restore collision after the animation completes.")
+		return
 	factory.call("_toggle_nearest_door")
 	await create_timer(0.38).timeout
 	if not bool(main_door.get_meta("is_open")) or not bool(main_door_pair.get_meta("is_open")):
 		_fail("The double entrance must reopen both leaves together.")
+		return
+	if not main_door_collision.disabled or main_door.collision_layer != 0:
+		_fail("Reopened doors must disable collision again.")
 		return
 	if not is_equal_approx(main_door.rotation.y, -PI * 0.5) or not is_equal_approx(main_door_pair.rotation.y, PI * 0.5):
 		_fail("The double entrance did not reach its fully open position.")
@@ -187,13 +209,13 @@ func _run_building_factory_test() -> void:
 	var foundation_visual := building.find_child("FoundationConcreteBatch", true, false) as MeshInstance3D
 	var foundation_collision := building.find_child("FoundationCollision", true, false) as StaticBody3D
 	if foundation == null or foundation_visual == null or foundation_visual.mesh == null or foundation_collision == null:
-		_fail("The foundation assembly needs one batched concrete mesh and shared collision body.")
+		_fail("The foundation assembly needs one batched concrete mesh and a disabled sub-grade collision placeholder.")
 		return
 	if int(foundation.get_meta("perimeter_strip_footing_count")) != 4 or int(foundation.get_meta("isolated_pad_footing_count")) != 12 or int(foundation.get_meta("connecting_ground_beam_count")) != 7:
 		_fail("Foundation geometry must contain four strip footings, twelve pads and seven connecting ground beams.")
 		return
-	if foundation_collision.get_child_count() != 23 or int(foundation.get_meta("collision_shape_count")) != 23:
-		_fail("Foundation components must share one static body with 23 collision shapes.")
+	if foundation_collision.get_child_count() != 0 or foundation_collision.collision_layer != 0 or foundation_collision.collision_mask != 0 or int(foundation.get_meta("collision_shape_count")) != 0:
+		_fail("Below-grade footings must not compete with the separate floor slab for player collision.")
 		return
 	if foundation.get_child_count() != 2 or foundation_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 		_fail("The foundation must remain one visual mesh with no real-time shadow cost.")
@@ -304,8 +326,8 @@ func _run_building_factory_test() -> void:
 	if int(building.get_meta("furniture_dynamic_body_count")) != 0 or int(building.get_meta("furniture_realtime_shadow_count")) != 0:
 		_fail("The fit-out must use static, shadow-free furniture for mobile performance.")
 		return
-	if int(building.get_meta("interior_light_count")) != 4:
-		_fail("The interior must retain four local soft lights for mobile performance.")
+	if int(building.get_meta("interior_light_count")) != 3:
+		_fail("The interior must retain three broad, shadow-free local lights for mobile performance.")
 		return
 	if int(building.get_meta("emissive_light_panel_count")) != 20:
 		_fail("The roof soffit should use twenty batched emissive light panels.")

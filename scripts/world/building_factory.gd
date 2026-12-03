@@ -47,6 +47,12 @@ var operable_doors: Array[AnimatableBody3D] = []
 var nearest_operable_door: AnimatableBody3D
 var door_control_button: Button
 var building_roof: Node3D
+var structure_collision_body: StaticBody3D
+var structure_collision_tool: SurfaceTool
+var structure_unit_box: BoxMesh
+var structure_visual_tools: Dictionary = {}
+var structure_visual_materials: Dictionary = {}
+var cached_render_zones: Array[MeshInstance3D] = []
 var render_focus_update_timer := 0.0
 var active_render_zone_count := 0
 
@@ -66,7 +72,7 @@ func _ready() -> void:
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-	set_meta("mobile_performance_profile", "shared_structure_collision_seven_spatial_furniture_zones_front_focus_and_distance_culling")
+	set_meta("mobile_performance_profile", "one_material_batched_structure_mesh_one_static_trimesh_collider_disabled_open_door_collisions_three_shadow_free_room_lights_and_seven_furniture_zones")
 	set_meta("render_focus_mode", "camera_forward_room_zone_focus")
 	set_meta("render_distance_culling_end_metres", 44.0)
 	set_meta("render_distance_culling_margin_metres", 6.0)
@@ -152,6 +158,12 @@ func _build_worksite_map() -> void:
 
 func _build_security_building_01() -> void:
 	operable_doors.clear()
+	structure_visual_tools.clear()
+	structure_visual_materials.clear()
+	structure_unit_box = BoxMesh.new()
+	structure_unit_box.size = Vector3.ONE
+	structure_collision_tool = SurfaceTool.new()
+	structure_collision_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var building := Node3D.new()
 	building.name = "SecurityBuilding01"
 	building.set_meta("building_id", "security_building_01")
@@ -172,6 +184,12 @@ func _build_security_building_01() -> void:
 	building.set_meta("furniture_count", 0)
 	building.set_meta("decoration_count", 0)
 	add_child(building)
+	structure_collision_body = StaticBody3D.new()
+	structure_collision_body.name = "StructureCollision"
+	structure_collision_body.collision_layer = 1
+	structure_collision_body.collision_mask = 1
+	structure_collision_body.set_meta("collision_role", "single_static_trimesh_for_fixed_building_geometry")
+	building.add_child(structure_collision_body)
 	var foundation_summary: Dictionary = FurnishingsScript.build_foundation(building)
 	for foundation_key in foundation_summary.keys():
 		building.set_meta(str(foundation_key), foundation_summary[foundation_key])
@@ -251,12 +269,19 @@ func _build_security_building_01() -> void:
 		Vector3(8.0, partition_h * 0.5, -12.0), partition_material)
 
 	_build_building_roof(building)
+	_finalize_structure_geometry(building)
 	var furnishing_summary: Dictionary = FurnishingsScript.build(building)
+	_cache_render_zones()
 	for summary_key in furnishing_summary.keys():
 		building.set_meta(str(summary_key), furnishing_summary[summary_key])
 	building.set_meta("prop_count", furnishing_summary["decorative_accessory_count"])
 	building.set_meta("decoration_count", furnishing_summary["decorative_accessory_count"])
 	building.set_meta("procedural_texture_count", 7)
+	building.set_meta("structure_static_body_count", 1)
+	building.set_meta("structure_collision_shape_count", structure_collision_body.get_child_count())
+	building.set_meta("structure_visual_batch_count", 1 if building.find_child("StructureVisualBatch", true, false) != null else 0)
+	var structure_visual_batch := building.find_child("StructureVisualBatch", true, false) as MeshInstance3D
+	building.set_meta("structure_visual_surface_count", structure_visual_batch.mesh.get_surface_count() if structure_visual_batch != null and structure_visual_batch.mesh != null else 0)
 	building.set_meta("operable_door_leaf_count", operable_doors.size())
 	building.set_meta("doors_start_open", true)
 	building.set_meta("door_interaction", "nearby_touch_button_or_E_key")
@@ -442,8 +467,8 @@ func _add_operable_door(
 	door.name = node_name
 	door.position = hinge_position
 	door.sync_to_physics = true
-	door.collision_layer = 1
-	door.collision_mask = 1
+	door.collision_layer = 0 if start_open else 1
+	door.collision_mask = 0 if start_open else 1
 	door.rotation.y = open_rotation_y if start_open else closed_rotation_y
 	door.set_meta("is_open", start_open)
 	door.set_meta("closed_rotation_y", closed_rotation_y)
@@ -468,7 +493,9 @@ func _add_operable_door(
 	panel_shape.size = panel_dimensions
 	collision.shape = panel_shape
 	collision.position = panel_center
+	collision.disabled = start_open
 	door.add_child(collision)
+	door.set_meta("collision_active", not start_open)
 	parent.add_child(door)
 	operable_doors.append(door)
 	return door
@@ -498,51 +525,113 @@ func _build_building_roof(parent: Node3D) -> void:
 		Vector3(BUILDING_01_WIDTH * 0.5 + 0.16, parapet_y, 0.0), parapet_material)
 
 
-func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> MeshInstance3D:
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh_instance.mesh = mesh
-	mesh_instance.position = local_position
-	mesh_instance.material_override = material
-	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	parent.add_child(mesh_instance)
-	return mesh_instance
+func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> Node3D:
+	return _append_structure_box(parent, node_name, dimensions, local_position, material, false)
 
 
-func _add_static_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> StaticBody3D:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = local_position
-	body.collision_layer = 1
-	body.collision_mask = 1
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name + "Mesh"
-	var box_mesh := BoxMesh.new()
-	box_mesh.size = dimensions
-	mesh_instance.mesh = box_mesh
-	mesh_instance.material_override = material
-	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	body.add_child(mesh_instance)
-	var collision := CollisionShape3D.new()
-	collision.name = node_name + "Collision"
-	var box_shape := BoxShape3D.new()
-	box_shape.size = dimensions
-	collision.shape = box_shape
-	body.add_child(collision)
-	parent.add_child(body)
-	return body
+func _add_static_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> Node3D:
+	return _append_structure_box(parent, node_name, dimensions, local_position, material, true)
+
+
+func _append_structure_box(
+	parent: Node3D,
+	node_name: String,
+	dimensions: Vector3,
+	local_position: Vector3,
+	material: Material,
+	collidable: bool
+) -> Node3D:
+	if structure_unit_box == null or structure_collision_body == null:
+		push_error("Structure geometry batch was not initialised before adding: " + node_name)
+		return Node3D.new()
+
+	var material_key := str(material.get_instance_id())
+	if not structure_visual_tools.has(material_key):
+		var visual_tool := SurfaceTool.new()
+		visual_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		structure_visual_tools[material_key] = visual_tool
+		structure_visual_materials[material_key] = material
+
+	var parent_to_building := structure_collision_body.global_transform.affine_inverse() * parent.global_transform
+	var box_transform := parent_to_building * Transform3D(Basis.IDENTITY.scaled(dimensions), local_position)
+	var visual_tool := structure_visual_tools[material_key] as SurfaceTool
+	visual_tool.append_from(structure_unit_box, 0, box_transform)
+	if collidable:
+		structure_collision_tool.append_from(structure_unit_box, 0, box_transform)
+
+	# Lightweight named markers preserve inspection without one mesh instance
+	# and one physics body for every wall section, lintel, sill or glass pane.
+	var marker := Node3D.new()
+	marker.name = node_name
+	marker.position = local_position
+	marker.set_meta("dimensions_metres", dimensions)
+	marker.set_meta("material", material)
+	marker.set_meta("collidable", collidable)
+	parent.add_child(marker)
+	return marker
+
+
+func _finalize_structure_geometry(building: Node3D) -> void:
+	var combined_mesh := ArrayMesh.new()
+	for material_key in structure_visual_tools.keys():
+		var visual_tool := structure_visual_tools[material_key] as SurfaceTool
+		visual_tool.generate_normals()
+		visual_tool.index()
+		var previous_surface_count := combined_mesh.get_surface_count()
+		combined_mesh = visual_tool.commit(combined_mesh)
+		if combined_mesh.get_surface_count() > previous_surface_count:
+			combined_mesh.surface_set_material(previous_surface_count, structure_visual_materials[material_key])
+
+	if combined_mesh.get_surface_count() > 0:
+		var structure_visual := MeshInstance3D.new()
+		structure_visual.name = "StructureVisualBatch"
+		structure_visual.mesh = combined_mesh
+		structure_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		structure_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		structure_visual.set_meta("material_batched_static_geometry", true)
+		building.add_child(structure_visual)
+
+	structure_collision_tool.generate_normals()
+	structure_collision_tool.index()
+	var collision_mesh := structure_collision_tool.commit()
+	var collision_shape := collision_mesh.create_trimesh_shape() if collision_mesh != null else null
+	if collision_shape != null:
+		var collision_instance := CollisionShape3D.new()
+		collision_instance.name = "StructureCollisionShape"
+		collision_instance.shape = collision_shape
+		structure_collision_body.add_child(collision_instance)
+	structure_collision_body.set_meta("triangle_mesh_collision", true)
+	structure_collision_body.set_meta("collision_shape_count", structure_collision_body.get_child_count())
 
 
 func _set_door_open(door: AnimatableBody3D, should_open: bool) -> void:
 	if not is_instance_valid(door) or bool(door.get_meta("is_open", false)) == should_open:
 		return
+	var collision := door.find_child(door.name + "Collision", true, false) as CollisionShape3D
+	if should_open:
+		# Open leaves remain visible but do not occupy the walkable doorway.
+		door.collision_layer = 0
+		door.collision_mask = 0
+		if collision != null:
+			collision.set_deferred("disabled", true)
+	else:
+		# The leaf is kept out of physics while moving, then restored when shut.
+		door.collision_layer = 0
+		door.collision_mask = 0
 	var target_rotation := float(door.get_meta("open_rotation_y")) if should_open else float(door.get_meta("closed_rotation_y"))
 	var tween := create_tween()
 	tween.tween_property(door, "rotation:y", target_rotation, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not should_open:
+		tween.tween_callback(func() -> void:
+			if is_instance_valid(door):
+				door.collision_layer = 1
+				door.collision_mask = 1
+			if is_instance_valid(collision):
+				collision.set_deferred("disabled", false)
+				door.set_meta("collision_active", true)
+		)
+	else:
+		door.set_meta("collision_active", false)
 	door.set_meta("is_open", should_open)
 
 
@@ -818,16 +907,23 @@ func _process(delta: float) -> void:
 		_update_render_focus()
 
 
+func _cache_render_zones() -> void:
+	cached_render_zones.clear()
+	for zone_value in get_tree().get_nodes_in_group("security_building_render_zones"):
+		var zone := zone_value as MeshInstance3D
+		if zone != null and zone.mesh != null:
+			cached_render_zones.append(zone)
+	set_meta("render_focus_zone_total", cached_render_zones.size())
+
+
 func _update_render_focus() -> void:
 	if not is_instance_valid(player_camera):
 		return
 	var camera_position := player_camera.global_position
 	var camera_forward := -player_camera.global_transform.basis.z.normalized()
 	active_render_zone_count = 0
-	var render_zones := get_tree().get_nodes_in_group("security_building_render_zones")
-	for zone_value in render_zones:
-		var zone := zone_value as MeshInstance3D
-		if zone == null or zone.mesh == null:
+	for zone in cached_render_zones:
+		if not is_instance_valid(zone) or zone.mesh == null:
 			continue
 		var zone_center := zone.to_global(zone.get_aabb().get_center())
 		var offset := zone_center - camera_position
@@ -838,7 +934,7 @@ func _update_render_focus() -> void:
 		if is_in_front_focus:
 			active_render_zone_count += 1
 	set_meta("active_render_zone_count", active_render_zone_count)
-	set_meta("render_focus_zone_total", render_zones.size())
+	set_meta("render_focus_zone_total", cached_render_zones.size())
 
 
 func _update_character_camera() -> void:

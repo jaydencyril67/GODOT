@@ -77,27 +77,28 @@ static func build_foundation(parent: Node3D) -> Dictionary:
 	concrete_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "FoundationCollision"
-	collision_body.collision_layer = 1
-	collision_body.collision_mask = 1
+	collision_body.collision_layer = 0
+	collision_body.collision_mask = 0
+	collision_body.set_meta("collision_role", "disabled_subgrade_geometry_floor_slab_provides_walkable_collision")
 
 	# Continuous perimeter strip footings directly below all four exterior walls.
-	_append_structural_box(concrete_tool, collision_body, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, -16.0))
-	_append_structural_box(concrete_tool, collision_body, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, 16.0))
-	_append_structural_box(concrete_tool, collision_body, Vector3(0.9, 0.65, 32.0), Vector3(-24.0, -0.325, 0.0))
-	_append_structural_box(concrete_tool, collision_body, Vector3(0.9, 0.65, 32.0), Vector3(24.0, -0.325, 0.0))
+	_append_structural_box(concrete_tool, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, -16.0))
+	_append_structural_box(concrete_tool, Vector3(48.8, 0.65, 0.9), Vector3(0.0, -0.325, 16.0))
+	_append_structural_box(concrete_tool, Vector3(0.9, 0.65, 32.0), Vector3(-24.0, -0.325, 0.0))
+	_append_structural_box(concrete_tool, Vector3(0.9, 0.65, 32.0), Vector3(24.0, -0.325, 0.0))
 
 	# Twelve reinforced pad footings on a 12 m × 12 m structural column grid.
 	for z in [-12.0, 0.0, 12.0]:
 		for x in [-18.0, -6.0, 6.0, 18.0]:
-			_append_structural_box(concrete_tool, collision_body,
+			_append_structural_box(concrete_tool,
 				Vector3(1.8, 0.65, 1.8), Vector3(x, -0.325, z))
 
 	# Seven connecting ground beams tie the column pads into one foundation system.
 	for z in [-12.0, 0.0, 12.0]:
-		_append_structural_box(concrete_tool, collision_body,
+		_append_structural_box(concrete_tool,
 			Vector3(36.0, 0.42, 0.42), Vector3(0.0, -0.31, z))
 	for x in [-18.0, -6.0, 6.0, 18.0]:
-		_append_structural_box(concrete_tool, collision_body,
+		_append_structural_box(concrete_tool,
 			Vector3(0.42, 0.42, 24.0), Vector3(x, -0.31, 0.0))
 
 	concrete_tool.generate_normals()
@@ -117,7 +118,7 @@ static func build_foundation(parent: Node3D) -> Dictionary:
 	assembly.set_meta("isolated_pad_footing_count", 12)
 	assembly.set_meta("connecting_ground_beam_count", 7)
 	assembly.set_meta("shared_static_collision_body_count", 1)
-	assembly.set_meta("collision_shape_count", collision_body.get_child_count())
+	assembly.set_meta("collision_shape_count", 0)
 	assembly.set_meta("foundation_visual_mesh_count", 1)
 	assembly.set_meta("foundation_has_realtime_shadows", false)
 	return {
@@ -125,7 +126,7 @@ static func build_foundation(parent: Node3D) -> Dictionary:
 		"perimeter_strip_footing_count": 4,
 		"pad_footing_count": 12,
 		"ground_beam_count": 7,
-		"foundation_collision_shape_count": collision_body.get_child_count()
+		"foundation_collision_shape_count": 0
 	}
 
 
@@ -168,7 +169,6 @@ static func build_floor_slab(parent: Node3D) -> Dictionary:
 
 static func _append_structural_box(
 	tool: SurfaceTool,
-	collision_body: StaticBody3D,
 	dimensions: Vector3,
 	position: Vector3
 ) -> void:
@@ -176,12 +176,6 @@ static func _append_structural_box(
 		_unit_box = BoxMesh.new()
 		_unit_box.size = Vector3.ONE
 	tool.append_from(_unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), position))
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = dimensions
-	collision.shape = shape
-	collision.position = position
-	collision_body.add_child(collision)
 
 
 static func build(parent: Node3D) -> Dictionary:
@@ -728,19 +722,20 @@ static func _add_ceiling_lights(tools: Dictionary) -> void:
 
 
 static func _add_soft_room_lighting(parent: Node3D) -> void:
+	# Three broadly spaced, shadow-free light volumes reduce per-surface
+	# lighting work while the environment fill and emissive panels preserve ambience.
 	var light_positions := [
-		Vector3(-10.0, 5.35, 11.0),
+		Vector3(-15.0, 5.35, 0.0),
 		Vector3(0.0, 5.35, 0.0),
-		Vector3(-18.0, 5.35, 0.0),
-		Vector3(18.0, 5.35, 0.0)
+		Vector3(15.0, 5.35, 0.0)
 	]
 	for index in range(light_positions.size()):
 		var light := OmniLight3D.new()
 		light.name = "WarmInteriorLight_%02d" % (index + 1)
 		light.position = light_positions[index]
 		light.light_color = Color("#FFE4C0")
-		light.light_energy = 0.42
-		light.omni_range = 11.0
+		light.light_energy = 0.38
+		light.omni_range = 17.0
 		light.shadow_enabled = false
 		parent.add_child(light)
 	parent.set_meta("interior_light_count", light_positions.size())
