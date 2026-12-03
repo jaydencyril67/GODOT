@@ -547,9 +547,9 @@ func _append_structure_box(
 
 	var material_key := str(material.get_instance_id())
 	if not structure_visual_tools.has(material_key):
-		var visual_tool := SurfaceTool.new()
-		visual_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		structure_visual_tools[material_key] = visual_tool
+		var new_surface_tool := SurfaceTool.new()
+		new_surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		structure_visual_tools[material_key] = new_surface_tool
 		structure_visual_materials[material_key] = material
 
 	var parent_to_building := structure_collision_body.global_transform.affine_inverse() * parent.global_transform
