@@ -5,6 +5,7 @@ extends Node3D
 signal back_requested
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const FurnishingsScript = preload("res://scripts/world/security_building_furnishings.gd")
 
 const MAP_WIDTH := 94.0
 const MAP_DEPTH := 69.0
@@ -170,14 +171,8 @@ func _build_security_building_01() -> void:
 	var half_width := BUILDING_01_WIDTH * 0.5
 	var half_depth := BUILDING_01_DEPTH * 0.5
 	var side_wall_length := (BUILDING_01_WIDTH - BUILDING_01_DOOR_WIDTH) * 0.5
-	var wall_material := StandardMaterial3D.new()
-	wall_material.albedo_color = Color("#C7C6C0")
-	wall_material.roughness = 0.92
-	wall_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var partition_material := StandardMaterial3D.new()
-	partition_material.albedo_color = Color("#AEB5B8")
-	partition_material.roughness = 0.94
-	partition_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var wall_material := FurnishingsScript.create_painted_wall_material()
+	var partition_material := FurnishingsScript.create_painted_wall_material()
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = Color("#48565F")
 	frame_material.roughness = 0.74
@@ -245,6 +240,11 @@ func _build_security_building_01() -> void:
 		Vector3(8.0, partition_h * 0.5, -12.0), partition_material)
 
 	_build_building_roof(building)
+	var furnishing_summary: Dictionary = FurnishingsScript.build(building)
+	for summary_key in furnishing_summary.keys():
+		building.set_meta(str(summary_key), furnishing_summary[summary_key])
+	building.set_meta("prop_count", furnishing_summary["decorative_accessory_count"])
+	building.set_meta("decoration_count", furnishing_summary["decorative_accessory_count"])
 	building.set_meta("operable_door_leaf_count", operable_doors.size())
 	building.set_meta("doors_start_open", true)
 	building.set_meta("door_interaction", "nearby_touch_button_or_E_key")
@@ -253,7 +253,9 @@ func _build_security_building_01() -> void:
 		"east_wing_two_rooms", "rear_west_room", "rear_centre_room", "rear_east_room"
 	])
 	set_meta("building_count", 1)
-	set_meta("construction_stage", "security_building_01_roof_windows_partitions_operable_doors")
+	set_meta("construction_stage", "security_building_01_complete_textured_interior_fitout")
+	set_meta("interior_finish", "warm_modern_painted_walls_oak_porcelain_and_neutral_fabric")
+	set_meta("mobile_fitout_profile", "eight_merged_material_batches_static_collision_no_dynamic_furniture")
 
 
 func _build_window_wall_x(
@@ -463,10 +465,7 @@ func _build_building_roof(parent: Node3D) -> void:
 	building_roof.set_meta("roof_type", "flat_roof_with_perimeter_parapet")
 	building_roof.set_meta("roof_height_metres", BUILDING_01_WALL_HEIGHT)
 	parent.add_child(building_roof)
-	var roof_material := StandardMaterial3D.new()
-	roof_material.albedo_color = Color("#737B80")
-	roof_material.roughness = 0.88
-	roof_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var roof_material := FurnishingsScript.create_roof_soffit_material()
 	var parapet_material := StandardMaterial3D.new()
 	parapet_material.albedo_color = Color("#59656C")
 	parapet_material.roughness = 0.84
