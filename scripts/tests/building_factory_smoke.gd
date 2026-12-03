@@ -233,8 +233,11 @@ func _run_building_factory_test() -> void:
 	if int(building.get_meta("furniture_dynamic_body_count")) != 0 or int(building.get_meta("furniture_realtime_shadow_count")) != 0:
 		_fail("The fit-out must use static, shadow-free furniture for mobile performance.")
 		return
-	if int(building.get_meta("interior_light_count")) != 9:
+	if int(building.get_meta("interior_light_count")) != 4:
 		_fail("Each interior zone must have local soft lighting.")
+		return
+	if int(building.get_meta("emissive_light_panel_count")) != 20:
+		_fail("The roof soffit should use twenty batched emissive light panels.")
 		return
 	if int(building.get_meta("prop_count")) < 30:
 		_fail("The complete interior should include practical accessories as well as furniture.")

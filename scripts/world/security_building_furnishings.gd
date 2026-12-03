@@ -184,6 +184,7 @@ static func build(parent: Node3D) -> Dictionary:
 		"furniture_realtime_shadow_count": 0,
 		"procedural_texture_count": 5,
 		"interior_light_count": fit_out.get_meta("interior_light_count", 4),
+		"emissive_light_panel_count": 20,
 		"furniture_style": "warm_modern_security_facility",
 		"furniture_is_static_and_batched": true
 	}
@@ -496,13 +497,8 @@ static func _add_soft_room_lighting(parent: Node3D) -> void:
 	var light_positions := [
 		Vector3(-10.0, 5.35, 11.0),
 		Vector3(0.0, 5.35, 0.0),
-		Vector3(-18.0, 5.35, -4.0),
-		Vector3(18.0, 5.35, -4.0),
-		Vector3(-18.0, 5.35, 4.0),
-		Vector3(18.0, 5.35, 4.0),
-		Vector3(-16.0, 5.35, -12.0),
-		Vector3(0.0, 5.35, -12.0),
-		Vector3(16.0, 5.35, -12.0)
+		Vector3(-18.0, 5.35, 0.0),
+		Vector3(18.0, 5.35, 0.0)
 	]
 	for index in range(light_positions.size()):
 		var light := OmniLight3D.new()
@@ -510,7 +506,7 @@ static func _add_soft_room_lighting(parent: Node3D) -> void:
 		light.position = light_positions[index]
 		light.light_color = Color("#FFE4C0")
 		light.light_energy = 0.42
-		light.omni_range = 7.5
+		light.omni_range = 11.0
 		light.shadow_enabled = false
 		parent.add_child(light)
 	parent.set_meta("interior_light_count", light_positions.size())
