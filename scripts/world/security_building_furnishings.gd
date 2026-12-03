@@ -23,6 +23,7 @@ static var _unit_cylinder: CylinderMesh
 static var _painted_wall_material: StandardMaterial3D
 static var _roof_soffit_material: StandardMaterial3D
 static var _structural_concrete_material: StandardMaterial3D
+static var _furniture_collision_tool: SurfaceTool
 
 
 static func create_painted_wall_material() -> StandardMaterial3D:
@@ -179,6 +180,11 @@ static func _append_structural_box(
 
 
 static func build(parent: Node3D) -> Dictionary:
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+		_unit_box.size = Vector3.ONE
+	_furniture_collision_tool = SurfaceTool.new()
+	_furniture_collision_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var fit_out := Node3D.new()
 	fit_out.name = "InteriorFitOut"
 	fit_out.set_meta("style_reference", "warm_modern_wood_neutral_fabric_and_soft_warm_lighting")
@@ -352,6 +358,18 @@ static func build(parent: Node3D) -> Dictionary:
 		fit_out.add_child(zone_instance)
 		render_zone_count += 1
 
+	# All fixed furniture blockers are combined into one static triangle mesh.
+	# This retains walk-around collision without maintaining dozens of BoxShape3D nodes.
+	_furniture_collision_tool.generate_normals()
+	_furniture_collision_tool.index()
+	var blocker_mesh := _furniture_collision_tool.commit()
+	var blocker_shape := blocker_mesh.create_trimesh_shape() if blocker_mesh != null else null
+	if blocker_shape != null:
+		var blocker_collision := CollisionShape3D.new()
+		blocker_collision.name = "FurnitureCollisionTrimesh"
+		blocker_collision.shape = blocker_shape
+		blockers.add_child(blocker_collision)
+	blockers.set_meta("collision_mode", "single_static_trimesh")
 	fit_out.add_child(blockers)
 	_add_soft_room_lighting(fit_out)
 	var collision_shape_count := blockers.get_child_count()
@@ -527,14 +545,15 @@ static func _cylinder(tool_or_zones: Variant, radius: float, height: float, posi
 	tool.append_from(_unit_cylinder, 0, Transform3D(basis, position))
 
 
-static func _blocker(body: StaticBody3D, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	collision.shape = shape
-	collision.position = position
-	collision.rotation.y = yaw
-	body.add_child(collision)
+static func _blocker(_body: StaticBody3D, size: Vector3, position: Vector3, yaw: float = 0.0) -> void:
+	if _furniture_collision_tool == null:
+		_furniture_collision_tool = SurfaceTool.new()
+		_furniture_collision_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+		_unit_box.size = Vector3.ONE
+	var blocker_basis := Basis(Vector3.UP, yaw).scaled(size)
+	_furniture_collision_tool.append_from(_unit_box, 0, Transform3D(blocker_basis, position))
 
 
 static func _add_reception_counter(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:

@@ -320,8 +320,10 @@ func _run_building_factory_test() -> void:
 	if furnished_rooms.size() != 9:
 		_fail("Every designated building room must be furnished.")
 		return
-	if int(building.get_meta("furniture_collision_shape_count")) < 25:
-		_fail("Major furniture must have shared static collision so the player cannot walk through it.")
+	var furniture_collision := fitout.find_child("FurnitureCollision", true, false) as StaticBody3D
+	var furniture_collider := furniture_collision.find_child("FurnitureCollisionTrimesh", true, false) as CollisionShape3D if furniture_collision != null else null
+	if int(building.get_meta("furniture_collision_shape_count")) != 1 or furniture_collision == null or furniture_collider == null or not furniture_collider.shape is ConcavePolygonShape3D:
+		_fail("Major furniture must retain walk-around collision using one consolidated static triangle mesh.")
 		return
 	if int(building.get_meta("furniture_dynamic_body_count")) != 0 or int(building.get_meta("furniture_realtime_shadow_count")) != 0:
 		_fail("The fit-out must use static, shadow-free furniture for mobile performance.")
