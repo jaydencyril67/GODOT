@@ -8,6 +8,13 @@ const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 
 const MAP_WIDTH := 94.0
 const MAP_DEPTH := 69.0
+const BUILDING_01_WIDTH := 48.0
+const BUILDING_01_DEPTH := 32.0
+const BUILDING_01_WALL_HEIGHT := 6.0
+const BUILDING_01_WALL_THICKNESS := 0.3
+const BUILDING_01_DOOR_WIDTH := 4.0
+const BUILDING_01_DOOR_HEIGHT := 4.2
+const BUILDING_01_DOOR_LEAF_WIDTH := 1.8
 const MAP_HALF_WIDTH := MAP_WIDTH * 0.5
 const MAP_HALF_DEPTH := MAP_DEPTH * 0.5
 const WALK_SPEED := 2.5
@@ -49,7 +56,10 @@ func _ready() -> void:
 	set_meta("map_area_square_metres", MAP_WIDTH * MAP_DEPTH)
 	set_meta("campus_plot_dimensions_metres", Vector2(MAP_WIDTH * 2.0, MAP_DEPTH * 2.0))
 	set_meta("map_is_half_campus_plot_dimensions", true)
-	set_meta("initial_building_count", 0)
+	set_meta("initial_building_count", 1)
+	set_meta("building_01_footprint_metres", Vector2(BUILDING_01_WIDTH, BUILDING_01_DEPTH))
+	set_meta("building_01_wall_height_metres", BUILDING_01_WALL_HEIGHT)
+	set_meta("building_01_stage", "walls_and_open_double_door_only")
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
@@ -58,6 +68,7 @@ func _ready() -> void:
 
 	_build_environment()
 	_build_worksite_map()
+	_build_security_building_01()
 	_build_character()
 	_build_cameras()
 	_build_interface()
@@ -113,7 +124,7 @@ func _build_worksite_map() -> void:
 	worksite_floor.material_override = floor_material
 	worksite_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	worksite_floor.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	worksite_floor.set_meta("surface_role", "empty_manual_building_worksite")
+	worksite_floor.set_meta("surface_role", "open_building_construction_ground")
 	add_child(worksite_floor)
 
 	var ground_body := StaticBody3D.new()
@@ -133,6 +144,183 @@ func _build_worksite_map() -> void:
 	set_meta("grid_render_batches", 1)
 	set_meta("grid_spacing_metres", 5.0)
 	set_meta("realtime_shadows_enabled", false)
+
+
+func _build_security_building_01() -> void:
+	var building := Node3D.new()
+	building.name = "SecurityBuilding01"
+	building.set_meta("building_id", "security_building_01")
+	building.set_meta("footprint_metres", Vector2(BUILDING_01_WIDTH, BUILDING_01_DEPTH))
+	building.set_meta("wall_height_metres", BUILDING_01_WALL_HEIGHT)
+	building.set_meta("wall_thickness_metres", BUILDING_01_WALL_THICKNESS)
+	building.set_meta("main_door_opening_width_metres", BUILDING_01_DOOR_WIDTH)
+	building.set_meta("main_door_opening_height_metres", BUILDING_01_DOOR_HEIGHT)
+	building.set_meta("main_door_leaf_count", 2)
+	building.set_meta("main_door_leaves_open", true)
+	building.set_meta("wall_sides", 4)
+	building.set_meta("wall_mesh_sections", 6)
+	building.set_meta("window_count", 0)
+	building.set_meta("interior_partition_count", 0)
+	building.set_meta("has_foundation", false)
+	building.set_meta("has_roof", false)
+	building.set_meta("has_ceiling", false)
+	building.set_meta("has_floor_slab", false)
+	add_child(building)
+
+	var half_width := BUILDING_01_WIDTH * 0.5
+	var half_depth := BUILDING_01_DEPTH * 0.5
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_color = Color("#C7C6C0")
+	wall_material.roughness = 0.92
+	wall_material.metallic = 0.0
+	wall_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = Color("#6A747B")
+	frame_material.roughness = 0.78
+	frame_material.metallic = 0.12
+	frame_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color("#34434D")
+	door_material.roughness = 0.68
+	door_material.metallic = 0.22
+	door_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var wall_height := BUILDING_01_WALL_HEIGHT
+	var wall_thickness := BUILDING_01_WALL_THICKNESS
+	var door_height := BUILDING_01_DOOR_HEIGHT
+	var side_wall_length := (BUILDING_01_WIDTH - BUILDING_01_DOOR_WIDTH) * 0.5
+
+	_add_static_box(
+		building, "NorthWall",
+		Vector3(BUILDING_01_WIDTH, wall_height, wall_thickness),
+		Vector3(0.0, wall_height * 0.5, -half_depth),
+		wall_material
+	)
+	_add_static_box(
+		building, "WestWall",
+		Vector3(wall_thickness, wall_height, BUILDING_01_DEPTH),
+		Vector3(-half_width, wall_height * 0.5, 0.0),
+		wall_material
+	)
+	_add_static_box(
+		building, "EastWall",
+		Vector3(wall_thickness, wall_height, BUILDING_01_DEPTH),
+		Vector3(half_width, wall_height * 0.5, 0.0),
+		wall_material
+	)
+	_add_static_box(
+		building, "SouthWallWest",
+		Vector3(side_wall_length, wall_height, wall_thickness),
+		Vector3(-(BUILDING_01_DOOR_WIDTH + side_wall_length) * 0.5, wall_height * 0.5, half_depth),
+		wall_material
+	)
+	_add_static_box(
+		building, "SouthWallEast",
+		Vector3(side_wall_length, wall_height, wall_thickness),
+		Vector3((BUILDING_01_DOOR_WIDTH + side_wall_length) * 0.5, wall_height * 0.5, half_depth),
+		wall_material
+	)
+	_add_static_box(
+		building, "MainDoorLintel",
+		Vector3(BUILDING_01_DOOR_WIDTH, wall_height - door_height, wall_thickness),
+		Vector3(0.0, door_height + (wall_height - door_height) * 0.5, half_depth),
+		wall_material
+	)
+	_add_static_box(
+		building, "MainDoorFrameWest",
+		Vector3(0.18, door_height, 0.42),
+		Vector3(-BUILDING_01_DOOR_WIDTH * 0.5, door_height * 0.5, half_depth),
+		frame_material
+	)
+	_add_static_box(
+		building, "MainDoorFrameEast",
+		Vector3(0.18, door_height, 0.42),
+		Vector3(BUILDING_01_DOOR_WIDTH * 0.5, door_height * 0.5, half_depth),
+		frame_material
+	)
+
+	# The double leaves are fixed open against the outside approach, leaving
+	# the full central doorway clear for the player to enter the hall.
+	_add_door_leaf(building, "MainDoorLeafWest", -1.9, -PI * 0.5, 0.9, half_depth, door_material)
+	_add_door_leaf(building, "MainDoorLeafEast", 1.9, PI * 0.5, -0.9, half_depth, door_material)
+	building.set_meta("door_leaf_open_angle_degrees", 90.0)
+	set_meta("building_count", 1)
+	set_meta("construction_stage", "security_building_01_walls_and_door")
+
+
+func _add_static_box(
+	parent: Node3D,
+	node_name: String,
+	dimensions: Vector3,
+	local_position: Vector3,
+	material: Material
+) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = local_position
+	body.collision_layer = 1
+	body.collision_mask = 1
+
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name + "Mesh"
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = dimensions
+	mesh_instance.mesh = box_mesh
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	body.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	collision.name = node_name + "Collision"
+	var box_shape := BoxShape3D.new()
+	box_shape.size = dimensions
+	collision.shape = box_shape
+	body.add_child(collision)
+	parent.add_child(body)
+	return body
+
+
+func _add_door_leaf(
+	parent: Node3D,
+	node_name: String,
+	hinge_x: float,
+	hinge_rotation_y: float,
+	local_center_x: float,
+	door_z: float,
+	material: Material
+) -> StaticBody3D:
+	var door := StaticBody3D.new()
+	door.name = node_name
+	door.position = Vector3(hinge_x, 0.0, door_z)
+	door.rotation.y = hinge_rotation_y
+	door.collision_layer = 1
+	door.collision_mask = 1
+
+	var panel_size := Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14)
+	var panel_center := Vector3(local_center_x, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0)
+	var panel := MeshInstance3D.new()
+	panel.name = node_name + "Mesh"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = panel_size
+	panel.mesh = panel_mesh
+	panel.position = panel_center
+	panel.material_override = material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	panel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	door.add_child(panel)
+
+	var collision := CollisionShape3D.new()
+	collision.name = node_name + "Collision"
+	var panel_shape := BoxShape3D.new()
+	panel_shape.size = panel_size
+	collision.shape = panel_shape
+	collision.position = panel_center
+	door.add_child(collision)
+	parent.add_child(door)
+	return door
 
 
 func _build_grid() -> void:
@@ -282,7 +470,7 @@ func _build_interface() -> void:
 
 	var dimensions := Label.new()
 	dimensions.name = "FactoryMapDimensions"
-	dimensions.text = "EMPTY WORKSITE  •  94 m × 69 m"
+	dimensions.text = "SECURITY BUILDING 01  |  48 m × 32 m"
 	dimensions.position = Vector2(17.0, 92.0)
 	dimensions.add_theme_font_size_override("font_size", 10)
 	dimensions.add_theme_color_override("font_color", Color("#D2A15C"))
