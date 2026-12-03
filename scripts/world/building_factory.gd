@@ -14,7 +14,14 @@ const BUILDING_01_WALL_HEIGHT := 6.0
 const BUILDING_01_WALL_THICKNESS := 0.3
 const BUILDING_01_DOOR_WIDTH := 4.0
 const BUILDING_01_DOOR_HEIGHT := 4.2
-const BUILDING_01_DOOR_LEAF_WIDTH := 1.8
+const BUILDING_01_DOOR_LEAF_WIDTH := 2.0
+const BUILDING_01_WINDOW_WIDTH := 3.2
+const BUILDING_01_WINDOW_HEIGHT := 1.6
+const BUILDING_01_WINDOW_BOTTOM := 1.8
+const BUILDING_01_PARTITION_HEIGHT := 4.2
+const BUILDING_01_PARTITION_THICKNESS := 0.18
+const BUILDING_01_INTERNAL_DOOR_HEIGHT := 2.5
+const BUILDING_01_INTERNAL_DOOR_WIDTH := 1.8
 const MAP_HALF_WIDTH := MAP_WIDTH * 0.5
 const MAP_HALF_DEPTH := MAP_DEPTH * 0.5
 const WALK_SPEED := 2.5
@@ -46,6 +53,10 @@ var camera_touch_index := -1
 var mouse_look_active := false
 var god_view_target := Vector3.ZERO
 var sprint_requested := false
+var operable_doors: Array[AnimatableBody3D] = []
+var nearest_operable_door: AnimatableBody3D
+var door_control_button: Button
+var building_roof: Node3D
 
 
 func _ready() -> void:
@@ -59,7 +70,7 @@ func _ready() -> void:
 	set_meta("initial_building_count", 1)
 	set_meta("building_01_footprint_metres", Vector2(BUILDING_01_WIDTH, BUILDING_01_DEPTH))
 	set_meta("building_01_wall_height_metres", BUILDING_01_WALL_HEIGHT)
-	set_meta("building_01_stage", "walls_and_open_double_door_only")
+	set_meta("building_01_stage", "roof_windows_partitions_and_operable_doors")
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
@@ -147,122 +158,358 @@ func _build_worksite_map() -> void:
 
 
 func _build_security_building_01() -> void:
+	operable_doors.clear()
 	var building := Node3D.new()
 	building.name = "SecurityBuilding01"
 	building.set_meta("building_id", "security_building_01")
 	building.set_meta("footprint_metres", Vector2(BUILDING_01_WIDTH, BUILDING_01_DEPTH))
 	building.set_meta("wall_height_metres", BUILDING_01_WALL_HEIGHT)
 	building.set_meta("wall_thickness_metres", BUILDING_01_WALL_THICKNESS)
-	building.set_meta("main_door_opening_width_metres", BUILDING_01_DOOR_WIDTH)
-	building.set_meta("main_door_opening_height_metres", BUILDING_01_DOOR_HEIGHT)
-	building.set_meta("main_door_leaf_count", 2)
-	building.set_meta("main_door_leaves_open", true)
 	building.set_meta("wall_sides", 4)
-	building.set_meta("wall_mesh_sections", 6)
-	building.set_meta("window_count", 0)
-	building.set_meta("interior_partition_count", 0)
+	building.set_meta("main_door_opening_width_metres", BUILDING_01_DOOR_WIDTH)
+	building.set_meta("main_door_leaf_count", 2)
 	building.set_meta("has_foundation", false)
-	building.set_meta("has_roof", false)
-	building.set_meta("has_ceiling", false)
 	building.set_meta("has_floor_slab", false)
+	building.set_meta("has_roof", true)
+	building.set_meta("has_ceiling", false)
+	building.set_meta("window_count", 10)
+	building.set_meta("interior_partition_count", 8)
+	building.set_meta("door_count", 12)
+	building.set_meta("prop_count", 0)
+	building.set_meta("furniture_count", 0)
+	building.set_meta("decoration_count", 0)
 	add_child(building)
 
 	var half_width := BUILDING_01_WIDTH * 0.5
 	var half_depth := BUILDING_01_DEPTH * 0.5
+	var side_wall_length := (BUILDING_01_WIDTH - BUILDING_01_DOOR_WIDTH) * 0.5
 	var wall_material := StandardMaterial3D.new()
 	wall_material.albedo_color = Color("#C7C6C0")
 	wall_material.roughness = 0.92
-	wall_material.metallic = 0.0
 	wall_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
+	var partition_material := StandardMaterial3D.new()
+	partition_material.albedo_color = Color("#AEB5B8")
+	partition_material.roughness = 0.94
+	partition_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var frame_material := StandardMaterial3D.new()
-	frame_material.albedo_color = Color("#6A747B")
-	frame_material.roughness = 0.78
-	frame_material.metallic = 0.12
-	frame_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
+	frame_material.albedo_color = Color("#48565F")
+	frame_material.roughness = 0.74
+	frame_material.metallic = 0.16
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color("#34434D")
 	door_material.roughness = 0.68
 	door_material.metallic = 0.22
-	door_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var glass_material := StandardMaterial3D.new()
+	glass_material.albedo_color = Color(0.58, 0.78, 0.86, 0.34)
+	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_material.roughness = 0.08
+	glass_material.metallic = 0.12
+	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	var wall_height := BUILDING_01_WALL_HEIGHT
-	var wall_thickness := BUILDING_01_WALL_THICKNESS
-	var door_height := BUILDING_01_DOOR_HEIGHT
-	var side_wall_length := (BUILDING_01_WIDTH - BUILDING_01_DOOR_WIDTH) * 0.5
+	# Ten collidable window openings, distributed across the four exterior walls.
+	_build_window_wall_x(building, "NorthWall", -half_depth, -half_width, BUILDING_01_WIDTH,
+		[-18.0, -6.0, 6.0, 18.0], wall_material, glass_material, frame_material)
+	_build_window_wall_x(building, "SouthWallWest", half_depth, -half_width, side_wall_length,
+		[-13.0], wall_material, glass_material, frame_material)
+	_build_window_wall_x(building, "SouthWallEast", half_depth, BUILDING_01_DOOR_WIDTH * 0.5, side_wall_length,
+		[13.0], wall_material, glass_material, frame_material)
+	_build_window_wall_z(building, "WestWall", -half_width, -half_depth, BUILDING_01_DEPTH,
+		[-8.0, 8.0], wall_material, glass_material, frame_material)
+	_build_window_wall_z(building, "EastWall", half_width, -half_depth, BUILDING_01_DEPTH,
+		[-8.0, 8.0], wall_material, glass_material, frame_material)
 
-	_add_static_box(
-		building, "NorthWall",
-		Vector3(BUILDING_01_WIDTH, wall_height, wall_thickness),
-		Vector3(0.0, wall_height * 0.5, -half_depth),
-		wall_material
-	)
-	_add_static_box(
-		building, "WestWall",
-		Vector3(wall_thickness, wall_height, BUILDING_01_DEPTH),
-		Vector3(-half_width, wall_height * 0.5, 0.0),
-		wall_material
-	)
-	_add_static_box(
-		building, "EastWall",
-		Vector3(wall_thickness, wall_height, BUILDING_01_DEPTH),
-		Vector3(half_width, wall_height * 0.5, 0.0),
-		wall_material
-	)
-	_add_static_box(
-		building, "SouthWallWest",
-		Vector3(side_wall_length, wall_height, wall_thickness),
-		Vector3(-(BUILDING_01_DOOR_WIDTH + side_wall_length) * 0.5, wall_height * 0.5, half_depth),
-		wall_material
-	)
-	_add_static_box(
-		building, "SouthWallEast",
-		Vector3(side_wall_length, wall_height, wall_thickness),
-		Vector3((BUILDING_01_DOOR_WIDTH + side_wall_length) * 0.5, wall_height * 0.5, half_depth),
-		wall_material
-	)
-	_add_static_box(
-		building, "MainDoorLintel",
-		Vector3(BUILDING_01_DOOR_WIDTH, wall_height - door_height, wall_thickness),
-		Vector3(0.0, door_height + (wall_height - door_height) * 0.5, half_depth),
-		wall_material
-	)
-	_add_static_box(
-		building, "MainDoorFrameWest",
-		Vector3(0.18, door_height, 0.42),
-		Vector3(-BUILDING_01_DOOR_WIDTH * 0.5, door_height * 0.5, half_depth),
-		frame_material
-	)
-	_add_static_box(
-		building, "MainDoorFrameEast",
-		Vector3(0.18, door_height, 0.42),
-		Vector3(BUILDING_01_DOOR_WIDTH * 0.5, door_height * 0.5, half_depth),
-		frame_material
-	)
+	# Main entrance frame and paired outward-swinging doors.
+	_add_static_box(building, "MainDoorLintel",
+		Vector3(BUILDING_01_DOOR_WIDTH, BUILDING_01_WALL_HEIGHT - BUILDING_01_DOOR_HEIGHT, BUILDING_01_WALL_THICKNESS),
+		Vector3(0.0, BUILDING_01_DOOR_HEIGHT + (BUILDING_01_WALL_HEIGHT - BUILDING_01_DOOR_HEIGHT) * 0.5, half_depth),
+		wall_material)
+	_add_static_box(building, "MainDoorFrameWest", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
+		Vector3(-BUILDING_01_DOOR_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, half_depth), frame_material)
+	_add_static_box(building, "MainDoorFrameEast", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
+		Vector3(BUILDING_01_DOOR_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, half_depth), frame_material)
+	_add_operable_door(building, "MainDoorLeafWest",
+		Vector3(-2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
+		Vector3(BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
+		0.0, -PI * 0.5, true, door_material, "main_entrance")
+	_add_operable_door(building, "MainDoorLeafEast",
+		Vector3(2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
+		Vector3(-BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
+		0.0, PI * 0.5, true, door_material, "main_entrance")
 
-	# The double leaves are fixed open against the outside approach, leaving
-	# the full central doorway clear for the player to enter the hall.
-	_add_door_leaf(building, "MainDoorLeafWest", -1.9, -PI * 0.5, 0.9, half_depth, door_material)
-	_add_door_leaf(building, "MainDoorLeafEast", 1.9, PI * 0.5, -0.9, half_depth, door_material)
-	building.set_meta("door_leaf_open_angle_degrees", 90.0)
+	# Interior walls define circulation and room boundaries without adding props.
+	var partition_h := BUILDING_01_PARTITION_HEIGHT
+	var partition_t := BUILDING_01_PARTITION_THICKNESS
+	_build_partition_wall_x(building, "FrontLobbyDivider", 8.0, -half_width, half_width,
+		[Vector2(0.0, 4.2)], partition_h, partition_t, partition_material, door_material)
+	_build_partition_wall_z(building, "WestCoreDivider", -12.0, -8.0, 8.0,
+		1.8, 2.2, partition_h, partition_t, partition_material, door_material)
+	_build_partition_wall_z(building, "EastCoreDivider", 12.0, -8.0, 8.0,
+		1.8, 2.2, partition_h, partition_t, partition_material, door_material)
+	_build_partition_wall_x(building, "WestWingDivider", 0.0, -half_width, -12.0,
+		[Vector2(-18.0, 2.2)], partition_h, partition_t, partition_material, door_material)
+	_build_partition_wall_x(building, "EastWingDivider", 0.0, 12.0, half_width,
+		[Vector2(18.0, 2.2)], partition_h, partition_t, partition_material, door_material)
+	_build_partition_wall_x(building, "RearAccessDivider", -8.0, -half_width, half_width,
+		[Vector2(-16.0, 2.2), Vector2(0.0, 4.2), Vector2(16.0, 2.2)],
+		partition_h, partition_t, partition_material, door_material)
+	_add_static_box(building, "RearWestRoomDivider", Vector3(partition_t, partition_h, 8.0),
+		Vector3(-8.0, partition_h * 0.5, -12.0), partition_material)
+	_add_static_box(building, "RearEastRoomDivider", Vector3(partition_t, partition_h, 8.0),
+		Vector3(8.0, partition_h * 0.5, -12.0), partition_material)
+
+	_build_building_roof(building)
+	building.set_meta("operable_door_leaf_count", operable_doors.size())
+	building.set_meta("doors_start_open", true)
+	building.set_meta("door_interaction", "nearby_touch_button_or_E_key")
+	building.set_meta("room_demarcations", [
+		"front_lobby", "central_security_hall", "west_wing_two_rooms",
+		"east_wing_two_rooms", "rear_west_room", "rear_centre_room", "rear_east_room"
+	])
 	set_meta("building_count", 1)
-	set_meta("construction_stage", "security_building_01_walls_and_door")
+	set_meta("construction_stage", "security_building_01_roof_windows_partitions_operable_doors")
 
 
-func _add_static_box(
-	parent: Node3D,
-	node_name: String,
-	dimensions: Vector3,
-	local_position: Vector3,
-	material: Material
-) -> StaticBody3D:
+func _build_window_wall_x(
+	parent: Node3D, prefix: String, wall_z: float, start_x: float, wall_length: float,
+	window_centers: Array[float], wall_material: Material, glass_material: Material, frame_material: Material
+) -> void:
+	var cursor := start_x
+	var window_index := 0
+	for window_center in window_centers:
+		var left_edge := window_center - BUILDING_01_WINDOW_WIDTH * 0.5
+		var right_edge := window_center + BUILDING_01_WINDOW_WIDTH * 0.5
+		if left_edge > cursor:
+			_add_static_box(parent, prefix + "Segment" + str(window_index),
+				Vector3(left_edge - cursor, BUILDING_01_WALL_HEIGHT, BUILDING_01_WALL_THICKNESS),
+				Vector3((cursor + left_edge) * 0.5, BUILDING_01_WALL_HEIGHT * 0.5, wall_z), wall_material)
+		_add_static_box(parent, prefix + "WindowSill" + str(window_index),
+			Vector3(BUILDING_01_WINDOW_WIDTH, BUILDING_01_WINDOW_BOTTOM, BUILDING_01_WALL_THICKNESS),
+			Vector3(window_center, BUILDING_01_WINDOW_BOTTOM * 0.5, wall_z), wall_material)
+		var header_height := BUILDING_01_WALL_HEIGHT - BUILDING_01_WINDOW_BOTTOM - BUILDING_01_WINDOW_HEIGHT
+		_add_static_box(parent, prefix + "WindowHeader" + str(window_index),
+			Vector3(BUILDING_01_WINDOW_WIDTH, header_height, BUILDING_01_WALL_THICKNESS),
+			Vector3(window_center, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT + header_height * 0.5, wall_z), wall_material)
+		_add_window_panel_x(parent, prefix + "Window" + str(window_index), window_center, wall_z, glass_material, frame_material)
+		cursor = right_edge
+		window_index += 1
+	var end_x := start_x + wall_length
+	if cursor < end_x:
+		_add_static_box(parent, prefix + "EndSegment",
+			Vector3(end_x - cursor, BUILDING_01_WALL_HEIGHT, BUILDING_01_WALL_THICKNESS),
+			Vector3((cursor + end_x) * 0.5, BUILDING_01_WALL_HEIGHT * 0.5, wall_z), wall_material)
+
+
+func _build_window_wall_z(
+	parent: Node3D, prefix: String, wall_x: float, start_z: float, wall_length: float,
+	window_centers: Array[float], wall_material: Material, glass_material: Material, frame_material: Material
+) -> void:
+	var cursor := start_z
+	var window_index := 0
+	for window_center in window_centers:
+		var left_edge := window_center - BUILDING_01_WINDOW_WIDTH * 0.5
+		var right_edge := window_center + BUILDING_01_WINDOW_WIDTH * 0.5
+		if left_edge > cursor:
+			_add_static_box(parent, prefix + "Segment" + str(window_index),
+				Vector3(BUILDING_01_WALL_THICKNESS, BUILDING_01_WALL_HEIGHT, left_edge - cursor),
+				Vector3(wall_x, BUILDING_01_WALL_HEIGHT * 0.5, (cursor + left_edge) * 0.5), wall_material)
+		_add_static_box(parent, prefix + "WindowSill" + str(window_index),
+			Vector3(BUILDING_01_WALL_THICKNESS, BUILDING_01_WINDOW_BOTTOM, BUILDING_01_WINDOW_WIDTH),
+			Vector3(wall_x, BUILDING_01_WINDOW_BOTTOM * 0.5, window_center), wall_material)
+		var header_height := BUILDING_01_WALL_HEIGHT - BUILDING_01_WINDOW_BOTTOM - BUILDING_01_WINDOW_HEIGHT
+		_add_static_box(parent, prefix + "WindowHeader" + str(window_index),
+			Vector3(BUILDING_01_WALL_THICKNESS, header_height, BUILDING_01_WINDOW_WIDTH),
+			Vector3(wall_x, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT + header_height * 0.5, window_center), wall_material)
+		_add_window_panel_z(parent, prefix + "Window" + str(window_index), wall_x, window_center, glass_material, frame_material)
+		cursor = right_edge
+		window_index += 1
+	var end_z := start_z + wall_length
+	if cursor < end_z:
+		_add_static_box(parent, prefix + "EndSegment",
+			Vector3(BUILDING_01_WALL_THICKNESS, BUILDING_01_WALL_HEIGHT, end_z - cursor),
+			Vector3(wall_x, BUILDING_01_WALL_HEIGHT * 0.5, (cursor + end_z) * 0.5), wall_material)
+
+
+func _add_window_panel_x(parent: Node3D, prefix: String, center_x: float, wall_z: float, glass: Material, frame: Material) -> void:
+	var y_center := BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT * 0.5
+	_add_static_box(parent, prefix + "Glass",
+		Vector3(BUILDING_01_WINDOW_WIDTH - 0.24, BUILDING_01_WINDOW_HEIGHT - 0.2, 0.08),
+		Vector3(center_x, y_center, wall_z), glass)
+	_add_visual_box(parent, prefix + "FrameTop", Vector3(BUILDING_01_WINDOW_WIDTH, 0.12, 0.22),
+		Vector3(center_x, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT, wall_z), frame)
+	_add_visual_box(parent, prefix + "FrameBottom", Vector3(BUILDING_01_WINDOW_WIDTH, 0.12, 0.22),
+		Vector3(center_x, BUILDING_01_WINDOW_BOTTOM, wall_z), frame)
+	_add_visual_box(parent, prefix + "FrameLeft", Vector3(0.12, BUILDING_01_WINDOW_HEIGHT, 0.22),
+		Vector3(center_x - BUILDING_01_WINDOW_WIDTH * 0.5, y_center, wall_z), frame)
+	_add_visual_box(parent, prefix + "FrameRight", Vector3(0.12, BUILDING_01_WINDOW_HEIGHT, 0.22),
+		Vector3(center_x + BUILDING_01_WINDOW_WIDTH * 0.5, y_center, wall_z), frame)
+
+
+func _add_window_panel_z(parent: Node3D, prefix: String, wall_x: float, center_z: float, glass: Material, frame: Material) -> void:
+	var y_center := BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT * 0.5
+	_add_static_box(parent, prefix + "Glass",
+		Vector3(0.08, BUILDING_01_WINDOW_HEIGHT - 0.2, BUILDING_01_WINDOW_WIDTH - 0.24),
+		Vector3(wall_x, y_center, center_z), glass)
+	_add_visual_box(parent, prefix + "FrameTop", Vector3(0.22, 0.12, BUILDING_01_WINDOW_WIDTH),
+		Vector3(wall_x, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT, center_z), frame)
+	_add_visual_box(parent, prefix + "FrameBottom", Vector3(0.22, 0.12, BUILDING_01_WINDOW_WIDTH),
+		Vector3(wall_x, BUILDING_01_WINDOW_BOTTOM, center_z), frame)
+	_add_visual_box(parent, prefix + "FrameStart", Vector3(0.22, BUILDING_01_WINDOW_HEIGHT, 0.12),
+		Vector3(wall_x, y_center, center_z - BUILDING_01_WINDOW_WIDTH * 0.5), frame)
+	_add_visual_box(parent, prefix + "FrameEnd", Vector3(0.22, BUILDING_01_WINDOW_HEIGHT, 0.12),
+		Vector3(wall_x, y_center, center_z + BUILDING_01_WINDOW_WIDTH * 0.5), frame)
+
+
+func _build_partition_wall_x(
+	parent: Node3D, wall_name: String, wall_z: float, start_x: float, end_x: float,
+	openings: Array[Vector2], wall_height: float, wall_thickness: float,
+	wall_material: Material, door_material: Material
+) -> void:
+	var cursor := start_x
+	var opening_index := 0
+	for opening in openings:
+		var opening_center := opening.x
+		var opening_width := opening.y
+		var left_edge := opening_center - opening_width * 0.5
+		var right_edge := opening_center + opening_width * 0.5
+		if left_edge > cursor:
+			_add_static_box(parent, wall_name + "Section" + str(opening_index),
+				Vector3(left_edge - cursor, wall_height, wall_thickness),
+				Vector3((cursor + left_edge) * 0.5, wall_height * 0.5, wall_z), wall_material)
+		var lintel_height := wall_height - BUILDING_01_INTERNAL_DOOR_HEIGHT
+		_add_static_box(parent, wall_name + "Lintel" + str(opening_index),
+			Vector3(opening_width, lintel_height, wall_thickness),
+			Vector3(opening_center, BUILDING_01_INTERNAL_DOOR_HEIGHT + lintel_height * 0.5, wall_z), wall_material)
+		var group_name := wall_name + "Opening" + str(opening_index)
+		if opening_width >= 3.5:
+			_add_operable_door(parent, wall_name + "DoorWest" + str(opening_index),
+				Vector3(left_edge + 0.1, 0.0, wall_z), Vector3(2.0, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(1.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0), 0.0, -PI * 0.5, true, door_material, group_name)
+			_add_operable_door(parent, wall_name + "DoorEast" + str(opening_index),
+				Vector3(right_edge - 0.1, 0.0, wall_z), Vector3(2.0, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(-1.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0), 0.0, PI * 0.5, true, door_material, group_name)
+		else:
+			var leaf_width := minf(BUILDING_01_INTERNAL_DOOR_WIDTH, opening_width - 0.2)
+			_add_operable_door(parent, wall_name + "Door" + str(opening_index),
+				Vector3(left_edge + 0.1, 0.0, wall_z), Vector3(leaf_width, BUILDING_01_INTERNAL_DOOR_HEIGHT, 0.12),
+				Vector3(leaf_width * 0.5, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, 0.0),
+				0.0, -PI * 0.5, true, door_material, group_name)
+		cursor = right_edge
+		opening_index += 1
+	if cursor < end_x:
+		_add_static_box(parent, wall_name + "EndSection",
+			Vector3(end_x - cursor, wall_height, wall_thickness),
+			Vector3((cursor + end_x) * 0.5, wall_height * 0.5, wall_z), wall_material)
+
+
+func _build_partition_wall_z(
+	parent: Node3D, wall_name: String, wall_x: float, start_z: float, end_z: float,
+	opening_center_z: float, opening_width: float, wall_height: float, wall_thickness: float,
+	wall_material: Material, door_material: Material
+) -> void:
+	var left_edge := opening_center_z - opening_width * 0.5
+	var right_edge := opening_center_z + opening_width * 0.5
+	if left_edge > start_z:
+		_add_static_box(parent, wall_name + "SectionA", Vector3(wall_thickness, wall_height, left_edge - start_z),
+			Vector3(wall_x, wall_height * 0.5, (start_z + left_edge) * 0.5), wall_material)
+	var lintel_height := wall_height - BUILDING_01_INTERNAL_DOOR_HEIGHT
+	_add_static_box(parent, wall_name + "Lintel", Vector3(wall_thickness, lintel_height, opening_width),
+		Vector3(wall_x, BUILDING_01_INTERNAL_DOOR_HEIGHT + lintel_height * 0.5, opening_center_z), wall_material)
+	var leaf_width := minf(BUILDING_01_INTERNAL_DOOR_WIDTH, opening_width - 0.2)
+	_add_operable_door(parent, wall_name + "Door",
+		Vector3(wall_x, 0.0, left_edge + 0.1), Vector3(0.12, BUILDING_01_INTERNAL_DOOR_HEIGHT, leaf_width),
+		Vector3(0.0, BUILDING_01_INTERNAL_DOOR_HEIGHT * 0.5, leaf_width * 0.5),
+		0.0, PI * 0.5, true, door_material, wall_name)
+	if right_edge < end_z:
+		_add_static_box(parent, wall_name + "SectionB", Vector3(wall_thickness, wall_height, end_z - right_edge),
+			Vector3(wall_x, wall_height * 0.5, (right_edge + end_z) * 0.5), wall_material)
+
+
+func _add_operable_door(
+	parent: Node3D, node_name: String, hinge_position: Vector3,
+	panel_dimensions: Vector3, panel_center: Vector3,
+	closed_rotation_y: float, open_rotation_y: float, start_open: bool, material: Material,
+	door_group: String = ""
+) -> AnimatableBody3D:
+	var door := AnimatableBody3D.new()
+	door.name = node_name
+	door.position = hinge_position
+	door.sync_to_physics = true
+	door.collision_layer = 1
+	door.collision_mask = 1
+	door.rotation.y = open_rotation_y if start_open else closed_rotation_y
+	door.set_meta("is_open", start_open)
+	door.set_meta("closed_rotation_y", closed_rotation_y)
+	door.set_meta("open_rotation_y", open_rotation_y)
+	door.set_meta("door_id", node_name)
+	door.set_meta("door_group", door_group if not door_group.is_empty() else node_name)
+	var panel := MeshInstance3D.new()
+	panel.name = node_name + "Mesh"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = panel_dimensions
+	panel.mesh = panel_mesh
+	panel.position = panel_center
+	panel.material_override = material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	panel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	door.add_child(panel)
+	var collision := CollisionShape3D.new()
+	collision.name = node_name + "Collision"
+	var panel_shape := BoxShape3D.new()
+	panel_shape.size = panel_dimensions
+	collision.shape = panel_shape
+	collision.position = panel_center
+	door.add_child(collision)
+	parent.add_child(door)
+	operable_doors.append(door)
+	return door
+
+
+func _build_building_roof(parent: Node3D) -> void:
+	building_roof = Node3D.new()
+	building_roof.name = "RoofAssembly"
+	building_roof.set_meta("roof_type", "flat_roof_with_perimeter_parapet")
+	building_roof.set_meta("roof_height_metres", BUILDING_01_WALL_HEIGHT)
+	parent.add_child(building_roof)
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color("#737B80")
+	roof_material.roughness = 0.88
+	var parapet_material := StandardMaterial3D.new()
+	parapet_material.albedo_color = Color("#59656C")
+	parapet_material.roughness = 0.84
+	_add_static_box(building_roof, "RoofSlab",
+		Vector3(BUILDING_01_WIDTH + 0.6, 0.32, BUILDING_01_DEPTH + 0.6),
+		Vector3(0.0, BUILDING_01_WALL_HEIGHT + 0.12, 0.0), roof_material)
+	var parapet_y := BUILDING_01_WALL_HEIGHT + 0.49
+	_add_visual_box(building_roof, "RoofParapetNorth", Vector3(BUILDING_01_WIDTH + 0.6, 0.42, 0.28),
+		Vector3(0.0, parapet_y, -BUILDING_01_DEPTH * 0.5 - 0.16), parapet_material)
+	_add_visual_box(building_roof, "RoofParapetSouth", Vector3(BUILDING_01_WIDTH + 0.6, 0.42, 0.28),
+		Vector3(0.0, parapet_y, BUILDING_01_DEPTH * 0.5 + 0.16), parapet_material)
+	_add_visual_box(building_roof, "RoofParapetWest", Vector3(0.28, 0.42, BUILDING_01_DEPTH),
+		Vector3(-BUILDING_01_WIDTH * 0.5 - 0.16, parapet_y, 0.0), parapet_material)
+	_add_visual_box(building_roof, "RoofParapetEast", Vector3(0.28, 0.42, BUILDING_01_DEPTH),
+		Vector3(BUILDING_01_WIDTH * 0.5 + 0.16, parapet_y, 0.0), parapet_material)
+
+
+func _add_visual_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	mesh_instance.position = local_position
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+
+func _add_static_box(parent: Node3D, node_name: String, dimensions: Vector3, local_position: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
 	body.position = local_position
 	body.collision_layer = 1
 	body.collision_mask = 1
-
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = node_name + "Mesh"
 	var box_mesh := BoxMesh.new()
@@ -272,7 +519,6 @@ func _add_static_box(
 	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	body.add_child(mesh_instance)
-
 	var collision := CollisionShape3D.new()
 	collision.name = node_name + "Collision"
 	var box_shape := BoxShape3D.new()
@@ -283,44 +529,53 @@ func _add_static_box(
 	return body
 
 
-func _add_door_leaf(
-	parent: Node3D,
-	node_name: String,
-	hinge_x: float,
-	hinge_rotation_y: float,
-	local_center_x: float,
-	door_z: float,
-	material: Material
-) -> StaticBody3D:
-	var door := StaticBody3D.new()
-	door.name = node_name
-	door.position = Vector3(hinge_x, 0.0, door_z)
-	door.rotation.y = hinge_rotation_y
-	door.collision_layer = 1
-	door.collision_mask = 1
+func _set_door_open(door: AnimatableBody3D, should_open: bool) -> void:
+	if not is_instance_valid(door) or bool(door.get_meta("is_open", false)) == should_open:
+		return
+	var target_rotation := float(door.get_meta("open_rotation_y")) if should_open else float(door.get_meta("closed_rotation_y"))
+	var tween := create_tween()
+	tween.tween_property(door, "rotation:y", target_rotation, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	door.set_meta("is_open", should_open)
 
-	var panel_size := Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14)
-	var panel_center := Vector3(local_center_x, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0)
-	var panel := MeshInstance3D.new()
-	panel.name = node_name + "Mesh"
-	var panel_mesh := BoxMesh.new()
-	panel_mesh.size = panel_size
-	panel.mesh = panel_mesh
-	panel.position = panel_center
-	panel.material_override = material
-	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	panel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	door.add_child(panel)
 
-	var collision := CollisionShape3D.new()
-	collision.name = node_name + "Collision"
-	var panel_shape := BoxShape3D.new()
-	panel_shape.size = panel_size
-	collision.shape = panel_shape
-	collision.position = panel_center
-	door.add_child(collision)
-	parent.add_child(door)
-	return door
+func _toggle_nearest_door() -> void:
+	if not is_instance_valid(nearest_operable_door):
+		return
+	var group_name := str(nearest_operable_door.get_meta("door_group", ""))
+	var should_open := not bool(nearest_operable_door.get_meta("is_open", false))
+	for door in operable_doors:
+		if is_instance_valid(door) and str(door.get_meta("door_group", "")) == group_name:
+			_set_door_open(door, should_open)
+	_update_door_interaction()
+
+
+func _update_door_interaction() -> void:
+	nearest_operable_door = null
+	if active_view_mode == "character" and is_instance_valid(player):
+		var closest_distance := 3.8
+		for door in operable_doors:
+			if not is_instance_valid(door):
+				continue
+			var distance := player.global_position.distance_to(door.global_position)
+			if distance < closest_distance:
+				closest_distance = distance
+				nearest_operable_door = door
+	if is_instance_valid(door_control_button):
+		door_control_button.visible = is_instance_valid(nearest_operable_door)
+		if is_instance_valid(nearest_operable_door):
+			door_control_button.text = "CLOSE DOOR" if bool(nearest_operable_door.get_meta("is_open", false)) else "OPEN DOOR"
+
+
+func _update_building_roof_visibility() -> void:
+	if not is_instance_valid(building_roof):
+		return
+	var player_inside := false
+	if active_view_mode == "character" and is_instance_valid(player):
+		var inside_x := absf(player.global_position.x) < BUILDING_01_WIDTH * 0.5 - 0.4
+		var inside_z := absf(player.global_position.z) < BUILDING_01_DEPTH * 0.5 - 0.4
+		player_inside = inside_x and inside_z and player.global_position.y < BUILDING_01_WALL_HEIGHT
+	building_roof.visible = not player_inside
+	building_roof.set_meta("temporarily_hidden_for_interior_view", player_inside)
 
 
 func _build_grid() -> void:
@@ -483,6 +738,13 @@ func _build_interface() -> void:
 	mode_toggle_button.pressed.connect(toggle_view_mode)
 	root.add_child(mode_toggle_button)
 
+	door_control_button = _make_ui_button("OPEN DOOR", Vector2(-178.0, -88.0), Vector2(160.0, 48.0))
+	door_control_button.name = "DoorOpenCloseButton"
+	door_control_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	door_control_button.visible = false
+	door_control_button.pressed.connect(_toggle_nearest_door)
+	root.add_child(door_control_button)
+
 	god_view_zoom_in_button = _make_ui_button("+", Vector2(-58.0, 72.0), Vector2(44.0, 44.0))
 	god_view_zoom_in_button.name = "GodViewZoomInButton"
 	god_view_zoom_in_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -631,6 +893,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_door_interaction()
+	_update_building_roof_visibility()
 	if active_view_mode == "character":
 		_update_character_camera()
 	else:
@@ -667,6 +931,9 @@ func _clamp_god_view_target() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		_toggle_nearest_door()
+		return
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var camera_start_x := maxf(220.0, viewport_width * 0.48)
 
