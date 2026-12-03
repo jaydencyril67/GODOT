@@ -467,7 +467,7 @@ static func _add_accessories(tools: Dictionary) -> void:
 	# Shelf books and binders sit on the built-in bookcase rather than floating.
 	for index in range(12):
 		var column := index % 6
-		var shelf_row := int(index / 6)
+		var shelf_row := 0 if index < 6 else 1
 		var x := -23.35 + float(column) * 0.5
 		var y := 0.72 + float(shelf_row) * 0.5
 		_box(tools["stone"], Vector3(0.34, 0.25, 0.22), Vector3(x, y, -6.18), float(index) * 0.06)
