@@ -1,0 +1,90 @@
+name: Godot GLB Compatibility
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: godot-glb-compatibility-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  convert-draco-assets:
+    name: Convert Draco-compressed GLBs for Godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Detect Draco-compressed GLB assets
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          found=false
+          while IFS= read -r -d '' file; do
+            if grep -a -q 'KHR_draco_mesh_compression' "$file"; then
+              echo "Draco-compressed asset detected: $file"
+              found=true
+            fi
+          done < <(find assets -type f -name '*.glb' -print0)
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+          if [ "$found" = false ]; then
+            echo "All GLB assets are already free of the unsupported Draco extension."
+          fi
+
+      - name: Set up Node.js for GLB conversion
+        if: steps.detect.outputs.found == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install pinned glTF conversion dependencies
+        if: steps.detect.outputs.found == 'true'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund \
+            @gltf-transform/core@4.5.1 \
+            @gltf-transform/extensions@4.5.1 \
+            draco3dgltf@1.5.9
+
+      - name: Decode Draco geometry and remove unsupported extension
+        if: steps.detect.outputs.found == 'true'
+        run: node tools/convert_draco_glbs.mjs
+
+      - name: Commit Godot-compatible GLB assets
+        if: steps.detect.outputs.found == 'true'
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- assets/
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No converted asset changes need committing."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Convert Draco GLBs to Godot-compatible assets"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch Godot build and warning checks for converted commit
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run godot-checks.yml --ref main
+          gh workflow run godot-script-warnings.yml --ref main
+          echo "Dispatched the full Godot checks and GDScript warning scan for the converted main commit."
