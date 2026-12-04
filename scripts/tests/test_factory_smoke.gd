@@ -867,7 +867,9 @@ func _run_test_factory_test() -> void:
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
 		return
 	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
-	if not room_doors.multimesh.get_instance_transform(0).origin.is_equal_approx(closed_room_transform.origin):
+	var actual_closed_room_transform := room_doors.multimesh.get_instance_transform(0)
+	print("ROOM_DOOR_CLOSE_DIAGNOSTIC expected=", closed_room_transform, " actual=", actual_closed_room_transform)
+	if not actual_closed_room_transform.origin.is_equal_approx(closed_room_transform.origin):
 		_fail("A closed hinged room door must return exactly to its frame-aligned transform.")
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
