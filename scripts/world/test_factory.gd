@@ -909,13 +909,13 @@ func _build_room_door_system(building: Node3D) -> void:
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		for partition_z in [-1.6, 1.6]:
 			for center_x in door_centers:
-				var position := Vector3(float(center_x), floor_y, float(partition_z))
+				var door_origin := Vector3(float(center_x), floor_y, float(partition_z))
 				var direction := 1.0 if float(center_x) < 0.0 else -1.0
-				room_door_data.append({"position": position, "open_offset": direction * ROOM_DOOR_OPEN_OFFSET})
-				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, position))
+				room_door_data.append({"position": door_origin, "open_offset": direction * ROOM_DOOR_OPEN_OFFSET})
+				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, door_origin))
 				_append_box(collision_geometry, collision_box,
 					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12),
-					position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+					door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 				room_door_progress[door_index] = 0.0
 				door_index += 1
 
@@ -964,9 +964,9 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 		return
 	room_door_progress[door_index] = progress
 	var data: Dictionary = room_door_data[door_index]
-	var position: Vector3 = data["position"]
-	position.x += float(data["open_offset"]) * progress
-	room_door_multimesh.multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, position))
+	var door_origin: Vector3 = data["position"]
+	door_origin.x += float(data["open_offset"]) * progress
+	room_door_multimesh.multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, door_origin))
 
 
 func _finish_room_door_close(door_index: int) -> void:
@@ -986,8 +986,8 @@ func _refresh_room_door_collision() -> void:
 	for door_index in range(room_door_data.size()):
 		if room_door_collision_exclusions.has(door_index):
 			continue
-		var position: Vector3 = room_door_data[door_index]["position"]
-		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12), position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+		var door_origin: Vector3 = room_door_data[door_index]["position"]
+		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12), door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 	geometry.generate_normals()
 	geometry.index()
 	var mesh := geometry.commit()
