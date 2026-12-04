@@ -73,7 +73,9 @@ const LOOK_SENSITIVITY := 0.004675
 const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
-const ROOM_DOOR_OPEN_OFFSET := 2.5
+const ROOM_DOOR_TRANSITION_SECONDS := 0.52
+const ROOM_DOOR_SWING_ANGLE := PI * 0.5
+const ROOM_DOOR_COLLISION_DEPTH := 0.18
 const ROOM_DOORS_PER_FLOOR := 12
 const FIRST_FLOOR_ROOM_COUNT := ROOMS_PER_FLOOR - 1
 const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
@@ -496,9 +498,11 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.6")
+	building.set_meta("architectural_stage", "4.7")
 	building.set_meta("stage_4_5_preserved", true)
+	building.set_meta("stage_4_6_preserved", true)
 	building.set_meta("window_finish_stage", "4.6")
+	building.set_meta("door_finish_stage", "4.7")
 	building.set_meta("architectural_detail_stage", "4.2")
 	building.set_meta("room_identity_stage", "4.3")
 	building.set_meta("stage_4_1_preserved", true)
@@ -1532,6 +1536,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.set_meta("initial_state", "closed")
 	entrance_door_system.set_meta("leaf_width_metres", 2.36)
 	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
+	entrance_door_system.set_meta("leaf_hardware_profile", "metal_pull_handles_with_seated_backplates")
 	building.add_child(entrance_door_system)
 
 	var door_material := StandardMaterial3D.new()
@@ -1609,10 +1614,12 @@ func _create_entrance_door_leaf_mesh(
 		Vector3(0.0, center_y, 0.0), Color(0.58, 0.76, 0.86, 0.34))
 
 	var handle_x := half_width - 0.16
-	_append_colored_box(tool, Vector3(0.035, 0.48, 0.08),
-		Vector3(-handle_x, center_y, frame_depth * 0.5 + 0.01), Color("#BFCBD0"))
-	_append_colored_box(tool, Vector3(0.035, 0.48, 0.08),
-		Vector3(handle_x, center_y, frame_depth * 0.5 + 0.01), Color("#BFCBD0"))
+	for side in [-1.0, 1.0]:
+		var handle_center_x := side * handle_x
+		_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), Color("#71858B"))
+		_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), Color("#D1DADD"))
 
 	tool.generate_normals()
 	tool.index()
@@ -1732,17 +1739,16 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_open_states.clear()
 	room_door_collision_exclusions.clear()
 	room_door_progress.clear()
-	var door_mesh := _create_entrance_door_leaf_mesh(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_HEIGHT * 0.5)
+	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door mesh could not be generated.")
 		return
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color.WHITE
-	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	door_material.vertex_color_use_as_albedo = true
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.24
-	door_material.metallic = 0.05
+	door_material.roughness = 0.62
+	door_material.metallic = 0.18
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -1756,6 +1762,15 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("door_count", multimesh.instance_count)
 	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
 	room_door_multimesh.set_meta("texture_count", 0)
+	room_door_multimesh.set_meta("opening_style", "single_leaf_hinged_swing_into_room")
+	room_door_multimesh.set_meta("panel_style", "solid_security_panel_with_bilateral_lever_handles_and_three_hinges")
+	room_door_multimesh.set_meta("hinge_count_per_door", 3)
+	room_door_multimesh.set_meta("handle_face_count_per_door", 2)
+	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
+	room_door_multimesh.set_meta("swing_angle_degrees", 90.0)
+	room_door_multimesh.set_meta("collision_policy", "clear_during_swing_restore_when_closed")
+	room_door_multimesh.set_meta("hinge_count", TOTAL_ROOM_DOOR_COUNT * 3)
+	room_door_multimesh.set_meta("handle_face_count", TOTAL_ROOM_DOOR_COUNT * 2)
 	building.add_child(room_door_multimesh)
 
 	var collision_box := BoxMesh.new()
@@ -1773,11 +1788,15 @@ func _build_room_door_system(building: Node3D) -> void:
 				door_centers = merged_front_door_centers
 			for center_x in door_centers:
 				var door_origin := Vector3(float(center_x), floor_y, float(partition_z))
-				var direction := 1.0 if float(center_x) < 0.0 else -1.0
+				var hinge_position := door_origin + Vector3(-ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
+				var swing_angle := -ROOM_DOOR_SWING_ANGLE if float(partition_z) > 0.0 else ROOM_DOOR_SWING_ANGLE
 				var room_identity := _get_room_identity_profile(floor_index, float(partition_z), float(center_x))
 				room_door_data.append({
 					"position": door_origin,
-					"open_offset": direction * ROOM_DOOR_OPEN_OFFSET,
+					"hinge_position": hinge_position,
+					"swing_angle": swing_angle,
+					"hinge_side": "left",
+					"swing_into": "front_room" if float(partition_z) > 0.0 else "rear_room",
 					"room_id": str(room_identity["room_id"]),
 					"floor_index": floor_index,
 					"floor_name": str(room_identity["floor_name"]),
@@ -1787,9 +1806,9 @@ func _build_room_door_system(building: Node3D) -> void:
 					"room_column_index": int(room_identity["column_index"]),
 					"is_main_lobby": bool(room_identity["is_main_lobby"])
 				})
-				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, door_origin))
+				multimesh.set_instance_transform(door_index, _get_room_door_transform(door_index, 0.0))
 				_append_box(collision_geometry, collision_box,
-					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12),
+					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH),
 					door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 				room_door_progress[door_index] = 0.0
 				door_index += 1
@@ -1813,7 +1832,74 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_multimesh_instance_count", multimesh.instance_count)
 	building.set_meta("room_door_render_batch_count", 1)
 	building.set_meta("room_door_collision_shape_count", 1)
+	building.set_meta("room_door_opening_style", "single_leaf_hinged_swing_into_room")
+	building.set_meta("room_door_hinge_count", room_door_data.size() * 3)
+	building.set_meta("room_door_handle_face_count", room_door_data.size() * 2)
+	building.set_meta("room_door_hardware_render_batch_count", 1)
+	building.set_meta("room_door_collision_policy", "clear_during_swing_restore_when_closed")
 
+
+func _create_room_door_leaf_mesh() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half_width := ROOM_DOOR_WIDTH * 0.5
+	var center_y := ROOM_DOOR_HEIGHT * 0.5
+	var frame_color := Color("#35484F")
+	var panel_color := Color("#687B80")
+	var inset_color := Color("#52676D")
+	var trim_color := Color("#9AA9AC")
+	var hardware_color := Color("#C7D1D4")
+
+	# Solid core and four continuous perimeter rails.
+	_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
+		Vector3(0.0, center_y, 0.0), panel_color)
+	for side in [-1.0, 1.0]:
+		_append_colored_box(tool, Vector3(0.08, ROOM_DOOR_HEIGHT, 0.17),
+			Vector3(side * (half_width - 0.04), center_y, 0.0), frame_color)
+		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH, 0.08, 0.17),
+			Vector3(0.0, center_y + side * (center_y - 0.04), 0.0), frame_color)
+
+	# Raised inset fields on both faces give each door a finished, solid panelled surface.
+	for face_side in [-1.0, 1.0]:
+		var face_z := face_side * 0.082
+		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
+			Vector3(0.0, center_y, face_z), inset_color)
+		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
+			Vector3(0.0, center_y, face_side * 0.099), panel_color)
+		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.56, 0.035, 0.018),
+			Vector3(0.0, center_y + 0.55, face_side * 0.111), trim_color)
+		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.56, 0.035, 0.018),
+			Vector3(0.0, center_y - 0.55, face_side * 0.111), trim_color)
+
+		# Three visible hinge leaves on the hinge stile.
+		for hinge_y in [0.26, center_y, ROOM_DOOR_HEIGHT - 0.26]:
+			_append_colored_box(tool, Vector3(0.095, 0.17, 0.025),
+				Vector3(-half_width + 0.055, hinge_y, face_side * 0.105), hardware_color)
+
+		# Opposed lever handles: one on the corridor face and one inside the room.
+		var handle_x := half_width - 0.24
+		var handle_y := center_y - 0.12
+		_append_colored_box(tool, Vector3(0.105, 0.30, 0.025),
+			Vector3(handle_x, handle_y, face_side * 0.105), trim_color)
+		_append_colored_box(tool, Vector3(0.23, 0.045, 0.055),
+			Vector3(handle_x - 0.08, handle_y, face_side * 0.142), hardware_color)
+		_append_colored_box(tool, Vector3(0.045, 0.055, 0.055),
+			Vector3(handle_x - 0.08, handle_y, face_side * 0.142), frame_color)
+
+	tool.generate_normals()
+	tool.index()
+	return tool.commit()
+
+
+func _get_room_door_transform(door_index: int, progress: float) -> Transform3D:
+	if door_index < 0 or door_index >= room_door_data.size():
+		return Transform3D.IDENTITY
+	var door_record: Dictionary = room_door_data[door_index]
+	var hinge_position: Vector3 = door_record["hinge_position"]
+	var swing_angle := float(door_record["swing_angle"]) * clampf(progress, 0.0, 1.0)
+	var rotation_basis := Basis(Vector3.UP, swing_angle)
+	var door_center := hinge_position + rotation_basis * Vector3(ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
+	return Transform3D(rotation_basis, door_center)
 
 
 func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: float) -> Dictionary:
@@ -2037,7 +2123,7 @@ func _set_room_door_open(door_index: int, open: bool) -> void:
 	var tween := create_tween()
 	room_door_tweens[door_index] = tween
 	tween.tween_method(Callable(self, "_set_room_door_visual_progress").bind(door_index),
-		current, target, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		current, target, ROOM_DOOR_TRANSITION_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	if not open:
 		tween.finished.connect(_finish_room_door_close.bind(door_index))
 
@@ -2046,10 +2132,9 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 	if door_index < 0 or door_index >= room_door_data.size() or room_door_multimesh == null:
 		return
 	room_door_progress[door_index] = progress
-	var data: Dictionary = room_door_data[door_index]
-	var door_origin: Vector3 = data["position"]
-	door_origin.x += float(data["open_offset"]) * progress
-	room_door_multimesh.multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, door_origin))
+	room_door_multimesh.multimesh.set_instance_transform(
+		door_index, _get_room_door_transform(door_index, progress)
+	)
 
 
 func _finish_room_door_close(door_index: int) -> void:
@@ -2070,7 +2155,7 @@ func _refresh_room_door_collision() -> void:
 		if room_door_collision_exclusions.has(door_index):
 			continue
 		var door_origin: Vector3 = room_door_data[door_index]["position"]
-		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12), door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH), door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 	geometry.generate_normals()
 	geometry.index()
 	var mesh := geometry.commit()

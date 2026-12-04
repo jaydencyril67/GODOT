@@ -315,8 +315,11 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "4.6" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify current Stage 4.6 while preserving Stage 4.1, Stage 4.2 and Stage 4.3 room identity.")
+	if str(building.get_meta("architectural_stage", "")) != "4.7" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify current Stage 4.7 while preserving Stage 4.1, Stage 4.2 and Stage 4.3 room identity.")
+		return
+	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
+		_fail("Stage 4.7 must preserve Stage 4.6 sliding-window finishing.")
 		return
 	if not bool(building.get_meta("stage_4_4_preserved", false)):
 		_fail("Stage 4.5 must preserve the completed staircase and its joined handrail construction.")
@@ -624,6 +627,9 @@ func _run_test_factory_test() -> void:
 	if door_system == null or left_door == null or right_door == null or door_button == null:
 		_fail("Both moving door leaves and the right-side round open/close control must exist.")
 		return
+	if str(door_system.get_meta("leaf_hardware_profile", "")) != "metal_pull_handles_with_seated_backplates":
+		_fail("The main sliding entrance doors must retain their refined metal pull handles.")
+		return
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
 		_fail("Both moving door leaves must retain physical collision.")
 		return
@@ -640,6 +646,25 @@ func _run_test_factory_test() -> void:
 	var room_collision := building.find_child("RoomDoorCombinedCollision", true, false) as CollisionShape3D
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 119:
 		_fail("The merged first-floor room must replace its two former door panels with one, leaving 119 doors.")
+		return
+	if str(room_doors.get_meta("opening_style", "")) != "single_leaf_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "solid_security_panel_with_bilateral_lever_handles_and_three_hinges":
+		_fail("All 119 room doors must use the new hinged security-panel design.")
+		return
+	if int(room_doors.get_meta("hinge_count", -1)) != 357 or int(room_doors.get_meta("handle_face_count", -1)) != 238 or not is_equal_approx(float(room_doors.get_meta("swing_angle_degrees", -1.0)), 90.0):
+		_fail("Every room door must have three hinges, two operable handles and a ninety-degree swing.")
+		return
+	if str(building.get_meta("room_door_opening_style", "")) != "single_leaf_hinged_swing_into_room" or int(building.get_meta("room_door_hinge_count", -1)) != 357 or int(building.get_meta("room_door_handle_face_count", -1)) != 238:
+		_fail("The building-wide room-door hardware and opening metadata is incomplete.")
+		return
+	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 1:
+		_fail("The door hardware must share the existing room-door render batch and collision shape.")
+		return
+	if room_doors.mesh == null or room_doors.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("All room doors must remain one textureless, shadow-free MultiMesh surface.")
+		return
+	var room_door_material := room_doors.material_override as StandardMaterial3D
+	if room_door_material == null or room_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not room_door_material.vertex_color_use_as_albedo or room_door_material.albedo_texture != null:
+		_fail("The room doors must use one opaque, untextured vertex-coloured material.")
 		return
 	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
 		_fail("The first floor must have eleven room doors while all other floors retain twelve.")
@@ -731,6 +756,30 @@ func _run_test_factory_test() -> void:
 		_fail("The entire room identity system must use one render batch and one shared material.")
 		return
 	var room_door_data: Array = factory.get("room_door_data")
+	var room_hinge_verified_count := 0
+	for room_door_index in range(room_door_data.size()):
+		var room_record: Dictionary = room_door_data[room_door_index]
+		var room_origin: Vector3 = room_record["position"]
+		var closed_transform: Transform3D = factory.call("_get_room_door_transform", room_door_index, 0.0)
+		var open_transform: Transform3D = factory.call("_get_room_door_transform", room_door_index, 1.0)
+		var expected_hinge := Vector3(room_origin.x - 1.1, room_origin.y, room_origin.z)
+		var closed_hinge := closed_transform * Vector3(-1.1, 0.0, 0.0)
+		var open_hinge := open_transform * Vector3(-1.1, 0.0, 0.0)
+		var opened_forward: Vector3 = open_transform.basis * Vector3.RIGHT
+		var record_hinge: Vector3 = room_record["hinge_position"]
+		if str(room_record.get("hinge_side", "")) != "left" or not record_hinge.is_equal_approx(expected_hinge) or not closed_hinge.is_equal_approx(expected_hinge) or not open_hinge.is_equal_approx(expected_hinge):
+			_fail("Every room door must rotate around a fixed left-side hinge without drifting out of its frame.")
+			return
+		if room_origin.z > 0.0 and opened_forward.z < 0.99:
+			_fail("Front-row room doors must swing into their rooms, away from the corridor.")
+			return
+		if room_origin.z < 0.0 and opened_forward.z > -0.99:
+			_fail("Rear-row room doors must swing into their rooms, away from the corridor.")
+			return
+		room_hinge_verified_count += 1
+	if room_hinge_verified_count != 119:
+		_fail("The hinge and swing direction must be configured for all 119 room entrances.")
+		return
 	var floor_door_counts: Dictionary = {}
 	var first_floor_front_door_count := 0
 	var first_floor_rear_door_count := 0
@@ -811,6 +860,14 @@ func _run_test_factory_test() -> void:
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when the action is toggled again.")
+		return
+	await create_timer(0.58).timeout
+	if factory.get("room_door_collision_exclusions").has(0):
+		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
+		return
+	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
+	if not room_doors.multimesh.get_instance_transform(0).origin.is_equal_approx(closed_room_transform.origin):
+		_fail("A closed hinged room door must return exactly to its frame-aligned transform.")
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
 		_fail("Closed door leaves must meet exactly at the centre line.")
