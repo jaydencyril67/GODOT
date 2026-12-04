@@ -1135,12 +1135,13 @@ func _update_render_focus() -> void:
 		var offset := zone_center - camera_position
 		var distance := offset.length()
 		var direction := offset / maxf(distance, 0.001)
-		var near_player_radius := maxf(7.0, zone_radius * 0.18)
+		var near_player_visible := distance <= 3.0 and camera_forward.dot(direction) > -0.15
 		var angular_radius := asin(clampf(zone_radius / maxf(distance, 0.001), 0.0, 0.92))
 		var expanded_half_fov := deg_to_rad(player_camera.fov * 0.5 + 8.0)
 		var focus_angle := minf(PI, expanded_half_fov + angular_radius)
 		var inside_view_cone := camera_forward.dot(direction) >= cos(focus_angle)
-		zone.visible = distance <= near_player_radius or inside_view_cone
+		# Very close zones may remain visible at the edge of view, but never behind the camera.
+		zone.visible = near_player_visible or inside_view_cone
 		if zone.visible:
 			active_render_zone_count += 1
 	set_meta("active_render_zone_count", active_render_zone_count)

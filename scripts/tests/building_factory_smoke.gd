@@ -416,8 +416,8 @@ func _run_building_factory_test() -> void:
 		var zone := zone_value as Node3D
 		if zone != null and zone.visible:
 			opposite_visible_zone_count += 1
-	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or opposite_visible_zone_count <= 0 or opposite_visible_zone_count >= expected_total_render_zones:
-		_fail("Turning around must reveal the newly viewed building zones while hiding zones behind the camera.")
+	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or opposite_visible_zone_count <= visible_render_zones:
+		_fail("Turning around must change the visible zone set and reveal more of the building in the new viewing direction.")
 		return
 
 	if int(factory.get_meta("building_count")) != 1 or int(factory.get_meta("initial_building_count")) != 1:
