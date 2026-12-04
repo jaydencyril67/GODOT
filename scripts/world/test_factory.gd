@@ -75,7 +75,7 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.52
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
-const ROOM_DOOR_COLLISION_DEPTH := 0.18
+const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const ROOM_DOORS_PER_FLOOR := 12
 const FIRST_FLOOR_ROOM_COUNT := ROOMS_PER_FLOOR - 1
 const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
@@ -1615,7 +1615,7 @@ func _create_entrance_door_leaf_mesh(
 
 	var handle_x := half_width - 0.16
 	for side in [-1.0, 1.0]:
-		var handle_center_x := side * handle_x
+		var handle_center_x: float = float(side) * handle_x
 		_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
 			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), Color("#71858B"))
 		_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
@@ -1861,7 +1861,7 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 
 	# Raised inset fields on both faces give each door a finished, solid panelled surface.
 	for face_side in [-1.0, 1.0]:
-		var face_z := face_side * 0.082
+		var face_z: float = float(face_side) * 0.082
 		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
 			Vector3(0.0, center_y, face_z), inset_color)
 		_append_colored_box(tool, Vector3(ROOM_DOOR_WIDTH - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
