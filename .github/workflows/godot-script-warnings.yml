@@ -35,16 +35,36 @@ jobs:
       - name: Report Godot version
         run: godot --version
 
-      - name: Prepare project cache (non-blocking)
+      - name: Import project resources (fail fast)
         shell: bash
         run: |
-          set +e
-          cp project.godot project.godot.ci-backup
+          set -euo pipefail
+          BACKUP="$RUNNER_TEMP/project.godot.before-warning-scan"
+          LOG="$RUNNER_TEMP/godot-warning-scan-import.log"
+          cp project.godot "$BACKUP"
+          restore_project() {
+            if [ -f "$BACKUP" ]; then cp "$BACKUP" project.godot; fi
+          }
+          trap restore_project EXIT
           sed -i '/^theme\/custom=/d' project.godot
-          timeout --signal=TERM --kill-after=2s 60s godot --headless --editor --path . --import --quit > godot-import.log 2>&1
-          import_status=$?
-          mv project.godot.ci-backup project.godot
-          echo "Project preparation exit code: $import_status (not used to fail this warning-only workflow)."
+
+          set +e
+          timeout --signal=TERM --kill-after=2s 60s godot --headless --editor --path . --import --quit 2>&1 | tee "$LOG"
+          import_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$import_status" -ne 0 ]; then
+            echo "::error::Godot resource import failed (exit code $import_status). Stopping the workflow; script scanning will not run."
+            exit "$import_status"
+          fi
+          if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading|Error importing)' "$LOG"; then
+            echo "::error::Godot reported an import or script error. Stopping the workflow; script scanning will not run."
+            exit 1
+          fi
+
+          restore_project
+          trap - EXIT
+          echo "Godot resource import passed. Continuing to GDScript checks."
 
       - name: Scan every GDScript file for parse errors and warnings
         shell: bash
