@@ -334,7 +334,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_worksite_floor()
 	_build_entrance_approach()
-	_build_plain_white_building()
+	_build_test_factory_building()
 	_build_character()
 	_build_camera()
 	_build_interface()
@@ -545,7 +545,7 @@ func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
 	return _stage_5_2_graphite_facade_material
 
 
-func _build_plain_white_building() -> void:
+func _build_test_factory_building() -> void:
 	window_data.clear()
 	window_open_states.clear()
 	window_collision_exclusions.clear()
@@ -2801,7 +2801,7 @@ func _build_interface() -> void:
 
 	var heading := Label.new()
 	heading.name = "TestFactoryHeading"
-	heading.text = "TEST FACTORY  |  RAW WHITE MESH"
+	heading.text = "TEST FACTORY  |  PREMIUM CONCRETE FACADE"
 	heading.position = Vector2(16.0, 68.0)
 	heading.add_theme_font_size_override("font_size", 13)
 	heading.add_theme_color_override("font_color", Color.WHITE)
