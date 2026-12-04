@@ -1,7 +1,7 @@
 extends Node3D
 ## Minimal, login-free performance test scene.
-## One untextured white mesh contains the walkable shell and window frames.
-## Glazing and all ceiling fixtures use one combined surface each; no imported assets or textures.
+## One combined building-and-stair mesh carries a shared premium concrete finish.
+## Glazing, fixtures and interior finishes remain merged and lightweight for mobile rendering.
 
 signal back_requested
 
@@ -86,6 +86,9 @@ const FIRST_FLOOR_ROOM_COUNT := ROOMS_PER_FLOOR - 1
 const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
 const TOTAL_ROOM_DOOR_COUNT := FLOOR_COUNT * ROOM_DOORS_PER_FLOOR - 1
 const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
+
+static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
+static var _stage_5_1_exterior_concrete_texture: Texture2D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -307,8 +310,8 @@ func _ready() -> void:
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
-	set_meta("textures_used", 0)
-	set_meta("material_texture_count", 0)
+	set_meta("textures_used", 1)
+	set_meta("material_texture_count", 1)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
 	set_meta("building_render_batch_count", 13)
@@ -473,6 +476,51 @@ func _build_entrance_approach() -> void:
 		add_child(marker)
 
 
+func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
+	if _stage_5_1_exterior_concrete_material != null:
+		return _stage_5_1_exterior_concrete_material
+
+	# One compact, generated luminance map gives the whole combined shell a
+	# restrained cast-concrete grain without adding imported assets or extra batches.
+	var concrete_image := Image.create(128, 128, false, Image.FORMAT_L8)
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = 5101
+	broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	broad_noise.frequency = 0.035
+	var fine_noise := FastNoiseLite.new()
+	fine_noise.seed = 5102
+	fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	fine_noise.frequency = 0.22
+	var aggregate_noise := FastNoiseLite.new()
+	aggregate_noise.seed = 5103
+	aggregate_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	aggregate_noise.frequency = 0.42
+
+	for y in range(128):
+		for x in range(128):
+			var broad_grain := broad_noise.get_noise_2d(float(x), float(y))
+			var fine_grain := fine_noise.get_noise_2d(float(x), float(y))
+			var aggregate := aggregate_noise.get_noise_2d(float(x), float(y))
+			var luminance := clampf(0.91 + broad_grain * 0.045 + fine_grain * 0.022 + aggregate * 0.010, 0.82, 1.03)
+			concrete_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
+
+	concrete_image.generate_mipmaps()
+	_stage_5_1_exterior_concrete_texture = ImageTexture.create_from_image(concrete_image)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#B9B9B2")
+	material.albedo_texture = _stage_5_1_exterior_concrete_texture
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.94
+	material.metallic = 0.0
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_scale = Vector3(0.38, 0.38, 0.38)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_stage_5_1_exterior_concrete_material = material
+	return _stage_5_1_exterior_concrete_material
+
+
 func _build_plain_white_building() -> void:
 	window_data.clear()
 	window_open_states.clear()
@@ -505,12 +553,18 @@ func _build_plain_white_building() -> void:
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
-	building.set_meta("texture_count", 0)
+	building.set_meta("texture_count", 1)
 	building.set_meta("imported_mesh_count", 0)
+	building.set_meta("material_finish_stage", "5.1")
+	building.set_meta("exterior_material_profile", "premium_neutral_architectural_concrete")
+	building.set_meta("exterior_concrete_texture_size_px", 128)
+	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
+	building.set_meta("exterior_material_render_batch_count", 1)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.7")
+	building.set_meta("architectural_stage", "5.1")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
+	building.set_meta("stage_4_7_preserved", true)
 	building.set_meta("window_finish_stage", "4.6")
 	building.set_meta("door_finish_stage", "4.7")
 	building.set_meta("architectural_detail_stage", "4.2")
@@ -820,20 +874,20 @@ func _build_plain_white_building() -> void:
 		push_error("[TestFactory] Combined ceiling fixture mesh could not be generated.")
 		return
 
-	var white_material := StandardMaterial3D.new()
-	white_material.albedo_color = Color.WHITE
-	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	white_material.roughness = 1.0
-	white_material.metallic = 0.0
-
+	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material()
 	var visual := MeshInstance3D.new()
 	visual.name = "TestBuildingMesh"
 	visual.mesh = combined_mesh
-	visual.material_override = white_material
+	visual.material_override = exterior_concrete_material
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	visual.set_meta("texture_count", 0)
-	visual.set_meta("single_combined_white_mesh", true)
+	visual.set_meta("texture_count", 1)
+	visual.set_meta("material_texture_count", 1)
+	visual.set_meta("material_profile", "premium_neutral_architectural_concrete")
+	visual.set_meta("uv_mapping_profile", "object_space_triplanar_world_scale")
+	visual.set_meta("texture_size_px", 128)
+	visual.set_meta("render_batch_count", 1)
+	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
