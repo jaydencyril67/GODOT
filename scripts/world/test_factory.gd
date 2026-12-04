@@ -1808,7 +1808,7 @@ func _build_room_door_system(building: Node3D) -> void:
 				})
 				multimesh.set_instance_transform(door_index, _get_room_door_transform(door_index, 0.0))
 				if door_index == 0:
-					print("ROOM_DOOR_BUILD_SET local=", multimesh.get_instance_transform(0), " node=", room_door_multimesh.multimesh.get_instance_transform(0), " data_size=", room_door_data.size())
+					print("ROOM_DOOR_BUILD_SET expected=", _get_room_door_transform(0, 0.0), " record=", room_door_data[0], " format=", multimesh.transform_format, " count=", multimesh.instance_count, " visible=", multimesh.visible_instance_count, " local=", multimesh.get_instance_transform(0), " node=", room_door_multimesh.multimesh.get_instance_transform(0), " data_size=", room_door_data.size())
 				_append_box(collision_geometry, collision_box,
 					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH),
 					door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
