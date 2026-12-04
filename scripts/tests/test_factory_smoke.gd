@@ -332,6 +332,10 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(door_collision_min.y, 0.0) or not is_equal_approx(door_collision_max.y, expected_room_door_top):
 		_fail("Room-door collision height must cover all ten floors without oversized panels.")
 		return
+	var room_door_body := building.find_child("RoomDoorCollisionBody", true, false) as StaticBody3D
+	if room_door_body == null or int(factory.get_meta("room_door_collision_body_count", -1)) != 1:
+		_fail("All room-door collision must be managed by one shared static body.")
+		return
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
 		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
 		return
