@@ -19,8 +19,22 @@ const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
-const DOOR_WIDTH := 4.0
-const DOOR_HEIGHT := 2.6
+const DOOR_WIDTH := 7.2
+const DOOR_HEIGHT := 3.4
+const FLOOR_BASE_EMBED_DEPTH := 0.04
+const STAIR_STEPS_PER_FLIGHT := 12
+const STAIR_TREAD_DEPTH := 0.30
+const STAIR_FLIGHT_WIDTH := 1.35
+const STAIR_LANE_A_Z := 5.55
+const STAIR_LANE_B_Z := 7.20
+const STAIR_START_X := 16.8
+const STAIR_END_X := 20.4
+const STAIR_LANDING_LENGTH := 1.4
+const STAIR_RAMP_EXTENSION := 0.2
+const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_RAMP_EXTENSION - 0.15
+const STAIR_OPENING_MAX_X := STAIR_END_X + STAIR_LANDING_LENGTH
+const STAIR_OPENING_MIN_Z := STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5 - 0.10
+const STAIR_OPENING_MAX_Z := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.10
 const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
 const ROOMS_PER_FLOOR := 12
@@ -202,7 +216,20 @@ func _build_plain_white_building() -> void:
 	building.set_meta("vertical_pier_count", 24)
 	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
 	building.set_meta("roof_crown_segment_count", 4)
-	building.set_meta("entrance_portal_component_count", 3)
+	building.set_meta("entrance_portal_component_count", 4)
+	building.set_meta("front_entry_wall_z", BUILDING_SIZE.y * 0.5)
+	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
+	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
+	building.set_meta("front_entrance_canopy_depth", 4.8)
+	building.set_meta("stair_connection_count", FLOOR_COUNT - 1)
+	building.set_meta("stair_flight_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_tread_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_landing_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_opening_count", FLOOR_COUNT - 1)
+	building.set_meta("stair_ramp_collision_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
+	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
+	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
 	building.set_meta("architecture_render_batches", 1)
 	add_child(building)
 
@@ -210,25 +237,27 @@ func _build_plain_white_building() -> void:
 	unit_box.size = Vector3.ONE
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stair_geometry := SurfaceTool.new()
+	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Stage 2A: repeated structural floor plates and a consistent floor-to-floor grid.
+	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
 	for floor_index in range(FLOOR_COUNT):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		_append_box(geometry, unit_box,
-			Vector3(BUILDING_SIZE.x, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
+		_append_floor_slab(geometry, unit_box, floor_y, floor_index > 0)
 
-		# Four perimeter walls are rebuilt as one combined mesh, with clear window openings.
-		# The ground-floor front opening is centered on the player's spawn line.
+		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
+		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
+		var rear_windows: Array = [-18.0, -9.0, 0.0, 9.0, 18.0]
 		var front_windows: Array = [-18.0, -9.0, 9.0, 18.0]
 		if floor_index > 0:
 			front_windows = [-18.0, -9.0, 0.0, 9.0, 18.0]
+		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
-			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
-			floor_index == 0, 0.0, WALL_HEIGHT, floor_y)
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows,
+			false, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
-			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5,
-			[-18.0, -9.0, 0.0, 9.0, 18.0], false, 0.0, WALL_HEIGHT, floor_y)
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
+			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
@@ -237,7 +266,9 @@ func _build_plain_white_building() -> void:
 			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
-		var partition_y := floor_y
+		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
+		# cannot z-fight with the white floor surface.
+		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		var room_door_centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 		_append_partition_with_doors(geometry, unit_box, 0, -1.6,
 			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
@@ -258,6 +289,10 @@ func _build_plain_white_building() -> void:
 				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
 				PARTITION_THICKNESS, partition_y)
 
+		# Nine repeated U-shaped stair connections link all ten floors.
+		if floor_index < FLOOR_COUNT - 1:
+			_append_switchback_stair_geometry(stair_geometry, unit_box, floor_y)
+
 	# A simple top slab closes the tenth floor. No decorative parapets or rooftop equipment yet.
 	_append_box(geometry, unit_box,
 		Vector3(BUILDING_SIZE.x + 0.6, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y + 0.6),
@@ -269,15 +304,36 @@ func _build_plain_white_building() -> void:
 
 	geometry.generate_normals()
 	geometry.index()
-	var combined_mesh := geometry.commit()
+	var base_mesh := geometry.commit()
+	if base_mesh == null or base_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Main building mesh could not be generated.")
+		return
+
+	stair_geometry.generate_normals()
+	stair_geometry.index()
+	var stair_mesh := stair_geometry.commit()
+	if stair_mesh == null or stair_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Staircase visual mesh could not be generated.")
+		return
+
+	# Merge the base building and all staircase treads into one white render surface.
+	var combined_geometry := SurfaceTool.new()
+	combined_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	combined_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
+	combined_geometry.append_from(stair_mesh, 0, Transform3D.IDENTITY)
+	combined_geometry.generate_normals()
+	combined_geometry.index()
+	var combined_mesh := combined_geometry.commit()
 	if combined_mesh == null or combined_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Ten-floor white building mesh could not be generated.")
+		push_error("[TestFactory] Combined building and staircase mesh could not be generated.")
 		return
 
 	var white_material := StandardMaterial3D.new()
 	white_material.albedo_color = Color.WHITE
 	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	white_material.roughness = 1.0
+	white_material.metallic = 0.0
+	white_material.specular = 0.25
 
 	var visual := MeshInstance3D.new()
 	visual.name = "TestBuildingMesh"
@@ -287,6 +343,7 @@ func _build_plain_white_building() -> void:
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 0)
 	visual.set_meta("single_combined_white_mesh", true)
+	visual.set_meta("floor_material_shared_with_building", true)
 	building.add_child(visual)
 
 	var collision_body := StaticBody3D.new()
@@ -295,19 +352,118 @@ func _build_plain_white_building() -> void:
 	collision_body.collision_mask = 1
 	var collision := CollisionShape3D.new()
 	collision.name = "TestBuildingCollisionShape"
-	collision.shape = combined_mesh.create_trimesh_shape()
+	collision.shape = base_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
+	for floor_index in range(FLOOR_COUNT - 1):
+		_add_stair_ramp_collision(collision_body, floor_index, float(floor_index) * FLOOR_TO_FLOOR_HEIGHT)
 	building.add_child(collision_body)
 
+	building.set_meta("stair_ramp_collision_nodes", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
+	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	set_meta("building_render_batch_count", 1)
 	set_meta("building_collision_body_count", 1)
 
 
 
+
+func _append_floor_slab(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float, cut_stair_opening: bool) -> void:
+	var slab_center_y := floor_y - FLOOR_SLAB_THICKNESS * 0.5
+	var half_x := BUILDING_SIZE.x * 0.5
+	var half_z := BUILDING_SIZE.y * 0.5
+	if not cut_stair_opening:
+		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
+			Vector3(0.0, slab_center_y, 0.0))
+		return
+
+	# Four slab regions form a clean rectangular void around the stair flights and landings.
+	var left_width := STAIR_OPENING_MIN_X + half_x
+	var right_width := half_x - STAIR_OPENING_MAX_X
+	var opening_width := STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X
+	var lower_depth := STAIR_OPENING_MIN_Z + half_z
+	var upper_depth := half_z - STAIR_OPENING_MAX_Z
+	if left_width > 0.0:
+		_append_box(tool, unit_box, Vector3(left_width, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
+			Vector3(-half_x + left_width * 0.5, slab_center_y, 0.0))
+	if right_width > 0.0:
+		_append_box(tool, unit_box, Vector3(right_width, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
+			Vector3(STAIR_OPENING_MAX_X + right_width * 0.5, slab_center_y, 0.0))
+	if lower_depth > 0.0:
+		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth),
+			Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5,
+				slab_center_y, -half_z + lower_depth * 0.5))
+	if upper_depth > 0.0:
+		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth),
+			Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5,
+				slab_center_y, STAIR_OPENING_MAX_Z + upper_depth * 0.5))
+
+
+func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
+	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	var stair_landing_width := STAIR_LANE_B_Z - STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH
+
+	# Flight A climbs from west to east. Solid tapered steps form the visible treads.
+	for step_index in range(STAIR_STEPS_PER_FLIGHT):
+		var step_height := float(step_index + 1) * step_rise + FLOOR_BASE_EMBED_DEPTH
+		var step_x := STAIR_START_X + (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		_append_box(tool, unit_box, Vector3(STAIR_TREAD_DEPTH, step_height, STAIR_FLIGHT_WIDTH),
+			Vector3(step_x, floor_y - FLOOR_BASE_EMBED_DEPTH + step_height * 0.5, STAIR_LANE_A_Z))
+
+	# Mid-landing joins the two parallel flights at half-floor height.
+	_append_box(tool, unit_box,
+		Vector3(STAIR_LANDING_LENGTH, 0.18, stair_landing_width),
+		Vector3(STAIR_END_X + STAIR_LANDING_LENGTH * 0.5,
+			floor_y + half_height - 0.09, stair_z_center))
+
+	# Flight B returns westward and rises to the next floor.
+	for step_index in range(STAIR_STEPS_PER_FLIGHT):
+		var step_height := float(step_index + 1) * step_rise + FLOOR_BASE_EMBED_DEPTH
+		var step_x := STAIR_END_X - (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		_append_box(tool, unit_box, Vector3(STAIR_TREAD_DEPTH, step_height, STAIR_FLIGHT_WIDTH),
+			Vector3(step_x, floor_y + half_height - FLOOR_BASE_EMBED_DEPTH + step_height * 0.5, STAIR_LANE_B_Z))
+
+	# Upper transfer landing joins this stair's exit to the next floor's first flight.
+	# It starts immediately after the final upper tread, so no coplanar face overlaps it.
+	_append_box(tool, unit_box,
+		Vector3(STAIR_LANDING_LENGTH - STAIR_TREAD_DEPTH, 0.18, stair_landing_width),
+		Vector3(STAIR_START_X + STAIR_TREAD_DEPTH + (STAIR_LANDING_LENGTH - STAIR_TREAD_DEPTH) * 0.5,
+			floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09, stair_z_center))
+
+
+func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var ramp_start_x := STAIR_START_X - STAIR_RAMP_EXTENSION
+	var ramp_end_x := STAIR_END_X + STAIR_RAMP_EXTENSION
+	var ramp_length := ramp_end_x - ramp_start_x
+	var slope_angle := atan(half_height / ramp_length)
+	var ramp_thickness := 0.12
+	var ramp_width := STAIR_FLIGHT_WIDTH * 0.86
+	var center_x := (ramp_start_x + ramp_end_x) * 0.5
+
+	for flight_index in range(2):
+		var ramp := CollisionShape3D.new()
+		ramp.name = "StairRampCollision_Floor%02d_Flight%s" % [
+			floor_index + 1, "A" if flight_index == 0 else "B"
+		]
+		var ramp_shape := BoxShape3D.new()
+		ramp_shape.size = Vector3(ramp_length, ramp_thickness, ramp_width)
+		ramp.shape = ramp_shape
+		var base_y := floor_y if flight_index == 0 else floor_y + half_height
+		var lane_z := STAIR_LANE_A_Z if flight_index == 0 else STAIR_LANE_B_Z
+		ramp.position = Vector3(
+			center_x,
+			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle),
+			lane_z
+		)
+		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
+		collision_body.add_child(ramp)
+
+
 func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMesh) -> void:
 	var pier_height := BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS
-	var pier_center_y := pier_height * 0.5
+	var pier_center_y := pier_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
 	var front_back_z := BUILDING_SIZE.y * 0.5 + 0.26
 	var side_x := BUILDING_SIZE.x * 0.5 + 0.26
 
@@ -344,13 +500,16 @@ func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMe
 		_append_box(tool, unit_box, Vector3(0.64, 0.32, BUILDING_SIZE.y + 0.72),
 			Vector3(facade_x, crown_y, 0.0))
 
-	# The centered main entry receives a structural surround; canopy and doors come later.
-	var entry_z := -BUILDING_SIZE.y * 0.5 - 0.34
-	for jamb_x in [-2.30, 2.30]:
-		_append_box(tool, unit_box, Vector3(0.44, 3.20, 0.52),
-			Vector3(jamb_x, 1.60, entry_z))
-	_append_box(tool, unit_box, Vector3(5.12, 0.44, 0.52),
-		Vector3(0.0, 3.02, entry_z))
+	# The monumental FRONT portal faces the player spawn at positive Z.
+	# A 7.2 m clear opening, tall jambs, lintel and deep cantilevered canopy make it legible.
+	var entry_z := BUILDING_SIZE.y * 0.5 + 0.34
+	for jamb_x in [-4.25, 4.25]:
+		_append_box(tool, unit_box, Vector3(0.72, 4.20, 0.72),
+			Vector3(jamb_x, 2.06 - FLOOR_BASE_EMBED_DEPTH, entry_z))
+	_append_box(tool, unit_box, Vector3(9.55, 0.72, 0.78),
+		Vector3(0.0, 4.00, entry_z))
+	_append_box(tool, unit_box, Vector3(10.0, 0.42, 4.80),
+		Vector3(0.0, 4.50, BUILDING_SIZE.y * 0.5 + 2.40))
 
 
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
