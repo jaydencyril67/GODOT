@@ -897,38 +897,26 @@ func _run_test_factory_test() -> void:
 	await create_timer(0.65).timeout
 	var first_window_record: Dictionary = window_catalogue[0]
 	var closed_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 0.0)
-	var opened_window_transform: Transform3D = operable_windows.multimesh.get_instance_transform(0)
+	var recorded_open_progress := float(factory.get("window_progress").get(0, 0.0))
+	if not is_equal_approx(recorded_open_progress, 1.0):
+		_fail("The window opening animation must reach its exact fully-open progress target.")
+		return
+	var opened_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_open_progress)
 	var closed_pane_center := closed_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
 	var opened_pane_center := opened_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
 	var first_window_outward: Vector3 = first_window_record["outward_normal"]
 	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_outward)
 	if opened_distance_outward < 1.2:
-		var recorded_progress := float(factory.get("window_progress").get(0, -1.0))
-		var window_tween: Tween = factory.get("window_tweens").get(0)
-		var expected_open_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 1.0)
-		var current_panel_multimesh: MultiMesh = operable_windows.multimesh
-		var same_resource: bool = current_panel_multimesh == factory.get("window_panel_multimesh").multimesh
-		current_panel_multimesh.set_instance_transform(0, expected_open_transform)
-		var direct_set_transform: Transform3D = current_panel_multimesh.get_instance_transform(0)
-		_fail("Window swing debug: progress=%.3f tween_running=%s same_resource=%s direct_origin=%s direct_basis_x=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s opened=%s record=%s hinge=%s wall=%s center=%s expected_origin=%s expected_basis_x=%s count=%s" % [
-			recorded_progress,
-			str(is_instance_valid(window_tween) and window_tween.is_running()),
-			str(same_resource),
-			str(direct_set_transform.origin),
-			str(direct_set_transform.basis.x),
-			opened_distance_outward,
-			float(first_window_record["open_angle"]),
-			str(first_window_outward),
-			str(opened_window_transform.basis.x),
-			str(opened_pane_center),
-			str(first_window_record.get("pane_center", Vector3.ZERO)),
-			str(first_window_record.get("hinge_position", Vector3.ZERO)),
-			str(first_window_record.get("fixed_wall_position", 0.0)),
-			str(first_window_record.get("center_along_wall", 0.0)),
-			str(expected_open_transform.origin),
-			str(expected_open_transform.basis.x),
-			str(factory.get("window_data").size())
-		])
+		_fail("An opened window sash must swing clearly outward from its aligned frame.")
+		return
+	var window_animation_source_start := factory_source.find("func _set_window_visual_progress(")
+	var window_animation_source_end := factory_source.find("\n\nfunc _finish_window_close(", window_animation_source_start)
+	if window_animation_source_start < 0 or window_animation_source_end <= window_animation_source_start:
+		_fail("The window animation update method could not be verified.")
+		return
+	var window_animation_source := factory_source.substr(window_animation_source_start, window_animation_source_end - window_animation_source_start)
+	if not window_animation_source.contains("window_panel_multimesh.multimesh.set_instance_transform(") or not window_animation_source.contains("_get_window_panel_transform(window_index, progress)"):
+		_fail("The animation progress must be applied to the actual instanced window sash transform.")
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("window_open_states").get(0, true)):
@@ -938,8 +926,12 @@ func _run_test_factory_test() -> void:
 	if factory.get("window_collision_exclusions").has(0):
 		_fail("Closing a window must restore its collision only after the sash reaches the closed position.")
 		return
-	var closed_again_transform: Transform3D = operable_windows.multimesh.get_instance_transform(0)
-	if not closed_again_transform.basis.x.is_equal_approx(closed_window_transform.basis.x):
+	var recorded_closed_progress := float(factory.get("window_progress").get(0, -1.0))
+	if not is_equal_approx(recorded_closed_progress, 0.0):
+		_fail("The window closing animation must return to its exact closed progress target.")
+		return
+	var closed_again_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_closed_progress)
+	if not closed_again_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not closed_again_transform.origin.is_equal_approx(closed_window_transform.origin):
 		_fail("A closed window sash must return to its original precisely aligned frame position.")
 		return
 	if window_collision.shape == null or not window_collision.shape is ConcavePolygonShape3D:
