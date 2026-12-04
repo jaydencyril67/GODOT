@@ -28,7 +28,7 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
-	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
+	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(floor_slab_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
 		_fail("Window glazing must join the original wall collider without changing the existing ramp-based stair collision.")
 		return
 
@@ -166,6 +166,46 @@ func _run_test_factory_test() -> void:
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
 		_fail("The entire building must render as one combined mesh surface.")
 		return
+	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	var interior_ceilings := building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
+	if interior_floors == null or interior_walls == null or interior_ceilings == null:
+		_fail("Stage 4.1 must provide combined floor, interior partition and ceiling finish meshes.")
+		return
+	for surface_mesh in [interior_floors, interior_walls, interior_ceilings]:
+		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != 1 or int(surface_mesh.get_meta("texture_count", -1)) != 0:
+			_fail("Each interior finish must be one combined, textureless mesh surface.")
+			return
+		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+			_fail("Interior finish meshes must not introduce shadow or GI rendering cost.")
+			return
+	if int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_walls.get_meta("floor_count", -1)) != 10:
+		_fail("The shared floor and partition finish meshes must span all ten floors.")
+		return
+	if not bool(interior_walls.get_meta("combined_partition_mesh", false)):
+		_fail("All room partitions must remain in one shared interior-wall mesh.")
+		return
+	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37:
+		_fail("The combined ceiling finish must cover all ten floors and preserve the nine stairwell cut-outs.")
+		return
+	var interior_floor_material := interior_floors.material_override as StandardMaterial3D
+	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
+	var interior_ceiling_material := interior_ceilings.material_override as StandardMaterial3D
+	if interior_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
+		_fail("All three Stage 4.1 shared finish materials must be assigned.")
+		return
+	if interior_floor_material.albedo_texture != null or interior_floor_material.albedo_color != Color("#BFC5C2") or not is_equal_approx(interior_floor_material.roughness, 0.88):
+		_fail("Interior floors must use the light neutral, textureless matte-concrete finish.")
+		return
+	if interior_wall_material.albedo_texture != null or interior_wall_material.albedo_color != Color("#E5E8E5") or not is_equal_approx(interior_wall_material.roughness, 0.96):
+		_fail("Interior partitions must use the shared soft-white, textureless wall finish.")
+		return
+	if interior_ceiling_material.albedo_texture != null or interior_ceiling_material.albedo_color != Color("#F0F1EE") or not is_equal_approx(interior_ceiling_material.roughness, 1.0):
+		_fail("Interior ceilings must use the shared matte off-white, textureless finish.")
+		return
+	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+		_fail("Ceiling finish planes must remain visible from below.")
+		return
 	var building_bounds := building_visual.mesh.get_aabb()
 	if not is_equal_approx(building_bounds.size.y, 36.2):
 		_fail("The actual combined mesh bounds must represent the full ten-floor structure.")
@@ -177,8 +217,11 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "3.4":
-		_fail("The building must identify the Stage 3.4 ceiling and interior-lighting pass.")
+	if str(building.get_meta("architectural_stage", "")) != "4.1" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify the Stage 4.1 interior-surface material pass.")
+		return
+	if not bool(building.get_meta("stage_3_4_preserved", false)):
+		_fail("Stage 4.1 must preserve the complete Stage 3.4 ceiling-fixture and lighting work.")
 		return
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
@@ -232,14 +275,14 @@ func _run_test_factory_test() -> void:
 	if ramp_collision_count != 18 or landing_collision_count != 18:
 		_fail("The physical stair ramps and transfer landings are missing from the shared building collision body.")
 		return
-	if str(building.get_meta("floor_surface_profile", "")) != "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker":
-		_fail("The floor surfaces must use the same solid matte white finish as the building body.")
+	if str(building.get_meta("floor_surface_profile", "")) != "shared_light_neutral_floor_material_on_solid_embedded_slabs_no_coplanar_flicker":
+		_fail("Interior floor slabs must use the new shared neutral floor finish without reintroducing floor flicker.")
 		return
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 6:
-		_fail("Stage 3.4 must use six combined batches, including the single ceiling-fixture surface.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 9:
+		_fail("Stage 4.1 must use nine combined render batches, including the three new interior material surfaces.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("All ten floors must have twelve room fixtures and eight corridor fixtures.")
@@ -343,8 +386,8 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 6:
-		_fail("The building must use six batches, including one combined ceiling fixture surface.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 9:
+		_fail("The building must use nine batches, including the floor, partition-wall and ceiling finishes.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
@@ -353,8 +396,8 @@ func _run_test_factory_test() -> void:
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
-	if building_mesh_instance_count != 3:
-		_fail("The building must use one shell node, one glazing node and one combined ceiling-fixture node.")
+	if building_mesh_instance_count != 6:
+		_fail("The building must use six combined mesh nodes: shell, floors, partitions, ceilings, glazing and fixtures.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
