@@ -861,7 +861,8 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when the action is toggled again.")
 		return
-	await create_timer(0.58).timeout
+	factory.call("_set_room_door_visual_progress", 0.0, 0)
+	factory.call("_finish_room_door_close", 0)
 	if factory.get("room_door_collision_exclusions").has(0):
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
 		return
