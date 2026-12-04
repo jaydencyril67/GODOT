@@ -907,7 +907,7 @@ func _run_test_factory_test() -> void:
 		var window_tween: Tween = factory.get("window_tweens").get(0)
 		var expected_open_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 1.0)
 		var current_panel_multimesh: MultiMesh = operable_windows.multimesh
-		var same_resource := current_panel_multimesh == factory.get("window_panel_multimesh").multimesh
+		var same_resource: bool = current_panel_multimesh == factory.get("window_panel_multimesh").multimesh
 		current_panel_multimesh.set_instance_transform(0, expected_open_transform)
 		var direct_set_transform: Transform3D = current_panel_multimesh.get_instance_transform(0)
 		_fail("Window swing debug: progress=%.3f tween_running=%s same_resource=%s direct_origin=%s direct_basis_x=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s opened=%s" % [
