@@ -477,6 +477,22 @@ func _run_test_factory_test() -> void:
 	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
 		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
 		return
+	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
+		_fail("Every reusable sash must include four weather-seal runs and a recessed three-part handle.")
+		return
+	var window_finish_visual := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
+	if window_finish_visual == null or window_finish_visual.mesh == null or window_finish_visual.mesh.get_surface_count() != 1:
+		_fail("Window tracks and frame seals must be merged into the existing interior-detail mesh.")
+		return
+	if int(building.get_meta("window_finish_render_batch_count", -1)) != 1 or int(window_finish_visual.get_meta("window_horizontal_track_run_count", -1)) != 398 or int(window_finish_visual.get_meta("window_vertical_seal_run_count", -1)) != 398 or int(window_finish_visual.get_meta("window_sill_drip_detail_count", -1)) != 199 or int(window_finish_visual.get_meta("window_finish_detail_component_count", -1)) != 995:
+		_fail("Stage 4.6 must finish all 199 windows with paired tracks, side seals and sill edges in one shared detail batch.")
+		return
+	if str(window_finish_visual.get_meta("window_finish_profile", "")) != "dual_channel_tracks_compression_seals_and_sill_drip_edge" or window_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or window_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or int(window_finish_visual.get_meta("texture_count", -1)) != 0:
+		_fail("Window finishing details must remain textureless, shadow-free and part of the low-cost interior detail surface.")
+		return
+	if not bool(building.get_meta("stage_4_5_preserved", false)) or str(building.get_meta("window_alignment_stage", "")) != "4.5" or str(building.get_meta("window_operability_style", "")) != "two_panel_horizontal_slider_one_fixed_one_movable" or str(building.get_meta("window_finish_stage", "")) != "4.6":
+		_fail("Stage 4.6 must preserve Stage 4.5 window alignment and horizontal sliding operation.")
+		return
 	var window_catalogue: Array = factory.get("window_data")
 	if window_catalogue.size() != 199 or int(building.get_meta("window_openable_count", -1)) != 199:
 		_fail("The ten-floor window catalogue must contain exactly 199 uniquely positioned opening panels.")

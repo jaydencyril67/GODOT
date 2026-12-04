@@ -26,6 +26,12 @@ const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 const WINDOW_TRANSITION_SECONDS := 0.52
 const WINDOW_SASH_FRAME_WIDTH := 0.06
+const WINDOW_TRACK_HEIGHT := 0.035
+const WINDOW_TRACK_DEPTH := 0.085
+const WINDOW_SEAL_WIDTH := 0.018
+const WINDOW_SEAL_DEPTH := 0.032
+const WINDOW_SILL_DRIP_HEIGHT := 0.018
+const WINDOW_SILL_DRIP_DEPTH := 0.10
 const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
 const FLOOR_BASE_EMBED_DEPTH := 0.04
@@ -490,7 +496,9 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.5")
+	building.set_meta("architectural_stage", "4.6")
+building.set_meta("stage_4_5_preserved", true)
+building.set_meta("window_finish_stage", "4.6")
 	building.set_meta("architectural_detail_stage", "4.2")
 	building.set_meta("room_identity_stage", "4.3")
 	building.set_meta("stage_4_1_preserved", true)
@@ -570,6 +578,12 @@ func _build_plain_white_building() -> void:
 	building.set_meta("room_identity_material_count", 1)
 	building.set_meta("room_identity_texture_count", 0)
 	building.set_meta("interior_detail_render_batch_count", 1)
+building.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
+building.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
+building.set_meta("window_sill_drip_detail_count", window_data.size())
+building.set_meta("window_finish_detail_component_count", window_data.size() * 5)
+building.set_meta("window_finish_render_batch_count", 1)
+building.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
 	building.set_meta("stair_railing_render_batch_count", 1)
 	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
@@ -636,6 +650,17 @@ func _build_plain_white_building() -> void:
 		_append_window_glazing(geometry, unit_box, 1,
 			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
 		_append_window_glazing(geometry, unit_box, 1,
+			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+
+		# Stage 4.6: tracks, compression seals and sill edges join the existing
+		# interior-detail surface so the finish adds no render batch or physics body.
+		_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+			-BUILDING_SIZE.y * 0.5, rear_windows, floor_y)
+		_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
+		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
+			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
 			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
@@ -872,6 +897,11 @@ func _build_plain_white_building() -> void:
 	interior_detail_visual.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
 	interior_detail_visual.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
+	interior_detail_visual.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
+	interior_detail_visual.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
+	interior_detail_visual.set_meta("window_sill_drip_detail_count", window_data.size())
+	interior_detail_visual.set_meta("window_finish_detail_component_count", window_data.size() * 5)
+	interior_detail_visual.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
 	interior_detail_visual.set_meta("surface_count", interior_detail_mesh.get_surface_count())
 	interior_detail_visual.set_meta("texture_count", 0)
 	building.add_child(interior_detail_visual)
@@ -2127,6 +2157,53 @@ func _append_window_glazing(
 						center))
 
 
+func _append_window_finish_details(
+	detail_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	window_centers: Array,
+	floor_y: float
+) -> void:
+	var wall_normal := signf(fixed_position)
+	var frame_normal_position := fixed_position + wall_normal * (WALL_THICKNESS * 0.5 + 0.015)
+	var glass_normal_position := fixed_position + wall_normal * 0.07
+	var track_normal_position := glass_normal_position + wall_normal * 0.055
+	var center_y := floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5
+	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+
+	for center_value in window_centers:
+		var center := float(center_value)
+		for side in [-1.0, 1.0]:
+			var track_y := center_y + side * (glass_height * 0.5 - WINDOW_TRACK_HEIGHT * 0.5)
+			var seal_offset := glass_width * 0.5 - WINDOW_SEAL_WIDTH * 0.5
+			if axis == 0:
+				_append_box(detail_tool, unit_box,
+					Vector3(glass_width, WINDOW_TRACK_HEIGHT, WINDOW_TRACK_DEPTH),
+					Vector3(center, track_y, track_normal_position))
+				_append_box(detail_tool, unit_box,
+					Vector3(WINDOW_SEAL_WIDTH, glass_height - WINDOW_TRACK_HEIGHT * 2.0, WINDOW_SEAL_DEPTH),
+					Vector3(center + side * seal_offset, center_y, track_normal_position - wall_normal * 0.018))
+			else:
+				_append_box(detail_tool, unit_box,
+					Vector3(WINDOW_TRACK_DEPTH, WINDOW_TRACK_HEIGHT, glass_width),
+					Vector3(track_normal_position, track_y, center))
+				_append_box(detail_tool, unit_box,
+					Vector3(WINDOW_SEAL_DEPTH, glass_height - WINDOW_TRACK_HEIGHT * 2.0, WINDOW_SEAL_WIDTH),
+					Vector3(track_normal_position - wall_normal * 0.018, center_y, center + side * seal_offset))
+
+		var sill_y := center_y - WINDOW_HEIGHT * 0.5 + WINDOW_SILL_DRIP_HEIGHT * 0.5
+		if axis == 0:
+			_append_box(detail_tool, unit_box,
+				Vector3(WINDOW_WIDTH - 0.10, WINDOW_SILL_DRIP_HEIGHT, WINDOW_SILL_DRIP_DEPTH),
+				Vector3(center, sill_y, frame_normal_position + wall_normal * 0.025))
+		else:
+			_append_box(detail_tool, unit_box,
+				Vector3(WINDOW_SILL_DRIP_DEPTH, WINDOW_SILL_DRIP_HEIGHT, WINDOW_WIDTH - 0.10),
+				Vector3(frame_normal_position + wall_normal * 0.025, sill_y, center))
+
+
 func _build_openable_window_system(
 	building: Node3D,
 	collision_body: StaticBody3D,
@@ -2142,6 +2219,8 @@ func _build_openable_window_system(
 	var sash_width := WINDOW_SASH_FRAME_WIDTH
 	var sash_color := Color("#68777A")
 	var hardware_color := Color("#BFCBD0")
+	var seal_color := Color("#3D4B50")
+	var grip_color := Color("#263438")
 	var pane_color := Color(0.58, 0.76, 0.86, 0.34)
 	var panel_geometry := SurfaceTool.new()
 	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2163,11 +2242,30 @@ func _build_openable_window_system(
 			Vector3(0.0, side * (glass_height * 0.5 - sash_width * 0.5), 0.018),
 			sash_color)
 
-	# Recessed pulls sit near the meeting stile; low-profile guide shoes travel
-	# inside the upper/lower frame channels with each panel.
+	# Fine dark weather-seal insets sit on all four sash rails. The geometry is
+	# authored once and reused by all 398 panel instances.
+	for side in [-1.0, 1.0]:
+		_append_colored_box(panel_geometry,
+			Vector3(0.018, glass_height - sash_width * 2.0, 0.022),
+			Vector3(side * (panel_width * 0.5 - sash_width * 0.5), 0.0, 0.061),
+			seal_color)
+		_append_colored_box(panel_geometry,
+			Vector3(panel_width - sash_width * 2.0, 0.018, 0.022),
+			Vector3(0.0, side * (glass_height * 0.5 - sash_width * 0.5), 0.061),
+			seal_color)
+
+	# A three-part recessed pull (backplate, dark finger grip and lip) replaces
+	# the plain bar; it remains part of the same reusable sash mesh.
+	var handle_x := -panel_width * 0.5 + sash_width + 0.09
 	_append_colored_box(panel_geometry,
-		Vector3(0.045, 0.20, 0.055),
-		Vector3(-panel_width * 0.5 + sash_width + 0.09, 0.0, 0.060), hardware_color)
+		Vector3(0.12, 0.24, 0.022),
+		Vector3(handle_x, 0.0, 0.052), hardware_color)
+	_append_colored_box(panel_geometry,
+		Vector3(0.036, 0.14, 0.020),
+		Vector3(handle_x, 0.0, 0.073), grip_color)
+	_append_colored_box(panel_geometry,
+		Vector3(0.075, 0.022, 0.022),
+		Vector3(handle_x, 0.055, 0.073), hardware_color)
 	for side in [-1.0, 1.0]:
 		for shoe_x in [-0.38, 0.38]:
 			_append_colored_box(panel_geometry,
@@ -2210,6 +2308,9 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("texture_count", 0)
 	window_panel_multimesh.set_meta("opening_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_199_shared_frames")
+	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
+	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
+	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)
 
 	window_collision_shape = CollisionShape3D.new()
