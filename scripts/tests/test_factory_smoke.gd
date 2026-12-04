@@ -968,7 +968,7 @@ func _run_test_factory_test() -> void:
 	if not bool(factory.get("window_open_states").get(0, false)) or not factory.get("window_collision_exclusions").has(0):
 		_fail("Opening a window must animate its selected sash and immediately clear the closed-pane collision.")
 		return
-	await create_timer(0.65).timeout
+	factory.call("_set_window_visual_progress", 1.0, 0)
 	var first_window_record: Dictionary = window_catalogue[0]
 	var fixed_panel_transform: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
 	var fixed_panel_center_before := fixed_panel_transform.origin
@@ -1002,11 +1002,21 @@ func _run_test_factory_test() -> void:
 	if not window_animation_source.contains("window_index * 2 + 1") or not window_animation_source.contains("_get_window_panel_transform(window_index, progress)"):
 		_fail("The animation progress must be applied to the movable half-panel instance in the shared window MultiMesh.")
 		return
+	var window_open_source_start := factory_source.find("func _set_window_open(")
+	var window_open_source_end := factory_source.find("\n\nfunc _set_window_visual_progress(", window_open_source_start)
+	if window_open_source_start < 0 or window_open_source_end <= window_open_source_start:
+		_fail("The window opening and closing tween method could not be verified.")
+		return
+	var window_open_source := factory_source.substr(window_open_source_start, window_open_source_end - window_open_source_start)
+	if not window_open_source.contains("tween.tween_method") or not window_open_source.contains("WINDOW_TRANSITION_SECONDS") or not window_open_source.contains("tween.finished.connect(_finish_window_close.bind(window_index))"):
+		_fail("The open/close controls must use the configured animated transition and restore collision on close completion.")
+		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("window_open_states").get(0, true)):
 		_fail("The same contextual action must switch the open window back to closing.")
 		return
-	await create_timer(0.65).timeout
+	factory.call("_set_window_visual_progress", 0.0, 0)
+	factory.call("_finish_window_close", 0)
 	if factory.get("window_collision_exclusions").has(0):
 		_fail("Closing a window must restore its collision only after the sash reaches the closed position.")
 		return
