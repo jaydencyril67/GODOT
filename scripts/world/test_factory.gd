@@ -59,6 +59,11 @@ var camera_pitch := 0.0
 var camera_touch_index := -1
 var mouse_look_active := false
 var movement_diagnostics_label: Label
+var entrance_door_button: Button
+var entrance_door_system: Node3D
+var entrance_door_leaves: Array[AnimatableBody3D] = []
+var entrance_door_tween: Tween
+var entrance_door_open := false
 
 
 func _ready() -> void:
@@ -77,9 +82,10 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 2)
+	set_meta("building_render_batch_count", 4)
 	set_meta("building_collision_body_count", 1)
-	set_meta("rendering_profile", "one_combined_white_shell_plus_one_combined_glazing_surface_no_textures")
+	set_meta("building_door_collision_body_count", 2)
+	set_meta("rendering_profile", "one_combined_white_shell_one_combined_fixed_glazing_two_animated_door_leaf_batches_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -222,9 +228,17 @@ func _build_plain_white_building() -> void:
 	building.set_meta("architectural_stage", "3.3")
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("front_entry_glass_panel_count", 5)
+	building.set_meta("front_entry_fixed_glass_panel_count", 3)
+	building.set_meta("front_entry_moving_glass_panel_count", 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
-	building.set_meta("front_entry_door_clear_passage_width", 1.88)
-	building.set_meta("front_entry_door_state", "sliding_leaves_parked_open")
+	building.set_meta("front_entry_door_leaf_width_metres", 2.36)
+	building.set_meta("front_entry_door_clear_passage_width", 4.72)
+	building.set_meta("front_entry_door_state", "closed")
+	building.set_meta("front_entry_door_closed_gap_metres", 0.0)
+	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
+	building.set_meta("front_entry_door_closed_center_offset_metres", 1.18)
+	building.set_meta("front_entry_door_open_center_offset_metres", 4.85)
+	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
@@ -245,7 +259,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 2)
+	building.set_meta("architecture_render_batches", 4)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -393,12 +407,13 @@ func _build_plain_white_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20 + 5)
+	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20 + 3)
 	glazing_visual.set_meta("window_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
-	glazing_visual.set_meta("entrance_panel_count", 5)
+	glazing_visual.set_meta("entrance_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
 	building.add_child(glazing_visual)
+	_build_entrance_door_system(building)
 
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "TestBuildingCollision"
@@ -431,8 +446,9 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 2)
+	set_meta("building_render_batch_count", 4)
 	set_meta("building_collision_body_count", 1)
+	set_meta("building_door_collision_body_count", 2)
 
 
 
@@ -618,8 +634,8 @@ func _append_stage_3_3_entrance_detail(
 	glass_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
-	# The front entrance is on positive Z. Keep the middle of the doorway open:
-	# the two sliding leaves are parked apart, leaving a 1.88 m walk-through.
+	# The front entrance is on positive Z. Moving door leaves are separate animated
+	# bodies; this helper contains only the fixed portal frame and side glazing.
 	var entry_frame_z := BUILDING_SIZE.y * 0.5 + 0.22
 	var pane_z := BUILDING_SIZE.y * 0.5 + 0.075
 
@@ -637,33 +653,156 @@ func _append_stage_3_3_entrance_detail(
 	_append_box(white_tool, unit_box, Vector3(7.00, 0.10, 0.16),
 		Vector3(0.0, 2.79, entry_frame_z))
 
-	# Two framed sliding leaves are shown parked to either side of the central passage.
-	var leaf_width := 1.32
-	var leaf_height := 2.50
-	var leaf_centers: Array[float] = [-1.60, 1.60]
-	for leaf_center_x in leaf_centers:
-		for side in [-1.0, 1.0]:
-			_append_box(white_tool, unit_box, Vector3(0.05, leaf_height, 0.12),
-				Vector3(leaf_center_x + side * (leaf_width * 0.5 - 0.025),
-					1.40, entry_frame_z + 0.035))
-		for rail_y in [0.12, 2.68]:
-			_append_box(white_tool, unit_box, Vector3(leaf_width, 0.05, 0.12),
-				Vector3(leaf_center_x, rail_y, entry_frame_z + 0.035))
-		_append_box(glass_tool, unit_box,
-			Vector3(leaf_width - 0.12, leaf_height - 0.12, GLASS_PANE_DEPTH),
-			Vector3(leaf_center_x, 1.40, pane_z))
-
-	# Full-height side lights and a shallow transom complete the entrance glazing.
-	for side_center_x in [-2.90, 2.90]:
-		_append_box(glass_tool, unit_box, Vector3(0.90, 2.50, GLASS_PANE_DEPTH),
+	# Fixed side lights precisely fill the outer strips between the door leaves
+	# and the portal jambs: +/-2.36 m to +/-3.52 m, with no uncovered gap.
+	for side_center_x in [-2.94, 2.94]:
+		_append_box(glass_tool, unit_box, Vector3(1.16, 2.50, GLASS_PANE_DEPTH),
 			Vector3(side_center_x, 1.40, pane_z))
 	_append_box(glass_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
 		Vector3(0.0, 3.05, pane_z))
 
-	# Slim pull bars sit on the inner edge of each parked sliding leaf.
-	for handle_x in [-0.96, 0.96]:
-		_append_box(white_tool, unit_box, Vector3(0.035, 0.52, 0.08),
-			Vector3(handle_x, 1.40, entry_frame_z + 0.105))
+
+
+func _build_entrance_door_system(building: Node3D) -> void:
+	entrance_door_system = Node3D.new()
+	entrance_door_system.name = "EntranceDoorSystem"
+	entrance_door_system.set_meta("initial_state", "closed")
+	entrance_door_system.set_meta("leaf_width_metres", 2.36)
+	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
+	building.add_child(entrance_door_system)
+
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color.WHITE
+	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	door_material.vertex_color_use_as_albedo = true
+	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	door_material.roughness = 0.22
+	door_material.metallic = 0.08
+
+	var leaf_mesh := _create_entrance_door_leaf_mesh(2.36, 2.50)
+	if leaf_mesh == null or leaf_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Animated entrance door leaf mesh could not be generated.")
+		return
+
+	for leaf_index in range(2):
+		var side := -1.0 if leaf_index == 0 else 1.0
+		var door_leaf := AnimatableBody3D.new()
+		door_leaf.name = "EntranceDoorLeafLeft" if leaf_index == 0 else "EntranceDoorLeafRight"
+		door_leaf.collision_layer = 1
+		door_leaf.collision_mask = 1
+		door_leaf.sync_to_physics = true
+		door_leaf.position = Vector3(side * 1.18, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
+		door_leaf.set_meta("closed_center_x", side * 1.18)
+		door_leaf.set_meta("open_center_x", side * 4.85)
+		door_leaf.set_meta("leaf_width_metres", 2.36)
+
+		var door_collision := CollisionShape3D.new()
+		door_collision.name = "EntranceDoorLeafCollision"
+		var door_shape := BoxShape3D.new()
+		door_shape.size = Vector3(2.36, 2.50, 0.14)
+		door_collision.shape = door_shape
+		door_collision.position = Vector3(0.0, 1.40, 0.0)
+		door_leaf.add_child(door_collision)
+
+		var door_visual := MeshInstance3D.new()
+		door_visual.name = "EntranceDoorLeafVisual"
+		door_visual.mesh = leaf_mesh
+		door_visual.material_override = door_material
+		door_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
+		door_visual.set_meta("texture_count", 0)
+		door_leaf.add_child(door_visual)
+
+		entrance_door_system.add_child(door_leaf)
+		entrance_door_leaves.append(door_leaf)
+
+	entrance_door_system.set_meta("leaf_count", entrance_door_leaves.size())
+	entrance_door_system.set_meta("render_batch_count", entrance_door_leaves.size())
+	building.set_meta("animated_entrance_door_leaf_count", entrance_door_leaves.size())
+	building.set_meta("animated_entrance_door_surface_count", entrance_door_leaves.size())
+
+
+func _create_entrance_door_leaf_mesh(leaf_width: float, leaf_height: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center_y := 1.40
+	var frame_depth := 0.12
+	var rail_width := 0.07
+	var half_width := leaf_width * 0.5
+	var half_height := leaf_height * 0.5
+
+	# White perimeter rails share a single vertex-coloured surface with the glass.
+	for side in [-1.0, 1.0]:
+		_append_colored_box(tool, Vector3(rail_width, leaf_height, frame_depth),
+			Vector3(side * (half_width - rail_width * 0.5), center_y, 0.0), Color.WHITE)
+	for side in [-1.0, 1.0]:
+		_append_colored_box(tool, Vector3(leaf_width, rail_width, frame_depth),
+			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), Color.WHITE)
+
+	_append_colored_box(tool,
+		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
+		Vector3(0.0, center_y, 0.0), Color(0.58, 0.76, 0.86, 0.34))
+
+	var handle_x := half_width - 0.16
+	_append_colored_box(tool, Vector3(0.035, 0.48, 0.08),
+		Vector3(-handle_x, center_y, frame_depth * 0.5 + 0.01), Color("#BFCBD0"))
+	_append_colored_box(tool, Vector3(0.035, 0.48, 0.08),
+		Vector3(handle_x, center_y, frame_depth * 0.5 + 0.01), Color("#BFCBD0"))
+
+	tool.generate_normals()
+	tool.index()
+	return tool.commit()
+
+
+func _append_colored_box(
+	tool: SurfaceTool,
+	dimensions: Vector3,
+	local_position: Vector3,
+	color: Color
+) -> void:
+	var half := dimensions * 0.5
+	var x := half.x
+	var y := half.y
+	var z := half.z
+	var faces: Array = [
+		[Vector3(-x, -y, z), Vector3(x, -y, z), Vector3(x, y, z), Vector3(-x, y, z)],
+		[Vector3(x, -y, -z), Vector3(-x, -y, -z), Vector3(-x, y, -z), Vector3(x, y, -z)],
+		[Vector3(x, -y, z), Vector3(x, -y, -z), Vector3(x, y, -z), Vector3(x, y, z)],
+		[Vector3(-x, -y, -z), Vector3(-x, -y, z), Vector3(-x, y, z), Vector3(-x, y, -z)],
+		[Vector3(-x, y, z), Vector3(x, y, z), Vector3(x, y, -z), Vector3(-x, y, -z)],
+		[Vector3(-x, -y, -z), Vector3(x, -y, -z), Vector3(x, -y, z), Vector3(-x, -y, z)]
+	]
+	var triangle_indices: Array[int] = [0, 1, 2, 0, 2, 3]
+	for face in faces:
+		for vertex_index in triangle_indices:
+			tool.set_color(color)
+			tool.add_vertex(local_position + face[vertex_index])
+
+
+func _set_entrance_door_open(open: bool) -> void:
+	entrance_door_open = open
+	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
+		entrance_door_tween.kill()
+
+	if entrance_door_leaves.size() > 0:
+		entrance_door_tween = create_tween().set_parallel(true)
+		for door_leaf in entrance_door_leaves:
+			var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
+			var target_position := Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
+			entrance_door_tween.tween_property(
+				door_leaf, "position", target_position, 0.45
+			).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+	if is_instance_valid(entrance_door_button):
+		entrance_door_button.text = "CLOSE DOOR" if open else "OPEN DOOR"
+		entrance_door_button.set_pressed_no_signal(open)
+		entrance_door_button.set_meta("door_open", open)
+	if is_instance_valid(entrance_door_system):
+		entrance_door_system.set_meta("door_state", "open" if open else "closed")
+	var building := find_child("TestBuilding01", true, false)
+	if building != null:
+		building.set_meta("front_entry_door_state", "open" if open else "closed")
 
 
 func _append_window_glazing(
@@ -815,7 +954,7 @@ func _build_character() -> void:
 	player.set_meta("motion_animation_drives_translation", false)
 	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
-	player.set_meta("sprint_control", "hold_run_button_or_left_shift")
+	player.set_meta("sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.29
 	capsule.height = 1.84
@@ -903,7 +1042,7 @@ func _build_interface() -> void:
 	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 	root.add_child(movement_joystick)
 
-	# Match the Campus RUN control exactly: same size, anchor and position.
+	# Tap once to enable sprint; tap again to switch sprint off.
 	var run_button := _make_button("RUN", Vector2(270.0, -198.0), Vector2(82.0, 82.0))
 	run_button.name = "TestFactoryRunButton"
 	run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -912,12 +1051,35 @@ func _build_interface() -> void:
 	run_button.offset_right = 352.0
 	run_button.offset_bottom = -116.0
 	run_button.custom_minimum_size = Vector2(82.0, 82.0)
-	run_button.tooltip_text = "Hold to run"
-	run_button.set_meta("hold_to_sprint", true)
+	run_button.tooltip_text = "Tap to toggle running on/off"
+	run_button.toggle_mode = true
+	run_button.set_meta("tap_to_toggle_sprint", true)
 	run_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
-	run_button.button_down.connect(_set_sprint_pressed.bind(true))
-	run_button.button_up.connect(_set_sprint_pressed.bind(false))
+	run_button.toggled.connect(_set_sprint_pressed)
 	root.add_child(run_button)
+
+	# Round entrance action button on the right-hand camera/control side.
+	entrance_door_button = _make_button("OPEN DOOR", Vector2.ZERO, Vector2(96.0, 96.0))
+	entrance_door_button.name = "TestFactoryEntranceDoorButton"
+	entrance_door_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	entrance_door_button.offset_left = -122.0
+	entrance_door_button.offset_top = -146.0
+	entrance_door_button.offset_right = -26.0
+	entrance_door_button.offset_bottom = -50.0
+	entrance_door_button.custom_minimum_size = Vector2(96.0, 96.0)
+	entrance_door_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	entrance_door_button.toggle_mode = true
+	entrance_door_button.tooltip_text = "Open or close the main entrance"
+	entrance_door_button.set_meta("round_action_button", true)
+	entrance_door_button.set_meta("control_side", "right")
+	entrance_door_button.toggled.connect(_set_entrance_door_open)
+	entrance_door_button.add_theme_font_size_override("font_size", 11)
+	entrance_door_button.add_theme_color_override("font_color", Color.WHITE)
+	entrance_door_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	entrance_door_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
+	entrance_door_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
+	entrance_door_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
+	root.add_child(entrance_door_button)
 
 
 func _make_button(caption: String, button_position: Vector2, button_size: Vector2) -> Button:
@@ -929,6 +1091,27 @@ func _make_button(caption: String, button_position: Vector2, button_size: Vector
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
 	button.add_theme_font_size_override("font_size", 11)
 	return button
+
+
+func _make_round_button_style(background_color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background_color
+	style.border_color = Color("#A9C7C7")
+	style.border_width_top = 2
+	style.border_width_bottom = 2
+	style.border_width_left = 2
+	style.border_width_right = 2
+	style.corner_radius_top_left = 48
+	style.corner_radius_top_right = 48
+	style.corner_radius_bottom_left = 48
+	style.corner_radius_bottom_right = 48
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.25)
+	style.shadow_size = 4
+	return style
 
 
 func _on_back_pressed() -> void:
