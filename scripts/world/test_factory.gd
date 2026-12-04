@@ -434,7 +434,7 @@ func _build_plain_white_building() -> void:
 					1.6, BUILDING_SIZE.y * 0.5 - 0.2,
 					PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
 					PARTITION_THICKNESS, partition_y)
-			_append_axis_box(geometry, unit_box, 1, divider_x,
+			_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
 				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
 				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
 				PARTITION_THICKNESS, partition_y)
