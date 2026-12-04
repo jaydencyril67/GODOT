@@ -131,8 +131,26 @@ func _run_test_factory_test() -> void:
 	if white_material == null or white_material.albedo_texture != null or white_material.albedo_color != Color.WHITE:
 		_fail("The building must use one plain white material with no texture.")
 		return
-	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
-		_fail("The white building should not require extra scene lighting.")
+	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
+		return
+	if str(building.get_meta("architectural_stage", "")) != "3.1":
+		_fail("The building must identify the Stage 3.1 architectural pass.")
+		return
+	if int(building.get_meta("vertical_pier_count", -1)) != 24:
+		_fail("The exterior must include 24 combined vertical structural piers.")
+		return
+	if int(building.get_meta("floor_band_count", -1)) != 36:
+		_fail("The exterior must include nine levels of floor bands across four elevations.")
+		return
+	if int(building.get_meta("roof_crown_segment_count", -1)) != 4:
+		_fail("The roof crown must be integrated into the combined geometry.")
+		return
+	if int(building.get_meta("entrance_portal_component_count", -1)) != 3:
+		_fail("The centered main entrance needs its two jambs and structural lintel.")
+		return
+	if int(building.get_meta("architecture_render_batches", -1)) != 1:
+		_fail("Architectural detailing must remain in one render batch.")
 		return
 	if collision_shape.shape == null or not collision_shape.shape is ConcavePolygonShape3D:
 		_fail("The building must retain one combined static mesh collider.")
