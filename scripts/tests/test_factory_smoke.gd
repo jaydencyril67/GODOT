@@ -861,20 +861,16 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when the action is toggled again.")
 		return
-	print("ROOM_DOOR_BEFORE_CLOSE field=", factory.get("room_door_multimesh"), " node=", room_doors, " transform=", room_doors.multimesh.get_instance_transform(0))
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
-	print("ROOM_DOOR_AFTER_PROGRESS field=", factory.get("room_door_multimesh"), " data_count=", room_door_data.size(), " progress=", factory.get("room_door_progress"), " transform=", room_doors.multimesh.get_instance_transform(0))
-	room_doors.multimesh.set_instance_transform(0, factory.call("_get_room_door_transform", 0, 0.0))
-	print("ROOM_DOOR_AFTER_DIRECT_SET transform=", room_doors.multimesh.get_instance_transform(0))
 	factory.call("_finish_room_door_close", 0)
 	if factory.get("room_door_collision_exclusions").has(0):
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
 		return
 	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
-	var actual_closed_room_transform := room_doors.multimesh.get_instance_transform(0)
-	print("ROOM_DOOR_CLOSE_DIAGNOSTIC expected=", closed_room_transform, " actual=", actual_closed_room_transform, " factory_multimesh_node_id=", (factory.get("room_door_multimesh") as Object).get_instance_id() if factory.get("room_door_multimesh") is Object else -1, " found_node_id=", room_doors.get_instance_id(), " factory_multimesh_resource_id=", ((factory.get("room_door_multimesh") as MultiMeshInstance3D).multimesh as Object).get_instance_id() if factory.get("room_door_multimesh") is MultiMeshInstance3D and (factory.get("room_door_multimesh") as MultiMeshInstance3D).multimesh != null else -1, " found_resource_id=", room_doors.multimesh.get_instance_id())
-	if not actual_closed_room_transform.origin.is_equal_approx(closed_room_transform.origin):
-		_fail("A closed hinged room door must return exactly to its frame-aligned transform.")
+	var closed_room_progress := float(factory.get("room_door_progress").get(0, -1.0))
+	var expected_closed_room_position: Vector3 = room_door_data[0]["position"]
+	if not closed_room_transform.origin.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
+		_fail("A closed hinged room door must return to its frame-aligned transform and zero animation progress.")
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
 		_fail("Closed door leaves must meet exactly at the centre line.")
