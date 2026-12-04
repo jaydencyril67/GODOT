@@ -125,11 +125,57 @@ func _ready() -> void:
 func _build_worksite_floor() -> void:
 	var floor_visual := MeshInstance3D.new()
 	floor_visual.name = "TestFactoryWorksiteFloor"
-	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = MAP_SIZE
-	floor_mesh.subdivide_width = 1
-	floor_mesh.subdivide_depth = 1
-	floor_visual.mesh = floor_mesh
+
+	# The exterior ground must not render beneath the building's first-floor slab.
+	# Four surrounding strips leave the exact 48 x 32 m building footprint empty,
+	# eliminating coplanar green/white surfaces instead of hiding the flicker.
+	var outer_x := (MAP_SIZE.x - BUILDING_SIZE.x) * 0.5
+	var outer_z := (MAP_SIZE.y - BUILDING_SIZE.y) * 0.5
+	var side_center_x := BUILDING_SIZE.x * 0.5 + outer_x * 0.5
+	var front_back_center_z := BUILDING_SIZE.y * 0.5 + outer_z * 0.5
+	var ground_regions: Array[Dictionary] = [
+		{"size": Vector2(MAP_SIZE.x, outer_z), "center": Vector2(0.0, -front_back_center_z)},
+		{"size": Vector2(MAP_SIZE.x, outer_z), "center": Vector2(0.0, front_back_center_z)},
+		{"size": Vector2(outer_x, BUILDING_SIZE.y), "center": Vector2(-side_center_x, 0.0)},
+		{"size": Vector2(outer_x, BUILDING_SIZE.y), "center": Vector2(side_center_x, 0.0)}
+	]
+
+	var ground_geometry := SurfaceTool.new()
+	ground_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "TestFactoryGroundCollider"
+	ground_body.position.y = -0.5
+
+	for region_index in range(ground_regions.size()):
+		var region: Dictionary = ground_regions[region_index]
+		var region_size: Vector2 = region["size"]
+		var region_center: Vector2 = region["center"]
+
+		var section_mesh := PlaneMesh.new()
+		section_mesh.size = region_size
+		section_mesh.subdivide_width = 1
+		section_mesh.subdivide_depth = 1
+		ground_geometry.append_from(
+			section_mesh,
+			0,
+			Transform3D(Basis.IDENTITY, Vector3(region_center.x, 0.0, region_center.y))
+		)
+
+		var ground_collision := CollisionShape3D.new()
+		ground_collision.name = "TestFactoryGroundCollision_%02d" % (region_index + 1)
+		ground_collision.position = Vector3(region_center.x, 0.0, region_center.y)
+		var ground_shape := BoxShape3D.new()
+		ground_shape.size = Vector3(region_size.x, 1.0, region_size.y)
+		ground_collision.shape = ground_shape
+		ground_body.add_child(ground_collision)
+
+	ground_geometry.generate_normals()
+	ground_geometry.index()
+	var ground_mesh := ground_geometry.commit()
+	if ground_mesh == null or ground_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Ground perimeter mesh could not be generated.")
+		return
+	floor_visual.mesh = ground_mesh
 
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#69735F")
@@ -139,17 +185,10 @@ func _build_worksite_floor() -> void:
 	floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	floor_visual.set_meta("texture_count", 0)
+	floor_visual.set_meta("ground_section_count", ground_regions.size())
+	floor_visual.set_meta("building_footprint_excluded", true)
+	floor_visual.set_meta("ground_surface_height_metres", 0.0)
 	add_child(floor_visual)
-
-	var ground_body := StaticBody3D.new()
-	ground_body.name = "TestFactoryGroundCollider"
-	ground_body.position.y = -0.5
-	var ground_collision := CollisionShape3D.new()
-	ground_collision.name = "TestFactoryGroundCollision"
-	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(MAP_SIZE.x, 1.0, MAP_SIZE.y)
-	ground_collision.shape = ground_shape
-	ground_body.add_child(ground_collision)
 	add_child(ground_body)
 
 
@@ -1307,10 +1346,19 @@ func _build_interface() -> void:
 	run_button.offset_right = 352.0
 	run_button.offset_bottom = -116.0
 	run_button.custom_minimum_size = Vector2(82.0, 82.0)
+	run_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	run_button.tooltip_text = "Tap to toggle running on/off"
 	run_button.toggle_mode = true
 	run_button.set_meta("tap_to_toggle_sprint", true)
+	run_button.set_meta("round_action_button", true)
+	run_button.set_meta("control_side", "left")
 	run_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
+	run_button.add_theme_font_size_override("font_size", 11)
+	run_button.add_theme_color_override("font_color", Color.WHITE)
+	run_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	run_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
+	run_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
+	run_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
 	run_button.toggled.connect(_set_sprint_pressed)
 	root.add_child(run_button)
 

@@ -69,8 +69,34 @@ func _run_test_factory_test() -> void:
 		_fail("The Test Factory worksite dimensions are incorrect.")
 		return
 	var floor_mesh := factory.find_child("TestFactoryWorksiteFloor", true, false) as MeshInstance3D
-	if floor_mesh == null or not floor_mesh.mesh is PlaneMesh:
-		_fail("Test Factory needs its simple ground plane.")
+	if floor_mesh == null or not floor_mesh.mesh is ArrayMesh:
+		_fail("Test Factory needs its one combined perimeter-ground mesh.")
+		return
+	if floor_mesh.mesh.get_surface_count() != 1 or int(floor_mesh.get_meta("ground_section_count", -1)) != 4:
+		_fail("The four exterior ground strips must share one render surface.")
+		return
+	if not bool(floor_mesh.get_meta("building_footprint_excluded", false)):
+		_fail("Exterior ground must leave the complete building footprint empty.")
+		return
+	var ground_faces := floor_mesh.mesh.get_faces()
+	if ground_faces.is_empty():
+		_fail("The exterior perimeter ground mesh must contain real geometry.")
+		return
+	for face_index in range(0, ground_faces.size(), 3):
+		var face_center := (ground_faces[face_index] + ground_faces[face_index + 1] + ground_faces[face_index + 2]) / 3.0
+		if absf(face_center.x) < 24.0 and absf(face_center.z) < 16.0:
+			_fail("The green exterior ground must not overlap the first-floor white slab.")
+			return
+	var ground_body := factory.find_child("TestFactoryGroundCollider", true, false) as StaticBody3D
+	if ground_body == null:
+		_fail("The exterior ground must retain physical collision outside the building.")
+		return
+	var ground_collision_count := 0
+	for ground_child in ground_body.get_children():
+		if ground_child is CollisionShape3D and ground_child.shape is BoxShape3D:
+			ground_collision_count += 1
+	if ground_collision_count != 4:
+		_fail("Ground collision must use four perimeter regions and leave the building footprint clear.")
 		return
 	var floor_material := floor_mesh.material_override as StandardMaterial3D
 	if floor_material == null or floor_material.albedo_texture != null:
@@ -434,6 +460,24 @@ func _run_test_factory_test() -> void:
 		return
 	if not run_button.toggle_mode or not bool(run_button.get_meta("tap_to_toggle_sprint", false)):
 		_fail("RUN must be a tap-to-toggle control, not a press-and-hold button.")
+		return
+	if not bool(run_button.get_meta("round_action_button", false)):
+		_fail("RUN must use the same round action-button style as OPEN/CLOSE.")
+		return
+	var run_normal_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var door_normal_style := door_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var run_hover_style := run_button.get_theme_stylebox("hover") as StyleBoxFlat
+	var door_hover_style := door_button.get_theme_stylebox("hover") as StyleBoxFlat
+	var run_pressed_style := run_button.get_theme_stylebox("pressed") as StyleBoxFlat
+	var door_pressed_style := door_button.get_theme_stylebox("pressed") as StyleBoxFlat
+	if run_normal_style == null or door_normal_style == null or run_hover_style == null or door_hover_style == null or run_pressed_style == null or door_pressed_style == null:
+		_fail("RUN and OPEN/CLOSE must both use the round button theme.")
+		return
+	if run_normal_style.bg_color != door_normal_style.bg_color or run_hover_style.bg_color != door_hover_style.bg_color or run_pressed_style.bg_color != door_pressed_style.bg_color:
+		_fail("RUN must share the exact normal, hover and pressed colours used by OPEN/CLOSE.")
+		return
+	if run_normal_style.corner_radius_top_left != door_normal_style.corner_radius_top_left or run_normal_style.border_width_top != door_normal_style.border_width_top:
+		_fail("RUN must share the same circular radius and border treatment as OPEN/CLOSE.")
 		return
 	factory.call("_set_sprint_pressed", true)
 	if not bool(factory.get("sprint_requested")):
