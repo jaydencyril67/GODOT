@@ -1755,8 +1755,8 @@ func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: 
 	for wall_side in [-1.0, 1.0]:
 		# The partition faces the lobby at x = +/-7.91. A small overlap seats
 		# the board against the wall instead of leaving it suspended in the room.
-		var wall_x := wall_side * 7.90
-		var detail_x := wall_side * 7.82
+		var wall_x: float = float(wall_side) * 7.90
+		var detail_x: float = float(wall_side) * 7.82
 		_append_box(tool, unit_box, Vector3(0.065, 2.10, 4.80),
 			Vector3(wall_x, wall_center_y, wall_center_z))
 		for frame_z_side in [-1.0, 1.0]:
