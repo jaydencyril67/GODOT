@@ -198,6 +198,12 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
+	building.set_meta("architectural_stage", "3.1")
+	building.set_meta("vertical_pier_count", 24)
+	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
+	building.set_meta("roof_crown_segment_count", 4)
+	building.set_meta("entrance_portal_component_count", 3)
+	building.set_meta("architecture_render_batches", 1)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -257,6 +263,10 @@ func _build_plain_white_building() -> void:
 		Vector3(BUILDING_SIZE.x + 0.6, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y + 0.6),
 		Vector3(0.0, BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
 
+	# Stage 3.1: structural facade rhythm, floor-edge bands, roof crown and entry portal.
+	# Every addition stays in the original combined white mesh and shared collider.
+	_append_stage_3_1_architectural_identity(geometry, unit_box)
+
 	geometry.generate_normals()
 	geometry.index()
 	var combined_mesh := geometry.commit()
@@ -292,6 +302,55 @@ func _build_plain_white_building() -> void:
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
 	set_meta("building_render_batch_count", 1)
 	set_meta("building_collision_body_count", 1)
+
+
+
+func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMesh) -> void:
+	var pier_height := BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS
+	var pier_center_y := pier_height * 0.5
+	var front_back_z := BUILDING_SIZE.y * 0.5 + 0.26
+	var side_x := BUILDING_SIZE.x * 0.5 + 0.26
+
+	# Vertical facade piers sit between existing window bays, not across openings.
+	var long_facade_pier_x: Array[float] = [-23.0, -13.5, -4.5, 4.5, 13.5, 23.0]
+	for facade_z in [-front_back_z, front_back_z]:
+		for pier_x in long_facade_pier_x:
+			_append_box(tool, unit_box, Vector3(0.64, pier_height, 0.58),
+				Vector3(pier_x, pier_center_y, facade_z))
+
+	# Short-side piers follow the six-metre window rhythm.
+	var short_facade_pier_z: Array[float] = [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
+	for facade_x in [-side_x, side_x]:
+		for pier_z in short_facade_pier_z:
+			_append_box(tool, unit_box, Vector3(0.58, pier_height, 0.64),
+				Vector3(facade_x, pier_center_y, pier_z))
+
+	# Horizontal bands mark the floor plates on all four elevations.
+	for floor_index in range(1, FLOOR_COUNT):
+		var band_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT - 0.08
+		for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.18, BUILDING_SIZE.y * 0.5 + 0.18]:
+			_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x + 0.50, 0.20, 0.46),
+				Vector3(0.0, band_y, facade_z))
+		for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.18, BUILDING_SIZE.x * 0.5 + 0.18]:
+			_append_box(tool, unit_box, Vector3(0.46, 0.20, BUILDING_SIZE.y + 0.50),
+				Vector3(facade_x, band_y, 0.0))
+
+	# A restrained roof crown finishes the silhouette without rooftop equipment.
+	var crown_y := BUILDING_TOTAL_HEIGHT - 0.34
+	for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.20, BUILDING_SIZE.y * 0.5 + 0.20]:
+		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
+			Vector3(0.0, crown_y, facade_z))
+	for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.20, BUILDING_SIZE.x * 0.5 + 0.20]:
+		_append_box(tool, unit_box, Vector3(0.64, 0.32, BUILDING_SIZE.y + 0.72),
+			Vector3(facade_x, crown_y, 0.0))
+
+	# The centered main entry receives a structural surround; canopy and doors come later.
+	var entry_z := -BUILDING_SIZE.y * 0.5 - 0.34
+	for jamb_x in [-2.30, 2.30]:
+		_append_box(tool, unit_box, Vector3(0.44, 3.20, 0.52),
+			Vector3(jamb_x, 1.60, entry_z))
+	_append_box(tool, unit_box, Vector3(5.12, 0.44, 0.52),
+		Vector3(0.0, 3.02, entry_z))
 
 
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
