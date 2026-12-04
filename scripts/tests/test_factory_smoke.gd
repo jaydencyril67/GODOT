@@ -937,8 +937,8 @@ func _run_test_factory_test() -> void:
 		return
 	var jump_normal_style := jump_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var bend_normal_style := bend_button.get_theme_stylebox("normal") as StyleBoxFlat
-	var run_normal_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
-	if jump_normal_style == null or bend_normal_style == null or run_normal_style == null or jump_normal_style.bg_color != run_normal_style.bg_color or bend_normal_style.bg_color != run_normal_style.bg_color:
+	var movement_run_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if jump_normal_style == null or bend_normal_style == null or movement_run_style == null or jump_normal_style.bg_color != movement_run_style.bg_color or bend_normal_style.bg_color != movement_run_style.bg_color:
 		_fail("JUMP and BEND must use the same round action-button appearance as RUN.")
 		return
 	if not factory.get_script().source_code.contains("const LOOK_SENSITIVITY := 0.004675"):
