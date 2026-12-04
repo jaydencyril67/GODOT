@@ -337,7 +337,7 @@ jobs:
           adb devices
           echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
 
- Import project resources
+      - name: Import project resources
         shell: bash
         run: |
           set -euo pipefail
