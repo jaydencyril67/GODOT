@@ -102,6 +102,8 @@ func _build_plain_white_building() -> void:
 	building.set_meta("footprint_metres", BUILDING_SIZE)
 	building.set_meta("wall_height_metres", WALL_HEIGHT)
 	building.set_meta("window_opening_count", 20)
+	building.set_meta("front_entry_door_center_x", -13.5)
+	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", 8)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_glass", false)
@@ -122,7 +124,7 @@ func _build_plain_white_building() -> void:
 
 	# Twenty empty window apertures: no glass, frames, textures or transparent surfaces.
 	_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
-		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-18.0, -9.0, 0.0, 9.0, 18.0])
+		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-18.0, -9.0, 0.0, 9.0, 18.0], true, -13.5)
 	_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
 		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-20.0, -12.0, -4.0, 8.0, 16.0], true)
 	_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
@@ -205,14 +207,15 @@ func _append_axis_box(
 
 func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
-	start: float, finish: float, window_centers: Array, has_entry_door: bool = false
+	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
+	entry_door_center: float = 0.0
 ) -> void:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
 		openings.append({"start": center - WINDOW_WIDTH * 0.5, "finish": center + WINDOW_WIDTH * 0.5, "kind": "window"})
 	if has_entry_door:
-		openings.append({"start": -DOOR_WIDTH * 0.5, "finish": DOOR_WIDTH * 0.5, "kind": "door"})
+		openings.append({"start": entry_door_center - DOOR_WIDTH * 0.5, "finish": entry_door_center + DOOR_WIDTH * 0.5, "kind": "door"})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
 	)
