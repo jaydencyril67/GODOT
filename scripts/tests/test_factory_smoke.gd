@@ -163,7 +163,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("texture_count", -1)) != 1 or int(building.get_meta("furniture_count", -1)) != 0:
 		_fail("Stage 5.1 must add one exterior texture while keeping the building unfurnished.")
 		return
-	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
+	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
 		_fail("The exterior shell and stairs must remain one combined mesh surface.")
 		return
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
@@ -308,29 +308,41 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(building_bounds.size.y, 36.2):
 		_fail("The combined building assembly bounds must represent the full ten-floor structure.")
 		return
-	var exterior_concrete_material := building_visual.material_override as StandardMaterial3D
-	if exterior_concrete_material == null or exterior_concrete_material.albedo_texture == null:
-		_fail("Stage 5.1 must assign a real procedural concrete texture to the combined exterior mesh.")
+	var exterior_concrete_material := building_visual.get_surface_override_material(0) as StandardMaterial3D
+	var secondary_concrete_material := building_visual.get_surface_override_material(1) as StandardMaterial3D
+	var graphite_facade_material := building_visual.get_surface_override_material(2) as StandardMaterial3D
+	if building_visual.material_override != null or exterior_concrete_material == null or secondary_concrete_material == null or graphite_facade_material == null:
+		_fail("Stage 5.2 must assign all three finishes as per-surface materials on one combined exterior mesh.")
 		return
-	if exterior_concrete_material.albedo_color != Color("#B9B9B2") or not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(exterior_concrete_material.metallic, 0.0):
-		_fail("The exterior must use the approved premium neutral concrete colour and matte surface response.")
+	if exterior_concrete_material.albedo_texture == null or secondary_concrete_material.albedo_texture == null or graphite_facade_material.albedo_texture == null:
+		_fail("All facade finishes must reuse the procedural concrete texture.")
 		return
-	if exterior_concrete_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
-		_fail("The concrete finish must respond to the existing low-cost scene lighting.")
+	if exterior_concrete_material.albedo_texture != secondary_concrete_material.albedo_texture or exterior_concrete_material.albedo_texture != graphite_facade_material.albedo_texture:
+		_fail("Stage 5.2 must reuse one concrete texture across all facade material variants.")
 		return
-	if not exterior_concrete_material.uv1_triplanar or not is_equal_approx(exterior_concrete_material.uv1_triplanar_sharpness, 4.0) or not exterior_concrete_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
-		_fail("The concrete texture must use consistent object-space triplanar mapping at architectural scale.")
+	if exterior_concrete_material.albedo_color != Color("#B9B9B2") or secondary_concrete_material.albedo_color != Color("#969994") or graphite_facade_material.albedo_color != Color("#343B40"):
+		_fail("The shell, structural piers and graphite facade accents must use the approved premium palette.")
 		return
+	if not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(secondary_concrete_material.roughness, 0.94) or not is_equal_approx(graphite_facade_material.roughness, 0.78):
+		_fail("Facade material roughness must distinguish matte concrete from the restrained graphite finish.")
+		return
+	for facade_material in [exterior_concrete_material, secondary_concrete_material, graphite_facade_material]:
+		if facade_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not facade_material.uv1_triplanar or not is_equal_approx(facade_material.uv1_triplanar_sharpness, 4.0) or not facade_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
+			_fail("All exterior materials must preserve the same low-cost object-space triplanar texture mapping.")
+			return
 	var concrete_texture := exterior_concrete_material.albedo_texture as Texture2D
 	var concrete_image := concrete_texture.get_image() if concrete_texture != null else null
 	if concrete_image == null or concrete_image.get_width() != 128 or concrete_image.get_height() != 128 or concrete_image.get_format() != Image.FORMAT_L8 or concrete_image.get_mipmap_count() <= 0:
-		_fail("The concrete map must remain one 128×128 luminance texture with generated mipmaps.")
+		_fail("The shared concrete map must remain one 128×128 luminance texture with generated mipmaps.")
 		return
-	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("render_batch_count", -1)) != 1 or str(building_visual.get_meta("uv_mapping_profile", "")) != "object_space_triplanar_world_scale":
-		_fail("The textured exterior must retain one combined render batch and its world-scaled mapping profile.")
+	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "object_space_triplanar_world_scale":
+		_fail("The three-material exterior must remain one combined mesh with three grouped material surfaces.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "5.1" or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify current Stage 4.7 while preserving Stage 4.1, Stage 4.2 and Stage 4.3 room identity.")
+	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
+		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
+		return
+	if str(building.get_meta("architectural_stage", "")) != "5.2" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify current Stage 5.2 while preserving Stage 5.1 and all completed Stage 4 architectural work.")
 		return
 	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
 		_fail("Stage 4.7 must preserve Stage 4.6 sliding-window finishing.")
@@ -352,6 +364,12 @@ func _run_test_factory_test() -> void:
 		return
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
+		return
+	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
+		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
+		return
+	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 34 or int(building.get_meta("facade_graphite_component_count", -1)) != 40:
+		_fail("Stage 5.2 material groups must cover the structural piers, entrance surround, floor bands and roof crown.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
@@ -417,7 +435,7 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 13 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 1:
+	if int(building.get_meta("architecture_render_batches", -1)) != 15 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
@@ -609,7 +627,7 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 13:
+	if int(factory.get_meta("building_render_batch_count", -1)) != 15:
 		_fail("The building must use thirteen batches, including one combined operable-window MultiMesh and one room-identity surface.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
