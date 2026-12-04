@@ -671,7 +671,7 @@ func _build_plain_white_building() -> void:
 	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	stair_rail_visual.set_meta("flight_count", (FLOOR_COUNT - 1) * 2)
 	stair_rail_visual.set_meta("handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * 4 * 7)
+	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * (4 * 7 - 1))
 	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
 	stair_rail_visual.set_meta("texture_count", 0)
 	building.add_child(stair_rail_visual)
@@ -857,8 +857,8 @@ func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, flo
 			var t := float(post_index) / 6.0
 			var post_x := STAIR_END_X - run * t
 			var base_y := floor_y + half_rise + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.92, 0.06),
-				Vector3(post_x, base_y + 0.46, rail_z))
+			_append_box(tool, unit_box, Vector3(0.06, 0.94, 0.06),
+				Vector3(post_x, base_y + 0.47, rail_z))
 		_append_beam_between(tool, unit_box,
 			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
 			Vector3(STAIR_START_X, floor_y + FLOOR_TO_FLOOR_HEIGHT + 0.96, rail_z),
