@@ -1061,20 +1061,18 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var move_input := _get_move_input()
-	var moving := move_input.length_squared() > 0.0001
-	var sprinting := (sprint_requested or Input.is_key_pressed(KEY_SHIFT)) and moving
-	var direction_forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
-	var direction_right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
-	var direction := direction_right * move_input.x + direction_forward * move_input.y
-	if direction.length_squared() > 0.0001:
-		direction = direction.normalized()
-	var target_speed := RUN_SPEED if sprinting else WALK_SPEED
-	var target_velocity := direction * target_speed * clampf(move_input.length(), 0.0, 1.0)
-	var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
-	var response := RUN_ACCELERATION if sprinting else WALK_ACCELERATION
-	var horizontal := current_horizontal.move_toward(target_velocity, (response if moving else DECELERATION) * delta)
-	player.velocity.x = horizontal.x
-	player.velocity.z = horizontal.z
+	var sprinting := (sprint_requested or Input.is_key_pressed(KEY_SHIFT)) and move_input.length_squared() > 0.0
+	var target_horizontal_velocity := _calculate_move_velocity(move_input, sprinting)
+	var current_horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var movement_acceleration := DECELERATION
+	if target_horizontal_velocity.length_squared() > 0.000001:
+		movement_acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
+	var smoothed_horizontal_velocity := current_horizontal_velocity.move_toward(
+		target_horizontal_velocity,
+		movement_acceleration * delta
+	)
+	player.velocity.x = smoothed_horizontal_velocity.x
+	player.velocity.z = smoothed_horizontal_velocity.z
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
 	elif player.velocity.y < 0.0:
@@ -1083,6 +1081,26 @@ func _physics_process(delta: float) -> void:
 	player.global_position.x = clampf(player.global_position.x, -MAP_HALF_WIDTH + 1.0, MAP_HALF_WIDTH - 1.0)
 	player.global_position.z = clampf(player.global_position.z, -MAP_HALF_DEPTH + 1.0, MAP_HALF_DEPTH - 1.0)
 	player.rotation.y = -camera_yaw
+
+
+func _calculate_move_velocity(move_input: Vector2, sprinting: bool = false) -> Vector3:
+	var input_strength := clampf(move_input.length(), 0.0, 1.0)
+	if input_strength <= 0.0:
+		return Vector3.ZERO
+
+	var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
+	var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
+	var move_direction := right * move_input.x + forward * move_input.y
+	if move_direction.length_squared() <= 0.000001:
+		return Vector3.ZERO
+
+	# Match the campus analog response exactly: precise low-speed control,
+	# the same 2.5 m/s walk cap, and the same proportional sprint scaling.
+	var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+	var movement_speed := walk_speed
+	if sprinting:
+		movement_speed *= RUN_SPEED / WALK_SPEED
+	return move_direction.normalized() * movement_speed
 
 
 func _process(delta: float) -> void:
