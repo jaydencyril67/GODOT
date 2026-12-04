@@ -35,6 +35,18 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Start Android Debug Bridge daemon
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v adb >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y adb
+          fi
+          adb start-server
+          adb devices
+          echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
+
       - name: Import project resources (fail immediately on errors)
         shell: bash
         run: |
