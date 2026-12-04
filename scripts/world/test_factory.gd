@@ -22,6 +22,11 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
+const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
+const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
+const WINDOW_OPEN_ANGLE_DEGREES := 78.0
+const WINDOW_TRANSITION_SECONDS := 0.52
+const WINDOW_SASH_FRAME_WIDTH := 0.06
 const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
 const FLOOR_BASE_EMBED_DEPTH := 0.04
@@ -253,6 +258,7 @@ var entrance_door_tween: Tween
 var entrance_door_open := false
 var selected_door_type := ""
 var selected_room_door_index := -1
+var selected_window_index := -1
 var room_door_multimesh: MultiMeshInstance3D
 var room_door_collision_shape: CollisionShape3D
 var room_door_data: Array[Dictionary] = []
@@ -260,6 +266,14 @@ var room_door_open_states: Dictionary = {}
 var room_door_collision_exclusions: Dictionary = {}
 var room_door_progress: Dictionary = {}
 var room_door_tweens: Dictionary = {}
+var window_data: Array[Dictionary] = []
+var window_panel_multimesh: MultiMeshInstance3D
+var window_panel_mesh: ArrayMesh
+var window_collision_shape: CollisionShape3D
+var window_open_states: Dictionary = {}
+var window_collision_exclusions: Dictionary = {}
+var window_progress: Dictionary = {}
+var window_tweens: Dictionary = {}
 
 
 func _ready() -> void:
@@ -280,14 +294,14 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 12)
+	set_meta("building_render_batch_count", 13)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
-	set_meta("rendering_profile", "stage_4_4_refined_switchback_stairs_using_existing_combined_interior_detail_mesh")
+	set_meta("rendering_profile", "stage_4_5_aligned_openable_windows_using_one_multimesh_and_shared_collision")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -443,6 +457,11 @@ func _build_entrance_approach() -> void:
 
 
 func _build_plain_white_building() -> void:
+	window_data.clear()
+	window_open_states.clear()
+	window_collision_exclusions.clear()
+	window_progress.clear()
+	window_tweens.clear()
 	var building := Node3D.new()
 	building.name = "TestBuilding01"
 	building.set_meta("building_id", "test_building_01")
@@ -472,12 +491,15 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.4")
+	building.set_meta("architectural_stage", "4.5")
 	building.set_meta("architectural_detail_stage", "4.2")
 	building.set_meta("room_identity_stage", "4.3")
 	building.set_meta("stage_4_1_preserved", true)
 	building.set_meta("stage_4_2_preserved", true)
 	building.set_meta("stage_4_3_preserved", true)
+	building.set_meta("stage_4_4_preserved", true)
+	building.set_meta("window_alignment_stage", "4.5")
+	building.set_meta("window_operability_stage", "4.5")
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
@@ -541,7 +563,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 12)
+	building.set_meta("architecture_render_batches", 13)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_room_count", TOTAL_ROOM_COUNT)
 	building.set_meta("room_identity_floor_count", FLOOR_COUNT)
@@ -589,10 +611,10 @@ func _build_plain_white_building() -> void:
 
 		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
 		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
-		var rear_windows: Array = [-18.0, -9.0, 0.0, 9.0, 18.0]
-		var front_windows: Array = [-18.0, -9.0, 9.0, 18.0]
-		if floor_index > 0:
-			front_windows = [-18.0, -9.0, 0.0, 9.0, 18.0]
+		var rear_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
+		var front_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
+		if floor_index == 0:
+			front_windows.erase(0.0)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
 			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows,
@@ -602,18 +624,18 @@ func _build_plain_white_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
+			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y
 		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
 
 		# Stage 3.2: inset glazing and low-profile frames for all 199 window openings.
-		_append_window_glazing(geometry, glass_geometry, unit_box, 0,
+		_append_window_glazing(geometry, unit_box, 0,
 			-BUILDING_SIZE.y * 0.5, rear_windows, floor_y)
 		_append_window_glazing(geometry, glass_geometry, unit_box, 0,
 			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
 		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
-			-BUILDING_SIZE.x * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0], floor_y)
+			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y
 		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
 			BUILDING_SIZE.x * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0], floor_y)
 
@@ -907,6 +929,7 @@ func _build_plain_white_building() -> void:
 	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20 + 3)
 	glazing_visual.set_meta("window_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
 	glazing_visual.set_meta("entrance_panel_count", 3)
+	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
 	building.add_child(glazing_visual)
@@ -962,6 +985,7 @@ func _build_plain_white_building() -> void:
 		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
 		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
+	_build_openable_window_system(building, collision_body, unit_box)
 
 	building.set_meta("stair_ramp_collision_nodes", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (FLOOR_COUNT - 1) * 2)
@@ -1623,6 +1647,8 @@ func _on_nearby_door_button_toggled(open: bool) -> void:
 		_set_entrance_door_open(open)
 	elif selected_door_type == "room" and selected_room_door_index >= 0:
 		_set_room_door_open(selected_room_door_index, open)
+	elif selected_door_type == "window" and selected_window_index >= 0:
+		_set_window_open(selected_window_index, open)
 
 
 func _update_nearby_door_control() -> void:
@@ -1644,13 +1670,30 @@ func _update_nearby_door_control() -> void:
 			nearest_type = "room"
 			nearest_index = door_index
 	if nearest_type.is_empty():
+		nearest_distance = DOOR_INTERACTION_RADIUS
+	for window_index in range(window_data.size()):
+		var window_position: Vector3 = window_data[window_index]["pane_center"]
+		var distance := player.global_position.distance_to(window_position)
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_type = "window"
+			nearest_index = window_index
+	if nearest_type.is_empty():
 		selected_door_type = ""
 		selected_room_door_index = -1
+		selected_window_index = -1
 		entrance_door_button.visible = false
 		return
 	selected_door_type = nearest_type
-	selected_room_door_index = nearest_index
-	var is_open := entrance_door_open if nearest_type == "entrance" else bool(room_door_open_states.get(nearest_index, false))
+	selected_room_door_index = nearest_index if nearest_type == "room" else -1
+	selected_window_index = nearest_index if nearest_type == "window" else -1
+	var is_open := false
+	if nearest_type == "entrance":
+		is_open = entrance_door_open
+	elif nearest_type == "room":
+		is_open = bool(room_door_open_states.get(nearest_index, false))
+	elif nearest_type == "window":
+		is_open = bool(window_open_states.get(nearest_index, false))
 	entrance_door_button.visible = true
 	entrance_door_button.text = "CLOSE" if is_open else "OPEN"
 	entrance_door_button.set_pressed_no_signal(is_open)
@@ -2012,7 +2055,6 @@ func _refresh_room_door_collision() -> void:
 
 func _append_window_glazing(
 	frame_tool: SurfaceTool,
-	glass_tool: SurfaceTool,
 	unit_box: BoxMesh,
 	axis: int,
 	fixed_position: float,
@@ -2025,13 +2067,46 @@ func _append_window_glazing(
 	var center_y := floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var floor_index := roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT)
+	var elevation := "rear" if axis == 0 and fixed_position < 0.0 else "front" if axis == 0 else "left" if fixed_position < 0.0 else "right"
+	var base_basis := Basis.IDENTITY
+	if axis == 1:
+		base_basis = Basis(Vector3.UP, PI * 0.5 if fixed_position > 0.0 else -PI * 0.5)
+	var tangent := base_basis * Vector3.RIGHT
+	var outward_normal := Vector3(0.0, 0.0, wall_normal) if axis == 0 else Vector3(wall_normal, 0.0, 0.0)
+	var open_angle := -deg_to_rad(WINDOW_OPEN_ANGLE_DEGREES)
+	if axis == 0:
+		open_angle = -wall_normal * deg_to_rad(WINDOW_OPEN_ANGLE_DEGREES)
 
-	for center_value in window_centers:
-		var center := float(center_value)
+	for window_index in range(window_centers.size()):
+		var center := float(window_centers[window_index])
+		var pane_center := Vector3(center, center_y, glass_normal_position) if axis == 0 else Vector3(glass_normal_position, center_y, center)
+		var frame_center := Vector3(center, center_y, frame_normal_position) if axis == 0 else Vector3(frame_normal_position, center_y, center)
+		var hinge_position := pane_center - tangent * (glass_width * 0.5)
+		window_data.append({
+			"window_id": "F%02d-%s-%02d" % [floor_index + 1, elevation.to_upper(), window_index + 1],
+			"floor_index": floor_index,
+			"elevation": elevation,
+			"axis": axis,
+			"fixed_wall_position": fixed_position,
+			"center_along_wall": center,
+			"frame_center": frame_center,
+			"pane_center": pane_center,
+			"frame_normal_position": frame_normal_position,
+			"glass_normal_position": glass_normal_position,
+			"glass_width": glass_width,
+			"glass_height": glass_height,
+			"base_basis": base_basis,
+			"hinge_position": hinge_position,
+			"open_angle": open_angle,
+			"outward_normal": outward_normal
+		})
+
 		var half_window_width := WINDOW_WIDTH * 0.5
 		var half_window_height := WINDOW_HEIGHT * 0.5
 		if axis == 0:
-			# Long elevations: four slim perimeter frame rails around one inset pane.
+			# Both long elevations use the same 3.2 x 2.2 m opening and a
+			# perfectly shared horizontal centreline on every floor.
 			for side in [-1.0, 1.0]:
 				_append_box(frame_tool, unit_box,
 					Vector3(WINDOW_FRAME_WIDTH, WINDOW_HEIGHT, WINDOW_FRAME_DEPTH),
@@ -2042,11 +2117,9 @@ func _append_window_glazing(
 					Vector3(center,
 						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
 						frame_normal_position))
-			_append_box(glass_tool, unit_box,
-				Vector3(glass_width, glass_height, GLASS_PANE_DEPTH),
-				Vector3(center, center_y, glass_normal_position))
 		else:
-			# Short elevations use the same frame and pane dimensions, rotated 90 degrees.
+			# Short elevations use the identical opening dimensions and align
+			# their five centres to the same 6 m facade rhythm on every floor.
 			for side in [-1.0, 1.0]:
 				_append_box(frame_tool, unit_box,
 					Vector3(WINDOW_FRAME_DEPTH, WINDOW_HEIGHT, WINDOW_FRAME_WIDTH),
@@ -2057,9 +2130,168 @@ func _append_window_glazing(
 					Vector3(frame_normal_position,
 						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
 						center))
-			_append_box(glass_tool, unit_box,
-				Vector3(GLASS_PANE_DEPTH, glass_height, glass_width),
-				Vector3(glass_normal_position, center_y, center))
+
+
+func _build_openable_window_system(
+	building: Node3D,
+	collision_body: StaticBody3D,
+	unit_box: BoxMesh
+) -> void:
+	if window_data.size() != 199:
+		push_error("[TestFactory] Expected exactly 199 aligned window records; found %d." % window_data.size())
+		return
+
+	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var sash_width := WINDOW_SASH_FRAME_WIDTH
+	var sash_color := Color("#68777A")
+	var hardware_color := Color("#BFCBD0")
+	var pane_color := Color(0.58, 0.76, 0.86, 0.34)
+	var panel_geometry := SurfaceTool.new()
+	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# The movable sash, tinted glass, three hinge plates and closing handle
+	# share one colour-enabled mesh and one MultiMesh draw batch.
+	var pane_width := glass_width - sash_width * 2.0 - 0.035
+	var pane_height := glass_height - sash_width * 2.0 - 0.035
+	_append_colored_box(panel_geometry,
+		Vector3(pane_width, pane_height, GLASS_PANE_DEPTH * 0.86),
+		Vector3(glass_width * 0.5, 0.0, -0.014), pane_color)
+	_append_colored_box(panel_geometry,
+		Vector3(sash_width, glass_height, 0.075),
+		Vector3(sash_width * 0.5, 0.0, 0.018), sash_color)
+	_append_colored_box(panel_geometry,
+		Vector3(sash_width, glass_height, 0.075),
+		Vector3(glass_width - sash_width * 0.5, 0.0, 0.018), sash_color)
+	for side in [-1.0, 1.0]:
+		_append_colored_box(panel_geometry,
+			Vector3(glass_width, sash_width, 0.075),
+			Vector3(glass_width * 0.5, side * (glass_height * 0.5 - sash_width * 0.5), 0.018),
+			sash_color)
+	for hinge_y in [-0.66, 0.0, 0.66]:
+		_append_colored_box(panel_geometry,
+			Vector3(0.065, 0.14, 0.085),
+			Vector3(0.034, hinge_y, 0.048), hardware_color)
+	_append_colored_box(panel_geometry,
+		Vector3(0.045, 0.18, 0.065),
+		Vector3(glass_width - 0.11, 0.0, 0.055), hardware_color)
+
+	panel_geometry.generate_normals()
+	panel_geometry.index()
+	window_panel_mesh = panel_geometry.commit()
+	if window_panel_mesh == null or window_panel_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined operable window sash mesh could not be generated.")
+		return
+
+	var window_multimesh := MultiMesh.new()
+	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	window_multimesh.mesh = window_panel_mesh
+	window_multimesh.instance_count = window_data.size()
+	for window_index in range(window_data.size()):
+		window_multimesh.set_instance_transform(window_index, _get_window_panel_transform(window_index, 0.0))
+	window_panel_multimesh = MultiMeshInstance3D.new()
+	window_panel_multimesh.name = "TestBuildingOpenableWindows"
+	window_panel_multimesh.multimesh = window_multimesh
+	var panel_material := StandardMaterial3D.new()
+	panel_material.albedo_color = Color.WHITE
+	panel_material.vertex_color_use_as_albedo = true
+	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	panel_material.roughness = 0.34
+	panel_material.metallic = 0.22
+	window_panel_multimesh.material_override = panel_material
+	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	window_panel_multimesh.set_meta("window_count", window_multimesh.instance_count)
+	window_panel_multimesh.set_meta("surface_count", window_panel_mesh.get_surface_count())
+	window_panel_multimesh.set_meta("texture_count", 0)
+	window_panel_multimesh.set_meta("opening_style", "outward_hinged_casement_with_visible_sash_hinges_and_handles")
+	window_panel_multimesh.set_meta("alignment_profile", "centred_inside_all_199_shared_frame_openings")
+	building.add_child(window_panel_multimesh)
+
+	window_collision_shape = CollisionShape3D.new()
+	window_collision_shape.name = "WindowPanelsCombinedCollision"
+	collision_body.add_child(window_collision_shape)
+	_refresh_window_collision()
+
+	building.set_meta("window_openable_count", window_data.size())
+	building.set_meta("window_alignment_profile", "shared_long_and_short_facade_centres_with_uniform_floor_datums")
+	building.set_meta("window_long_elevation_spacing_metres", 9.0)
+	building.set_meta("window_short_elevation_spacing_metres", 6.0)
+	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
+	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
+	building.set_meta("window_open_angle_degrees", WINDOW_OPEN_ANGLE_DEGREES)
+	building.set_meta("window_transition_seconds", WINDOW_TRANSITION_SECONDS)
+	building.set_meta("window_collision_shape_count", 1)
+	building.set_meta("window_panel_render_batch_count", 1)
+	building.set_meta("window_panels_share_building_collision_body", true)
+
+
+func _get_window_panel_transform(window_index: int, progress: float) -> Transform3D:
+	if window_index < 0 or window_index >= window_data.size():
+		return Transform3D.IDENTITY
+	var record: Dictionary = window_data[window_index]
+	var base_basis: Basis = record["base_basis"]
+	var hinge_position: Vector3 = record["hinge_position"]
+	var open_angle := float(record["open_angle"]) * clampf(progress, 0.0, 1.0)
+	var panel_basis := Basis(Vector3.UP, open_angle) * base_basis
+	return Transform3D(panel_basis, hinge_position)
+
+
+func _set_window_open(window_index: int, open: bool) -> void:
+	if window_index < 0 or window_index >= window_data.size() or window_panel_multimesh == null:
+		return
+	if window_tweens.has(window_index):
+		var old_tween: Tween = window_tweens[window_index]
+		if is_instance_valid(old_tween) and old_tween.is_running():
+			old_tween.kill()
+	window_open_states[window_index] = open
+	if open:
+		window_collision_exclusions[window_index] = true
+		_refresh_window_collision()
+	var current := float(window_progress.get(window_index, 0.0))
+	var target := 1.0 if open else 0.0
+	var tween := create_tween()
+	window_tweens[window_index] = tween
+	tween.tween_method(Callable(self, "_set_window_visual_progress").bind(window_index),
+		current, target, WINDOW_TRANSITION_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if not open:
+		tween.finished.connect(_finish_window_close.bind(window_index))
+
+
+func _set_window_visual_progress(progress: float, window_index: int) -> void:
+	if window_index < 0 or window_index >= window_data.size() or window_panel_multimesh == null:
+		return
+	window_progress[window_index] = progress
+	window_panel_multimesh.multimesh.set_instance_transform(
+		window_index, _get_window_panel_transform(window_index, progress)
+	)
+
+
+func _finish_window_close(window_index: int) -> void:
+	if bool(window_open_states.get(window_index, false)):
+		return
+	window_collision_exclusions.erase(window_index)
+	_refresh_window_collision()
+
+
+func _refresh_window_collision() -> void:
+	if not is_instance_valid(window_collision_shape) or window_panel_mesh == null:
+		return
+	var geometry := SurfaceTool.new()
+	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for window_index in range(window_data.size()):
+		if window_collision_exclusions.has(window_index):
+			continue
+		var progress := float(window_progress.get(window_index, 0.0))
+		geometry.append_from(window_panel_mesh, 0, _get_window_panel_transform(window_index, progress))
+	geometry.generate_normals()
+	geometry.index()
+	var mesh := geometry.commit()
+	if mesh != null and mesh.get_surface_count() > 0:
+		window_collision_shape.shape = mesh.create_trimesh_shape()
+	else:
+		window_collision_shape.shape = null
 
 
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
@@ -2284,7 +2516,7 @@ func _build_interface() -> void:
 	entrance_door_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	entrance_door_button.toggle_mode = true
 	entrance_door_button.visible = false
-	entrance_door_button.tooltip_text = "Open or close a nearby door"
+	entrance_door_button.tooltip_text = "Open or close a nearby door or window"
 	entrance_door_button.set_meta("round_action_button", true)
 	entrance_door_button.set_meta("control_side", "right")
 	entrance_door_button.toggled.connect(_on_nearby_door_button_toggled)
