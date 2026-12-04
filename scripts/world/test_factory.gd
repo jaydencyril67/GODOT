@@ -33,6 +33,9 @@ const STAIR_LANE_B_Z := 7.20
 const STAIR_START_X := 17.2
 const STAIR_END_X := 20.8
 const STAIR_LANDING_LENGTH := 1.4
+const STAIR_TREAD_NOSING_DEPTH := 0.045
+const STAIR_TREAD_NOSING_HEIGHT := 0.018
+const STAIR_TREAD_NOSING_WIDTH := STAIR_FLIGHT_WIDTH - 0.10
 const STAIR_TRANSFER_LANDING_LENGTH := 0.4
 const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH
 const STAIR_OPENING_MAX_X := STAIR_END_X + STAIR_LANDING_LENGTH
@@ -276,7 +279,7 @@ func _ready() -> void:
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
-	set_meta("rendering_profile", "stage_4_3_functional_room_identity_catalogue_and_one_combined_room_layout_feature_mesh")
+	set_meta("rendering_profile", "stage_4_4_refined_switchback_stairs_using_existing_combined_interior_detail_mesh")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -461,11 +464,12 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.3")
+	building.set_meta("architectural_stage", "4.4")
 	building.set_meta("architectural_detail_stage", "4.2")
 	building.set_meta("room_identity_stage", "4.3")
 	building.set_meta("stage_4_1_preserved", true)
 	building.set_meta("stage_4_2_preserved", true)
+	building.set_meta("stage_4_3_preserved", true)
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
@@ -513,6 +517,10 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_opening_count", FLOOR_COUNT - 1)
 	building.set_meta("stair_ramp_collision_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_landing_collision_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
+	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "shared_light_neutral_floor_material_on_solid_embedded_slabs_no_coplanar_flicker")
 	building.set_meta("interior_surface_stage", "4.1")
@@ -644,6 +652,7 @@ func _build_plain_white_building() -> void:
 		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
 		if floor_index < FLOOR_COUNT - 1:
 			_append_switchback_stair_railings(stair_rail_geometry, unit_box, floor_y)
+			_append_switchback_stair_finish(interior_detail_geometry, unit_box, floor_y)
 
 		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
@@ -828,6 +837,9 @@ func _build_plain_white_building() -> void:
 	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_detail_visual.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
 	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
+	interior_detail_visual.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
+	interior_detail_visual.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	interior_detail_visual.set_meta("surface_count", interior_detail_mesh.get_surface_count())
 	interior_detail_visual.set_meta("texture_count", 0)
 	building.add_child(interior_detail_visual)
@@ -998,6 +1010,43 @@ func _append_ceiling_edge_details(tool: SurfaceTool, unit_box: BoxMesh, floor_y:
 			Vector3(0.0, detail_y, side * (BUILDING_SIZE.y * 0.5 - 0.28)))
 		_append_box(tool, unit_box, Vector3(0.12, 0.06, short_length),
 			Vector3(side * (BUILDING_SIZE.x * 0.5 - 0.28), detail_y, 0.0))
+
+
+func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
+	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	var landing_width := STAIR_LANE_B_Z - STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH
+	var lower_landing_y := floor_y + half_height
+	var upper_landing_y := floor_y + FLOOR_TO_FLOOR_HEIGHT
+
+	# Fine satin nosings sit only on the leading edge of each tread. They are
+	# visual trim; the original continuous ramp and landing collision stays intact.
+	for step_index in range(STAIR_STEPS_PER_FLIGHT):
+		var step_height := float(step_index + 1) * step_rise + FLOOR_BASE_EMBED_DEPTH
+		var step_top_y := floor_y - FLOOR_BASE_EMBED_DEPTH + step_height
+		var step_x := STAIR_START_X + (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		var leading_edge_x := step_x + STAIR_TREAD_DEPTH * 0.5 - STAIR_TREAD_NOSING_DEPTH * 0.5
+		_append_box(tool, unit_box,
+			Vector3(STAIR_TREAD_NOSING_DEPTH, STAIR_TREAD_NOSING_HEIGHT, STAIR_TREAD_NOSING_WIDTH),
+			Vector3(leading_edge_x, step_top_y + STAIR_TREAD_NOSING_HEIGHT * 0.5, STAIR_LANE_A_Z))
+
+		var return_step_x := STAIR_END_X - (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		var return_step_top_y := floor_y + half_height - FLOOR_BASE_EMBED_DEPTH + step_height
+		var return_leading_edge_x := return_step_x - STAIR_TREAD_DEPTH * 0.5 + STAIR_TREAD_NOSING_DEPTH * 0.5
+		_append_box(tool, unit_box,
+			Vector3(STAIR_TREAD_NOSING_DEPTH, STAIR_TREAD_NOSING_HEIGHT, STAIR_TREAD_NOSING_WIDTH),
+			Vector3(return_leading_edge_x, return_step_top_y + STAIR_TREAD_NOSING_HEIGHT * 0.5, STAIR_LANE_B_Z))
+
+	# A matching edge strip marks the exposed edge of each transfer platform.
+	_append_box(tool, unit_box,
+		Vector3(STAIR_TREAD_NOSING_DEPTH, STAIR_TREAD_NOSING_HEIGHT, landing_width - 0.10),
+		Vector3(STAIR_END_X + STAIR_LANDING_LENGTH - STAIR_TREAD_NOSING_DEPTH * 0.5,
+			lower_landing_y + STAIR_TREAD_NOSING_HEIGHT * 0.5, stair_z_center))
+	_append_box(tool, unit_box,
+		Vector3(STAIR_TREAD_NOSING_DEPTH, STAIR_TREAD_NOSING_HEIGHT, landing_width - 0.10),
+		Vector3(STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH + STAIR_TREAD_NOSING_DEPTH * 0.5,
+			upper_landing_y + STAIR_TREAD_NOSING_HEIGHT * 0.5, stair_z_center))
 
 
 func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:

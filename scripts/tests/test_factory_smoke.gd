@@ -231,6 +231,12 @@ func _run_test_factory_test() -> void:
 	if int(interior_details.get_meta("room_door_frame_count", -1)) != 119 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 10:
 		_fail("Every room opening must have a frame, and all ten levels must receive ceiling-edge detailing.")
 		return
+	if int(interior_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(interior_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
+		_fail("Stage 4.4 tread nosings and landing-edge accents must be included in the existing combined detail mesh.")
+		return
+	if interior_details.mesh.get_surface_count() != 1 or int(interior_details.get_meta("texture_count", -1)) != 0:
+		_fail("Stage 4.4 must not add a separate staircase mesh or texture.")
+		return
 	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 243:
 		_fail("Both switchback flights on all nine stair connections must have continuous rails and 243 non-overlapping supports.")
 		return
@@ -262,7 +268,7 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "4.3" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+	if str(building.get_meta("architectural_stage", "")) != "4.4" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
 		_fail("The building must identify Stage 4.3 room identity while preserving Stage 4.1 and Stage 4.2.")
 		return
 	if not bool(building.get_meta("stage_3_4_preserved", false)):
@@ -273,6 +279,9 @@ func _run_test_factory_test() -> void:
 		return
 	if not bool(building.get_meta("stage_4_2_preserved", false)):
 		_fail("Stage 4.3 must preserve all approved Stage 4.2 interior trims and stair railings.")
+		return
+	if not bool(building.get_meta("stage_4_3_preserved", false)):
+		_fail("Stage 4.4 must preserve the approved Stage 4.3 room identity work.")
 		return
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
@@ -306,6 +315,15 @@ func _run_test_factory_test() -> void:
 		return
 	if int(building.get_meta("stair_landing_count", -1)) != 18:
 		_fail("Each floor connection needs a mid-landing and upper transfer landing.")
+		return
+	if not factory_source.contains("func _append_switchback_stair_finish(") or not factory_source.contains("_append_switchback_stair_finish(interior_detail_geometry, unit_box, floor_y)"):
+		_fail("The staircase finish helper must contribute to the existing combined detail mesh.")
+		return
+	if int(building.get_meta("stair_tread_nosing_count", -1)) != 216 or int(building.get_meta("stair_landing_edge_detail_count", -1)) != 18:
+		_fail("Stage 4.4 must refine all 216 tread edges and all 18 landing transitions.")
+		return
+	if str(building.get_meta("stair_finish_profile", "")) != "low_profile_satin_nosings_on_all_treads_and_landing_transitions" or int(building.get_meta("stair_finish_render_batch_count", -1)) != 1:
+		_fail("Stair refinements must share the existing satin interior-detail render batch.")
 		return
 	if int(building.get_meta("stair_opening_count", -1)) != 9:
 		_fail("Every upper floor slab must have a real stairwell opening.")
