@@ -452,8 +452,16 @@ func _build_plain_white_building() -> void:
 			front_row_door_centers, true)
 		for divider_x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
 			if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):
+				_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
+					1.6, BUILDING_SIZE.y * 0.5 - 0.2,
+					PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
+					PARTITION_THICKNESS, partition_y)
 				_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 					1, divider_x, 1.6, BUILDING_SIZE.y * 0.5 - 0.2, [], false)
+			_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
+				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
+				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
+				PARTITION_THICKNESS, partition_y)
 			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 				1, divider_x, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6, [], false)
 		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
@@ -834,8 +842,8 @@ func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, flo
 			var t := float(post_index) / 6.0
 			var post_x := STAIR_START_X + run * t
 			var base_y := floor_y + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.92, 0.06),
-				Vector3(post_x, base_y + 0.46, rail_z))
+			_append_box(tool, unit_box, Vector3(0.06, 0.94, 0.06),
+				Vector3(post_x, base_y + 0.47, rail_z))
 		_append_beam_between(tool, unit_box,
 			Vector3(STAIR_START_X, floor_y + 0.96, rail_z),
 			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
