@@ -116,7 +116,6 @@ jobs:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
-include-templates: false
       - name: Start Android Debug Bridge daemon
         shell: bash
         run: |
