@@ -203,6 +203,8 @@ static func build(parent: Node3D) -> Dictionary:
 
 	var materials := _create_materials()
 	var tools := _create_surface_tools()
+	tools["__asset_parent"] = fit_out
+	tools["__asset_count"] = 0
 	var blockers := StaticBody3D.new()
 	blockers.name = "FurnitureCollision"
 	blockers.collision_layer = 1
@@ -240,7 +242,7 @@ static func build(parent: Node3D) -> Dictionary:
 	for screen_index in range(6):
 		var sx := -5.0 + float(screen_index) * 2.0
 		_box(tools["metal"], Vector3(1.88, 1.14, 0.12), Vector3(sx, 4.45, -7.45))
-		_box(tools["screen"], Vector3(1.72, 0.98, 0.035), Vector3(sx, 4.45, -7.37))
+		_add_glb_asset(tools, "Tv-v1.glb", Vector3(sx, 3.88, -7.37), Vector3(1.8, 1.9, 1.0))
 	_box(tools["wood"], Vector3(12.6, 0.18, 0.24), Vector3(0.0, 3.78, -7.42))
 	_add_low_table(tools, blockers, Vector3(0.0, 0.0, 5.5), Vector2(4.4, 1.5))
 	_add_plant(tools, Vector3(-10.8, 0.0, -6.1), 0.75)
@@ -267,7 +269,7 @@ static func build(parent: Node3D) -> Dictionary:
 		_add_task_chair(tools, Vector3(x, 0.0, -5.8), 0.0)
 		_add_task_chair(tools, Vector3(x, 0.0, -2.4), PI)
 	_box(tools["metal"], Vector3(4.8, 2.6, 0.14), Vector3(18.0, 3.7, -7.55))
-	_box(tools["screen"], Vector3(4.5, 2.3, 0.035), Vector3(18.0, 3.7, -7.46))
+	_add_glb_asset(tools, "Tv-v1.glb", Vector3(18.0, 2.55, -7.46), Vector3(4.3, 3.85, 1.0))
 
 	# East lower room: kitchenette, cabinets, communal table and seating.
 	_add_kitchenette(tools, blockers, Vector3(20.7, 0.0, 4.1))
@@ -375,6 +377,7 @@ static func build(parent: Node3D) -> Dictionary:
 	var collision_shape_count := blockers.get_child_count()
 	var furniture_summary := {
 		"furniture_count": 92,
+		"furniture_glb_instance_count": int(tools["__asset_count"]),
 		"decorative_accessory_count": 36,
 		"furnished_room_count": 9,
 		"furnished_rooms": fit_out.get_meta("room_plan"),
@@ -556,12 +559,57 @@ static func _blocker(_body: StaticBody3D, size: Vector3, position: Vector3, yaw:
 	_furniture_collision_tool.append_from(_unit_box, 0, Transform3D(blocker_basis, position))
 
 
+static func _add_glb_asset(
+	tools: Dictionary,
+	asset_file: String,
+	position: Vector3,
+	asset_scale: Vector3,
+	yaw: float = 0.0
+) -> Node3D:
+	var asset_parent := tools.get("__asset_parent") as Node3D
+	if asset_parent == null:
+		push_error("GLB asset parent is missing for " + asset_file)
+		return null
+	var asset_path := "res://assets/models/security_building/" + asset_file
+	var packed_asset := load(asset_path) as PackedScene
+	if packed_asset == null:
+		push_error("Unable to load security building GLB asset: " + asset_path)
+		return null
+	var instance := packed_asset.instantiate() as Node3D
+	if instance == null:
+		push_error("Security building GLB root is not Node3D: " + asset_path)
+		return null
+	instance.name = asset_file.get_basename() + "_Asset"
+	instance.position = position
+	instance.rotation.y = yaw
+	instance.scale = asset_scale
+	instance.set_meta("source_glb", asset_file)
+	instance.set_meta("reusable_external_asset", true)
+	asset_parent.add_child(instance)
+	_tag_glb_meshes_for_render_focus(instance)
+	tools["__asset_count"] = int(tools.get("__asset_count", 0)) + 1
+	return instance
+
+
+static func _tag_glb_meshes_for_render_focus(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		mesh_instance.add_to_group("security_building_render_zones")
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mesh_instance.visibility_range_end = FURNITURE_VISIBILITY_END
+		mesh_instance.visibility_range_end_margin = FURNITURE_VISIBILITY_MARGIN
+		mesh_instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		mesh_instance.set_meta("external_glb_asset", true)
+	for child in node.get_children():
+		_tag_glb_meshes_for_render_focus(child)
+
+
 static func _add_reception_counter(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
-	_box(tools["wood"], Vector3(7.2, 1.03, 0.82), center + Vector3(0.0, 0.53, 0.0))
+	_add_glb_asset(tools, "Desk-v2.glb", center, Vector3(7.0, 3.7, 1.5))
 	_box(tools["stone"], Vector3(7.5, 0.12, 0.96), center + Vector3(0.0, 1.12, 0.0))
 	_box(tools["wood"], Vector3(6.6, 0.13, 0.1), center + Vector3(0.0, 0.82, 0.43))
 	_blocker(blockers, Vector3(7.0, 1.15, 0.78), center + Vector3(0.0, 0.58, 0.0))
-
 
 static func _add_visitor_console(tools: Dictionary, center: Vector3) -> void:
 	_box(tools["wood"], Vector3(3.8, 0.08, 0.72), center + Vector3(0.0, 0.8, 0.0))
@@ -573,21 +621,10 @@ static func _add_visitor_console(tools: Dictionary, center: Vector3) -> void:
 
 
 static func _add_sofa(tools: Dictionary, center: Vector3, yaw: float) -> void:
-	_box(tools["wood"], Vector3(2.8, 0.28, 0.9), center + Vector3(0.0, 0.28, 0.0), yaw)
-	_box(tools["fabric"], Vector3(2.55, 0.22, 0.86), center + Vector3(0.0, 0.55, 0.0), yaw)
-	_box(tools["fabric"], Vector3(2.65, 0.78, 0.22), center + Vector3(0.0, 0.93, -0.35), yaw)
-	for side in [-1.0, 1.0]:
-		_box(tools["fabric"], Vector3(0.22, 0.62, 0.9), center + Vector3(side * 1.3, 0.62, 0.0), yaw)
-		_box(tools["wood"], Vector3(0.12, 0.24, 0.12), center + Vector3(side * 1.15, 0.12, 0.28), yaw)
-
+	_add_glb_asset(tools, "Sofa-v1.glb", center, Vector3(2.5, 2.5, 2.5), yaw)
 
 static func _add_lounge_chair(tools: Dictionary, center: Vector3, yaw: float) -> void:
-	_box(tools["wood"], Vector3(0.92, 0.22, 0.88), center + Vector3(0.0, 0.3, 0.0), yaw)
-	_box(tools["fabric"], Vector3(0.82, 0.18, 0.78), center + Vector3(0.0, 0.53, 0.0), yaw)
-	_box(tools["fabric"], Vector3(0.82, 0.74, 0.18), center + Vector3(0.0, 0.92, -0.33), yaw)
-	for side in [-1.0, 1.0]:
-		_box(tools["wood"], Vector3(0.14, 0.56, 0.78), center + Vector3(side * 0.42, 0.61, 0.0), yaw)
-
+	_add_glb_asset(tools, "Chair-v2.glb", center, Vector3(1.4, 0.85, 1.3), yaw)
 
 static func _add_low_table(tools: Dictionary, blockers: StaticBody3D, center: Vector3, dimensions: Vector2) -> void:
 	_box(tools["wood"], Vector3(dimensions.x, 0.12, dimensions.y), center + Vector3(0.0, 0.5, 0.0))
@@ -598,20 +635,11 @@ static func _add_low_table(tools: Dictionary, blockers: StaticBody3D, center: Ve
 
 
 static func _add_task_chair(tools: Dictionary, center: Vector3, yaw: float) -> void:
-	_box(tools["metal"], Vector3(0.52, 0.08, 0.52), center + Vector3(0.0, 0.24, 0.0), yaw)
-	_box(tools["fabric"], Vector3(0.68, 0.16, 0.62), center + Vector3(0.0, 0.54, 0.0), yaw)
-	_box(tools["fabric"], Vector3(0.66, 0.76, 0.16), center + Vector3(0.0, 0.97, -0.2), yaw)
-	_box(tools["metal"], Vector3(0.06, 0.46, 0.06), center + Vector3(0.0, 0.32, 0.0), yaw)
-	for direction in [Vector2(-1.0,-1.0),Vector2(1.0,-1.0),Vector2(-1.0,1.0),Vector2(1.0,1.0)]:
-		_box(tools["metal"], Vector3(0.38, 0.055, 0.055), center + Vector3(direction.x * 0.2, 0.08, direction.y * 0.2), yaw)
-
+	_add_glb_asset(tools, "Chair-v2.glb", center, Vector3.ONE, yaw)
 
 static func _add_operations_console(tools: Dictionary, blockers: StaticBody3D, center: Vector3, width: float) -> void:
-	_box(tools["wood"], Vector3(width, 0.1, 0.92), center + Vector3(0.0, 0.86, 0.0))
-	_box(tools["wood"], Vector3(width - 0.3, 0.58, 0.08), center + Vector3(0.0, 0.48, 0.34))
-	for side in [-1.0, 1.0]:
-		_box(tools["metal"], Vector3(0.07, 0.82, 0.76), center + Vector3(side * (width * 0.5 - 0.12), 0.42, 0.0))
-	_box(tools["metal"], Vector3(width - 0.26, 0.045, 0.74), center + Vector3(0.0, 1.0, -0.04))
+	_add_glb_asset(tools, "Desk-v2.glb", center, Vector3(width / 1.0328, 3.0, 1.7))
+	_box(tools["metal"], Vector3(width - 0.26, 0.045, 0.74), center + Vector3(0.0, 1.0, 0.0))
 	var monitor_count := 2 if width > 3.0 else 1
 	for index in range(monitor_count):
 		var x := (float(index) - float(monitor_count - 1) * 0.5) * 0.88
@@ -621,26 +649,19 @@ static func _add_operations_console(tools: Dictionary, blockers: StaticBody3D, c
 	_box(tools["metal"], Vector3(0.62, 0.045, 0.22), center + Vector3(0.0, 0.98, 0.18))
 	_blocker(blockers, Vector3(width, 0.94, 0.92), center + Vector3(0.0, 0.47, 0.0))
 
-
 static func _add_executive_desk(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
-	_box(tools["wood"], Vector3(3.1, 0.12, 1.55), center + Vector3(0.0, 0.86, 0.0))
-	_box(tools["wood"], Vector3(1.0, 0.62, 0.12), center + Vector3(0.0, 0.48, 0.55))
-	for x in [-1.35,1.35]:
-		_box(tools["metal"], Vector3(0.08, 0.78, 1.3), center + Vector3(x, 0.4, 0.0))
+	_add_glb_asset(tools, "Desk-v2.glb", center, Vector3(3.0, 3.0, 2.8))
 	_box(tools["metal"], Vector3(0.85, 0.52, 0.06), center + Vector3(0.0, 1.18, -0.45))
 	_box(tools["screen"], Vector3(0.74, 0.42, 0.025), center + Vector3(0.0, 1.18, -0.41))
 	_blocker(blockers, Vector3(3.0, 0.95, 1.5), center + Vector3(0.0, 0.48, 0.0))
 
-
 static func _add_bookcase(tools: Dictionary, center: Vector3, width: float) -> void:
-	_box(tools["wood"], Vector3(width, 2.1, 0.18), center + Vector3(0.0, 1.1, 0.0))
-	for y in [0.55,1.05,1.55,2.05]:
-		_box(tools["wood"], Vector3(width, 0.06, 0.42), center + Vector3(0.0, y, 0.14))
+	_add_glb_asset(tools, "Shelf-v1.glb", center + Vector3(0.0, 0.0, 0.14),
+		Vector3(width / 0.509, 2.1 / 1.08, 0.42 / 0.128))
 	for index in range(10):
 		var x := -width * 0.43 + float(index) * (width * 0.086)
 		_box(tools["stone"], Vector3(0.12, 0.32 + float(index % 3) * 0.08, 0.16), center + Vector3(x, 0.76, 0.24))
 		_box(tools["wood"], Vector3(0.13, 0.3, 0.16), center + Vector3(x + 0.22, 0.76, 0.24))
-
 
 static func _add_conference_table(tools: Dictionary, blockers: StaticBody3D, center: Vector3, width: float, depth: float) -> void:
 	_box(tools["wood"], Vector3(width, 0.1, depth), center + Vector3(0.0, 0.78, 0.0))
@@ -669,13 +690,8 @@ static func _add_locker(tools: Dictionary, blockers: StaticBody3D, center: Vecto
 
 
 static func _add_equipment_shelf(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
-	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 0.55, 0.0))
-	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 1.25, 0.0))
-	_box(tools["metal"], Vector3(4.4, 0.08, 0.82), center + Vector3(0.0, 1.95, 0.0))
-	for side in [-1.0,1.0]:
-		_box(tools["metal"], Vector3(0.08, 2.2, 0.78), center + Vector3(side * 2.1, 1.1, 0.0))
+	_add_glb_asset(tools, "Shelf-v1.glb", center, Vector3(4.4 / 0.509, 2.2 / 1.08, 0.82 / 0.128))
 	_blocker(blockers, Vector3(4.4, 2.2, 0.82), center + Vector3(0.0, 1.1, 0.0))
-
 
 static func _add_server_rack(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
 	_box(tools["metal"], Vector3(1.05, 2.45, 0.95), center + Vector3(0.0, 1.23, 0.0))
