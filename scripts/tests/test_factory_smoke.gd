@@ -28,7 +28,7 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
-	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(floor_slab_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
+	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
 		_fail("Window glazing must join the original wall collider without changing the existing ramp-based stair collision.")
 		return
 
@@ -57,7 +57,7 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get_meta("account_required", true)) or bool(factory.get_meta("login_required", true)):
 		_fail("Test Factory must be accessible without login.")
 		return
-	if int(factory.get_meta("textures_used", -1)) != 1 or int(factory.get_meta("material_texture_count", -1)) != 1:
+	if int(factory.get_meta("textures_used", -1)) != 2 or int(factory.get_meta("material_texture_count", -1)) != 2:
 		_fail("Stage 5.1 must use exactly one shared procedural exterior texture.")
 		return
 	if int(factory.get_meta("furniture_count", -1)) != 0 or int(factory.get_meta("imported_mesh_count", -1)) != 0:
@@ -160,7 +160,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
 		_fail("The ground-floor entrance must align with the player spawn path.")
 		return
-	if int(building.get_meta("texture_count", -1)) != 1 or int(building.get_meta("furniture_count", -1)) != 0:
+	if int(building.get_meta("texture_count", -1)) != 2 or int(building.get_meta("furniture_count", -1)) != 0:
 		_fail("Stage 5.1 must add one exterior texture while keeping the building unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
@@ -172,13 +172,19 @@ func _run_test_factory_test() -> void:
 	if interior_floors == null or interior_walls == null or interior_ceilings == null:
 		_fail("Stage 4.1 must provide combined floor, interior partition and ceiling finish meshes.")
 		return
-	for surface_mesh in [interior_floors, interior_walls, interior_ceilings]:
+	for surface_mesh in [interior_walls, interior_ceilings]:
 		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != 1 or int(surface_mesh.get_meta("texture_count", -1)) != 0:
-			_fail("Each interior finish must be one combined, textureless mesh surface.")
+			_fail("Interior walls and ceilings must remain combined, textureless mesh surfaces.")
 			return
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-			_fail("Interior finish meshes must not introduce shadow or GI rendering cost.")
+			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
+	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 2 or int(interior_floors.get_meta("texture_count", -1)) != 1:
+		_fail("Stage 5.3 must group room and corridor flooring into exactly two textured surfaces.")
+		return
+	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Textured floor surfaces must not introduce shadow or GI rendering cost.")
+		return
 	if int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_walls.get_meta("floor_count", -1)) != 10:
 		_fail("The shared floor and partition finish meshes must span all ten floors.")
 		return
@@ -198,14 +204,36 @@ func _run_test_factory_test() -> void:
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Ceiling finish geometry must not cover the nine lower-floor stairwell openings.")
 			return
-	var interior_floor_material := interior_floors.material_override as StandardMaterial3D
+	var room_floor_material := interior_floors.get_surface_override_material(0) as StandardMaterial3D
+	var corridor_floor_material := interior_floors.get_surface_override_material(1) as StandardMaterial3D
 	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
 	var interior_ceiling_material := interior_ceilings.material_override as StandardMaterial3D
-	if interior_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
-		_fail("All three Stage 4.1 shared finish materials must be assigned.")
+	if room_floor_material == null or corridor_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
+		_fail("Room, corridor, wall and ceiling finish materials must all be assigned.")
 		return
-	if interior_floor_material.albedo_texture != null or interior_floor_material.albedo_color != Color("#BFC5C2") or not is_equal_approx(interior_floor_material.roughness, 0.88):
-		_fail("Interior floors must use the light neutral, textureless matte-concrete finish.")
+	if room_floor_material.albedo_texture == null or corridor_floor_material.albedo_texture == null or room_floor_material.albedo_texture != corridor_floor_material.albedo_texture:
+		_fail("Room and corridor floors must reuse one shared procedural tile texture.")
+		return
+	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#B3B1A8"):
+		_fail("Room and corridor tile finishes must use distinct neutral colour values.")
+		return
+	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.58):
+		_fail("Room flooring must be matte while the corridor finish is satin.")
+		return
+	for tile_material in [room_floor_material, corridor_floor_material]:
+		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not tile_material.uv1_triplanar or not is_equal_approx(tile_material.uv1_triplanar_sharpness, 4.0) or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+			_fail("Floor tile mapping must repeat at the approved 1.2 m scale with mipmapped filtering.")
+			return
+	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
+	var floor_tile_image := floor_tile_texture.get_image() if floor_tile_texture != null else null
+	if floor_tile_image == null or floor_tile_image.get_width() != 256 or floor_tile_image.get_height() != 256 or floor_tile_image.get_format() != Image.FORMAT_L8 or floor_tile_image.get_mipmap_count() <= 0:
+		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
+		return
+	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 1.2) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
+		_fail("Room and corridor floors must cover all floor zones with 1.2 m tiles and subtle grout.")
+		return
+	if room_floor_material == corridor_floor_material:
+		_fail("Room and corridor zones must not share the same finish material.")
 		return
 	if interior_wall_material.albedo_texture != null or interior_wall_material.albedo_color != Color("#E5E8E5") or not is_equal_approx(interior_wall_material.roughness, 0.96):
 		_fail("Interior partitions must use the shared soft-white, textureless wall finish.")
@@ -341,8 +369,8 @@ func _run_test_factory_test() -> void:
 	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
 		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "5.2" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify current Stage 5.2 while preserving Stage 5.1 and all completed Stage 4 architectural work.")
+	if str(building.get_meta("architectural_stage", "")) != "5.3" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify current Stage 5.3 while preserving Stages 5.1, 5.2 and all completed Stage 4 architectural work.")
 		return
 	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
 		_fail("Stage 4.7 must preserve Stage 4.6 sliding-window finishing.")
@@ -364,6 +392,26 @@ func _run_test_factory_test() -> void:
 		return
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
+		return
+	if str(building.get_meta("material_finish_stage", "")) != "5.3" or int(building.get_meta("interior_floor_surface_count", -1)) != 2 or int(building.get_meta("interior_floor_material_count", -1)) != 2 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 2:
+		_fail("Stage 5.3 must provide two grouped room/corridor floor material surfaces.")
+		return
+	if int(building.get_meta("stair_surface_finish_tread_count", -1)) != 216 or int(building.get_meta("stair_surface_finish_landing_count", -1)) != 18 or int(building.get_meta("stair_surface_finish_render_batch_count", -1)) != 1:
+		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
+		return
+	var stair_surface_finish_visual := building.find_child("TestBuildingStairFloorFinishes", true, false) as MeshInstance3D
+	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 1 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
+		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
+		return
+	var stair_surface_finish_material := stair_surface_finish_visual.material_override as StandardMaterial3D
+	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#B8B6AE") or not is_equal_approx(stair_surface_finish_material.roughness, 0.64):
+		_fail("Stair surfaces must reuse the shared tile map with a satin finish.")
+		return
+	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Stair surface finishing must remain one low-cost, shadow-free mesh.")
+		return
+	if not factory_source.contains("func _append_switchback_stair_surface_finishes(") or not factory_source.contains("_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)"):
+		_fail("The stair finishing helper must build the new tread and landing surfaces.")
 		return
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
@@ -429,13 +477,13 @@ func _run_test_factory_test() -> void:
 	if ramp_collision_count != 18 or landing_collision_count != 18:
 		_fail("The physical stair ramps and transfer landings are missing from the shared building collision body.")
 		return
-	if str(building.get_meta("floor_surface_profile", "")) != "shared_light_neutral_floor_material_on_solid_embedded_slabs_no_coplanar_flicker":
+	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin":
 		_fail("Interior floor slabs must use the new shared neutral floor finish without reintroducing floor flicker.")
 		return
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 15 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
+	if int(building.get_meta("architecture_render_batches", -1)) != 17 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
@@ -627,8 +675,8 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 15:
-		_fail("The building must use thirteen batches, including one combined operable-window MultiMesh and one room-identity surface.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 17:
+		_fail("The building must use seventeen batches, including grouped facade, room/corridor floor, stair finish and window surfaces.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
