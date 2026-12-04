@@ -539,6 +539,25 @@ func _run_test_factory_test() -> void:
 	if int(room_identity_visual.get_meta("room_panel_count", -1)) != 118 or int(room_identity_visual.get_meta("lobby_feature_wall_count", -1)) != 1 or int(room_identity_visual.get_meta("floor_profile_count", -1)) != 10:
 		_fail("The room identity mesh must include 118 room panels, one lobby feature wall and ten floor profiles.")
 		return
+	if int(room_identity_visual.get_meta("lobby_wall_panel_count", -1)) != 2 or int(room_identity_visual.get_meta("lobby_front_entry_blocker_count", -1)) != 0:
+		_fail("The lobby must have two wall-mounted feature boards and no board in the entrance doorway.")
+		return
+	if str(room_identity_visual.get_meta("lobby_wall_panel_mount_profile", "")) != "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls":
+		_fail("Both lobby feature boards must be mounted on the inner side walls.")
+		return
+	var lobby_panel_x_positions: Array = room_identity_visual.get_meta("lobby_wall_panel_mount_x_positions", [])
+	if lobby_panel_x_positions.size() != 2 or not is_equal_approx(float(lobby_panel_x_positions[0]), -7.90) or not is_equal_approx(float(lobby_panel_x_positions[1]), 7.90) or not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), 8.8):
+		_fail("The two lobby boards must be seated against the left and right side partitions, away from the front entrance.")
+		return
+	var lobby_function_start := factory_source.find("func _append_lobby_identity_wall(")
+	var lobby_function_end := factory_source.find("\n\nfunc _append_room_identity_panel(", lobby_function_start)
+	if lobby_function_start < 0 or lobby_function_end <= lobby_function_start:
+		_fail("The lobby board placement helper could not be verified.")
+		return
+	var lobby_function_source := factory_source.substr(lobby_function_start, lobby_function_end - lobby_function_start)
+	if lobby_function_source.contains("BUILDING_SIZE.y * 0.5") or not lobby_function_source.contains("Vector3(wall_x, wall_center_y, wall_center_z)"):
+		_fail("Lobby boards must not occupy the entrance facade and must be placed against the side walls.")
+		return
 	if int(room_identity_visual.get_meta("texture_count", -1)) != 0 or room_identity_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_identity_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Room identity architecture must remain textureless and add no shadow or GI cost.")
 		return

@@ -1731,6 +1731,11 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	identity_visual.set_meta("room_panel_count", room_panel_count)
 	identity_visual.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
+	identity_visual.set_meta("lobby_wall_panel_count", 2)
+	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls")
+	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-7.90, 7.90])
+	identity_visual.set_meta("lobby_wall_panel_center_z", 8.8)
+	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
 	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())
 	identity_visual.set_meta("texture_count", 0)
@@ -1743,20 +1748,28 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 
 
 func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
-	# The merged 16 m entrance room has a clear central facade bay for a reception feature wall.
-	var wall_center := Vector3(0.0, floor_y + 1.72, BUILDING_SIZE.y * 0.5 - 0.16)
-	_append_box(tool, unit_box, Vector3(7.0, 2.10, 0.065), wall_center)
-	for side in [-1.0, 1.0]:
-		_append_box(tool, unit_box, Vector3(0.10, 2.34, 0.12),
-			wall_center + Vector3(side * 3.58, 0.0, 0.0))
-	_append_box(tool, unit_box, Vector3(7.25, 0.10, 0.12),
-		wall_center + Vector3(0.0, 1.14, 0.0))
-	_append_box(tool, unit_box, Vector3(7.25, 0.10, 0.12),
-		wall_center + Vector3(0.0, -1.14, 0.0))
-	for fin_index in range(5):
-		var fin_x := -2.35 + float(fin_index) * 1.175
-		_append_box(tool, unit_box, Vector3(0.055, 1.78, 0.035),
-			wall_center + Vector3(fin_x, 0.0, -0.055))
+	# Keep the entrance portal completely clear. The merged lobby's feature boards
+	# are mounted on the two solid side partitions, beyond the door approach.
+	var wall_center_y := floor_y + 1.72
+	var wall_center_z := 8.8
+	for wall_side in [-1.0, 1.0]:
+		# The partition faces the lobby at x = +/-7.91. A small overlap seats
+		# the board against the wall instead of leaving it suspended in the room.
+		var wall_x := wall_side * 7.90
+		var detail_x := wall_side * 7.82
+		_append_box(tool, unit_box, Vector3(0.065, 2.10, 4.80),
+			Vector3(wall_x, wall_center_y, wall_center_z))
+		for frame_z_side in [-1.0, 1.0]:
+			_append_box(tool, unit_box, Vector3(0.12, 2.34, 0.10),
+				Vector3(detail_x, wall_center_y, wall_center_z + frame_z_side * 2.45))
+		_append_box(tool, unit_box, Vector3(0.12, 0.10, 5.00),
+			Vector3(detail_x, wall_center_y + 1.14, wall_center_z))
+		_append_box(tool, unit_box, Vector3(0.12, 0.10, 5.00),
+			Vector3(detail_x, wall_center_y - 1.14, wall_center_z))
+		for fin_index in range(5):
+			var fin_z := wall_center_z - 1.75 + float(fin_index) * 0.875
+			_append_box(tool, unit_box, Vector3(0.055, 1.78, 0.035),
+				Vector3(detail_x - wall_side * 0.045, wall_center_y, fin_z))
 
 
 func _append_room_identity_panel(
