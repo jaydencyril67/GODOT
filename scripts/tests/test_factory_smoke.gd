@@ -498,6 +498,12 @@ func _run_test_factory_test() -> void:
 	if camera == null or joystick == null or back_button == null or run_button == null or not camera.current:
 		_fail("Test Factory is missing its camera or movement controls.")
 		return
+	if not factory.get_script().source_code.contains("const LOOK_SENSITIVITY := 0.004675"):
+		_fail("Camera rotation sensitivity must be reduced by 15 percent from the original 0.0055.")
+		return
+	if not factory.get_script().source_code.contains("camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72"):
+		_fail("Vertical camera sensitivity must preserve the existing 0.72 ratio.")
+		return
 	if not run_button.toggle_mode or not bool(run_button.get_meta("tap_to_toggle_sprint", false)):
 		_fail("RUN must be a tap-to-toggle control, not a press-and-hold button.")
 		return
