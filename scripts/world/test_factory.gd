@@ -1,7 +1,7 @@
 extends Node3D
 ## Minimal, login-free performance test scene.
 ## One untextured white mesh contains the walkable shell and window frames.
-## One combined tinted-glass surface covers every window opening; no imported assets or textures.
+## Glazing and all ceiling fixtures use one combined surface each; no imported assets or textures.
 
 signal back_requested
 
@@ -54,6 +54,7 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_OPEN_OFFSET := 2.5
 const ROOM_DOORS_PER_FLOOR := 12
+const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
 
 var player: CharacterBody3D
 var player_camera: Camera3D
@@ -96,12 +97,14 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 5)
+	set_meta("building_render_batch_count", 6)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
-	set_meta("rendering_profile", "one_white_shell_one_fixed_glazing_two_animated_entry_leaves_one_room_door_multimesh_no_textures")
+	set_meta("rendering_profile", "one_white_shell_one_fixed_glazing_one_ceiling_fixture_surface_two_animated_entry_leaves_one_room_door_multimesh_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -241,8 +244,17 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "3.3")
+	building.set_meta("architectural_stage", "3.4")
 	building.set_meta("stage_3_2_preserved", true)
+	building.set_meta("stage_3_3_preserved", true)
+	building.set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("ceiling_fixtures_per_floor", CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("room_ceiling_fixture_count_per_floor", ROOMS_PER_FLOOR)
+	building.set_meta("corridor_ceiling_fixture_count_per_floor", 8)
+	building.set_meta("ceiling_fixture_profile", "single_combined_warm_emissive_surface_no_dynamic_lights")
+	building.set_meta("ceiling_fixture_render_batch_count", 1)
+	building.set_meta("dynamic_interior_light_count", 0)
+	building.set_meta("interior_light_shadow_count", 0)
 	building.set_meta("front_entry_glass_panel_count", 5)
 	building.set_meta("front_entry_fixed_glass_panel_count", 3)
 	building.set_meta("front_entry_moving_glass_panel_count", 2)
@@ -281,7 +293,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 5)
+	building.set_meta("architecture_render_batches", 6)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -292,6 +304,8 @@ func _build_plain_white_building() -> void:
 	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_geometry := SurfaceTool.new()
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ceiling_fixture_geometry := SurfaceTool.new()
+	ceiling_fixture_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
 	for floor_index in range(FLOOR_COUNT):
@@ -352,6 +366,9 @@ func _build_plain_white_building() -> void:
 				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
 				PARTITION_THICKNESS, partition_y)
 
+		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
+		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
+
 		# Nine repeated U-shaped stair connections link all ten floors.
 		if floor_index < FLOOR_COUNT - 1:
 			_append_switchback_stair_geometry(stair_geometry, unit_box, floor_y)
@@ -399,6 +416,13 @@ func _build_plain_white_building() -> void:
 		push_error("[TestFactory] Combined window glazing mesh could not be generated.")
 		return
 
+	ceiling_fixture_geometry.generate_normals()
+	ceiling_fixture_geometry.index()
+	var ceiling_fixture_mesh := ceiling_fixture_geometry.commit()
+	if ceiling_fixture_mesh == null or ceiling_fixture_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined ceiling fixture mesh could not be generated.")
+		return
+
 	var white_material := StandardMaterial3D.new()
 	white_material.albedo_color = Color.WHITE
 	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -435,6 +459,28 @@ func _build_plain_white_building() -> void:
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
 	building.add_child(glazing_visual)
+
+	var ceiling_fixture_material := StandardMaterial3D.new()
+	ceiling_fixture_material.albedo_color = Color("#FFF1D5")
+	ceiling_fixture_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ceiling_fixture_material.emission_enabled = true
+	ceiling_fixture_material.emission = Color("#FFE8BD")
+	ceiling_fixture_material.emission_energy_multiplier = 1.15
+	ceiling_fixture_material.roughness = 1.0
+
+	var ceiling_fixture_visual := MeshInstance3D.new()
+	ceiling_fixture_visual.name = "TestBuildingCeilingFixtures"
+	ceiling_fixture_visual.mesh = ceiling_fixture_mesh
+	ceiling_fixture_visual.material_override = ceiling_fixture_material
+	ceiling_fixture_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ceiling_fixture_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	ceiling_fixture_visual.set_meta("fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	ceiling_fixture_visual.set_meta("room_fixture_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	ceiling_fixture_visual.set_meta("corridor_fixture_count", FLOOR_COUNT * 8)
+	ceiling_fixture_visual.set_meta("surface_count", ceiling_fixture_mesh.get_surface_count())
+	ceiling_fixture_visual.set_meta("texture_count", 0)
+	building.add_child(ceiling_fixture_visual)
+
 	_build_entrance_door_system(building)
 	_build_room_door_system(building)
 
@@ -505,6 +551,26 @@ func _append_floor_slab(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float, cu
 		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth),
 			Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5,
 				slab_center_y, STAIR_OPENING_MAX_Z + upper_depth * 0.5))
+
+
+func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
+	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+	var fixture_center_y := ceiling_y - 0.012
+	var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+
+	# Flush warm diffusers sit just below the slab underside; their tops are recessed
+	# slightly into the slab to avoid z-fighting. Twelve serve the rooms.
+	for room_z in [-8.8, 8.8]:
+		for room_x in room_centers_x:
+			_append_box(tool, unit_box, Vector3(1.45, 0.045, 0.42),
+				Vector3(room_x, fixture_center_y, room_z))
+
+	# Eight wider linear panels provide even visual coverage along the central corridor.
+	for corridor_index in range(8):
+		var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)
+		_append_box(tool, unit_box, Vector3(2.35, 0.045, 0.28),
+			Vector3(corridor_x, fixture_center_y, 0.0))
 
 
 func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:

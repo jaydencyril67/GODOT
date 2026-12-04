@@ -145,8 +145,12 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "3.3":
-		_fail("The building must identify the Stage 3.3 entrance-detailing pass.")
+	if str(building.get_meta("architectural_stage", "")) != "3.4":
+		_fail("The building must identify the Stage 3.4 ceiling and interior-lighting pass.")
+		return
+	if not bool(building.get_meta("stage_3_3_preserved", false)):
+		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
+		return
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
@@ -203,8 +207,43 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 5:
-		_fail("Stage 3.3 must use five combined batches, including all room doors.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 6:
+		_fail("Stage 3.4 must use six combined batches, including the single ceiling-fixture surface.")
+		return
+	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
+		_fail("All ten floors must have twelve room fixtures and eight corridor fixtures.")
+		return
+	if int(building.get_meta("ceiling_fixtures_per_floor", -1)) != 20:
+		_fail("Each floor must have exactly twenty combined ceiling fixtures.")
+		return
+	if int(building.get_meta("room_ceiling_fixture_count_per_floor", -1)) != 12 or int(building.get_meta("corridor_ceiling_fixture_count_per_floor", -1)) != 8:
+		_fail("Room and corridor ceiling fixture coverage is incomplete.")
+		return
+	if int(building.get_meta("ceiling_fixture_render_batch_count", -1)) != 1:
+		_fail("All ceiling fixtures must share exactly one render batch.")
+		return
+	if int(building.get_meta("dynamic_interior_light_count", -1)) != 0 or int(building.get_meta("interior_light_shadow_count", -1)) != 0:
+		_fail("The interior lighting pass must not add real-time or shadow-casting lights.")
+		return
+	var ceiling_fixtures := building.find_child("TestBuildingCeilingFixtures", true, false) as MeshInstance3D
+	if ceiling_fixtures == null or ceiling_fixtures.mesh == null or ceiling_fixtures.mesh.get_surface_count() != 1:
+		_fail("All ceiling fixtures must use one combined mesh surface.")
+		return
+	if int(ceiling_fixtures.get_meta("fixture_count", -1)) != 200 or int(ceiling_fixtures.get_meta("room_fixture_count", -1)) != 120 or int(ceiling_fixtures.get_meta("corridor_fixture_count", -1)) != 80:
+		_fail("The combined ceiling mesh must contain 120 room and 80 corridor fixtures.")
+		return
+	var fixture_material := ceiling_fixtures.material_override as StandardMaterial3D
+	if fixture_material == null or fixture_material.albedo_texture != null or not fixture_material.emission_enabled or fixture_material.emission_energy_multiplier <= 0.0:
+		_fail("Ceiling diffusers must use one textureless warm emissive material.")
+		return
+	if fixture_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("Ceiling diffusers must remain consistently visible without expensive lighting.")
+		return
+	if ceiling_fixtures.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or ceiling_fixtures.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Ceiling fixtures must not cast shadows or participate in GI.")
+		return
+	if not building.find_children("*", "Light3D", true, false).is_empty():
+		_fail("Stage 3.4 must not create any real-time interior light nodes.")
 		return
 	if not bool(building.get_meta("stage_3_1_preserved", false)):
 		_fail("Stage 3.2 must preserve all Stage 3.1 structural facade work.")
@@ -273,8 +312,8 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 5:
-		_fail("The building must use five batches, including one instanced render batch for all room doors.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 6:
+		_fail("The building must use six batches, including one combined ceiling fixture surface.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
@@ -283,8 +322,8 @@ func _run_test_factory_test() -> void:
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
-	if building_mesh_instance_count != 2:
-		_fail("The building must not create one render node per window.")
+	if building_mesh_instance_count != 3:
+		_fail("The building must use one shell node, one glazing node and one combined ceiling-fixture node.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
