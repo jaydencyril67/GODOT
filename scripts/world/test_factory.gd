@@ -1,0 +1,454 @@
+extends Node3D
+## Minimal, login-free performance test scene.
+## One untextured white mesh contains the walkable building shell.
+## No furniture, imported meshes, glass, facade materials, textures or shadows.
+
+signal back_requested
+
+const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const MAP_SIZE := Vector2(94.0, 69.0)
+const MAP_HALF := MAP_SIZE * 0.5
+const BUILDING_SIZE := Vector2(48.0, 32.0)
+const WALL_HEIGHT := 6.0
+const WALL_THICKNESS := 0.30
+const WINDOW_WIDTH := 3.2
+const WINDOW_HEIGHT := 2.3
+const WINDOW_BOTTOM := 1.35
+const DOOR_WIDTH := 4.0
+const DOOR_HEIGHT := 4.2
+const PARTITION_HEIGHT := 4.2
+const PARTITION_THICKNESS := 0.18
+const WALK_SPEED := 2.5
+const RUN_SPEED := 5.5
+const WALK_ACCELERATION := 16.0
+const RUN_ACCELERATION := 18.0
+const DECELERATION := 20.0
+const GRAVITY := 9.8
+const EYE_HEIGHT := 1.62
+const LOOK_SENSITIVITY := 0.0055
+
+var player: CharacterBody3D
+var player_camera: Camera3D
+var movement_joystick: Control
+var sprint_requested := false
+var camera_yaw := 0.0
+var camera_pitch := 0.0
+var camera_touch_index := -1
+var mouse_look_active := false
+
+
+func _ready() -> void:
+	set_meta("test_factory", true)
+	set_meta("account_required", false)
+	set_meta("login_required", false)
+	set_meta("map_dimensions_metres", MAP_SIZE)
+	set_meta("building_footprint_metres", BUILDING_SIZE)
+	set_meta("building_wall_height_metres", WALL_HEIGHT)
+	set_meta("building_count", 1)
+	set_meta("textures_used", 0)
+	set_meta("material_texture_count", 0)
+	set_meta("furniture_count", 0)
+	set_meta("imported_mesh_count", 0)
+	set_meta("building_render_batch_count", 1)
+	set_meta("building_collision_body_count", 1)
+	set_meta("rendering_profile", "single_untextured_white_mesh_no_furniture_no_realtime_shadows")
+	set_meta("character_controller", "campus_first_person_interpolated")
+	_build_worksite_floor()
+	_build_plain_white_building()
+	_build_character()
+	_build_camera()
+	_build_interface()
+	_update_camera()
+
+
+func _build_worksite_floor() -> void:
+	var floor := MeshInstance3D.new()
+	floor.name = "TestFactoryWorksiteFloor"
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = MAP_SIZE
+	floor_mesh.subdivide_width = 1
+	floor_mesh.subdivide_depth = 1
+	floor.mesh = floor_mesh
+
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = Color("#34383C")
+	floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	floor_material.roughness = 1.0
+	floor.material_override = floor_material
+	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floor.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	floor.set_meta("texture_count", 0)
+	add_child(floor)
+
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "TestFactoryGroundCollider"
+	ground_body.position.y = -0.5
+	var ground_collision := CollisionShape3D.new()
+	ground_collision.name = "TestFactoryGroundCollision"
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(MAP_SIZE.x, 1.0, MAP_SIZE.y)
+	ground_collision.shape = ground_shape
+	ground_body.add_child(ground_collision)
+	add_child(ground_body)
+
+
+func _build_plain_white_building() -> void:
+	var building := Node3D.new()
+	building.name = "TestBuilding01"
+	building.set_meta("building_id", "test_building_01")
+	building.set_meta("footprint_metres", BUILDING_SIZE)
+	building.set_meta("wall_height_metres", WALL_HEIGHT)
+	building.set_meta("window_opening_count", 20)
+	building.set_meta("interior_partition_count", 8)
+	building.set_meta("has_roof", true)
+	building.set_meta("has_glass", false)
+	building.set_meta("furniture_count", 0)
+	building.set_meta("texture_count", 0)
+	building.set_meta("imported_mesh_count", 0)
+	add_child(building)
+
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	var geometry := SurfaceTool.new()
+	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# A single plain roof slab. The floor is the same simple plane as the test yard.
+	_append_box(geometry, unit_box,
+		Vector3(BUILDING_SIZE.x + 0.6, 0.24, BUILDING_SIZE.y + 0.6),
+		Vector3(0.0, WALL_HEIGHT + 0.12, 0.0))
+
+	# Twenty empty window apertures: no glass, frames, textures or transparent surfaces.
+	_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
+		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-18.0, -9.0, 0.0, 9.0, 18.0])
+	_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
+		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-20.0, -12.0, -4.0, 8.0, 16.0], true)
+	_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
+		-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0])
+	_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
+		-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0])
+
+	# Eight simple interior room-divider sections, with walk-through openings.
+	_append_partition_with_doors(geometry, unit_box, 0, 8.0, -23.8, 23.8,
+		[0.0], 4.2, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
+	_append_partition_with_doors(geometry, unit_box, 1, -12.0, -8.0, 8.0,
+		[0.0], 1.8, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
+	_append_partition_with_doors(geometry, unit_box, 1, 12.0, -8.0, 8.0,
+		[0.0], 1.8, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
+	_append_box(geometry, unit_box, Vector3(11.8, PARTITION_HEIGHT, PARTITION_THICKNESS),
+		Vector3(-17.9, PARTITION_HEIGHT * 0.5, 0.0))
+	_append_box(geometry, unit_box, Vector3(11.8, PARTITION_HEIGHT, PARTITION_THICKNESS),
+		Vector3(17.9, PARTITION_HEIGHT * 0.5, 0.0))
+	_append_partition_with_doors(geometry, unit_box, 0, -8.0, -23.8, 23.8,
+		[-16.0, 0.0, 16.0], 2.2, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
+	_append_box(geometry, unit_box, Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, 8.0),
+		Vector3(-8.0, PARTITION_HEIGHT * 0.5, -12.0))
+	_append_box(geometry, unit_box, Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, 8.0),
+		Vector3(8.0, PARTITION_HEIGHT * 0.5, -12.0))
+
+	geometry.generate_normals()
+	geometry.index()
+	var combined_mesh := geometry.commit()
+	if combined_mesh == null or combined_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Plain building mesh could not be generated.")
+		return
+
+	var white_material := StandardMaterial3D.new()
+	white_material.albedo_color = Color.WHITE
+	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white_material.roughness = 1.0
+
+	var visual := MeshInstance3D.new()
+	visual.name = "TestBuildingMesh"
+	visual.mesh = combined_mesh
+	visual.material_override = white_material
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	visual.set_meta("texture_count", 0)
+	visual.set_meta("single_combined_white_mesh", true)
+	building.add_child(visual)
+
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "TestBuildingCollision"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+	var collision := CollisionShape3D.new()
+	collision.name = "TestBuildingCollisionShape"
+	collision.shape = combined_mesh.create_trimesh_shape()
+	collision_body.add_child(collision)
+	building.add_child(collision_body)
+
+	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
+	set_meta("building_render_batch_count", 1)
+	set_meta("building_collision_body_count", 1)
+
+
+func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, position: Vector3) -> void:
+	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), position))
+
+
+func _append_axis_box(
+	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
+	start: float, finish: float, height: float, center_y: float, thickness: float
+) -> void:
+	if finish <= start or height <= 0.0:
+		return
+	if axis == 0:
+		_append_box(tool, unit_box, Vector3(finish - start, height, thickness),
+			Vector3((start + finish) * 0.5, center_y, fixed_position))
+	else:
+		_append_box(tool, unit_box, Vector3(thickness, height, finish - start),
+			Vector3(fixed_position, center_y, (start + finish) * 0.5))
+
+
+func _append_opening_wall(
+	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
+	start: float, finish: float, window_centers: Array, has_entry_door: bool = false
+) -> void:
+	var openings: Array[Dictionary] = []
+	for center_value in window_centers:
+		var center := float(center_value)
+		openings.append({"start": center - WINDOW_WIDTH * 0.5, "finish": center + WINDOW_WIDTH * 0.5, "kind": "window"})
+	if has_entry_door:
+		openings.append({"start": -DOOR_WIDTH * 0.5, "finish": DOOR_WIDTH * 0.5, "kind": "door"})
+	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["start"]) < float(b["start"])
+	)
+
+	var cursor := start
+	for opening in openings:
+		var opening_start := maxf(float(opening["start"]), start)
+		var opening_finish := minf(float(opening["finish"]), finish)
+		if opening_start > cursor:
+			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
+				WALL_HEIGHT, WALL_HEIGHT * 0.5, WALL_THICKNESS)
+		if str(opening["kind"]) == "window":
+			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS)
+			var header_height := WALL_HEIGHT - WINDOW_BOTTOM - WINDOW_HEIGHT
+			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+				header_height, WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5, WALL_THICKNESS)
+		else:
+			var header_height := WALL_HEIGHT - DOOR_HEIGHT
+			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+				header_height, DOOR_HEIGHT + header_height * 0.5, WALL_THICKNESS)
+		cursor = maxf(cursor, opening_finish)
+	if cursor < finish:
+		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
+			WALL_HEIGHT, WALL_HEIGHT * 0.5, WALL_THICKNESS)
+
+
+func _append_partition_with_doors(
+	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
+	start: float, finish: float, door_centers: Array, door_width: float,
+	wall_height: float, door_height: float, thickness: float
+) -> void:
+	var centers: Array[float] = []
+	for value in door_centers:
+		centers.append(float(value))
+	centers.sort()
+	var cursor := start
+	for center in centers:
+		var opening_start := center - door_width * 0.5
+		var opening_finish := center + door_width * 0.5
+		if opening_start > cursor:
+			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
+				wall_height, wall_height * 0.5, thickness)
+		var header_height := wall_height - door_height
+		_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+			header_height, door_height + header_height * 0.5, thickness)
+		cursor = opening_finish
+	if cursor < finish:
+		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
+			wall_height, wall_height * 0.5, thickness)
+
+
+func _build_character() -> void:
+	player = CharacterBody3D.new()
+	player.name = "PlayerCharacter"
+	player.position = Vector3(0.0, 0.0, 22.0)
+	player.collision_layer = 1
+	player.collision_mask = 1
+	player.floor_snap_length = 0.28
+	player.safe_margin = 0.06
+	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.29
+	capsule.height = 1.84
+	var collision := CollisionShape3D.new()
+	collision.name = "Humanoid_Collision"
+	collision.shape = capsule
+	collision.position.y = 0.92
+	player.add_child(collision)
+	add_child(player)
+	player.reset_physics_interpolation()
+
+
+func _build_camera() -> void:
+	player_camera = Camera3D.new()
+	player_camera.name = "CharacterViewCamera"
+	player_camera.fov = 78.0
+	player_camera.near = 0.08
+	player_camera.far = 105.0
+	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(player_camera)
+	player_camera.make_current()
+
+
+func _build_interface() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "TestFactoryInterface"
+	layer.layer = 30
+	add_child(layer)
+	var root := Control.new()
+	root.name = "TestFactoryOverlay"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	var back := _make_button("‹  BACK", Vector2(16.0, 14.0), Vector2(108.0, 44.0))
+	back.name = "TestFactoryBackButton"
+	back.pressed.connect(_on_back_pressed)
+	root.add_child(back)
+
+	var heading := Label.new()
+	heading.name = "TestFactoryHeading"
+	heading.text = "TEST FACTORY  |  RAW WHITE MESH"
+	heading.position = Vector2(16.0, 68.0)
+	heading.add_theme_font_size_override("font_size", 13)
+	heading.add_theme_color_override("font_color", Color.WHITE)
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(heading)
+
+	var details := Label.new()
+	details.name = "TestFactoryDetails"
+	details.text = "TEXTURES: 0     FURNITURE: 0"
+	details.position = Vector2(17.0, 91.0)
+	details.add_theme_font_size_override("font_size", 10)
+	details.add_theme_color_override("font_color", Color("#D4D4D4"))
+	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(details)
+
+	var hint := Label.new()
+	hint.name = "TestFactoryViewHint"
+	hint.text = "LEFT STICK: MOVE     DRAG RIGHT SIDE: LOOK"
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hint.position = Vector2(18.0, -24.0)
+	hint.add_theme_font_size_override("font_size", 9)
+	hint.add_theme_color_override("font_color", Color.WHITE)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hint)
+
+	movement_joystick = JoystickScript.new() as Control
+	movement_joystick.name = "MovementJoystick"
+	movement_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	movement_joystick.offset_left = 22.0
+	movement_joystick.offset_top = -257.2
+	movement_joystick.offset_right = 257.2
+	movement_joystick.offset_bottom = -22.0
+	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
+	root.add_child(movement_joystick)
+
+	var run_button := _make_button("RUN", Vector2(-122.0, -88.0), Vector2(104.0, 54.0))
+	run_button.name = "TestFactoryRunButton"
+	run_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	run_button.button_down.connect(_set_sprint_pressed.bind(true))
+	run_button.button_up.connect(_set_sprint_pressed.bind(false))
+	root.add_child(run_button)
+
+
+func _make_button(caption: String, button_position: Vector2, button_size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.position = button_position
+	button.size = button_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.add_theme_font_size_override("font_size", 11)
+	return button
+
+
+func _on_back_pressed() -> void:
+	back_requested.emit()
+
+
+func _set_sprint_pressed(pressed: bool) -> void:
+	sprint_requested = pressed
+
+
+func _get_move_input() -> Vector2:
+	if is_instance_valid(movement_joystick):
+		var value: Variant = movement_joystick.call("get_value")
+		if value is Vector2 and value != Vector2.ZERO:
+			return value
+	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+
+
+func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	var move_input := _get_move_input()
+	var sprinting := (sprint_requested or Input.is_key_pressed(KEY_SHIFT)) and move_input.length_squared() > 0.0
+	var input_strength := clampf(move_input.length(), 0.0, 1.0)
+	var target_horizontal_velocity := Vector3.ZERO
+	if input_strength > 0.0:
+		var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
+		var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
+		var direction := right * move_input.x + forward * move_input.y
+		if direction.length_squared() > 0.000001:
+			var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+			if sprinting:
+				walk_speed *= RUN_SPEED / WALK_SPEED
+			target_horizontal_velocity = direction.normalized() * walk_speed
+	var current_horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	var movement_acceleration := DECELERATION
+	if target_horizontal_velocity.length_squared() > 0.000001:
+		movement_acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
+	var horizontal_velocity := current_horizontal_velocity.move_toward(target_horizontal_velocity, movement_acceleration * delta)
+	player.velocity.x = horizontal_velocity.x
+	player.velocity.z = horizontal_velocity.z
+	if not player.is_on_floor():
+		player.velocity.y -= GRAVITY * delta
+	elif player.velocity.y < 0.0:
+		player.velocity.y = -0.2
+	player.move_and_slide()
+	player.global_position.x = clampf(player.global_position.x, -MAP_HALF.x + 1.0, MAP_HALF.x - 1.0)
+	player.global_position.z = clampf(player.global_position.z, -MAP_HALF.y + 1.0, MAP_HALF.y - 1.0)
+	player.rotation.y = -camera_yaw
+
+
+func _process(_delta: float) -> void:
+	_update_camera()
+
+
+func _update_camera() -> void:
+	if not is_instance_valid(player_camera) or not is_instance_valid(player):
+		return
+	var player_transform := player.get_global_transform_interpolated()
+	player_camera.global_position = player_transform.origin + Vector3.UP * EYE_HEIGHT
+	var look_direction := Vector3(
+		sin(camera_yaw) * cos(camera_pitch),
+		-sin(camera_pitch),
+		-cos(camera_yaw) * cos(camera_pitch)
+	)
+	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	var camera_start_x := maxf(220.0, viewport_width * 0.48)
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x >= camera_start_x and camera_touch_index == -1:
+			camera_touch_index = event.index
+		elif not event.pressed and event.index == camera_touch_index:
+			camera_touch_index = -1
+	elif event is InputEventScreenDrag and event.index == camera_touch_index:
+		_rotate_camera(event.relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		mouse_look_active = event.pressed and event.position.x >= camera_start_x
+	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_rotate_camera(event.relative)
+
+
+func _rotate_camera(relative_motion: Vector2) -> void:
+	camera_yaw += relative_motion.x * LOOK_SENSITIVITY
+	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -1.42, 1.25)

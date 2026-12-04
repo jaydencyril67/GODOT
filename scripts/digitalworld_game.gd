@@ -14,7 +14,7 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
-const BuildingFactoryScene: PackedScene = preload("res://scenes/building_factory.tscn")
+const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -58,7 +58,7 @@ var ui_root: Control
 var create_ui_layer: CanvasLayer
 var create_ui_root: Control
 var landing_world: Node3D
-var building_factory: Node3D
+var test_factory: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
@@ -284,7 +284,7 @@ func _finish_authenticated_startup() -> void:
 	if not bool(response.get("ok", false)):
 		career = {}
 		pending_authenticated_action = ""
-		if current_screen not in ["menu", "building_factory"]:
+		if current_screen not in ["menu", "test_factory"]:
 			_show_menu()
 		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
 		return
@@ -308,7 +308,7 @@ func _finish_authenticated_startup() -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-	if current_screen not in ["menu", "building_factory"]:
+	if current_screen not in ["menu", "test_factory"]:
 		_show_menu()
 	if is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
@@ -453,9 +453,9 @@ func _clear_world() -> void:
 	if is_instance_valid(landing_world):
 		landing_world.queue_free()
 	landing_world = null
-	if is_instance_valid(building_factory):
-		building_factory.queue_free()
-	building_factory = null
+	if is_instance_valid(test_factory):
+		test_factory.queue_free()
+	test_factory = null
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
@@ -601,13 +601,13 @@ func _show_menu() -> void:
 
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
-	var building_factory_button := _add_action_button(menu, "BUILDING FACTORY", false, _open_building_factory)
-	building_factory_button.name = "LandingBuildingFactoryButton"
-	building_factory_button.set_meta("requires_account", false)
+	var test_factory_button := _add_action_button(menu, "TEST FACTORY", false, _open_test_factory)
+	test_factory_button.name = "LandingTestFactoryButton"
+	test_factory_button.set_meta("requires_account", false)
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
-	landing_menu_buttons = [new_game, continue_game, building_factory_button, account, settings, exit_game]
+	landing_menu_buttons = [new_game, continue_game, test_factory_button, account, settings, exit_game]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -724,24 +724,24 @@ func _show_home_scene() -> void:
 	add_child(company_campus)
 
 
-func _open_building_factory() -> void:
+func _open_test_factory() -> void:
 	# This architectural workshop is independent from career and authentication state.
-	current_screen = "building_factory"
+	current_screen = "test_factory"
 	_clear_world()
 	if is_instance_valid(ui_layer):
 		ui_layer.queue_free()
 	ui_layer = null
 	ui_root = null
-	var factory := BuildingFactoryScene.instantiate() as Node3D
+	var factory := TestFactoryScene.instantiate() as Node3D
 	if not is_instance_valid(factory):
-		push_error("The Building Factory scene could not be instantiated.")
-		_show_notice("BUILDING FACTORY UNAVAILABLE", "The standalone Building Factory could not be opened.")
+		push_error("The Test Factory scene could not be instantiated.")
+		_show_notice("TEST FACTORY UNAVAILABLE", "The standalone Test Factory could not be opened.")
 		_show_menu()
 		return
-	factory.name = "DigitalWorld_Building_Factory"
+	factory.name = "DigitalWorld_Test_Factory"
 	factory.connect("back_requested", Callable(self, "_show_menu"))
-	building_factory = factory
-	add_child(building_factory)
+	test_factory = factory
+	add_child(test_factory)
 
 
 func _open_worksite_from_campus(_worksite_id: String) -> void:

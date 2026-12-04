@@ -1,0 +1,105 @@
+extends SceneTree
+
+const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+
+
+func _initialize() -> void:
+	call_deferred("_run_test_factory_test")
+
+
+func _run_test_factory_test() -> void:
+	var factory := TestFactoryScene.instantiate() as Node3D
+	if factory == null:
+		_fail("Test Factory scene failed to instantiate.")
+		return
+	root.add_child(factory)
+	await process_frame
+
+	if not bool(factory.get_meta("test_factory", false)):
+		_fail("The scene is not identified as Test Factory.")
+		return
+	if bool(factory.get_meta("account_required", true)) or bool(factory.get_meta("login_required", true)):
+		_fail("Test Factory must be accessible without login.")
+		return
+	if int(factory.get_meta("textures_used", -1)) != 0 or int(factory.get_meta("material_texture_count", -1)) != 0:
+		_fail("Test Factory must contain zero textures.")
+		return
+	if int(factory.get_meta("furniture_count", -1)) != 0 or int(factory.get_meta("imported_mesh_count", -1)) != 0:
+		_fail("Test Factory must contain no furniture or imported meshes.")
+		return
+
+	var map_size: Vector2 = factory.get_meta("map_dimensions_metres")
+	if not map_size.is_equal_approx(Vector2(94.0, 69.0)):
+		_fail("The Test Factory worksite dimensions are incorrect.")
+		return
+	var floor_mesh := factory.find_child("TestFactoryWorksiteFloor", true, false) as MeshInstance3D
+	if floor_mesh == null or not floor_mesh.mesh is PlaneMesh:
+		_fail("Test Factory needs its simple ground plane.")
+		return
+	var floor_material := floor_mesh.material_override as StandardMaterial3D
+	if floor_material == null or floor_material.albedo_texture != null:
+		_fail("The test floor must not use a texture.")
+		return
+
+	var building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var building_collision := factory.find_child("TestBuildingCollision", true, false) as StaticBody3D
+	var collision_shape := factory.find_child("TestBuildingCollisionShape", true, false) as CollisionShape3D
+	if building == null or building_visual == null or building_collision == null or collision_shape == null:
+		_fail("The plain white building mesh or its shared static collision is missing.")
+		return
+	var building_size: Vector2 = building.get_meta("footprint_metres")
+	if not building_size.is_equal_approx(Vector2(48.0, 32.0)):
+		_fail("The raw building footprint must remain 48 × 32 metres.")
+		return
+	if int(building.get_meta("window_opening_count", -1)) != 20 or int(building.get_meta("interior_partition_count", -1)) != 8:
+		_fail("The building's window openings or interior room divisions are missing.")
+		return
+	if int(building.get_meta("texture_count", -1)) != 0 or int(building.get_meta("furniture_count", -1)) != 0:
+		_fail("The building must be completely textureless and unfurnished.")
+		return
+	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
+		_fail("The entire building must render as one combined mesh surface.")
+		return
+	var white_material := building_visual.material_override as StandardMaterial3D
+	if white_material == null or white_material.albedo_texture != null or white_material.albedo_color != Color.WHITE:
+		_fail("The building must use one plain white material with no texture.")
+		return
+	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("The white building should not require extra scene lighting.")
+		return
+	if collision_shape.shape == null or not collision_shape.shape is ConcavePolygonShape3D:
+		_fail("The building must retain one combined static mesh collider.")
+		return
+	if building.find_child("InteriorFitOut", true, false) != null or building.find_child("Furniture", true, false) != null:
+		_fail("The test building must not contain fit-out or furniture nodes.")
+		return
+
+	var player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	var camera := factory.find_child("CharacterViewCamera", true, false) as Camera3D
+	var joystick := factory.find_child("MovementJoystick", true, false) as Control
+	var back_button := factory.find_child("TestFactoryBackButton", true, false) as Button
+	var run_button := factory.find_child("TestFactoryRunButton", true, false) as Button
+	if player == null or player.find_child("Humanoid_Collision", true, false) == null:
+		_fail("The first-person player controller is missing.")
+		return
+	if camera == null or joystick == null or back_button == null or run_button == null or not camera.current:
+		_fail("Test Factory is missing its camera or movement controls.")
+		return
+	if factory.find_child("GodViewCamera", true, false) != null:
+		_fail("The test must remain a first-person scene.")
+		return
+
+	factory.call("_rotate_camera", Vector2(0.0, -10000.0))
+	if not is_equal_approx(float(factory.get("camera_pitch")), -1.42):
+		_fail("First-person camera pitch control is not functioning.")
+		return
+
+	print("TEST_FACTORY_SMOKE_TEST: PASS")
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error("[TestFactorySmoke] " + message)
+	print("TEST_FACTORY_SMOKE_TEST: FAIL")
+	quit(1)
