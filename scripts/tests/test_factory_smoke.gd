@@ -910,7 +910,7 @@ func _run_test_factory_test() -> void:
 		var same_resource: bool = current_panel_multimesh == factory.get("window_panel_multimesh").multimesh
 		current_panel_multimesh.set_instance_transform(0, expected_open_transform)
 		var direct_set_transform: Transform3D = current_panel_multimesh.get_instance_transform(0)
-		_fail("Window swing debug: progress=%.3f tween_running=%s same_resource=%s direct_origin=%s direct_basis_x=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s opened=%s" % [
+		_fail("Window swing debug: progress=%.3f tween_running=%s same_resource=%s direct_origin=%s direct_basis_x=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s opened=%s record=%s hinge=%s wall=%s center=%s expected_origin=%s expected_basis_x=%s count=%s" % [
 			recorded_progress,
 			str(is_instance_valid(window_tween) and window_tween.is_running()),
 			str(same_resource),
@@ -924,7 +924,10 @@ func _run_test_factory_test() -> void:
 			str(first_window_record.get("pane_center", Vector3.ZERO)),
 			str(first_window_record.get("hinge_position", Vector3.ZERO)),
 			str(first_window_record.get("fixed_wall_position", 0.0)),
-			str(first_window_record.get("center_along_wall", 0.0))
+			str(first_window_record.get("center_along_wall", 0.0)),
+			str(expected_open_transform.origin),
+			str(expected_open_transform.basis.x),
+			str(factory.get("window_data").size())
 		])
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
