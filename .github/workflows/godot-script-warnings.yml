@@ -130,7 +130,6 @@ jobs:
           cat gdscript-warning-scan.log
 
       - name: Fail when GDScript parse errors are detected
-        if: always()
         shell: bash
         run: |
           set -euo pipefail
@@ -142,7 +141,6 @@ jobs:
           echo "GDScript parse scan passed: no parser errors or non-zero script checks."
 
       - name: Fail when GDScript warnings are detected
-        if: always()
         shell: bash
         run: |
           set -euo pipefail
