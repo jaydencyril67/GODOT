@@ -237,28 +237,55 @@ func _run_test_factory_test() -> void:
 	if interior_details.mesh.get_surface_count() != 1 or int(interior_details.get_meta("texture_count", -1)) != 0:
 		_fail("Stage 4.4 must not add a separate staircase mesh or texture.")
 		return
-	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 252:
-		_fail("Both switchback flights on all nine stair connections must have independent edge-aligned rails and 252 supports.")
+	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 432:
+		_fail("All nine stair connections must have 432 tread-centred vertical supports across their four railing runs.")
+		return
+	if int(stair_railings.get_meta("footplate_count", -1)) != 432 or int(stair_railings.get_meta("post_handrail_connector_count", -1)) != 432 or int(stair_railings.get_meta("handrail_segment_count", -1)) != 396:
+		_fail("Every upright must have a tread-seated footplate and a top saddle, with 396 sloped rail sections joining the supports.")
+		return
+	if not is_equal_approx(float(stair_railings.get_meta("support_pitch_metres", 0.0)), 0.30) or not is_equal_approx(float(stair_railings.get_meta("handrail_height_above_tread_metres", 0.0)), 0.90):
+		_fail("Stair supports must follow the 0.30 m tread pitch and maintain a consistent 0.90 m handrail height.")
+		return
+	if not bool(stair_railings.get_meta("support_footplates_rest_on_tread_surfaces", false)) or not bool(stair_railings.get_meta("every_upright_has_a_handrail_saddle_connection", false)) or not bool(stair_railings.get_meta("handrail_sections_follow_step_rise_and_tread_pitch", false)):
+		_fail("The railing assembly must prove foot-to-tread seating, top-to-rail connections and slope alignment.")
 		return
 	var flight_a_rail_z_positions: Array = stair_railings.get_meta("flight_a_rail_z_positions", [])
 	var flight_b_rail_z_positions: Array = stair_railings.get_meta("flight_b_rail_z_positions", [])
 	if flight_a_rail_z_positions.size() != 2 or flight_b_rail_z_positions.size() != 2:
 		_fail("Each stair flight must have distinct inner and outer handrail positions.")
 		return
-	if not is_equal_approx(float(flight_a_rail_z_positions[0]), 4.875) or not is_equal_approx(float(flight_a_rail_z_positions[1]), 6.225) or not is_equal_approx(float(flight_b_rail_z_positions[0]), 6.525) or not is_equal_approx(float(flight_b_rail_z_positions[1]), 7.875):
-		_fail("Handrails must sit on the actual outer and inner edges of both 1.35 m stair flights, not in the 0.30 m inter-flight gap.")
+	if not is_equal_approx(float(flight_a_rail_z_positions[0]), 4.965) or not is_equal_approx(float(flight_a_rail_z_positions[1]), 6.135) or not is_equal_approx(float(flight_b_rail_z_positions[0]), 6.615) or not is_equal_approx(float(flight_b_rail_z_positions[1]), 7.785):
+		_fail("Handrails must be inset consistently so all support plates remain fully seated on their 1.35 m tread widths.")
 		return
-	if str(stair_railings.get_meta("alignment_profile", "")) != "each_flight_uses_its_own_inner_and_outer_tread_edges":
-		_fail("The staircase must use independently aligned inner rails for both flights.")
+	if str(stair_railings.get_meta("alignment_profile", "")) != "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles":
+		_fail("The stair railing must use individual step-aligned supports and mechanically joined sloped rail sections.")
 		return
 	var rail_helper_start := factory_source.find("func _append_switchback_stair_railings(")
-	var rail_helper_end := factory_source.find("\n\nfunc _append_beam_between(", rail_helper_start)
+	var rail_helper_end := factory_source.find("\n\nfunc _append_stair_handrail_run(", rail_helper_start)
 	if rail_helper_start < 0 or rail_helper_end <= rail_helper_start:
-		_fail("The switchback railing geometry helper could not be verified.")
+		_fail("The switchback railing support placement helper could not be verified.")
 		return
 	var rail_helper_source := factory_source.substr(rail_helper_start, rail_helper_end - rail_helper_start)
-	if rail_helper_source.contains("center_rail_z") or rail_helper_source.contains("first_post_index") or not rail_helper_source.contains("STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5") or not rail_helper_source.contains("STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5"):
-		_fail("Railing geometry must follow the actual inner edge of each separate stair flight.")
+	if rail_helper_source.contains("center_rail_z") or rail_helper_source.contains("first_post_index") or not rail_helper_source.contains("step_top_y := floor_y + float(step_index + 1) * step_rise") or not rail_helper_source.contains("STAIR_RAIL_SUPPORT_EDGE_INSET"):
+		_fail("Each support must be placed at the real centre and top height of its own tread.")
+		return
+	var handrail_run_start := factory_source.find("func _append_stair_handrail_run(")
+	var handrail_run_end := factory_source.find("\n\nfunc _append_beam_between(", handrail_run_start)
+	if handrail_run_start < 0 or handrail_run_end <= handrail_run_start:
+		_fail("The individual handrail segment and post-connection construction could not be verified.")
+		return
+	var handrail_run_source := factory_source.substr(handrail_run_start, handrail_run_end - handrail_run_start)
+	if not handrail_run_source.contains("STAIR_RAIL_FOOTPLATE_HEIGHT") or not handrail_run_source.contains("STAIR_RAIL_CONNECTOR_HEIGHT") or not handrail_run_source.contains("rail_points[segment_index + 1]"):
+		_fail("Every tread post must be seated on its footplate and joined to the next sloped handrail section with a saddle.")
+		return
+	var beam_helper_start := factory_source.find("func _append_beam_between(")
+	var beam_helper_end := factory_source.find("\n\nfunc _append_floor_slab(", beam_helper_start)
+	if beam_helper_start < 0 or beam_helper_end <= beam_helper_start:
+		_fail("The explicit handrail beam-orientation helper could not be verified.")
+		return
+	var beam_helper_source := factory_source.substr(beam_helper_start, beam_helper_end - beam_helper_start)
+	if not beam_helper_source.contains("direction_axis * beam_length") or not beam_helper_source.contains("thickness_axis * thickness") or not beam_helper_source.contains("Vector3(0.0, 0.0, depth)"):
+		_fail("Every handrail and saddle beam must be oriented directly along its endpoint vector.")
 		return
 	var interior_detail_material := interior_details.material_override as StandardMaterial3D
 	var stair_rail_material := stair_railings.material_override as StandardMaterial3D

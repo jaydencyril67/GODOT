@@ -36,6 +36,14 @@ const STAIR_LANDING_LENGTH := 1.4
 const STAIR_TREAD_NOSING_DEPTH := 0.045
 const STAIR_TREAD_NOSING_HEIGHT := 0.018
 const STAIR_TREAD_NOSING_WIDTH := STAIR_FLIGHT_WIDTH - 0.10
+const STAIR_RAIL_HEIGHT := 0.90
+const STAIR_RAIL_POST_WIDTH := 0.055
+const STAIR_RAIL_FOOTPLATE_HEIGHT := 0.036
+const STAIR_RAIL_SUPPORT_EDGE_INSET := 0.09
+const STAIR_RAIL_HANDRAIL_THICKNESS := 0.075
+const STAIR_RAIL_HANDRAIL_DEPTH := 0.075
+const STAIR_RAIL_CONNECTOR_HEIGHT := 0.11
+const STAIR_RAIL_CONNECTOR_DEPTH := 0.13
 const STAIR_TRANSFER_LANDING_LENGTH := 0.4
 const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH
 const STAIR_OPENING_MAX_X := STAIR_END_X + STAIR_LANDING_LENGTH
@@ -545,7 +553,10 @@ func _build_plain_white_building() -> void:
 	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_railing_handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * (4 * 7))
+	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_footplate_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_connector_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_handrail_segment_count", (FLOOR_COUNT - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 	building.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
 	building.set_meta("stair_railing_collision_included", true)
 	add_child(building)
@@ -858,16 +869,24 @@ func _build_plain_white_building() -> void:
 	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	stair_rail_visual.set_meta("flight_count", (FLOOR_COUNT - 1) * 2)
 	stair_rail_visual.set_meta("handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * (4 * 7))
+	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("footplate_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("post_handrail_connector_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("handrail_segment_count", (FLOOR_COUNT - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
+	stair_rail_visual.set_meta("support_pitch_metres", STAIR_TREAD_DEPTH)
+	stair_rail_visual.set_meta("handrail_height_above_tread_metres", STAIR_RAIL_HEIGHT)
 	stair_rail_visual.set_meta("flight_a_rail_z_positions", [
-		STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5,
-		STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5
+		STAIR_LANE_A_Z - (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET),
+		STAIR_LANE_A_Z + (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET)
 	])
 	stair_rail_visual.set_meta("flight_b_rail_z_positions", [
-		STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5,
-		STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5
+		STAIR_LANE_B_Z - (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET),
+		STAIR_LANE_B_Z + (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET)
 	])
-	stair_rail_visual.set_meta("alignment_profile", "each_flight_uses_its_own_inner_and_outer_tread_edges")
+	stair_rail_visual.set_meta("alignment_profile", "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles")
+	stair_rail_visual.set_meta("support_footplates_rest_on_tread_surfaces", true)
+	stair_rail_visual.set_meta("every_upright_has_a_handrail_saddle_connection", true)
+	stair_rail_visual.set_meta("handrail_sections_follow_step_rise_and_tread_pitch", true)
 	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
 	stair_rail_visual.set_meta("texture_count", 0)
 	building.add_child(stair_rail_visual)
@@ -1059,44 +1078,107 @@ func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor
 
 
 func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
-	var run := STAIR_END_X - STAIR_START_X
-	var half_rise := FLOOR_TO_FLOOR_HEIGHT * 0.5
-	# Each flight has its own true inner edge. The two lanes are 0.30 m apart,
-	# so a shared centre rail would sit between both treads and appear detached.
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
+	var rail_inset := STAIR_RAIL_SUPPORT_EDGE_INSET
+	var rail_half_span := STAIR_FLIGHT_WIDTH * 0.5 - rail_inset
+	# Each flight has two independent railing lines, inset enough for every
+	# support footplate to sit completely on its own tread.
 	var flight_a_rails: Array[float] = [
-		STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5,
-		STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5
+		STAIR_LANE_A_Z - rail_half_span,
+		STAIR_LANE_A_Z + rail_half_span
 	]
 	var flight_b_rails: Array[float] = [
-		STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5,
-		STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5
+		STAIR_LANE_B_Z - rail_half_span,
+		STAIR_LANE_B_Z + rail_half_span
 	]
 
-	# Seven evenly spaced uprights per edge. The post tops meet the handrail
-	# centreline, allowing the rail volume to overlap each post cleanly.
-	for rail_z in flight_a_rails:
-		for post_index in range(7):
-			var t := float(post_index) / 6.0
-			var post_x := STAIR_START_X + run * t
-			var base_y := floor_y + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.96, 0.06),
-				Vector3(post_x, base_y + 0.48, rail_z))
-		_append_beam_between(tool, unit_box,
-			Vector3(STAIR_START_X, floor_y + 0.96, rail_z),
-			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
-			0.075, 0.075)
+	# One support sits at the centre of every tread. Those positions are derived
+	# from the actual step top heights, not from a visually approximate ramp.
+	var flight_a_supports: Array[Vector3] = []
+	var flight_b_supports: Array[Vector3] = []
+	for step_index in range(STAIR_STEPS_PER_FLIGHT):
+		var step_offset := (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		var step_top_y := floor_y + float(step_index + 1) * step_rise
+		flight_a_supports.append(Vector3(
+			STAIR_START_X + step_offset,
+			step_top_y,
+			0.0
+		))
+		flight_b_supports.append(Vector3(
+			STAIR_END_X - step_offset,
+			floor_y + half_height + float(step_index + 1) * step_rise,
+			0.0
+		))
 
+	for rail_z in flight_a_rails:
+		_append_stair_handrail_run(tool, unit_box, flight_a_supports, rail_z)
 	for rail_z in flight_b_rails:
-		for post_index in range(7):
-			var t := float(post_index) / 6.0
-			var post_x := STAIR_END_X - run * t
-			var base_y := floor_y + half_rise + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.96, 0.06),
-				Vector3(post_x, base_y + 0.48, rail_z))
-		_append_beam_between(tool, unit_box,
-			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
-			Vector3(STAIR_START_X, floor_y + FLOOR_TO_FLOOR_HEIGHT + 0.96, rail_z),
-			0.075, 0.075)
+		_append_stair_handrail_run(tool, unit_box, flight_b_supports, rail_z)
+
+
+func _append_stair_handrail_run(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	support_positions: Array[Vector3],
+	rail_z: float
+) -> void:
+	if support_positions.size() < 2:
+		return
+	var rail_points: Array[Vector3] = []
+	for support_index in range(support_positions.size()):
+		var support_position: Vector3 = support_positions[support_index]
+		var rail_point := Vector3(support_position.x, support_position.y + STAIR_RAIL_HEIGHT, rail_z)
+		rail_points.append(rail_point)
+
+		# Tread-seated anchor plate: its lower face is exactly on the top of
+		# the corresponding step, with no support floating above a riser.
+		_append_box(tool, unit_box, Vector3(0.14, STAIR_RAIL_FOOTPLATE_HEIGHT, 0.10),
+			Vector3(support_position.x,
+				support_position.y + STAIR_RAIL_FOOTPLATE_HEIGHT * 0.5,
+				rail_z))
+
+		# The upright overlaps both the footplate and the underside of the saddle.
+		var post_bottom := support_position.y + STAIR_RAIL_FOOTPLATE_HEIGHT - 0.008
+		var post_top := rail_point.y - STAIR_RAIL_CONNECTOR_HEIGHT * 0.5 + 0.025
+		var post_height := post_top - post_bottom
+		if post_height <= 0.0:
+			push_error("[TestFactory] Stair railing post height is not positive.")
+			return
+		_append_box(tool, unit_box, Vector3(STAIR_RAIL_POST_WIDTH, post_height, STAIR_RAIL_POST_WIDTH),
+			Vector3(support_position.x, (post_bottom + post_top) * 0.5, rail_z))
+
+	# Each post receives a sloped saddle sleeve. The top rail passes through the
+	# sleeve and the upright enters its underside, making the connection visible.
+	for support_index in range(rail_points.size()):
+		var tangent: Vector3
+		if support_index == 0:
+			tangent = (rail_points[1] - rail_points[0]).normalized()
+		elif support_index == rail_points.size() - 1:
+			tangent = (rail_points[support_index] - rail_points[support_index - 1]).normalized()
+		else:
+			tangent = (rail_points[support_index + 1] - rail_points[support_index - 1]).normalized()
+		var rail_point: Vector3 = rail_points[support_index]
+		_append_beam_between(
+			tool,
+			unit_box,
+			rail_point - tangent * 0.07,
+			rail_point + tangent * 0.07,
+			STAIR_RAIL_CONNECTOR_HEIGHT,
+			STAIR_RAIL_CONNECTOR_DEPTH
+		)
+
+	# The top rail is made from individual sloping sections between successive
+	# saddle joints, rather than a single long bar disconnected from its posts.
+	for segment_index in range(rail_points.size() - 1):
+		_append_beam_between(
+			tool,
+			unit_box,
+		rail_points[segment_index],
+		rail_points[segment_index + 1],
+			STAIR_RAIL_HANDRAIL_THICKNESS,
+			STAIR_RAIL_HANDRAIL_DEPTH
+		)
 
 
 func _append_beam_between(
@@ -1111,9 +1193,17 @@ func _append_beam_between(
 	var beam_length := direction.length()
 	if beam_length <= 0.001:
 		return
-	var angle := atan2(direction.y, direction.x)
-	var beam_basis := Basis(Vector3(0.0, 0.0, 1.0), angle).scaled(
-		Vector3(beam_length, thickness, depth)
+	var direction_axis := direction / beam_length
+	var thickness_axis := Vector3(-direction_axis.y, direction_axis.x, 0.0)
+	if thickness_axis.length_squared() <= 0.000001:
+		return
+	thickness_axis = thickness_axis.normalized()
+	# Set the beam's long axis explicitly between the two support tops. This
+	# avoids the old implicit rotation/scale order and guarantees true slope.
+	var beam_basis := Basis(
+		direction_axis * beam_length,
+		thickness_axis * thickness,
+		Vector3(0.0, 0.0, depth)
 	)
 	tool.append_from(unit_box, 0, Transform3D(beam_basis, (start + finish) * 0.5))
 
