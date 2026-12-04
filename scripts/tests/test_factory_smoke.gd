@@ -903,7 +903,14 @@ func _run_test_factory_test() -> void:
 	var first_window_outward: Vector3 = first_window_record["outward_normal"]
 	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_outward)
 	if opened_distance_outward < 1.2:
-		_fail("An opened window sash must swing clearly outward from its aligned frame.")
+		_fail("Window swing debug: outward_delta=%.3f angle=%.3f normal=%s basis_x=%s closed=%s opened=%s" % [
+			opened_distance_outward,
+			float(first_window_record["open_angle"]),
+			str(first_window_outward),
+			str(opened_window_transform.basis.x),
+			str(closed_pane_center),
+			str(opened_pane_center)
+		])
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("window_open_states").get(0, true)):
