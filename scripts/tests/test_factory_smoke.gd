@@ -188,6 +188,16 @@ func _run_test_factory_test() -> void:
 	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37:
 		_fail("The combined ceiling finish must cover all ten floors and preserve the nine stairwell cut-outs.")
 		return
+	var ceiling_faces := interior_ceilings.mesh.get_faces()
+	if ceiling_faces.is_empty():
+		_fail("The combined interior ceiling mesh must contain real finish geometry.")
+		return
+	for face_index in range(0, ceiling_faces.size(), 3):
+		var face_center := (ceiling_faces[face_index] + ceiling_faces[face_index + 1] + ceiling_faces[face_index + 2]) / 3.0
+		var inside_stair_opening := face_center.x > 16.8 and face_center.x < 22.2 and face_center.z > 4.775 and face_center.z < 7.975
+		if face_center.y < 35.0 and inside_stair_opening:
+			_fail("Ceiling finish geometry must not cover the nine lower-floor stairwell openings.")
+			return
 	var interior_floor_material := interior_floors.material_override as StandardMaterial3D
 	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
 	var interior_ceiling_material := interior_ceilings.material_override as StandardMaterial3D
