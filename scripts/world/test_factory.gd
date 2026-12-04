@@ -1901,6 +1901,8 @@ func _get_room_door_transform(door_index: int, progress: float) -> Transform3D:
 	var swing_angle := float(door_record["swing_angle"]) * clampf(progress, 0.0, 1.0)
 	var rotation_basis := Basis(Vector3.UP, swing_angle)
 	var door_center := hinge_position + rotation_basis * Vector3(ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
+	if door_index == 0 and progress == 0.0:
+		print("ROOM_DOOR_TRANSFORM_SOURCE record=", door_record, " hinge=", hinge_position, " width=", ROOM_DOOR_WIDTH, " center=", door_center)
 	return Transform3D(rotation_basis, door_center)
 
 
