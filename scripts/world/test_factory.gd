@@ -260,10 +260,10 @@ func _build_plain_white_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
+			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
+			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
 		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
@@ -434,15 +434,27 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 
 func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
-	var ramp_start_x := STAIR_START_X - STAIR_RAMP_EXTENSION
-	var ramp_end_x := STAIR_END_X + STAIR_RAMP_EXTENSION
-	var ramp_length := ramp_end_x - ramp_start_x
-	var slope_angle := atan(half_height / ramp_length)
 	var ramp_thickness := 0.12
 	var ramp_width := STAIR_FLIGHT_WIDTH * 0.86
-	var center_x := (ramp_start_x + ramp_end_x) * 0.5
 
 	for flight_index in range(2):
+		var ramp_start_x := STAIR_START_X - STAIR_RAMP_EXTENSION
+		var ramp_end_x := STAIR_END_X
+		var base_y := floor_y
+		var lane_z := STAIR_LANE_A_Z
+		var angle_sign := 1.0
+		if flight_index == 1:
+			# Flight B returns westward and finishes exactly at the upper transfer landing.
+			ramp_start_x = STAIR_START_X + STAIR_TREAD_DEPTH
+			ramp_end_x = STAIR_END_X + STAIR_RAMP_EXTENSION
+			base_y = floor_y + half_height
+			lane_z = STAIR_LANE_B_Z
+			angle_sign = -1.0
+
+		var horizontal_run := ramp_end_x - ramp_start_x
+		var slope_angle := atan(half_height / horizontal_run)
+		# Box length is the slope hypotenuse; its horizontal projection exactly matches the run.
+		var ramp_length := horizontal_run / cos(slope_angle)
 		var ramp := CollisionShape3D.new()
 		ramp.name = "StairRampCollision_Floor%02d_Flight%s" % [
 			floor_index + 1, "A" if flight_index == 0 else "B"
@@ -450,14 +462,12 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 		var ramp_shape := BoxShape3D.new()
 		ramp_shape.size = Vector3(ramp_length, ramp_thickness, ramp_width)
 		ramp.shape = ramp_shape
-		var base_y := floor_y if flight_index == 0 else floor_y + half_height
-		var lane_z := STAIR_LANE_A_Z if flight_index == 0 else STAIR_LANE_B_Z
 		ramp.position = Vector3(
-			center_x,
+			(ramp_start_x + ramp_end_x) * 0.5,
 			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle),
 			lane_z
 		)
-		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
+		ramp.rotation.z = slope_angle * angle_sign
 		collision_body.add_child(ramp)
 
 
