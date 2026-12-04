@@ -145,8 +145,14 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 36.0):
 		_fail("The ten-floor building height must be 36 metres.")
 		return
-	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("total_room_shells", -1)) != 120:
-		_fail("The ten-floor building must contain twelve room shells per floor (120 total).")
+	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_count", -1)) != 11 or int(building.get_meta("total_room_shells", -1)) != 119:
+		_fail("The entrance-side pair must be one room on floor one, with all other rooms unchanged (119 total).")
+		return
+	if int(building.get_meta("merged_entrance_room_count", -1)) != 1 or not bool(building.get_meta("merged_entrance_room_partition_removed", false)):
+		_fail("The two central rooms immediately behind the main entrance must be merged.")
+		return
+	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 16.0):
+		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
 	if int(building.get_meta("window_opening_count", -1)) != 199:
 		_fail("The repeated floor window openings or centered ground-floor entrance are incorrect.")
@@ -371,11 +377,45 @@ func _run_test_factory_test() -> void:
 		return
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision := building.find_child("RoomDoorCombinedCollision", true, false) as CollisionShape3D
-	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 120:
-		_fail("Every room doorway across all ten floors must have a door panel.")
+	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 119:
+		_fail("The merged first-floor room must replace its two former door panels with one, leaving 119 doors.")
 		return
-	if int(building.get_meta("room_door_count", -1)) != 120 or int(building.get_meta("room_doors_per_floor", -1)) != 12:
-		_fail("Each floor must have twelve doors, one for each room.")
+	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
+		_fail("The first floor must have eleven room doors while all other floors retain twelve.")
+		return
+	var room_door_data: Array = factory.get("room_door_data")
+	var floor_door_counts: Dictionary = {}
+	var first_floor_front_door_count := 0
+	var first_floor_rear_door_count := 0
+	var merged_center_door_found := false
+	var old_left_door_found := false
+	var old_right_door_found := false
+	for door_record in room_door_data:
+		var door_origin: Vector3 = door_record["position"]
+		var door_floor := roundi(door_origin.y / 3.6)
+		floor_door_counts[door_floor] = int(floor_door_counts.get(door_floor, 0)) + 1
+		if door_floor == 0 and is_equal_approx(door_origin.z, 1.6):
+			first_floor_front_door_count += 1
+			if is_equal_approx(door_origin.x, 0.0):
+				merged_center_door_found = true
+			if is_equal_approx(door_origin.x, -4.0):
+				old_left_door_found = true
+			if is_equal_approx(door_origin.x, 4.0):
+				old_right_door_found = true
+		elif door_floor == 0 and is_equal_approx(door_origin.z, -1.6):
+			first_floor_rear_door_count += 1
+	if first_floor_front_door_count != 5 or first_floor_rear_door_count != 6 or not merged_center_door_found or old_left_door_found or old_right_door_found:
+		_fail("The entrance-side pair must have one centered door; the rear-side rooms keep their normal doors.")
+		return
+	if int(floor_door_counts.get(0, 0)) != 11:
+		_fail("The first floor must have eleven room doors after merging the entrance pair.")
+		return
+	for floor_index in range(1, 10):
+		if int(floor_door_counts.get(floor_index, 0)) != 12:
+			_fail("All upper floors must retain their original twelve room doors.")
+			return
+	if not factory_source.contains("if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):"):
+		_fail("The shared wall between the two entrance-side rooms must be removed only on the first floor.")
 		return
 	if room_collision == null or room_collision.shape == null or not room_collision.shape is ConcavePolygonShape3D:
 		_fail("All closed room doors must share one combined concave collision shape.")

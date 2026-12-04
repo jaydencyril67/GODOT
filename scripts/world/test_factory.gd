@@ -54,6 +54,9 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_OPEN_OFFSET := 2.5
 const ROOM_DOORS_PER_FLOOR := 12
+const FIRST_FLOOR_ROOM_COUNT := ROOMS_PER_FLOOR - 1
+const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
+const TOTAL_ROOM_DOOR_COUNT := FLOOR_COUNT * ROOM_DOORS_PER_FLOOR - 1
 const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
 
 var player: CharacterBody3D
@@ -90,7 +93,9 @@ func _ready() -> void:
 	set_meta("building_wall_height_metres", BUILDING_TOTAL_HEIGHT)
 	set_meta("building_floor_count", FLOOR_COUNT)
 	set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
-	set_meta("total_room_shells", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
+	set_meta("total_room_shells", TOTAL_ROOM_COUNT)
+	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
 	set_meta("textures_used", 0)
@@ -100,7 +105,7 @@ func _ready() -> void:
 	set_meta("building_render_batch_count", 6)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
-	set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
@@ -268,7 +273,13 @@ func _build_plain_white_building() -> void:
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("total_height_metres", BUILDING_TOTAL_HEIGHT)
 	building.set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
-	building.set_meta("total_room_shells", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	building.set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
+	building.set_meta("total_room_shells", TOTAL_ROOM_COUNT)
+	building.set_meta("merged_entrance_room_count", 1)
+	building.set_meta("merged_entrance_room_partition_removed", true)
+	building.set_meta("merged_entrance_room_width_metres", 16.0)
+	building.set_meta("merged_entrance_room_depth_metres", BUILDING_SIZE.y * 0.5 - 1.8)
+	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", 19 + (FLOOR_COUNT - 1) * 20)
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
@@ -307,11 +318,12 @@ func _build_plain_white_building() -> void:
 	building.set_meta("front_entry_door_open_center_offset_metres", 4.85)
 	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
-	building.set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	building.set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("room_doors_per_floor", ROOM_DOORS_PER_FLOOR)
+	building.set_meta("first_floor_room_door_count", ROOM_DOORS_PER_FLOOR - 1)
 	building.set_meta("room_door_width_metres", ROOM_DOOR_WIDTH)
 	building.set_meta("room_door_height_metres", ROOM_DOOR_HEIGHT)
-	building.set_meta("room_door_multimesh_instance_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	building.set_meta("room_door_multimesh_instance_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
@@ -386,20 +398,26 @@ func _build_plain_white_building() -> void:
 		# cannot z-fight with the white floor surface.
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		var room_door_centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+		var front_row_door_centers: Array = room_door_centers.duplicate()
+		if floor_index == 0:
+			# The entrance opens into one wide room: replace the two old room doors
+			# with one centered doorway and remove the divider between those rooms.
+			front_row_door_centers = [-19.8, -11.9, 0.0, 11.9, 19.8]
 		_append_partition_with_doors(geometry, unit_box, 0, -1.6,
 			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
 			room_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
 			PARTITION_THICKNESS, partition_y)
 		_append_partition_with_doors(geometry, unit_box, 0, 1.6,
 			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
-			room_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
+			front_row_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
 			PARTITION_THICKNESS, partition_y)
 
 		for divider_x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
-			_append_axis_box(geometry, unit_box, 1, divider_x,
-				1.6, BUILDING_SIZE.y * 0.5 - 0.2,
-				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
-				PARTITION_THICKNESS, partition_y)
+			if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):
+				_append_axis_box(geometry, unit_box, 1, divider_x,
+					1.6, BUILDING_SIZE.y * 0.5 - 0.2,
+					PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
+					PARTITION_THICKNESS, partition_y)
 			_append_axis_box(geometry, unit_box, 1, divider_x,
 				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
 				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
@@ -992,7 +1010,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
-	multimesh.instance_count = FLOOR_COUNT * ROOM_DOORS_PER_FLOOR
+	multimesh.instance_count = TOTAL_ROOM_DOOR_COUNT
 	room_door_multimesh = MultiMeshInstance3D.new()
 	room_door_multimesh.name = "AllRoomDoorsMultiMesh"
 	room_door_multimesh.multimesh = multimesh
@@ -1008,11 +1026,15 @@ func _build_room_door_system(building: Node3D) -> void:
 	collision_box.size = Vector3.ONE
 	var collision_geometry := SurfaceTool.new()
 	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+	var standard_door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+	var merged_front_door_centers: Array[float] = [-19.8, -11.9, 0.0, 11.9, 19.8]
 	var door_index := 0
 	for floor_index in range(FLOOR_COUNT):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		for partition_z in [-1.6, 1.6]:
+			var door_centers: Array[float] = standard_door_centers
+			if floor_index == 0 and is_equal_approx(float(partition_z), 1.6):
+				door_centers = merged_front_door_centers
 			for center_x in door_centers:
 				var door_origin := Vector3(float(center_x), floor_y, float(partition_z))
 				var direction := 1.0 if float(center_x) < 0.0 else -1.0
