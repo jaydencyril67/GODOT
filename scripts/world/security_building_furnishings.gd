@@ -205,6 +205,9 @@ static func build(parent: Node3D) -> Dictionary:
 	var tools := _create_surface_tools()
 	tools["__asset_parent"] = fit_out
 	tools["__asset_count"] = 0
+	tools["__asset_cache"] = {}
+	tools["__asset_batches"] = {}
+	tools["__asset_batch_count"] = 0
 	var blockers := StaticBody3D.new()
 	blockers.name = "FurnitureCollision"
 	blockers.collision_layer = 1
@@ -303,6 +306,7 @@ static func build(parent: Node3D) -> Dictionary:
 	# Small accessories: books, binders, desk lamps, keyboards and mugs.
 	_add_accessories(tools)
 	_add_ceiling_lights(tools)
+	_flush_glb_asset_batches(tools, fit_out)
 
 	# One separate large surface finish batch sits directly on the concrete slab.
 	var tile_tool: SurfaceTool = tools["tile"]
@@ -376,15 +380,17 @@ static func build(parent: Node3D) -> Dictionary:
 	_add_soft_room_lighting(fit_out)
 	var collision_shape_count := blockers.get_child_count()
 	var glb_instance_count := int(tools["__asset_count"])
+	var glb_batch_count := int(tools["__asset_batch_count"])
 	var furniture_summary := {
 		"furniture_count": 92,
 		"furniture_glb_instance_count": glb_instance_count,
+		"furniture_glb_batch_count": glb_batch_count,
 		"decorative_accessory_count": 36,
 		"furnished_room_count": 9,
 		"furnished_rooms": fit_out.get_meta("room_plan"),
-		"furniture_mesh_batch_count": render_zone_count + floor_finish_batch_count + glb_instance_count,
-		"furniture_render_zone_count": render_zone_count + glb_instance_count,
-		"furniture_material_surface_count": material_surface_count + floor_finish_batch_count + glb_instance_count,
+		"furniture_mesh_batch_count": render_zone_count + floor_finish_batch_count + glb_batch_count,
+		"furniture_render_zone_count": render_zone_count + glb_batch_count,
+		"furniture_material_surface_count": material_surface_count + floor_finish_batch_count + glb_batch_count,
 		"furniture_floor_finish_batch_count": floor_finish_batch_count,
 		"furniture_collision_shape_count": collision_shape_count,
 		"furniture_dynamic_body_count": 0,
@@ -568,44 +574,94 @@ static func _add_glb_asset(
 	position: Vector3,
 	asset_scale: Vector3,
 	yaw: float = 0.0
-) -> Node3D:
-	var asset_parent := tools.get("__asset_parent") as Node3D
-	if asset_parent == null:
-		push_error("GLB asset parent is missing for " + asset_file)
-		return null
-	var asset_path := "res://assets/models/security_building/" + asset_file
-	var packed_asset := load(asset_path) as PackedScene
-	if packed_asset == null:
-		push_error("Unable to load security building GLB asset: " + asset_path)
-		return null
-	var instance := packed_asset.instantiate() as Node3D
-	if instance == null:
-		push_error("Security building GLB root is not Node3D: " + asset_path)
-		return null
-	instance.name = asset_file.get_basename() + "_Asset"
-	instance.position = position
-	instance.rotation.y = yaw
-	instance.scale = asset_scale
-	instance.set_meta("source_glb", asset_file)
-	instance.set_meta("reusable_external_asset", true)
-	asset_parent.add_child(instance)
-	_tag_glb_meshes_for_render_focus(instance)
+) -> void:
+	var asset_cache: Dictionary = tools["__asset_cache"]
+	if not asset_cache.has(asset_file):
+		var asset_path := "res://assets/models/security_building/" + asset_file
+		var packed_asset := load(asset_path) as PackedScene
+		if packed_asset == null:
+			push_error("Unable to load security building GLB asset: " + asset_path)
+			return
+		var prototype := packed_asset.instantiate()
+		var mesh_instance: MeshInstance3D = null
+		if prototype is MeshInstance3D:
+			mesh_instance = prototype as MeshInstance3D
+		else:
+			var mesh_nodes := prototype.find_children("*", "MeshInstance3D", true, false)
+			if not mesh_nodes.is_empty():
+				mesh_instance = mesh_nodes[0] as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null or mesh_instance.mesh.get_surface_count() != 1:
+			push_error("Security building GLB must contain one renderable mesh surface: " + asset_path)
+			prototype.free()
+			return
+		var mesh_local_transform := Transform3D.IDENTITY
+		var cursor: Node = mesh_instance
+		while cursor != prototype:
+			if cursor is Node3D:
+				mesh_local_transform = (cursor as Node3D).transform * mesh_local_transform
+			cursor = cursor.get_parent()
+		var asset_material := mesh_instance.material_override
+		if asset_material == null:
+			asset_material = mesh_instance.mesh.surface_get_material(0)
+		asset_cache[asset_file] = {
+			"mesh": mesh_instance.mesh,
+			"local_transform": mesh_local_transform,
+			"material": asset_material
+		}
+		prototype.free()
+		tools["__asset_cache"] = asset_cache
+
+	var asset_data: Dictionary = asset_cache[asset_file]
+	var zone_name := _get_render_zone_for_position(position)
+	var batch_key := asset_file + "::" + zone_name
+	var asset_batches: Dictionary = tools["__asset_batches"]
+	if not asset_batches.has(batch_key):
+		var batch_tool := SurfaceTool.new()
+		batch_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		asset_batches[batch_key] = {
+			"tool": batch_tool,
+			"material": asset_data["material"],
+			"asset_file": asset_file,
+			"zone": zone_name
+		}
+	var batch: Dictionary = asset_batches[batch_key]
+	var root_transform := Transform3D(Basis(Vector3.UP, yaw).scaled(asset_scale), position)
+	var final_transform: Transform3D = root_transform * asset_data["local_transform"]
+	var batch_tool: SurfaceTool = batch["tool"]
+	batch_tool.append_from(asset_data["mesh"], 0, final_transform)
+	asset_batches[batch_key] = batch
+	tools["__asset_batches"] = asset_batches
 	tools["__asset_count"] = int(tools.get("__asset_count", 0)) + 1
-	return instance
 
 
-static func _tag_glb_meshes_for_render_focus(node: Node) -> void:
-	if node is MeshInstance3D:
-		var mesh_instance := node as MeshInstance3D
-		mesh_instance.add_to_group("security_building_render_zones")
-		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		mesh_instance.visibility_range_end = FURNITURE_VISIBILITY_END
-		mesh_instance.visibility_range_end_margin = FURNITURE_VISIBILITY_MARGIN
-		mesh_instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		mesh_instance.set_meta("external_glb_asset", true)
-	for child in node.get_children():
-		_tag_glb_meshes_for_render_focus(child)
+static func _flush_glb_asset_batches(tools: Dictionary, parent: Node3D) -> void:
+	var asset_batches: Dictionary = tools["__asset_batches"]
+	var batch_count := 0
+	for batch_key in asset_batches.keys():
+		var batch: Dictionary = asset_batches[batch_key]
+		var batch_tool: SurfaceTool = batch["tool"]
+		batch_tool.generate_normals()
+		batch_tool.index()
+		var combined_mesh := batch_tool.commit()
+		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
+			continue
+		var asset_batch := MeshInstance3D.new()
+		asset_batch.name = str(batch["asset_file"]).get_basename() + "_" + str(batch["zone"]) + "_GLBBatch"
+		asset_batch.mesh = combined_mesh
+		asset_batch.material_override = batch["material"]
+		asset_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		asset_batch.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		asset_batch.visibility_range_end = FURNITURE_VISIBILITY_END
+		asset_batch.visibility_range_end_margin = FURNITURE_VISIBILITY_MARGIN
+		asset_batch.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		asset_batch.add_to_group("security_building_render_zones")
+		asset_batch.set_meta("external_glb_asset_batch", true)
+		asset_batch.set_meta("source_glb", batch["asset_file"])
+		asset_batch.set_meta("render_zone", batch["zone"])
+		asset_batch.set_meta("static_combined_glb_instances", true)
+		parent.add_child(asset_batch)
+		batch_count += 1
+	tools["__asset_batch_count"] = batch_count
 
 
 static func _add_reception_counter(tools: Dictionary, blockers: StaticBody3D, center: Vector3) -> void:
