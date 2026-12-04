@@ -870,7 +870,7 @@ func _run_test_factory_test() -> void:
 		return
 	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
 	var actual_closed_room_transform := room_doors.multimesh.get_instance_transform(0)
-	print("ROOM_DOOR_CLOSE_DIAGNOSTIC expected=", closed_room_transform, " actual=", actual_closed_room_transform)
+	print("ROOM_DOOR_CLOSE_DIAGNOSTIC expected=", closed_room_transform, " actual=", actual_closed_room_transform, " factory_multimesh_node_id=", (factory.get("room_door_multimesh") as Object).get_instance_id() if factory.get("room_door_multimesh") is Object else -1, " found_node_id=", room_doors.get_instance_id(), " factory_multimesh_resource_id=", ((factory.get("room_door_multimesh") as MultiMeshInstance3D).multimesh as Object).get_instance_id() if factory.get("room_door_multimesh") is MultiMeshInstance3D and (factory.get("room_door_multimesh") as MultiMeshInstance3D).multimesh != null else -1, " found_resource_id=", room_doors.multimesh.get_instance_id())
 	if not actual_closed_room_transform.origin.is_equal_approx(closed_room_transform.origin):
 		_fail("A closed hinged room door must return exactly to its frame-aligned transform.")
 		return
