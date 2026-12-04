@@ -89,6 +89,8 @@ const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
 
 static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
+static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
+static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -314,7 +316,7 @@ func _ready() -> void:
 	set_meta("material_texture_count", 1)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 13)
+	set_meta("building_render_batch_count", 15)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
@@ -521,6 +523,28 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	return _stage_5_1_exterior_concrete_material
 
 
+func _create_stage_5_2_secondary_concrete_material() -> StandardMaterial3D:
+	if _stage_5_2_secondary_concrete_material != null:
+		return _stage_5_2_secondary_concrete_material
+	var material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+	material.albedo_color = Color("#969994")
+	material.roughness = 0.94
+	material.metallic = 0.0
+	_stage_5_2_secondary_concrete_material = material
+	return _stage_5_2_secondary_concrete_material
+
+
+func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
+	if _stage_5_2_graphite_facade_material != null:
+		return _stage_5_2_graphite_facade_material
+	var material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+	material.albedo_color = Color("#343B40")
+	material.roughness = 0.78
+	material.metallic = 0.0
+	_stage_5_2_graphite_facade_material = material
+	return _stage_5_2_graphite_facade_material
+
+
 func _build_plain_white_building() -> void:
 	window_data.clear()
 	window_open_states.clear()
@@ -555,13 +579,18 @@ func _build_plain_white_building() -> void:
 	building.set_meta("furniture_count", 0)
 	building.set_meta("texture_count", 1)
 	building.set_meta("imported_mesh_count", 0)
-	building.set_meta("material_finish_stage", "5.1")
-	building.set_meta("exterior_material_profile", "premium_neutral_architectural_concrete")
+	building.set_meta("material_finish_stage", "5.2")
+	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
+	building.set_meta("stage_5_1_preserved", true)
+	building.set_meta("exterior_facade_surface_count", 3)
+	building.set_meta("exterior_facade_material_count", 3)
+	building.set_meta("facade_secondary_concrete_component_count", 34)
+	building.set_meta("facade_graphite_component_count", 40)
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
-	building.set_meta("exterior_material_render_batch_count", 1)
+	building.set_meta("exterior_material_render_batch_count", 3)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "5.1")
+	building.set_meta("architectural_stage", "5.2")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
 	building.set_meta("stage_4_7_preserved", true)
@@ -639,7 +668,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 13)
+	building.set_meta("architecture_render_batches", 15)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_room_count", TOTAL_ROOM_COUNT)
 	building.set_meta("room_identity_floor_count", FLOOR_COUNT)
@@ -681,6 +710,10 @@ func _build_plain_white_building() -> void:
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_fixture_geometry := SurfaceTool.new()
 	ceiling_fixture_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var facade_secondary_geometry := SurfaceTool.new()
+	facade_secondary_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var facade_graphite_geometry := SurfaceTool.new()
+	facade_graphite_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
 	for floor_index in range(FLOOR_COUNT):
@@ -796,8 +829,12 @@ func _build_plain_white_building() -> void:
 
 	# Stage 3.1 remains intact. Stage 3.3 adds the entrance frame to the same
 	# white mesh and five entrance glass panels to the existing glazing mesh.
-	_append_stage_3_1_architectural_identity(geometry, unit_box)
-	_append_stage_3_3_entrance_detail(geometry, glass_geometry, unit_box)
+	_append_stage_3_1_architectural_identity(
+		facade_secondary_geometry,
+		facade_graphite_geometry,
+		unit_box
+	)
+	_append_stage_3_3_entrance_detail(facade_secondary_geometry, glass_geometry, unit_box)
 
 	geometry.generate_normals()
 	geometry.index()
@@ -846,6 +883,26 @@ func _build_plain_white_building() -> void:
 		push_error("[TestFactory] Combined building and staircase mesh could not be generated.")
 		return
 
+	facade_secondary_geometry.generate_normals()
+	facade_secondary_geometry.index()
+	var facade_secondary_mesh := facade_secondary_geometry.commit()
+	if facade_secondary_mesh == null or facade_secondary_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Secondary-concrete facade geometry could not be generated.")
+		return
+	combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, facade_secondary_mesh.surface_get_arrays(0))
+
+	facade_graphite_geometry.generate_normals()
+	facade_graphite_geometry.index()
+	var facade_graphite_mesh := facade_graphite_geometry.commit()
+	if facade_graphite_mesh == null or facade_graphite_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Graphite facade geometry could not be generated.")
+		return
+	combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, facade_graphite_mesh.surface_get_arrays(0))
+
+	if combined_mesh.get_surface_count() != 3:
+		push_error("[TestFactory] Combined facade mesh must contain three material surfaces.")
+		return
+
 	glass_geometry.generate_normals()
 	glass_geometry.index()
 	var glazing_mesh := glass_geometry.commit()
@@ -875,19 +932,25 @@ func _build_plain_white_building() -> void:
 		return
 
 	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material()
+	var secondary_concrete_material := _create_stage_5_2_secondary_concrete_material()
+	var graphite_facade_material := _create_stage_5_2_graphite_facade_material()
 	var visual := MeshInstance3D.new()
 	visual.name = "TestBuildingMesh"
 	visual.mesh = combined_mesh
-	visual.material_override = exterior_concrete_material
+	visual.set_surface_override_material(0, exterior_concrete_material)
+	visual.set_surface_override_material(1, secondary_concrete_material)
+	visual.set_surface_override_material(2, graphite_facade_material)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
-	visual.set_meta("material_profile", "premium_neutral_architectural_concrete")
+	visual.set_meta("material_count", 3)
+	visual.set_meta("material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
 	visual.set_meta("uv_mapping_profile", "object_space_triplanar_world_scale")
 	visual.set_meta("texture_size_px", 128)
-	visual.set_meta("render_batch_count", 1)
+	visual.set_meta("render_batch_count", 3)
 	visual.set_meta("single_combined_textured_mesh", true)
+	visual.set_meta("material_surface_roles", ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"])
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
@@ -1062,6 +1125,8 @@ func _build_plain_white_building() -> void:
 	var collision_geometry := SurfaceTool.new()
 	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(facade_secondary_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(floor_slab_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)
@@ -1088,7 +1153,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 13)
+	set_meta("building_render_batch_count", 15)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -1508,61 +1573,61 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	collision_body.add_child(upper_landing)
 
 
-func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMesh) -> void:
+func _append_stage_3_1_architectural_identity(
+	secondary_tool: SurfaceTool,
+	graphite_tool: SurfaceTool,
+	unit_box: BoxMesh
+) -> void:
 	var pier_height := BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS
 	var pier_center_y := pier_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
 	var front_back_z := BUILDING_SIZE.y * 0.5 + 0.26
 	var side_x := BUILDING_SIZE.x * 0.5 + 0.26
 
-	# Vertical facade piers sit between existing window bays, not across openings.
+	# Full-height structural piers use a distinct secondary architectural concrete.
 	var long_facade_pier_x: Array[float] = [-23.0, -13.5, -4.5, 4.5, 13.5, 23.0]
 	for facade_z in [-front_back_z, front_back_z]:
 		for pier_x in long_facade_pier_x:
-			_append_box(tool, unit_box, Vector3(0.64, pier_height, 0.58),
+			_append_box(secondary_tool, unit_box, Vector3(0.64, pier_height, 0.58),
 				Vector3(pier_x, pier_center_y, facade_z))
 
-	# Short-side piers follow the six-metre window rhythm.
 	var short_facade_pier_z: Array[float] = [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
 	for facade_x in [-side_x, side_x]:
 		for pier_z in short_facade_pier_z:
-			_append_box(tool, unit_box, Vector3(0.58, pier_height, 0.64),
+			_append_box(secondary_tool, unit_box, Vector3(0.58, pier_height, 0.64),
 				Vector3(facade_x, pier_center_y, pier_z))
 
-	# Horizontal bands mark the floor plates on all four elevations.
+	# Graphite floor bands create one continuous horizontal datum on every elevation.
 	for floor_index in range(1, FLOOR_COUNT):
 		var band_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT - 0.08
 		for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.18, BUILDING_SIZE.y * 0.5 + 0.18]:
-			_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x + 0.50, 0.20, 0.46),
+			_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.50, 0.20, 0.46),
 				Vector3(0.0, band_y, facade_z))
 		for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.18, BUILDING_SIZE.x * 0.5 + 0.18]:
-			_append_box(tool, unit_box, Vector3(0.46, 0.20, BUILDING_SIZE.y + 0.50),
+			_append_box(graphite_tool, unit_box, Vector3(0.46, 0.20, BUILDING_SIZE.y + 0.50),
 				Vector3(facade_x, band_y, 0.0))
 
-	# A restrained roof crown finishes the silhouette without rooftop equipment.
+	# The roof crown follows the same restrained graphite finish around all four sides.
 	var crown_y := BUILDING_TOTAL_HEIGHT - 0.34
 	for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.20, BUILDING_SIZE.y * 0.5 + 0.20]:
-		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
+		_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
 			Vector3(0.0, crown_y, facade_z))
 	for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.20, BUILDING_SIZE.x * 0.5 + 0.20]:
-		_append_box(tool, unit_box, Vector3(0.64, 0.32, BUILDING_SIZE.y + 0.72),
+		_append_box(graphite_tool, unit_box, Vector3(0.64, 0.32, BUILDING_SIZE.y + 0.72),
 			Vector3(facade_x, crown_y, 0.0))
 
-	# The monumental FRONT portal faces the player spawn at positive Z.
-	# A 7.2 m clear opening, tall jambs, lintel and deep cantilevered canopy make it legible.
+	# The monumental entry portal uses secondary concrete and keeps both moving door leaves separate.
 	var entry_z := BUILDING_SIZE.y * 0.5 + 0.34
 	for jamb_x in [-4.25, 4.25]:
-		_append_box(tool, unit_box, Vector3(0.72, 4.20, 0.72),
+		_append_box(secondary_tool, unit_box, Vector3(0.72, 4.20, 0.72),
 			Vector3(jamb_x, 2.06 - FLOOR_BASE_EMBED_DEPTH, entry_z))
-	_append_box(tool, unit_box, Vector3(9.55, 0.72, 0.78),
+	_append_box(secondary_tool, unit_box, Vector3(9.55, 0.72, 0.78),
 		Vector3(0.0, 4.00, entry_z))
-	_append_box(tool, unit_box, Vector3(10.0, 0.42, 4.80),
+	_append_box(secondary_tool, unit_box, Vector3(10.0, 0.42, 4.80),
 		Vector3(0.0, 4.50, BUILDING_SIZE.y * 0.5 + 2.40))
 
 
-
-
 func _append_stage_3_3_entrance_detail(
-	white_tool: SurfaceTool,
+	facade_detail_tool: SurfaceTool,
 	glass_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
@@ -1573,16 +1638,16 @@ func _append_stage_3_3_entrance_detail(
 
 	# Outer jambs and the two side-light mullions form a clean glazed portal.
 	for jamb_x in [-3.52, 3.52]:
-		_append_box(white_tool, unit_box, Vector3(0.14, 3.28, 0.18),
+		_append_box(facade_detail_tool, unit_box, Vector3(0.14, 3.28, 0.18),
 			Vector3(jamb_x, 1.70, entry_frame_z))
 	for mullion_x in [-2.36, 2.36]:
-		_append_box(white_tool, unit_box, Vector3(0.10, 2.74, 0.16),
+		_append_box(facade_detail_tool, unit_box, Vector3(0.10, 2.74, 0.16),
 			Vector3(mullion_x, 1.43, entry_frame_z))
 
 	# Header and transom divider sit below the existing monumental entrance lintel.
-	_append_box(white_tool, unit_box, Vector3(7.04, 0.14, 0.18),
+	_append_box(facade_detail_tool, unit_box, Vector3(7.04, 0.14, 0.18),
 		Vector3(0.0, 3.30, entry_frame_z))
-	_append_box(white_tool, unit_box, Vector3(7.00, 0.10, 0.16),
+	_append_box(facade_detail_tool, unit_box, Vector3(7.00, 0.10, 0.16),
 		Vector3(0.0, 2.79, entry_frame_z))
 
 	# Fixed side lights precisely fill the outer strips between the door leaves
