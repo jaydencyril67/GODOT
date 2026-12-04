@@ -2172,8 +2172,8 @@ func _append_window_finish_details(
 	for center_value in window_centers:
 		var center := float(center_value)
 		for side in [-1.0, 1.0]:
-			var track_y := center_y + side * (glass_height * 0.5 - WINDOW_TRACK_HEIGHT * 0.5)
-			var seal_offset := glass_width * 0.5 - WINDOW_SEAL_WIDTH * 0.5
+			var track_y: float = center_y + side * (glass_height * 0.5 - WINDOW_TRACK_HEIGHT * 0.5)
+			var seal_offset: float = glass_width * 0.5 - WINDOW_SEAL_WIDTH * 0.5
 			if axis == 0:
 				_append_box(detail_tool, unit_box,
 					Vector3(glass_width, WINDOW_TRACK_HEIGHT, WINDOW_TRACK_DEPTH),
