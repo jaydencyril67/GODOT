@@ -262,14 +262,17 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "4.2" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify Stage 4.2 details while preserving Stage 4.1 surface finishes.")
+	if str(building.get_meta("architectural_stage", "")) != "4.3" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify Stage 4.3 room identity while preserving Stage 4.1 and Stage 4.2.")
 		return
 	if not bool(building.get_meta("stage_3_4_preserved", false)):
 		_fail("Stage 4.1 must preserve the complete Stage 3.4 ceiling-fixture and lighting work.")
 		return
 	if not bool(building.get_meta("stage_4_1_preserved", false)):
 		_fail("Stage 4.2 must preserve the approved Stage 4.1 floor, wall and ceiling finishes.")
+		return
+	if not bool(building.get_meta("stage_4_2_preserved", false)):
+		_fail("Stage 4.3 must preserve all approved Stage 4.2 interior trims and stair railings.")
 		return
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
@@ -329,8 +332,8 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 11:
-		_fail("Stage 4.2 must use eleven combined render batches, adding only the detail and stair-railing surfaces.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 12:
+		_fail("Stage 4.3 must add one room-identity mesh batch without changing the existing combined geometry strategy.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("All ten floors must have twelve room fixtures and eight corridor fixtures.")
@@ -434,8 +437,8 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 11:
-		_fail("The building must use eleven batches, including the combined interior-detail and stair-railing surfaces.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 12:
+		_fail("The building must use twelve batches, including one combined room-identity architecture surface.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
@@ -444,8 +447,8 @@ func _run_test_factory_test() -> void:
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
-	if building_mesh_instance_count != 8:
-		_fail("The building must use eight combined mesh nodes, adding only interior details and stair railings.")
+	if building_mesh_instance_count != 9:
+		_fail("The building must use nine combined mesh nodes, adding one shared room-identity architecture mesh.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
@@ -473,6 +476,59 @@ func _run_test_factory_test() -> void:
 		return
 	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
 		_fail("The first floor must have eleven room doors while all other floors retain twelve.")
+		return
+	var room_identity_catalogue: Array = building.get_meta("room_identity_catalogue", [])
+	if room_identity_catalogue.size() != 119 or int(building.get_meta("room_identity_catalogue_count", -1)) != 119:
+		_fail("Every physical room must have exactly one functional identity record.")
+		return
+	if int(building.get_meta("room_identity_floor_count", -1)) != 10 or int(building.get_meta("room_identity_floor_profile_count", -1)) != 10:
+		_fail("All ten floors must have distinct departmental identity profiles.")
+		return
+	var identity_floor_counts: Dictionary = {}
+	var identity_room_ids: Dictionary = {}
+	var lobby_identity_count := 0
+	for identity_record in room_identity_catalogue:
+		var identity_floor := int(identity_record.get("floor_index", -1))
+		var identity_room_id := str(identity_record.get("room_id", ""))
+		var identity_purpose := str(identity_record.get("room_purpose", ""))
+		var identity_floor_name := str(identity_record.get("floor_name", ""))
+		var identity_profile := str(identity_record.get("layout_profile", ""))
+		if identity_floor < 0 or identity_floor >= 10 or identity_room_id.is_empty() or identity_purpose.is_empty() or identity_floor_name.is_empty() or identity_profile.is_empty():
+			_fail("Every room identity must include a floor, unique ID, purpose and layout profile.")
+			return
+		if identity_room_ids.has(identity_room_id):
+			_fail("Room identity IDs must be unique throughout the ten-floor building.")
+			return
+		identity_room_ids[identity_room_id] = true
+		identity_floor_counts[identity_floor] = int(identity_floor_counts.get(identity_floor, 0)) + 1
+		if bool(identity_record.get("is_main_lobby", false)):
+			lobby_identity_count += 1
+			if identity_purpose != "Main Lobby" or identity_floor != 0 or not is_equal_approx(Vector3(identity_record["position"]).x, 0.0) or not is_equal_approx(Vector3(identity_record["position"]).z, 1.6):
+				_fail("The merged entrance room must be identified as the central ground-floor Main Lobby.")
+				return
+	if lobby_identity_count != 1 or int(identity_floor_counts.get(0, 0)) != 11:
+		_fail("The ground floor must identify one merged Main Lobby and ten other rooms.")
+		return
+	for identity_floor_index in range(1, 10):
+		if int(identity_floor_counts.get(identity_floor_index, 0)) != 12:
+			_fail("Every upper floor must keep twelve separately identified rooms.")
+			return
+	var room_identity_visual := building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
+	if room_identity_visual == null or room_identity_visual.mesh == null or room_identity_visual.mesh.get_surface_count() != 1:
+		_fail("Room identities must be expressed through one combined architectural feature mesh.")
+		return
+	if int(room_identity_visual.get_meta("room_panel_count", -1)) != 118 or int(room_identity_visual.get_meta("lobby_feature_wall_count", -1)) != 1 or int(room_identity_visual.get_meta("floor_profile_count", -1)) != 10:
+		_fail("The room identity mesh must include 118 room panels, one lobby feature wall and ten floor profiles.")
+		return
+	if int(room_identity_visual.get_meta("texture_count", -1)) != 0 or room_identity_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_identity_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Room identity architecture must remain textureless and add no shadow or GI cost.")
+		return
+	var room_identity_material := room_identity_visual.material_override as StandardMaterial3D
+	if room_identity_material == null or room_identity_material.albedo_texture != null or room_identity_material.albedo_color != Color("#879B99"):
+		_fail("All room identity panels must use the single shared muted architectural finish.")
+		return
+	if int(building.get_meta("room_identity_render_batch_count", -1)) != 1 or int(building.get_meta("room_identity_material_count", -1)) != 1:
+		_fail("The entire room identity system must use one render batch and one shared material.")
 		return
 	var room_door_data: Array = factory.get("room_door_data")
 	var floor_door_counts: Dictionary = {}
