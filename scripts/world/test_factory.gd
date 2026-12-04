@@ -36,6 +36,13 @@ const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
 const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
 const FLOOR_BASE_EMBED_DEPTH := 0.04
+const CORRIDOR_HALF_WIDTH := 1.6
+const FLOOR_TILE_SIZE_METRES := 1.2
+const FLOOR_GROUT_WIDTH_METRES := 0.0094
+const FLOOR_TILE_TEXTURE_SIZE := 256
+const ROOM_FLOOR_ROUGHNESS := 0.84
+const CORRIDOR_FLOOR_ROUGHNESS := 0.58
+const STAIR_FLOOR_ROUGHNESS := 0.64
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
@@ -91,6 +98,7 @@ static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
 static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
+static var _stage_5_3_floor_tile_texture: Texture2D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -312,11 +320,11 @@ func _ready() -> void:
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
-	set_meta("textures_used", 1)
-	set_meta("material_texture_count", 1)
+	set_meta("textures_used", 2)
+	set_meta("material_texture_count", 2)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 15)
+	set_meta("building_render_batch_count", 17)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
@@ -523,6 +531,47 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	return _stage_5_1_exterior_concrete_material
 
 
+func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	if _stage_5_3_floor_tile_texture == null:
+		var tile_image := Image.create(FLOOR_TILE_TEXTURE_SIZE, FLOOR_TILE_TEXTURE_SIZE, false, Image.FORMAT_L8)
+		var broad_noise := FastNoiseLite.new()
+		broad_noise.seed = 5301
+		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		broad_noise.frequency = 0.035
+		var fine_noise := FastNoiseLite.new()
+		fine_noise.seed = 5302
+		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		fine_noise.frequency = 0.19
+		for y in range(FLOOR_TILE_TEXTURE_SIZE):
+			for x in range(FLOOR_TILE_TEXTURE_SIZE):
+				var broad_grain := broad_noise.get_noise_2d(float(x), float(y))
+				var fine_grain := fine_noise.get_noise_2d(float(x), float(y))
+				var tile_luminance := clampf(0.93 + broad_grain * 0.035 + fine_grain * 0.012, 0.84, 1.02)
+				var edge_distance := mini(mini(x, FLOOR_TILE_TEXTURE_SIZE - 1 - x), mini(y, FLOOR_TILE_TEXTURE_SIZE - 1 - y))
+				if edge_distance == 0:
+					tile_luminance = 0.69
+				elif edge_distance == 1:
+					tile_luminance = 0.79
+				elif edge_distance == 2:
+					tile_luminance = 0.88
+				tile_image.set_pixel(x, y, Color(tile_luminance, tile_luminance, tile_luminance, 1.0))
+		tile_image.generate_mipmaps()
+		_stage_5_3_floor_tile_texture = ImageTexture.create_from_image(tile_image)
+
+	material.albedo_texture = _stage_5_3_floor_tile_texture
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = roughness_value
+	material.metallic = 0.0
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
+	var tile_repeat_scale := 1.0 / FLOOR_TILE_SIZE_METRES
+	material.uv1_scale = Vector3(tile_repeat_scale, tile_repeat_scale, tile_repeat_scale)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return material
+
+
 func _create_stage_5_2_secondary_concrete_material() -> StandardMaterial3D:
 	if _stage_5_2_secondary_concrete_material != null:
 		return _stage_5_2_secondary_concrete_material
@@ -577,11 +626,25 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
-	building.set_meta("texture_count", 1)
+	building.set_meta("texture_count", 2)
 	building.set_meta("imported_mesh_count", 0)
-	building.set_meta("material_finish_stage", "5.2")
+	building.set_meta("material_finish_stage", "5.3")
 	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
 	building.set_meta("stage_5_1_preserved", true)
+	building.set_meta("stage_5_2_preserved", true)
+	building.set_meta("interior_floor_finish_stage", "5.3")
+	building.set_meta("interior_floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	building.set_meta("interior_floor_grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
+	building.set_meta("interior_floor_texture_size_px", FLOOR_TILE_TEXTURE_SIZE)
+	building.set_meta("interior_floor_surface_count", 2)
+	building.set_meta("interior_floor_material_count", 2)
+	building.set_meta("interior_floor_texture_count", 1)
+	building.set_meta("room_floor_zone_count", FLOOR_COUNT * 2)
+	building.set_meta("corridor_floor_zone_count", FLOOR_COUNT)
+	building.set_meta("stair_surface_finish_tread_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_surface_finish_landing_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_surface_finish_render_batch_count", 1)
+	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
 	building.set_meta("exterior_facade_material_count", 3)
 	building.set_meta("facade_secondary_concrete_component_count", 34)
@@ -590,7 +653,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "5.2")
+	building.set_meta("architectural_stage", "5.3")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
 	building.set_meta("stage_4_7_preserved", true)
@@ -657,18 +720,19 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
-	building.set_meta("floor_surface_profile", "shared_light_neutral_floor_material_on_solid_embedded_slabs_no_coplanar_flicker")
+	building.set_meta("floor_surface_profile", "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin")
 	building.set_meta("interior_surface_stage", "4.1")
-	building.set_meta("interior_surface_profile", "textureless_shared_neutral_floors_soft_white_partitions_matte_ceilings")
-	building.set_meta("interior_floor_material_count", 1)
+	building.set_meta("interior_surface_profile", "textured_large_format_tile_rooms_matte_corridor_satin_soft_white_partitions_matte_ceilings")
+	building.set_meta("interior_floor_material_count", 2)
 	building.set_meta("interior_wall_material_count", 1)
 	building.set_meta("interior_ceiling_material_count", 1)
-	building.set_meta("interior_floor_render_batch_count", 1)
+	building.set_meta("interior_floor_render_batch_count", 2)
+	building.set_meta("stair_surface_finish_render_batch_count", 1)
 	building.set_meta("interior_wall_render_batch_count", 1)
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 15)
+	building.set_meta("architecture_render_batches", 17)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_room_count", TOTAL_ROOM_COUNT)
 	building.set_meta("room_identity_floor_count", FLOOR_COUNT)
@@ -694,8 +758,16 @@ func _build_test_factory_building() -> void:
 	unit_box.size = Vector3.ONE
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var floor_geometry := SurfaceTool.new()
-	floor_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var room_floor_geometry := SurfaceTool.new()
+	room_floor_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corridor_floor_geometry := SurfaceTool.new()
+	corridor_floor_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stair_surface_geometry := SurfaceTool.new()
+	stair_surface_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stair_surface_plane := PlaneMesh.new()
+	stair_surface_plane.size = Vector2.ONE
+	stair_surface_plane.subdivide_width = 1
+	stair_surface_plane.subdivide_depth = 1
 	var interior_wall_geometry := SurfaceTool.new()
 	interior_wall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_finish_geometry := SurfaceTool.new()
@@ -718,7 +790,14 @@ func _build_test_factory_building() -> void:
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
 	for floor_index in range(FLOOR_COUNT):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		_append_floor_slab(floor_geometry, unit_box, floor_y, floor_index > 0)
+		# Room zones and the central corridor remain one combined structural floor,
+		# but are grouped into separate material surfaces for their finishes.
+		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
+			-BUILDING_SIZE.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
+		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
+			CORRIDOR_HALF_WIDTH, BUILDING_SIZE.y * 0.5, floor_index > 0)
+		_append_floor_slab_band(corridor_floor_geometry, unit_box, floor_y,
+			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
 
 		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
 		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
@@ -815,6 +894,7 @@ func _build_test_factory_building() -> void:
 		# Nine repeated U-shaped stair connections link all ten floors.
 		if floor_index < FLOOR_COUNT - 1:
 			_append_switchback_stair_geometry(stair_geometry, unit_box, floor_y)
+			_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)
 
 	# Stage 4.1: one combined matte ceiling-finish surface spans all ten floors.
 	# The first nine ceilings preserve the stairwell void; the top floor has a full roof underside.
@@ -843,11 +923,32 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Main building mesh could not be generated.")
 		return
 
-	floor_geometry.generate_normals()
-	floor_geometry.index()
-	var floor_slab_mesh := floor_geometry.commit()
-	if floor_slab_mesh == null or floor_slab_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined interior floor slab mesh could not be generated.")
+	room_floor_geometry.generate_normals()
+	room_floor_geometry.index()
+	var room_floor_mesh := room_floor_geometry.commit()
+	if room_floor_mesh == null or room_floor_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined room floor slab mesh could not be generated.")
+		return
+
+	corridor_floor_geometry.generate_normals()
+	corridor_floor_geometry.index()
+	var corridor_floor_mesh := corridor_floor_geometry.commit()
+	if corridor_floor_mesh == null or corridor_floor_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined corridor floor slab mesh could not be generated.")
+		return
+
+	var combined_floor_mesh := ArrayMesh.new()
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, room_floor_mesh.surface_get_arrays(0))
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, corridor_floor_mesh.surface_get_arrays(0))
+	if combined_floor_mesh.get_surface_count() != 2:
+		push_error("[TestFactory] Room and corridor floor materials could not be grouped into two surfaces.")
+		return
+
+	stair_surface_geometry.generate_normals()
+	stair_surface_geometry.index()
+	var stair_surface_finish_mesh := stair_surface_geometry.commit()
+	if stair_surface_finish_mesh == null or stair_surface_finish_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined stair tread and landing finish mesh could not be generated.")
 		return
 
 	interior_wall_geometry.generate_normals()
@@ -954,22 +1055,42 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
-	var interior_floor_material := StandardMaterial3D.new()
-	interior_floor_material.albedo_color = Color("#BFC5C2")
-	interior_floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	interior_floor_material.roughness = 0.88
-	interior_floor_material.metallic = 0.0
-
+	var room_floor_material := _create_stage_5_3_floor_material(Color("#C9C6BD"), ROOM_FLOOR_ROUGHNESS)
+	var corridor_floor_material := _create_stage_5_3_floor_material(Color("#B3B1A8"), CORRIDOR_FLOOR_ROUGHNESS)
 	var interior_floor_visual := MeshInstance3D.new()
 	interior_floor_visual.name = "TestBuildingInteriorFloors"
-	interior_floor_visual.mesh = floor_slab_mesh
-	interior_floor_visual.material_override = interior_floor_material
+	interior_floor_visual.mesh = combined_floor_mesh
+	interior_floor_visual.set_surface_override_material(0, room_floor_material)
+	interior_floor_visual.set_surface_override_material(1, corridor_floor_material)
 	interior_floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_floor_visual.set_meta("floor_plate_count", FLOOR_COUNT)
-	interior_floor_visual.set_meta("surface_count", floor_slab_mesh.get_surface_count())
-	interior_floor_visual.set_meta("texture_count", 0)
+	interior_floor_visual.set_meta("room_floor_zone_count", FLOOR_COUNT * 2)
+	interior_floor_visual.set_meta("corridor_floor_zone_count", FLOOR_COUNT)
+	interior_floor_visual.set_meta("room_surface_index", 0)
+	interior_floor_visual.set_meta("corridor_surface_index", 1)
+	interior_floor_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	interior_floor_visual.set_meta("grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
+	interior_floor_visual.set_meta("surface_count", combined_floor_mesh.get_surface_count())
+	interior_floor_visual.set_meta("texture_count", 1)
+	interior_floor_visual.set_meta("material_count", 2)
+	interior_floor_visual.set_meta("floor_finish_profile", "large_format_1_2m_porcelain_rooms_matte_corridor_satin")
 	building.add_child(interior_floor_visual)
+
+	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#B8B6AE"), STAIR_FLOOR_ROUGHNESS)
+	var stair_surface_finish_visual := MeshInstance3D.new()
+	stair_surface_finish_visual.name = "TestBuildingStairFloorFinishes"
+	stair_surface_finish_visual.mesh = stair_surface_finish_mesh
+	stair_surface_finish_visual.material_override = stair_surface_finish_material
+	stair_surface_finish_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stair_surface_finish_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	stair_surface_finish_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	stair_surface_finish_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
+	stair_surface_finish_visual.set_meta("surface_count", stair_surface_finish_mesh.get_surface_count())
+	stair_surface_finish_visual.set_meta("texture_count", 1)
+	stair_surface_finish_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	stair_surface_finish_visual.set_meta("finish_profile", "satin_porcelain_tread_and_landing_top_surfaces")
+	building.add_child(stair_surface_finish_visual)
 
 	var interior_wall_material := StandardMaterial3D.new()
 	interior_wall_material.albedo_color = Color("#E5E8E5")
@@ -1127,7 +1248,8 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(facade_secondary_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(floor_slab_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
@@ -1153,7 +1275,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 15)
+	set_meta("building_render_batch_count", 17)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -1391,35 +1513,87 @@ func _append_beam_between(
 	tool.append_from(unit_box, 0, Transform3D(beam_basis, (start + finish) * 0.5))
 
 
-func _append_floor_slab(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float, cut_stair_opening: bool) -> void:
+func _append_switchback_stair_surface_finishes(
+	tool: SurfaceTool,
+	unit_plane: PlaneMesh,
+	floor_y: float
+) -> void:
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
+	var stair_landing_width := STAIR_LANE_B_Z - STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH
+	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	var tread_surface_size := Vector2(STAIR_TREAD_DEPTH - STAIR_TREAD_NOSING_DEPTH,
+		STAIR_TREAD_NOSING_WIDTH - 0.02)
+	var tread_basis := Basis.IDENTITY.scaled(Vector3(tread_surface_size.x, 1.0, tread_surface_size.y))
+
+	# The surface stops at the existing metal nosing; original treads, risers and
+	# walkable ramp collision retain their exact dimensions and elevations.
+	for step_index in range(STAIR_STEPS_PER_FLIGHT):
+		var step_top_y := floor_y + float(step_index + 1) * step_rise
+		var step_x := STAIR_START_X + (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		var flight_a_center := Vector3(step_x - STAIR_TREAD_NOSING_DEPTH * 0.5,
+			step_top_y + 0.002, STAIR_LANE_A_Z)
+		tool.append_from(unit_plane, 0, Transform3D(tread_basis, flight_a_center))
+
+		var return_step_top_y := floor_y + half_height + float(step_index + 1) * step_rise
+		var return_step_x := STAIR_END_X - (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
+		var flight_b_center := Vector3(return_step_x + STAIR_TREAD_NOSING_DEPTH * 0.5,
+			return_step_top_y + 0.002, STAIR_LANE_B_Z)
+		tool.append_from(unit_plane, 0, Transform3D(tread_basis, flight_b_center))
+
+	var mid_landing_size := Vector2(STAIR_LANDING_LENGTH - 0.04, stair_landing_width - 0.10)
+	var mid_landing_basis := Basis.IDENTITY.scaled(Vector3(mid_landing_size.x, 1.0, mid_landing_size.y))
+	var mid_landing_center := Vector3(STAIR_END_X + STAIR_LANDING_LENGTH * 0.5,
+		floor_y + half_height + 0.002, stair_z_center)
+	tool.append_from(unit_plane, 0, Transform3D(mid_landing_basis, mid_landing_center))
+
+	var upper_landing_size := Vector2(STAIR_TRANSFER_LANDING_LENGTH - 0.04, stair_landing_width - 0.10)
+	var upper_landing_basis := Basis.IDENTITY.scaled(Vector3(upper_landing_size.x, 1.0, upper_landing_size.y))
+	var upper_landing_center := Vector3(STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
+		floor_y + FLOOR_TO_FLOOR_HEIGHT + 0.002, stair_z_center)
+	tool.append_from(unit_plane, 0, Transform3D(upper_landing_basis, upper_landing_center))
+
+
+func _append_floor_slab_band(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	floor_y: float,
+	start_z: float,
+	finish_z: float,
+	cut_stair_opening: bool
+) -> void:
+	var band_depth := finish_z - start_z
+	if band_depth <= 0.0:
+		return
 	var slab_center_y := floor_y - FLOOR_SLAB_THICKNESS * 0.5
 	var half_x := BUILDING_SIZE.x * 0.5
-	var half_z := BUILDING_SIZE.y * 0.5
-	if not cut_stair_opening:
-		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
-			Vector3(0.0, slab_center_y, 0.0))
+	var opening_start_z := maxf(start_z, STAIR_OPENING_MIN_Z)
+	var opening_finish_z := minf(finish_z, STAIR_OPENING_MAX_Z)
+	if not cut_stair_opening or opening_finish_z <= opening_start_z:
+		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x, FLOOR_SLAB_THICKNESS, band_depth),
+			Vector3(0.0, slab_center_y, start_z + band_depth * 0.5))
 		return
 
-	# Four slab regions form a clean rectangular void around the stair flights and landings.
+	# Split only the room-zone strip intersected by the stairwell void.
 	var left_width := STAIR_OPENING_MIN_X + half_x
 	var right_width := half_x - STAIR_OPENING_MAX_X
 	var opening_width := STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X
-	var lower_depth := STAIR_OPENING_MIN_Z + half_z
-	var upper_depth := half_z - STAIR_OPENING_MAX_Z
+	var lower_depth := opening_start_z - start_z
+	var upper_depth := finish_z - opening_finish_z
 	if left_width > 0.0:
-		_append_box(tool, unit_box, Vector3(left_width, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
-			Vector3(-half_x + left_width * 0.5, slab_center_y, 0.0))
+		_append_box(tool, unit_box, Vector3(left_width, FLOOR_SLAB_THICKNESS, band_depth),
+			Vector3(-half_x + left_width * 0.5, slab_center_y, start_z + band_depth * 0.5))
 	if right_width > 0.0:
-		_append_box(tool, unit_box, Vector3(right_width, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
-			Vector3(STAIR_OPENING_MAX_X + right_width * 0.5, slab_center_y, 0.0))
+		_append_box(tool, unit_box, Vector3(right_width, FLOOR_SLAB_THICKNESS, band_depth),
+			Vector3(STAIR_OPENING_MAX_X + right_width * 0.5, slab_center_y, start_z + band_depth * 0.5))
 	if lower_depth > 0.0:
 		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth),
 			Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5,
-				slab_center_y, -half_z + lower_depth * 0.5))
+				slab_center_y, start_z + lower_depth * 0.5))
 	if upper_depth > 0.0:
 		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth),
 			Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5,
-				slab_center_y, STAIR_OPENING_MAX_Z + upper_depth * 0.5))
+				slab_center_y, opening_finish_z + upper_depth * 0.5))
 
 
 func _append_ceiling_finish(tool: SurfaceTool, ceiling_y: float, cut_stair_opening: bool) -> void:
