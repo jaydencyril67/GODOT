@@ -400,8 +400,8 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 12:
-		_fail("Stage 4.3 must add one room-identity mesh batch without changing the existing combined geometry strategy.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 13:
+		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("All ten floors must have twelve room fixtures and eight corridor fixtures.")
