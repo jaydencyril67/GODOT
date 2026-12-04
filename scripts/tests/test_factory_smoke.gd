@@ -905,14 +905,21 @@ func _run_test_factory_test() -> void:
 	if opened_distance_outward < 1.2:
 		var recorded_progress := float(factory.get("window_progress").get(0, -1.0))
 		var window_tween: Tween = factory.get("window_tweens").get(0)
-		_fail("Window swing debug: progress=%.3f tween_running=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s closed=%s opened=%s" % [
+		var expected_open_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 1.0)
+		var current_panel_multimesh: MultiMesh = operable_windows.multimesh
+		var same_resource := current_panel_multimesh == factory.get("window_panel_multimesh").multimesh
+		current_panel_multimesh.set_instance_transform(0, expected_open_transform)
+		var direct_set_transform: Transform3D = current_panel_multimesh.get_instance_transform(0)
+		_fail("Window swing debug: progress=%.3f tween_running=%s same_resource=%s direct_origin=%s direct_basis_x=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s opened=%s" % [
 			recorded_progress,
 			str(is_instance_valid(window_tween) and window_tween.is_running()),
+			str(same_resource),
+			str(direct_set_transform.origin),
+			str(direct_set_transform.basis.x),
 			opened_distance_outward,
 			float(first_window_record["open_angle"]),
 			str(first_window_outward),
 			str(opened_window_transform.basis.x),
-			str(closed_pane_center),
 			str(opened_pane_center)
 		])
 		return
