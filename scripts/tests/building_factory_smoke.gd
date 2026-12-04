@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FactoryScene = preload("res://scenes/building_factory.tscn")
+const FurnishingsScript = preload("res://scripts/world/security_building_furnishings.gd")
 
 
 func _initialize() -> void:
@@ -368,6 +369,29 @@ func _run_building_factory_test() -> void:
 		return
 	if int(building.get_meta("procedural_texture_count")) != 7:
 		_fail("The building must reuse seven procedural texture maps across its interior and structural finishes.")
+		return
+	var texture_stats: Dictionary = FurnishingsScript.get_procedural_texture_stats()
+	var texture_count := int(texture_stats.get("texture_count", 0))
+	var texture_payload_bytes := int(texture_stats.get("image_payload_bytes", 0))
+	var rgba8_equivalent_bytes := int(texture_stats.get("rgba8_equivalent_bytes", 0))
+	if texture_count != 7 or not bool(texture_stats.get("all_luminance", false)):
+		_fail("All seven procedural building maps must use single-channel luminance storage.")
+		return
+	if texture_payload_bytes <= 0 or rgba8_equivalent_bytes != texture_payload_bytes * 4:
+		_fail("Procedural luminance maps must use one quarter of the equivalent RGBA8 image payload.")
+		return
+	if int(texture_stats.get("mipmapped_texture_count", 0)) != texture_count:
+		_fail("Memory-optimised procedural textures must retain mipmaps for stable distant rendering.")
+		return
+	var cached_texture_a := FurnishingsScript._make_texture("paint", 17)
+	var cached_texture_b := FurnishingsScript._make_texture("paint", 17)
+	if cached_texture_a != cached_texture_b:
+		_fail("Repeated procedural texture requests must reuse the same GPU texture resource.")
+		return
+	var cached_materials_a: Dictionary = FurnishingsScript._create_materials()
+	var cached_materials_b: Dictionary = FurnishingsScript._create_materials()
+	if cached_materials_a.get("wood") != cached_materials_b.get("wood"):
+		_fail("Procedural fit-out materials must be shared between Security Building instances.")
 		return
 	if int(building.get_meta("furniture_count")) < 90 or int(building.get_meta("decoration_count")) < 30:
 		_fail("All nine rooms must be fully furnished with practical accessories.")
