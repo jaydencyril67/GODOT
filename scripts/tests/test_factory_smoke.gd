@@ -237,8 +237,28 @@ func _run_test_factory_test() -> void:
 	if interior_details.mesh.get_surface_count() != 1 or int(interior_details.get_meta("texture_count", -1)) != 0:
 		_fail("Stage 4.4 must not add a separate staircase mesh or texture.")
 		return
-	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 243:
-		_fail("Both switchback flights on all nine stair connections must have continuous rails and 243 non-overlapping supports.")
+	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 252:
+		_fail("Both switchback flights on all nine stair connections must have independent edge-aligned rails and 252 supports.")
+		return
+	var flight_a_rail_z_positions: Array = stair_railings.get_meta("flight_a_rail_z_positions", [])
+	var flight_b_rail_z_positions: Array = stair_railings.get_meta("flight_b_rail_z_positions", [])
+	if flight_a_rail_z_positions.size() != 2 or flight_b_rail_z_positions.size() != 2:
+		_fail("Each stair flight must have distinct inner and outer handrail positions.")
+		return
+	if not is_equal_approx(float(flight_a_rail_z_positions[0]), 4.875) or not is_equal_approx(float(flight_a_rail_z_positions[1]), 6.225) or not is_equal_approx(float(flight_b_rail_z_positions[0]), 6.525) or not is_equal_approx(float(flight_b_rail_z_positions[1]), 7.875):
+		_fail("Handrails must sit on the actual outer and inner edges of both 1.35 m stair flights, not in the 0.30 m inter-flight gap.")
+		return
+	if str(stair_railings.get_meta("alignment_profile", "")) != "each_flight_uses_its_own_inner_and_outer_tread_edges":
+		_fail("The staircase must use independently aligned inner rails for both flights.")
+		return
+	var rail_helper_start := factory_source.find("func _append_switchback_stair_railings(")
+	var rail_helper_end := factory_source.find("\n\nfunc _append_beam_between(", rail_helper_start)
+	if rail_helper_start < 0 or rail_helper_end <= rail_helper_start:
+		_fail("The switchback railing geometry helper could not be verified.")
+		return
+	var rail_helper_source := factory_source.substr(rail_helper_start, rail_helper_end - rail_helper_start)
+	if rail_helper_source.contains("center_rail_z") or rail_helper_source.contains("first_post_index") or not rail_helper_source.contains("STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5") or not rail_helper_source.contains("STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5"):
+		_fail("Railing geometry must follow the actual inner edge of each separate stair flight.")
 		return
 	var interior_detail_material := interior_details.material_override as StandardMaterial3D
 	var stair_rail_material := stair_railings.material_override as StandardMaterial3D

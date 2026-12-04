@@ -545,7 +545,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_railing_handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * (4 * 7 - 1))
+	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * (4 * 7))
 	building.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
 	building.set_meta("stair_railing_collision_included", true)
 	add_child(building)
@@ -858,7 +858,16 @@ func _build_plain_white_building() -> void:
 	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	stair_rail_visual.set_meta("flight_count", (FLOOR_COUNT - 1) * 2)
 	stair_rail_visual.set_meta("handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * (4 * 7 - 1))
+	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * (4 * 7))
+	stair_rail_visual.set_meta("flight_a_rail_z_positions", [
+		STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5,
+		STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5
+	])
+	stair_rail_visual.set_meta("flight_b_rail_z_positions", [
+		STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5,
+		STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5
+	])
+	stair_rail_visual.set_meta("alignment_profile", "each_flight_uses_its_own_inner_and_outer_tread_edges")
 	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
 	stair_rail_visual.set_meta("texture_count", 0)
 	building.add_child(stair_rail_visual)
@@ -1052,38 +1061,38 @@ func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor
 func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
 	var run := STAIR_END_X - STAIR_START_X
 	var half_rise := FLOOR_TO_FLOOR_HEIGHT * 0.5
-	var center_rail_z := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	# Each flight has its own true inner edge. The two lanes are 0.30 m apart,
+	# so a shared centre rail would sit between both treads and appear detached.
 	var flight_a_rails: Array[float] = [
 		STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5,
-		center_rail_z
+		STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH * 0.5
 	]
 	var flight_b_rails: Array[float] = [
-		center_rail_z,
+		STAIR_LANE_B_Z - STAIR_FLIGHT_WIDTH * 0.5,
 		STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5
 	]
 
+	# Seven evenly spaced uprights per edge. The post tops meet the handrail
+	# centreline, allowing the rail volume to overlap each post cleanly.
 	for rail_z in flight_a_rails:
 		for post_index in range(7):
 			var t := float(post_index) / 6.0
 			var post_x := STAIR_START_X + run * t
 			var base_y := floor_y + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.94, 0.06),
-				Vector3(post_x, base_y + 0.47, rail_z))
+			_append_box(tool, unit_box, Vector3(0.06, 0.96, 0.06),
+				Vector3(post_x, base_y + 0.48, rail_z))
 		_append_beam_between(tool, unit_box,
 			Vector3(STAIR_START_X, floor_y + 0.96, rail_z),
 			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
 			0.075, 0.075)
 
 	for rail_z in flight_b_rails:
-		# The inner post at the mid-landing is shared with the end of Flight A.
-		# Skip that duplicate on Flight B to avoid coincident faces.
-		var first_post_index := 1 if is_equal_approx(rail_z, center_rail_z) else 0
-		for post_index in range(first_post_index, 7):
+		for post_index in range(7):
 			var t := float(post_index) / 6.0
 			var post_x := STAIR_END_X - run * t
 			var base_y := floor_y + half_rise + half_rise * t
-			_append_box(tool, unit_box, Vector3(0.06, 0.94, 0.06),
-				Vector3(post_x, base_y + 0.47, rail_z))
+			_append_box(tool, unit_box, Vector3(0.06, 0.96, 0.06),
+				Vector3(post_x, base_y + 0.48, rail_z))
 		_append_beam_between(tool, unit_box,
 			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
 			Vector3(STAIR_START_X, floor_y + FLOOR_TO_FLOOR_HEIGHT + 0.96, rail_z),
