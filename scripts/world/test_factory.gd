@@ -49,6 +49,11 @@ const MOVEMENT_DECELERATION := 20.0
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0055
+const DOOR_INTERACTION_RADIUS := 2.8
+const ROOM_DOOR_WIDTH := 2.2
+const ROOM_DOOR_HEIGHT := 2.4
+const ROOM_DOOR_OPEN_OFFSET := 2.5
+const ROOM_DOORS_PER_FLOOR := 12
 
 var player: CharacterBody3D
 var player_camera: Camera3D
@@ -64,6 +69,15 @@ var entrance_door_system: Node3D
 var entrance_door_leaves: Array[AnimatableBody3D] = []
 var entrance_door_tween: Tween
 var entrance_door_open := false
+var selected_door_type := ""
+var selected_room_door_index := -1
+var room_door_multimesh: MultiMeshInstance3D
+var room_door_collision_shape: CollisionShape3D
+var room_door_data: Array[Dictionary] = []
+var room_door_open_states: Dictionary = {}
+var room_door_collision_exclusions: Dictionary = {}
+var room_door_progress: Dictionary = {}
+var room_door_tweens: Dictionary = {}
 
 
 func _ready() -> void:
@@ -82,10 +96,12 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 4)
+	set_meta("building_render_batch_count", 5)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
-	set_meta("rendering_profile", "one_combined_white_shell_one_combined_fixed_glazing_two_animated_door_leaf_batches_no_textures")
+	set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	set_meta("room_door_collision_body_count", 1)
+	set_meta("rendering_profile", "one_white_shell_one_fixed_glazing_two_animated_entry_leaves_one_room_door_multimesh_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -240,6 +256,12 @@ func _build_plain_white_building() -> void:
 	building.set_meta("front_entry_door_open_center_offset_metres", 4.85)
 	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
+	building.set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	building.set_meta("room_doors_per_floor", ROOM_DOORS_PER_FLOOR)
+	building.set_meta("room_door_width_metres", ROOM_DOOR_WIDTH)
+	building.set_meta("room_door_height_metres", ROOM_DOOR_HEIGHT)
+	building.set_meta("room_door_multimesh_instance_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
+	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
 	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
@@ -259,7 +281,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 4)
+	building.set_meta("architecture_render_batches", 5)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -414,6 +436,7 @@ func _build_plain_white_building() -> void:
 	glazing_visual.set_meta("texture_count", 0)
 	building.add_child(glazing_visual)
 	_build_entrance_door_system(building)
+	_build_room_door_system(building)
 
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "TestBuildingCollision"
@@ -446,7 +469,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 4)
+	set_meta("building_render_batch_count", 5)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -723,10 +746,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	building.set_meta("animated_entrance_door_surface_count", entrance_door_leaves.size())
 
 
-func _create_entrance_door_leaf_mesh(leaf_width: float, leaf_height: float) -> ArrayMesh:
+func _create_entrance_door_leaf_mesh(
+	leaf_width: float, leaf_height: float, center_y: float = 1.40
+) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var center_y := 1.40
 	var frame_depth := 0.12
 	var rail_width := 0.07
 	var half_width := leaf_width * 0.5
@@ -784,18 +808,16 @@ func _set_entrance_door_open(open: bool) -> void:
 	entrance_door_open = open
 	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
 		entrance_door_tween.kill()
-
 	if entrance_door_leaves.size() > 0:
 		entrance_door_tween = create_tween().set_parallel(true)
 		for door_leaf in entrance_door_leaves:
 			var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
-			var target_position := Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
 			entrance_door_tween.tween_property(
-				door_leaf, "position", target_position, 0.45
+				door_leaf, "position",
+				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), 0.45
 			).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-
-	if is_instance_valid(entrance_door_button):
-		entrance_door_button.text = "CLOSE DOOR" if open else "OPEN DOOR"
+	if is_instance_valid(entrance_door_button) and selected_door_type == "entrance":
+		entrance_door_button.text = "CLOSE" if open else "OPEN"
 		entrance_door_button.set_pressed_no_signal(open)
 		entrance_door_button.set_meta("door_open", open)
 	if is_instance_valid(entrance_door_system):
@@ -803,6 +825,173 @@ func _set_entrance_door_open(open: bool) -> void:
 	var building := find_child("TestBuilding01", true, false)
 	if building != null:
 		building.set_meta("front_entry_door_state", "open" if open else "closed")
+
+
+func _on_nearby_door_button_toggled(open: bool) -> void:
+	if selected_door_type == "entrance":
+		_set_entrance_door_open(open)
+	elif selected_door_type == "room" and selected_room_door_index >= 0:
+		_set_room_door_open(selected_room_door_index, open)
+
+
+func _update_nearby_door_control() -> void:
+	if not is_instance_valid(entrance_door_button) or not is_instance_valid(player):
+		return
+	var nearest_distance := DOOR_INTERACTION_RADIUS
+	var nearest_type := ""
+	var nearest_index := -1
+	var entrance_point := Vector3(0.0, 1.40, BUILDING_SIZE.y * 0.5 + 0.22)
+	var entrance_distance := player.global_position.distance_to(entrance_point)
+	if entrance_distance <= nearest_distance:
+		nearest_distance = entrance_distance
+		nearest_type = "entrance"
+	for door_index in range(room_door_data.size()):
+		var door_position: Vector3 = room_door_data[door_index]["position"]
+		var distance := player.global_position.distance_to(door_position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_type = "room"
+			nearest_index = door_index
+	if nearest_type.is_empty():
+		selected_door_type = ""
+		selected_room_door_index = -1
+		entrance_door_button.visible = false
+		return
+	selected_door_type = nearest_type
+	selected_room_door_index = nearest_index
+	var is_open := entrance_door_open if nearest_type == "entrance" else bool(room_door_open_states.get(nearest_index, false))
+	entrance_door_button.visible = true
+	entrance_door_button.text = "CLOSE" if is_open else "OPEN"
+	entrance_door_button.set_pressed_no_signal(is_open)
+	entrance_door_button.set_meta("door_open", is_open)
+	entrance_door_button.set_meta("nearby_door_type", nearest_type)
+	entrance_door_button.set_meta("nearby_door_index", nearest_index)
+
+
+func _build_room_door_system(building: Node3D) -> void:
+	room_door_data.clear()
+	room_door_open_states.clear()
+	room_door_collision_exclusions.clear()
+	room_door_progress.clear()
+	var door_mesh := _create_entrance_door_leaf_mesh(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_HEIGHT * 0.5)
+	if door_mesh == null or door_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined room door mesh could not be generated.")
+		return
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color.WHITE
+	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	door_material.vertex_color_use_as_albedo = true
+	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	door_material.roughness = 0.24
+	door_material.metallic = 0.05
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = door_mesh
+	multimesh.instance_count = FLOOR_COUNT * ROOM_DOORS_PER_FLOOR
+	room_door_multimesh = MultiMeshInstance3D.new()
+	room_door_multimesh.name = "AllRoomDoorsMultiMesh"
+	room_door_multimesh.multimesh = multimesh
+	room_door_multimesh.material_override = door_material
+	room_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	room_door_multimesh.set_meta("door_count", multimesh.instance_count)
+	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
+	room_door_multimesh.set_meta("texture_count", 0)
+	building.add_child(room_door_multimesh)
+
+	var collision_box := BoxMesh.new()
+	collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12)
+	var collision_geometry := SurfaceTool.new()
+	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+	var door_index := 0
+	for floor_index in range(FLOOR_COUNT):
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		for partition_z in [-1.6, 1.6]:
+			for center_x in door_centers:
+				var position := Vector3(float(center_x), floor_y, float(partition_z))
+				var direction := 1.0 if float(center_x) < 0.0 else -1.0
+				room_door_data.append({"position": position, "open_offset": direction * ROOM_DOOR_OPEN_OFFSET})
+				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, position))
+				_append_box(collision_geometry, collision_box, collision_box.size,
+					position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+				room_door_progress[door_index] = 0.0
+				door_index += 1
+
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "RoomDoorCollisionBody"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+	room_door_collision_shape = CollisionShape3D.new()
+	room_door_collision_shape.name = "RoomDoorCombinedCollision"
+	var collision_mesh := collision_geometry.commit()
+	if collision_mesh == null:
+		push_error("[TestFactory] Combined room door collision mesh could not be generated.")
+		return
+	room_door_collision_shape.shape = collision_mesh.create_trimesh_shape()
+	collision_body.add_child(room_door_collision_shape)
+	building.add_child(collision_body)
+	building.set_meta("room_door_count", room_door_data.size())
+	building.set_meta("room_door_multimesh_instance_count", multimesh.instance_count)
+	building.set_meta("room_door_render_batch_count", 1)
+	building.set_meta("room_door_collision_shape_count", 1)
+
+
+func _set_room_door_open(door_index: int, open: bool) -> void:
+	if door_index < 0 or door_index >= room_door_data.size():
+		return
+	if room_door_tweens.has(door_index):
+		var old_tween: Tween = room_door_tweens[door_index]
+		if is_instance_valid(old_tween) and old_tween.is_running():
+			old_tween.kill()
+	room_door_open_states[door_index] = open
+	if open:
+		room_door_collision_exclusions[door_index] = true
+		_refresh_room_door_collision()
+	var current := float(room_door_progress.get(door_index, 0.0))
+	var target := 1.0 if open else 0.0
+	var tween := create_tween()
+	room_door_tweens[door_index] = tween
+	tween.tween_method(Callable(self, "_set_room_door_visual_progress").bind(door_index),
+		current, target, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if not open:
+		tween.finished.connect(_finish_room_door_close.bind(door_index))
+
+
+func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
+	if door_index < 0 or door_index >= room_door_data.size() or room_door_multimesh == null:
+		return
+	room_door_progress[door_index] = progress
+	var data: Dictionary = room_door_data[door_index]
+	var position: Vector3 = data["position"]
+	position.x += float(data["open_offset"]) * progress
+	room_door_multimesh.multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, position))
+
+
+func _finish_room_door_close(door_index: int) -> void:
+	if bool(room_door_open_states.get(door_index, false)):
+		return
+	room_door_collision_exclusions.erase(door_index)
+	_refresh_room_door_collision()
+
+
+func _refresh_room_door_collision() -> void:
+	if not is_instance_valid(room_door_collision_shape):
+		return
+	var collision_box := BoxMesh.new()
+	collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12)
+	var geometry := SurfaceTool.new()
+	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for door_index in range(room_door_data.size()):
+		if room_door_collision_exclusions.has(door_index):
+			continue
+		var position: Vector3 = room_door_data[door_index]["position"]
+		_append_box(geometry, collision_box, collision_box.size, position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+	geometry.generate_normals()
+	geometry.index()
+	var mesh := geometry.commit()
+	if mesh != null:
+		room_door_collision_shape.shape = mesh.create_trimesh_shape()
 
 
 func _append_window_glazing(
@@ -1059,7 +1248,7 @@ func _build_interface() -> void:
 	root.add_child(run_button)
 
 	# Round entrance action button on the right-hand camera/control side.
-	entrance_door_button = _make_button("OPEN DOOR", Vector2.ZERO, Vector2(96.0, 96.0))
+	entrance_door_button = _make_button("OPEN", Vector2.ZERO, Vector2(96.0, 96.0))
 	entrance_door_button.name = "TestFactoryEntranceDoorButton"
 	entrance_door_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	entrance_door_button.offset_left = -122.0
@@ -1069,10 +1258,11 @@ func _build_interface() -> void:
 	entrance_door_button.custom_minimum_size = Vector2(96.0, 96.0)
 	entrance_door_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	entrance_door_button.toggle_mode = true
-	entrance_door_button.tooltip_text = "Open or close the main entrance"
+	entrance_door_button.visible = false
+	entrance_door_button.tooltip_text = "Open or close a nearby door"
 	entrance_door_button.set_meta("round_action_button", true)
 	entrance_door_button.set_meta("control_side", "right")
-	entrance_door_button.toggled.connect(_set_entrance_door_open)
+	entrance_door_button.toggled.connect(_on_nearby_door_button_toggled)
 	entrance_door_button.add_theme_font_size_override("font_size", 11)
 	entrance_door_button.add_theme_color_override("font_color", Color.WHITE)
 	entrance_door_button.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -1201,6 +1391,7 @@ func _update_movement_diagnostics(
 
 func _process(_delta: float) -> void:
 	_update_camera()
+	_update_nearby_door_control()
 
 
 func _update_camera() -> void:
