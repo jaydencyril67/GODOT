@@ -616,10 +616,10 @@ static func _add_glb_asset(
 	var batch_key := asset_file + "::" + zone_name
 	var asset_batches: Dictionary = tools["__asset_batches"]
 	if not asset_batches.has(batch_key):
-		var batch_tool := SurfaceTool.new()
-		batch_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var new_batch_tool := SurfaceTool.new()
+		new_batch_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		asset_batches[batch_key] = {
-			"tool": batch_tool,
+			"tool": new_batch_tool,
 			"material": asset_data["material"],
 			"asset_file": asset_file,
 			"zone": zone_name
