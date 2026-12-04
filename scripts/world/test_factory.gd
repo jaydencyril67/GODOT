@@ -27,11 +27,11 @@ const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
 const STAIR_LANE_A_Z := 5.55
 const STAIR_LANE_B_Z := 7.20
-const STAIR_START_X := 16.8
-const STAIR_END_X := 20.4
+const STAIR_START_X := 17.2
+const STAIR_END_X := 20.8
 const STAIR_LANDING_LENGTH := 1.4
-const STAIR_RAMP_EXTENSION := 0.2
-const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_RAMP_EXTENSION - 0.15
+const STAIR_TRANSFER_LANDING_LENGTH := 0.4
+const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH
 const STAIR_OPENING_MAX_X := STAIR_END_X + STAIR_LANDING_LENGTH
 const STAIR_OPENING_MIN_Z := STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5 - 0.10
 const STAIR_OPENING_MAX_Z := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.10
@@ -227,6 +227,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_landing_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_opening_count", FLOOR_COUNT - 1)
 	building.set_meta("stair_ramp_collision_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_landing_collision_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
@@ -355,10 +356,13 @@ func _build_plain_white_building() -> void:
 	collision.shape = base_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
 	for floor_index in range(FLOOR_COUNT - 1):
-		_add_stair_ramp_collision(collision_body, floor_index, float(floor_index) * FLOOR_TO_FLOOR_HEIGHT)
+		var stair_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
+		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
 
 	building.set_meta("stair_ramp_collision_nodes", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_landing_collision_nodes", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	set_meta("building_render_batch_count", 1)
@@ -424,37 +428,24 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 		_append_box(tool, unit_box, Vector3(STAIR_TREAD_DEPTH, step_height, STAIR_FLIGHT_WIDTH),
 			Vector3(step_x, floor_y + half_height - FLOOR_BASE_EMBED_DEPTH + step_height * 0.5, STAIR_LANE_B_Z))
 
-	# Upper transfer landing joins this stair's exit to the next floor's first flight.
-	# It starts immediately after the final upper tread, so no coplanar face overlaps it.
+	# Upper transfer landing is a short cross-platform: Flight B exits at its east edge,
+	# and the next floor's Flight A begins from that same edge in the other lane.
 	_append_box(tool, unit_box,
-		Vector3(STAIR_LANDING_LENGTH - STAIR_TREAD_DEPTH, 0.18, stair_landing_width),
-		Vector3(STAIR_START_X + STAIR_TREAD_DEPTH + (STAIR_LANDING_LENGTH - STAIR_TREAD_DEPTH) * 0.5,
+		Vector3(STAIR_TRANSFER_LANDING_LENGTH, 0.18, stair_landing_width),
+		Vector3(STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
 			floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09, stair_z_center))
 
 
 func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var horizontal_run := STAIR_END_X - STAIR_START_X
+	var slope_angle := atan(half_height / horizontal_run)
+	var ramp_length := horizontal_run / cos(slope_angle)
 	var ramp_thickness := 0.12
 	var ramp_width := STAIR_FLIGHT_WIDTH * 0.86
+	var center_x := (STAIR_START_X + STAIR_END_X) * 0.5
 
 	for flight_index in range(2):
-		var ramp_start_x := STAIR_START_X - STAIR_RAMP_EXTENSION
-		var ramp_end_x := STAIR_END_X
-		var base_y := floor_y
-		var lane_z := STAIR_LANE_A_Z
-		var angle_sign := 1.0
-		if flight_index == 1:
-			# Flight B returns westward and finishes exactly at the upper transfer landing.
-			ramp_start_x = STAIR_START_X + STAIR_TREAD_DEPTH
-			ramp_end_x = STAIR_END_X + STAIR_RAMP_EXTENSION
-			base_y = floor_y + half_height
-			lane_z = STAIR_LANE_B_Z
-			angle_sign = -1.0
-
-		var horizontal_run := ramp_end_x - ramp_start_x
-		var slope_angle := atan(half_height / horizontal_run)
-		# Box length is the slope hypotenuse; its horizontal projection exactly matches the run.
-		var ramp_length := horizontal_run / cos(slope_angle)
 		var ramp := CollisionShape3D.new()
 		ramp.name = "StairRampCollision_Floor%02d_Flight%s" % [
 			floor_index + 1, "A" if flight_index == 0 else "B"
@@ -462,13 +453,45 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 		var ramp_shape := BoxShape3D.new()
 		ramp_shape.size = Vector3(ramp_length, ramp_thickness, ramp_width)
 		ramp.shape = ramp_shape
+		var base_y := floor_y if flight_index == 0 else floor_y + half_height
+		var lane_z := STAIR_LANE_A_Z if flight_index == 0 else STAIR_LANE_B_Z
 		ramp.position = Vector3(
-			(ramp_start_x + ramp_end_x) * 0.5,
+			center_x,
 			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle),
 			lane_z
 		)
-		ramp.rotation.z = slope_angle * angle_sign
+		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
 		collision_body.add_child(ramp)
+
+
+func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
+	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	var stair_landing_width := STAIR_LANE_B_Z - STAIR_LANE_A_Z + STAIR_FLIGHT_WIDTH
+	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
+
+	var mid_landing := CollisionShape3D.new()
+	mid_landing.name = "StairLandingCollision_Floor%02d_Mid" % (floor_index + 1)
+	var mid_shape := BoxShape3D.new()
+	mid_shape.size = Vector3(STAIR_LANDING_LENGTH, 0.18, stair_landing_width)
+	mid_landing.shape = mid_shape
+	mid_landing.position = Vector3(
+		STAIR_END_X + STAIR_LANDING_LENGTH * 0.5,
+		floor_y + half_height - 0.09,
+		stair_z_center
+	)
+	collision_body.add_child(mid_landing)
+
+	var upper_landing := CollisionShape3D.new()
+	upper_landing.name = "StairLandingCollision_Floor%02d_Upper" % (floor_index + 1)
+	var upper_shape := BoxShape3D.new()
+	upper_shape.size = Vector3(STAIR_TRANSFER_LANDING_LENGTH, 0.18, stair_landing_width)
+	upper_landing.shape = upper_shape
+	upper_landing.position = Vector3(
+		STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
+		floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09,
+		stair_z_center
+	)
+	collision_body.add_child(upper_landing)
 
 
 func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMesh) -> void:
