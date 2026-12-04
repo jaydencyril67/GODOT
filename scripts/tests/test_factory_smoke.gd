@@ -863,7 +863,9 @@ func _run_test_factory_test() -> void:
 		return
 	print("ROOM_DOOR_BEFORE_CLOSE field=", factory.get("room_door_multimesh"), " node=", room_doors, " transform=", room_doors.multimesh.get_instance_transform(0))
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
-	print("ROOM_DOOR_AFTER_PROGRESS field=", factory.get("room_door_multimesh"), " transform=", room_doors.multimesh.get_instance_transform(0))
+	print("ROOM_DOOR_AFTER_PROGRESS field=", factory.get("room_door_multimesh"), " data_count=", room_door_data.size(), " progress=", factory.get("room_door_progress"), " transform=", room_doors.multimesh.get_instance_transform(0))
+	room_doors.multimesh.set_instance_transform(0, factory.call("_get_room_door_transform", 0, 0.0))
+	print("ROOM_DOOR_AFTER_DIRECT_SET transform=", room_doors.multimesh.get_instance_transform(0))
 	factory.call("_finish_room_door_close", 0)
 	if factory.get("room_door_collision_exclusions").has(0):
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
