@@ -323,7 +323,8 @@ func _run_test_factory_test() -> void:
 	if door_button.visible:
 		_fail("The contextual door button must be hidden when no door is nearby.")
 		return
-	player.position = Vector3(-19.8, 0.0, -1.6)
+	var nearby_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	nearby_test_player.position = Vector3(-19.8, 0.0, -1.6)
 	factory.call("_update_nearby_door_control")
 	if not door_button.visible or door_button.text != "OPEN" or str(door_button.get_meta("nearby_door_type", "")) != "room":
 		_fail("The short OPEN button must appear when approaching a room door.")
@@ -335,7 +336,6 @@ func _run_test_factory_test() -> void:
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when the action is toggled again.")
-		return
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
 		_fail("Closed door leaves must meet exactly at the centre line.")
