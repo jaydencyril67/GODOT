@@ -18,11 +18,11 @@ const DOOR_WIDTH := 4.0
 const DOOR_HEIGHT := 4.2
 const PARTITION_HEIGHT := 4.2
 const PARTITION_THICKNESS := 0.18
-const WALK_SPEED := 2.5
-const RUN_SPEED := 5.5
+const WALK_SPEED_MAX := 2.5
+const RUN_SPEED_MAX := 5.5
 const WALK_ACCELERATION := 16.0
 const RUN_ACCELERATION := 18.0
-const DECELERATION := 20.0
+const MOVEMENT_DECELERATION := 20.0
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
 const LOOK_SENSITIVITY := 0.0055
@@ -53,6 +53,9 @@ func _ready() -> void:
 	set_meta("building_collision_body_count", 1)
 	set_meta("rendering_profile", "single_untextured_white_mesh_no_furniture_no_realtime_shadows")
 	set_meta("character_controller", "campus_first_person_interpolated")
+	set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
+	set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
+	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
 	_build_worksite_floor()
 	_build_plain_white_building()
 	_build_character()
@@ -350,9 +353,18 @@ func _build_interface() -> void:
 	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 	root.add_child(movement_joystick)
 
-	var run_button := _make_button("RUN", Vector2(-122.0, -88.0), Vector2(104.0, 54.0))
+	# Match the Campus RUN control exactly: same size, anchor and position.
+	var run_button := _make_button("RUN", Vector2(270.0, -198.0), Vector2(82.0, 82.0))
 	run_button.name = "TestFactoryRunButton"
-	run_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	run_button.offset_left = 270.0
+	run_button.offset_top = -198.0
+	run_button.offset_right = 352.0
+	run_button.offset_bottom = -116.0
+	run_button.custom_minimum_size = Vector2(82.0, 82.0)
+	run_button.tooltip_text = "Hold to run"
+	run_button.set_meta("hold_to_sprint", true)
+	run_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
 	run_button.button_down.connect(_set_sprint_pressed.bind(true))
 	run_button.button_up.connect(_set_sprint_pressed.bind(false))
 	root.add_child(run_button)
@@ -399,10 +411,10 @@ func _physics_process(delta: float) -> void:
 		if direction.length_squared() > 0.000001:
 			var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
 			if sprinting:
-				walk_speed *= RUN_SPEED / WALK_SPEED
+				walk_speed *= RUN_SPEED_MAX / WALK_SPEED_MAX
 			target_horizontal_velocity = direction.normalized() * walk_speed
 	var current_horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
-	var movement_acceleration := DECELERATION
+	var movement_acceleration := MOVEMENT_DECELERATION
 	if target_horizontal_velocity.length_squared() > 0.000001:
 		movement_acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
 	var horizontal_velocity := current_horizontal_velocity.move_toward(target_horizontal_velocity, movement_acceleration * delta)
@@ -437,7 +449,7 @@ func _update_camera() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var viewport_width := get_viewport().get_visible_rect().size.x
-	var camera_start_x := maxf(220.0, viewport_width * 0.48)
+	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 	if event is InputEventScreenTouch:
 		if event.pressed and event.position.x >= camera_start_x and camera_touch_index == -1:
 			camera_touch_index = event.index
