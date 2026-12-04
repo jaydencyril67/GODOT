@@ -243,6 +243,9 @@ func _run_building_factory_test() -> void:
 		_fail("The building must include its complete InteriorFitOut.")
 		return
 	var furniture_batches := 0
+	var furniture_room_zone_count := 0
+	var furniture_glb_batch_count := 0
+	var furniture_floor_finish_count := 0
 	for child in fitout.get_children():
 		if child is MeshInstance3D:
 			furniture_batches += 1
@@ -258,8 +261,41 @@ func _run_building_factory_test() -> void:
 			if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or batch.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 				_fail("Furniture batches must not introduce real-time shadows or GI costs.")
 				return
-	if furniture_batches != 8 or int(building.get_meta("furniture_mesh_batch_count")) != 8 or int(building.get_meta("furniture_render_zone_count")) != 7:
-		_fail("The fit-out must remain grouped into seven room zones plus one separate floor-finish batch.")
+			if batch.name.begins_with("FitOutZone_"):
+				furniture_room_zone_count += 1
+			elif bool(batch.get_meta("external_glb_asset_batch", false)):
+				furniture_glb_batch_count += 1
+				var source_glb := str(batch.get_meta("source_glb", ""))
+				var source_zone := str(batch.get_meta("render_zone", ""))
+				if not source_glb.ends_with(".glb") or source_zone.is_empty() or not bool(batch.get_meta("static_combined_glb_instances", false)):
+					_fail("Every reusable GLB render batch must retain its source asset, room zone and static-batching metadata.")
+					return
+				if not batch.is_in_group("security_building_render_zones"):
+					_fail("Reusable GLB batches must participate in camera-focus culling.")
+					return
+				if not is_equal_approx(batch.visibility_range_end, 44.0) or not is_equal_approx(batch.visibility_range_end_margin, 6.0):
+					_fail("Reusable GLB batches must preserve the room furniture distance-culling thresholds.")
+					return
+			elif bool(batch.get_meta("floor_finish", false)):
+				furniture_floor_finish_count += 1
+	if furniture_room_zone_count != 7 or furniture_floor_finish_count != 1:
+		_fail("The fit-out must retain seven room-zone batches and one separate floor-finish batch.")
+		return
+	if furniture_glb_batch_count != int(building.get_meta("furniture_glb_batch_count", -1)):
+		_fail("Reusable GLB assets must be combined by source model and room zone.")
+		return
+	if furniture_batches != furniture_room_zone_count + furniture_floor_finish_count + furniture_glb_batch_count:
+		_fail("Every furniture mesh batch must be classified as a room zone, reusable GLB batch or floor finish.")
+		return
+	if furniture_batches != int(building.get_meta("furniture_mesh_batch_count")):
+		_fail("Furniture mesh-batch metadata must match the actual number of combined meshes.")
+		return
+	if int(building.get_meta("furniture_render_zone_count")) != 7:
+		_fail("The building must expose seven procedural room render zones.")
+		return
+	var expected_total_render_zones := furniture_room_zone_count + furniture_glb_batch_count
+	if int(building.get_meta("furniture_total_render_zone_count")) != expected_total_render_zones:
+		_fail("All room-zone and reusable GLB batches must be included in the camera-focus render-zone total.")
 		return
 	if int(building.get_meta("furniture_material_surface_count")) < 30:
 		_fail("Spatially batched furniture must retain shared material surfaces in each visible room zone.")
@@ -349,13 +385,13 @@ func _run_building_factory_test() -> void:
 		var zone := zone_value as MeshInstance3D
 		if zone != null and zone.visible:
 			visible_render_zones += 1
-	if total_render_zones != 7 or visible_render_zones <= 0 or visible_render_zones >= total_render_zones:
+	if total_render_zones != expected_total_render_zones or visible_render_zones <= 0 or visible_render_zones >= total_render_zones:
 		_fail("Front-focus rendering must retain nearby zones and cull zones behind the camera.")
 		return
 	factory.set("camera_yaw", 0.0)
 	factory.call("_update_character_camera")
 	factory.call("_update_render_focus")
-	if int(factory.get_meta("render_focus_zone_total")) != 7 or int(factory.get_meta("active_render_zone_count")) != 7:
+	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or int(factory.get_meta("active_render_zone_count")) != expected_total_render_zones:
 		_fail("The live camera focus controller must track and reveal the seven zones that are in front of the camera.")
 		return
 
