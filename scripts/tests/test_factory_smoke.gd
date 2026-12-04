@@ -203,8 +203,8 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 2:
-		_fail("Stage 3.2 must use one combined white shell batch and one combined glazing batch.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 4:
+		_fail("Stage 3.3 must use four combined batches: white shell, fixed glazing and two animated door leaves.")
 		return
 	if not bool(building.get_meta("stage_3_1_preserved", false)):
 		_fail("Stage 3.2 must preserve all Stage 3.1 structural facade work.")
