@@ -103,6 +103,7 @@ func _ready() -> void:
 	set_meta("room_door_count", FLOOR_COUNT * ROOM_DOORS_PER_FLOOR)
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
+	set_meta("room_door_collision_body_count", 1)
 	set_meta("rendering_profile", "one_white_shell_one_fixed_glazing_one_ceiling_fixture_surface_two_animated_entry_leaves_one_room_door_multimesh_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
