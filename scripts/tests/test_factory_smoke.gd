@@ -173,15 +173,18 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("stair_ramp_collision_count", -1)) != 18:
 		_fail("Every visible stair flight needs a walkable continuous ramp collider.")
 		return
-	if int(building.get_meta("stair_ramp_collision_nodes", -1)) != 18:
-		_fail("The shared building collider must contain all 18 staircase ramp shapes.")
+	if int(building.get_meta("stair_ramp_collision_nodes", -1)) != 18 or int(building.get_meta("stair_landing_collision_nodes", -1)) != 18:
+		_fail("The shared building collider must contain all 18 stair ramps and 18 landing platforms.")
 		return
-	var collision_child_count := 0
+	var ramp_collision_count := 0
+	var landing_collision_count := 0
 	for collision_child in building_collision.get_children():
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("StairRampCollision_"):
-			collision_child_count += 1
-	if collision_child_count != 18:
-		_fail("The physical stair ramps are missing from the shared building collision body.")
+			ramp_collision_count += 1
+		elif collision_child is CollisionShape3D and collision_child.name.begins_with("StairLandingCollision_"):
+			landing_collision_count += 1
+	if ramp_collision_count != 18 or landing_collision_count != 18:
+		_fail("The physical stair ramps and transfer landings are missing from the shared building collision body.")
 		return
 	if str(building.get_meta("floor_surface_profile", "")) != "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker":
 		_fail("The floor surfaces must use the same solid matte white finish as the building body.")
