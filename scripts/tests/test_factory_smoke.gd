@@ -1028,8 +1028,8 @@ func _run_test_factory_test() -> void:
 	if not closed_again_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not closed_again_transform.origin.is_equal_approx(closed_window_transform.origin):
 		_fail("A closed window sash must return to its original precisely aligned frame position.")
 		return
-	var closed_window_collision := window_collision_shapes[0]
-	var closed_window_box := closed_window_collision.shape as BoxShape3D
+	var closed_window_collision: CollisionShape3D = window_collision_shapes[0] as CollisionShape3D
+	var closed_window_box: BoxShape3D = closed_window_collision.shape as BoxShape3D
 	if closed_window_box == null or not is_equal_approx(closed_window_box.size.x, float(window_catalogue[0]["glass_width"])):
 		_fail("Closing a window must restore the full-width pane collision on its shared building body.")
 		return
