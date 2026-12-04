@@ -98,6 +98,10 @@ func _run_test_factory_test() -> void:
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
 		_fail("The entire building must render as one combined mesh surface.")
 		return
+	var building_bounds := building_visual.mesh.get_aabb()
+	if not is_equal_approx(building_bounds.size.y, 36.2):
+		_fail("The actual combined mesh bounds must represent the full ten-floor structure.")
+		return
 	var white_material := building_visual.material_override as StandardMaterial3D
 	if white_material == null or white_material.albedo_texture != null or white_material.albedo_color != Color.WHITE:
 		_fail("The building must use one plain white material with no texture.")
