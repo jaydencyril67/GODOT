@@ -2135,7 +2135,7 @@ func _append_window_glazing(
 func _build_openable_window_system(
 	building: Node3D,
 	collision_body: StaticBody3D,
-	unit_box: BoxMesh
+	_unit_box: BoxMesh
 ) -> void:
 	if window_data.size() != 199:
 		push_error("[TestFactory] Expected exactly 199 aligned window records; found %d." % window_data.size())
