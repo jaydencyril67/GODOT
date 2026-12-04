@@ -41,6 +41,7 @@ var camera_yaw := 0.0
 var camera_pitch := 0.0
 var camera_touch_index := -1
 var mouse_look_active := false
+var movement_diagnostics_label: Label
 
 
 func _ready() -> void:
@@ -314,6 +315,11 @@ func _build_character() -> void:
 	player.floor_snap_length = 0.28
 	player.safe_margin = 0.06
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	player.set_meta("motion_model", "continuous_velocity")
+	player.set_meta("motion_animation_drives_translation", false)
+	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
+	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
+	player.set_meta("sprint_control", "hold_run_button_or_left_shift")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.29
 	capsule.height = 1.84
@@ -323,6 +329,7 @@ func _build_character() -> void:
 	collision.position.y = 0.92
 	player.add_child(collision)
 	add_child(player)
+	player.get_global_transform_interpolated()
 	player.reset_physics_interpolation()
 
 
@@ -370,6 +377,15 @@ func _build_interface() -> void:
 	details.add_theme_color_override("font_color", Color("#D4D4D4"))
 	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(details)
+
+	movement_diagnostics_label = Label.new()
+	movement_diagnostics_label.name = "MovementDiagnostics"
+	movement_diagnostics_label.text = "INPUT 0.00  TARGET 0.00 m/s\\nVELOCITY 0.00  DISPLACEMENT 0.00 m/s"
+	movement_diagnostics_label.position = Vector2(16.0, 112.0)
+	movement_diagnostics_label.add_theme_font_size_override("font_size", 9)
+	movement_diagnostics_label.add_theme_color_override("font_color", Color("#A8F0C6"))
+	movement_diagnostics_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(movement_diagnostics_label)
 
 	var hint := Label.new()
 	hint.name = "TestFactoryViewHint"
@@ -439,33 +455,69 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var move_input := _get_move_input()
-	var sprinting := (sprint_requested or Input.is_key_pressed(KEY_SHIFT)) and move_input.length_squared() > 0.0
-	var input_strength := clampf(move_input.length(), 0.0, 1.0)
-	var target_horizontal_velocity := Vector3.ZERO
-	if input_strength > 0.0:
-		var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
-		var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
-		var direction := right * move_input.x + forward * move_input.y
-		if direction.length_squared() > 0.000001:
-			var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
-			if sprinting:
-				walk_speed *= RUN_SPEED_MAX / WALK_SPEED_MAX
-			target_horizontal_velocity = direction.normalized() * walk_speed
+	var sprinting := _is_sprint_requested() and move_input.length_squared() > 0.0
+	var target_horizontal_velocity := _calculate_move_velocity(move_input, sprinting)
 	var current_horizontal_velocity := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var movement_acceleration := MOVEMENT_DECELERATION
 	if target_horizontal_velocity.length_squared() > 0.000001:
 		movement_acceleration = RUN_ACCELERATION if sprinting else WALK_ACCELERATION
-	var horizontal_velocity := current_horizontal_velocity.move_toward(target_horizontal_velocity, movement_acceleration * delta)
+	var horizontal_velocity := current_horizontal_velocity.move_toward(
+		target_horizontal_velocity,
+		movement_acceleration * delta
+	)
 	player.velocity.x = horizontal_velocity.x
 	player.velocity.z = horizontal_velocity.z
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
 	elif player.velocity.y < 0.0:
 		player.velocity.y = -0.2
+	var position_before_move := player.global_position
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, -MAP_HALF.x + 1.0, MAP_HALF.x - 1.0)
 	player.global_position.z = clampf(player.global_position.z, -MAP_HALF.y + 1.0, MAP_HALF.y - 1.0)
 	player.rotation.y = -camera_yaw
+	_update_movement_diagnostics(move_input, target_horizontal_velocity, position_before_move, delta)
+
+
+func _calculate_move_velocity(move_input: Vector2, sprinting: bool = false) -> Vector3:
+	var input_strength := clampf(move_input.length(), 0.0, 1.0)
+	if input_strength <= 0.0:
+		return Vector3.ZERO
+	var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
+	var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
+	var move_direction := right * move_input.x + forward * move_input.y
+	if move_direction.length_squared() <= 0.000001:
+		return Vector3.ZERO
+	var walk_speed := input_strength * 4.0 if input_strength <= 0.25 else 1.0 + (input_strength - 0.25) * 2.0
+	var movement_speed := walk_speed
+	if sprinting:
+		movement_speed *= RUN_SPEED_MAX / WALK_SPEED_MAX
+	return move_direction.normalized() * movement_speed
+
+
+func _is_sprint_requested() -> bool:
+	return sprint_requested or Input.is_key_pressed(KEY_SHIFT)
+
+
+func _update_movement_diagnostics(
+	move_input: Vector2,
+	target_velocity: Vector3,
+	position_before_move: Vector3,
+	delta: float
+) -> void:
+	if not is_instance_valid(movement_diagnostics_label):
+		return
+	var actual_velocity := Vector2(player.velocity.x, player.velocity.z).length()
+	var displacement := Vector2(
+		player.global_position.x - position_before_move.x,
+		player.global_position.z - position_before_move.z
+	).length()
+	var measured_speed := displacement / maxf(delta, 0.000001)
+	movement_diagnostics_label.text = (
+		"INPUT %.2f  TARGET %.2f m/s\\nVELOCITY %.2f  DISPLACEMENT %.2f m/s"
+		% [move_input.length(), Vector2(target_velocity.x, target_velocity.z).length(), actual_velocity, measured_speed]
+	)
+
 
 
 func _process(_delta: float) -> void:
