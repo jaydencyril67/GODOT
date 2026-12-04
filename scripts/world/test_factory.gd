@@ -368,7 +368,6 @@ func _build_plain_white_building() -> void:
 	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	white_material.roughness = 1.0
 	white_material.metallic = 0.0
-	white_material.specular = 0.25
 
 	var visual := MeshInstance3D.new()
 	visual.name = "TestBuildingMesh"
@@ -387,7 +386,6 @@ func _build_plain_white_building() -> void:
 	glazing_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	glazing_material.roughness = 0.20
 	glazing_material.metallic = 0.12
-	glazing_material.specular = 0.65
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
