@@ -900,7 +900,8 @@ func _run_test_factory_test() -> void:
 	var opened_window_transform: Transform3D = operable_windows.multimesh.get_instance_transform(0)
 	var closed_pane_center := closed_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
 	var opened_pane_center := opened_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
-	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_record["outward_normal"])
+	var first_window_outward: Vector3 = first_window_record["outward_normal"]
+	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_outward)
 	if opened_distance_outward < 1.2:
 		_fail("An opened window sash must swing clearly outward from its aligned frame.")
 		return

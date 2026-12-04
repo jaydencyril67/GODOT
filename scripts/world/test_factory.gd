@@ -624,20 +624,20 @@ func _build_plain_white_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y
+			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
+			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y)
 
-		# Stage 3.2: inset glazing and low-profile frames for all 199 window openings.
+		# Stage 3.2 frame geometry: every opening uses the same floor and facade alignment grid.
 		_append_window_glazing(geometry, unit_box, 0,
 			-BUILDING_SIZE.y * 0.5, rear_windows, floor_y)
-		_append_window_glazing(geometry, glass_geometry, unit_box, 0,
+		_append_window_glazing(geometry, unit_box, 0,
 			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
-		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
-			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y
-		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
-			BUILDING_SIZE.x * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0], floor_y)
+		_append_window_glazing(geometry, unit_box, 1,
+			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+		_append_window_glazing(geometry, unit_box, 1,
+			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
 		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
@@ -994,7 +994,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 12)
+	set_meta("building_render_batch_count", 13)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
