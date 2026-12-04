@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --editor --path .ci-camera-worksite --import --quit 2>&1 | tee camera-worksite-import.log
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' camera-worksite-import.log; then
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' camera-worksite-import.log; then
             echo "Godot reported an error while importing the isolated Camera Worksite project."
             exit 1
           fi
@@ -77,7 +77,7 @@ jobs:
           set -euo pipefail
           godot --headless --path .ci-camera-worksite --script res://scripts/tests/camera_creation_worksite_smoke.gd 2>&1 | tee camera-creation-worksite-smoke.log
           grep -q "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS" camera-creation-worksite-smoke.log
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|CAMERA_CREATION_WORKSITE_SMOKE_TEST:.*(FAIL|ERROR)' camera-creation-worksite-smoke.log; then
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused|CAMERA_CREATION_WORKSITE_SMOKE_TEST:.*(FAIL|ERROR)' camera-creation-worksite-smoke.log; then
             echo "Godot reported an error during the isolated Camera Worksite smoke test."
             exit 1
           fi
@@ -119,11 +119,11 @@ jobs:
           godot --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
           restore_project
           trap - EXIT
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' godot-import.log; then exit 1; fi
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-import.log; then exit 1; fi
           test -n "$(find .godot/imported -maxdepth 1 -type f -name 'STIXTwoText*.fontdata' -print -quit)"
           test -n "$(find .godot/imported -maxdepth 1 -type f -name '*.ctex' -print -quit)"
           godot --headless --editor --path . --quit 2>&1 | tee godot-parse.log
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' godot-parse.log; then exit 1; fi
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-parse.log; then exit 1; fi
 
   research-dashboard-smoke:
     name: Phone, Camera and Processor Research dashboards
@@ -315,4 +315,4 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --path . --quit-after 5 2>&1 | tee godot-startup.log
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' godot-startup.log; then exit 1; fi
+          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-startup.log; then exit 1; fi
