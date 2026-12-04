@@ -313,8 +313,23 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("room_door_count", -1)) != 120 or int(building.get_meta("room_doors_per_floor", -1)) != 12:
 		_fail("Each floor must have twelve doors, one for each room.")
 		return
-	if room_collision == null or room_collision.shape == null:
-		_fail("All closed room doors must share one collision shape.")
+	if room_collision == null or room_collision.shape == null or not room_collision.shape is ConcavePolygonShape3D:
+		_fail("All closed room doors must share one combined concave collision shape.")
+		return
+	var room_door_faces := (room_collision.shape as ConcavePolygonShape3D).get_faces()
+	if room_door_faces.is_empty():
+		_fail("The shared room-door collision mesh must contain real door geometry.")
+		return
+	var door_collision_min := Vector3(INF, INF, INF)
+	var door_collision_max := Vector3(-INF, -INF, -INF)
+	for face_vertex in room_door_faces:
+		door_collision_min = door_collision_min.min(face_vertex)
+		door_collision_max = door_collision_max.max(face_vertex)
+	if not is_equal_approx(door_collision_min.x, -20.9) or not is_equal_approx(door_collision_max.x, 20.9):
+		_fail("Room-door collision width must match the actual 2.2 metre door panels.")
+		return
+	if not is_equal_approx(door_collision_min.y, 0.0) or not is_equal_approx(door_collision_max.y, BUILDING_TOTAL_HEIGHT - FLOOR_TO_FLOOR_HEIGHT + ROOM_DOOR_HEIGHT):
+		_fail("Room-door collision height must cover all ten floors without oversized panels.")
 		return
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
 		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
