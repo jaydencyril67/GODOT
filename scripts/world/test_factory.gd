@@ -62,23 +62,23 @@ func _ready() -> void:
 
 
 func _build_worksite_floor() -> void:
-	var floor := MeshInstance3D.new()
-	floor.name = "TestFactoryWorksiteFloor"
+	var floor_visual := MeshInstance3D.new()
+	floor_visual.name = "TestFactoryWorksiteFloor"
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = MAP_SIZE
 	floor_mesh.subdivide_width = 1
 	floor_mesh.subdivide_depth = 1
-	floor.mesh = floor_mesh
+	floor_visual.mesh = floor_mesh
 
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#34383C")
 	floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	floor_material.roughness = 1.0
-	floor.material_override = floor_material
-	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	floor.set_meta("texture_count", 0)
-	add_child(floor)
+	floor_visual.material_override = floor_material
+	floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	floor_visual.set_meta("texture_count", 0)
+	add_child(floor_visual)
 
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "TestFactoryGroundCollider"
@@ -182,8 +182,8 @@ func _build_plain_white_building() -> void:
 	set_meta("building_collision_body_count", 1)
 
 
-func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, position: Vector3) -> void:
-	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), position))
+func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
+	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
 
 
 func _append_axis_box(
