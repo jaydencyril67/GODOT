@@ -328,7 +328,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(door_collision_min.x, -20.9) or not is_equal_approx(door_collision_max.x, 20.9):
 		_fail("Room-door collision width must match the actual 2.2 metre door panels.")
 		return
-	if not is_equal_approx(door_collision_min.y, 0.0) or not is_equal_approx(door_collision_max.y, BUILDING_TOTAL_HEIGHT - FLOOR_TO_FLOOR_HEIGHT + ROOM_DOOR_HEIGHT):
+	var expected_room_door_top := float(building.get_meta("floor_to_floor_height_metres", 0.0)) * (int(building.get_meta("floor_count", 0)) - 1) + float(building.get_meta("room_door_height_metres", 0.0))
+	if not is_equal_approx(door_collision_min.y, 0.0) or not is_equal_approx(door_collision_max.y, expected_room_door_top):
 		_fail("Room-door collision height must cover all ten floors without oversized panels.")
 		return
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
