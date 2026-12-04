@@ -601,16 +601,17 @@ func _run_test_factory_test() -> void:
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
 		return
-	var window_collision := building.find_child("WindowPanelsCombinedCollision", true, false) as CollisionShape3D
+	var window_collision_shapes: Array = factory.get("window_collision_shapes")
 	var shared_building_collision := building.find_child("TestBuildingCollision", true, false) as StaticBody3D
-	if window_collision == null or window_collision.shape == null or not window_collision.shape is ConcavePolygonShape3D or window_collision.get_parent() != shared_building_collision:
-		_fail("All closed operable windows must share one combined panel collider inside the existing building collision body.")
+	if window_collision_shapes.size() != 199 or shared_building_collision == null:
+		_fail("All 199 operable windows must have an independently switchable collider on the existing building body.")
 		return
-	if int(building.get_meta("window_collision_shape_count", -1)) != 1 or not bool(building.get_meta("window_panels_share_building_collision_body", false)):
-		_fail("Window collision must use exactly one additional shape on the existing shared building body, not a new physics body.")
-		return
-	if (window_collision.shape as ConcavePolygonShape3D).get_faces().is_empty():
-		_fail("The combined operable-window collision shape must contain all closed window panels.")
+	for window_collision_shape in window_collision_shapes:
+		if not is_instance_valid(window_collision_shape) or not window_collision_shape is CollisionShape3D or not window_collision_shape.shape is BoxShape3D or window_collision_shape.get_parent() != shared_building_collision:
+			_fail("Window colliders must be lightweight box shapes attached to the existing shared building body.")
+			return
+	if int(building.get_meta("window_collision_shape_count", -1)) != 199 or not bool(building.get_meta("window_panels_share_building_collision_body", false)):
+		_fail("Window collision must use one lightweight switchable shape per window without adding physics bodies.")
 		return
 
 	var building_mesh_instance_count := 0
@@ -643,10 +644,18 @@ func _run_test_factory_test() -> void:
 		_fail("The door control must be hidden at the distant spawn point.")
 		return
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
-	var room_collision := building.find_child("RoomDoorCombinedCollision", true, false) as CollisionShape3D
+	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
+	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as StaticBody3D
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 119:
 		_fail("The merged first-floor room must replace its two former door panels with one, leaving 119 doors.")
 		return
+	if room_collision_body == null or room_collision_shapes.size() != 119:
+		_fail("All 119 room doors must have individually switchable collision shapes on one shared static body.")
+		return
+	for room_collision_shape in room_collision_shapes:
+		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body:
+			_fail("Room-door colliders must be lightweight box shapes on the shared room-door body.")
+			return
 	if str(room_doors.get_meta("opening_style", "")) != "single_leaf_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "solid_security_panel_with_bilateral_lever_handles_and_three_hinges":
 		_fail("All 119 room doors must use the new hinged security-panel design.")
 		return
@@ -656,8 +665,8 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("room_door_opening_style", "")) != "single_leaf_hinged_swing_into_room" or int(building.get_meta("room_door_hinge_count", -1)) != 357 or int(building.get_meta("room_door_handle_face_count", -1)) != 238:
 		_fail("The building-wide room-door hardware and opening metadata is incomplete.")
 		return
-	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 1:
-		_fail("The door hardware must share the existing room-door render batch and collision shape.")
+	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 119:
+		_fail("Door hardware must remain one render batch while each room door uses its own switchable collision shape.")
 		return
 	if room_doors.multimesh.mesh == null or room_doors.multimesh.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("All room doors must remain one textureless, shadow-free MultiMesh surface.")
@@ -817,27 +826,16 @@ func _run_test_factory_test() -> void:
 	if divider_wall_append_count != 2:
 		_fail("Stage 4.2 must preserve both the front and rear vertical room-divider wall geometry.")
 		return
-	if room_collision == null or room_collision.shape == null or not room_collision.shape is ConcavePolygonShape3D:
-		_fail("All closed room doors must share one combined concave collision shape.")
-		return
-	var room_door_faces := (room_collision.shape as ConcavePolygonShape3D).get_faces()
-	if room_door_faces.is_empty():
-		_fail("The shared room-door collision mesh must contain real door geometry.")
-		return
-	var door_collision_min := Vector3(INF, INF, INF)
-	var door_collision_max := Vector3(-INF, -INF, -INF)
-	for face_vertex in room_door_faces:
-		door_collision_min = door_collision_min.min(face_vertex)
-		door_collision_max = door_collision_max.max(face_vertex)
-	if not is_equal_approx(door_collision_min.x, -20.9) or not is_equal_approx(door_collision_max.x, 20.9):
-		_fail("Room-door collision width must match the actual 2.2 metre door panels.")
-		return
 	var expected_room_door_top := float(building.get_meta("floor_to_floor_height_metres", 0.0)) * (int(building.get_meta("floor_count", 0)) - 1) + float(building.get_meta("room_door_height_metres", 0.0))
-	if not is_equal_approx(door_collision_min.y, 0.0) or not is_equal_approx(door_collision_max.y, expected_room_door_top):
-		_fail("Room-door collision height must cover all ten floors without oversized panels.")
-		return
-	var room_door_body := building.find_child("RoomDoorCollisionBody", true, false) as StaticBody3D
-	if room_door_body == null or int(factory.get_meta("room_door_collision_body_count", -1)) != 1:
+	for room_collision_shape in room_collision_shapes:
+		var room_box := room_collision_shape.shape as BoxShape3D
+		if not is_equal_approx(room_box.size.x, 2.2) or not is_equal_approx(room_box.size.y, 2.4) or not is_equal_approx(room_box.size.z, 0.34):
+			_fail("Each room-door collider must match its 2.2 by 2.4 metre leaf and clearance depth.")
+			return
+		if room_collision_shape.position.y < 0.0 or room_collision_shape.position.y > expected_room_door_top:
+			_fail("Room-door collision must cover the ten-floor building without oversized panels.")
+			return
+	if int(factory.get_meta("room_door_collision_body_count", -1)) != 1:
 		_fail("All room-door collision must be managed by one shared static body.")
 		return
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
@@ -854,8 +852,8 @@ func _run_test_factory_test() -> void:
 		_fail("The short OPEN button must appear when approaching a room door.")
 		return
 	factory.call("_on_nearby_door_button_toggled", true)
-	if not bool(factory.get("room_door_open_states").get(0, false)) or not factory.get("room_door_collision_exclusions").has(0):
-		_fail("Opening a room door must animate its panel and clear its collision.")
+	if not bool(factory.get("room_door_open_states").get(0, false)) or not factory.get("room_door_collision_exclusions").has(0) or not room_collision_shapes[0].disabled:
+		_fail("Opening a room door must begin its animation immediately and clear only that leaf's collision.")
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("room_door_open_states").get(0, true)):
@@ -863,7 +861,7 @@ func _run_test_factory_test() -> void:
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
 	factory.call("_finish_room_door_close", 0)
-	if factory.get("room_door_collision_exclusions").has(0):
+	if factory.get("room_door_collision_exclusions").has(0) or room_collision_shapes[0].disabled:
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
 		return
 	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
@@ -1020,7 +1018,7 @@ func _run_test_factory_test() -> void:
 	factory.call("_set_window_visual_progress", 0.0, 0)
 	factory.call("_finish_window_close", 0)
 	if factory.get("window_collision_exclusions").has(0):
-		_fail("Closing a window must restore its collision only after the sash reaches the closed position.")
+		_fail("Closing a window must restore its full-width collision only after the sash reaches the closed position.")
 		return
 	var recorded_closed_progress := float(factory.get("window_progress").get(0, -1.0))
 	if not is_equal_approx(recorded_closed_progress, 0.0):
@@ -1030,8 +1028,10 @@ func _run_test_factory_test() -> void:
 	if not closed_again_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not closed_again_transform.origin.is_equal_approx(closed_window_transform.origin):
 		_fail("A closed window sash must return to its original precisely aligned frame position.")
 		return
-	if window_collision.shape == null or not window_collision.shape is ConcavePolygonShape3D:
-		_fail("Closing a window must restore its pane to the shared building collision mesh.")
+	var closed_window_collision := window_collision_shapes[0]
+	var closed_window_box := closed_window_collision.shape as BoxShape3D
+	if closed_window_box == null or not is_equal_approx(closed_window_box.size.x, float(window_catalogue[0]["glass_width"])):
+		_fail("Closing a window must restore the full-width pane collision on its shared building body.")
 		return
 	if factory.find_child("GodViewCamera", true, false) != null:
 		_fail("The test must remain a first-person scene.")

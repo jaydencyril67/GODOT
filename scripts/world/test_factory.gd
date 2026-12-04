@@ -24,7 +24,7 @@ const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
 const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
-const WINDOW_TRANSITION_SECONDS := 0.52
+const WINDOW_TRANSITION_SECONDS := 0.40
 const WINDOW_SASH_FRAME_WIDTH := 0.06
 const WINDOW_TRACK_HEIGHT := 0.035
 const WINDOW_TRACK_DEPTH := 0.085
@@ -34,6 +34,7 @@ const WINDOW_SILL_DRIP_HEIGHT := 0.018
 const WINDOW_SILL_DRIP_DEPTH := 0.10
 const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
+const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
@@ -73,7 +74,7 @@ const LOOK_SENSITIVITY := 0.004675
 const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
-const ROOM_DOOR_TRANSITION_SECONDS := 0.52
+const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const ROOM_DOORS_PER_FLOOR := 12
@@ -267,7 +268,7 @@ var selected_door_type := ""
 var selected_room_door_index := -1
 var selected_window_index := -1
 var room_door_multimesh: MultiMeshInstance3D
-var room_door_collision_shape: CollisionShape3D
+var room_door_collision_shapes: Array[CollisionShape3D] = []
 var room_door_data: Array[Dictionary] = []
 var room_door_open_states: Dictionary = {}
 var room_door_collision_exclusions: Dictionary = {}
@@ -276,7 +277,7 @@ var room_door_tweens: Dictionary = {}
 var window_data: Array[Dictionary] = []
 var window_panel_multimesh: MultiMeshInstance3D
 var window_panel_mesh: ArrayMesh
-var window_collision_shape: CollisionShape3D
+var window_collision_shapes: Array[CollisionShape3D] = []
 var window_open_states: Dictionary = {}
 var window_collision_exclusions: Dictionary = {}
 var window_progress: Dictionary = {}
@@ -1661,8 +1662,8 @@ func _set_entrance_door_open(open: bool) -> void:
 			var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
 			entrance_door_tween.tween_property(
 				door_leaf, "position",
-				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), 0.45
-			).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
+			).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if is_instance_valid(entrance_door_button) and selected_door_type == "entrance":
 		entrance_door_button.text = "CLOSE" if open else "OPEN"
 		entrance_door_button.set_pressed_no_signal(open)
@@ -1739,6 +1740,8 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_open_states.clear()
 	room_door_collision_exclusions.clear()
 	room_door_progress.clear()
+	room_door_tweens.clear()
+	room_door_collision_shapes.clear()
 	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door mesh could not be generated.")
@@ -1773,10 +1776,10 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("handle_face_count", TOTAL_ROOM_DOOR_COUNT * 2)
 	building.add_child(room_door_multimesh)
 
-	var collision_box := BoxMesh.new()
-	collision_box.size = Vector3.ONE
-	var collision_geometry := SurfaceTool.new()
-	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "RoomDoorCollisionBody"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
 	var standard_door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 	var merged_front_door_centers: Array[float] = [-19.8, -11.9, 0.0, 11.9, 19.8]
 	var door_index := 0
@@ -1808,31 +1811,24 @@ func _build_room_door_system(building: Node3D) -> void:
 				})
 				multimesh.set_instance_transform(door_index, _get_room_door_transform(door_index, 0.0))
 
-				_append_box(collision_geometry, collision_box,
-					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH),
-					door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+				var door_collision := CollisionShape3D.new()
+				door_collision.name = "RoomDoorCollision_%03d" % door_index
+				var door_collision_box := BoxShape3D.new()
+				door_collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH)
+				door_collision.shape = door_collision_box
+				door_collision.position = door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
+				collision_body.add_child(door_collision)
+				room_door_collision_shapes.append(door_collision)
 				room_door_progress[door_index] = 0.0
 				door_index += 1
 
-	var collision_body := StaticBody3D.new()
-	collision_body.name = "RoomDoorCollisionBody"
-	collision_body.collision_layer = 1
-	collision_body.collision_mask = 1
-	room_door_collision_shape = CollisionShape3D.new()
-	room_door_collision_shape.name = "RoomDoorCombinedCollision"
-	var collision_mesh := collision_geometry.commit()
-	if collision_mesh == null:
-		push_error("[TestFactory] Combined room door collision mesh could not be generated.")
-		return
-	room_door_collision_shape.shape = collision_mesh.create_trimesh_shape()
-	collision_body.add_child(room_door_collision_shape)
 	building.add_child(collision_body)
 	building.set_meta("room_door_count", room_door_data.size())
 	building.set_meta("room_identity_catalogue", room_door_data.duplicate(true))
 	building.set_meta("room_identity_catalogue_count", room_door_data.size())
 	building.set_meta("room_door_multimesh_instance_count", multimesh.instance_count)
 	building.set_meta("room_door_render_batch_count", 1)
-	building.set_meta("room_door_collision_shape_count", 1)
+	building.set_meta("room_door_collision_shape_count", room_door_collision_shapes.size())
 	building.set_meta("room_door_opening_style", "single_leaf_hinged_swing_into_room")
 	building.set_meta("room_door_hinge_count", room_door_data.size() * 3)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 2)
@@ -2120,13 +2116,14 @@ func _set_room_door_open(door_index: int, open: bool) -> void:
 	room_door_open_states[door_index] = open
 	if open:
 		room_door_collision_exclusions[door_index] = true
-		_refresh_room_door_collision()
+		_set_room_door_collision_disabled(door_index, true)
 	var current := float(room_door_progress.get(door_index, 0.0))
 	var target := 1.0 if open else 0.0
+	_set_room_door_visual_progress(current, door_index)
 	var tween := create_tween()
 	room_door_tweens[door_index] = tween
 	tween.tween_method(Callable(self, "_set_room_door_visual_progress").bind(door_index),
-		current, target, ROOM_DOOR_TRANSITION_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		current, target, ROOM_DOOR_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not open:
 		tween.finished.connect(_finish_room_door_close.bind(door_index))
 
@@ -2153,26 +2150,20 @@ func _finish_room_door_close(door_index: int) -> void:
 			door_index, _get_room_door_transform(door_index, 0.0)
 		)
 	room_door_collision_exclusions.erase(door_index)
-	_refresh_room_door_collision()
+	_set_room_door_collision_disabled(door_index, false)
 
 
 func _refresh_room_door_collision() -> void:
-	if not is_instance_valid(room_door_collision_shape):
+	for door_index in range(room_door_collision_shapes.size()):
+		_set_room_door_collision_disabled(door_index, room_door_collision_exclusions.has(door_index))
+
+
+func _set_room_door_collision_disabled(door_index: int, disabled: bool) -> void:
+	if door_index < 0 or door_index >= room_door_collision_shapes.size():
 		return
-	var collision_box := BoxMesh.new()
-	collision_box.size = Vector3.ONE
-	var geometry := SurfaceTool.new()
-	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for door_index in range(room_door_data.size()):
-		if room_door_collision_exclusions.has(door_index):
-			continue
-		var door_origin: Vector3 = room_door_data[door_index]["position"]
-		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH), door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
-	geometry.generate_normals()
-	geometry.index()
-	var mesh := geometry.commit()
-	if mesh != null:
-		room_door_collision_shape.shape = mesh.create_trimesh_shape()
+	var collision_shape := room_door_collision_shapes[door_index]
+	if is_instance_valid(collision_shape):
+		collision_shape.disabled = disabled
 
 
 func _append_window_glazing(
@@ -2373,6 +2364,7 @@ func _build_openable_window_system(
 		return
 
 	var leaf_count := window_data.size() * 2
+	window_collision_shapes.clear()
 	var window_multimesh := MultiMesh.new()
 	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	window_multimesh.mesh = window_panel_mesh
@@ -2406,9 +2398,20 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)
 
-	window_collision_shape = CollisionShape3D.new()
-	window_collision_shape.name = "WindowPanelsCombinedCollision"
-	collision_body.add_child(window_collision_shape)
+	for window_index in range(window_data.size()):
+		var record: Dictionary = window_data[window_index]
+		var collision_shape := CollisionShape3D.new()
+		collision_shape.name = "WindowPanelCollision_%03d" % window_index
+		var collision_box := BoxShape3D.new()
+		collision_box.size = Vector3(
+			float(record["glass_width"]),
+			float(record["glass_height"]),
+			GLASS_PANE_DEPTH + 0.06
+		)
+		collision_shape.shape = collision_box
+		collision_shape.transform = Transform3D(record["base_basis"], record["pane_center"])
+		collision_body.add_child(collision_shape)
+		window_collision_shapes.append(collision_shape)
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
@@ -2420,7 +2423,7 @@ func _build_openable_window_system(
 	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
 	building.set_meta("window_slide_distance_metres", panel_width)
 	building.set_meta("window_transition_seconds", WINDOW_TRANSITION_SECONDS)
-	building.set_meta("window_collision_shape_count", 1)
+	building.set_meta("window_collision_shape_count", window_collision_shapes.size())
 	building.set_meta("window_panel_render_batch_count", 1)
 	building.set_meta("window_panels_share_building_collision_body", true)
 	building.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
@@ -2463,13 +2466,14 @@ func _set_window_open(window_index: int, open: bool) -> void:
 	window_open_states[window_index] = open
 	if open:
 		window_collision_exclusions[window_index] = true
-		_refresh_window_collision()
+	_update_window_collision(window_index)
 	var current := float(window_progress.get(window_index, 0.0))
 	var target := 1.0 if open else 0.0
+	_set_window_visual_progress(current, window_index)
 	var tween := create_tween()
 	window_tweens[window_index] = tween
 	tween.tween_method(Callable(self, "_set_window_visual_progress").bind(window_index),
-		current, target, WINDOW_TRANSITION_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		current, target, WINDOW_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not open:
 		tween.finished.connect(_finish_window_close.bind(window_index))
 
@@ -2487,27 +2491,37 @@ func _finish_window_close(window_index: int) -> void:
 	if bool(window_open_states.get(window_index, false)):
 		return
 	window_collision_exclusions.erase(window_index)
-	_refresh_window_collision()
+	_update_window_collision(window_index)
 
 
 func _refresh_window_collision() -> void:
-	if not is_instance_valid(window_collision_shape) or window_panel_mesh == null:
+	for window_index in range(window_collision_shapes.size()):
+		_update_window_collision(window_index)
+
+
+func _update_window_collision(window_index: int) -> void:
+	if window_index < 0 or window_index >= window_collision_shapes.size() or window_index >= window_data.size():
 		return
-	var geometry := SurfaceTool.new()
-	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for window_index in range(window_data.size()):
-		geometry.append_from(window_panel_mesh, 0, _get_fixed_window_panel_transform(window_index))
-		if window_collision_exclusions.has(window_index):
-			continue
-		var progress := float(window_progress.get(window_index, 0.0))
-		geometry.append_from(window_panel_mesh, 0, _get_window_panel_transform(window_index, progress))
-	geometry.generate_normals()
-	geometry.index()
-	var mesh := geometry.commit()
-	if mesh != null and mesh.get_surface_count() > 0:
-		window_collision_shape.shape = mesh.create_trimesh_shape()
+	var collision_shape := window_collision_shapes[window_index]
+	if not is_instance_valid(collision_shape):
+		return
+	var collision_box := collision_shape.shape as BoxShape3D
+	if collision_box == null:
+		return
+	var record: Dictionary = window_data[window_index]
+	var base_basis: Basis = record["base_basis"]
+	var pane_center: Vector3 = record["pane_center"]
+	var panel_width := float(record["sliding_panel_width"])
+	var glass_width := float(record["glass_width"])
+	var glass_height := float(record["glass_height"])
+	if window_collision_exclusions.has(window_index):
+		# The fixed half remains solid while the sliding sash is retracted.
+		collision_box.size = Vector3(panel_width, glass_height, GLASS_PANE_DEPTH + 0.06)
+		collision_shape.transform = _get_fixed_window_panel_transform(window_index)
 	else:
-		window_collision_shape.shape = null
+		# A single full-width box represents both aligned sashes while closed.
+		collision_box.size = Vector3(glass_width, glass_height, GLASS_PANE_DEPTH + 0.06)
+		collision_shape.transform = Transform3D(base_basis, pane_center)
 
 
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
