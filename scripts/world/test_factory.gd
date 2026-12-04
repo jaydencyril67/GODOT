@@ -2140,6 +2140,15 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 func _finish_room_door_close(door_index: int) -> void:
 	if bool(room_door_open_states.get(door_index, false)):
 		return
+	if door_index < 0 or door_index >= room_door_data.size():
+		return
+	# Snap the panel to its exact closed transform before restoring collision.
+	# Tween completion can leave a tiny interpolation residue on some frame rates.
+	room_door_progress[door_index] = 0.0
+	if is_instance_valid(room_door_multimesh) and room_door_multimesh.multimesh != null:
+		room_door_multimesh.multimesh.set_instance_transform(
+			door_index, _get_room_door_transform(door_index, 0.0)
+		)
 	room_door_collision_exclusions.erase(door_index)
 	_refresh_room_door_collision()
 
