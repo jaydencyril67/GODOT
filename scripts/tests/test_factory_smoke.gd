@@ -315,8 +315,8 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "4.5" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify Stage 4.3 room identity while preserving Stage 4.1 and Stage 4.2.")
+	if str(building.get_meta("architectural_stage", "")) != "4.6" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+		_fail("The building must identify current Stage 4.6 while preserving Stage 4.1, Stage 4.2 and Stage 4.3 room identity.")
 		return
 	if not bool(building.get_meta("stage_4_4_preserved", false)):
 		_fail("Stage 4.5 must preserve the completed staircase and its joined handrail construction.")
