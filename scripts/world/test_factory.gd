@@ -9,15 +9,21 @@ const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const MAP_SIZE := Vector2(94.0, 69.0)
 const MAP_HALF := MAP_SIZE * 0.5
 const BUILDING_SIZE := Vector2(48.0, 32.0)
-const WALL_HEIGHT := 6.0
+const FLOOR_COUNT := 10
+const FLOOR_TO_FLOOR_HEIGHT := 3.6
+const FLOOR_SLAB_THICKNESS := 0.20
+const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
+const WALL_HEIGHT := FLOOR_WALL_HEIGHT
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
-const WINDOW_HEIGHT := 2.3
-const WINDOW_BOTTOM := 1.35
+const WINDOW_HEIGHT := 2.2
+const WINDOW_BOTTOM := 0.70
 const DOOR_WIDTH := 4.0
-const DOOR_HEIGHT := 4.2
-const PARTITION_HEIGHT := 4.2
+const DOOR_HEIGHT := 2.6
+const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
+const ROOMS_PER_FLOOR := 12
 const WALK_SPEED_MAX := 2.5
 const RUN_SPEED_MAX := 5.5
 const WALK_ACCELERATION := 16.0
@@ -43,7 +49,11 @@ func _ready() -> void:
 	set_meta("login_required", false)
 	set_meta("map_dimensions_metres", MAP_SIZE)
 	set_meta("building_footprint_metres", BUILDING_SIZE)
-	set_meta("building_wall_height_metres", WALL_HEIGHT)
+	set_meta("building_wall_height_metres", BUILDING_TOTAL_HEIGHT)
+	set_meta("building_floor_count", FLOOR_COUNT)
+	set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
+	set_meta("total_room_shells", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
 	set_meta("textures_used", 0)
 	set_meta("material_texture_count", 0)
@@ -100,16 +110,21 @@ func _build_plain_white_building() -> void:
 	building.name = "TestBuilding01"
 	building.set_meta("building_id", "test_building_01")
 	building.set_meta("footprint_metres", BUILDING_SIZE)
-	building.set_meta("wall_height_metres", WALL_HEIGHT)
-	building.set_meta("window_opening_count", 20)
-	building.set_meta("front_entry_door_center_x", -13.5)
+	building.set_meta("floor_count", FLOOR_COUNT)
+	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
+	building.set_meta("total_height_metres", BUILDING_TOTAL_HEIGHT)
+	building.set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
+	building.set_meta("total_room_shells", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	building.set_meta("window_opening_count", 19 + (FLOOR_COUNT - 1) * 20)
+	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
-	building.set_meta("interior_partition_count", 8)
+	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_glass", false)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
+	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -117,44 +132,63 @@ func _build_plain_white_building() -> void:
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# A single plain roof slab. The floor is the same simple plane as the test yard.
+	# Stage 2A: repeated structural floor plates and a consistent floor-to-floor grid.
+	for floor_index in range(FLOOR_COUNT):
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		_append_box(geometry, unit_box,
+			Vector3(BUILDING_SIZE.x, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y),
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
+
+		# Four perimeter walls are rebuilt as one combined mesh, with clear window openings.
+		# The ground-floor front opening is centered on the player's spawn line.
+		var front_windows: Array = [-18.0, -9.0, 9.0, 18.0]
+		if floor_index > 0:
+			front_windows = [-18.0, -9.0, 0.0, 9.0, 18.0]
+		_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
+			floor_index == 0, 0.0, WALL_HEIGHT, floor_y)
+		_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5,
+			[-18.0, -9.0, 0.0, 9.0, 18.0], false, 0.0, WALL_HEIGHT, floor_y)
+		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
+			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
+			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
+		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
+			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
+			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, floor_y)
+
+		# Twelve room shells per floor: six north and six south of the central corridor.
+		var partition_y := floor_y
+		var room_door_centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+		_append_partition_with_doors(geometry, unit_box, 0, -1.6,
+			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
+			room_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
+			PARTITION_THICKNESS, partition_y)
+		_append_partition_with_doors(geometry, unit_box, 0, 1.6,
+			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
+			room_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
+			PARTITION_THICKNESS, partition_y)
+
+		for divider_x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
+			_append_axis_box(geometry, unit_box, 1, divider_x,
+				1.6, BUILDING_SIZE.y * 0.5 - 0.2,
+				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
+				PARTITION_THICKNESS, partition_y)
+			_append_axis_box(geometry, unit_box, 1, divider_x,
+				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
+				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
+				PARTITION_THICKNESS, partition_y)
+
+	# A simple top slab closes the tenth floor. No decorative parapets or rooftop equipment yet.
 	_append_box(geometry, unit_box,
-		Vector3(BUILDING_SIZE.x + 0.6, 0.24, BUILDING_SIZE.y + 0.6),
-		Vector3(0.0, WALL_HEIGHT + 0.12, 0.0))
-
-	# Twenty empty window apertures: no glass, frames, textures or transparent surfaces.
-	_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
-		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-18.0, -9.0, 0.0, 9.0, 18.0], true, -13.5)
-	_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
-		-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, [-20.0, -12.0, -4.0, 8.0, 16.0], true)
-	_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
-		-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0])
-	_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
-		-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0])
-
-	# Eight simple interior room-divider sections, with walk-through openings.
-	_append_partition_with_doors(geometry, unit_box, 0, 8.0, -23.8, 23.8,
-		[0.0], 4.2, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
-	_append_partition_with_doors(geometry, unit_box, 1, -12.0, -8.0, 8.0,
-		[0.0], 1.8, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
-	_append_partition_with_doors(geometry, unit_box, 1, 12.0, -8.0, 8.0,
-		[0.0], 1.8, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
-	_append_box(geometry, unit_box, Vector3(11.8, PARTITION_HEIGHT, PARTITION_THICKNESS),
-		Vector3(-17.9, PARTITION_HEIGHT * 0.5, 0.0))
-	_append_box(geometry, unit_box, Vector3(11.8, PARTITION_HEIGHT, PARTITION_THICKNESS),
-		Vector3(17.9, PARTITION_HEIGHT * 0.5, 0.0))
-	_append_partition_with_doors(geometry, unit_box, 0, -8.0, -23.8, 23.8,
-		[-16.0, 0.0, 16.0], 2.2, PARTITION_HEIGHT, 2.5, PARTITION_THICKNESS)
-	_append_box(geometry, unit_box, Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, 8.0),
-		Vector3(-8.0, PARTITION_HEIGHT * 0.5, -12.0))
-	_append_box(geometry, unit_box, Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, 8.0),
-		Vector3(8.0, PARTITION_HEIGHT * 0.5, -12.0))
+		Vector3(BUILDING_SIZE.x + 0.6, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y + 0.6),
+		Vector3(0.0, BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
 
 	geometry.generate_normals()
 	geometry.index()
 	var combined_mesh := geometry.commit()
 	if combined_mesh == null or combined_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Plain building mesh could not be generated.")
+		push_error("[TestFactory] Ten-floor white building mesh could not be generated.")
 		return
 
 	var white_material := StandardMaterial3D.new()
@@ -193,22 +227,23 @@ func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, loca
 
 func _append_axis_box(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
-	start: float, finish: float, height: float, center_y: float, thickness: float
+	start: float, finish: float, height: float, center_y: float, thickness: float,
+	vertical_offset: float = 0.0
 ) -> void:
 	if finish <= start or height <= 0.0:
 		return
 	if axis == 0:
 		_append_box(tool, unit_box, Vector3(finish - start, height, thickness),
-			Vector3((start + finish) * 0.5, center_y, fixed_position))
+			Vector3((start + finish) * 0.5, center_y + vertical_offset, fixed_position))
 	else:
 		_append_box(tool, unit_box, Vector3(thickness, height, finish - start),
-			Vector3(fixed_position, center_y, (start + finish) * 0.5))
+			Vector3(fixed_position, center_y + vertical_offset, (start + finish) * 0.5))
 
 
 func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
-	entry_door_center: float = 0.0
+	entry_door_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0
 ) -> void:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -226,29 +261,29 @@ func _append_opening_wall(
 		var opening_finish := minf(float(opening["finish"]), finish)
 		if opening_start > cursor:
 			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
-				WALL_HEIGHT, WALL_HEIGHT * 0.5, WALL_THICKNESS)
+				wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
 		var header_height := 0.0
 		var header_center_y := 0.0
 		if str(opening["kind"]) == "window":
 			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS)
-			header_height = WALL_HEIGHT - WINDOW_BOTTOM - WINDOW_HEIGHT
+				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS, floor_y)
+			header_height = wall_height - WINDOW_BOTTOM - WINDOW_HEIGHT
 			header_center_y = WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5
 		else:
-			header_height = WALL_HEIGHT - DOOR_HEIGHT
+			header_height = wall_height - DOOR_HEIGHT
 			header_center_y = DOOR_HEIGHT + header_height * 0.5
 		_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-			header_height, header_center_y, WALL_THICKNESS)
+			header_height, header_center_y, WALL_THICKNESS, floor_y)
 		cursor = maxf(cursor, opening_finish)
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
-			WALL_HEIGHT, WALL_HEIGHT * 0.5, WALL_THICKNESS)
+			wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
 
 
 func _append_partition_with_doors(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, door_centers: Array, door_width: float,
-	wall_height: float, door_height: float, thickness: float
+	wall_height: float, door_height: float, thickness: float, vertical_offset: float = 0.0
 ) -> void:
 	var centers: Array[float] = []
 	for value in door_centers:
@@ -260,14 +295,14 @@ func _append_partition_with_doors(
 		var opening_finish := center + door_width * 0.5
 		if opening_start > cursor:
 			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
-				wall_height, wall_height * 0.5, thickness)
+				wall_height, wall_height * 0.5, thickness, vertical_offset)
 		var header_height := wall_height - door_height
 		_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-			header_height, door_height + header_height * 0.5, thickness)
+			header_height, door_height + header_height * 0.5, thickness, vertical_offset)
 		cursor = opening_finish
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
-			wall_height, wall_height * 0.5, thickness)
+			wall_height, wall_height * 0.5, thickness, vertical_offset)
 
 
 func _build_character() -> void:
