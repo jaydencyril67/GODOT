@@ -102,14 +102,14 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 9)
+	set_meta("building_render_batch_count", 11)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
-	set_meta("rendering_profile", "shared_white_shell_floor_partition_and_ceiling_finish_surfaces_one_glazing_one_fixture_surface_animated_entry_leaves_room_door_multimesh_no_textures")
+	set_meta("rendering_profile", "stage_4_1_shared_floor_wall_ceiling_surfaces_plus_combined_trim_and_stair_rail_batches_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -294,7 +294,9 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.1")
+	building.set_meta("architectural_stage", "4.2")
+	building.set_meta("architectural_detail_stage", "4.2")
+	building.set_meta("stage_4_1_preserved", true)
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
@@ -354,7 +356,15 @@ func _build_plain_white_building() -> void:
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 9)
+	building.set_meta("architecture_render_batches", 11)
+	building.set_meta("interior_detail_render_batch_count", 1)
+	building.set_meta("stair_railing_render_batch_count", 1)
+	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
+	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_railing_handrail_run_count", (FLOOR_COUNT - 1) * 4)
+	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * 4 * 7)
+	building.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
+	building.set_meta("stair_railing_collision_included", true)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
@@ -367,6 +377,10 @@ func _build_plain_white_building() -> void:
 	interior_wall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_finish_geometry := SurfaceTool.new()
 	ceiling_finish_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var interior_detail_geometry := SurfaceTool.new()
+	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stair_rail_geometry := SurfaceTool.new()
+	stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glass_geometry := SurfaceTool.new()
 	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_geometry := SurfaceTool.new()
@@ -428,16 +442,25 @@ func _build_plain_white_building() -> void:
 			front_row_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
 			PARTITION_THICKNESS, partition_y)
 
+		# Stage 4.2: one combined interior-detail batch for baseboards, wall caps,
+		# both-sided room-door casings and ceiling-edge mouldings.
+		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+			0, -1.6, -BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
+			room_door_centers, true)
+		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+			0, 1.6, -BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
+			front_row_door_centers, true)
 		for divider_x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
 			if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):
-				_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
-					1.6, BUILDING_SIZE.y * 0.5 - 0.2,
-					PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
-					PARTITION_THICKNESS, partition_y)
-			_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
-				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
-				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
-				PARTITION_THICKNESS, partition_y)
+				_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+					1, divider_x, 1.6, BUILDING_SIZE.y * 0.5 - 0.2, [], false)
+			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+				1, divider_x, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6, [], false)
+		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
+
+		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
+		if floor_index < FLOOR_COUNT - 1:
+			_append_switchback_stair_railings(stair_rail_geometry, unit_box, floor_y)
 
 		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
@@ -514,6 +537,20 @@ func _build_plain_white_building() -> void:
 	var glazing_mesh := glass_geometry.commit()
 	if glazing_mesh == null or glazing_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined window glazing mesh could not be generated.")
+		return
+
+	interior_detail_geometry.generate_normals()
+	interior_detail_geometry.index()
+	var interior_detail_mesh := interior_detail_geometry.commit()
+	if interior_detail_mesh == null or interior_detail_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined interior trim and casing mesh could not be generated.")
+		return
+
+	stair_rail_geometry.generate_normals()
+	stair_rail_geometry.index()
+	var stair_rail_mesh := stair_rail_geometry.commit()
+	if stair_rail_mesh == null or stair_rail_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined staircase railing mesh could not be generated.")
 		return
 
 	ceiling_fixture_geometry.generate_normals()
@@ -594,6 +631,43 @@ func _build_plain_white_building() -> void:
 	interior_ceiling_visual.set_meta("texture_count", 0)
 	building.add_child(interior_ceiling_visual)
 
+	var interior_detail_material := StandardMaterial3D.new()
+	interior_detail_material.albedo_color = Color("#B7C0BF")
+	interior_detail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	interior_detail_material.roughness = 0.48
+	interior_detail_material.metallic = 0.16
+
+	var interior_detail_visual := MeshInstance3D.new()
+	interior_detail_visual.name = "TestBuildingInteriorDetails"
+	interior_detail_visual.mesh = interior_detail_mesh
+	interior_detail_visual.material_override = interior_detail_material
+	interior_detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	interior_detail_visual.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
+	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
+	interior_detail_visual.set_meta("surface_count", interior_detail_mesh.get_surface_count())
+	interior_detail_visual.set_meta("texture_count", 0)
+	building.add_child(interior_detail_visual)
+
+	var stair_rail_material := StandardMaterial3D.new()
+	stair_rail_material.albedo_color = Color("#68777A")
+	stair_rail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	stair_rail_material.roughness = 0.42
+	stair_rail_material.metallic = 0.42
+
+	var stair_rail_visual := MeshInstance3D.new()
+	stair_rail_visual.name = "TestBuildingStairRailings"
+	stair_rail_visual.mesh = stair_rail_mesh
+	stair_rail_visual.material_override = stair_rail_material
+	stair_rail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	stair_rail_visual.set_meta("flight_count", (FLOOR_COUNT - 1) * 2)
+	stair_rail_visual.set_meta("handrail_run_count", (FLOOR_COUNT - 1) * 4)
+	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * 4 * 7)
+	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
+	stair_rail_visual.set_meta("texture_count", 0)
+	building.add_child(stair_rail_visual)
+
 	var glazing_material := StandardMaterial3D.new()
 	glazing_material.albedo_color = Color(0.58, 0.76, 0.86, 0.34)
 	glazing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -649,6 +723,7 @@ func _build_plain_white_building() -> void:
 	collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(floor_slab_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.generate_normals()
 	collision_geometry.index()
@@ -671,11 +746,131 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 9)
+	set_meta("building_render_batch_count", 11)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
 
+
+
+func _append_partition_detail_run(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	floor_y: float,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	door_centers: Array,
+	add_door_frames: bool
+) -> void:
+	var sorted_centers: Array[float] = []
+	for center_value in door_centers:
+		sorted_centers.append(float(center_value))
+	sorted_centers.sort()
+
+	# Fine low-profile skirting follows each exposed face and stops exactly at door openings.
+	for side in [-1.0, 1.0]:
+		var face_position := fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.018)
+		if axis == 0 and not sorted_centers.is_empty():
+			var cursor := start
+			for center in sorted_centers:
+				var opening_start := center - ROOM_DOOR_WIDTH * 0.5
+				var opening_finish := center + ROOM_DOOR_WIDTH * 0.5
+				if opening_start > cursor:
+					_append_axis_box(tool, unit_box, axis, face_position, cursor, opening_start,
+						0.12, 0.06, 0.035, floor_y + 0.001)
+				cursor = maxf(cursor, opening_finish)
+			if cursor < finish:
+				_append_axis_box(tool, unit_box, axis, face_position, cursor, finish,
+					0.12, 0.06, 0.035, floor_y + 0.001)
+		else:
+			_append_axis_box(tool, unit_box, axis, face_position, start, finish,
+				0.12, 0.06, 0.035, floor_y + 0.001)
+
+	# A narrow top cap gives every partition a finished edge without adding a node per wall.
+	_append_axis_box(tool, unit_box, axis, fixed_position, start, finish,
+		0.055, PARTITION_HEIGHT - 0.025, PARTITION_THICKNESS + 0.04, floor_y - FLOOR_BASE_EMBED_DEPTH)
+
+	if add_door_frames:
+		for center in sorted_centers:
+			for side in [-1.0, 1.0]:
+				var frame_face := fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.025)
+				for jamb_side in [-1.0, 1.0]:
+					_append_box(tool, unit_box, Vector3(0.075, ROOM_DOOR_HEIGHT + 0.08, 0.045),
+						Vector3(center + jamb_side * (ROOM_DOOR_WIDTH * 0.5 + 0.0375),
+							floor_y + ROOM_DOOR_HEIGHT * 0.5, frame_face))
+				_append_box(tool, unit_box, Vector3(ROOM_DOOR_WIDTH + 0.15, 0.075, 0.045),
+					Vector3(center, floor_y + ROOM_DOOR_HEIGHT + 0.0375, frame_face))
+
+
+func _append_ceiling_edge_details(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+	var detail_y := ceiling_y - 0.025
+	var long_length := BUILDING_SIZE.x - 0.70
+	var short_length := BUILDING_SIZE.y - 0.70
+	for side in [-1.0, 1.0]:
+		_append_box(tool, unit_box, Vector3(long_length, 0.06, 0.12),
+			Vector3(0.0, detail_y, side * (BUILDING_SIZE.y * 0.5 - 0.28)))
+		_append_box(tool, unit_box, Vector3(0.12, 0.06, short_length),
+			Vector3(side * (BUILDING_SIZE.x * 0.5 - 0.28), detail_y, 0.0))
+
+
+func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+	var run := STAIR_END_X - STAIR_START_X
+	var half_rise := FLOOR_TO_FLOOR_HEIGHT * 0.5
+	var center_rail_z := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
+	var flight_a_rails: Array[float] = [
+		STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5,
+		center_rail_z
+	]
+	var flight_b_rails: Array[float] = [
+		center_rail_z,
+		STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5
+	]
+
+	for rail_z in flight_a_rails:
+		for post_index in range(7):
+			var t := float(post_index) / 6.0
+			var post_x := STAIR_START_X + run * t
+			var base_y := floor_y + half_rise * t
+			_append_box(tool, unit_box, Vector3(0.06, 0.92, 0.06),
+				Vector3(post_x, base_y + 0.46, rail_z))
+		_append_beam_between(tool, unit_box,
+			Vector3(STAIR_START_X, floor_y + 0.96, rail_z),
+			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
+			0.075, 0.075)
+
+	for rail_z in flight_b_rails:
+		for post_index in range(7):
+			var t := float(post_index) / 6.0
+			var post_x := STAIR_END_X - run * t
+			var base_y := floor_y + half_rise + half_rise * t
+			_append_box(tool, unit_box, Vector3(0.06, 0.92, 0.06),
+				Vector3(post_x, base_y + 0.46, rail_z))
+		_append_beam_between(tool, unit_box,
+			Vector3(STAIR_END_X, floor_y + half_rise + 0.96, rail_z),
+			Vector3(STAIR_START_X, floor_y + FLOOR_TO_FLOOR_HEIGHT + 0.96, rail_z),
+			0.075, 0.075)
+
+
+func _append_beam_between(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	start: Vector3,
+	finish: Vector3,
+	thickness: float,
+	depth: float
+) -> void:
+	var direction := finish - start
+	var beam_length := direction.length()
+	if beam_length <= 0.001:
+		return
+	var angle := atan2(direction.y, direction.x)
+	var beam_basis := Basis(Vector3(0.0, 0.0, 1.0), angle).scaled(
+		Vector3(beam_length, thickness, depth)
+	)
+	tool.append_from(unit_box, 0, Transform3D(beam_basis, (start + finish) * 0.5))
 
 
 func _append_floor_slab(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float, cut_stair_opening: bool) -> void:
