@@ -900,7 +900,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.add_child(room_door_multimesh)
 
 	var collision_box := BoxMesh.new()
-	collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12)
+	collision_box.size = Vector3.ONE
 	var collision_geometry := SurfaceTool.new()
 	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
@@ -913,7 +913,8 @@ func _build_room_door_system(building: Node3D) -> void:
 				var direction := 1.0 if float(center_x) < 0.0 else -1.0
 				room_door_data.append({"position": position, "open_offset": direction * ROOM_DOOR_OPEN_OFFSET})
 				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, position))
-				_append_box(collision_geometry, collision_box, collision_box.size,
+				_append_box(collision_geometry, collision_box,
+					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12),
 					position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 				room_door_progress[door_index] = 0.0
 				door_index += 1
@@ -979,14 +980,14 @@ func _refresh_room_door_collision() -> void:
 	if not is_instance_valid(room_door_collision_shape):
 		return
 	var collision_box := BoxMesh.new()
-	collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12)
+	collision_box.size = Vector3.ONE
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for door_index in range(room_door_data.size()):
 		if room_door_collision_exclusions.has(door_index):
 			continue
 		var position: Vector3 = room_door_data[door_index]["position"]
-		_append_box(geometry, collision_box, collision_box.size, position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
+		_append_box(geometry, collision_box, Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12), position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
 	geometry.generate_normals()
 	geometry.index()
 	var mesh := geometry.commit()
