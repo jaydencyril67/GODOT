@@ -134,7 +134,7 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "3.1":
+	if str(building.get_meta("architectural_stage", "")) != "3.2":
 		_fail("The building must identify the Stage 3.1 architectural pass.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
@@ -192,8 +192,50 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 1:
-		_fail("Architectural detailing must remain in one render batch.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 2:
+		_fail("Stage 3.2 must use one combined white shell batch and one combined glazing batch.")
+		return
+	if not bool(building.get_meta("stage_3_1_preserved", false)):
+		_fail("Stage 3.2 must preserve all Stage 3.1 structural facade work.")
+		return
+	if not bool(building.get_meta("has_glass", false)):
+		_fail("All window openings must now have glazing.")
+		return
+	if int(building.get_meta("window_glass_pane_count", -1)) != 199:
+		_fail("Stage 3.2 must glaze all 199 window openings without glazing the main entrance.")
+		return
+	if int(building.get_meta("window_frame_component_count", -1)) != 796:
+		_fail("Every window opening must have four integrated frame rails.")
+		return
+	var glazing_visual := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
+	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
+		_fail("All window panes must share one combined glazing mesh surface.")
+		return
+	if int(glazing_visual.get_meta("pane_count", -1)) != 199:
+		_fail("The combined glazing mesh must contain all 199 window panes.")
+		return
+	var glazing_material := glazing_visual.material_override as StandardMaterial3D
+	if glazing_material == null or glazing_material.albedo_texture != null:
+		_fail("Window glazing must use one shared material without textures.")
+		return
+	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glazing_material.albedo_color.a <= 0.0 or glazing_material.albedo_color.a >= 1.0:
+		_fail("Window panes must remain lightly tinted and see-through.")
+		return
+	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
+		return
+	if int(factory.get_meta("building_render_batch_count", -1)) != 2:
+		_fail("The building must use only two render batches: one white shell and one glazing surface.")
+		return
+	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
+		_fail("Window panes must be included in the existing shared building collision body.")
+		return
+	var building_mesh_instance_count := 0
+	for building_child in building.get_children():
+		if building_child is MeshInstance3D:
+			building_mesh_instance_count += 1
+	if building_mesh_instance_count != 2:
+		_fail("The building must not create one render node per window.")
 		return
 	if collision_shape.shape == null or not collision_shape.shape is ConcavePolygonShape3D:
 		_fail("The building must retain one combined static mesh collider.")
