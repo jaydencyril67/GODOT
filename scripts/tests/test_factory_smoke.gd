@@ -145,8 +145,8 @@ func _run_test_factory_test() -> void:
 	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
 		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "3.2":
-		_fail("The building must identify the Stage 3.1 architectural pass.")
+	if str(building.get_meta("architectural_stage", "")) != "3.3":
+		_fail("The building must identify the Stage 3.3 entrance-detailing pass.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
@@ -222,8 +222,11 @@ func _run_test_factory_test() -> void:
 	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 199:
-		_fail("The combined glazing mesh must contain all 199 window panes.")
+	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
+		_fail("The shared glazing mesh must contain 199 windows plus five entrance glass panels.")
+		return
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 199 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 5:
+		_fail("Window glazing and entrance panels must remain separately countable in the shared surface.")
 		return
 	var glazing_material := glazing_visual.material_override as StandardMaterial3D
 	if glazing_material == null or glazing_material.albedo_texture != null:
@@ -235,6 +238,26 @@ func _run_test_factory_test() -> void:
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
 		return
+	if not bool(building.get_meta("stage_3_2_preserved", false)):
+		_fail("Stage 3.3 must preserve all Stage 3.2 window glazing.")
+		return
+	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 5:
+		_fail("The front entrance must include two door leaves, two side lights and one transom.")
+		return
+	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
+		_fail("The main entrance must have two glazed sliding door leaves.")
+		return
+	if float(building.get_meta("front_entry_door_clear_passage_width", 0.0)) < 1.8:
+		_fail("The parked sliding doors must leave at least 1.8 metres of unobstructed central passage.")
+		return
+	if str(building.get_meta("front_entry_door_state", "")) != "sliding_leaves_parked_open":
+		_fail("The entrance leaves must be visually parked open for uninterrupted entry.")
+		return
+	if int(building.get_meta("front_entry_frame_component_count", -1)) != 16:
+		_fail("The main entrance frame, sliding-leaf rails and pull bars are incomplete.")
+		return
+	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
+		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
 	if int(factory.get_meta("building_render_batch_count", -1)) != 2:
 		_fail("The building must use only two render batches: one white shell and one glazing surface.")
 		return
