@@ -362,7 +362,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
 	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_railing_handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * 4 * 7)
+	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * (4 * 7 - 1))
 	building.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
 	building.set_meta("stair_railing_collision_included", true)
 	add_child(building)
@@ -850,7 +850,10 @@ func _append_switchback_stair_railings(tool: SurfaceTool, unit_box: BoxMesh, flo
 			0.075, 0.075)
 
 	for rail_z in flight_b_rails:
-		for post_index in range(7):
+		# The inner post at the mid-landing is shared with the end of Flight A.
+		# Skip that duplicate on Flight B to avoid coincident faces.
+		var first_post_index := 1 if is_equal_approx(rail_z, center_rail_z) else 0
+		for post_index in range(first_post_index, 7):
 			var t := float(post_index) / 6.0
 			var post_x := STAIR_END_X - run * t
 			var base_y := floor_y + half_rise + half_rise * t
