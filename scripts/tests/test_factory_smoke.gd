@@ -646,8 +646,8 @@ func _run_test_factory_test() -> void:
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as StaticBody3D
-	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 119:
-		_fail("The merged first-floor room must replace its two former door panels with one, leaving 119 doors.")
+	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 238:
+		_fail("All 119 room-door openings must render as 238 paired solid leaves in one MultiMesh.")
 		return
 	if room_collision_body == null or room_collision_shapes.size() != 119:
 		_fail("All 119 room doors must have individually switchable collision shapes on one shared static body.")
@@ -656,14 +656,21 @@ func _run_test_factory_test() -> void:
 		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body:
 			_fail("Room-door colliders must be lightweight box shapes on the shared room-door body.")
 			return
-	if str(room_doors.get_meta("opening_style", "")) != "single_leaf_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "solid_security_panel_with_bilateral_lever_handles_and_three_hinges":
-		_fail("All 119 room doors must use the new hinged security-panel design.")
+	if str(room_doors.get_meta("opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges":
+		_fail("All 119 room doors must use solid double leaves that meet at the centre and swing apart.")
 		return
-	if int(room_doors.get_meta("hinge_count", -1)) != 357 or int(room_doors.get_meta("handle_face_count", -1)) != 238 or not is_equal_approx(float(room_doors.get_meta("swing_angle_degrees", -1.0)), 90.0):
-		_fail("Every room door must have three hinges, two operable handles and a ninety-degree swing.")
+	if int(room_doors.get_meta("door_count", -1)) != 119 or int(room_doors.get_meta("leaf_count", -1)) != 238:
+		_fail("Every room doorway must contain exactly two separately animated solid door leaves.")
 		return
-	if str(building.get_meta("room_door_opening_style", "")) != "single_leaf_hinged_swing_into_room" or int(building.get_meta("room_door_hinge_count", -1)) != 357 or int(building.get_meta("room_door_handle_face_count", -1)) != 238:
-		_fail("The building-wide room-door hardware and opening metadata is incomplete.")
+	var hinge_dimensions: Array = room_doors.get_meta("hinge_plate_dimensions_metres", [])
+	if hinge_dimensions.size() != 3 or float(hinge_dimensions[0]) > 0.035 or float(hinge_dimensions[1]) > 0.095 or float(hinge_dimensions[2]) > 0.012:
+		_fail("Door hinges must use the new compact, low-profile dimensions.")
+		return
+	if int(room_doors.get_meta("hinge_count_per_door", -1)) != 6 or int(room_doors.get_meta("hinge_count_per_leaf", -1)) != 3 or int(room_doors.get_meta("hinge_count", -1)) != 714 or int(room_doors.get_meta("handle_face_count", -1)) != 476 or not is_equal_approx(float(room_doors.get_meta("swing_angle_degrees", -1.0)), 90.0):
+		_fail("Every double door must have six small hinges, four handle faces and a ninety-degree inward swing.")
+		return
+	if str(building.get_meta("room_door_opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or int(building.get_meta("room_door_leaf_count", -1)) != 238 or int(building.get_meta("room_door_hinge_count", -1)) != 714 or int(building.get_meta("room_door_handle_face_count", -1)) != 476:
+		_fail("The building-wide double-leaf door hardware and opening metadata is incomplete.")
 		return
 	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 119:
 		_fail("Door hardware must remain one render batch while each room door uses its own switchable collision shape.")
@@ -769,25 +776,31 @@ func _run_test_factory_test() -> void:
 	for room_door_index in range(room_door_data.size()):
 		var room_record: Dictionary = room_door_data[room_door_index]
 		var room_origin: Vector3 = room_record["position"]
-		var closed_transform: Transform3D = factory.call("_get_room_door_transform", room_door_index, 0.0)
-		var open_transform: Transform3D = factory.call("_get_room_door_transform", room_door_index, 1.0)
-		var expected_hinge := Vector3(room_origin.x - 1.1, room_origin.y, room_origin.z)
-		var closed_hinge := closed_transform * Vector3(-1.1, 0.0, 0.0)
-		var open_hinge := open_transform * Vector3(-1.1, 0.0, 0.0)
-		var opened_forward: Vector3 = open_transform.basis * Vector3.RIGHT
-		var record_hinge: Vector3 = room_record["hinge_position"]
-		if str(room_record.get("hinge_side", "")) != "left" or not record_hinge.is_equal_approx(expected_hinge) or not closed_hinge.is_equal_approx(expected_hinge) or not open_hinge.is_equal_approx(expected_hinge):
-			_fail("Every room door must rotate around a fixed left-side hinge without drifting out of its frame.")
-			return
-		if room_origin.z > 0.0 and opened_forward.z < 0.99:
-			_fail("Front-row room doors must swing into their rooms, away from the corridor.")
-			return
-		if room_origin.z < 0.0 and opened_forward.z > -0.99:
-			_fail("Rear-row room doors must swing into their rooms, away from the corridor.")
-			return
+		for leaf_index in range(2):
+			var closed_transform: Transform3D = factory.call("_get_room_door_leaf_transform", room_door_index, leaf_index, 0.0)
+			var open_transform: Transform3D = factory.call("_get_room_door_leaf_transform", room_door_index, leaf_index, 1.0)
+			var expected_hinge_x := -1.1 if leaf_index == 0 else 1.1
+			var expected_hinge := room_origin + Vector3(expected_hinge_x, 0.0, 0.0)
+			var closed_hinge := closed_transform * Vector3(-0.55, 0.0, 0.0)
+			var open_hinge := open_transform * Vector3(-0.55, 0.0, 0.0)
+			var opened_forward: Vector3 = open_transform.basis * Vector3.RIGHT
+			var record_hinge: Vector3 = room_record["left_hinge_position"] if leaf_index == 0 else room_record["right_hinge_position"]
+			var closed_centre_edge: Vector3 = closed_transform * Vector3(0.55, 0.0, 0.0)
+			if str(room_record.get("hinge_side", "")) != "outer_edges" or not record_hinge.is_equal_approx(expected_hinge) or not closed_hinge.is_equal_approx(expected_hinge) or not open_hinge.is_equal_approx(expected_hinge):
+				_fail("Both door leaves must rotate around their fixed outer hinges without drifting out of the frame.")
+				return
+			if not closed_centre_edge.is_equal_approx(room_origin):
+				_fail("The two solid door leaves must meet precisely at the centre line when closed.")
+				return
+			if room_origin.z > 0.0 and opened_forward.z < 0.99:
+				_fail("Both front-row door leaves must swing into their rooms, away from the corridor.")
+				return
+			if room_origin.z < 0.0 and opened_forward.z > -0.99:
+				_fail("Both rear-row door leaves must swing into their rooms, away from the corridor.")
+				return
 		room_hinge_verified_count += 1
 	if room_hinge_verified_count != 119:
-		_fail("The hinge and swing direction must be configured for all 119 room entrances.")
+		_fail("The paired hinge positions and swing directions must be configured for all 119 room entrances.")
 		return
 	var floor_door_counts: Dictionary = {}
 	var first_floor_front_door_count := 0
@@ -864,11 +877,14 @@ func _run_test_factory_test() -> void:
 	if factory.get("room_door_collision_exclusions").has(0) or room_collision_shapes[0].disabled:
 		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
 		return
-	var closed_room_transform: Transform3D = factory.call("_get_room_door_transform", 0, 0.0)
+	var closed_room_left_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
+	var closed_room_right_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 1, 0.0)
 	var closed_room_progress := float(factory.get("room_door_progress").get(0, -1.0))
 	var expected_closed_room_position: Vector3 = room_door_data[0]["position"]
-	if not closed_room_transform.origin.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
-		_fail("A closed hinged room door must return to its frame-aligned transform and zero animation progress.")
+	var closed_left_meeting_edge: Vector3 = closed_room_left_transform * Vector3(0.55, 0.0, 0.0)
+	var closed_right_meeting_edge: Vector3 = closed_room_right_transform * Vector3(0.55, 0.0, 0.0)
+	if not closed_left_meeting_edge.is_equal_approx(expected_closed_room_position) or not closed_right_meeting_edge.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
+		_fail("A closed double door must return both leaves to the exact centre seam and zero animation progress.")
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
 		_fail("Closed door leaves must meet exactly at the centre line.")
