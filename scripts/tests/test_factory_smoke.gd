@@ -164,7 +164,7 @@ func _run_test_factory_test() -> void:
 		_fail("The building must be completely textureless and unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
-		_fail("The entire building must render as one combined mesh surface.")
+		_fail("The exterior shell and stairs must remain one combined mesh surface.")
 		return
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
@@ -217,8 +217,11 @@ func _run_test_factory_test() -> void:
 		_fail("Ceiling finish planes must remain visible from below.")
 		return
 	var building_bounds := building_visual.mesh.get_aabb()
+	building_bounds = building_bounds.merge(interior_floors.mesh.get_aabb())
+	building_bounds = building_bounds.merge(interior_walls.mesh.get_aabb())
+	building_bounds = building_bounds.merge(interior_ceilings.mesh.get_aabb())
 	if not is_equal_approx(building_bounds.size.y, 36.2):
-		_fail("The actual combined mesh bounds must represent the full ten-floor structure.")
+		_fail("The combined building assembly bounds must represent the full ten-floor structure.")
 		return
 	var white_material := building_visual.material_override as StandardMaterial3D
 	if white_material == null or white_material.albedo_texture != null or white_material.albedo_color != Color.WHITE:
