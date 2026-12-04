@@ -503,7 +503,8 @@ func _run_test_factory_test() -> void:
 		identity_floor_counts[identity_floor] = int(identity_floor_counts.get(identity_floor, 0)) + 1
 		if bool(identity_record.get("is_main_lobby", false)):
 			lobby_identity_count += 1
-			if identity_purpose != "Main Lobby" or identity_floor != 0 or not is_equal_approx(Vector3(identity_record["position"]).x, 0.0) or not is_equal_approx(Vector3(identity_record["position"]).z, 1.6):
+			var identity_position: Vector3 = identity_record["position"]
+			if identity_purpose != "Main Lobby" or identity_floor != 0 or not is_equal_approx(identity_position.x, 0.0) or not is_equal_approx(identity_position.z, 1.6):
 				_fail("The merged entrance room must be identified as the central ground-floor Main Lobby.")
 				return
 	if lobby_identity_count != 1 or int(identity_floor_counts.get(0, 0)) != 11:
