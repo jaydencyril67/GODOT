@@ -276,7 +276,7 @@ func _build_plain_white_building() -> void:
 
 	var white_material := StandardMaterial3D.new()
 	white_material.albedo_color = Color.WHITE
-	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	white_material.roughness = 1.0
 
 	var visual := MeshInstance3D.new()
