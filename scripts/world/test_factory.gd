@@ -59,6 +59,173 @@ const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
 const TOTAL_ROOM_DOOR_COUNT := FLOOR_COUNT * ROOM_DOORS_PER_FLOOR - 1
 const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
 
+const ROOM_FLOOR_NAMES := [
+	"Ground Floor — Public Reception",
+	"Level 02 — Security Administration",
+	"Level 03 — Surveillance & Monitoring",
+	"Level 04 — Access & Identity Control",
+	"Level 05 — Cybersecurity Operations",
+	"Level 06 — Intelligence & Investigations",
+	"Level 07 — Emergency Response",
+	"Level 08 — Training & Briefing",
+	"Level 09 — Secure Records",
+	"Level 10 — Executive Command"
+]
+const ROOM_LAYOUT_PROFILE_NAMES := [
+	"public_service",
+	"administration",
+	"surveillance_control",
+	"access_identity",
+	"cybersecurity",
+	"intelligence",
+	"emergency_response",
+	"training_briefing",
+	"secure_archive",
+	"executive_command"
+]
+const ROOM_FUNCTIONS_BY_FLOOR := [
+	[
+		"Security Control",
+		"Visitor Screening",
+		"Incident Desk",
+		"Evidence Intake",
+		"Staff Services",
+		"Equipment Support",
+		"Perimeter Security Office",
+		"Access Office",
+		"Main Lobby",
+		"Visitor Services",
+		"Security Reception"
+	],
+	[
+		"Operations Manager",
+		"Personnel & HR",
+		"Finance & Procurement",
+		"Compliance Office",
+		"Legal & Risk",
+		"Contract Management",
+		"Security Director",
+		"Shift Scheduling",
+		"Staff Welfare",
+		"Policy & Standards",
+		"Department Office",
+		"Administration Support"
+	],
+	[
+		"CCTV Control A",
+		"CCTV Control B",
+		"Perimeter Monitoring",
+		"Alarm Monitoring",
+		"Video Evidence",
+		"Monitoring Systems",
+		"Camera Analytics",
+		"Incident Review",
+		"Patrol Dispatch",
+		"Access Event Review",
+		"Systems Diagnostics",
+		"Monitoring Supervisor"
+	],
+	[
+		"Credential Issuance",
+		"Biometric Systems",
+		"Visitor Verification",
+		"Gate Operations",
+		"Identity Audit",
+		"Badge Management",
+		"Access Control",
+		"Secure Entry Review",
+		"Access Analytics",
+		"Contractor Registration",
+		"Remote Access",
+		"Access Supervisor"
+	],
+	[
+		"Network Operations",
+		"Security Engineering",
+		"Threat Monitoring",
+		"Endpoint Protection",
+		"Infrastructure Security",
+		"Digital Forensics",
+		"Cybersecurity Lead",
+		"Incident Response",
+		"Vulnerability Management",
+		"Data Protection",
+		"Systems Administration",
+		"Secure Communications"
+	],
+	[
+		"Threat Analysis",
+		"Investigation Office",
+		"Case Review",
+		"Intelligence Records",
+		"Interview Room",
+		"Evidence Analysis",
+		"Intelligence Lead",
+		"Field Coordination",
+		"Risk Assessment",
+		"Operations Briefing",
+		"Threat Research",
+		"Investigation Support"
+	],
+	[
+		"Emergency Command",
+		"Dispatch Control",
+		"Response Planning",
+		"Medical Coordination",
+		"Fire & Safety",
+		"Crisis Communications",
+		"Emergency Equipment",
+		"Evacuation Planning",
+		"Incident Logistics",
+		"Response Training",
+		"Recovery Coordination",
+		"Response Supervisor"
+	],
+	[
+		"Training Room A",
+		"Training Room B",
+		"Briefing Suite",
+		"Simulation Planning",
+		"Security Procedures",
+		"Staff Assessment",
+		"Technical Instruction",
+		"Team Learning",
+		"Training Support",
+		"Conference Room",
+		"Learning Resources",
+		"Training Director"
+	],
+	[
+		"Records Registry",
+		"Evidence Archive",
+		"Digital Archives",
+		"Personnel Records",
+		"Incident Records",
+		"Compliance Archive",
+		"Legal Documents",
+		"Secure Storage",
+		"Records Processing",
+		"Retention Review",
+		"Archive Support",
+		"Records Supervisor"
+	],
+	[
+		"Executive Office",
+		"Command Suite",
+		"Boardroom",
+		"Strategy Office",
+		"Operations Director",
+		"Chief Security Office",
+		"Executive Briefing",
+		"Policy Office",
+		"Planning & Development",
+		"Executive Support",
+		"Confidential Records",
+		"Command Reception"
+	]
+]
+
+
 var player: CharacterBody3D
 var player_camera: Camera3D
 var movement_joystick: Control
@@ -102,14 +269,14 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 11)
+	set_meta("building_render_batch_count", 12)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
 	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
-	set_meta("rendering_profile", "stage_4_1_shared_floor_wall_ceiling_surfaces_plus_combined_trim_and_stair_rail_batches_no_textures")
+	set_meta("rendering_profile", "stage_4_3_functional_room_identity_catalogue_and_one_combined_room_layout_feature_mesh")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -294,9 +461,11 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "4.2")
+	building.set_meta("architectural_stage", "4.3")
 	building.set_meta("architectural_detail_stage", "4.2")
+	building.set_meta("room_identity_stage", "4.3")
 	building.set_meta("stage_4_1_preserved", true)
+	building.set_meta("stage_4_2_preserved", true)
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
@@ -356,7 +525,13 @@ func _build_plain_white_building() -> void:
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 11)
+	building.set_meta("architecture_render_batches", 12)
+	building.set_meta("room_identity_render_batch_count", 1)
+	building.set_meta("room_identity_room_count", TOTAL_ROOM_COUNT)
+	building.set_meta("room_identity_floor_count", FLOOR_COUNT)
+	building.set_meta("room_identity_floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
+	building.set_meta("room_identity_material_count", 1)
+	building.set_meta("room_identity_texture_count", 0)
 	building.set_meta("interior_detail_render_batch_count", 1)
 	building.set_meta("stair_railing_render_batch_count", 1)
 	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
@@ -719,6 +894,7 @@ func _build_plain_white_building() -> void:
 
 	_build_entrance_door_system(building)
 	_build_room_door_system(building)
+	_build_room_identity_architecture(building, unit_box)
 
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "TestBuildingCollision"
@@ -754,7 +930,7 @@ func _build_plain_white_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 11)
+	set_meta("building_render_batch_count", 12)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -1382,7 +1558,19 @@ func _build_room_door_system(building: Node3D) -> void:
 			for center_x in door_centers:
 				var door_origin := Vector3(float(center_x), floor_y, float(partition_z))
 				var direction := 1.0 if float(center_x) < 0.0 else -1.0
-				room_door_data.append({"position": door_origin, "open_offset": direction * ROOM_DOOR_OPEN_OFFSET})
+				var room_identity := _get_room_identity_profile(floor_index, float(partition_z), float(center_x))
+				room_door_data.append({
+					"position": door_origin,
+					"open_offset": direction * ROOM_DOOR_OPEN_OFFSET,
+					"room_id": str(room_identity["room_id"]),
+					"floor_index": floor_index,
+					"floor_name": str(room_identity["floor_name"]),
+					"room_number": int(room_identity["room_number"]),
+					"room_purpose": str(room_identity["room_purpose"]),
+					"layout_profile": str(room_identity["layout_profile"]),
+					"room_column_index": int(room_identity["column_index"]),
+					"is_main_lobby": bool(room_identity["is_main_lobby"])
+				})
 				multimesh.set_instance_transform(door_index, Transform3D(Basis.IDENTITY, door_origin))
 				_append_box(collision_geometry, collision_box,
 					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.12),
@@ -1404,9 +1592,192 @@ func _build_room_door_system(building: Node3D) -> void:
 	collision_body.add_child(room_door_collision_shape)
 	building.add_child(collision_body)
 	building.set_meta("room_door_count", room_door_data.size())
+	building.set_meta("room_identity_catalogue", room_door_data.duplicate(true))
+	building.set_meta("room_identity_catalogue_count", room_door_data.size())
 	building.set_meta("room_door_multimesh_instance_count", multimesh.instance_count)
 	building.set_meta("room_door_render_batch_count", 1)
 	building.set_meta("room_door_collision_shape_count", 1)
+
+
+
+func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: float) -> Dictionary:
+	var centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+	var is_front_row := partition_z > 0.0
+	var row_centers: Array = centers
+	if floor_index == 0 and is_front_row:
+		row_centers = [-19.8, -11.9, 0.0, 11.9, 19.8]
+
+	var column_index := -1
+	for index in range(row_centers.size()):
+		if is_equal_approx(float(row_centers[index]), center_x):
+			column_index = index
+			break
+	if column_index < 0:
+		push_error("[TestFactory] Room identity could not resolve its physical column.")
+		column_index = 0
+
+	var catalogue_index := column_index + (6 if is_front_row else 0)
+	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_index]
+	var purpose := str(floor_roles[catalogue_index])
+	var floor_number := floor_index + 1
+	var room_id := "GF-R%02d" % (catalogue_index + 1) if floor_index == 0 else "L%02d-R%02d" % [floor_number, catalogue_index + 1]
+	return {
+		"room_id": room_id,
+		"floor_name": str(ROOM_FLOOR_NAMES[floor_index]),
+		"room_number": catalogue_index + 1,
+		"room_purpose": purpose,
+		"layout_profile": str(ROOM_LAYOUT_PROFILE_NAMES[floor_index]),
+		"column_index": column_index,
+		"is_main_lobby": floor_index == 0 and is_front_row and is_equal_approx(center_x, 0.0)
+	}
+
+
+func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> void:
+	var identity_geometry := SurfaceTool.new()
+	identity_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var room_panel_count := 0
+	var lobby_feature_wall_count := 0
+
+	for room_record in room_door_data:
+		var room_position: Vector3 = room_record["position"]
+		var floor_y := float(room_position.y)
+		if bool(room_record["is_main_lobby"]):
+			_append_lobby_identity_wall(identity_geometry, unit_box, floor_y)
+			lobby_feature_wall_count += 1
+			continue
+
+		var column_index := int(room_record["room_column_index"])
+		var divider_x := 0.0
+		var inward_sign := 1.0
+		if column_index <= 2:
+			divider_x = [-16.0, -8.0, 0.0][column_index]
+			inward_sign = -1.0
+		else:
+			divider_x = [0.0, 8.0, 16.0][column_index - 3]
+			inward_sign = 1.0
+		var room_center_z := 8.8 if room_position.z > 0.0 else -8.8
+		var profile_code := int(room_record["floor_index"])
+		_append_room_identity_panel(identity_geometry, unit_box, floor_y,
+			divider_x, inward_sign, room_center_z, profile_code)
+		room_panel_count += 1
+
+	identity_geometry.generate_normals()
+	identity_geometry.index()
+	var identity_mesh := identity_geometry.commit()
+	if identity_mesh == null or identity_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined room identity architecture mesh could not be generated.")
+		return
+
+	var identity_material := StandardMaterial3D.new()
+	identity_material.albedo_color = Color("#879B99")
+	identity_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	identity_material.roughness = 0.66
+	identity_material.metallic = 0.08
+
+	var identity_visual := MeshInstance3D.new()
+	identity_visual.name = "TestBuildingRoomIdentityArchitecture"
+	identity_visual.mesh = identity_mesh
+	identity_visual.material_override = identity_material
+	identity_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	identity_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	identity_visual.set_meta("room_panel_count", room_panel_count)
+	identity_visual.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
+	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
+	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())
+	identity_visual.set_meta("texture_count", 0)
+	building.add_child(identity_visual)
+
+	building.set_meta("room_identity_panel_count", room_panel_count)
+	building.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
+	building.set_meta("room_identity_render_batch_count", 1)
+	building.set_meta("room_identity_geometry_surface_count", identity_mesh.get_surface_count())
+
+
+func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+	# The merged 16 m entrance room has a clear central facade bay for a reception feature wall.
+	var wall_center := Vector3(0.0, floor_y + 1.72, BUILDING_SIZE.y * 0.5 - 0.16)
+	_append_box(tool, unit_box, Vector3(7.0, 2.10, 0.065), wall_center)
+	for side in [-1.0, 1.0]:
+		_append_box(tool, unit_box, Vector3(0.10, 2.34, 0.12),
+			wall_center + Vector3(side * 3.58, 0.0, 0.0))
+	_append_box(tool, unit_box, Vector3(7.25, 0.10, 0.12),
+		wall_center + Vector3(0.0, 1.14, 0.0))
+	_append_box(tool, unit_box, Vector3(7.25, 0.10, 0.12),
+		wall_center + Vector3(0.0, -1.14, 0.0))
+	for fin_index in range(5):
+		var fin_x := -2.35 + float(fin_index) * 1.175
+		_append_box(tool, unit_box, Vector3(0.055, 1.78, 0.035),
+			wall_center + Vector3(fin_x, 0.0, -0.055))
+
+
+func _append_room_identity_panel(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	floor_y: float,
+	divider_x: float,
+	inward_sign: float,
+	room_center_z: float,
+	profile_code: int
+) -> void:
+	var panel_x: float = divider_x + inward_sign * 0.085
+	var panel_center_y := floor_y + 1.65
+	_append_box(tool, unit_box, Vector3(0.055, 1.40, 2.28),
+		Vector3(panel_x, panel_center_y, room_center_z))
+	for side in [-1.0, 1.0]:
+		_append_box(tool, unit_box, Vector3(0.075, 1.58, 0.075),
+			Vector3(panel_x, panel_center_y, room_center_z + side * 1.18))
+	_append_box(tool, unit_box, Vector3(0.075, 0.075, 2.42),
+		Vector3(panel_x, panel_center_y + 0.79, room_center_z))
+	_append_box(tool, unit_box, Vector3(0.075, 0.075, 2.42),
+		Vector3(panel_x, panel_center_y - 0.79, room_center_z))
+
+	match profile_code:
+		1: # Administration: paired vertical divisions.
+			for side in [-1.0, 1.0]:
+				_append_box(tool, unit_box, Vector3(0.04, 1.05, 0.05),
+					Vector3(panel_x - 0.035, panel_center_y, room_center_z + side * 0.42))
+		2: # Monitoring: three horizontal information bands.
+			for band_index in range(3):
+				_append_box(tool, unit_box, Vector3(0.045, 0.055, 1.72),
+					Vector3(panel_x - 0.035, panel_center_y - 0.42 + float(band_index) * 0.42, room_center_z))
+		3: # Access: repeated narrow vertical bays.
+			for fin_index in range(4):
+				var fin_z := room_center_z - 0.63 + float(fin_index) * 0.42
+				_append_box(tool, unit_box, Vector3(0.045, 1.02, 0.045),
+					Vector3(panel_x - 0.035, panel_center_y, fin_z))
+		4: # Cybersecurity: a restrained technical grid.
+			for band_index in range(2):
+				_append_box(tool, unit_box, Vector3(0.045, 0.055, 1.72),
+					Vector3(panel_x - 0.035, panel_center_y - 0.26 + float(band_index) * 0.52, room_center_z))
+			for fin_index in range(3):
+				var grid_z := room_center_z - 0.52 + float(fin_index) * 0.52
+				_append_box(tool, unit_box, Vector3(0.045, 0.86, 0.045),
+					Vector3(panel_x - 0.035, panel_center_y, grid_z))
+		5: # Intelligence: a single spine and paired shorter lines.
+			_append_box(tool, unit_box, Vector3(0.045, 1.08, 0.06),
+				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+			for side in [-1.0, 1.0]:
+				_append_box(tool, unit_box, Vector3(0.045, 0.055, 0.48),
+					Vector3(panel_x - 0.035, panel_center_y + 0.30, room_center_z + side * 0.57))
+		6: # Emergency response: a broad central band.
+			_append_box(tool, unit_box, Vector3(0.05, 0.18, 1.88),
+				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+		7: # Training: three separate presentation bays.
+			for bay_index in range(3):
+				var bay_z := room_center_z - 0.72 + float(bay_index) * 0.72
+				_append_box(tool, unit_box, Vector3(0.045, 0.88, 0.045),
+					Vector3(panel_x - 0.035, panel_center_y, bay_z))
+		8: # Secure archive: closely spaced vertical ribs.
+			for rib_index in range(5):
+				var rib_z := room_center_z - 0.80 + float(rib_index) * 0.40
+				_append_box(tool, unit_box, Vector3(0.045, 1.18, 0.045),
+					Vector3(panel_x - 0.035, panel_center_y, rib_z))
+		9: # Executive command: larger inset centre and double side markers.
+			_append_box(tool, unit_box, Vector3(0.05, 0.12, 1.88),
+				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+			for side in [-1.0, 1.0]:
+				_append_box(tool, unit_box, Vector3(0.045, 1.12, 0.045),
+					Vector3(panel_x - 0.035, panel_center_y, room_center_z + side * 0.88))
 
 
 func _set_room_door_open(door_index: int, open: bool) -> void:
