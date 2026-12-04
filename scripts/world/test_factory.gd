@@ -380,7 +380,7 @@ func _build_interface() -> void:
 
 	movement_diagnostics_label = Label.new()
 	movement_diagnostics_label.name = "MovementDiagnostics"
-	movement_diagnostics_label.text = "INPUT 0.00  TARGET 0.00 m/s\\nVELOCITY 0.00  DISPLACEMENT 0.00 m/s"
+	movement_diagnostics_label.text = "INPUT 0.00  TARGET 0.00 m/s\nVELOCITY 0.00  DISPLACEMENT 0.00 m/s"
 	movement_diagnostics_label.position = Vector2(16.0, 112.0)
 	movement_diagnostics_label.add_theme_font_size_override("font_size", 9)
 	movement_diagnostics_label.add_theme_color_override("font_color", Color("#A8F0C6"))
@@ -514,7 +514,7 @@ func _update_movement_diagnostics(
 	).length()
 	var measured_speed := displacement / maxf(delta, 0.000001)
 	movement_diagnostics_label.text = (
-		"INPUT %.2f  TARGET %.2f m/s\\nVELOCITY %.2f  DISPLACEMENT %.2f m/s"
+		"INPUT %.2f  TARGET %.2f m/s\nVELOCITY %.2f  DISPLACEMENT %.2f m/s"
 		% [move_input.length(), Vector2(target_velocity.x, target_velocity.z).length(), actual_velocity, measured_speed]
 	)
 
