@@ -779,7 +779,7 @@ func _append_partition_detail_run(
 
 	# Fine low-profile skirting follows each exposed face and stops exactly at door openings.
 	for side in [-1.0, 1.0]:
-		var face_position := fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.018)
+		var face_position: float = fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.018)
 		if axis == 0 and not sorted_centers.is_empty():
 			var cursor := start
 			for center in sorted_centers:
@@ -803,7 +803,7 @@ func _append_partition_detail_run(
 	if add_door_frames:
 		for center in sorted_centers:
 			for side in [-1.0, 1.0]:
-				var frame_face := fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.025)
+				var frame_face: float = fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.025)
 				for jamb_side in [-1.0, 1.0]:
 					_append_box(tool, unit_box, Vector3(0.075, ROOM_DOOR_HEIGHT + 0.08, 0.045),
 						Vector3(center + jamb_side * (ROOM_DOOR_WIDTH * 0.5 + 0.0375),
