@@ -24,6 +24,8 @@ static var _painted_wall_material: StandardMaterial3D
 static var _roof_soffit_material: StandardMaterial3D
 static var _structural_concrete_material: StandardMaterial3D
 static var _furniture_collision_tool: SurfaceTool
+static var _procedural_texture_cache: Dictionary = {}
+static var _fitout_material_cache: Dictionary = {}
 
 
 static func create_painted_wall_material() -> StandardMaterial3D:
@@ -65,6 +67,34 @@ static func create_structural_concrete_material() -> StandardMaterial3D:
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_structural_concrete_material = material
 	return _structural_concrete_material
+
+
+static func get_procedural_texture_stats() -> Dictionary:
+	var image_payload_bytes := 0
+	var rgba8_equivalent_bytes := 0
+	var all_luminance := true
+	var mipmapped_texture_count := 0
+	for texture_value in _procedural_texture_cache.values():
+		var texture := texture_value as Texture2D
+		if texture == null:
+			continue
+		var image := texture.get_image()
+		if image == null:
+			continue
+		var data_size := image.get_data_size()
+		image_payload_bytes += data_size
+		rgba8_equivalent_bytes += data_size * 4
+		if image.get_format() != Image.FORMAT_L8:
+			all_luminance = false
+		if image.get_mipmap_count() > 0:
+			mipmapped_texture_count += 1
+	return {
+		"texture_count": _procedural_texture_cache.size(),
+		"image_payload_bytes": image_payload_bytes,
+		"rgba8_equivalent_bytes": rgba8_equivalent_bytes,
+		"all_luminance": all_luminance,
+		"mipmapped_texture_count": mipmapped_texture_count
+	}
 
 
 static func build_foundation(parent: Node3D) -> Dictionary:
@@ -415,6 +445,8 @@ static func build(parent: Node3D) -> Dictionary:
 
 
 static func _create_materials() -> Dictionary:
+	if not _fitout_material_cache.is_empty():
+		return _fitout_material_cache
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color("#C89A69")
 	wood.albedo_texture = _make_texture("wood", 31)
@@ -466,7 +498,8 @@ static func _create_materials() -> Dictionary:
 	light.emission_energy_multiplier = 1.5
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	return {"wood":wood, "fabric":fabric, "metal":metal, "screen":screen, "tile":tile, "stone":stone, "foliage":foliage, "light":light}
+	_fitout_material_cache = {"wood":wood, "fabric":fabric, "metal":metal, "screen":screen, "tile":tile, "stone":stone, "foliage":foliage, "light":light}
+	return _fitout_material_cache
 
 
 static func _create_surface_tools() -> Dictionary:
@@ -488,7 +521,13 @@ static func _create_surface_tools() -> Dictionary:
 
 
 static func _make_texture(kind: String, seed_value: int) -> Texture2D:
-	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	var cache_key := "%s:%d" % [kind, seed_value]
+	if _procedural_texture_cache.has(cache_key):
+		return _procedural_texture_cache[cache_key] as Texture2D
+	# These are opaque grayscale maps generated at runtime. L8 stores one
+	# luminance byte per texel instead of four RGBA bytes, without losing detail.
+	# Image.compress() is editor-build-only, so it cannot compress exported runtime maps.
+	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_L8)
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -509,7 +548,9 @@ static func _make_texture(kind: String, seed_value: int) -> Texture2D:
 			var value := clampf(shade, 0.55, 1.08)
 			image.set_pixel(x, y, Color(value, value, value, 1.0))
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	var texture := ImageTexture.create_from_image(image)
+	_procedural_texture_cache[cache_key] = texture
+	return texture
 
 
 static func _get_render_zone_for_position(position: Vector3) -> String:
