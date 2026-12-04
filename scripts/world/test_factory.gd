@@ -24,7 +24,6 @@ const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
 const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
-const WINDOW_OPEN_ANGLE_DEGREES := 78.0
 const WINDOW_TRANSITION_SECONDS := 0.52
 const WINDOW_SASH_FRAME_WIDTH := 0.06
 const DOOR_WIDTH := 7.2
@@ -2073,16 +2072,13 @@ func _append_window_glazing(
 	if axis == 1:
 		base_basis = Basis(Vector3.UP, PI * 0.5 if fixed_position > 0.0 else -PI * 0.5)
 	var tangent := base_basis * Vector3.RIGHT
-	var outward_normal := Vector3(0.0, 0.0, wall_normal) if axis == 0 else Vector3(wall_normal, 0.0, 0.0)
-	var open_angle := -deg_to_rad(WINDOW_OPEN_ANGLE_DEGREES)
-	if axis == 0:
-		open_angle = -wall_normal * deg_to_rad(WINDOW_OPEN_ANGLE_DEGREES)
 
 	for window_index in range(window_centers.size()):
 		var center := float(window_centers[window_index])
 		var pane_center := Vector3(center, center_y, glass_normal_position) if axis == 0 else Vector3(glass_normal_position, center_y, center)
 		var frame_center := Vector3(center, center_y, frame_normal_position) if axis == 0 else Vector3(frame_normal_position, center_y, center)
-		var hinge_position := pane_center - tangent * (glass_width * 0.5)
+		var sliding_panel_width := glass_width * 0.5
+		var slide_direction := -tangent
 		window_data.append({
 			"window_id": "F%02d-%s-%02d" % [floor_index + 1, elevation.to_upper(), window_index + 1],
 			"floor_index": floor_index,
@@ -2097,9 +2093,8 @@ func _append_window_glazing(
 			"glass_width": glass_width,
 			"glass_height": glass_height,
 			"base_basis": base_basis,
-			"hinge_position": hinge_position,
-			"open_angle": open_angle,
-			"outward_normal": outward_normal
+			"sliding_panel_width": sliding_panel_width,
+			"slide_direction": slide_direction
 		})
 
 		var half_window_width := WINDOW_WIDTH * 0.5
@@ -2143,6 +2138,7 @@ func _build_openable_window_system(
 
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var panel_width := glass_width * 0.5
 	var sash_width := WINDOW_SASH_FRAME_WIDTH
 	var sash_color := Color("#68777A")
 	var hardware_color := Color("#BFCBD0")
@@ -2150,45 +2146,49 @@ func _build_openable_window_system(
 	var panel_geometry := SurfaceTool.new()
 	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# The movable sash, tinted glass, three hinge plates and closing handle
-	# share one colour-enabled mesh and one MultiMesh draw batch.
-	var pane_width := glass_width - sash_width * 2.0 - 0.035
+	# One reusable half-width sash mesh is instanced twice per window:
+	# a fixed left panel and a right panel that slides sideways over it.
+	var pane_width := panel_width - sash_width * 2.0 - 0.035
 	var pane_height := glass_height - sash_width * 2.0 - 0.035
 	_append_colored_box(panel_geometry,
 		Vector3(pane_width, pane_height, GLASS_PANE_DEPTH * 0.86),
-		Vector3(glass_width * 0.5, 0.0, -0.014), pane_color)
-	_append_colored_box(panel_geometry,
-		Vector3(sash_width, glass_height, 0.075),
-		Vector3(sash_width * 0.5, 0.0, 0.018), sash_color)
-	_append_colored_box(panel_geometry,
-		Vector3(sash_width, glass_height, 0.075),
-		Vector3(glass_width - sash_width * 0.5, 0.0, 0.018), sash_color)
+		Vector3(0.0, 0.0, -0.014), pane_color)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(panel_geometry,
-			Vector3(glass_width, sash_width, 0.075),
-			Vector3(glass_width * 0.5, side * (glass_height * 0.5 - sash_width * 0.5), 0.018),
+			Vector3(sash_width, glass_height, 0.075),
+			Vector3(side * (panel_width * 0.5 - sash_width * 0.5), 0.0, 0.018),
 			sash_color)
-	for hinge_y in [-0.66, 0.0, 0.66]:
 		_append_colored_box(panel_geometry,
-			Vector3(0.065, 0.14, 0.085),
-			Vector3(0.034, hinge_y, 0.048), hardware_color)
+			Vector3(panel_width, sash_width, 0.075),
+			Vector3(0.0, side * (glass_height * 0.5 - sash_width * 0.5), 0.018),
+			sash_color)
+
+	# Recessed pulls sit near the meeting stile; low-profile guide shoes travel
+	# inside the upper/lower frame channels with each panel.
 	_append_colored_box(panel_geometry,
-		Vector3(0.045, 0.18, 0.065),
-		Vector3(glass_width - 0.11, 0.0, 0.055), hardware_color)
+		Vector3(0.045, 0.20, 0.055),
+		Vector3(-panel_width * 0.5 + sash_width + 0.09, 0.0, 0.060), hardware_color)
+	for side in [-1.0, 1.0]:
+		for shoe_x in [-0.38, 0.38]:
+			_append_colored_box(panel_geometry,
+				Vector3(0.16, 0.035, 0.075),
+				Vector3(shoe_x, side * (glass_height * 0.5 - 0.055), 0.060), hardware_color)
 
 	panel_geometry.generate_normals()
 	panel_geometry.index()
 	window_panel_mesh = panel_geometry.commit()
 	if window_panel_mesh == null or window_panel_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined operable window sash mesh could not be generated.")
+		push_error("[TestFactory] Combined horizontal sliding-window sash mesh could not be generated.")
 		return
 
+	var leaf_count := window_data.size() * 2
 	var window_multimesh := MultiMesh.new()
 	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	window_multimesh.mesh = window_panel_mesh
-	window_multimesh.instance_count = window_data.size()
+	window_multimesh.instance_count = leaf_count
 	for window_index in range(window_data.size()):
-		window_multimesh.set_instance_transform(window_index, _get_window_panel_transform(window_index, 0.0))
+		window_multimesh.set_instance_transform(window_index * 2, _get_fixed_window_panel_transform(window_index))
+		window_multimesh.set_instance_transform(window_index * 2 + 1, _get_window_panel_transform(window_index, 0.0))
 	window_panel_multimesh = MultiMeshInstance3D.new()
 	window_panel_multimesh.name = "TestBuildingOpenableWindows"
 	window_panel_multimesh.multimesh = window_multimesh
@@ -2202,11 +2202,14 @@ func _build_openable_window_system(
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	window_panel_multimesh.set_meta("window_count", window_multimesh.instance_count)
+	window_panel_multimesh.set_meta("window_count", window_data.size())
+	window_panel_multimesh.set_meta("panel_leaf_count", leaf_count)
+	window_panel_multimesh.set_meta("fixed_panel_count", window_data.size())
+	window_panel_multimesh.set_meta("sliding_panel_count", window_data.size())
 	window_panel_multimesh.set_meta("surface_count", window_panel_mesh.get_surface_count())
 	window_panel_multimesh.set_meta("texture_count", 0)
-	window_panel_multimesh.set_meta("opening_style", "outward_hinged_casement_with_visible_sash_hinges_and_handles")
-	window_panel_multimesh.set_meta("alignment_profile", "centred_inside_all_199_shared_frame_openings")
+	window_panel_multimesh.set_meta("opening_style", "two_panel_horizontal_slider_one_fixed_one_movable")
+	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_199_shared_frames")
 	building.add_child(window_panel_multimesh)
 
 	window_collision_shape = CollisionShape3D.new()
@@ -2216,15 +2219,27 @@ func _build_openable_window_system(
 
 	building.set_meta("window_openable_count", window_data.size())
 	building.set_meta("window_alignment_profile", "shared_long_and_short_facade_centres_with_uniform_floor_datums")
+	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_long_elevation_spacing_metres", 9.0)
 	building.set_meta("window_short_elevation_spacing_metres", 6.0)
 	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
-	building.set_meta("window_open_angle_degrees", WINDOW_OPEN_ANGLE_DEGREES)
+	building.set_meta("window_slide_distance_metres", panel_width)
 	building.set_meta("window_transition_seconds", WINDOW_TRANSITION_SECONDS)
 	building.set_meta("window_collision_shape_count", 1)
 	building.set_meta("window_panel_render_batch_count", 1)
 	building.set_meta("window_panels_share_building_collision_body", true)
+
+
+func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
+	if window_index < 0 or window_index >= window_data.size():
+		return Transform3D.IDENTITY
+	var record: Dictionary = window_data[window_index]
+	var base_basis: Basis = record["base_basis"]
+	var pane_center: Vector3 = record["pane_center"]
+	var panel_width := float(record["sliding_panel_width"])
+	var panel_center := pane_center - base_basis.x * panel_width * 0.5
+	return Transform3D(base_basis, panel_center)
 
 
 func _get_window_panel_transform(window_index: int, progress: float) -> Transform3D:
@@ -2232,10 +2247,12 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 		return Transform3D.IDENTITY
 	var record: Dictionary = window_data[window_index]
 	var base_basis: Basis = record["base_basis"]
-	var hinge_position: Vector3 = record["hinge_position"]
-	var open_angle := float(record["open_angle"]) * clampf(progress, 0.0, 1.0)
-	var panel_basis := Basis(Vector3.UP, open_angle) * base_basis
-	return Transform3D(panel_basis, hinge_position)
+	var pane_center: Vector3 = record["pane_center"]
+	var panel_width := float(record["sliding_panel_width"])
+	var slide_direction: Vector3 = record["slide_direction"]
+	var closed_center := pane_center + base_basis.x * panel_width * 0.5
+	var slide_offset := slide_direction * panel_width * clampf(progress, 0.0, 1.0)
+	return Transform3D(base_basis, closed_center + slide_offset)
 
 
 func _set_window_open(window_index: int, open: bool) -> void:
@@ -2264,7 +2281,7 @@ func _set_window_visual_progress(progress: float, window_index: int) -> void:
 		return
 	window_progress[window_index] = progress
 	window_panel_multimesh.multimesh.set_instance_transform(
-		window_index, _get_window_panel_transform(window_index, progress)
+		window_index * 2 + 1, _get_window_panel_transform(window_index, progress)
 	)
 
 
@@ -2281,6 +2298,7 @@ func _refresh_window_collision() -> void:
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for window_index in range(window_data.size()):
+		geometry.append_from(window_panel_mesh, 0, _get_fixed_window_panel_transform(window_index))
 		if window_collision_exclusions.has(window_index):
 			continue
 		var progress := float(window_progress.get(window_index, 0.0))

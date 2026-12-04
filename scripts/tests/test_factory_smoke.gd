@@ -464,11 +464,11 @@ func _run_test_factory_test() -> void:
 		_fail("Only the three fixed entrance side-light and transom panels may remain in the static glazing surface.")
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
-	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 199 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
+	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 398 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
 		_fail("All 199 facade windows must use one shared, single-surface operable-window MultiMesh.")
 		return
-	if int(operable_windows.get_meta("window_count", -1)) != 199 or str(operable_windows.get_meta("opening_style", "")) != "outward_hinged_casement_with_visible_sash_hinges_and_handles":
-		_fail("Every window must have one aligned outward-hinged sash with visible hinge and handle details.")
+	if int(operable_windows.get_meta("window_count", -1)) != 199 or int(operable_windows.get_meta("panel_leaf_count", -1)) != 398 or int(operable_windows.get_meta("fixed_panel_count", -1)) != 199 or int(operable_windows.get_meta("sliding_panel_count", -1)) != 199 or str(operable_windows.get_meta("opening_style", "")) != "two_panel_horizontal_slider_one_fixed_one_movable":
+		_fail("Every opening must have two aligned glazed sliding panels: one fixed and one horizontally movable.")
 		return
 	if operable_windows.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or operable_windows.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or int(operable_windows.get_meta("texture_count", -1)) != 0:
 		_fail("The operable window batch must remain textureless and must not add shadow or GI cost.")
@@ -896,18 +896,28 @@ func _run_test_factory_test() -> void:
 		return
 	await create_timer(0.65).timeout
 	var first_window_record: Dictionary = window_catalogue[0]
+	var fixed_panel_transform: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
+	var fixed_panel_center_before := fixed_panel_transform.origin
 	var closed_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 0.0)
 	var recorded_open_progress := float(factory.get("window_progress").get(0, 0.0))
 	if not is_equal_approx(recorded_open_progress, 1.0):
 		_fail("The window opening animation must reach its exact fully-open progress target.")
 		return
 	var opened_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_open_progress)
-	var closed_pane_center := closed_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
-	var opened_pane_center := opened_window_transform * Vector3(float(first_window_record["glass_width"]) * 0.5, 0.0, 0.0)
-	var first_window_outward: Vector3 = first_window_record["outward_normal"]
-	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_outward)
-	if opened_distance_outward < 1.2:
-		_fail("An opened window sash must swing clearly outward from its aligned frame.")
+	var first_window_slide_direction: Vector3 = first_window_record["slide_direction"]
+	var opened_displacement: Vector3 = opened_window_transform.origin - closed_window_transform.origin
+	var slide_distance := opened_displacement.dot(first_window_slide_direction)
+	var non_sliding_displacement := opened_displacement - first_window_slide_direction * slide_distance
+	var expected_slide_distance := float(first_window_record["sliding_panel_width"])
+	if not is_equal_approx(slide_distance, expected_slide_distance) or non_sliding_displacement.length() > 0.001:
+		_fail("The movable window panel must slide sideways by exactly half the glazed width, without swinging outward or changing height.")
+		return
+	if not opened_window_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not opened_window_transform.basis.y.is_equal_approx(closed_window_transform.basis.y):
+		_fail("A horizontal sliding window must preserve its panel orientation throughout the opening movement.")
+		return
+	var fixed_panel_transform_after_open: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
+	if not fixed_panel_transform_after_open.origin.is_equal_approx(fixed_panel_center_before):
+		_fail("The fixed window panel must remain stationary while the other panel slides over it.")
 		return
 	var window_animation_source_start := factory_source.find("func _set_window_visual_progress(")
 	var window_animation_source_end := factory_source.find("\n\nfunc _finish_window_close(", window_animation_source_start)
@@ -915,8 +925,8 @@ func _run_test_factory_test() -> void:
 		_fail("The window animation update method could not be verified.")
 		return
 	var window_animation_source := factory_source.substr(window_animation_source_start, window_animation_source_end - window_animation_source_start)
-	if not window_animation_source.contains("window_panel_multimesh.multimesh.set_instance_transform(") or not window_animation_source.contains("_get_window_panel_transform(window_index, progress)"):
-		_fail("The animation progress must be applied to the actual instanced window sash transform.")
+	if not window_animation_source.contains("window_index * 2 + 1") or not window_animation_source.contains("_get_window_panel_transform(window_index, progress)"):
+		_fail("The animation progress must be applied to the movable half-panel instance in the shared window MultiMesh.")
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("window_open_states").get(0, true)):
