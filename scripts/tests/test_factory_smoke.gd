@@ -15,6 +15,31 @@ func _run_test_factory_test() -> void:
 	root.add_child(factory)
 	await process_frame
 
+	var game_file := FileAccess.open("res://scripts/digitalworld_game.gd", FileAccess.READ)
+	if game_file == null:
+		_fail("The main game router could not be inspected.")
+		return
+	var game_source := game_file.get_as_text()
+	game_file.close()
+	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
+		_fail("The landing page must expose Test Factory as an account-free action.")
+		return
+	if not game_source.contains("func _open_test_factory() -> void:"):
+		_fail("The landing-page Test Factory button has no open handler.")
+		return
+	var open_start := game_source.find("func _open_test_factory() -> void:")
+	var open_end := game_source.find("\n\nfunc _open_worksite_from_campus", open_start)
+	if open_start < 0 or open_end < 0:
+		_fail("The Test Factory routing function could not be isolated.")
+		return
+	var open_function := game_source.substr(open_start, open_end - open_start)
+	if open_function.contains("login") or open_function.contains("account"):
+		_fail("The Test Factory entrypoint must not request login or account state.")
+		return
+	if game_source.contains("building_factory"):
+		_fail("The retired Building Factory must have no remaining main-router references.")
+		return
+
 	if not bool(factory.get_meta("test_factory", false)):
 		_fail("The scene is not identified as Test Factory.")
 		return

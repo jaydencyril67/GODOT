@@ -221,16 +221,18 @@ func _append_opening_wall(
 		if opening_start > cursor:
 			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
 				WALL_HEIGHT, WALL_HEIGHT * 0.5, WALL_THICKNESS)
+		var header_height := 0.0
+		var header_center_y := 0.0
 		if str(opening["kind"]) == "window":
 			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
 				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS)
-			var header_height := WALL_HEIGHT - WINDOW_BOTTOM - WINDOW_HEIGHT
-			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				header_height, WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5, WALL_THICKNESS)
+			header_height = WALL_HEIGHT - WINDOW_BOTTOM - WINDOW_HEIGHT
+			header_center_y = WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5
 		else:
-			var header_height := WALL_HEIGHT - DOOR_HEIGHT
-			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				header_height, DOOR_HEIGHT + header_height * 0.5, WALL_THICKNESS)
+			header_height = WALL_HEIGHT - DOOR_HEIGHT
+			header_center_y = DOOR_HEIGHT + header_height * 0.5
+		_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+			header_height, header_center_y, WALL_THICKNESS)
 		cursor = maxf(cursor, opening_finish)
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,

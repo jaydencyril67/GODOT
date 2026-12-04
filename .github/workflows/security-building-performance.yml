@@ -25,7 +25,7 @@ jobs:
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
       test_name: Test Factory raw white mesh, zero textures and zero furniture
-      script_path: scripts/tests/building_factory_smoke.gd
+      script_path: scripts/tests/test_factory_smoke.gd
       pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
       log_name: test-factory-plain-mesh.log
 
