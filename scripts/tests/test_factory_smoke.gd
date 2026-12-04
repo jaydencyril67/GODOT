@@ -659,7 +659,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 1:
 		_fail("The door hardware must share the existing room-door render batch and collision shape.")
 		return
-	if room_doors.mesh == null or room_doors.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+	if room_doors.multimesh.mesh == null or room_doors.multimesh.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("All room doors must remain one textureless, shadow-free MultiMesh surface.")
 		return
 	var room_door_material := room_doors.material_override as StandardMaterial3D
