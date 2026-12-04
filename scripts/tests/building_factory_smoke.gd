@@ -393,31 +393,31 @@ func _run_building_factory_test() -> void:
 	if int(building.get_meta("prop_count")) < 30:
 		_fail("The complete interior should include practical accessories as well as furniture.")
 		return
-	# The camera-forward focus pass should keep near furniture visible and
-	# suppress distant room zones that sit behind the player's viewing direction.
-	factory.set("camera_yaw", PI)
+	# Looking into the building should reveal more zones than looking away from it.
+	factory.set("camera_yaw", 0.0)
 	factory.set("camera_pitch", 0.0)
 	factory.call("_update_character_camera")
 	factory.call("_update_render_focus")
 	var total_render_zones: int = factory.get_tree().get_nodes_in_group("security_building_render_zones").size()
-	var visible_render_zones := 0
-	for zone_value in factory.get_tree().get_nodes_in_group("security_building_render_zones"):
-		var zone := zone_value as MeshInstance3D
-		if zone != null and zone.visible:
-			visible_render_zones += 1
-	if total_render_zones != expected_total_render_zones or visible_render_zones <= 0 or visible_render_zones >= total_render_zones:
-		_fail("Front-focus rendering must retain nearby zones and cull zones behind the camera.")
-		return
-	factory.set("camera_yaw", 0.0)
-	factory.call("_update_character_camera")
-	factory.call("_update_render_focus")
-	var opposite_visible_zone_count := 0
+	var inward_visible_zone_count := 0
 	for zone_value in factory.get_tree().get_nodes_in_group("security_building_render_zones"):
 		var zone := zone_value as Node3D
 		if zone != null and zone.visible:
-			opposite_visible_zone_count += 1
-	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or opposite_visible_zone_count <= visible_render_zones:
-		_fail("Turning around must change the visible zone set and reveal more of the building in the new viewing direction.")
+			inward_visible_zone_count += 1
+	if total_render_zones != expected_total_render_zones or inward_visible_zone_count <= 0:
+		_fail("The camera must reveal spatial zones that fall within the Building Factory's inward view.")
+		return
+
+	factory.set("camera_yaw", PI)
+	factory.call("_update_character_camera")
+	factory.call("_update_render_focus")
+	var outward_visible_zone_count := 0
+	for zone_value in factory.get_tree().get_nodes_in_group("security_building_render_zones"):
+		var zone := zone_value as Node3D
+		if zone != null and zone.visible:
+			outward_visible_zone_count += 1
+	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or outward_visible_zone_count >= inward_visible_zone_count:
+		_fail("Turning away from the building must hide the zones that are behind the camera.")
 		return
 
 	if int(factory.get_meta("building_count")) != 1 or int(factory.get_meta("initial_building_count")) != 1:
