@@ -17,8 +17,10 @@ const BUILDING_01_DOOR_WIDTH := 4.0
 const BUILDING_01_DOOR_HEIGHT := 4.2
 const BUILDING_01_DOOR_LEAF_WIDTH := 2.04
 const BUILDING_01_WINDOW_WIDTH := 3.2
-const BUILDING_01_WINDOW_HEIGHT := 1.6
-const BUILDING_01_WINDOW_BOTTOM := 1.8
+const BUILDING_01_WINDOW_HEIGHT := 2.3
+const BUILDING_01_WINDOW_BOTTOM := 1.35
+const BUILDING_01_NEAR_DETAIL_END := 44.0
+const BUILDING_01_FAR_LOD_END := 72.0
 const BUILDING_01_PARTITION_HEIGHT := 4.2
 const BUILDING_01_PARTITION_THICKNESS := 0.18
 const BUILDING_01_INTERNAL_DOOR_HEIGHT := 2.5
@@ -52,7 +54,8 @@ var structure_collision_tool: SurfaceTool
 var structure_unit_box: BoxMesh
 var structure_visual_tools: Dictionary = {}
 var structure_visual_materials: Dictionary = {}
-var cached_render_zones: Array[MeshInstance3D] = []
+var structure_visual_zone_parents: Dictionary = {}
+var cached_render_zones: Array[Node3D] = []
 var render_focus_update_timer := 0.0
 var active_render_zone_count := 0
 
@@ -72,7 +75,7 @@ func _ready() -> void:
 	set_meta("construction_mode", "manual_step_by_step")
 	set_meta("character_controller", "campus_first_person_eye_only")
 	set_meta("character_walk_speed_metres_per_second", WALK_SPEED)
-	set_meta("mobile_performance_profile", "one_material_batched_structure_mesh_one_static_trimesh_collider_disabled_open_door_collisions_three_shadow_free_room_lights_and_seven_furniture_zones")
+	set_meta("mobile_performance_profile", "eight_spatial_structure_batches_one_shared_static_trimesh_collider_distance_limited_far_shell_and_seven_furniture_zones")
 	set_meta("render_focus_mode", "camera_forward_room_zone_focus")
 	set_meta("render_distance_culling_end_metres", 44.0)
 	set_meta("render_distance_culling_margin_metres", 6.0)
@@ -160,10 +163,12 @@ func _build_security_building_01() -> void:
 	operable_doors.clear()
 	structure_visual_tools.clear()
 	structure_visual_materials.clear()
+	structure_visual_zone_parents.clear()
 	structure_unit_box = BoxMesh.new()
 	structure_unit_box.size = Vector3.ONE
 	structure_collision_tool = SurfaceTool.new()
 	structure_collision_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
 	var building := Node3D.new()
 	building.name = "SecurityBuilding01"
 	building.set_meta("building_id", "security_building_01")
@@ -177,19 +182,23 @@ func _build_security_building_01() -> void:
 	building.set_meta("has_floor_slab", true)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_ceiling", false)
-	building.set_meta("window_count", 10)
+	building.set_meta("window_count", 20)
+	building.set_meta("window_glazing_height_metres", BUILDING_01_WINDOW_HEIGHT)
+	building.set_meta("window_sill_height_metres", BUILDING_01_WINDOW_BOTTOM)
 	building.set_meta("interior_partition_count", 8)
 	building.set_meta("door_count", 12)
 	building.set_meta("prop_count", 0)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("decoration_count", 0)
 	add_child(building)
+
 	structure_collision_body = StaticBody3D.new()
 	structure_collision_body.name = "StructureCollision"
 	structure_collision_body.collision_layer = 1
 	structure_collision_body.collision_mask = 1
 	structure_collision_body.set_meta("collision_role", "single_static_trimesh_for_fixed_building_geometry")
 	building.add_child(structure_collision_body)
+
 	var foundation_summary: Dictionary = FurnishingsScript.build_foundation(building)
 	for foundation_key in foundation_summary.keys():
 		building.set_meta(str(foundation_key), foundation_summary[foundation_key])
@@ -199,77 +208,118 @@ func _build_security_building_01() -> void:
 
 	var half_width := BUILDING_01_WIDTH * 0.5
 	var half_depth := BUILDING_01_DEPTH * 0.5
-	var side_wall_length := (BUILDING_01_WIDTH - BUILDING_01_DOOR_WIDTH) * 0.5
-	var wall_material := FurnishingsScript.create_painted_wall_material()
 	var partition_material := FurnishingsScript.create_painted_wall_material()
+	var exterior_wall_material := FurnishingsScript.create_painted_wall_material().duplicate() as StandardMaterial3D
+	exterior_wall_material.albedo_color = Color("#D9D6CE")
+	exterior_wall_material.uv1_scale = Vector3(5.5, 4.0, 1.0)
+	exterior_wall_material.roughness = 0.9
+	var trim_material := FurnishingsScript.create_structural_concrete_material()
+
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = Color("#48565F")
-	frame_material.roughness = 0.74
-	frame_material.metallic = 0.16
+	frame_material.roughness = 0.62
+	frame_material.metallic = 0.24
+
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color("#34434D")
-	door_material.roughness = 0.68
-	door_material.metallic = 0.22
+	door_material.roughness = 0.58
+	door_material.metallic = 0.28
+
 	var glass_material := StandardMaterial3D.new()
-	glass_material.albedo_color = Color(0.58, 0.78, 0.86, 0.34)
+	glass_material.albedo_color = Color(0.52, 0.72, 0.82, 0.38)
 	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_material.roughness = 0.08
-	glass_material.metallic = 0.12
+	glass_material.roughness = 0.12
+	glass_material.metallic = 0.18
 	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	# Ten collidable window openings, distributed across the four exterior walls.
-	_build_window_wall_x(building, "NorthWall", -half_depth, -half_width, BUILDING_01_WIDTH,
-		[-18.0, -6.0, 6.0, 18.0], wall_material, glass_material, frame_material)
-	_build_window_wall_x(building, "SouthWallWest", half_depth, -half_width, side_wall_length,
-		[-13.0], wall_material, glass_material, frame_material)
-	_build_window_wall_x(building, "SouthWallEast", half_depth, BUILDING_01_DOOR_WIDTH * 0.5, side_wall_length,
-		[13.0], wall_material, glass_material, frame_material)
-	_build_window_wall_z(building, "WestWall", -half_width, -half_depth, BUILDING_01_DEPTH,
-		[-8.0, 8.0], wall_material, glass_material, frame_material)
-	_build_window_wall_z(building, "EastWall", half_width, -half_depth, BUILDING_01_DEPTH,
-		[-8.0, 8.0], wall_material, glass_material, frame_material)
+	# The four elevations are four coarse render batches, not dozens of tiny draws.
+	var north_zone := _create_structure_render_zone(building, "StructureZone_ExteriorNorth")
+	for segment_index in range(3):
+		var north_start_x := -half_width + float(segment_index) * 16.0
+		_build_window_wall_x(north_zone, "NorthWallSegment%d" % segment_index, -half_depth, north_start_x, 16.0,
+			[north_start_x + 4.0, north_start_x + 12.0], exterior_wall_material, glass_material, frame_material)
+		_add_exterior_wall_finish_x(north_zone, "NorthFacade%d" % segment_index, north_start_x, 16.0, -half_depth, trim_material, frame_material)
 
-	# Main entrance frame and paired outward-swinging doors.
-	_add_static_box(building, "MainDoorLintel",
+	var south_zone := _create_structure_render_zone(building, "StructureZone_ExteriorSouth")
+	for segment_index in range(3):
+		var west_start := -half_width + float(segment_index) * 8.0
+		var west_length := 8.0 if segment_index < 2 else 6.0
+		_build_window_wall_x(south_zone, "SouthWallWestSegment%d" % segment_index, half_depth, west_start, west_length,
+			[west_start + 4.0], exterior_wall_material, glass_material, frame_material)
+		_add_exterior_wall_finish_x(south_zone, "SouthWestFacade%d" % segment_index, west_start, west_length, half_depth, trim_material, frame_material)
+
+	var south_east_starts := [2.0, 8.0, 16.0]
+	var south_east_lengths := [6.0, 8.0, 8.0]
+	var south_east_centres := [4.0, 12.0, 20.0]
+	for segment_index in range(3):
+		_build_window_wall_x(south_zone, "SouthWallEastSegment%d" % segment_index, half_depth,
+			float(south_east_starts[segment_index]), float(south_east_lengths[segment_index]),
+			[float(south_east_centres[segment_index])], exterior_wall_material, glass_material, frame_material)
+		_add_exterior_wall_finish_x(south_zone, "SouthEastFacade%d" % segment_index,
+			float(south_east_starts[segment_index]), float(south_east_lengths[segment_index]), half_depth, trim_material, frame_material)
+
+	# Main entrance canopy, frame and paired outward-swinging doors.
+	_add_static_box(south_zone, "MainDoorLintel",
 		Vector3(BUILDING_01_DOOR_WIDTH, BUILDING_01_WALL_HEIGHT - BUILDING_01_DOOR_HEIGHT, BUILDING_01_WALL_THICKNESS),
 		Vector3(0.0, BUILDING_01_DOOR_HEIGHT + (BUILDING_01_WALL_HEIGHT - BUILDING_01_DOOR_HEIGHT) * 0.5, half_depth),
-		wall_material)
-	_add_static_box(building, "MainDoorFrameWest", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
+		exterior_wall_material)
+	_add_static_box(south_zone, "MainDoorFrameWest", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
 		Vector3(-BUILDING_01_DOOR_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, half_depth), frame_material)
-	_add_static_box(building, "MainDoorFrameEast", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
+	_add_static_box(south_zone, "MainDoorFrameEast", Vector3(0.18, BUILDING_01_DOOR_HEIGHT, 0.42),
 		Vector3(BUILDING_01_DOOR_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, half_depth), frame_material)
-	_add_operable_door(building, "MainDoorLeafWest",
+	_add_visual_box(south_zone, "MainEntranceCanopy", Vector3(5.2, 0.18, 1.35),
+		Vector3(0.0, BUILDING_01_DOOR_HEIGHT + 0.22, half_depth + 0.48), frame_material)
+	_add_operable_door(south_zone, "MainDoorLeafWest",
 		Vector3(-2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
 		Vector3(BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
 		0.0, -PI * 0.5, true, door_material, "main_entrance", BUILDING_01_DOOR_WIDTH)
-	_add_operable_door(building, "MainDoorLeafEast",
+	_add_operable_door(south_zone, "MainDoorLeafEast",
 		Vector3(2.0, 0.0, half_depth), Vector3(BUILDING_01_DOOR_LEAF_WIDTH, BUILDING_01_DOOR_HEIGHT, 0.14),
 		Vector3(-BUILDING_01_DOOR_LEAF_WIDTH * 0.5, BUILDING_01_DOOR_HEIGHT * 0.5, 0.0),
 		0.0, PI * 0.5, true, door_material, "main_entrance", BUILDING_01_DOOR_WIDTH)
 
-	# Interior walls define circulation and room boundaries without adding props.
+	var west_zone := _create_structure_render_zone(building, "StructureZone_ExteriorWest")
+	var east_zone := _create_structure_render_zone(building, "StructureZone_ExteriorEast")
+	for segment_index in range(4):
+		var start_z := -half_depth + float(segment_index) * 8.0
+		var centre_z := start_z + 4.0
+		_build_window_wall_z(west_zone, "WestWallSegment%d" % segment_index, -half_width, start_z, 8.0,
+			[centre_z], exterior_wall_material, glass_material, frame_material)
+		_add_exterior_wall_finish_z(west_zone, "WestFacade%d" % segment_index, start_z, 8.0, -half_width, trim_material, frame_material)
+		_build_window_wall_z(east_zone, "EastWallSegment%d" % segment_index, half_width, start_z, 8.0,
+			[centre_z], exterior_wall_material, glass_material, frame_material)
+		_add_exterior_wall_finish_z(east_zone, "EastFacade%d" % segment_index, start_z, 8.0, half_width, trim_material, frame_material)
+
+	# Interior partitions stay grouped by floor-plan region and keep one shared collision mesh.
 	var partition_h := BUILDING_01_PARTITION_HEIGHT
 	var partition_t := BUILDING_01_PARTITION_THICKNESS
-	_build_partition_wall_x(building, "FrontLobbyDivider", 8.0, -half_width, half_width,
+	var front_partition_zone := _create_structure_render_zone(building, "StructureZone_InteriorFront")
+	_build_partition_wall_x(front_partition_zone, "FrontLobbyDivider", 8.0, -half_width, half_width,
 		[Vector2(0.0, 4.2)], partition_h, partition_t, partition_material, door_material)
-	_build_partition_wall_z(building, "WestCoreDivider", -12.0, -8.0, 8.0,
+
+	var middle_partition_zone := _create_structure_render_zone(building, "StructureZone_InteriorMiddle")
+	_build_partition_wall_z(middle_partition_zone, "WestCoreDivider", -12.0, -8.0, 8.0,
 		1.8, 2.2, partition_h, partition_t, partition_material, door_material)
-	_build_partition_wall_z(building, "EastCoreDivider", 12.0, -8.0, 8.0,
+	_build_partition_wall_z(middle_partition_zone, "EastCoreDivider", 12.0, -8.0, 8.0,
 		1.8, 2.2, partition_h, partition_t, partition_material, door_material)
-	_build_partition_wall_x(building, "WestWingDivider", 0.0, -half_width, -12.0,
+	_build_partition_wall_x(middle_partition_zone, "WestWingDivider", 0.0, -half_width, -12.0,
 		[Vector2(-18.0, 2.2)], partition_h, partition_t, partition_material, door_material)
-	_build_partition_wall_x(building, "EastWingDivider", 0.0, 12.0, half_width,
+	_build_partition_wall_x(middle_partition_zone, "EastWingDivider", 0.0, 12.0, half_width,
 		[Vector2(18.0, 2.2)], partition_h, partition_t, partition_material, door_material)
-	_build_partition_wall_x(building, "RearAccessDivider", -8.0, -half_width, half_width,
+
+	var rear_partition_zone := _create_structure_render_zone(building, "StructureZone_InteriorRear")
+	_build_partition_wall_x(rear_partition_zone, "RearAccessDivider", -8.0, -half_width, half_width,
 		[Vector2(-16.0, 2.2), Vector2(0.0, 4.2), Vector2(16.0, 2.2)],
 		partition_h, partition_t, partition_material, door_material)
-	_add_static_box(building, "RearWestRoomDivider", Vector3(partition_t, partition_h, 8.0),
+	_add_static_box(rear_partition_zone, "RearWestRoomDivider", Vector3(partition_t, partition_h, 8.0),
 		Vector3(-8.0, partition_h * 0.5, -12.0), partition_material)
-	_add_static_box(building, "RearEastRoomDivider", Vector3(partition_t, partition_h, 8.0),
+	_add_static_box(rear_partition_zone, "RearEastRoomDivider", Vector3(partition_t, partition_h, 8.0),
 		Vector3(8.0, partition_h * 0.5, -12.0), partition_material)
 
 	_build_building_roof(building)
 	_finalize_structure_geometry(building)
+	_build_structure_far_lod(building, exterior_wall_material, glass_material)
+
 	var furnishing_summary: Dictionary = FurnishingsScript.build(building)
 	_cache_render_zones()
 	for summary_key in furnishing_summary.keys():
@@ -279,9 +329,6 @@ func _build_security_building_01() -> void:
 	building.set_meta("procedural_texture_count", 7)
 	building.set_meta("structure_static_body_count", 1)
 	building.set_meta("structure_collision_shape_count", structure_collision_body.get_child_count())
-	building.set_meta("structure_visual_batch_count", 1 if building.find_child("StructureVisualBatch", true, false) != null else 0)
-	var structure_visual_batch := building.find_child("StructureVisualBatch", true, false) as MeshInstance3D
-	building.set_meta("structure_visual_surface_count", structure_visual_batch.mesh.get_surface_count() if structure_visual_batch != null and structure_visual_batch.mesh != null else 0)
 	building.set_meta("operable_door_leaf_count", operable_doors.size())
 	building.set_meta("doors_start_open", true)
 	building.set_meta("door_interaction", "nearby_touch_button_or_E_key")
@@ -293,9 +340,104 @@ func _build_security_building_01() -> void:
 	set_meta("construction_stage", "security_building_01_foundation_slab_and_complete_textured_interior")
 	set_meta("interior_finish", "warm_modern_painted_walls_oak_porcelain_and_neutral_fabric")
 	set_meta("mobile_fitout_profile", "seven_spatial_zones_shared_material_surfaces_static_collision_no_dynamic_furniture")
-	set_meta("render_focus_mode", "camera_forward_focus_with_native_frustum_culling")
-	set_meta("render_distance_culling_end_metres", 62.0)
-	set_meta("render_distance_culling_margin_metres", 8.0)
+	set_meta("render_focus_mode", "camera_frustum_front_focus_and_spatial_structure_zone_culling_with_far_lod")
+	set_meta("render_distance_culling_end_metres", BUILDING_01_FAR_LOD_END)
+	set_meta("render_distance_culling_margin_metres", 6.0)
+
+
+func _create_structure_render_zone(parent: Node3D, zone_name: String) -> Node3D:
+	var zone := Node3D.new()
+	zone.name = zone_name
+	zone.set_meta("render_zone_kind", "static_structure_section")
+	parent.add_child(zone)
+	return zone
+
+
+func _add_exterior_wall_finish_x(
+	parent: Node3D, prefix: String, start_x: float, wall_length: float, wall_z: float,
+	trim_material: Material, frame_material: Material
+) -> void:
+	var outward_z := wall_z + signf(wall_z) * 0.19
+	var centre_x := start_x + wall_length * 0.5
+	_add_visual_box(parent, prefix + "BaseCourse", Vector3(wall_length, 0.42, 0.46),
+		Vector3(centre_x, 0.21, outward_z), trim_material)
+	_add_visual_box(parent, prefix + "UpperBelt", Vector3(wall_length, 0.20, 0.42),
+		Vector3(centre_x, 5.76, outward_z), frame_material)
+	_add_visual_box(parent, prefix + "CornerPierStart", Vector3(0.22, 5.55, 0.42),
+		Vector3(start_x + 0.12, 2.83, outward_z), frame_material)
+	_add_visual_box(parent, prefix + "CornerPierEnd", Vector3(0.22, 5.55, 0.42),
+		Vector3(start_x + wall_length - 0.12, 2.83, outward_z), frame_material)
+
+
+func _add_exterior_wall_finish_z(
+	parent: Node3D, prefix: String, start_z: float, wall_length: float, wall_x: float,
+	trim_material: Material, frame_material: Material
+) -> void:
+	var outward_x := wall_x + signf(wall_x) * 0.19
+	var centre_z := start_z + wall_length * 0.5
+	_add_visual_box(parent, prefix + "BaseCourse", Vector3(0.46, 0.42, wall_length),
+		Vector3(outward_x, 0.21, centre_z), trim_material)
+	_add_visual_box(parent, prefix + "UpperBelt", Vector3(0.42, 0.20, wall_length),
+		Vector3(outward_x, 5.76, centre_z), frame_material)
+	_add_visual_box(parent, prefix + "CornerPierStart", Vector3(0.42, 5.55, 0.22),
+		Vector3(outward_x, 2.83, start_z + 0.12), frame_material)
+	_add_visual_box(parent, prefix + "CornerPierEnd", Vector3(0.42, 5.55, 0.22),
+		Vector3(outward_x, 2.83, start_z + wall_length - 0.12), frame_material)
+
+
+func _build_structure_far_lod(building: Node3D, wall_material: Material, glass_material: Material) -> void:
+	var wall_box := BoxMesh.new()
+	wall_box.size = Vector3(BUILDING_01_WIDTH, BUILDING_01_WALL_HEIGHT, BUILDING_01_DEPTH)
+	var roof_box := BoxMesh.new()
+	roof_box.size = Vector3(BUILDING_01_WIDTH + 0.6, 0.32, BUILDING_01_DEPTH + 0.6)
+	var wall_tool := SurfaceTool.new()
+	wall_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall_tool.append_from(wall_box, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, BUILDING_01_WALL_HEIGHT * 0.5, 0.0)))
+	wall_tool.append_from(roof_box, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, BUILDING_01_WALL_HEIGHT + 0.12, 0.0)))
+	wall_tool.generate_normals()
+	wall_tool.index()
+	var far_mesh := wall_tool.commit()
+	far_mesh.surface_set_material(0, wall_material)
+
+	var far_glass_box_x := BoxMesh.new()
+	far_glass_box_x.size = Vector3(BUILDING_01_WINDOW_WIDTH - 0.24, BUILDING_01_WINDOW_HEIGHT - 0.2, 0.06)
+	var far_glass_box_z := BoxMesh.new()
+	far_glass_box_z.size = Vector3(0.06, BUILDING_01_WINDOW_HEIGHT - 0.2, BUILDING_01_WINDOW_WIDTH - 0.24)
+	var glass_tool := SurfaceTool.new()
+	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for window_x in [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]:
+		var glass_y := BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT * 0.5
+		glass_tool.append_from(far_glass_box_x, 0, Transform3D(Basis.IDENTITY, Vector3(window_x, glass_y, -BUILDING_01_DEPTH * 0.5 - 0.04)))
+		glass_tool.append_from(far_glass_box_x, 0, Transform3D(Basis.IDENTITY, Vector3(window_x, glass_y, BUILDING_01_DEPTH * 0.5 + 0.04)))
+	for window_z in [-12.0, -4.0, 4.0, 12.0]:
+		var glass_y := BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT * 0.5
+		glass_tool.append_from(far_glass_box_z, 0, Transform3D(Basis.IDENTITY, Vector3(-BUILDING_01_WIDTH * 0.5 - 0.04, glass_y, window_z)))
+		glass_tool.append_from(far_glass_box_z, 0, Transform3D(Basis.IDENTITY, Vector3(BUILDING_01_WIDTH * 0.5 + 0.04, glass_y, window_z)))
+	glass_tool.generate_normals()
+	glass_tool.index()
+	var glass_surface_index := far_mesh.get_surface_count()
+	far_mesh = glass_tool.commit(far_mesh)
+	far_mesh.surface_set_material(glass_surface_index, glass_material)
+
+	var far_lod := MeshInstance3D.new()
+	far_lod.name = "StructureFarLOD"
+	far_lod.mesh = far_mesh
+	far_lod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far_lod.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	far_lod.visibility_range_begin = BUILDING_01_NEAR_DETAIL_END
+	far_lod.visibility_range_begin_margin = 4.0
+	far_lod.visibility_range_end = BUILDING_01_FAR_LOD_END
+	far_lod.visibility_range_end_margin = 6.0
+	far_lod.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	far_lod.set_meta("detail_tier", "low_polygon_distant_shell_with_simplified_glazing")
+	far_lod.set_meta("render_focus_center_local", Vector3(0.0, 3.0, 0.0))
+	far_lod.set_meta("render_focus_radius", 34.0)
+	far_lod.add_to_group("security_building_render_zones")
+	building.add_child(far_lod)
+	building.set_meta("structure_far_lod_present", true)
+	building.set_meta("structure_far_lod_surface_count", far_mesh.get_surface_count())
+
+
 
 
 func _build_window_wall_x(
@@ -371,6 +513,11 @@ func _add_window_panel_x(parent: Node3D, prefix: String, center_x: float, wall_z
 		Vector3(center_x - BUILDING_01_WINDOW_WIDTH * 0.5, y_center, wall_z), frame)
 	_add_visual_box(parent, prefix + "FrameRight", Vector3(0.12, BUILDING_01_WINDOW_HEIGHT, 0.22),
 		Vector3(center_x + BUILDING_01_WINDOW_WIDTH * 0.5, y_center, wall_z), frame)
+	_add_visual_box(parent, prefix + "FrameMullion", Vector3(0.08, BUILDING_01_WINDOW_HEIGHT - 0.08, 0.20),
+		Vector3(center_x, y_center, wall_z), frame)
+	var outward_z := wall_z + signf(wall_z) * 0.20
+	_add_visual_box(parent, prefix + "Sunshade", Vector3(BUILDING_01_WINDOW_WIDTH + 0.34, 0.14, 0.62),
+		Vector3(center_x, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT + 0.18, outward_z), frame)
 
 
 func _add_window_panel_z(parent: Node3D, prefix: String, wall_x: float, center_z: float, glass: Material, frame: Material) -> void:
@@ -386,6 +533,11 @@ func _add_window_panel_z(parent: Node3D, prefix: String, wall_x: float, center_z
 		Vector3(wall_x, y_center, center_z - BUILDING_01_WINDOW_WIDTH * 0.5), frame)
 	_add_visual_box(parent, prefix + "FrameEnd", Vector3(0.22, BUILDING_01_WINDOW_HEIGHT, 0.12),
 		Vector3(wall_x, y_center, center_z + BUILDING_01_WINDOW_WIDTH * 0.5), frame)
+	_add_visual_box(parent, prefix + "FrameMullion", Vector3(0.20, BUILDING_01_WINDOW_HEIGHT - 0.08, 0.08),
+		Vector3(wall_x, y_center, center_z), frame)
+	var outward_x := wall_x + signf(wall_x) * 0.20
+	_add_visual_box(parent, prefix + "Sunshade", Vector3(0.62, 0.14, BUILDING_01_WINDOW_WIDTH + 0.34),
+		Vector3(outward_x, BUILDING_01_WINDOW_BOTTOM + BUILDING_01_WINDOW_HEIGHT + 0.18, center_z), frame)
 
 
 func _build_partition_wall_x(
@@ -545,12 +697,14 @@ func _append_structure_box(
 		push_error("Structure geometry batch was not initialised before adding: " + node_name)
 		return Node3D.new()
 
-	var material_key := str(material.get_instance_id())
+	var zone_key := str(parent.get_instance_id())
+	var material_key := zone_key + "|" + str(material.get_instance_id())
 	if not structure_visual_tools.has(material_key):
 		var new_surface_tool := SurfaceTool.new()
 		new_surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		structure_visual_tools[material_key] = new_surface_tool
 		structure_visual_materials[material_key] = material
+		structure_visual_zone_parents[zone_key] = parent
 
 	var parent_to_building := structure_collision_body.global_transform.affine_inverse() * parent.global_transform
 	var box_transform := parent_to_building * Transform3D(Basis.IDENTITY.scaled(dimensions), local_position)
@@ -559,8 +713,6 @@ func _append_structure_box(
 	if collidable:
 		structure_collision_tool.append_from(structure_unit_box, 0, box_transform)
 
-	# Lightweight named markers preserve inspection without one mesh instance
-	# and one physics body for every wall section, lintel, sill or glass pane.
 	var marker := Node3D.new()
 	marker.name = node_name
 	marker.position = local_position
@@ -572,24 +724,55 @@ func _append_structure_box(
 
 
 func _finalize_structure_geometry(building: Node3D) -> void:
-	var combined_mesh := ArrayMesh.new()
-	for material_key in structure_visual_tools.keys():
-		var visual_tool := structure_visual_tools[material_key] as SurfaceTool
+	var meshes_by_zone: Dictionary = {}
+	for batch_key_value in structure_visual_tools.keys():
+		var batch_key := str(batch_key_value)
+		var separator_index := batch_key.find("|")
+		if separator_index < 0:
+			push_error("Invalid structure render batch key: " + batch_key)
+			continue
+		var zone_key := batch_key.substr(0, separator_index)
+		var visual_tool := structure_visual_tools[batch_key] as SurfaceTool
 		visual_tool.generate_normals()
 		visual_tool.index()
+		var combined_mesh := meshes_by_zone.get(zone_key, ArrayMesh.new()) as ArrayMesh
 		var previous_surface_count := combined_mesh.get_surface_count()
 		combined_mesh = visual_tool.commit(combined_mesh)
 		if combined_mesh.get_surface_count() > previous_surface_count:
-			combined_mesh.surface_set_material(previous_surface_count, structure_visual_materials[material_key])
+			combined_mesh.surface_set_material(previous_surface_count, structure_visual_materials[batch_key])
+		meshes_by_zone[zone_key] = combined_mesh
 
-	if combined_mesh.get_surface_count() > 0:
+	var total_surface_count := 0
+	var batch_index := 0
+	for zone_key_value in meshes_by_zone.keys():
+		var zone_key := str(zone_key_value)
+		var zone_parent := structure_visual_zone_parents.get(zone_key) as Node3D
+		var zone_mesh := meshes_by_zone[zone_key] as ArrayMesh
+		if zone_parent == null or zone_mesh == null or zone_mesh.get_surface_count() == 0:
+			push_error("A static structure render zone produced no combined mesh: " + zone_key)
+			continue
+
 		var structure_visual := MeshInstance3D.new()
-		structure_visual.name = "StructureVisualBatch"
-		structure_visual.mesh = combined_mesh
+		structure_visual.name = "StructureVisualBatch" if batch_index == 0 else "StructureVisualBatch_" + zone_parent.name
+		structure_visual.mesh = zone_mesh
 		structure_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		structure_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		structure_visual.visibility_range_end = BUILDING_01_NEAR_DETAIL_END
+		structure_visual.visibility_range_end_margin = 4.0
+		structure_visual.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		structure_visual.set_meta("material_batched_static_geometry", true)
-		building.add_child(structure_visual)
+		structure_visual.set_meta("render_zone_name", zone_parent.name)
+		structure_visual.add_to_group("security_building_structure_batches")
+		zone_parent.add_child(structure_visual)
+
+		var zone_bounds := zone_mesh.get_aabb()
+		zone_parent.set_meta("render_focus_center_local", zone_bounds.get_center())
+		zone_parent.set_meta("render_focus_radius", maxf(zone_bounds.size.length() * 0.5, 1.0))
+		zone_parent.set_meta("render_distance_culling_end_metres", BUILDING_01_NEAR_DETAIL_END)
+		zone_parent.set_meta("render_distance_culling_margin_metres", 4.0)
+		zone_parent.add_to_group("security_building_render_zones")
+		total_surface_count += zone_mesh.get_surface_count()
+		batch_index += 1
 
 	structure_collision_tool.generate_normals()
 	structure_collision_tool.index()
@@ -602,6 +785,10 @@ func _finalize_structure_geometry(building: Node3D) -> void:
 		structure_collision_body.add_child(collision_instance)
 	structure_collision_body.set_meta("triangle_mesh_collision", true)
 	structure_collision_body.set_meta("collision_shape_count", structure_collision_body.get_child_count())
+	building.set_meta("structure_visual_batch_count", batch_index)
+	building.set_meta("structure_render_zone_count", batch_index)
+	building.set_meta("structure_visual_surface_count", total_surface_count)
+	building.set_meta("structure_collision_shape_count", structure_collision_body.get_child_count())
 
 
 func _set_door_open(door: AnimatableBody3D, should_open: bool) -> void:
@@ -910,10 +1097,15 @@ func _process(delta: float) -> void:
 func _cache_render_zones() -> void:
 	cached_render_zones.clear()
 	for zone_value in get_tree().get_nodes_in_group("security_building_render_zones"):
-		var zone := zone_value as MeshInstance3D
-		if zone != null and zone.mesh != null:
+		var zone := zone_value as Node3D
+		if zone == null:
+			continue
+		var has_mesh := zone is MeshInstance3D and (zone as MeshInstance3D).mesh != null
+		var has_bounds := zone.has_meta("render_focus_radius") and zone.has_meta("render_focus_center_local")
+		if has_mesh or has_bounds:
 			cached_render_zones.append(zone)
 	set_meta("render_focus_zone_total", cached_render_zones.size())
+	set_meta("render_focus_mode", "camera_field_of_view_zone_culling_with_native_frustum_culling_and_distance_lod")
 
 
 func _update_render_focus() -> void:
@@ -923,18 +1115,38 @@ func _update_render_focus() -> void:
 	var camera_forward := -player_camera.global_transform.basis.z.normalized()
 	active_render_zone_count = 0
 	for zone in cached_render_zones:
-		if not is_instance_valid(zone) or zone.mesh == null:
+		if not is_instance_valid(zone):
 			continue
-		var zone_center := zone.to_global(zone.get_aabb().get_center())
+
+		var zone_center: Vector3
+		var zone_radius := 1.0
+		if zone.has_meta("render_focus_center_local"):
+			var centre_local: Vector3 = zone.get_meta("render_focus_center_local")
+			zone_center = zone.to_global(centre_local)
+			zone_radius = float(zone.get_meta("render_focus_radius", 1.0))
+		elif zone is MeshInstance3D:
+			var zone_mesh := zone as MeshInstance3D
+			var zone_bounds := zone_mesh.get_aabb()
+			zone_center = zone.to_global(zone_bounds.get_center())
+			zone_radius = maxf(zone_bounds.size.length() * 0.5, 1.0)
+		else:
+			continue
+
 		var offset := zone_center - camera_position
 		var distance := offset.length()
-		var is_near_player := distance <= 12.0
-		var is_in_front_focus := is_near_player or camera_forward.dot(offset / maxf(distance, 0.001)) >= -0.12
-		zone.visible = is_in_front_focus
-		if is_in_front_focus:
+		var direction := offset / maxf(distance, 0.001)
+		var near_player_radius := maxf(7.0, zone_radius * 0.18)
+		var angular_radius := asin(clampf(zone_radius / maxf(distance, 0.001), 0.0, 0.92))
+		var expanded_half_fov := deg_to_rad(player_camera.fov * 0.5 + 8.0)
+		var focus_angle := minf(PI, expanded_half_fov + angular_radius)
+		var inside_view_cone := camera_forward.dot(direction) >= cos(focus_angle)
+		zone.visible = distance <= near_player_radius or inside_view_cone
+		if zone.visible:
 			active_render_zone_count += 1
 	set_meta("active_render_zone_count", active_render_zone_count)
 	set_meta("render_focus_zone_total", cached_render_zones.size())
+
+
 
 
 func _update_character_camera() -> void:

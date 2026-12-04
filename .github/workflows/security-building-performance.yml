@@ -8,6 +8,9 @@ on:
       - "scripts/world/security_building_assets.gd"
       - "scripts/world/security_building_construction_manager.gd"
       - "scripts/tests/security_building_construction_smoke.gd"
+      - "scripts/world/building_factory.gd"
+      - "scripts/world/security_building_furnishings.gd"
+      - "scripts/tests/building_factory_smoke.gd"
       - ".github/workflows/security-building-performance.yml"
   workflow_dispatch:
 
@@ -15,6 +18,15 @@ permissions:
   contents: read
 
 jobs:
+  building-factory-rendering:
+    name: Walkable security building windows, facade zones and far LOD
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Walkable Security Building windows, spatial render zones and far LOD
+      script_path: scripts/tests/building_factory_smoke.gd
+      pass_marker: "BUILDING_FACTORY_SMOKE_TEST: PASS"
+      log_name: building-factory-rendering.log
+
   security-building-performance:
     name: Six security buildings and shared collision regression
     runs-on: ubuntu-latest

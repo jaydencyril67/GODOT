@@ -87,10 +87,32 @@ func _run_building_factory_test() -> void:
 		return
 	var structure_visual_batch := building.find_child("StructureVisualBatch", true, false) as MeshInstance3D
 	if structure_visual_batch == null or structure_visual_batch.mesh == null or structure_visual_batch.mesh.get_surface_count() < 3:
-		_fail("Static wall, glass, frame and roof geometry must be combined into one multi-material visual batch.")
+		_fail("A facade batch must retain several shared material surfaces for wall, glass and trim.")
 		return
-	if int(building.get_meta("structure_static_body_count")) != 1 or int(building.get_meta("structure_visual_batch_count")) != 1:
-		_fail("The fixed structure must use one static body and one visual batch.")
+	var structure_batches := factory.get_tree().get_nodes_in_group("security_building_structure_batches")
+	if structure_batches.size() < 7 or structure_batches.size() > 10 or int(building.get_meta("structure_visual_batch_count")) != structure_batches.size():
+		_fail("The fixed shell must use a small set of spatially focused facade and interior mesh batches.")
+		return
+	for batch_value in structure_batches:
+		var structure_batch := batch_value as MeshInstance3D
+		if structure_batch == null or structure_batch.mesh == null or structure_batch.mesh.get_surface_count() == 0:
+			_fail("Every structure zone must compile to one valid material-batched mesh.")
+			return
+		if structure_batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			_fail("Static building zones must remain free of real-time shadow cost.")
+			return
+	if int(building.get_meta("structure_static_body_count")) != 1:
+		_fail("Facade batching must preserve one shared static collision body.")
+		return
+	var structure_far_lod := building.find_child("StructureFarLOD", true, false) as MeshInstance3D
+	if structure_far_lod == null or structure_far_lod.mesh == null or structure_far_lod.mesh.get_surface_count() != 2:
+		_fail("A two-material distant shell must be present as the lower-detail building representation.")
+		return
+	if not is_equal_approx(structure_far_lod.visibility_range_begin, 44.0) or not is_equal_approx(structure_far_lod.visibility_range_end, 72.0):
+		_fail("The distant structural LOD must activate after the detailed shell and stop at its configured range.")
+		return
+	if structure_far_lod.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		_fail("The distant structural shell must not cast real-time shadows.")
 		return
 	var roof_material := roof_slab.get_meta("material") as StandardMaterial3D
 	if roof_material == null:
@@ -108,21 +130,18 @@ func _run_building_factory_test() -> void:
 		_fail("The first-person camera must be able to look almost vertically upwards.")
 		return
 
-	# Verify every exterior window and its collision pane.
-	if int(building.get_meta("window_count")) != 10:
-		_fail("Security Building 01 must contain ten windows.")
+	# Verify all twenty enlarged exterior windows have collision panes.
+	if int(building.get_meta("window_count")) != 20:
+		_fail("Security Building 01 must contain twenty windows across all four elevations.")
 		return
-	for window_glass in [
-		"NorthWallWindow0Glass", "NorthWallWindow1Glass",
-		"NorthWallWindow2Glass", "NorthWallWindow3Glass",
-		"SouthWallWestWindow0Glass", "SouthWallEastWindow0Glass",
-		"WestWallWindow0Glass", "WestWallWindow1Glass",
-		"EastWallWindow0Glass", "EastWallWindow1Glass"
-	]:
-		var glass := building.find_child(window_glass, true, false) as Node3D
-		if glass == null or not bool(glass.get_meta("collidable", false)):
-			_fail("A window pane is missing from the consolidated collision mesh: " + window_glass)
-			return
+	var window_glass_count := 0
+	for marker_value in building.find_children("*", "Node3D", true, false):
+		var window_marker := marker_value as Node3D
+		if window_marker != null and window_marker.name.ends_with("Glass") and bool(window_marker.get_meta("collidable", false)):
+			window_glass_count += 1
+	if window_glass_count != 20:
+		_fail("Every enlarged exterior window must be represented in the shared static collision mesh.")
+		return
 
 	# Verify the interior partitions remain wall-only room demarcations.
 	if int(building.get_meta("interior_partition_count")) != 8:
@@ -293,10 +312,11 @@ func _run_building_factory_test() -> void:
 	if int(building.get_meta("furniture_render_zone_count")) != 7:
 		_fail("The building must expose seven procedural room render zones.")
 		return
-	var expected_total_render_zones := furniture_room_zone_count + furniture_glb_batch_count
-	if int(building.get_meta("furniture_total_render_zone_count")) != expected_total_render_zones:
-		_fail("All room-zone and reusable GLB batches must be included in the camera-focus render-zone total.")
+	var expected_furniture_render_zones := furniture_room_zone_count + furniture_glb_batch_count
+	if int(building.get_meta("furniture_total_render_zone_count")) != expected_furniture_render_zones:
+		_fail("Furniture room zones and reusable GLB batches must be counted independently from structural zones.")
 		return
+	var expected_total_render_zones := expected_furniture_render_zones + int(building.get_meta("structure_render_zone_count")) + 1
 	if int(building.get_meta("furniture_material_surface_count")) < 30:
 		_fail("Spatially batched furniture must retain shared material surfaces in each visible room zone.")
 		return
@@ -391,8 +411,13 @@ func _run_building_factory_test() -> void:
 	factory.set("camera_yaw", 0.0)
 	factory.call("_update_character_camera")
 	factory.call("_update_render_focus")
-	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or int(factory.get_meta("active_render_zone_count")) != expected_total_render_zones:
-		_fail("The live camera focus controller must track and reveal the seven zones that are in front of the camera.")
+	var opposite_visible_zone_count := 0
+	for zone_value in factory.get_tree().get_nodes_in_group("security_building_render_zones"):
+		var zone := zone_value as Node3D
+		if zone != null and zone.visible:
+			opposite_visible_zone_count += 1
+	if int(factory.get_meta("render_focus_zone_total")) != expected_total_render_zones or opposite_visible_zone_count <= 0 or opposite_visible_zone_count >= expected_total_render_zones:
+		_fail("Turning around must reveal the newly viewed building zones while hiding zones behind the camera.")
 		return
 
 	if int(factory.get_meta("building_count")) != 1 or int(factory.get_meta("initial_building_count")) != 1:
