@@ -77,8 +77,20 @@ func _run_test_factory_test() -> void:
 	if not building_size.is_equal_approx(Vector2(48.0, 32.0)):
 		_fail("The raw building footprint must remain 48 × 32 metres.")
 		return
-	if int(building.get_meta("window_opening_count", -1)) != 20 or int(building.get_meta("interior_partition_count", -1)) != 8:
-		_fail("The building's window openings or interior room divisions are missing.")
+	if int(building.get_meta("floor_count", -1)) != 10:
+		_fail("The UL6 Security Building shell must contain ten floors.")
+		return
+	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 36.0):
+		_fail("The ten-floor building height must be 36 metres.")
+		return
+	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("total_room_shells", -1)) != 120:
+		_fail("The ten-floor building must contain twelve room shells per floor (120 total).")
+		return
+	if int(building.get_meta("window_opening_count", -1)) != 199:
+		_fail("The repeated floor window openings or centered ground-floor entrance are incorrect.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
+		_fail("The ground-floor entrance must align with the player spawn path.")
 		return
 	if int(building.get_meta("texture_count", -1)) != 0 or int(building.get_meta("furniture_count", -1)) != 0:
 		_fail("The building must be completely textureless and unfurnished.")
