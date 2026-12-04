@@ -51,8 +51,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
           BACKUP="$RUNNER_TEMP/project.godot.before-smoke-import"
-          LOG="$RUNNER_TEMP/godot-smoke-import.log"
+          LOG="godot-smoke-import.log"
           cp project.godot "$BACKUP"
           restore_project() {
             if [ -f "$BACKUP" ]; then cp "$BACKUP" project.godot; fi
@@ -86,6 +88,8 @@ jobs:
           TEST_LOG: ${{ inputs.log_name }}
         run: |
           set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
           LOG="$RUNNER_TEMP/$TEST_LOG"
           set +e
           timeout --signal=TERM --kill-after=3s 180s godot --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG"
@@ -113,6 +117,6 @@ jobs:
           name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: |
             ${{ inputs.log_name }}
-            $RUNNER_TEMP/godot-smoke-import.log
+            godot-smoke-import.log
           if-no-files-found: ignore
           retention-days: 7
