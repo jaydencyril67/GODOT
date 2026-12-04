@@ -1,7 +1,7 @@
 extends Node3D
 ## Minimal, login-free performance test scene.
-## One untextured white mesh contains the walkable building shell.
-## No furniture, imported meshes, glass, facade materials, textures or shadows.
+## One untextured white mesh contains the walkable shell and window frames.
+## One combined tinted-glass surface covers every window opening; no imported assets or textures.
 
 signal back_requested
 
@@ -19,6 +19,9 @@ const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
+const WINDOW_FRAME_WIDTH := 0.08
+const WINDOW_FRAME_DEPTH := 0.12
+const GLASS_PANE_DEPTH := 0.04
 const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
 const FLOOR_BASE_EMBED_DEPTH := 0.04
@@ -74,9 +77,9 @@ func _ready() -> void:
 	set_meta("material_texture_count", 0)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
-	set_meta("building_render_batch_count", 1)
+	set_meta("building_render_batch_count", 2)
 	set_meta("building_collision_body_count", 1)
-	set_meta("rendering_profile", "single_untextured_white_mesh_no_furniture_no_realtime_shadows")
+	set_meta("rendering_profile", "one_combined_white_shell_plus_one_combined_glazing_surface_no_textures")
 	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
@@ -207,12 +210,16 @@ func _build_plain_white_building() -> void:
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
 	building.set_meta("has_roof", true)
-	building.set_meta("has_glass", false)
+	building.set_meta("has_glass", true)
+	building.set_meta("window_glass_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
+	building.set_meta("window_frame_component_count", (19 + (FLOOR_COUNT - 1) * 20) * 4)
+	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
+	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "3.1")
+	building.set_meta("architectural_stage", "3.2")
 	building.set_meta("vertical_pier_count", 24)
 	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
 	building.set_meta("roof_crown_segment_count", 4)
@@ -231,13 +238,15 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker")
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
-	building.set_meta("architecture_render_batches", 1)
+	building.set_meta("architecture_render_batches", 2)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass_geometry := SurfaceTool.new()
+	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_geometry := SurfaceTool.new()
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -265,6 +274,16 @@ func _build_plain_white_building() -> void:
 		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			[-12.0, -6.0, 0.0, 6.0, 12.0], false, 0.0, WALL_HEIGHT, wall_base_y)
+
+		# Stage 3.2: inset glazing and low-profile frames for all 199 window openings.
+		_append_window_glazing(geometry, glass_geometry, unit_box, 0,
+			-BUILDING_SIZE.y * 0.5, rear_windows, floor_y)
+		_append_window_glazing(geometry, glass_geometry, unit_box, 0,
+			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
+		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
+			-BUILDING_SIZE.x * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0], floor_y)
+		_append_window_glazing(geometry, glass_geometry, unit_box, 1,
+			BUILDING_SIZE.x * 0.5, [-12.0, -6.0, 0.0, 6.0, 12.0], floor_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
 		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
@@ -329,6 +348,13 @@ func _build_plain_white_building() -> void:
 		push_error("[TestFactory] Combined building and staircase mesh could not be generated.")
 		return
 
+	glass_geometry.generate_normals()
+	glass_geometry.index()
+	var glazing_mesh := glass_geometry.commit()
+	if glazing_mesh == null or glazing_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined window glazing mesh could not be generated.")
+		return
+
 	var white_material := StandardMaterial3D.new()
 	white_material.albedo_color = Color.WHITE
 	white_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -347,13 +373,42 @@ func _build_plain_white_building() -> void:
 	visual.set_meta("floor_material_shared_with_building", true)
 	building.add_child(visual)
 
+	var glazing_material := StandardMaterial3D.new()
+	glazing_material.albedo_color = Color(0.58, 0.76, 0.86, 0.34)
+	glazing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glazing_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	glazing_material.roughness = 0.20
+	glazing_material.metallic = 0.12
+	glazing_material.specular = 0.65
+
+	var glazing_visual := MeshInstance3D.new()
+	glazing_visual.name = "TestBuildingGlazing"
+	glazing_visual.mesh = glazing_mesh
+	glazing_visual.material_override = glazing_material
+	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20)
+	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
+	glazing_visual.set_meta("texture_count", 0)
+	building.add_child(glazing_visual)
+
 	var collision_body := StaticBody3D.new()
 	collision_body.name = "TestBuildingCollision"
 	collision_body.collision_layer = 1
 	collision_body.collision_mask = 1
 	var collision := CollisionShape3D.new()
 	collision.name = "TestBuildingCollisionShape"
-	collision.shape = base_mesh.create_trimesh_shape()
+	var collision_geometry := SurfaceTool.new()
+	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.generate_normals()
+	collision_geometry.index()
+	var collision_mesh := collision_geometry.commit()
+	if collision_mesh == null:
+		push_error("[TestFactory] Combined building and glazing collision mesh could not be generated.")
+		return
+	collision.shape = collision_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
 	for floor_index in range(FLOOR_COUNT - 1):
 		var stair_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
@@ -364,8 +419,11 @@ func _build_plain_white_building() -> void:
 	building.set_meta("stair_ramp_collision_nodes", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
+	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
-	set_meta("building_render_batch_count", 1)
+	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
+	building.set_meta("window_glazing_collision_included", true)
+	set_meta("building_render_batch_count", 2)
 	set_meta("building_collision_body_count", 1)
 
 
@@ -545,6 +603,59 @@ func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMe
 		Vector3(0.0, 4.50, BUILDING_SIZE.y * 0.5 + 2.40))
 
 
+
+func _append_window_glazing(
+	frame_tool: SurfaceTool,
+	glass_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	window_centers: Array,
+	floor_y: float
+) -> void:
+	var wall_normal := signf(fixed_position)
+	var frame_normal_position := fixed_position + wall_normal * (WALL_THICKNESS * 0.5 + 0.015)
+	var glass_normal_position := fixed_position + wall_normal * 0.07
+	var center_y := floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5
+	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
+
+	for center_value in window_centers:
+		var center := float(center_value)
+		var half_window_width := WINDOW_WIDTH * 0.5
+		var half_window_height := WINDOW_HEIGHT * 0.5
+		if axis == 0:
+			# Long elevations: four slim perimeter frame rails around one inset pane.
+			for side in [-1.0, 1.0]:
+				_append_box(frame_tool, unit_box,
+					Vector3(WINDOW_FRAME_WIDTH, WINDOW_HEIGHT, WINDOW_FRAME_DEPTH),
+					Vector3(center + side * (half_window_width - WINDOW_FRAME_WIDTH * 0.5),
+						center_y, frame_normal_position))
+				_append_box(frame_tool, unit_box,
+					Vector3(WINDOW_WIDTH, WINDOW_FRAME_WIDTH, WINDOW_FRAME_DEPTH),
+					Vector3(center,
+						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
+						frame_normal_position))
+			_append_box(glass_tool, unit_box,
+				Vector3(glass_width, glass_height, GLASS_PANE_DEPTH),
+				Vector3(center, center_y, glass_normal_position))
+		else:
+			# Short elevations use the same frame and pane dimensions, rotated 90 degrees.
+			for side in [-1.0, 1.0]:
+				_append_box(frame_tool, unit_box,
+					Vector3(WINDOW_FRAME_DEPTH, WINDOW_HEIGHT, WINDOW_FRAME_WIDTH),
+					Vector3(frame_normal_position, center_y,
+						center + side * (half_window_width - WINDOW_FRAME_WIDTH * 0.5)))
+				_append_box(frame_tool, unit_box,
+					Vector3(WINDOW_FRAME_DEPTH, WINDOW_FRAME_WIDTH, WINDOW_WIDTH),
+					Vector3(frame_normal_position,
+						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
+						center))
+			_append_box(glass_tool, unit_box,
+				Vector3(GLASS_PANE_DEPTH, glass_height, glass_width),
+				Vector3(glass_normal_position, center_y, center))
+
+
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
 	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
 
@@ -694,7 +805,7 @@ func _build_interface() -> void:
 
 	var details := Label.new()
 	details.name = "TestFactoryDetails"
-	details.text = "TEXTURES: 0     FURNITURE: 0"
+	details.text = "WINDOWS: 199     TEXTURES: 0     FURNITURE: 0"
 	details.position = Vector2(17.0, 91.0)
 	details.add_theme_font_size_override("font_size", 10)
 	details.add_theme_color_override("font_color", Color("#D4D4D4"))
