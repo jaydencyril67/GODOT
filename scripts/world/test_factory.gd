@@ -537,7 +537,7 @@ func _build_plain_white_building() -> void:
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 0)
 	visual.set_meta("single_combined_white_mesh", true)
-	visual.set_meta("floor_material_shared_with_building", true)
+	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
 	var interior_floor_material := StandardMaterial3D.new()
