@@ -231,8 +231,8 @@ func _run_test_factory_test() -> void:
 	if int(interior_details.get_meta("room_door_frame_count", -1)) != 119 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 10:
 		_fail("Every room opening must have a frame, and all ten levels must receive ceiling-edge detailing.")
 		return
-	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 252:
-		_fail("Both switchback flights on all nine stair connections must have continuous rails and 252 supports.")
+	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 243:
+		_fail("Both switchback flights on all nine stair connections must have continuous rails and 243 non-overlapping supports.")
 		return
 	var interior_detail_material := interior_details.material_override as StandardMaterial3D
 	var stair_rail_material := stair_railings.material_override as StandardMaterial3D
@@ -507,6 +507,10 @@ func _run_test_factory_test() -> void:
 			return
 	if not factory_source.contains("if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):"):
 		_fail("The shared wall between the two entrance-side rooms must be removed only on the first floor.")
+		return
+	var divider_wall_append_count := factory_source.split("_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,").size() - 1
+	if divider_wall_append_count != 2:
+		_fail("Stage 4.2 must preserve both the front and rear vertical room-divider wall geometry.")
 		return
 	if room_collision == null or room_collision.shape == null or not room_collision.shape is ConcavePolygonShape3D:
 		_fail("All closed room doors must share one combined concave collision shape.")
