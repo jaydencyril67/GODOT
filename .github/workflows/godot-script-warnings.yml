@@ -51,6 +51,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          adb start-server >/dev/null
+          adb devices >/dev/null
           BACKUP="$RUNNER_TEMP/project.godot.before-warning-scan"
           LOG="$RUNNER_TEMP/godot-warning-scan-import.log"
           cp project.godot "$BACKUP"
@@ -101,6 +103,8 @@ jobs:
             echo "===== ${resource_path} =====" >> gdscript-warning-scan.log
 
             script_log="$(mktemp)"
+            adb start-server >/dev/null
+            adb devices >/dev/null
             if timeout --signal=TERM --kill-after=1s 10s \
               godot --headless --path . --check-only --script "${resource_path}" --debug \
               > "$script_log" 2>&1; then
