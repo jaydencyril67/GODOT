@@ -920,7 +920,11 @@ func _run_test_factory_test() -> void:
 			float(first_window_record["open_angle"]),
 			str(first_window_outward),
 			str(opened_window_transform.basis.x),
-			str(opened_pane_center)
+			str(opened_pane_center),
+			str(first_window_record.get("pane_center", Vector3.ZERO)),
+			str(first_window_record.get("hinge_position", Vector3.ZERO)),
+			str(first_window_record.get("fixed_wall_position", 0.0)),
+			str(first_window_record.get("center_along_wall", 0.0))
 		])
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
