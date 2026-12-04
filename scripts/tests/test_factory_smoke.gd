@@ -203,8 +203,8 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 4:
-		_fail("Stage 3.3 must use four combined batches: white shell, fixed glazing and two animated door leaves.")
+	if int(building.get_meta("architecture_render_batches", -1)) != 5:
+		_fail("Stage 3.3 must use five combined batches, including all room doors.")
 		return
 	if not bool(building.get_meta("stage_3_1_preserved", false)):
 		_fail("Stage 3.2 must preserve all Stage 3.1 structural facade work.")
@@ -273,8 +273,8 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 4:
-		_fail("The building must use four batches: white shell, fixed glazing and two animated door leaves.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 5:
+		_fail("The building must use five batches, including one instanced render batch for all room doors.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
@@ -299,8 +299,43 @@ func _run_test_factory_test() -> void:
 	if not door_button.toggle_mode or not bool(door_button.get_meta("round_action_button", false)) or str(door_button.get_meta("control_side", "")) != "right":
 		_fail("The entrance action must be a round toggle button on the right-hand control side.")
 		return
-	if door_button.text != "OPEN DOOR" or door_button.custom_minimum_size != Vector2(96.0, 96.0):
-		_fail("The closed entrance control must display the round OPEN DOOR action.")
+	if door_button.text != "OPEN" or door_button.custom_minimum_size != Vector2(96.0, 96.0):
+		_fail("The closed entrance control must display the short OPEN action.")
+		return
+	if door_button.visible:
+		_fail("The door control must be hidden at the distant spawn point.")
+		return
+	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
+	var room_collision := building.find_child("RoomDoorCombinedCollision", true, false) as CollisionShape3D
+	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 120:
+		_fail("Every room doorway across all ten floors must have a door panel.")
+		return
+	if int(building.get_meta("room_door_count", -1)) != 120 or int(building.get_meta("room_doors_per_floor", -1)) != 12:
+		_fail("Each floor must have twelve doors, one for each room.")
+		return
+	if room_collision == null or room_collision.shape == null:
+		_fail("All closed room doors must share one collision shape.")
+		return
+	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
+		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
+		return
+	factory.call("_update_nearby_door_control")
+	if door_button.visible:
+		_fail("The contextual door button must be hidden when no door is nearby.")
+		return
+	player.position = Vector3(-19.8, 0.0, -1.6)
+	factory.call("_update_nearby_door_control")
+	if not door_button.visible or door_button.text != "OPEN" or str(door_button.get_meta("nearby_door_type", "")) != "room":
+		_fail("The short OPEN button must appear when approaching a room door.")
+		return
+	factory.call("_on_nearby_door_button_toggled", true)
+	if not bool(factory.get("room_door_open_states").get(0, false)) or not factory.get("room_door_collision_exclusions").has(0):
+		_fail("Opening a room door must animate its panel and clear its collision.")
+		return
+	factory.call("_on_nearby_door_button_toggled", false)
+	if bool(factory.get("room_door_open_states").get(0, true)):
+		_fail("The same room door must close when the action is toggled again.")
+		return
 		return
 	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
 		_fail("Closed door leaves must meet exactly at the centre line.")
@@ -354,13 +389,18 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("sprint_requested")):
 		_fail("A second RUN tap must disable sprint mode.")
 		return
+	player.position = Vector3(0.0, 0.0, 16.22)
+	factory.call("_update_nearby_door_control")
+	if not door_button.visible or str(door_button.get_meta("nearby_door_type", "")) != "entrance":
+		_fail("The contextual control must appear near the main entrance.")
+		return
 	factory.call("_set_entrance_door_open", true)
-	if not bool(factory.get("entrance_door_open")) or door_button.text != "CLOSE DOOR":
-		_fail("The round entrance action must change to CLOSE DOOR when opened.")
+	if not bool(factory.get("entrance_door_open")) or door_button.text != "CLOSE":
+		_fail("The entrance control must show CLOSE when the doors are open.")
 		return
 	factory.call("_set_entrance_door_open", false)
-	if bool(factory.get("entrance_door_open")) or door_button.text != "OPEN DOOR":
-		_fail("The entrance action must return to OPEN DOOR when closed.")
+	if bool(factory.get("entrance_door_open")) or door_button.text != "OPEN":
+		_fail("The entrance action must return to OPEN when closed.")
 		return
 	if factory.find_child("GodViewCamera", true, false) != null:
 		_fail("The test must remain a first-person scene.")
