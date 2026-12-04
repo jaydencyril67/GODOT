@@ -307,7 +307,7 @@ func _run_test_factory_test() -> void:
 		_fail("Every tread post must be seated on its footplate and joined to the next sloped handrail section with a saddle.")
 		return
 	var beam_helper_start := factory_source.find("func _append_beam_between(")
-	var beam_helper_end := factory_source.find("\n\nfunc _append_floor_slab(", beam_helper_start)
+	var beam_helper_end := factory_source.find("\n\nfunc _append_floor_slab_band(", beam_helper_start)
 	if beam_helper_start < 0 or beam_helper_end <= beam_helper_start:
 		_fail("The explicit handrail beam-orientation helper could not be verified.")
 		return
