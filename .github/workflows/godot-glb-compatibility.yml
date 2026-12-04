@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           found=false
           while IFS= read -r -d '' file; do
-            if grep -a -q 'KHR_draco_mesh_compression' "$file"; then
+            if grep -a -Eq 'KHR_draco_mesh_compression|EXT_texture_webp' "$file"; then
               echo "Draco-compressed asset detected: $file"
               found=true
             fi
@@ -53,7 +53,8 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund \
             @gltf-transform/core@4.5.1 \
             @gltf-transform/extensions@4.5.1 \
-            draco3dgltf@1.5.9
+            draco3dgltf@1.5.9 \
+            sharp@0.35.6
 
       - name: Decode Draco geometry and remove unsupported extension
         if: steps.detect.outputs.found == 'true'
@@ -78,7 +79,6 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Dispatch Godot build and warning checks for converted commit
-        if: steps.commit.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -87,4 +87,4 @@ jobs:
           set -euo pipefail
           gh workflow run godot-checks.yml --ref main
           gh workflow run godot-script-warnings.yml --ref main
-          echo "Dispatched the full Godot checks and GDScript warning scan for the converted main commit."
+          echo "Dispatched the full Godot checks and GDScript warning scan after GLB compatibility processing completed successfully."
