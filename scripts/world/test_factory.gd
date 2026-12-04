@@ -1705,16 +1705,27 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 			continue
 
 		var column_index := int(room_record["room_column_index"])
+		var floor_index := int(room_record["floor_index"])
 		var divider_x := 0.0
 		var inward_sign := 1.0
-		if column_index <= 2:
+		if floor_index == 0 and room_position.z > 0.0:
+			# The ground-floor entrance pair is one 16 m lobby. Its neighbours
+			# mount to the lobby's true outer walls at x = -8 and x = +8;
+			# the former shared divider at x = 0 no longer exists.
+			if column_index <= 1:
+				divider_x = [-16.0, -8.0][column_index]
+				inward_sign = -1.0
+			else:
+				divider_x = [8.0, 16.0][column_index - 3]
+				inward_sign = 1.0
+		elif column_index <= 2:
 			divider_x = [-16.0, -8.0, 0.0][column_index]
 			inward_sign = -1.0
 		else:
 			divider_x = [0.0, 8.0, 16.0][column_index - 3]
 			inward_sign = 1.0
 		var room_center_z := 8.8 if room_position.z > 0.0 else -8.8
-		var profile_code := int(room_record["floor_index"])
+		var profile_code := floor_index
 		_append_room_identity_panel(identity_geometry, unit_box, floor_y,
 			divider_x, inward_sign, room_center_z, profile_code)
 		room_panel_count += 1
@@ -1744,6 +1755,7 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls")
 	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-7.90, 7.90])
 	identity_visual.set_meta("lobby_wall_panel_center_z", 8.8)
+	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", [-8.085, 8.085])
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
 	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())

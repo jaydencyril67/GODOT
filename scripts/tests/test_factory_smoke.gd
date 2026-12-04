@@ -569,6 +569,19 @@ func _run_test_factory_test() -> void:
 	if lobby_panel_x_positions.size() != 2 or not is_equal_approx(float(lobby_panel_x_positions[0]), -7.90) or not is_equal_approx(float(lobby_panel_x_positions[1]), 7.90) or not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), 8.8):
 		_fail("The two lobby boards must be seated against the left and right side partitions, away from the front entrance.")
 		return
+	var merged_neighbour_mounts: Array = room_identity_visual.get_meta("merged_lobby_neighbour_panel_mount_x_positions", [])
+	if merged_neighbour_mounts.size() != 2 or not is_equal_approx(float(merged_neighbour_mounts[0]), -8.085) or not is_equal_approx(float(merged_neighbour_mounts[1]), 8.085):
+		_fail("The two rooms beside the merged lobby must mount their boards on the actual outer walls, not on the removed centre divider.")
+		return
+	var identity_builder_start := factory_source.find("func _build_room_identity_architecture(")
+	var identity_builder_end := factory_source.find("\n\nfunc _append_lobby_identity_wall(", identity_builder_start)
+	if identity_builder_start < 0 or identity_builder_end <= identity_builder_start:
+		_fail("The room identity placement logic could not be verified.")
+		return
+	var identity_builder_source := factory_source.substr(identity_builder_start, identity_builder_end - identity_builder_start)
+	if not identity_builder_source.contains("if floor_index == 0 and room_position.z > 0.0:") or not identity_builder_source.contains("divider_x = [8.0, 16.0][column_index - 3]") or not identity_builder_source.contains("divider_x = [-16.0, -8.0][column_index]"):
+		_fail("Ground-floor room boards must account for the merged 16 m lobby and use its true outer partitions.")
+		return
 	var lobby_function_start := factory_source.find("func _append_lobby_identity_wall(")
 	var lobby_function_end := factory_source.find("\n\nfunc _append_room_identity_panel(", lobby_function_start)
 	if lobby_function_start < 0 or lobby_function_end <= lobby_function_start:
