@@ -219,7 +219,14 @@ func _build_plain_white_building() -> void:
 	building.set_meta("texture_count", 0)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "3.2")
+	building.set_meta("architectural_stage", "3.3")
+	building.set_meta("stage_3_2_preserved", true)
+	building.set_meta("front_entry_glass_panel_count", 5)
+	building.set_meta("front_entry_door_leaf_count", 2)
+	building.set_meta("front_entry_door_clear_passage_width", 1.88)
+	building.set_meta("front_entry_door_state", "sliding_leaves_parked_open")
+	building.set_meta("front_entry_frame_component_count", 16)
+	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
 	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
 	building.set_meta("roof_crown_segment_count", 4)
@@ -318,9 +325,10 @@ func _build_plain_white_building() -> void:
 		Vector3(BUILDING_SIZE.x + 0.6, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y + 0.6),
 		Vector3(0.0, BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
 
-	# Stage 3.1: structural facade rhythm, floor-edge bands, roof crown and entry portal.
-	# Every addition stays in the original combined white mesh and shared collider.
+	# Stage 3.1 remains intact. Stage 3.3 adds the entrance frame to the same
+	# white mesh and five entrance glass panels to the existing glazing mesh.
 	_append_stage_3_1_architectural_identity(geometry, unit_box)
+	_append_stage_3_3_entrance_detail(geometry, glass_geometry, unit_box)
 
 	geometry.generate_normals()
 	geometry.index()
@@ -387,7 +395,9 @@ func _build_plain_white_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20)
+	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20 + 5)
+	glazing_visual.set_meta("window_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
+	glazing_visual.set_meta("entrance_panel_count", 5)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
 	building.add_child(glazing_visual)
@@ -602,6 +612,60 @@ func _append_stage_3_1_architectural_identity(tool: SurfaceTool, unit_box: BoxMe
 	_append_box(tool, unit_box, Vector3(10.0, 0.42, 4.80),
 		Vector3(0.0, 4.50, BUILDING_SIZE.y * 0.5 + 2.40))
 
+
+
+
+func _append_stage_3_3_entrance_detail(
+	white_tool: SurfaceTool,
+	glass_tool: SurfaceTool,
+	unit_box: BoxMesh
+) -> void:
+	# The front entrance is on positive Z. Keep the middle of the doorway open:
+	# the two sliding leaves are parked apart, leaving a 1.88 m walk-through.
+	var entry_frame_z := BUILDING_SIZE.y * 0.5 + 0.22
+	var pane_z := BUILDING_SIZE.y * 0.5 + 0.075
+
+	# Outer jambs and the two side-light mullions form a clean glazed portal.
+	for jamb_x in [-3.52, 3.52]:
+		_append_box(white_tool, unit_box, Vector3(0.14, 3.28, 0.18),
+			Vector3(jamb_x, 1.70, entry_frame_z))
+	for mullion_x in [-2.36, 2.36]:
+		_append_box(white_tool, unit_box, Vector3(0.10, 2.74, 0.16),
+			Vector3(mullion_x, 1.43, entry_frame_z))
+
+	# Header and transom divider sit below the existing monumental entrance lintel.
+	_append_box(white_tool, unit_box, Vector3(7.04, 0.14, 0.18),
+		Vector3(0.0, 3.30, entry_frame_z))
+	_append_box(white_tool, unit_box, Vector3(7.00, 0.10, 0.16),
+		Vector3(0.0, 2.79, entry_frame_z))
+
+	# Two framed sliding leaves are shown parked to either side of the central passage.
+	var leaf_width := 1.32
+	var leaf_height := 2.50
+	var leaf_centers: Array[float] = [-1.60, 1.60]
+	for leaf_center_x in leaf_centers:
+		for side in [-1.0, 1.0]:
+			_append_box(white_tool, unit_box, Vector3(0.05, leaf_height, 0.12),
+				Vector3(leaf_center_x + side * (leaf_width * 0.5 - 0.025),
+					1.40, entry_frame_z + 0.035))
+		for rail_y in [0.12, 2.68]:
+			_append_box(white_tool, unit_box, Vector3(leaf_width, 0.05, 0.12),
+				Vector3(leaf_center_x, rail_y, entry_frame_z + 0.035))
+		_append_box(glass_tool, unit_box,
+			Vector3(leaf_width - 0.12, leaf_height - 0.12, GLASS_PANE_DEPTH),
+			Vector3(leaf_center_x, 1.40, pane_z))
+
+	# Full-height side lights and a shallow transom complete the entrance glazing.
+	for side_center_x in [-2.90, 2.90]:
+		_append_box(glass_tool, unit_box, Vector3(0.90, 2.50, GLASS_PANE_DEPTH),
+			Vector3(side_center_x, 1.40, pane_z))
+	_append_box(glass_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
+		Vector3(0.0, 3.05, pane_z))
+
+	# Slim pull bars sit on the inner edge of each parked sliding leaf.
+	for handle_x in [-0.96, 0.96]:
+		_append_box(white_tool, unit_box, Vector3(0.035, 0.52, 0.08),
+			Vector3(handle_x, 1.40, entry_frame_z + 0.105))
 
 
 func _append_window_glazing(
