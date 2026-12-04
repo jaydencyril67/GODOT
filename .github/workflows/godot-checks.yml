@@ -128,7 +128,7 @@ jobs:
           adb devices
           echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
 
- Import and parse project
+      - name: Import and parse project
         shell: bash
         run: |
           set -euo pipefail
@@ -325,7 +325,6 @@ jobs:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
-include-templates: false
       - name: Start Android Debug Bridge daemon
         shell: bash
         run: |
