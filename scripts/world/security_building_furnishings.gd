@@ -375,15 +375,16 @@ static func build(parent: Node3D) -> Dictionary:
 	fit_out.add_child(blockers)
 	_add_soft_room_lighting(fit_out)
 	var collision_shape_count := blockers.get_child_count()
+	var glb_instance_count := int(tools["__asset_count"])
 	var furniture_summary := {
 		"furniture_count": 92,
-		"furniture_glb_instance_count": int(tools["__asset_count"]),
+		"furniture_glb_instance_count": glb_instance_count,
 		"decorative_accessory_count": 36,
 		"furnished_room_count": 9,
 		"furnished_rooms": fit_out.get_meta("room_plan"),
-		"furniture_mesh_batch_count": render_zone_count + floor_finish_batch_count,
-		"furniture_render_zone_count": render_zone_count,
-		"furniture_material_surface_count": material_surface_count + floor_finish_batch_count,
+		"furniture_mesh_batch_count": render_zone_count + floor_finish_batch_count + glb_instance_count,
+		"furniture_render_zone_count": render_zone_count + glb_instance_count,
+		"furniture_material_surface_count": material_surface_count + floor_finish_batch_count + glb_instance_count,
 		"furniture_floor_finish_batch_count": floor_finish_batch_count,
 		"furniture_collision_shape_count": collision_shape_count,
 		"furniture_dynamic_body_count": 0,
@@ -392,7 +393,9 @@ static func build(parent: Node3D) -> Dictionary:
 		"interior_light_count": fit_out.get_meta("interior_light_count", 4),
 		"emissive_light_panel_count": 20,
 		"furniture_style": "warm_modern_security_facility",
-		"furniture_is_static_and_batched": true,
+		"furniture_is_static_and_batched": false,
+		"furniture_rendering_strategy": "batched_procedural_surfaces_plus_static_optimized_glb_instances",
+		"furniture_glb_realtime_shadows": false,
 		"furniture_camera_frustum_culling": true,
 		"furniture_front_focus_culling": true,
 		"furniture_distance_culling_end_metres": FURNITURE_VISIBILITY_END,
