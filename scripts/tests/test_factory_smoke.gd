@@ -21,6 +21,17 @@ func _run_test_factory_test() -> void:
 		return
 	var game_source := game_file.get_as_text()
 	game_file.close()
+
+	var factory_script_file := FileAccess.open("res://scripts/world/test_factory.gd", FileAccess.READ)
+	if factory_script_file == null:
+		_fail("The Test Factory source could not be inspected for collision regressions.")
+		return
+	var factory_source := factory_script_file.get_as_text()
+	factory_script_file.close()
+	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
+		_fail("Window glazing must join the original wall collider without changing the existing ramp-based stair collision.")
+		return
+
 	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
 		_fail("The landing page must expose Test Factory as an account-free action.")
 		return
