@@ -1807,8 +1807,7 @@ func _build_room_door_system(building: Node3D) -> void:
 					"is_main_lobby": bool(room_identity["is_main_lobby"])
 				})
 				multimesh.set_instance_transform(door_index, _get_room_door_transform(door_index, 0.0))
-				if door_index == 0:
-					print("ROOM_DOOR_BUILD_SET expected=", _get_room_door_transform(0, 0.0), " record=", room_door_data[0], " format=", multimesh.transform_format, " count=", multimesh.instance_count, " visible=", multimesh.visible_instance_count, " local=", multimesh.get_instance_transform(0), " node=", room_door_multimesh.multimesh.get_instance_transform(0), " data_size=", room_door_data.size())
+
 				_append_box(collision_geometry, collision_box,
 					Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH),
 					door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
@@ -2135,12 +2134,10 @@ func _set_room_door_open(door_index: int, open: bool) -> void:
 func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 	if door_index < 0 or door_index >= room_door_data.size() or room_door_multimesh == null:
 		return
-	print("ROOM_DOOR_SETTER_ENTER index=", door_index, " data_size=", room_door_data.size(), " node_valid=", is_instance_valid(room_door_multimesh), " count=", room_door_multimesh.multimesh.instance_count if is_instance_valid(room_door_multimesh) and room_door_multimesh.multimesh != null else -1)
 	room_door_progress[door_index] = progress
 	room_door_multimesh.multimesh.set_instance_transform(
 		door_index, _get_room_door_transform(door_index, progress)
 	)
-	print("ROOM_DOOR_SETTER_EXIT transform=", room_door_multimesh.multimesh.get_instance_transform(door_index))
 
 
 func _finish_room_door_close(door_index: int) -> void:
