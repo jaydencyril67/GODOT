@@ -57,8 +57,8 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get_meta("account_required", true)) or bool(factory.get_meta("login_required", true)):
 		_fail("Test Factory must be accessible without login.")
 		return
-	if int(factory.get_meta("textures_used", -1)) != 0 or int(factory.get_meta("material_texture_count", -1)) != 0:
-		_fail("Test Factory must contain zero textures.")
+	if int(factory.get_meta("textures_used", -1)) != 1 or int(factory.get_meta("material_texture_count", -1)) != 1:
+		_fail("Stage 5.1 must use exactly one shared procedural exterior texture.")
 		return
 	if int(factory.get_meta("furniture_count", -1)) != 0 or int(factory.get_meta("imported_mesh_count", -1)) != 0:
 		_fail("Test Factory must contain no furniture or imported meshes.")
@@ -160,8 +160,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
 		_fail("The ground-floor entrance must align with the player spawn path.")
 		return
-	if int(building.get_meta("texture_count", -1)) != 0 or int(building.get_meta("furniture_count", -1)) != 0:
-		_fail("The building must be completely textureless and unfurnished.")
+	if int(building.get_meta("texture_count", -1)) != 1 or int(building.get_meta("furniture_count", -1)) != 0:
+		_fail("Stage 5.1 must add one exterior texture while keeping the building unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 1:
 		_fail("The exterior shell and stairs must remain one combined mesh surface.")
@@ -308,14 +308,28 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(building_bounds.size.y, 36.2):
 		_fail("The combined building assembly bounds must represent the full ten-floor structure.")
 		return
-	var white_material := building_visual.material_override as StandardMaterial3D
-	if white_material == null or white_material.albedo_texture != null or white_material.albedo_color != Color.WHITE:
-		_fail("The building must use one plain white material with no texture.")
+	var exterior_concrete_material := building_visual.material_override as StandardMaterial3D
+	if exterior_concrete_material == null or exterior_concrete_material.albedo_texture == null:
+		_fail("Stage 5.1 must assign a real procedural concrete texture to the combined exterior mesh.")
 		return
-	if white_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
-		_fail("Stage 3.1 architectural depth must respond to the low-cost scene lighting.")
+	if exterior_concrete_material.albedo_color != Color("#B9B9B2") or not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(exterior_concrete_material.metallic, 0.0):
+		_fail("The exterior must use the approved premium neutral concrete colour and matte surface response.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "4.7" or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
+	if exterior_concrete_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+		_fail("The concrete finish must respond to the existing low-cost scene lighting.")
+		return
+	if not exterior_concrete_material.uv1_triplanar or not is_equal_approx(exterior_concrete_material.uv1_triplanar_sharpness, 4.0) or not exterior_concrete_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
+		_fail("The concrete texture must use consistent object-space triplanar mapping at architectural scale.")
+		return
+	var concrete_texture := exterior_concrete_material.albedo_texture as Texture2D
+	var concrete_image := concrete_texture.get_image() if concrete_texture != null else null
+	if concrete_image == null or concrete_image.get_width() != 128 or concrete_image.get_height() != 128 or concrete_image.get_format() != Image.FORMAT_L8 or concrete_image.get_mipmap_count() <= 0:
+		_fail("The concrete map must remain one 128×128 luminance texture with generated mipmaps.")
+		return
+	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("render_batch_count", -1)) != 1 or str(building_visual.get_meta("uv_mapping_profile", "")) != "object_space_triplanar_world_scale":
+		_fail("The textured exterior must retain one combined render batch and its world-scaled mapping profile.")
+		return
+	if str(building.get_meta("architectural_stage", "")) != "5.1" or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
 		_fail("The building must identify current Stage 4.7 while preserving Stage 4.1, Stage 4.2 and Stage 4.3 room identity.")
 		return
 	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
@@ -403,7 +417,7 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 13:
+	if int(building.get_meta("architecture_render_batches", -1)) != 13 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 1:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
