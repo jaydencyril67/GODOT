@@ -222,11 +222,11 @@ func _run_test_factory_test() -> void:
 	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
-		_fail("The shared glazing mesh must contain 199 windows plus five entrance glass panels.")
+	if int(glazing_visual.get_meta("pane_count", -1)) != 202:
+		_fail("The fixed glazing mesh must contain 199 windows, two side lights and one transom.")
 		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 199 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 5:
-		_fail("Window glazing and entrance panels must remain separately countable in the shared surface.")
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 199 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3:
+		_fail("Window panes and the three fixed entrance panels must remain separately countable.")
 		return
 	var glazing_material := glazing_visual.material_override as StandardMaterial3D
 	if glazing_material == null or glazing_material.albedo_texture != null:
@@ -242,24 +242,39 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 3.3 must preserve all Stage 3.2 window glazing.")
 		return
 	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 5:
-		_fail("The front entrance must include two door leaves, two side lights and one transom.")
+		_fail("The entrance must include two moving door panes, two fixed side lights and one transom.")
+		return
+	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 3 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 2:
+		_fail("Fixed side glazing and moving door panes must remain separately represented.")
 		return
 	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
 		_fail("The main entrance must have two glazed sliding door leaves.")
 		return
-	if float(building.get_meta("front_entry_door_clear_passage_width", 0.0)) < 1.8:
-		_fail("The parked sliding doors must leave at least 1.8 metres of unobstructed central passage.")
+	if not is_equal_approx(float(building.get_meta("front_entry_door_clear_passage_width", 0.0)), 4.72):
+		_fail("The open entrance must provide a 4.72 metre central passage.")
 		return
-	if str(building.get_meta("front_entry_door_state", "")) != "sliding_leaves_parked_open":
-		_fail("The entrance leaves must be visually parked open for uninterrupted entry.")
+	if str(building.get_meta("front_entry_door_state", "")) != "closed":
+		_fail("The main entrance must start closed.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_gap_metres", -1.0)), 0.0):
+		_fail("The closed door leaves must meet without a visible gap.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_closed_aperture_coverage_width_metres", 0.0)), 7.04):
+		_fail("Closed doors and fixed side lights must cover the entire portal aperture.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_center_offset_metres", 0.0)), 1.18):
+		_fail("Closed door leaves must meet precisely at the centre.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_door_open_center_offset_metres", 0.0)), 4.85):
+		_fail("Open door leaves must retract entirely beyond the doorway.")
 		return
 	if int(building.get_meta("front_entry_frame_component_count", -1)) != 16:
 		_fail("The main entrance frame, sliding-leaf rails and pull bars are incomplete.")
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
 		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 2:
-		_fail("The building must use only two render batches: one white shell and one glazing surface.")
+	if int(factory.get_meta("building_render_batch_count", -1)) != 4:
+		_fail("The building must use four batches: white shell, fixed glazing and two animated door leaves.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")
@@ -271,6 +286,41 @@ func _run_test_factory_test() -> void:
 	if building_mesh_instance_count != 2:
 		_fail("The building must not create one render node per window.")
 		return
+	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
+	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	var right_door := building.find_child("EntranceDoorLeafRight", true, false) as AnimatableBody3D
+	var door_button := factory.find_child("TestFactoryEntranceDoorButton", true, false) as Button
+	if door_system == null or left_door == null or right_door == null or door_button == null:
+		_fail("Both moving door leaves and the right-side round open/close control must exist.")
+		return
+	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
+		_fail("Both moving door leaves must retain physical collision.")
+		return
+	if not door_button.toggle_mode or not bool(door_button.get_meta("round_action_button", false)) or str(door_button.get_meta("control_side", "")) != "right":
+		_fail("The entrance action must be a round toggle button on the right-hand control side.")
+		return
+	if door_button.text != "OPEN DOOR" or door_button.custom_minimum_size != Vector2(96.0, 96.0):
+		_fail("The closed entrance control must display the round OPEN DOOR action.")
+		return
+	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
+		_fail("Closed door leaves must meet exactly at the centre line.")
+		return
+	for door_leaf in [left_door, right_door]:
+		var door_visual := door_leaf.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D
+		var door_collision := door_leaf.find_child("EntranceDoorLeafCollision", true, false) as CollisionShape3D
+		if door_visual == null or door_visual.mesh == null or door_visual.mesh.get_surface_count() != 1:
+			_fail("Each moving door must use one combined frame-and-glass mesh surface.")
+			return
+		var door_material := door_visual.material_override as StandardMaterial3D
+		if door_material == null or not door_material.vertex_color_use_as_albedo or door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+			_fail("Door frame and tinted glass must share one textureless vertex-coloured surface.")
+			return
+		if door_collision == null or not door_collision.shape is BoxShape3D:
+			_fail("Each sliding door leaf must block the entrance while closed.")
+			return
+		if not door_leaf.sync_to_physics:
+			_fail("Door collision transforms must synchronize with physics.")
+			return
 	if collision_shape.shape == null or not collision_shape.shape is ConcavePolygonShape3D:
 		_fail("The building must retain one combined static mesh collider.")
 		return
@@ -288,6 +338,29 @@ func _run_test_factory_test() -> void:
 		return
 	if camera == null or joystick == null or back_button == null or run_button == null or not camera.current:
 		_fail("Test Factory is missing its camera or movement controls.")
+		return
+	if not run_button.toggle_mode or not bool(run_button.get_meta("tap_to_toggle_sprint", false)):
+		_fail("RUN must be a tap-to-toggle control, not a press-and-hold button.")
+		return
+	factory.call("_set_sprint_pressed", true)
+	if not bool(factory.get("sprint_requested")):
+		_fail("One RUN tap must enable sprint mode.")
+		return
+	var full_run_velocity: Vector3 = factory.call("_calculate_move_velocity", Vector2(0.0, 1.0), true)
+	if not is_equal_approx(full_run_velocity.length(), 5.5):
+		_fail("With RUN enabled, full joystick input must reach 5.5 m/s.")
+		return
+	factory.call("_set_sprint_pressed", false)
+	if bool(factory.get("sprint_requested")):
+		_fail("A second RUN tap must disable sprint mode.")
+		return
+	factory.call("_set_entrance_door_open", true)
+	if not bool(factory.get("entrance_door_open")) or door_button.text != "CLOSE DOOR":
+		_fail("The round entrance action must change to CLOSE DOOR when opened.")
+		return
+	factory.call("_set_entrance_door_open", false)
+	if bool(factory.get("entrance_door_open")) or door_button.text != "OPEN DOOR":
+		_fail("The entrance action must return to OPEN DOOR when closed.")
 		return
 	if factory.find_child("GodViewCamera", true, false) != null:
 		_fail("The test must remain a first-person scene.")
