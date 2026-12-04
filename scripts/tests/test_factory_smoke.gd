@@ -146,8 +146,48 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("roof_crown_segment_count", -1)) != 4:
 		_fail("The roof crown must be integrated into the combined geometry.")
 		return
-	if int(building.get_meta("entrance_portal_component_count", -1)) != 3:
-		_fail("The centered main entrance needs its two jambs and structural lintel.")
+	if int(building.get_meta("entrance_portal_component_count", -1)) != 4:
+		_fail("The front entrance needs two jambs, a lintel and a deep canopy.")
+		return
+	if not is_equal_approx(float(building.get_meta("front_entry_wall_z", -999.0)), 16.0):
+		_fail("The main entrance must face the player approach on the positive-Z front elevation.")
+		return
+	if float(building.get_meta("front_entry_door_clear_width", 0.0)) < 7.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
+		_fail("The main entrance must be a wide, tall public entrance rather than a narrow service door.")
+		return
+	if float(building.get_meta("front_entrance_canopy_depth", 0.0)) < 4.5:
+		_fail("The main entrance needs a prominent front canopy.")
+		return
+	if int(building.get_meta("stair_connection_count", -1)) != 9:
+		_fail("The building must connect all ten floors with nine stair connections.")
+		return
+	if int(building.get_meta("stair_flight_count", -1)) != 18 or int(building.get_meta("stair_tread_count", -1)) != 216:
+		_fail("The building must contain two visible stair flights and 24 treads per floor connection.")
+		return
+	if int(building.get_meta("stair_landing_count", -1)) != 18:
+		_fail("Each floor connection needs a mid-landing and upper transfer landing.")
+		return
+	if int(building.get_meta("stair_opening_count", -1)) != 9:
+		_fail("Every upper floor slab must have a real stairwell opening.")
+		return
+	if int(building.get_meta("stair_ramp_collision_count", -1)) != 18:
+		_fail("Every visible stair flight needs a walkable continuous ramp collider.")
+		return
+	if int(building.get_meta("stair_ramp_collision_nodes", -1)) != 18:
+		_fail("The shared building collider must contain all 18 staircase ramp shapes.")
+		return
+	var collision_child_count := 0
+	for collision_child in building_collision.get_children():
+		if collision_child is CollisionShape3D and collision_child.name.begins_with("StairRampCollision_"):
+			collision_child_count += 1
+	if collision_child_count != 18:
+		_fail("The physical stair ramps are missing from the shared building collision body.")
+		return
+	if str(building.get_meta("floor_surface_profile", "")) != "solid_matte_white_slabs_embedded_wall_bases_no_coplanar_flicker":
+		_fail("The floor surfaces must use the same solid matte white finish as the building body.")
+		return
+	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
+		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
 	if int(building.get_meta("architecture_render_batches", -1)) != 1:
 		_fail("Architectural detailing must remain in one render batch.")
