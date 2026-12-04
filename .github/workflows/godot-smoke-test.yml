@@ -27,27 +27,46 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
           include-templates: false
-      - name: Import project resources
+
+      - name: Import project resources (fail immediately on errors)
         shell: bash
         run: |
           set -euo pipefail
-          cp project.godot project.godot.ci-backup
+          BACKUP="$RUNNER_TEMP/project.godot.before-smoke-import"
+          LOG="$RUNNER_TEMP/godot-smoke-import.log"
+          cp project.godot "$BACKUP"
           restore_project() {
-            if [ -f project.godot.ci-backup ]; then mv project.godot.ci-backup project.godot; fi
+            if [ -f "$BACKUP" ]; then cp "$BACKUP" project.godot; fi
           }
           trap restore_project EXIT
           sed -i '/^theme\/custom=/d' project.godot
-          godot --headless --editor --path . --import --quit 2>&1 | tee godot-import.log
+
+          set +e
+          timeout --signal=TERM --kill-after=3s 180s godot --headless --editor --path . --import --quit 2>&1 | tee "$LOG"
+          import_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$import_status" -ne 0 ]; then
+            echo "::error::Godot import failed or timed out (exit code $import_status). Stopping this job; the smoke test will not run."
+            exit "$import_status"
+          fi
+          if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading|Error importing|cannot connect to daemon at tcp:5037|Connection refused)' "$LOG"; then
+            echo "::error::Godot emitted an import/ADB error. Stopping this job; the smoke test will not run."
+            exit 1
+          fi
+
           restore_project
           trap - EXIT
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' godot-import.log; then exit 1; fi
-      - name: Run smoke test
+          echo "IMPORT PASSED: no Godot or ADB errors detected."
+
+      - name: Run smoke test (fail immediately on errors)
         shell: bash
         env:
           TEST_SCRIPT: ${{ inputs.script_path }}
@@ -55,6 +74,33 @@ jobs:
           TEST_LOG: ${{ inputs.log_name }}
         run: |
           set -euo pipefail
-          godot --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$TEST_LOG"
-          grep -Fq "$PASS_MARKER" "$TEST_LOG"
-          if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:' "$TEST_LOG"; then exit 1; fi
+          LOG="$RUNNER_TEMP/$TEST_LOG"
+          set +e
+          timeout --signal=TERM --kill-after=3s 180s godot --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG"
+          test_status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$test_status" -ne 0 ]; then
+            echo "::error::Smoke test failed or timed out (exit code $test_status): $TEST_SCRIPT"
+            exit "$test_status"
+          fi
+          if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|Failed to load|Failed loading|cannot connect to daemon at tcp:5037|Connection refused)|SMOKE_TEST:.*(FAIL|ERROR)' "$LOG"; then
+            echo "::error::Godot emitted an error during $TEST_SCRIPT. Failing this job."
+            exit 1
+          fi
+          if ! grep -Fq "$PASS_MARKER" "$LOG"; then
+            echo "::error::Required PASS marker was not printed by $TEST_SCRIPT."
+            exit 1
+          fi
+          echo "SMOKE TEST PASSED: $TEST_SCRIPT"
+
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-smoke-logs-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: |
+            ${{ inputs.log_name }}
+            $RUNNER_TEMP/godot-smoke-import.log
+          if-no-files-found: ignore
+          retention-days: 7
