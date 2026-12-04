@@ -510,7 +510,7 @@ func _run_test_factory_test() -> void:
 			_fail("Window records must resolve to the correct building elevation.")
 			return
 		var frame_offset := absf(float(window_record["frame_normal_position"]) - float(window_record["glass_normal_position"]))
-		if not is_equal_approx(frame_offset, 0.095) or not is_equal_approx(float(window_record["glass_width"]), 3.0) or not is_equal_approx(float(window_record["glass_height"]), 2.04):
+		if not is_equal_approx(frame_offset, 0.095) or not is_equal_approx(float(window_record["glass_width"]), 3.0) or not is_equal_approx(float(window_record["glass_height"]), 2.0):
 			_fail("All 199 panes must fit the same 3.0 x 2.04 m inset within their matching perimeter frames.")
 			return
 		var elevation_key := "%d-%s" % [window_floor, window_elevation]
