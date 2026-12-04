@@ -901,11 +901,29 @@ func _run_test_factory_test() -> void:
 	var joystick := factory.find_child("MovementJoystick", true, false) as Control
 	var back_button := factory.find_child("TestFactoryBackButton", true, false) as Button
 	var run_button := factory.find_child("TestFactoryRunButton", true, false) as Button
-	if player == null or player.find_child("Humanoid_Collision", true, false) == null:
+	var jump_button := factory.find_child("TestFactoryJumpButton", true, false) as Button
+	var bend_button := factory.find_child("TestFactoryBendButton", true, false) as Button
+	var player_collision := player.find_child("Humanoid_Collision", true, false) as CollisionShape3D if player != null else null
+	if player == null or player_collision == null:
 		_fail("The first-person player controller is missing.")
 		return
-	if camera == null or joystick == null or back_button == null or run_button == null or not camera.current:
+	if camera == null or joystick == null or back_button == null or run_button == null or jump_button == null or bend_button == null or not camera.current:
 		_fail("Test Factory is missing its camera or movement controls.")
+		return
+	if not jump_button.pressed.is_connected(Callable(factory, "_request_jump")):
+		_fail("JUMP must be connected to the player jump action.")
+		return
+	if not bend_button.toggle_mode or not bend_button.toggled.is_connected(Callable(factory, "_set_bend_pressed")):
+		_fail("BEND must be a working tap-to-toggle movement control.")
+		return
+	if str(jump_button.get_meta("control_side", "")) != "left" or str(bend_button.get_meta("control_side", "")) != "left":
+		_fail("JUMP and BEND must remain in the left-side movement section.")
+		return
+	var jump_normal_style := jump_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var bend_normal_style := bend_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var run_normal_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if jump_normal_style == null or bend_normal_style == null or run_normal_style == null or jump_normal_style.bg_color != run_normal_style.bg_color or bend_normal_style.bg_color != run_normal_style.bg_color:
+		_fail("JUMP and BEND must use the same round action-button appearance as RUN.")
 		return
 	if not factory.get_script().source_code.contains("const LOOK_SENSITIVITY := 0.004675"):
 		_fail("Camera rotation sensitivity must be reduced by 15 percent from the original 0.0055.")
@@ -946,6 +964,27 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("sprint_requested")):
 		_fail("A second RUN tap must disable sprint mode.")
 		return
+
+	var player_capsule := player_collision.shape as CapsuleShape3D
+	factory.call("_set_bend_pressed", true)
+	if not bool(factory.get("bend_requested")) or player_capsule == null or not is_equal_approx(player_capsule.height, 1.10) or not is_equal_approx(player_collision.position.y, 0.55) or not is_equal_approx(float(factory.get("camera_eye_height")), 1.02):
+		_fail("BEND must lower the player collision capsule and first-person camera together.")
+		return
+	factory.call("_set_bend_pressed", false)
+	if bool(factory.get("bend_requested")) or not is_equal_approx(player_capsule.height, 1.84) or not is_equal_approx(player_collision.position.y, 0.92) or not is_equal_approx(float(factory.get("camera_eye_height")), 1.62):
+		_fail("Releasing BEND must restore the standing collision capsule and camera height.")
+		return
+
+	player.velocity = Vector3.ZERO
+	factory.call("_physics_process", 0.016)
+	if not player.is_on_floor():
+		_fail("The player must be grounded before the jump action is tested.")
+		return
+	factory.call("_request_jump")
+	if not is_equal_approx(player.velocity.y, 4.8):
+		_fail("JUMP must apply the configured upward impulse while the player is grounded.")
+		return
+	player.velocity = Vector3.ZERO
 	player.position = Vector3(0.0, 0.0, 16.22)
 	factory.call("_update_nearby_door_control")
 	if not door_button.visible or str(door_button.get_meta("nearby_door_type", "")) != "entrance":

@@ -70,6 +70,10 @@ const RUN_ACCELERATION := 18.0
 const MOVEMENT_DECELERATION := 20.0
 const GRAVITY := 9.8
 const EYE_HEIGHT := 1.62
+const BENT_EYE_HEIGHT := 1.02
+const STANDING_CAPSULE_HEIGHT := 1.84
+const BENT_CAPSULE_HEIGHT := 1.10
+const JUMP_VELOCITY := 4.8
 const LOOK_SENSITIVITY := 0.004675
 const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
@@ -253,7 +257,12 @@ const ROOM_FUNCTIONS_BY_FLOOR := [
 var player: CharacterBody3D
 var player_camera: Camera3D
 var movement_joystick: Control
+var player_collision_shape: CollisionShape3D
 var sprint_requested := false
+var bend_requested := false
+var camera_eye_height := EYE_HEIGHT
+var jump_button: Button
+var bend_button: Button
 var camera_yaw := 0.0
 var camera_pitch := 0.0
 var camera_touch_index := -1
@@ -2622,14 +2631,16 @@ func _build_character() -> void:
 	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	player.set_meta("sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
+	player.set_meta("jump_control", "tap_when_grounded")
+	player.set_meta("bend_control", "tap_to_toggle_lower_stance")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.29
-	capsule.height = 1.84
-	var collision := CollisionShape3D.new()
-	collision.name = "Humanoid_Collision"
-	collision.shape = capsule
-	collision.position.y = 0.92
-	player.add_child(collision)
+	capsule.height = STANDING_CAPSULE_HEIGHT
+	player_collision_shape = CollisionShape3D.new()
+	player_collision_shape.name = "Humanoid_Collision"
+	player_collision_shape.shape = capsule
+	player_collision_shape.position.y = STANDING_CAPSULE_HEIGHT * 0.5
+	player.add_child(player_collision_shape)
 	add_child(player)
 	player.get_global_transform_interpolated()
 	player.reset_physics_interpolation()
@@ -2734,6 +2745,22 @@ func _build_interface() -> void:
 	run_button.toggled.connect(_set_sprint_pressed)
 	root.add_child(run_button)
 
+	# Jump and Bend stay beside RUN in the left-side movement-control cluster.
+	jump_button = _make_movement_action_button(
+		"JUMP", "TestFactoryJumpButton", -290.0, "Tap to jump while grounded"
+	)
+	jump_button.set_meta("jump_impulse_metres_per_second", JUMP_VELOCITY)
+	jump_button.pressed.connect(_request_jump)
+	root.add_child(jump_button)
+
+	bend_button = _make_movement_action_button(
+		"BEND", "TestFactoryBendButton", -106.0, "Tap to bend; tap again to stand"
+	)
+	bend_button.toggle_mode = true
+	bend_button.set_meta("tap_to_toggle_bend", true)
+	bend_button.toggled.connect(_set_bend_pressed)
+	root.add_child(bend_button)
+
 	# Round entrance action button on the right-hand camera/control side.
 	entrance_door_button = _make_button("OPEN", Vector2.ZERO, Vector2(96.0, 96.0))
 	entrance_door_button.name = "TestFactoryEntranceDoorButton"
@@ -2757,6 +2784,33 @@ func _build_interface() -> void:
 	entrance_door_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
 	entrance_door_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
 	root.add_child(entrance_door_button)
+
+
+func _make_movement_action_button(
+	caption: String,
+	node_name: String,
+	top_offset: float,
+	hint: String
+) -> Button:
+	var button := _make_button(caption, Vector2.ZERO, Vector2(82.0, 82.0))
+	button.name = node_name
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	button.offset_left = 270.0
+	button.offset_top = top_offset
+	button.offset_right = 352.0
+	button.offset_bottom = top_offset + 82.0
+	button.custom_minimum_size = Vector2(82.0, 82.0)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.tooltip_text = hint
+	button.set_meta("round_action_button", true)
+	button.set_meta("control_side", "left")
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
+	button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
+	button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
+	return button
 
 
 func _make_button(caption: String, button_position: Vector2, button_size: Vector2) -> Button:
@@ -2797,6 +2851,24 @@ func _on_back_pressed() -> void:
 
 func _set_sprint_pressed(pressed: bool) -> void:
 	sprint_requested = pressed
+
+
+func _set_bend_pressed(pressed: bool) -> void:
+	if not is_instance_valid(player_collision_shape):
+		return
+	var capsule := player_collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return
+	bend_requested = pressed
+	capsule.height = BENT_CAPSULE_HEIGHT if pressed else STANDING_CAPSULE_HEIGHT
+	player_collision_shape.position.y = capsule.height * 0.5
+	camera_eye_height = BENT_EYE_HEIGHT if pressed else EYE_HEIGHT
+
+
+func _request_jump() -> void:
+	if not is_instance_valid(player) or not player.is_on_floor():
+		return
+	player.velocity.y = JUMP_VELOCITY
 
 
 func _get_move_input() -> Vector2:
@@ -2885,7 +2957,7 @@ func _update_camera() -> void:
 	if not is_instance_valid(player_camera) or not is_instance_valid(player):
 		return
 	var player_transform := player.get_global_transform_interpolated()
-	player_camera.global_position = player_transform.origin + Vector3.UP * EYE_HEIGHT
+	player_camera.global_position = player_transform.origin + Vector3.UP * camera_eye_height
 	var look_direction := Vector3(
 		sin(camera_yaw) * cos(camera_pitch),
 		-sin(camera_pitch),
