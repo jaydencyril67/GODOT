@@ -63,11 +63,16 @@ func _ready() -> void:
 	set_meta("building_render_batch_count", 1)
 	set_meta("building_collision_body_count", 1)
 	set_meta("rendering_profile", "single_untextured_white_mesh_no_furniture_no_realtime_shadows")
+	set_meta("environment_profile", "procedural_sky_lit_ground_low_cost_no_textures")
+	set_meta("environment_texture_count", 0)
+	set_meta("environment_shadowed_lights", 0)
 	set_meta("character_controller", "campus_first_person_interpolated")
 	set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
+	_build_environment()
 	_build_worksite_floor()
+	_build_entrance_approach()
 	_build_plain_white_building()
 	_build_character()
 	_build_camera()
@@ -85,8 +90,8 @@ func _build_worksite_floor() -> void:
 	floor_visual.mesh = floor_mesh
 
 	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color("#34383C")
-	floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	floor_material.albedo_color = Color("#69735F")
+	floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	floor_material.roughness = 1.0
 	floor_visual.material_override = floor_material
 	floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -104,6 +109,73 @@ func _build_worksite_floor() -> void:
 	ground_collision.shape = ground_shape
 	ground_body.add_child(ground_collision)
 	add_child(ground_body)
+
+
+
+func _build_environment() -> void:
+	var world_environment := WorldEnvironment.new()
+	world_environment.name = "TestFactoryWorldEnvironment"
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#527DA2")
+	sky_material.sky_horizon_color = Color("#B8CDD6")
+	sky_material.sky_curve = 0.18
+	sky_material.ground_bottom_color = Color("#465347")
+	sky_material.ground_horizon_color = Color("#AAB7A6")
+	sky_material.ground_curve = 0.12
+	sky_material.energy_multiplier = 0.85
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.55
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_environment.environment = environment
+	world_environment.set_meta("texture_count", 0)
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "TestFactorySun"
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_color = Color("#FFF1D9")
+	sun.light_energy = 0.85
+	sun.shadow_enabled = false
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.set_meta("shadow_enabled", false)
+	add_child(sun)
+
+
+func _build_entrance_approach() -> void:
+	var approach := MeshInstance3D.new()
+	approach.name = "TestFactoryEntranceApproach"
+	var approach_mesh := PlaneMesh.new()
+	approach_mesh.size = Vector2(8.0, 8.0)
+	approach.mesh = approach_mesh
+	approach.position = Vector3(0.0, 0.012, 20.0)
+	var approach_material := StandardMaterial3D.new()
+	approach_material.albedo_color = Color("#858A83")
+	approach_material.roughness = 1.0
+	approach.material_override = approach_material
+	approach.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	approach.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(approach)
+
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color("#D8D3B8")
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for side in [-1.0, 1.0]:
+		var marker := MeshInstance3D.new()
+		marker.name = "EntranceApproachGuide_%s" % ("Left" if side < 0.0 else "Right")
+		var marker_mesh := BoxMesh.new()
+		marker_mesh.size = Vector3(0.10, 0.018, 7.0)
+		marker.mesh = marker_mesh
+		marker.position = Vector3(side * 3.35, 0.026, 20.0)
+		marker.material_override = marker_material
+		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		marker.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		add_child(marker)
 
 
 func _build_plain_white_building() -> void:
@@ -338,7 +410,7 @@ func _build_camera() -> void:
 	player_camera.name = "CharacterViewCamera"
 	player_camera.fov = 78.0
 	player_camera.near = 0.08
-	player_camera.far = 105.0
+	player_camera.far = 180.0
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(player_camera)
 	player_camera.make_current()
