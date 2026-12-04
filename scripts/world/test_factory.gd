@@ -400,7 +400,7 @@ func _build_plain_white_building() -> void:
 	collision.name = "TestBuildingCollisionShape"
 	var collision_geometry := SurfaceTool.new()
 	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.generate_normals()
 	collision_geometry.index()
