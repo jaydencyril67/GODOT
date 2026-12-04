@@ -65,6 +65,31 @@ func _run_test_factory_test() -> void:
 	if floor_material == null or floor_material.albedo_texture != null:
 		_fail("The test floor must not use a texture.")
 		return
+	if floor_material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		_fail("The ground must respond to the new sky and sunlight so it reads as a real surface.")
+		return
+
+	var world_environment := factory.find_child("TestFactoryWorldEnvironment", true, false) as WorldEnvironment
+	var sun := factory.find_child("TestFactorySun", true, false) as DirectionalLight3D
+	var approach := factory.find_child("TestFactoryEntranceApproach", true, false) as MeshInstance3D
+	if world_environment == null or world_environment.environment == null or sun == null or approach == null:
+		_fail("Stage 2.1 must include a sky environment, sunlight and a grounded entrance approach.")
+		return
+	if world_environment.environment.background_mode != Environment.BG_SKY or world_environment.environment.sky == null:
+		_fail("Test Factory must render a visible sky and horizon.")
+		return
+	if sun.shadow_enabled:
+		_fail("The Stage 2.1 sun must not introduce real-time shadow cost.")
+		return
+	if approach.mesh == null or not approach.mesh is PlaneMesh:
+		_fail("The entrance approach must remain a simple flat ground reference.")
+		return
+	if factory.find_child("EntranceApproachGuide_Left", true, false) == null or factory.find_child("EntranceApproachGuide_Right", true, false) == null:
+		_fail("The entrance approach needs visible spatial guide markings.")
+		return
+	if int(factory.get_meta("environment_texture_count", -1)) != 0:
+		_fail("Stage 2.1 must use procedural sky and material colours, not environment textures.")
+		return
 
 	var building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
