@@ -1,6 +1,9 @@
 name: DigitalWorld GDScript Warning Scan
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
