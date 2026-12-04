@@ -903,7 +903,11 @@ func _run_test_factory_test() -> void:
 	var first_window_outward: Vector3 = first_window_record["outward_normal"]
 	var opened_distance_outward := (opened_pane_center - closed_pane_center).dot(first_window_outward)
 	if opened_distance_outward < 1.2:
-		_fail("Window swing debug: outward_delta=%.3f angle=%.3f normal=%s basis_x=%s closed=%s opened=%s" % [
+		var recorded_progress := float(factory.get("window_progress").get(0, -1.0))
+		var window_tween: Tween = factory.get("window_tweens").get(0)
+		_fail("Window swing debug: progress=%.3f tween_running=%s outward_delta=%.3f angle=%.3f normal=%s basis_x=%s closed=%s opened=%s" % [
+			recorded_progress,
+			str(is_instance_valid(window_tween) and window_tween.is_running()),
 			opened_distance_outward,
 			float(first_window_record["open_angle"]),
 			str(first_window_outward),
