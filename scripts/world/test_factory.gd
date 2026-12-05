@@ -372,7 +372,7 @@ var selected_elevator_floor := -1
 
 
 func _sync_floor_count_derived_values() -> void:
-	floor_count = clampi(floor_count, 1, 100)
+	floor_count = clampi(floor_count, 1, 50)
 	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * 20
@@ -4258,7 +4258,7 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
-	if requested_floor_count < 1 or requested_floor_count > 100:
+	if requested_floor_count < 1 or requested_floor_count > 50:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
