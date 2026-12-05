@@ -114,13 +114,13 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	if not bool(moving_state.get("moving", false)):
 		_fail("The west cabin must still begin travel after its doors are interlocked closed.")
 		return
-	for travel_frame in range(60):
+	for travel_frame in range(360):
 		await physics_frame
 	var after_travel_state: Dictionary = elevator.call("get_elevator_state", 0)
 	var after_travel_car_position: Vector3 = after_travel_state.get("car_position", Vector3.ZERO)
 	var travel_delta_y := after_travel_car_position.y - initial_car_y
-	if travel_delta_y <= 0.01:
-		_fail("The passenger cabin did not move during the physics travel check.")
+	if not is_equal_approx(after_travel_car_position.y, 3.6) or travel_delta_y <= 3.59 or bool(after_travel_state.get("moving", true)) or str(after_travel_state.get("door_state", "")) != "open":
+		_fail("The passenger cabin must complete its floor travel and open normally with the portal returns installed.")
 		return
 	var expected_return_global_position := initial_return_global_position + Vector3.UP * travel_delta_y
 	if not left_return_shapes[0].global_position.is_equal_approx(expected_return_global_position):
