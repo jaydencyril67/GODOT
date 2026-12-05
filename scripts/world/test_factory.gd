@@ -315,6 +315,7 @@ func _ready() -> void:
 	set_meta("test_factory", true)
 	set_meta("account_required", false)
 	set_meta("login_required", false)
+	set_meta("finish_detail_stage", "5.6")
 	set_meta("map_dimensions_metres", MAP_SIZE)
 	set_meta("building_footprint_metres", BUILDING_SIZE)
 	set_meta("building_wall_height_metres", BUILDING_TOTAL_HEIGHT)
@@ -728,6 +729,15 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
+	building.set_meta("finish_detail_stage", "5.6")
+	building.set_meta("window_frame_material_stage", "5.6")
+	building.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
+	building.set_meta("glazing_material_stage", "5.6")
+	building.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
+	building.set_meta("door_material_stage", "5.6")
+	building.set_meta("door_material_profile", "satin_finished_panels_with_dark_metal_hardware")
+	building.set_meta("metalwork_material_stage", "5.6")
+	building.set_meta("stage_5_6_preserves_opening_and_hinge_logic", true)
 	building.set_meta("texture_count", 4)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("material_finish_stage", "5.4")
@@ -937,14 +947,14 @@ func _build_test_factory_building() -> void:
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y)
 
-		# Stage 3.2 frame geometry: every opening uses the same floor and facade alignment grid.
-		_append_window_glazing(geometry, unit_box, 0,
+		# Stage 5.6 keeps all fixed window frames inside the existing combined metalwork batch.
+		_append_window_glazing(stair_rail_geometry, unit_box, 0,
 			-BUILDING_SIZE.y * 0.5, rear_windows, floor_y)
-		_append_window_glazing(geometry, unit_box, 0,
+		_append_window_glazing(stair_rail_geometry, unit_box, 0,
 			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
-		_append_window_glazing(geometry, unit_box, 1,
+		_append_window_glazing(stair_rail_geometry, unit_box, 1,
 			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
-		_append_window_glazing(geometry, unit_box, 1,
+		_append_window_glazing(stair_rail_geometry, unit_box, 1,
 			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
 
 		# Stage 4.6: tracks, compression seals and sill edges join the existing
@@ -1296,10 +1306,10 @@ func _build_test_factory_building() -> void:
 	building.add_child(interior_detail_visual)
 
 	var stair_rail_material := StandardMaterial3D.new()
-	stair_rail_material.albedo_color = Color("#68777A")
+	stair_rail_material.albedo_color = Color("#A6B0B1")
 	stair_rail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	stair_rail_material.roughness = 0.42
-	stair_rail_material.metallic = 0.42
+	stair_rail_material.roughness = 0.32
+	stair_rail_material.metallic = 0.72
 
 	var stair_rail_visual := MeshInstance3D.new()
 	stair_rail_visual.name = "TestBuildingStairRailings"
@@ -1329,14 +1339,22 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.set_meta("handrail_sections_follow_step_rise_and_tread_pitch", true)
 	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
 	stair_rail_visual.set_meta("texture_count", 0)
+	stair_rail_visual.set_meta("window_frame_opening_count", window_data.size())
+	stair_rail_visual.set_meta("window_frame_component_count", window_data.size() * 4)
+	stair_rail_visual.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
+	stair_rail_visual.set_meta("finish_detail_stage", "5.6")
+	stair_rail_visual.set_meta("shared_metalwork_batch", true)
 	building.add_child(stair_rail_visual)
 
 	var glazing_material := StandardMaterial3D.new()
-	glazing_material.albedo_color = Color(0.58, 0.76, 0.86, 0.34)
+	glazing_material.albedo_color = Color(0.62, 0.75, 0.81, 0.28)
 	glazing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	glazing_material.roughness = 0.20
-	glazing_material.metallic = 0.12
+	glazing_material.roughness = 0.13
+	glazing_material.metallic = 0.04
+	glazing_material.clearcoat_enabled = true
+	glazing_material.clearcoat = 0.72
+	glazing_material.clearcoat_roughness = 0.06
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
@@ -1350,6 +1368,8 @@ func _build_test_factory_building() -> void:
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
+	glazing_visual.set_meta("finish_detail_stage", "5.6")
+	glazing_visual.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
 	building.add_child(glazing_visual)
 
 	var ceiling_fixture_material := StandardMaterial3D.new()
@@ -2038,7 +2058,9 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.set_meta("initial_state", "closed")
 	entrance_door_system.set_meta("leaf_width_metres", 2.36)
 	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
-	entrance_door_system.set_meta("leaf_hardware_profile", "metal_pull_handles_with_seated_backplates")
+	entrance_door_system.set_meta("leaf_hardware_profile", "dark_graphite_metal_pull_handles_with_seated_backplates")
+	entrance_door_system.set_meta("finish_detail_stage", "5.6")
+	entrance_door_system.set_meta("leaf_surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
 	building.add_child(entrance_door_system)
 
 	var door_material := StandardMaterial3D.new()
@@ -2046,8 +2068,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	door_material.vertex_color_use_as_albedo = true
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.22
-	door_material.metallic = 0.08
+	door_material.roughness = 0.28
+	door_material.metallic = 0.34
+	door_material.clearcoat_enabled = true
+	door_material.clearcoat = 0.32
+	door_material.clearcoat_roughness = 0.10
 
 	var leaf_mesh := _create_entrance_door_leaf_mesh(2.36, 2.50)
 	if leaf_mesh == null or leaf_mesh.get_surface_count() != 1:
@@ -2082,6 +2107,8 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
 		door_visual.set_meta("texture_count", 0)
+		door_visual.set_meta("finish_detail_stage", "5.6")
+		door_visual.set_meta("surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
 		door_leaf.add_child(door_visual)
 
 		entrance_door_system.add_child(door_leaf)
@@ -2103,25 +2130,25 @@ func _create_entrance_door_leaf_mesh(
 	var half_width := leaf_width * 0.5
 	var half_height := leaf_height * 0.5
 
-	# White perimeter rails share a single vertex-coloured surface with the glass.
+	# Satin-aluminium perimeter rails share the single vertex-coloured surface with the glass.
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(rail_width, leaf_height, frame_depth),
-			Vector3(side * (half_width - rail_width * 0.5), center_y, 0.0), Color.WHITE)
+			Vector3(side * (half_width - rail_width * 0.5), center_y, 0.0), Color("#A6B0B1"))
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(leaf_width, rail_width, frame_depth),
-			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), Color.WHITE)
+			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), Color("#A6B0B1"))
 
 	_append_colored_box(tool,
 		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
-		Vector3(0.0, center_y, 0.0), Color(0.58, 0.76, 0.86, 0.34))
+		Vector3(0.0, center_y, 0.0), Color(0.54, 0.68, 0.75, 0.25))
 
 	var handle_x := half_width - 0.16
 	for side in [-1.0, 1.0]:
 		var handle_center_x: float = float(side) * handle_x
 		_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), Color("#71858B"))
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), Color("#303C42"))
 		_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), Color("#D1DADD"))
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), Color("#1E292E"))
 
 	tool.generate_normals()
 	tool.index()
@@ -2251,8 +2278,11 @@ func _build_room_door_system(building: Node3D) -> void:
 	door_material.albedo_color = Color.WHITE
 	door_material.vertex_color_use_as_albedo = true
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.62
-	door_material.metallic = 0.18
+	door_material.roughness = 0.38
+	door_material.metallic = 0.52
+	door_material.clearcoat_enabled = true
+	door_material.clearcoat = 0.24
+	door_material.clearcoat_roughness = 0.12
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -2272,6 +2302,9 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("hinge_count_per_door", 6)
 	room_door_multimesh.set_meta("hinge_count_per_leaf", 3)
 	room_door_multimesh.set_meta("hinge_visibility", "small_low_profile_nearly_unnoticeable")
+	room_door_multimesh.set_meta("finish_detail_stage", "5.6")
+	room_door_multimesh.set_meta("surface_finish_profile", "satin_finished_graphite_security_panels")
+	room_door_multimesh.set_meta("hardware_finish_profile", "dark_metal_hinges_and_recessed_handles")
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
@@ -2352,11 +2385,11 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var leaf_width := ROOM_DOOR_WIDTH * 0.5
 	var half_width := leaf_width * 0.5
 	var center_y := ROOM_DOOR_HEIGHT * 0.5
-	var frame_color := Color("#35484F")
-	var panel_color := Color("#687B80")
-	var inset_color := Color("#52676D")
-	var trim_color := Color("#9AA9AC")
-	var hardware_color := Color("#C7D1D4")
+	var frame_color := Color("#29363B")
+	var panel_color := Color("#5C696C")
+	var inset_color := Color("#45555A")
+	var trim_color := Color("#879497")
+	var hardware_color := Color("#263238")
 	_append_colored_box(tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
 		Vector3(0.0, center_y, 0.0), panel_color)
 	for side in [-1.0, 1.0]:
@@ -2808,11 +2841,11 @@ func _build_openable_window_system(
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var panel_width := glass_width * 0.5
 	var sash_width := WINDOW_SASH_FRAME_WIDTH
-	var sash_color := Color("#68777A")
-	var hardware_color := Color("#BFCBD0")
+	var sash_color := Color("#A6B0B1")
+	var hardware_color := Color("#344148")
 	var seal_color := Color("#3D4B50")
-	var grip_color := Color("#263438")
-	var pane_color := Color(0.58, 0.76, 0.86, 0.34)
+	var grip_color := Color("#1D282D")
+	var pane_color := Color(0.56, 0.69, 0.75, 0.28)
 	var panel_geometry := SurfaceTool.new()
 	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -2887,8 +2920,11 @@ func _build_openable_window_system(
 	panel_material.vertex_color_use_as_albedo = true
 	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	panel_material.roughness = 0.34
-	panel_material.metallic = 0.22
+	panel_material.roughness = 0.22
+	panel_material.metallic = 0.24
+	panel_material.clearcoat_enabled = true
+	panel_material.clearcoat = 0.36
+	panel_material.clearcoat_roughness = 0.10
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -2901,6 +2937,9 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("opening_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_199_shared_frames")
 	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
+	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
+	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
+	window_panel_multimesh.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)
