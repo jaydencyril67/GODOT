@@ -154,8 +154,11 @@ func _run_building_worksite_test() -> void:
 		_fail("The repeated room profile must safely provide a twelfth room label on higher floors.")
 		return
 
-	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	factory.queue_free()
+	await process_frame
+	await physics_frame
+	await process_frame
+	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	quit(0)
 
 
