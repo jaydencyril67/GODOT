@@ -77,22 +77,22 @@ func _run_test_factory_test() -> void:
 			_fail("Both passenger cabins must be physics-synchronised moving platforms; the lift door surfaces must not be clickable interaction targets.")
 			return
 		var cabin_shell_visual := cabin_body.find_child("ElevatorCabinInterior", true, false) as MeshInstance3D
-	var cabin_detail_visual := cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) as MeshInstance3D
-	var cabin_selector_trim := cabin_body.find_child("ElevatorDestinationPanelTrim", true, false) as MeshInstance3D
-	var cabin_shell_material := cabin_shell_visual.material_override as StandardMaterial3D if cabin_shell_visual != null else null
-	var cabin_detail_material := cabin_detail_visual.material_override as StandardMaterial3D if cabin_detail_visual != null else null
-	var cabin_trim_material := cabin_selector_trim.material_override as StandardMaterial3D if cabin_selector_trim != null else null
-	if cabin_shell_material == null or cabin_detail_material == null or cabin_trim_material == null:
-		_fail("The passenger cabin shell, details and destination-panel trim must have assigned finish materials.")
-		return
-	for cabin_finish_material in [cabin_shell_material, cabin_detail_material, cabin_trim_material]:
-		if cabin_finish_material.albedo_color != Color("#343A3D") or not is_equal_approx(cabin_finish_material.roughness, 0.62) or not is_equal_approx(cabin_finish_material.metallic, 0.22):
-			_fail("The passenger cabin must use the same dark matte graphite finish as the stair handrails, not bright reflective stainless steel.")
+		var cabin_detail_visual := cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) as MeshInstance3D
+		var cabin_selector_trim := cabin_body.find_child("ElevatorDestinationPanelTrim", true, false) as MeshInstance3D
+		var cabin_shell_material := cabin_shell_visual.material_override as StandardMaterial3D if cabin_shell_visual != null else null
+		var cabin_detail_material := cabin_detail_visual.material_override as StandardMaterial3D if cabin_detail_visual != null else null
+		var cabin_trim_material := cabin_selector_trim.material_override as StandardMaterial3D if cabin_selector_trim != null else null
+		if cabin_shell_material == null or cabin_detail_material == null or cabin_trim_material == null:
+			_fail("The passenger cabin shell, details and destination-panel trim must have assigned finish materials.")
 			return
-	if str(cabin_shell_visual.get_meta("finish_profile", "")) != "matte_graphite_powder_coated_wall_finish":
-		_fail("The passenger cabin walls must retain the new matte graphite wall-like finish profile.")
-		return
-	var cabin_floor_visual := cabin_body.find_child("ElevatorCabinFloorFinish", true, false) as MeshInstance3D
+		for cabin_finish_material in [cabin_shell_material, cabin_detail_material, cabin_trim_material]:
+			if cabin_finish_material.albedo_color != Color("#343A3D") or not is_equal_approx(cabin_finish_material.roughness, 0.62) or not is_equal_approx(cabin_finish_material.metallic, 0.22):
+				_fail("The passenger cabin must use the same dark matte graphite finish as the stair handrails, not bright reflective stainless steel.")
+				return
+		if str(cabin_shell_visual.get_meta("finish_profile", "")) != "matte_graphite_powder_coated_wall_finish":
+			_fail("The passenger cabin walls must retain the new matte graphite wall-like finish profile.")
+			return
+		var cabin_floor_visual := cabin_body.find_child("ElevatorCabinFloorFinish", true, false) as MeshInstance3D
 		var cabin_floor_collider := cabin_body.find_child("CabinFloor", true, false) as CollisionShape3D
 		if cabin_floor_visual == null or cabin_floor_collider == null or not (cabin_floor_visual.mesh is BoxMesh) or not (cabin_floor_collider.shape is BoxShape3D):
 			_fail("Each elevator cabin must have a separate finished floor and matching physical floor collider.")
