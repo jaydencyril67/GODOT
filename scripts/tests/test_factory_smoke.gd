@@ -1111,8 +1111,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 5:
 		_fail("The entrance must include two moving door panes, two fixed side lights and one transom.")
 		return
-	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 3 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 2:
-		_fail("Fixed side glazing and moving door panes must remain separately represented.")
+	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 3 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2 or int(building.get_meta("front_entry_glass_panel_count", -1)) != 3:
+		_fail("Fixed side glazing and the selected solid Metal entrance leaves must be represented separately.")
 		return
 	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
 		_fail("The main entrance must have two glazed sliding door leaves.")
@@ -1190,8 +1190,8 @@ func _run_test_factory_test() -> void:
 	var entrance_obstruction_sensor := door_system.find_child("EntranceDoorObstructionSensor", true, false) as Area3D
 	var entrance_obstruction_shape := entrance_obstruction_sensor.get_node_or_null("EntranceDoorObstructionShape") as CollisionShape3D if entrance_obstruction_sensor != null else null
 	var entrance_obstruction_box := entrance_obstruction_shape.shape as BoxShape3D if entrance_obstruction_shape != null else null
-	if entrance_obstruction_sensor == null or entrance_obstruction_sensor.collision_layer != 0 or entrance_obstruction_sensor.collision_mask != 1 or not entrance_obstruction_sensor.monitoring or entrance_obstruction_box == null or not entrance_obstruction_box.size.is_equal_approx(Vector3(12.6, 2.95, 2.8)):
-		_fail("The entrance must have a live obstruction sensor covering both door leaves' full swept path.")
+	if entrance_obstruction_sensor == null or entrance_obstruction_sensor.collision_layer != 0 or entrance_obstruction_sensor.collision_mask != 1 or not entrance_obstruction_sensor.monitoring or entrance_obstruction_box == null or not entrance_obstruction_box.size.is_equal_approx(Vector3(12.6, 2.95, 5.2)):
+		_fail("The hinged entrance must have a live obstruction sensor covering the full swing of both leaves.")
 		return
 	if not bool(door_system.get_meta("automatic_close_enabled", false)) or not is_equal_approx(float(door_system.get_meta("automatic_close_hold_seconds", -1.0)), 4.0) or not bool(entrance_obstruction_sensor.get_meta("reopen_on_obstruction", false)) or not bool(entrance_obstruction_sensor.get_meta("covers_full_leaf_sweep", false)):
 		_fail("The entrance door must auto-close after a four-second hold and reopen or hold on obstruction.")
@@ -1472,6 +1472,9 @@ func _run_test_factory_test() -> void:
 	if not closed_left_meeting_edge.is_equal_approx(expected_closed_room_position) or not closed_right_meeting_edge.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
 		_fail("A closed double door must return both leaves to the exact centre seam and zero animation progress.")
 		return
+	if str(building.get_meta("front_entry_door_type", "")) != "Push/Pull" or str(building.get_meta("front_entry_door_design", "")) != "Metal" or str(building.get_meta("front_entry_door_opening_style", "")) != "double_leaf_center_split_hinged_swing":
+		_fail("The building entrance must expose the same opening type and material design as its room doors.")
+		return
 	if not is_equal_approx(left_door.position.x, -2.36) or not is_equal_approx(right_door.position.x, 2.36):
 		_fail("Hinged entrance leaves must be mounted on their outer-edge pivots.")
 		return
@@ -1690,6 +1693,9 @@ func _run_test_factory_test() -> void:
 	await physics_frame
 	factory.call("_set_entrance_door_open", true)
 	await create_timer(0.50).timeout
+	if not is_equal_approx(absf(left_door.rotation.y), PI * 0.5) or not is_equal_approx(absf(right_door.rotation.y), PI * 0.5):
+		_fail("The main entrance must swing both hinged leaves to their open position using their outer-edge pivots.")
+		return
 	factory.call("_update_entrance_door_safety", 4.1)
 	if bool(factory.get("entrance_door_open")) or not bool(factory.get("entrance_door_closing")):
 		_fail("The entrance door must begin automatic closing after its hold-open duration.")
@@ -1697,6 +1703,9 @@ func _run_test_factory_test() -> void:
 	await create_timer(0.50).timeout
 	if bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")):
 		_fail("The entrance door must finish its automatic close when its swept path is clear.")
+		return
+	if not is_zero_approx(left_door.rotation.y) or not is_zero_approx(right_door.rotation.y):
+		_fail("The automatic close must return both hinged entrance leaves to their closed alignment.")
 		return
 
 	# A person standing in the doorway must hold the doors open.
