@@ -33,11 +33,11 @@ func _run_building_worksite_test() -> void:
 
 	var invalid_engine := BuildingEngineScript.new()
 	var invalid_low: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 0})
-	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 101})
+	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 51})
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
-		_fail("The Building Engine must reject floor counts outside the 1–100 range.")
+		_fail("The Building Engine must reject floor counts outside the 1–50 range.")
 		return
 	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
 		_fail("The Building Engine must reject room counts outside the 2–12 range.")
@@ -92,8 +92,8 @@ func _run_building_worksite_test() -> void:
 		return
 	var scroll_panel := modal.find_child("BuildingFloorCountScrollPanel", true, false) as ScrollContainer
 	var option_grid := modal.find_child("BuildingFloorCountGrid", true, false) as GridContainer
-	if scroll_panel == null or option_grid == null or option_grid.get_child_count() != 100:
-		_fail("The reusable alert must contain a custom scroll panel with all 100 floor choices.")
+	if scroll_panel == null or option_grid == null or option_grid.get_child_count() != 50:
+		_fail("The reusable alert must contain a custom scroll panel with all 50 floor choices.")
 		return
 	if scroll_panel.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or scroll_panel.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
 		_fail("The custom floor panel must scroll vertically without horizontal overflow.")
@@ -102,9 +102,9 @@ func _run_building_worksite_test() -> void:
 		_fail("The floor choices must use the compact five-column selection grid.")
 		return
 	var first_option := option_grid.get_child(0) as Button
-	var last_option := option_grid.get_child(99) as Button
-	if first_option == null or last_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 100:
-		_fail("The custom floor grid must cover the inclusive range 1 through 100.")
+	var last_option := option_grid.get_child(49) as Button
+	if first_option == null or last_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 50:
+		_fail("The custom floor grid must cover the inclusive range 1 through 50.")
 		return
 	var selected_option := option_grid.get_child(16) as Button
 	if selected_option == null or selected_option.text != "17":
