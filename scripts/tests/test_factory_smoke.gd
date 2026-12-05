@@ -512,8 +512,8 @@ func _run_test_factory_test() -> void:
 	if room_floor_material.albedo_texture == null or corridor_floor_material.albedo_texture == null or room_floor_material.albedo_texture != corridor_floor_material.albedo_texture:
 		_fail("Room and corridor floors must reuse one shared procedural tile texture.")
 		return
-	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#B3B1A8"):
-		_fail("Room and corridor tile finishes must use distinct neutral colour values.")
+	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#C9C6BD"):
+		_fail("Room and corridor tile finishes must use the same selected floor color.")
 		return
 	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.72):
 		_fail("Room flooring must be matte while the corridor finish is satin.")
@@ -533,7 +533,7 @@ func _run_test_factory_test() -> void:
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
-	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9B99F"), 0.82) != interior_floors.get_surface_override_material(2):
+	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.82) != interior_floors.get_surface_override_material(2):
 		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
 		return
 	var cached_wall_base := factory.call("_create_stage_5_4_interior_wall_material") as StandardMaterial3D
@@ -601,8 +601,8 @@ func _run_test_factory_test() -> void:
 		return
 	var stair_finish_material := stair_floors.get_surface_override_material(2) as StandardMaterial3D
 	var stair_rail_palette_material := stair_railings.material_override as StandardMaterial3D
-	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9B99F") or not is_equal_approx(stair_finish_material.roughness, 0.82):
-		_fail("The staircase must use the selected warm beige matte stone finish.")
+	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9C6BD") or not is_equal_approx(stair_finish_material.roughness, 0.82):
+		_fail("The staircase must use the selected floor color with its separate matte stone roughness.")
 		return
 	if stair_rail_palette_material == null or stair_rail_palette_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_palette_material.roughness, 0.62) or not is_equal_approx(stair_rail_palette_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
 		_fail("The staircase railings must use restrained matte graphite metal.")
