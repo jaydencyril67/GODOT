@@ -10,6 +10,8 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
+const DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
+const DEFAULT_DOOR_DESIGN := "Metal"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
 
 
@@ -186,6 +188,9 @@ var selected_rooms_per_floor := 12
 var rooms_selection_draft := 12
 var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
+var selected_door_design := DEFAULT_DOOR_DESIGN
+var door_design_selection_draft := DEFAULT_DOOR_DESIGN
+var selected_doors_tab := "Type"
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -202,7 +207,8 @@ func configure(
 	initial_exterior_paint_color: String = DEFAULT_EXTERIOR_PAINT_COLOR,
 	initial_interior_paint_color: String = DEFAULT_INTERIOR_PAINT_COLOR,
 	initial_floor_design: String = DEFAULT_FLOOR_DESIGN,
-	initial_floor_color: String = DEFAULT_FLOOR_COLOR
+	initial_floor_color: String = DEFAULT_FLOOR_COLOR,
+	initial_door_design: String = DEFAULT_DOOR_DESIGN
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -211,6 +217,8 @@ func configure(
 	rooms_selection_draft = selected_rooms_per_floor
 	selected_door_type = _normalise_door_type(initial_door_type)
 	door_type_selection_draft = selected_door_type
+	selected_door_design = DOOR_DESIGNS[DOOR_DESIGNS.find(initial_door_design)] if DOOR_DESIGNS.has(initial_door_design) else DEFAULT_DOOR_DESIGN
+	door_design_selection_draft = selected_door_design
 	selected_exterior_paint_color = _normalise_paint_hex(initial_exterior_paint_color, DEFAULT_EXTERIOR_PAINT_COLOR)
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
@@ -234,6 +242,7 @@ func _ready() -> void:
 	set_meta("configuration_controls_added", true)
 	set_meta("floor_count_configuration_available", true)
 	set_meta("door_type_configuration_available", true)
+	set_meta("door_design_configuration_available", true)
 	set_meta("paint_configuration_available", true)
 	set_meta("floor_design_configuration_available", true)
 	set_meta("floor_color_configuration_available", true)
@@ -403,8 +412,8 @@ func _build_configuration_controls() -> void:
 	rooms_per_floor_button = rooms_selection_row.get_node("BuildingRoomsPerFloorButton") as Button
 
 	door_type_selection_row = _create_configuration_row(
-		"BuildingDoorTypeRow", "BuildingDoorTypeTitle", "DOOR TYPE",
-		"BuildingDoorTypeButton", selected_door_type.to_upper(), _open_door_type_picker
+		"BuildingDoorTypeRow", "BuildingDoorTypeTitle", "DOORS",
+		"BuildingDoorTypeButton", "DOORS", _open_door_type_picker
 	)
 	configuration_stack.add_child(door_type_selection_row)
 	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
@@ -617,49 +626,125 @@ func _open_door_type_picker() -> void:
 		return
 
 	door_type_selection_draft = selected_door_type
+	door_design_selection_draft = selected_door_design
+	selected_doors_tab = "Type"
 	var picker_content := VBoxContainer.new()
 	picker_content.name = "BuildingDoorTypePickerContent"
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	picker_content.add_theme_constant_override("separation", roundi(_scaled(18.0)))
+	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
-	var current_value := Label.new()
-	current_value.name = "BuildingDoorTypePickerCurrentValue"
-	current_value.text = "SELECTED: " + door_type_selection_draft.to_upper()
-	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
-	current_value.add_theme_color_override("font_color", TEXT_MUTED)
-	picker_content.add_child(current_value)
+	var tabs := HBoxContainer.new()
+	tabs.name = "BuildingDoorPickerTabs"
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+	picker_content.add_child(tabs)
+	var type_tab := Button.new()
+	type_tab.name = "BuildingDoorPickerTab_Type"
+	type_tab.text = "DOOR TYPE"
+	var design_tab := Button.new()
+	design_tab.name = "BuildingDoorPickerTab_Design"
+	design_tab.text = "DOOR DESIGN"
+	for tab_button in [type_tab, design_tab]:
+		tab_button.custom_minimum_size = Vector2(0.0, _scaled(42.0))
+		tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_button.focus_mode = Control.FOCUS_NONE
+		tab_button.add_theme_font_size_override("font_size", _scaled_font(13))
+		tab_button.add_theme_color_override("font_color", TEXT_MAIN)
+		tabs.add_child(tab_button)
 
-	var option_grid := GridContainer.new()
-	option_grid.name = "BuildingDoorTypeGrid"
-	option_grid.columns = 2
-	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(14.0)))
-	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(14.0)))
-	picker_content.add_child(option_grid)
-
+	var type_panel := VBoxContainer.new()
+	type_panel.name = "BuildingDoorTypeOptions"
+	type_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	type_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	type_panel.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	picker_content.add_child(type_panel)
+	var type_current := Label.new()
+	type_current.name = "BuildingDoorTypePickerCurrentValue"
+	type_current.text = "SELECTED: " + door_type_selection_draft.to_upper()
+	type_current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	type_current.add_theme_font_size_override("font_size", _scaled_font(17))
+	type_current.add_theme_color_override("font_color", TEXT_MUTED)
+	type_panel.add_child(type_current)
+	var type_grid := GridContainer.new()
+	type_grid.name = "BuildingDoorTypeGrid"
+	type_grid.columns = 2
+	type_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	type_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	type_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
+	type_grid.add_theme_constant_override("v_separation", roundi(_scaled(12.0)))
+	type_panel.add_child(type_grid)
 	for door_type in ["Sliding", "Push/Pull"]:
 		var option_button := Button.new()
 		option_button.name = "BuildingDoorTypeOption_" + ("Sliding" if door_type == "Sliding" else "PushPull")
-		option_button.text = door_type.to_upper()
+		option_button.text = "SLIDING" if door_type == "Sliding" else "HINGED / PUSH-PULL"
 		option_button.set_meta("door_type_value", door_type)
-		option_button.custom_minimum_size = Vector2(_scaled(120.0), _scaled(82.0))
+		option_button.custom_minimum_size = Vector2(_scaled(120.0), _scaled(76.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		option_button.focus_mode = Control.FOCUS_NONE
-		option_button.add_theme_font_size_override("font_size", _scaled_font(17))
+		option_button.add_theme_font_size_override("font_size", _scaled_font(15))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
 		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
 		_style_floor_option(option_button, door_type == door_type_selection_draft)
-		option_button.pressed.connect(_on_door_type_option_pressed.bind(
-			door_type, current_value, option_grid
-		))
-		option_grid.add_child(option_button)
+		option_button.pressed.connect(_on_door_type_option_pressed.bind(door_type, type_current, type_grid))
+		type_grid.add_child(option_button)
 
-	confirm_modal.call("show_fullscreen_custom_prompt", "DOOR TYPE",
-		picker_content, "APPLY", Callable(self, "_apply_door_type_selection"))
+	var design_panel := VBoxContainer.new()
+	design_panel.name = "BuildingDoorDesignOptions"
+	design_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	design_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	design_panel.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	picker_content.add_child(design_panel)
+	var design_current := Label.new()
+	design_current.name = "BuildingDoorDesignPickerCurrentValue"
+	design_current.text = "SELECTED: " + door_design_selection_draft.to_upper()
+	design_current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	design_current.add_theme_font_size_override("font_size", _scaled_font(17))
+	design_current.add_theme_color_override("font_color", TEXT_MUTED)
+	design_panel.add_child(design_current)
+	var design_grid := GridContainer.new()
+	design_grid.name = "BuildingDoorDesignGrid"
+	design_grid.columns = 3
+	design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	design_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
+	design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
+	design_panel.add_child(design_grid)
+	for design_name in DOOR_DESIGNS:
+		var design_button := Button.new()
+		design_button.name = "BuildingDoorDesignOption_" + design_name.replace(" ", "")
+		design_button.text = design_name.to_upper()
+		design_button.set_meta("door_design_value", design_name)
+		design_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(66.0))
+		design_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		design_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		design_button.focus_mode = Control.FOCUS_NONE
+		design_button.add_theme_font_size_override("font_size", _scaled_font(12))
+		design_button.add_theme_color_override("font_color", TEXT_MAIN)
+		design_button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_style_floor_option(design_button, design_name == door_design_selection_draft)
+		design_button.pressed.connect(_on_door_design_option_pressed.bind(design_name, design_current, design_grid))
+		design_grid.add_child(design_button)
+
+	type_tab.pressed.connect(_select_doors_picker_tab.bind("Type", type_panel, design_panel, type_tab, design_tab))
+	design_tab.pressed.connect(_select_doors_picker_tab.bind("Design", type_panel, design_panel, type_tab, design_tab))
+	_select_doors_picker_tab("Type", type_panel, design_panel, type_tab, design_tab)
+	confirm_modal.call("show_fullscreen_custom_prompt", "DOORS", picker_content, "APPLY", Callable(self, "_apply_door_type_selection"))
+
+
+func _select_doors_picker_tab(
+	tab_name: String,
+	type_panel: Control,
+	design_panel: Control,
+	type_tab: Button,
+	design_tab: Button
+) -> void:
+	selected_doors_tab = tab_name
+	type_panel.visible = tab_name == "Type"
+	design_panel.visible = tab_name == "Design"
+	_style_floor_option(type_tab, tab_name == "Type")
+	_style_floor_option(design_tab, tab_name == "Design")
 
 
 func _on_door_type_option_pressed(
@@ -672,17 +757,26 @@ func _on_door_type_option_pressed(
 	for child in option_grid.get_children():
 		var option_button := child as Button
 		if is_instance_valid(option_button):
-			_style_floor_option(
-				option_button,
-				str(option_button.get_meta("door_type_value", "")) == door_type_selection_draft
-			)
+			_style_floor_option(option_button, str(option_button.get_meta("door_type_value", "")) == door_type_selection_draft)
+
+
+func _on_door_design_option_pressed(
+	design_name: String,
+	current_value: Label,
+	option_grid: GridContainer
+) -> void:
+	door_design_selection_draft = DOOR_DESIGNS[DOOR_DESIGNS.find(design_name)] if DOOR_DESIGNS.has(design_name) else DEFAULT_DOOR_DESIGN
+	current_value.text = "SELECTED: " + door_design_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("door_design_value", "")) == door_design_selection_draft)
 
 
 func _apply_door_type_selection() -> void:
 	selected_door_type = _normalise_door_type(door_type_selection_draft)
+	selected_door_design = DOOR_DESIGNS[DOOR_DESIGNS.find(door_design_selection_draft)] if DOOR_DESIGNS.has(door_design_selection_draft) else DEFAULT_DOOR_DESIGN
 	_update_floor_count_display()
-
-
 
 
 
@@ -1299,7 +1393,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(door_type_button):
-		door_type_button.text = selected_door_type.to_upper()
+		door_type_button.text = "DOORS"
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT"
 	if is_instance_valid(floor_design_button):
@@ -1307,6 +1401,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
+	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_floor_design", selected_floor_design)
@@ -1322,6 +1417,7 @@ func _on_create_building_pressed() -> void:
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
 		"door_type": selected_door_type,
+		"door_design": selected_door_design,
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
 		"floor_design": selected_floor_design,
