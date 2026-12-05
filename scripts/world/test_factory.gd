@@ -3054,7 +3054,7 @@ func _build_openable_window_system(
 
 	building.set_meta("window_openable_count", window_data.size())
 	building.set_meta("window_alignment_profile", "shared_long_and_short_facade_centres_with_uniform_floor_datums")
-	building.set_meta("window_operability_style", "two_panel_horizontal_slider_player_side_selected_movable_panel")
+	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
 	building.set_meta("window_long_elevation_spacing_metres", 9.0)
 	building.set_meta("window_short_elevation_spacing_metres", 6.0)
