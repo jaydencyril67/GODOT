@@ -221,6 +221,10 @@ func _run_building_worksite_test() -> void:
 	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
 		return
+	var sliding_tracks := rebuilt_building.find_child("AllRoomDoorSlidingTracks", true, false) as MeshInstance3D
+	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 136 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 272:
+		_fail("Sliding room doors must share one low-cost render batch containing fixed upper and lower guide tracks.")
+		return
 	var closed_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
 	var open_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 1.0)
 	var closed_right: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 1, 0.0)
