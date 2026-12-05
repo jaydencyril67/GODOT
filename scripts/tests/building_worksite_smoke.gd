@@ -90,23 +90,23 @@ func _run_building_worksite_test() -> void:
 	if modal == null or not modal.visible:
 		_fail("Selecting Number of Floors must display the reusable alert modal.")
 		return
-	var scroll_panel := modal.find_child("BuildingFloorCountScrollPanel", true, false) as ScrollContainer
-	var scroll_viewport := modal.find_child("BuildingFloorCountScrollViewport", true, false) as Control
+	var full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var option_grid := modal.find_child("BuildingFloorCountGrid", true, false) as GridContainer
-	if scroll_panel == null or scroll_viewport == null or option_grid == null or option_grid.get_child_count() != 30:
-		_fail("The reusable alert must contain a custom scroll panel with all 30 floor choices.")
+	if full_screen_picker == null or option_grid == null or option_grid.get_child_count() != 30:
+		_fail("The reusable alert must display all 30 floor choices in the full-screen selection view.")
 		return
-	if scroll_panel.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or scroll_panel.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-		_fail("The custom floor panel must scroll vertically without horizontal overflow.")
+	if modal.find_child("BuildingFloorCountScrollPanel", true, false) != null:
+		_fail("The full-screen floor selector must not contain a scroll panel.")
 		return
 	await process_frame
-	var vertical_scrollbar := scroll_panel.get_v_scroll_bar()
-	if scroll_panel.size.y >= option_grid.size.y or vertical_scrollbar.max_value <= vertical_scrollbar.page:
-		_fail("The floor selector must have a bounded viewport with real vertical overflow and scrolling.")
+	if option_grid.columns < 5 or option_grid.size.y <= 0.0:
+		_fail("The full-screen floor grid must use a responsive multi-column layout and occupy visible space.")
 		return
-	if option_grid.columns != 5:
-		_fail("The floor choices must use the compact five-column selection grid.")
-		return
+	for option in option_grid.get_children():
+		var floor_option := option as Button
+		if floor_option == null or floor_option.size.y < 40.0:
+			_fail("Every floor number must be displayed as a full-size visible selection tile.")
+			return
 	var first_option := option_grid.get_child(0) as Button
 	var last_option := option_grid.get_child(29) as Button
 	if first_option == null or last_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 30:
@@ -129,13 +129,16 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	var rooms_panel := modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) as ScrollContainer
+	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var rooms_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	if rooms_panel == null or rooms_grid == null or rooms_grid.get_child_count() != 11:
-		_fail("Rooms per Floor must open its own custom scroll panel with eleven supported choices.")
+	if rooms_full_screen_picker == null or rooms_grid == null or rooms_grid.get_child_count() != 11:
+		_fail("Rooms per Floor must open its own full-screen selector with eleven supported choices.")
 		return
-	if rooms_panel.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or rooms_panel.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or rooms_grid.columns != 4:
-		_fail("Rooms per Floor must use the compact four-column, vertical-only custom scroll layout.")
+	if modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) != null:
+		_fail("Rooms per Floor must not use a scroll panel in the full-screen selector.")
+		return
+	if rooms_grid.columns < 5 or rooms_grid.size.y <= 0.0:
+		_fail("Rooms per Floor must use the responsive full-screen selection grid.")
 		return
 	var first_room_option := rooms_grid.get_child(0) as Button
 	var last_room_option := rooms_grid.get_child(10) as Button
