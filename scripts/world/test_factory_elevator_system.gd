@@ -79,7 +79,7 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("cabin_interaction_mode", "gaze_activated_full_floor_selection_overlay")
 	set_meta("floor_selector_physical_scale", 0.80)
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
-	set_meta("door_finish_profile", "brushed_stainless_center_opening_inset_panel_leaves")
+	set_meta("door_finish_profile", "matte_graphite_powder_coated_center_opening_panel_leaves")
 	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
 	set_meta("hall_call_station_profile", "recessed_brushed_metal_display_dual_tactile_buttons_and_braille")
 	set_meta("cabin_finish_profile", "matte_graphite_wall_like_powder_coated_handrails_recessed_led_and_dark_stone_floor")
@@ -1110,22 +1110,19 @@ func _make_controller_button_style(background_color: Color) -> StyleBoxFlat:
 
 func _make_door_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#66767C")
-	material.roughness = 0.27
-	material.metallic = 0.76
-	material.clearcoat_enabled = true
-	material.clearcoat = 0.15
-	material.clearcoat_roughness = 0.26
+	material.albedo_color = CABIN_GRAPHITE_COLOR
+	material.roughness = CABIN_GRAPHITE_ROUGHNESS
+	material.metallic = CABIN_GRAPHITE_METALLIC
+	material.clearcoat_enabled = false
 	return material
 
 
 func _make_door_detail_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#3E4A50")
-	material.roughness = 0.30
-	material.metallic = 0.72
-	material.clearcoat_enabled = true
-	material.clearcoat = 0.12
+	material.albedo_color = CABIN_GRAPHITE_COLOR
+	material.roughness = CABIN_GRAPHITE_ROUGHNESS
+	material.metallic = CABIN_GRAPHITE_METALLIC
+	material.clearcoat_enabled = false
 	return material
 
 
