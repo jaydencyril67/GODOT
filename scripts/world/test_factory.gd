@@ -116,15 +116,26 @@ const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
+const DEFAULT_FLOOR_DESIGN := "Square Grid"
+const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
+const VALID_FLOOR_DESIGNS := [
+	"Square Grid",
+	"Seamless",
+	"Straight Lay",
+	"Brick Bond",
+	"Diagonal Grid",
+	"Herringbone",
+	"Chevron",
+	"Basket Weave",
+	"Versailles Pattern",
+	"Hexagonal"
+]
 
 static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
 static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
-static var _stage_5_3_floor_tile_texture: Texture2D
-static var _stage_5_3_room_floor_material: StandardMaterial3D
-static var _stage_5_3_corridor_floor_material: StandardMaterial3D
-static var _stage_5_3_stair_floor_material: StandardMaterial3D
+static var _stage_5_3_floor_pattern_textures: Dictionary = {}
 static var _stage_5_4_interior_wall_texture: Texture2D
 static var _stage_5_4_interior_wall_material: StandardMaterial3D
 static var _stage_5_5_interior_ceiling_texture: Texture2D
@@ -364,6 +375,8 @@ var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
 var exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
+var floor_design := DEFAULT_FLOOR_DESIGN
+var floor_color := DEFAULT_FLOOR_COLOR
 var building_total_height := BUILDING_TOTAL_HEIGHT
 var window_opening_count := WINDOW_OPENING_COUNT
 var total_room_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
@@ -390,6 +403,10 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("room_door_type", room_door_type)
 	set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+	set_meta("floor_design", floor_design)
+	set_meta("floor_color", "#" + floor_color.to_html(false).to_upper())
+	set_meta("building_engine_floor_design", floor_design)
+	set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 	set_meta("first_floor_room_count", rooms_per_floor)
 	set_meta("total_room_shells", total_room_count)
 	set_meta("room_door_count", total_room_door_count)
@@ -780,56 +797,161 @@ func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	return _stage_5_4_interior_wall_material
 
 
-func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> StandardMaterial3D:
-	if tint == Color("#C9C6BD") and _stage_5_3_room_floor_material != null:
-		return _stage_5_3_room_floor_material
-	if tint == Color("#B3B1A8") and _stage_5_3_corridor_floor_material != null:
-		return _stage_5_3_corridor_floor_material
-	if tint == Color("#C9B99F") and _stage_5_3_stair_floor_material != null:
-		return _stage_5_3_stair_floor_material
+func _create_stage_5_3_floor_material(
+	selected_color: Color,
+	roughness_value: float,
+	pattern_name: String
+) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	if _stage_5_3_floor_tile_texture == null:
-		var tile_image := Image.create(FLOOR_TILE_TEXTURE_SIZE, FLOOR_TILE_TEXTURE_SIZE, false, Image.FORMAT_L8)
-		var broad_noise := FastNoiseLite.new()
-		broad_noise.seed = 5301
-		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		broad_noise.frequency = 0.035
-		var fine_noise := FastNoiseLite.new()
-		fine_noise.seed = 5302
-		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		fine_noise.frequency = 0.19
-		for y in range(FLOOR_TILE_TEXTURE_SIZE):
-			for x in range(FLOOR_TILE_TEXTURE_SIZE):
-				var broad_grain := broad_noise.get_noise_2d(float(x), float(y))
-				var fine_grain := fine_noise.get_noise_2d(float(x), float(y))
-				var tile_luminance := clampf(0.93 + broad_grain * 0.035 + fine_grain * 0.012, 0.84, 1.02)
-				var edge_distance := mini(mini(x, FLOOR_TILE_TEXTURE_SIZE - 1 - x), mini(y, FLOOR_TILE_TEXTURE_SIZE - 1 - y))
-				if edge_distance == 0:
-					tile_luminance = 0.69
-				elif edge_distance == 1:
-					tile_luminance = 0.79
-				elif edge_distance == 2:
-					tile_luminance = 0.88
-				tile_image.set_pixel(x, y, Color(tile_luminance, tile_luminance, tile_luminance, 1.0))
-		tile_image.generate_mipmaps()
-		_stage_5_3_floor_tile_texture = ImageTexture.create_from_image(tile_image)
-
-	material.albedo_texture = _stage_5_3_floor_tile_texture
+	material.albedo_color = selected_color
+	material.albedo_texture = _get_stage_5_3_floor_pattern_texture(pattern_name)
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = roughness_value
 	material.metallic = 0.0
 	material.uv1_triplanar = false
-	var tile_repeat_scale := 1.0 / FLOOR_TILE_SIZE_METRES
-	material.uv1_scale = Vector3(tile_repeat_scale, tile_repeat_scale, tile_repeat_scale)
+	var profile := _get_stage_5_3_floor_pattern_profile(pattern_name)
+	material.uv1_scale = Vector3(
+		1.0 / maxf(0.1, float(profile.get("width", FLOOR_TILE_SIZE_METRES))),
+		1.0,
+		1.0 / maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES)))
+	)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if tint == Color("#C9C6BD"):
-		_stage_5_3_room_floor_material = material
-	elif tint == Color("#B3B1A8"):
-		_stage_5_3_corridor_floor_material = material
-	elif tint == Color("#C9B99F"):
-		_stage_5_3_stair_floor_material = material
 	return material
+
+
+func _get_stage_5_3_floor_pattern_profile(pattern_name: String) -> Dictionary:
+	match pattern_name:
+		"Straight Lay":
+			return {"width": 1.6, "depth": 0.8, "cells_x": 1.0, "cells_y": 1.0}
+		"Brick Bond":
+			return {"width": 3.2, "depth": 1.6, "cells_x": 2.0, "cells_y": 2.0}
+		"Diagonal Grid":
+			return {"width": 1.6, "depth": 1.6, "cells_x": 2.0, "cells_y": 2.0}
+		"Herringbone":
+			return {"width": 3.2, "depth": 3.2, "cells_x": 4.0, "cells_y": 4.0}
+		"Chevron":
+			return {"width": 3.2, "depth": 3.2, "cells_x": 4.0, "cells_y": 4.0}
+		"Basket Weave":
+			return {"width": 1.6, "depth": 1.6, "cells_x": 2.0, "cells_y": 2.0}
+		"Versailles Pattern":
+			return {"width": 3.2, "depth": 3.2, "cells_x": 4.0, "cells_y": 4.0}
+		"Hexagonal":
+			return {"width": 1.6, "depth": 1.6, "cells_x": 2.0, "cells_y": 2.0}
+		_:
+			return {"width": 0.8, "depth": 0.8, "cells_x": 1.0, "cells_y": 1.0}
+
+
+func _floor_pattern_repeat_distance(value: float, period: float = 1.0) -> float:
+	var wrapped := fposmod(value, period)
+	return minf(wrapped, period - wrapped)
+
+
+func _get_floor_pattern_joint_distance(pattern_name: String, u: float, v: float) -> float:
+	var local_u := fposmod(u, 1.0)
+	var local_v := fposmod(v, 1.0)
+	match pattern_name:
+		"Seamless":
+			return 1.0
+		"Brick Bond":
+			var row_index := floori(v)
+			var row_offset := 0.5 if row_index % 2 != 0 else 0.0
+			return minf(
+				_floor_pattern_repeat_distance(u + row_offset),
+				_floor_pattern_repeat_distance(v)
+			)
+		"Diagonal Grid":
+			var diagonal_a := _floor_pattern_repeat_distance((u + v) * 0.70710678)
+			var diagonal_b := _floor_pattern_repeat_distance((u - v) * 0.70710678)
+			return minf(diagonal_a, diagonal_b)
+		"Herringbone":
+			var row_index := floori(v)
+			var stagger := 0.5 if row_index % 2 != 0 else 0.0
+			var plank_u := fposmod(u + stagger, 1.0)
+			var plank_v := local_v
+			var long_joint := absf(plank_u - plank_v) * 0.70710678
+			var end_joint := minf(
+				_floor_pattern_repeat_distance(plank_u),
+				_floor_pattern_repeat_distance(plank_v)
+			)
+			return minf(long_joint, end_joint)
+		"Chevron":
+			var chevron_phase := fposmod(v, 2.0)
+			var chevron_wave := absf(chevron_phase - 1.0)
+			var chevron_edge := _floor_pattern_repeat_distance(u - chevron_wave) * 0.70710678
+			var chevron_row_joint := _floor_pattern_repeat_distance(v, 2.0)
+			return minf(chevron_edge, chevron_row_joint)
+		"Basket Weave":
+			var block_x := floori(u)
+			var block_y := floori(v)
+			var vertical_joint := _floor_pattern_repeat_distance(u)
+			var horizontal_joint := _floor_pattern_repeat_distance(v)
+			if (block_x + block_y) % 2 == 0:
+				horizontal_joint = minf(horizontal_joint, _floor_pattern_repeat_distance(v - 0.5))
+			else:
+				vertical_joint = minf(vertical_joint, _floor_pattern_repeat_distance(u - 0.5))
+			return minf(vertical_joint, horizontal_joint)
+		"Versailles Pattern":
+			var vertical_joint := _floor_pattern_repeat_distance(u)
+			var horizontal_joint := _floor_pattern_repeat_distance(v)
+			var module_x := floori(u / 2.0)
+			var module_y := floori(v / 2.0)
+			if module_x % 2 == 0:
+				vertical_joint = minf(vertical_joint, _floor_pattern_repeat_distance(u - 0.5))
+			if module_y % 2 != 0:
+				horizontal_joint = minf(horizontal_joint, _floor_pattern_repeat_distance(v - 0.5))
+			return minf(vertical_joint, horizontal_joint)
+		"Hexagonal":
+			var horizontal_joint := _floor_pattern_repeat_distance(v, 0.75)
+			var diagonal_left := _floor_pattern_repeat_distance(u * 0.5 + v)
+			var diagonal_right := _floor_pattern_repeat_distance(u * 0.5 - v)
+			return minf(horizontal_joint, minf(diagonal_left, diagonal_right) * 0.8660254)
+		_:
+			return minf(
+				_floor_pattern_repeat_distance(u),
+				_floor_pattern_repeat_distance(v)
+			)
+
+
+func _get_stage_5_3_floor_pattern_texture(pattern_name: String) -> Texture2D:
+	if not VALID_FLOOR_DESIGNS.has(pattern_name):
+		pattern_name = DEFAULT_FLOOR_DESIGN
+	if _stage_5_3_floor_pattern_textures.has(pattern_name):
+		return _stage_5_3_floor_pattern_textures[pattern_name] as Texture2D
+
+	var profile := _get_stage_5_3_floor_pattern_profile(pattern_name)
+	var repeat_x := float(profile.get("cells_x", 1.0))
+	var repeat_y := float(profile.get("cells_y", 1.0))
+	var floor_image := Image.create(FLOOR_TILE_TEXTURE_SIZE, FLOOR_TILE_TEXTURE_SIZE, false, Image.FORMAT_L8)
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = 5301
+	broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	broad_noise.frequency = 0.035
+	var fine_noise := FastNoiseLite.new()
+	fine_noise.seed = 5302
+	fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	fine_noise.frequency = 0.19
+
+	for y in range(FLOOR_TILE_TEXTURE_SIZE):
+		for x in range(FLOOR_TILE_TEXTURE_SIZE):
+			var u := float(x) / float(FLOOR_TILE_TEXTURE_SIZE) * repeat_x
+			var v := float(y) / float(FLOOR_TILE_TEXTURE_SIZE) * repeat_y
+			var broad_grain := broad_noise.get_noise_2d(float(x), float(y))
+			var fine_grain := fine_noise.get_noise_2d(float(x), float(y))
+			var luminance := clampf(0.94 + broad_grain * 0.030 + fine_grain * 0.012, 0.86, 1.02)
+			var joint_distance := _get_floor_pattern_joint_distance(pattern_name, u, v)
+			if joint_distance < 0.018:
+				var joint_strength := clampf(1.0 - joint_distance / 0.018, 0.0, 1.0)
+				luminance = lerpf(luminance, 0.58, joint_strength)
+			elif joint_distance < 0.034:
+				var bevel_strength := 1.0 - (joint_distance - 0.018) / 0.016
+				luminance = lerpf(luminance, 0.84, bevel_strength * 0.38)
+			floor_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
+
+	floor_image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(floor_image)
+	_stage_5_3_floor_pattern_textures[pattern_name] = texture
+	return texture
+
 
 
 func _create_stage_5_2_secondary_concrete_material() -> StandardMaterial3D:
@@ -871,6 +993,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_door_type", room_door_type)
 	building.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	building.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+	building.set_meta("floor_design", floor_design)
+	building.set_meta("floor_color", "#" + floor_color.to_html(false).to_upper())
+	building.set_meta("building_engine_floor_design", floor_design)
+	building.set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 	building.set_meta("first_floor_room_count", rooms_per_floor)
 	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
@@ -1402,9 +1528,9 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
-	var room_floor_material := _create_stage_5_3_floor_material(Color("#C9C6BD"), ROOM_FLOOR_ROUGHNESS)
-	var corridor_floor_material := _create_stage_5_3_floor_material(Color("#B3B1A8"), CORRIDOR_FLOOR_ROUGHNESS)
-	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#C9B99F"), 0.82)
+	var room_floor_material := _create_stage_5_3_floor_material(floor_color, ROOM_FLOOR_ROUGHNESS, floor_design)
+	var corridor_floor_material := _create_stage_5_3_floor_material(floor_color, CORRIDOR_FLOOR_ROUGHNESS, floor_design)
+	var stair_surface_finish_material := _create_stage_5_3_floor_material(floor_color, 0.82, floor_design)
 	var interior_floor_visual := MeshInstance3D.new()
 	interior_floor_visual.name = "TestBuildingInteriorFloors"
 	interior_floor_visual.mesh = combined_floor_mesh
@@ -1421,6 +1547,9 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("stair_surface_index", 2)
 	interior_floor_visual.set_meta("floor_zone_surface_count", 2)
 	interior_floor_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	interior_floor_visual.set_meta("floor_design", floor_design)
+	interior_floor_visual.set_meta("floor_color", "#" + floor_color.to_html(false).to_upper())
+	interior_floor_visual.set_meta("floor_pattern_profile", "procedural_patterned_floor_" + floor_design.to_lower().replace(" ", "_"))
 	interior_floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	interior_floor_visual.set_meta("grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
 	interior_floor_visual.set_meta("surface_count", combined_floor_mesh.get_surface_count())
@@ -4377,6 +4506,36 @@ func _apply_building_paint_visuals(
 	return true
 
 
+func _apply_building_floor_visuals(
+	building: Node3D,
+	next_floor_design: String,
+	next_floor_color: Color
+) -> bool:
+	if not is_instance_valid(building) or not VALID_FLOOR_DESIGNS.has(next_floor_design):
+		return false
+	var floor_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	if not is_instance_valid(floor_visual) or floor_visual.mesh == null or floor_visual.mesh.get_surface_count() < 3:
+		return false
+	floor_visual.set_surface_override_material(
+		0, _create_stage_5_3_floor_material(next_floor_color, ROOM_FLOOR_ROUGHNESS, next_floor_design)
+	)
+	floor_visual.set_surface_override_material(
+		1, _create_stage_5_3_floor_material(next_floor_color, CORRIDOR_FLOOR_ROUGHNESS, next_floor_design)
+	)
+	floor_visual.set_surface_override_material(
+		2, _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design)
+	)
+	var color_hex := "#" + next_floor_color.to_html(false).to_upper()
+	floor_visual.set_meta("floor_design", next_floor_design)
+	floor_visual.set_meta("floor_color", color_hex)
+	floor_visual.set_meta("floor_pattern_profile", "procedural_patterned_floor_" + next_floor_design.to_lower().replace(" ", "_"))
+	building.set_meta("floor_design", next_floor_design)
+	building.set_meta("floor_color", color_hex)
+	building.set_meta("building_engine_floor_design", next_floor_design)
+	building.set_meta("building_engine_floor_color", color_hex)
+	return true
+
+
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
@@ -4386,6 +4545,10 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	)).strip_edges().trim_prefix("#")
 	var interior_hex := str(requested_configuration.get(
 		"interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper()
+	)).strip_edges().trim_prefix("#")
+	var requested_floor_design := str(requested_configuration.get("floor_design", floor_design))
+	var floor_hex := str(requested_configuration.get(
+		"floor_color", "#" + floor_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
 	if requested_floor_count < 1 or requested_floor_count > 30:
 		return false
@@ -4397,9 +4560,14 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
 		return false
+	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
+		return false
+	if floor_hex.length() != 6 or not Color.html_is_valid(floor_hex):
+		return false
 
 	var next_exterior_color := Color.from_string("#" + exterior_hex, exterior_paint_color)
 	var next_interior_color := Color.from_string("#" + interior_hex, interior_paint_color)
+	var next_floor_color := Color.from_string("#" + floor_hex, floor_color)
 	var structure_changed := (
 		requested_floor_count != floor_count
 		or requested_rooms_per_floor != rooms_per_floor
@@ -4408,6 +4576,10 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
 		or not interior_paint_color.is_equal_approx(next_interior_color)
+	)
+	var floor_visual_changed := (
+		floor_design != requested_floor_design
+		or not floor_color.is_equal_approx(next_floor_color)
 	)
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(existing_building):
@@ -4418,14 +4590,21 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		if paint_changed and not _apply_building_paint_visuals(existing_building, next_exterior_color, next_interior_color):
 			push_error("[TestFactory] Paint could not be applied to the existing exterior and interior wall surfaces.")
 			return false
+		if floor_visual_changed and not _apply_building_floor_visuals(existing_building, requested_floor_design, next_floor_color):
+			push_error("[TestFactory] Floor design and color could not be applied to the existing floor surfaces.")
+			return false
 		exterior_paint_color = next_exterior_color
 		interior_paint_color = next_interior_color
+		floor_design = requested_floor_design
+		floor_color = next_floor_color
 		_sync_floor_count_derived_values()
 		set_meta("building_engine_floor_count", floor_count)
 		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 		set_meta("building_engine_door_type", room_door_type)
 		set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 		set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+		set_meta("building_engine_floor_design", floor_design)
+		set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 		return true
 
 	var floor_overlay_parent: Control
@@ -4450,6 +4629,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	room_door_type = requested_door_type
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
+	floor_design = requested_floor_design
+	floor_color = next_floor_color
 	_sync_floor_count_derived_values()
 	_build_test_factory_building()
 
@@ -4468,6 +4649,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_engine_door_type", room_door_type)
 	set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+	set_meta("building_engine_floor_design", floor_design)
+	set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
@@ -4513,7 +4696,9 @@ func _open_building_worksite() -> void:
 		rooms_per_floor,
 		room_door_type,
 		"#" + exterior_paint_color.to_html(false).to_upper(),
-		"#" + interior_paint_color.to_html(false).to_upper()
+		"#" + interior_paint_color.to_html(false).to_upper(),
+		floor_design,
+		"#" + floor_color.to_html(false).to_upper()
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
