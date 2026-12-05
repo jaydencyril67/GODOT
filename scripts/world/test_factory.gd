@@ -374,6 +374,7 @@ var building_worksite: CanvasLayer
 var floor_count := FLOOR_COUNT
 var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
+var door_design := "Metal"
 var exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var floor_design := DEFAULT_FLOOR_DESIGN
@@ -394,6 +395,8 @@ func _sync_floor_count_derived_values() -> void:
 	floor_count = clampi(floor_count, 1, 30)
 	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
 	room_door_type = "Sliding" if room_door_type == "Sliding" else "Push/Pull"
+	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(door_design):
+		door_design = "Metal"
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * 20
 	total_room_count = floor_count * rooms_per_floor
@@ -402,6 +405,8 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("room_door_type", room_door_type)
+	set_meta("door_design", door_design)
+	set_meta("building_door_design", door_design)
 	set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("floor_design", floor_design)
@@ -1002,6 +1007,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
+	building.set_meta("door_design", door_design)
+	building.set_meta("room_door_design", door_design)
+	building.set_meta("front_entry_door_type", room_door_type)
+	building.set_meta("front_entry_door_design", door_design)
 	building.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	building.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.set_meta("floor_design", floor_design)
@@ -2434,16 +2443,23 @@ func _append_stage_3_3_entrance_detail(
 func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system = Node3D.new()
 	entrance_door_system.name = "EntranceDoorSystem"
+	var design_profile := _get_door_design_profile()
+	var sliding := room_door_type == "Sliding"
+	var opening_style := "paired_center_split_horizontal_sliding_apart" if sliding else "double_leaf_center_split_hinged_swing"
 	entrance_door_system.set_meta("initial_state", "closed")
+	entrance_door_system.set_meta("door_type", room_door_type)
+	entrance_door_system.set_meta("door_design", door_design)
+	entrance_door_system.set_meta("opening_style", opening_style)
 	entrance_door_system.set_meta("leaf_width_metres", 2.36)
 	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
-	entrance_door_system.set_meta("leaf_hardware_profile", "dark_graphite_metal_pull_handles_with_seated_backplates")
+	entrance_door_system.set_meta("leaf_hardware_profile", str(design_profile["hardware_profile"]))
 	entrance_door_system.set_meta("finish_detail_stage", "5.6")
-	entrance_door_system.set_meta("leaf_surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
+	entrance_door_system.set_meta("leaf_surface_finish_profile", str(design_profile["surface_finish_profile"]))
+	entrance_door_system.set_meta("design_applied_to_entrance", true)
 	building.add_child(entrance_door_system)
 
-	# A doorway-wide beam sensor covers the whole swept path of both sliding
-	# leaves, including the side travel where a person could otherwise be struck.
+	# The presence sensor protects both opening styles and their complete moving
+	# envelope, so changing the selected door style does not remove safety.
 	entrance_door_obstruction_sensor = Area3D.new()
 	entrance_door_obstruction_sensor.name = "EntranceDoorObstructionSensor"
 	entrance_door_obstruction_sensor.collision_layer = 0
@@ -2468,14 +2484,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.set_meta("obstruction_sensor_size", ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE)
 	entrance_door_system.set_meta("obstruction_reopen_count", 0)
 
-	var door_material := StandardMaterial3D.new()
-	door_material.albedo_color = Color.WHITE
-	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	door_material.vertex_color_use_as_albedo = true
-	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.40
-	door_material.metallic = 0.18
-	door_material.clearcoat_enabled = true
+	var door_material := _create_door_surface_material()
 	door_material.clearcoat = 0.12
 	door_material.clearcoat_roughness = 0.34
 
@@ -2486,44 +2495,57 @@ func _build_entrance_door_system(building: Node3D) -> void:
 
 	for leaf_index in range(2):
 		var side := -1.0 if leaf_index == 0 else 1.0
+		var leaf_pivot_x := side * 2.36
+		var leaf_panel_offset_x := -side * 1.18
 		var door_leaf := AnimatableBody3D.new()
 		door_leaf.name = "EntranceDoorLeafLeft" if leaf_index == 0 else "EntranceDoorLeafRight"
 		door_leaf.collision_layer = 1 | WORLD_INTERACTION_COLLISION_LAYER
 		door_leaf.collision_mask = 1
 		door_leaf.set_meta("interaction_type", "entrance_door")
+		door_leaf.set_meta("door_type", room_door_type)
+		door_leaf.set_meta("door_design", door_design)
 		door_leaf.sync_to_physics = true
-		door_leaf.position = Vector3(side * 1.18, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
-		door_leaf.set_meta("closed_center_x", side * 1.18)
-		door_leaf.set_meta("open_center_x", side * 4.85)
+		door_leaf.position = Vector3(leaf_pivot_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
+		door_leaf.rotation.y = 0.0
+		door_leaf.set_meta("closed_center_x", leaf_pivot_x)
+		door_leaf.set_meta("open_center_x", side * 6.03)
+		door_leaf.set_meta("closed_panel_center_x", side * 1.18)
+		door_leaf.set_meta("open_panel_center_x", side * 4.85)
+		door_leaf.set_meta("open_swing_angle", -side * PI * 0.5)
 		door_leaf.set_meta("leaf_width_metres", 2.36)
+		door_leaf.set_meta("pivot_profile", "outer_edge_hinge" if not sliding else "horizontal_slide_carriage")
 
 		var door_collision := CollisionShape3D.new()
 		door_collision.name = "EntranceDoorLeafCollision"
 		var door_shape := BoxShape3D.new()
 		door_shape.size = Vector3(2.36, 2.50, 0.14)
 		door_collision.shape = door_shape
-		door_collision.position = Vector3(0.0, 1.40, 0.0)
+		door_collision.position = Vector3(leaf_panel_offset_x, 1.40, 0.0)
 		door_leaf.add_child(door_collision)
 
 		var door_visual := MeshInstance3D.new()
 		door_visual.name = "EntranceDoorLeafVisual"
 		door_visual.mesh = leaf_mesh
+		door_visual.position.x = leaf_panel_offset_x
 		door_visual.material_override = door_material
 		door_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
 		door_visual.set_meta("texture_count", 0)
 		door_visual.set_meta("finish_detail_stage", "5.6")
-		door_visual.set_meta("surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
+		door_visual.set_meta("door_design", door_design)
+		door_visual.set_meta("surface_finish_profile", str(design_profile["surface_finish_profile"]))
 		door_leaf.add_child(door_visual)
 
-		# Each visible pull receives its own slightly enlarged 3D hit target.
-		# These areas travel with the sliding leaf, and are hit before the glass panel.
+		# Each visible pull gets its own physics ray target and follows the same
+		# hinge or sliding transform as its door leaf.
 		for handle_index in range(2):
 			var handle_side := -1.0 if handle_index == 0 else 1.0
 			var handle_target := Area3D.new()
 			handle_target.name = "EntranceDoorHandleInteractionArea_%d" % (handle_index + 1)
-			handle_target.position = Vector3(handle_side * (2.36 * 0.5 - 0.16), 1.40, 0.115)
+			handle_target.position = Vector3(
+				leaf_panel_offset_x + handle_side * (2.36 * 0.5 - 0.16), 1.40, 0.115
+			)
 			handle_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
 			handle_target.collision_mask = 0
 			handle_target.monitoring = false
@@ -2548,6 +2570,85 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	building.set_meta("animated_entrance_door_surface_count", entrance_door_leaves.size())
 
 
+func _get_door_design_profile() -> Dictionary:
+	match door_design:
+		"Glass":
+			return {
+				"frame_color": Color("#A6B0B1"),
+				"panel_color": Color(0.57, 0.68, 0.75, 0.25),
+				"inset_color": Color(0.36, 0.49, 0.57, 0.16),
+				"trim_color": Color("#D1D8D8"),
+				"hardware_color": Color("#303C42"),
+				"entrance_panel_color": Color(0.57, 0.68, 0.75, 0.25),
+				"roughness": 0.40, "metallic": 0.18, "transparent": true,
+				"surface_finish_profile": "satin_aluminium_frame_tinted_clear_glass_dark_metal_pulls",
+				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
+			}
+		"Wooden":
+			return {
+				"frame_color": Color("#563A29"),
+				"panel_color": Color("#875A38"),
+				"inset_color": Color("#6F452C"),
+				"trim_color": Color("#B78352"),
+				"hardware_color": Color("#33251D"),
+				"entrance_panel_color": Color("#875A38"),
+				"roughness": 0.76, "metallic": 0.08, "transparent": false,
+				"surface_finish_profile": "warm_satin_wood_panel_with_dark_bronze_hardware",
+				"hardware_profile": "dark_bronze_levers_and_recessed_backplates"
+			}
+		"Composite":
+			return {
+				"frame_color": Color("#27343A"),
+				"panel_color": Color("#46565D"),
+				"inset_color": Color("#35454C"),
+				"trim_color": Color("#829399"),
+				"hardware_color": Color("#202A2F"),
+				"entrance_panel_color": Color("#46565D"),
+				"roughness": 0.58, "metallic": 0.24, "transparent": false,
+				"surface_finish_profile": "matte_graphite_composite_panel_with_metal_details",
+				"hardware_profile": "graphite_stainless_levers_and_seated_backplates"
+			}
+		"Frosted Glass":
+			return {
+				"frame_color": Color("#A6B0B1"),
+				"panel_color": Color(0.78, 0.84, 0.87, 0.64),
+				"inset_color": Color(0.68, 0.76, 0.80, 0.48),
+				"trim_color": Color("#DCE3E4"),
+				"hardware_color": Color("#303C42"),
+				"entrance_panel_color": Color(0.78, 0.84, 0.87, 0.64),
+				"roughness": 0.68, "metallic": 0.12, "transparent": true,
+				"surface_finish_profile": "satin_aluminium_frame_frosted_privacy_glass_dark_metal_pulls",
+				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
+			}
+		_:
+			return {
+				"frame_color": Color("#29363B"),
+				"panel_color": Color("#5C696C"),
+				"inset_color": Color("#45555A"),
+				"trim_color": Color("#879497"),
+				"hardware_color": Color("#263238"),
+				"entrance_panel_color": Color("#5C696C"),
+				"roughness": 0.52, "metallic": 0.34, "transparent": false,
+				"surface_finish_profile": "satin_finished_brushed_metal_panels",
+				"hardware_profile": "dark_metal_hinges_and_recessed_handles"
+			}
+
+
+func _create_door_surface_material() -> StandardMaterial3D:
+	var profile := _get_door_design_profile()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.WHITE
+	material.vertex_color_use_as_albedo = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if bool(profile["transparent"]) else BaseMaterial3D.TRANSPARENCY_DISABLED
+	material.roughness = float(profile["roughness"])
+	material.metallic = float(profile["metallic"])
+	material.clearcoat_enabled = true
+	material.clearcoat = 0.10
+	material.clearcoat_roughness = 0.35
+	return material
+
+
 func _create_entrance_door_leaf_mesh(
 	leaf_width: float, leaf_height: float, center_y: float = 1.40
 ) -> ArrayMesh:
@@ -2557,26 +2658,28 @@ func _create_entrance_door_leaf_mesh(
 	var rail_width := 0.07
 	var half_width := leaf_width * 0.5
 	var half_height := leaf_height * 0.5
+	var profile := _get_door_design_profile()
+	var frame_color: Color = profile["frame_color"]
+	var panel_color: Color = profile["entrance_panel_color"]
+	var hardware_color: Color = profile["hardware_color"]
 
-	# Satin-aluminium perimeter rails share the single vertex-coloured surface with the glass.
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(rail_width, leaf_height, frame_depth),
-			Vector3(side * (half_width - rail_width * 0.5), center_y, 0.0), Color("#A6B0B1"))
+			Vector3(side * (half_width - rail_width * 0.5), center_y, 0.0), frame_color)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(leaf_width, rail_width, frame_depth),
-			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), Color("#A6B0B1"))
-
+			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), frame_color)
 	_append_colored_box(tool,
 		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
-		Vector3(0.0, center_y, 0.0), Color(0.57, 0.68, 0.75, 0.25))
+		Vector3(0.0, center_y, 0.0), panel_color)
 
 	var handle_x := half_width - 0.16
 	for side in [-1.0, 1.0]:
 		var handle_center_x: float = float(side) * handle_x
 		_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), Color("#303C42"))
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), hardware_color)
 		_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), Color("#1E292E"))
+			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), hardware_color.darkened(0.28))
 
 	tool.generate_normals()
 	tool.index()
@@ -2624,11 +2727,17 @@ func _set_entrance_door_open(open: bool) -> void:
 	if entrance_door_leaves.size() > 0:
 		entrance_door_tween = create_tween().set_parallel(true)
 		for door_leaf in entrance_door_leaves:
-			var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
-			entrance_door_tween.tween_property(
-				door_leaf, "position",
-				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
-			).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			if room_door_type == "Sliding":
+				var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
+				entrance_door_tween.tween_property(
+					door_leaf, "position",
+					Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
+				).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			else:
+				var target_angle := float(door_leaf.get_meta("open_swing_angle", 0.0)) if open else 0.0
+				entrance_door_tween.tween_property(
+					door_leaf, "rotation:y", target_angle, ENTRANCE_DOOR_TRANSITION_SECONDS
+				).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		entrance_door_tween.finished.connect(_finish_entrance_door_transition.bind(open))
 	if is_instance_valid(entrance_door_system):
 		entrance_door_system.set_meta("door_state", "opening" if open else "closing")
@@ -2917,15 +3026,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
 		return
-	var door_material := StandardMaterial3D.new()
-	door_material.albedo_color = Color.WHITE
-	door_material.vertex_color_use_as_albedo = true
-	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.52
-	door_material.metallic = 0.34
-	door_material.clearcoat_enabled = true
-	door_material.clearcoat = 0.10
-	door_material.clearcoat_roughness = 0.35
+	var door_material := _create_door_surface_material()
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -2945,13 +3046,14 @@ func _build_room_door_system(building: Node3D) -> void:
 	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
 	var door_panel_style := "paired_solid_panels_with_recessed_vertical_pulls_and_horizontal_guide_rails" if is_sliding_door else "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges"
 	room_door_multimesh.set_meta("door_type", room_door_type)
+	room_door_multimesh.set_meta("door_design", door_design)
 	room_door_multimesh.set_meta("opening_style", door_opening_style)
 	room_door_multimesh.set_meta("panel_style", door_panel_style)
 	room_door_multimesh.set_meta("hinge_count_per_door", 0 if is_sliding_door else 6)
 	room_door_multimesh.set_meta("hinge_count_per_leaf", 0 if is_sliding_door else 3)
 	room_door_multimesh.set_meta("hinge_visibility", "none_sliding_guide_hardware" if is_sliding_door else "small_low_profile_nearly_unnoticeable")
 	room_door_multimesh.set_meta("finish_detail_stage", "5.6")
-	room_door_multimesh.set_meta("surface_finish_profile", "satin_finished_graphite_security_panels")
+	room_door_multimesh.set_meta("surface_finish_profile", str(_get_door_design_profile()["surface_finish_profile"]))
 	room_door_multimesh.set_meta("hardware_finish_profile", "dark_metal_sliding_guides_and_recessed_pulls" if is_sliding_door else "dark_metal_hinges_and_recessed_handles")
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
@@ -3085,11 +3187,12 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var leaf_width := ROOM_DOOR_WIDTH * 0.5
 	var half_width := leaf_width * 0.5
 	var center_y := ROOM_DOOR_HEIGHT * 0.5
-	var frame_color := Color("#29363B")
-	var panel_color := Color("#5C696C")
-	var inset_color := Color("#45555A")
-	var trim_color := Color("#879497")
-	var hardware_color := Color("#263238")
+	var profile := _get_door_design_profile()
+	var frame_color: Color = profile["frame_color"]
+	var panel_color: Color = profile["panel_color"]
+	var inset_color: Color = profile["inset_color"]
+	var trim_color: Color = profile["trim_color"]
+	var hardware_color: Color = profile["hardware_color"]
 	_append_colored_box(tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
 		Vector3(0.0, center_y, 0.0), panel_color)
 	for side in [-1.0, 1.0]:
@@ -4565,6 +4668,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
 	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
+	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var exterior_hex := str(requested_configuration.get(
 		"exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
@@ -4580,6 +4684,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
+		return false
+	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(requested_door_design):
 		return false
 	if exterior_hex.length() != 6 or not Color.html_is_valid(exterior_hex):
 		return false
@@ -4597,6 +4703,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		requested_floor_count != floor_count
 		or requested_rooms_per_floor != rooms_per_floor
 		or requested_door_type != room_door_type
+		or requested_door_design != door_design
 	)
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
@@ -4626,6 +4733,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_floor_count", floor_count)
 		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 		set_meta("building_engine_door_type", room_door_type)
+	set_meta("building_engine_door_design", door_design)
+		set_meta("building_engine_door_design", door_design)
 		set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 		set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 		set_meta("building_engine_floor_design", floor_design)
@@ -4652,6 +4761,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	floor_count = requested_floor_count
 	rooms_per_floor = requested_rooms_per_floor
 	room_door_type = requested_door_type
+	door_design = requested_door_design
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
 	floor_design = requested_floor_design
@@ -4723,7 +4833,8 @@ func _open_building_worksite() -> void:
 		"#" + exterior_paint_color.to_html(false).to_upper(),
 		"#" + interior_paint_color.to_html(false).to_upper(),
 		floor_design,
-		"#" + floor_color.to_html(false).to_upper()
+		"#" + floor_color.to_html(false).to_upper(),
+		door_design
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
