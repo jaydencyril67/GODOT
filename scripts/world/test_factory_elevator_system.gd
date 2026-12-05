@@ -38,7 +38,7 @@ var _cabin_door_visuals: Array[MultiMeshInstance3D] = []
 var _cabin_door_shapes: Array = []
 var _floor_panels: Array[Node3D] = []
 var _floor_statuses: Array[Label3D] = []
-var _floor_button_areas: Array[Area3D] = []
+var _landing_door_interaction_areas: Array[Area3D] = []
 var _floor_button_visuals: Array[MeshInstance3D] = []
 var _floor_button_materials: Array[StandardMaterial3D] = []
 var _active_cabin := -1
@@ -64,6 +64,7 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("moving_platform_count", _cabin_bodies.size())
 	set_meta("shaft_collision_body_count", 1)
 	set_meta("landing_door_body_count", 1)
+	set_meta("landing_door_interaction_target_count", _landing_door_interaction_areas.size())
 	set_meta("render_batch_count", 18)
 	set_meta("floor_display_count", _cabin_bodies.size())
 	set_meta("floor_selector_button_count", FLOOR_COUNT * _cabin_bodies.size())
@@ -71,8 +72,9 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("floor_selector_world_space", true)
 	set_meta("hall_call_button_count", FLOOR_COUNT * 2 * 2)
 	set_meta("door_handle_interaction_count", 0)
-	set_meta("landing_interaction_mode", "exterior_wall_mounted_hall_call_panel_only")
-	set_meta("cabin_interaction_mode", "interior_wall_mounted_floor_selection_panel_only")
+	set_meta("landing_interaction_mode", "camera_aimed_landing_door_surface")
+	set_meta("cabin_interaction_mode", "gaze_activated_full_floor_selection_overlay")
+	set_meta("floor_selector_physical_scale", 0.80)
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
 	set_meta("door_finish_profile", "brushed_stainless_center_opening_inset_panel_leaves")
 	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
@@ -228,6 +230,34 @@ func _build_landing_doors() -> void:
 				_landing_door_shapes.append(shape)
 				multimesh.set_instance_transform(_landing_door_index(elevator_index, floor_index, leaf_index), panel_transform)
 	add_child(_landing_door_body)
+
+	# One camera-aimed hit surface follows each actual landing-door opening.
+	# Hall-call hardware remains decorative; the door itself is the target.
+	for elevator_index in range(2):
+		var side_sign := float(SHAFT_SIGNS[elevator_index])
+		for floor_index in range(FLOOR_COUNT):
+			var door_target := Area3D.new()
+			door_target.name = "ElevatorLandingDoorInteraction_%d_F%02d" % [elevator_index + 1, floor_index + 1]
+			door_target.position = Vector3(
+				side_sign * (BUILDING_HALF_LENGTH - 0.06),
+				float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5,
+				0.0
+			)
+			door_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+			door_target.collision_mask = 0
+			door_target.monitoring = false
+			door_target.monitorable = true
+			door_target.set_meta("interaction_type", "elevator_landing_door")
+			door_target.set_meta("elevator_index", elevator_index)
+			door_target.set_meta("floor_index", floor_index)
+			var target_shape := CollisionShape3D.new()
+			target_shape.name = "ElevatorLandingDoorInteractionHitShape"
+			var target_box := BoxShape3D.new()
+			target_box.size = Vector3(0.16, DOOR_HEIGHT, DOOR_WIDTH)
+			target_shape.shape = target_box
+			door_target.add_child(target_shape)
+			add_child(door_target)
+			_landing_door_interaction_areas.append(door_target)
 
 
 func _build_cabin(elevator_index: int) -> void:
@@ -390,11 +420,30 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	var panel := Node3D.new()
 	panel.name = "ElevatorDestinationPanel3D"
 	panel.position = Vector3(0.28, 0.0, wall_sign * (CABIN_WIDTH * 0.5 - 0.16))
+	panel.scale = Vector3.ONE * 0.80
 	panel.set_meta("controller_button_palette", true)
 	panel.set_meta("world_space_control", true)
 	panel.set_meta("elevator_index", elevator_index)
 	car.add_child(panel)
 	_floor_panels.append(panel)
+
+	var selector_target := Area3D.new()
+	selector_target.name = "ElevatorDestinationPanelInteractionTarget"
+	selector_target.position = Vector3(0.0, 1.42, -wall_sign * 0.12)
+	selector_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	selector_target.collision_mask = 0
+	selector_target.monitoring = false
+	selector_target.monitorable = true
+	selector_target.set_meta("interaction_type", "elevator_floor_selector")
+	selector_target.set_meta("interaction_overlay_only", true)
+	selector_target.set_meta("elevator_index", elevator_index)
+	var selector_hit_shape := CollisionShape3D.new()
+	selector_hit_shape.name = "ElevatorDestinationPanelInteractionHitShape"
+	var selector_hit_box := BoxShape3D.new()
+	selector_hit_box.size = Vector3(0.86, 1.98, 0.16)
+	selector_hit_shape.shape = selector_hit_box
+	selector_target.add_child(selector_hit_shape)
+	panel.add_child(selector_target)
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
@@ -458,23 +507,12 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	for floor_index in range(FLOOR_COUNT):
 		var row: int = floori(float(floor_index) / 2.0)
 		var column := floor_index % 2
-		var button := Area3D.new()
+		var button := Node3D.new()
 		button.name = "ElevatorDestinationButton_%02d" % (floor_index + 1)
 		button.position = Vector3((float(column) - 0.5) * 0.30,
 			1.84 - float(row) * 0.30, -wall_sign * 0.082)
-		button.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
-		button.collision_mask = 0
-		button.monitoring = false
-		button.monitorable = true
-		button.set_meta("interaction_type", "elevator_floor_button")
-		button.set_meta("elevator_index", elevator_index)
 		button.set_meta("floor_index", floor_index)
-		var button_shape := CollisionShape3D.new()
-		button_shape.name = "ElevatorDestinationButtonHitShape"
-		var button_box := BoxShape3D.new()
-		button_box.size = Vector3(0.25, 0.24, 0.09)
-		button_shape.shape = button_box
-		button.add_child(button_shape)
+		button.set_meta("visual_only", true)
 
 		var button_visual := MeshInstance3D.new()
 		button_visual.name = "ElevatorDestinationButtonFace"
@@ -505,13 +543,13 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 		button.add_child(button_label)
 		panel.add_child(button)
 
-		_floor_button_areas.append(button)
 		_floor_button_visuals.append(button_visual)
 		_floor_button_materials.append(button_material)
 
 	panel.set_meta("button_count", FLOOR_COUNT)
 	panel.set_meta("two_column_layout", true)
 	panel.set_meta("surface_style", "brushed_metal_wall_panel_with_tactile_illuminated_buttons")
+	panel.set_meta("interaction_profile", "single_panel_hit_target_opens_all_floor_choices")
 func _process(_delta: float) -> void:
 	_update_floor_selector()
 
@@ -650,19 +688,12 @@ func get_nearby_target(player_position: Vector3) -> Dictionary:
 
 
 func get_interaction_state(elevator_index: int, floor_index: int) -> Dictionary:
-	if elevator_index < 0 or elevator_index >= _states.size():
-		return {"label": "CALL LIFT"}
+	if elevator_index < 0 or elevator_index >= _states.size() or floor_index < 0 or floor_index >= FLOOR_COUNT:
+		return {"label": "Call"}
 	var state: Dictionary = _states[elevator_index]
-	if int(state["current_floor"]) == floor_index:
-		if str(state["door_state"]) == "open":
-			return {"label": "ENTER LIFT"}
-		if str(state["door_state"]) == "opening":
-			return {"label": "LIFT ARRIVING"}
-		if str(state["door_state"]) == "closing":
-			return {"label": "LIFT CLOSING"}
-	if bool(state["moving"]) and (int(state["target_floor"]) == floor_index or int(state["queued_floor"]) == floor_index):
-		return {"label": "LIFT ARRIVING"}
-	return {"label": "CALL LIFT"}
+	if int(state["current_floor"]) == floor_index and str(state["door_state"]) == "open":
+		return {"label": "Enter"}
+	return {"label": "Call"}
 
 
 func get_elevator_state(elevator_index: int) -> Dictionary:
@@ -685,20 +716,17 @@ func get_elevator_state(elevator_index: int) -> Dictionary:
 func handle_world_interaction(collider: Node) -> bool:
 	if collider == null or not is_instance_valid(collider):
 		return false
-	var interaction_type := str(collider.get_meta("interaction_type", ""))
+	if str(collider.get_meta("interaction_type", "")) != "elevator_landing_door":
+		return false
 	var elevator_index := int(collider.get_meta("elevator_index", -1))
 	var floor_index := int(collider.get_meta("floor_index", -1))
-	if interaction_type == "elevator_floor_button":
-		if elevator_index < 0 or elevator_index >= _states.size():
-			return false
-		request_floor(elevator_index, floor_index, true)
-		return true
-	if interaction_type == "elevator_hall_call":
-		if elevator_index < 0 or elevator_index >= _states.size():
-			return false
-		request_floor(elevator_index, floor_index, false)
-		return true
-	return false
+	if elevator_index < 0 or elevator_index >= _states.size():
+		return false
+	if floor_index < 0 or floor_index >= FLOOR_COUNT:
+		return false
+	request_floor(elevator_index, floor_index, false)
+	return true
+
 func _update_floor_selector() -> void:
 	_active_cabin = -1
 	if not is_instance_valid(_player):
@@ -941,10 +969,10 @@ func _build_hall_call_stations() -> void:
 				var hall_call_area := Area3D.new()
 				hall_call_area.name = "ElevatorHallCallButton_%d_F%02d_%s" % [elevator_index + 1, floor_index + 1, "UP" if button_index == 0 else "DOWN"]
 				hall_call_area.position = Vector3(button_x - side_sign * 0.014, button_y, call_z - 0.035)
-				hall_call_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+				hall_call_area.collision_layer = 0
 				hall_call_area.collision_mask = 0
 				hall_call_area.monitoring = false
-				hall_call_area.monitorable = true
+				hall_call_area.monitorable = false
 				hall_call_area.set_meta("interaction_type", "elevator_hall_call")
 				hall_call_area.set_meta("elevator_index", elevator_index)
 				hall_call_area.set_meta("floor_index", floor_index)
