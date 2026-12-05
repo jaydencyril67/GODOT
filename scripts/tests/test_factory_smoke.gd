@@ -15,6 +15,120 @@ func _run_test_factory_test() -> void:
 	root.add_child(factory)
 	await process_frame
 
+
+	var elevator_system := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
+	if elevator_system == null:
+		_fail("Both corridor-end elevators must be installed in the Test Factory.")
+		return
+	if int(elevator_system.get_meta("elevator_count", -1)) != 2 or int(elevator_system.get_meta("floor_count", -1)) != 10:
+		_fail("The Test Factory must have two lifts serving all ten floors.")
+		return
+	if int(elevator_system.get_meta("landing_count", -1)) != 20 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 40:
+		_fail("Each lift must have a separate landing door at every floor.")
+		return
+	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 44 or int(elevator_system.get_meta("render_batch_count", -1)) != 7 or int(elevator_system.get_meta("texture_count", -1)) != 0:
+		_fail("The paired lifts must retain forty-four moving door leaves in seven textureless render batches.")
+		return
+	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
+		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
+		return
+	var landing_door_body := elevator_system.find_child("ElevatorLandingDoorCollision", true, false) as AnimatableBody3D
+	if landing_door_body == null or not landing_door_body.sync_to_physics:
+		_fail("All lift landing doors must use physics-synchronised moving collision.")
+		return
+	var landing_shape_count := 0
+	for landing_child in landing_door_body.get_children():
+		if landing_child is CollisionShape3D:
+			landing_shape_count += 1
+			if landing_child.disabled:
+				_fail("A lift landing door must never lose its physical collision.")
+				return
+	if landing_shape_count != 40:
+		_fail("All forty landing-door leaves must have matching physical colliders.")
+		return
+	for car_name in ["ElevatorCabinBody_West", "ElevatorCabinBody_East"]:
+		var cabin_body := elevator_system.find_child(car_name, true, false) as AnimatableBody3D
+		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)):
+			_fail("Both passenger cabins must be physics-synchronised moving platforms.")
+			return
+		var cabin_leaf_count := 0
+		for cabin_child in cabin_body.get_children():
+			if cabin_child is CollisionShape3D and str(cabin_child.name).begins_with("CabinDoorLeafCollision_"):
+				cabin_leaf_count += 1
+				if cabin_child.disabled:
+					_fail("Cabin door leaves must retain physical collision while sliding.")
+					return
+		if cabin_leaf_count != 2:
+			_fail("Each elevator cabin must have two physically collidable sliding door leaves.")
+			return
+	var selector_panel := elevator_system.find_child("ElevatorFloorSelectionPanel", true, false) as PanelContainer
+	if selector_panel == null:
+		_fail("The in-cabin destination selector is missing.")
+		return
+	var selector_grid := selector_panel.find_child("GridContainer", true, false) as GridContainer
+	if selector_grid == null or selector_grid.get_child_count() != 10:
+		_fail("The passenger cabin must expose ten individually selectable floor buttons.")
+		return
+	for floor_button_node in selector_grid.get_children():
+		if not (floor_button_node is Button) or floor_button_node.get_signal_connection_list("pressed").is_empty():
+			_fail("Every destination floor button must be connected to the passenger lift controller.")
+			return
+	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
+	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
+	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
+		_fail("The west and east corridor ends must resolve to their own separate elevator call points.")
+		return
+	elevator_system.call("request_floor", 0, 1)
+	for elevator_frame in range(360):
+		await physics_frame
+	var first_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+	var second_lift_state: Dictionary = elevator_system.call("get_elevator_state", 1)
+	if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
+		_fail("A requested lift must travel to the selected floor, stop precisely and open its landing and cabin doors.")
+		return
+	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.6) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
+		_fail("The passenger car must settle exactly on the selected floor before the doors finish opening.")
+		return
+	var open_landing_left := landing_door_body.find_child("LandingDoorLeaf_1_F02_1", true, false) as CollisionShape3D
+	var open_landing_right := landing_door_body.find_child("LandingDoorLeaf_1_F02_2", true, false) as CollisionShape3D
+	var west_car := elevator_system.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
+	var open_cabin_left := west_car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D
+	var open_cabin_right := west_car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D
+	if open_landing_left == null or open_landing_right == null or open_cabin_left == null or open_cabin_right == null:
+		_fail("Both landing and cabin sliding door leaves must have live colliders.")
+		return
+	for opened_leaf in [open_landing_left, open_landing_right, open_cabin_left, open_cabin_right]:
+		if opened_leaf.disabled:
+			_fail("Lift door collision must remain active throughout the opening animation.")
+			return
+	if not is_equal_approx(open_landing_left.position.z, -1.30) or not is_equal_approx(open_landing_right.position.z, 1.30) or not is_equal_approx(open_cabin_left.position.z, -1.30) or not is_equal_approx(open_cabin_right.position.z, 1.30):
+		_fail("The two landing and cabin door sets must slide apart to create the same clear opening.")
+		return
+	if int(second_lift_state.get("current_floor", -1)) != 0 or bool(second_lift_state.get("moving", true)):
+		_fail("Operating one lift must not move or alter the second independent lift.")
+		return
+	var lift_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	if lift_test_player == null:
+		_fail("The lift safety sensor needs the active player body.")
+		return
+	var saved_player_position := lift_test_player.global_position
+	lift_test_player.global_position = Vector3(-24.0, 3.6, 0.0)
+	elevator_system.call("request_floor", 0, 2)
+	elevator_system.call("_update_elevator", 0, 1.0 / 60.0)
+	var obstruction_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+	lift_test_player.global_position = saved_player_position
+	if bool(obstruction_state.get("moving", true)) or str(obstruction_state.get("door_state", "")) != "opening":
+		_fail("The lift must reopen its doors and remain stationary when a player obstructs the doorway.")
+		return
+	elevator_system.call("request_floor", 0, 2)
+	for interlock_frame in range(3):
+		await physics_frame
+	var interlock_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+	if bool(interlock_state.get("moving", false)) or str(interlock_state.get("door_state", "")) != "closing":
+		_fail("A passenger lift must close both door sets fully before the car starts moving.")
+		return
+
+
 	var game_file := FileAccess.open("res://scripts/digitalworld_game.gd", FileAccess.READ)
 	if game_file == null:
 		_fail("The main game router could not be inspected.")
@@ -28,6 +142,18 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
+	if not factory_source.contains("WINDOW_OPENING_COUNT := 19 + (FLOOR_COUNT - 1) * 20 - FLOOR_COUNT * 2") or not factory_source.contains("end_wall_windows.erase(0.0)") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true") != 2:
+		_fail("Both corridor-end wall openings must replace their central window bays with correctly sized lift entrances.")
+		return
+	var elevator_script_file := FileAccess.open("res://scripts/world/test_factory_elevator_system.gd", FileAccess.READ)
+	if elevator_script_file == null:
+		_fail("The passenger elevator controller script is missing.")
+		return
+	var elevator_source := elevator_script_file.get_as_text()
+	elevator_script_file.close()
+	if not elevator_source.contains("func request_floor(") or not elevator_source.contains("func _configure_travel(") or not elevator_source.contains("_is_doorway_obstructed") or not elevator_source.contains("sync_to_physics = true") or not elevator_source.contains("travel_curve_profile"):
+		_fail("The elevator controller must contain selectable floors, smooth car travel, synced physics and door obstruction protection.")
+		return
 	if not factory_source.contains("collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)") or not factory_source.contains("collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)") or factory_source.contains("collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)"):
 		_fail("Window glazing must join the original wall collider without changing the existing ramp-based stair collision.")
 		return
@@ -154,7 +280,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 16.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if int(building.get_meta("window_opening_count", -1)) != 199:
+	if int(building.get_meta("window_opening_count", -1)) != 179:
 		_fail("The repeated floor window openings or centered ground-floor entrance are incorrect.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
@@ -257,7 +383,7 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("interior_wall_finish_stage", "")) != "5.4" or not bool(building.get_meta("stage_5_3_preserved", false)):
 		_fail("Stage 5.4 must be recorded without replacing the completed Stage 5.3 flooring.")
 		return
-	if int(building.get_meta("interior_wall_cladding_panel_count", -1)) != 638 or int(interior_walls.get_meta("perimeter_wall_run_count", -1)) != 40:
+	if int(building.get_meta("interior_wall_cladding_panel_count", -1)) != 618 or int(interior_walls.get_meta("perimeter_wall_run_count", -1)) != 40:
 		_fail("Warm plaster cladding must cover all forty interior perimeter wall runs, stopping at window and entrance openings.")
 		return
 	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#EDEBE5") or not is_equal_approx(interior_ceiling_material.roughness, 0.88):
@@ -312,8 +438,8 @@ func _run_test_factory_test() -> void:
 	if interior_details == null or stair_railings == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
 		return
-	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 199 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 796 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
-		_fail("All 199 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
+	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 179 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 716 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
+		_fail("All 179 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
 		return
 	if factory_source.count("_append_window_glazing(stair_rail_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
@@ -630,10 +756,10 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("has_glass", false)):
 		_fail("All window openings must now have glazing.")
 		return
-	if int(building.get_meta("window_glass_pane_count", -1)) != 199:
-		_fail("Stage 3.2 must glaze all 199 window openings without glazing the main entrance.")
+	if int(building.get_meta("window_glass_pane_count", -1)) != 179:
+		_fail("Stage 3.2 must glaze all 179 window openings without glazing the main entrance.")
 		return
-	if int(building.get_meta("window_frame_component_count", -1)) != 796:
+	if int(building.get_meta("window_frame_component_count", -1)) != 716:
 		_fail("Every window opening must have four integrated frame rails.")
 		return
 	var glazing_visual := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
@@ -644,20 +770,20 @@ func _run_test_factory_test() -> void:
 	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color(0.57, 0.68, 0.75, 0.28) or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(fixed_glazing_material.roughness, 0.42) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.08) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "blue_grey_low_reflection_clearcoat_glass":
 		_fail("The entrance glazing must use restrained blue-grey glass with low reflections.")
 		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 202:
-		_fail("The fixed glazing mesh must contain 199 windows, two side lights and one transom.")
+	if int(glazing_visual.get_meta("pane_count", -1)) != 182:
+		_fail("The fixed glazing mesh must contain 179 windows, two side lights and one transom.")
 		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 199 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3:
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 179 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3:
 		_fail("Window panes and the three fixed entrance panels must remain separately countable.")
 		return
 	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 3:
 		_fail("Only the three fixed entrance side-light and transom panels may remain in the static glazing surface.")
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
-	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 398 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
-		_fail("All 199 facade windows must use one shared, single-surface operable-window MultiMesh.")
+	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 358 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
+		_fail("All 179 facade windows must use one shared, single-surface operable-window MultiMesh.")
 		return
-	if int(operable_windows.get_meta("window_count", -1)) != 199 or int(operable_windows.get_meta("panel_leaf_count", -1)) != 398 or int(operable_windows.get_meta("fixed_panel_count", -1)) != 199 or int(operable_windows.get_meta("sliding_panel_count", -1)) != 199 or str(operable_windows.get_meta("opening_style", "")) != "two_panel_horizontal_slider_one_fixed_one_movable":
+	if int(operable_windows.get_meta("window_count", -1)) != 179 or int(operable_windows.get_meta("panel_leaf_count", -1)) != 358 or int(operable_windows.get_meta("fixed_panel_count", -1)) != 179 or int(operable_windows.get_meta("sliding_panel_count", -1)) != 179 or str(operable_windows.get_meta("opening_style", "")) != "two_panel_horizontal_slider_one_fixed_one_movable":
 		_fail("Every opening must have two aligned glazed sliding panels: one fixed and one horizontally movable.")
 		return
 	if operable_windows.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or operable_windows.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or int(operable_windows.get_meta("texture_count", -1)) != 0:
@@ -677,8 +803,8 @@ func _run_test_factory_test() -> void:
 	if window_finish_visual == null or window_finish_visual.mesh == null or window_finish_visual.mesh.get_surface_count() != 1:
 		_fail("Window tracks and frame seals must be merged into the existing interior-detail mesh.")
 		return
-	if int(building.get_meta("window_finish_render_batch_count", -1)) != 1 or int(window_finish_visual.get_meta("window_horizontal_track_run_count", -1)) != 398 or int(window_finish_visual.get_meta("window_vertical_seal_run_count", -1)) != 398 or int(window_finish_visual.get_meta("window_sill_drip_detail_count", -1)) != 199 or int(window_finish_visual.get_meta("window_finish_detail_component_count", -1)) != 995:
-		_fail("Stage 4.6 must finish all 199 windows with paired tracks, side seals and sill edges in one shared detail batch.")
+	if int(building.get_meta("window_finish_render_batch_count", -1)) != 1 or int(window_finish_visual.get_meta("window_horizontal_track_run_count", -1)) != 358 or int(window_finish_visual.get_meta("window_vertical_seal_run_count", -1)) != 358 or int(window_finish_visual.get_meta("window_sill_drip_detail_count", -1)) != 179 or int(window_finish_visual.get_meta("window_finish_detail_component_count", -1)) != 895:
+		_fail("Stage 4.6 must finish all 179 windows with paired tracks, side seals and sill edges in one shared detail batch.")
 		return
 	if str(window_finish_visual.get_meta("window_finish_profile", "")) != "dual_channel_tracks_compression_seals_and_sill_drip_edge" or window_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or window_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or int(window_finish_visual.get_meta("texture_count", -1)) != 0:
 		_fail("Window finishing details must remain textureless, shadow-free and part of the low-cost interior detail surface.")
@@ -687,8 +813,8 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 4.6 must preserve Stage 4.5 window alignment and horizontal sliding operation.")
 		return
 	var window_catalogue: Array = factory.get("window_data")
-	if window_catalogue.size() != 199 or int(building.get_meta("window_openable_count", -1)) != 199:
-		_fail("The ten-floor window catalogue must contain exactly 199 uniquely positioned opening panels.")
+	if window_catalogue.size() != 179 or int(building.get_meta("window_openable_count", -1)) != 179:
+		_fail("The ten-floor window catalogue must contain exactly 179 uniquely positioned opening panels.")
 		return
 	var window_floor_counts: Dictionary = {}
 	var window_ids: Dictionary = {}
@@ -710,7 +836,7 @@ func _run_test_factory_test() -> void:
 		if not is_equal_approx(frame_center.y, expected_y) or not is_equal_approx(pane_center.y, expected_y):
 			_fail("Every frame and pane must share the exact same 1.8 m centre datum on each 3.6 m floor level.")
 			return
-		var allowed_centres: Array = [-18.0, -9.0, 0.0, 9.0, 18.0] if window_axis == 0 else [-12.0, -6.0, 0.0, 6.0, 12.0]
+		var allowed_centres: Array = [-18.0, -9.0, 0.0, 9.0, 18.0] if window_axis == 0 else [-12.0, -6.0, 6.0, 12.0]
 		if window_axis < 0 or window_axis > 1 or not allowed_centres.has(window_center_along):
 			_fail("Window centres must follow the shared long- and short-elevation alignment grids.")
 			return
@@ -720,21 +846,21 @@ func _run_test_factory_test() -> void:
 			return
 		var frame_offset := absf(float(window_record["frame_normal_position"]) - float(window_record["glass_normal_position"]))
 		if not is_equal_approx(frame_offset, 0.095) or not is_equal_approx(float(window_record["glass_width"]), 3.0) or not is_equal_approx(float(window_record["glass_height"]), 2.0):
-			_fail("All 199 panes must fit the same 3.0 x 2.04 m inset within their matching perimeter frames.")
+			_fail("All 179 panes must fit the same 3.0 x 2.04 m inset within their matching perimeter frames.")
 			return
 		var elevation_key := "%d-%s" % [window_floor, window_elevation]
 		elevation_centres[elevation_key] = int(elevation_centres.get(elevation_key, 0)) + 1
-	if int(window_floor_counts.get(0, 0)) != 19:
-		_fail("The ground floor must retain 19 windows around the main entrance.")
+	if int(window_floor_counts.get(0, 0)) != 17:
+		_fail("The ground floor must retain 17 windows around the main entrance.")
 		return
 	for window_floor_index in range(1, 10):
-		if int(window_floor_counts.get(window_floor_index, 0)) != 20:
-			_fail("Every upper floor must align 20 windows on the same facade grid.")
+		if int(window_floor_counts.get(window_floor_index, 0)) != 18:
+			_fail("Every upper floor must align 18 windows on the same facade grid.")
 			return
 	for elevation_key in ["0-rear", "0-front", "0-left", "0-right"]:
-		var expected_count := 4 if elevation_key == "0-front" else 5
+		var expected_count := 4 if elevation_key in ["0-front", "0-left", "0-right"] else 5
 		if int(elevation_centres.get(elevation_key, 0)) != expected_count:
-			_fail("Ground-floor window rows must preserve the centered entrance gap and five-position facade rhythm.")
+			_fail("Ground-floor window rows must preserve the centered entrance gap and five-position long-elevation rhythm and four-position end elevations.")
 			return
 	if not is_equal_approx(float(building.get_meta("window_long_elevation_spacing_metres", 0.0)), 9.0) or not is_equal_approx(float(building.get_meta("window_short_elevation_spacing_metres", 0.0)), 6.0) or not is_equal_approx(float(building.get_meta("window_floor_spacing_metres", 0.0)), 3.6):
 		_fail("Window rows must maintain the fixed 9 m / 6 m horizontal grids and 3.6 m vertical floor alignment.")
@@ -796,14 +922,14 @@ func _run_test_factory_test() -> void:
 		return
 	var window_collision_shapes: Array = factory.get("window_collision_shapes")
 	var shared_building_collision := building.find_child("TestBuildingCollision", true, false) as StaticBody3D
-	if window_collision_shapes.size() != 199 or shared_building_collision == null:
-		_fail("All 199 operable windows must have an independently switchable collider on the existing building body.")
+	if window_collision_shapes.size() != 179 or shared_building_collision == null:
+		_fail("All 179 operable windows must have an independently switchable collider on the existing building body.")
 		return
 	for window_collision_shape in window_collision_shapes:
 		if not is_instance_valid(window_collision_shape) or not window_collision_shape is CollisionShape3D or not window_collision_shape.shape is BoxShape3D or window_collision_shape.get_parent() != shared_building_collision:
 			_fail("Window colliders must be lightweight box shapes attached to the existing shared building body.")
 			return
-	if int(building.get_meta("window_collision_shape_count", -1)) != 199 or not bool(building.get_meta("window_panels_share_building_collision_body", false)):
+	if int(building.get_meta("window_collision_shape_count", -1)) != 179 or not bool(building.get_meta("window_panels_share_building_collision_body", false)):
 		_fail("Window collision must use one lightweight switchable shape per window without adding physics bodies.")
 		return
 

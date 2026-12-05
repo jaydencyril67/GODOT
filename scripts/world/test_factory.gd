@@ -6,6 +6,7 @@ extends Node3D
 signal back_requested
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const ElevatorSystemScript = preload("res://scripts/world/test_factory_elevator_system.gd")
 const MAP_SIZE := Vector2(94.0, 69.0)
 const MAP_HALF := MAP_SIZE * 0.5
 const BUILDING_SIZE := Vector2(48.0, 32.0)
@@ -24,6 +25,9 @@ const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
 const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
+const WINDOW_OPENING_COUNT := 19 + (FLOOR_COUNT - 1) * 20 - FLOOR_COUNT * 2
+const ELEVATOR_DOOR_WIDTH := 1.8
+const ELEVATOR_DOOR_HEIGHT := 2.52
 const WINDOW_TRANSITION_SECONDS := 0.40
 const WINDOW_SASH_FRAME_WIDTH := 0.06
 const WINDOW_TRACK_HEIGHT := 0.035
@@ -317,6 +321,9 @@ var window_progress: Dictionary = {}
 var window_tweens: Dictionary = {}
 var window_moving_panel_indices: Dictionary = {}
 var window_slide_directions: Dictionary = {}
+var elevator_system: Node3D
+var selected_elevator_index := -1
+var selected_elevator_floor := -1
 
 
 func _ready() -> void:
@@ -365,7 +372,19 @@ func _ready() -> void:
 	_build_character()
 	_build_camera()
 	_build_interface()
+	_build_elevator_system()
 	_update_camera()
+
+
+func _build_elevator_system() -> void:
+	var building := find_child("TestBuilding01", true, false) as Node3D
+	if building == null:
+		push_error("[TestFactory] Elevator installation requires the completed Test Building shell.")
+		return
+	elevator_system = ElevatorSystemScript.new() as Node3D
+	elevator_system.name = "TestFactoryElevatorSystem"
+	building.add_child(elevator_system)
+	elevator_system.call("initialize", player)
 
 
 func _build_worksite_floor() -> void:
@@ -779,14 +798,14 @@ func _build_test_factory_building() -> void:
 	building.set_meta("merged_entrance_room_width_metres", 16.0)
 	building.set_meta("merged_entrance_room_depth_metres", BUILDING_SIZE.y * 0.5 - 1.8)
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
-	building.set_meta("window_opening_count", 19 + (FLOOR_COUNT - 1) * 20)
+	building.set_meta("window_opening_count", WINDOW_OPENING_COUNT)
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_glass", true)
-	building.set_meta("window_glass_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
-	building.set_meta("window_frame_component_count", (19 + (FLOOR_COUNT - 1) * 20) * 4)
+	building.set_meta("window_glass_pane_count", WINDOW_OPENING_COUNT)
+	building.set_meta("window_frame_component_count", (WINDOW_OPENING_COUNT) * 4)
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
@@ -1011,6 +1030,8 @@ func _build_test_factory_building() -> void:
 		var front_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
 		if floor_index == 0:
 			front_windows.erase(0.0)
+		var end_wall_windows: Array = WINDOW_SHORT_ELEVATION_CENTERS.duplicate()
+		end_wall_windows.erase(0.0)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
 			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows,
@@ -1020,10 +1041,10 @@ func _build_test_factory_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true)
 		_append_opening_wall(geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, WALL_HEIGHT, wall_base_y)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true)
 
 		# Stage 5.6 keeps all fixed window frames inside the existing combined metalwork batch.
 		_append_window_glazing(stair_rail_geometry, unit_box, 0,
@@ -1031,9 +1052,9 @@ func _build_test_factory_building() -> void:
 		_append_window_glazing(stair_rail_geometry, unit_box, 0,
 			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
 		_append_window_glazing(stair_rail_geometry, unit_box, 1,
-			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+			-BUILDING_SIZE.x * 0.5, end_wall_windows, floor_y)
 		_append_window_glazing(stair_rail_geometry, unit_box, 1,
-			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+			BUILDING_SIZE.x * 0.5, end_wall_windows, floor_y)
 
 		# Stage 4.6: tracks, compression seals and sill edges join the existing
 		# interior-detail surface so the finish adds no render batch or physics body.
@@ -1042,9 +1063,9 @@ func _build_test_factory_building() -> void:
 		_append_window_finish_details(interior_detail_geometry, unit_box, 0,
 			BUILDING_SIZE.y * 0.5, front_windows, floor_y)
 		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
-			-BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+			-BUILDING_SIZE.x * 0.5, end_wall_windows, floor_y)
 		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
-			BUILDING_SIZE.x * 0.5, WINDOW_SHORT_ELEVATION_CENTERS, floor_y)
+			BUILDING_SIZE.x * 0.5, end_wall_windows, floor_y)
 
 		# Twelve room shells per floor: six north and six south of the central corridor.
 		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
@@ -1077,11 +1098,11 @@ func _build_test_factory_building() -> void:
 		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 			interior_wall_geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, floor_y)
+			end_wall_windows, false, 0.0, floor_y, true)
 		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 			interior_wall_geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
-			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, floor_y)
+			end_wall_windows, false, 0.0, floor_y, true)
 
 		# Stage 4.2: one combined interior-detail batch for baseboards, wall caps,
 		# both-sided room-door casings and ceiling-edge mouldings.
@@ -1447,8 +1468,8 @@ func _build_test_factory_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", 19 + (FLOOR_COUNT - 1) * 20 + 3)
-	glazing_visual.set_meta("window_pane_count", 19 + (FLOOR_COUNT - 1) * 20)
+	glazing_visual.set_meta("pane_count", WINDOW_OPENING_COUNT + 3)
+	glazing_visual.set_meta("window_pane_count", WINDOW_OPENING_COUNT)
 	glazing_visual.set_meta("entrance_panel_count", 3)
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
@@ -2298,6 +2319,11 @@ func _on_nearby_door_button_toggled(open: bool) -> void:
 		_set_room_door_open(selected_room_door_index, open)
 	elif selected_door_type == "window" and selected_window_index >= 0:
 		_set_window_open(selected_window_index, open)
+	elif selected_door_type == "elevator" and is_instance_valid(elevator_system):
+		if open:
+			elevator_system.call("request_floor", selected_elevator_index, selected_elevator_floor)
+		if is_instance_valid(entrance_door_button):
+			entrance_door_button.set_pressed_no_signal(false)
 
 
 func _update_nearby_door_control() -> void:
@@ -2327,6 +2353,13 @@ func _update_nearby_door_control() -> void:
 			nearest_distance = distance
 			nearest_type = "window"
 			nearest_index = window_index
+	if is_instance_valid(elevator_system):
+		var elevator_target: Dictionary = elevator_system.call("get_nearby_target", player.global_position)
+		if not elevator_target.is_empty() and float(elevator_target.get("distance", INF)) <= nearest_distance:
+			nearest_distance = float(elevator_target["distance"])
+			nearest_type = "elevator"
+			nearest_index = int(elevator_target["elevator_index"])
+			selected_elevator_floor = int(elevator_target["floor_index"])
 	if nearest_type.is_empty():
 		selected_door_type = ""
 		selected_room_door_index = -1
@@ -2336,6 +2369,16 @@ func _update_nearby_door_control() -> void:
 	selected_door_type = nearest_type
 	selected_room_door_index = nearest_index if nearest_type == "room" else -1
 	selected_window_index = nearest_index if nearest_type == "window" else -1
+	selected_elevator_index = nearest_index if nearest_type == "elevator" else -1
+	if nearest_type == "elevator":
+		var elevator_action: Dictionary = elevator_system.call("get_interaction_state", nearest_index, selected_elevator_floor)
+		entrance_door_button.visible = true
+		entrance_door_button.text = str(elevator_action.get("label", "CALL LIFT"))
+		entrance_door_button.set_pressed_no_signal(false)
+		entrance_door_button.set_meta("nearby_door_type", "elevator")
+		entrance_door_button.set_meta("nearby_door_index", nearest_index)
+		entrance_door_button.set_meta("nearby_elevator_floor", selected_elevator_floor)
+		return
 	var is_open := false
 	if nearest_type == "entrance":
 		is_open = entrance_door_open
@@ -2922,8 +2965,8 @@ func _build_openable_window_system(
 	collision_body: StaticBody3D,
 	_unit_box: BoxMesh
 ) -> void:
-	if window_data.size() != 199:
-		push_error("[TestFactory] Expected exactly 199 aligned window records; found %d." % window_data.size())
+	if window_data.size() != WINDOW_OPENING_COUNT:
+		push_error("[TestFactory] Expected exactly %d aligned window records; found %d." % [WINDOW_OPENING_COUNT, window_data.size()])
 		return
 
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
@@ -3026,7 +3069,7 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("surface_count", window_panel_mesh.get_surface_count())
 	window_panel_multimesh.set_meta("texture_count", 0)
 	window_panel_multimesh.set_meta("opening_style", "two_panel_horizontal_slider_one_fixed_one_movable")
-	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_199_shared_frames")
+	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_179_shared_frames")
 	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
 	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
 	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
@@ -3053,7 +3096,7 @@ func _build_openable_window_system(
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
-	building.set_meta("window_alignment_profile", "shared_long_and_short_facade_centres_with_uniform_floor_datums")
+	building.set_meta("window_alignment_profile", "shared_facade_grid_with_central_end_bays_reserved_for_elevator_landings")
 	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
 	building.set_meta("window_long_elevation_spacing_metres", 9.0)
@@ -3215,7 +3258,8 @@ func _append_interior_facade_cladding(
 	window_centers: Array,
 	has_entry_door: bool,
 	entry_door_center: float,
-	floor_y: float
+	floor_y: float,
+	has_elevator_door: bool = false
 ) -> int:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -3230,6 +3274,12 @@ func _append_interior_facade_cladding(
 			"start": entry_door_center - DOOR_WIDTH * 0.5,
 			"finish": entry_door_center + DOOR_WIDTH * 0.5,
 			"kind": "door"
+		})
+	if has_elevator_door:
+		openings.append({
+			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
+			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
+			"kind": "elevator"
 		})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
@@ -3264,6 +3314,13 @@ func _append_interior_facade_cladding(
 				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
 					header_height, header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
 				panel_count += 1
+		elif str(opening["kind"]) == "elevator":
+			var elevator_header_height := WALL_HEIGHT - ELEVATOR_DOOR_HEIGHT
+			if elevator_header_height > 0.0:
+				var elevator_header_center_y := ELEVATOR_DOOR_HEIGHT + elevator_header_height * 0.5
+				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+					elevator_header_height, elevator_header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+				panel_count += 1
 		else:
 			var header_height := WALL_HEIGHT - DOOR_HEIGHT
 			if header_height > 0.0:
@@ -3283,7 +3340,8 @@ func _append_interior_facade_cladding(
 func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
-	entry_door_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0
+	entry_door_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0,
+	has_elevator_door: bool = false
 ) -> void:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -3291,6 +3349,8 @@ func _append_opening_wall(
 		openings.append({"start": center - WINDOW_WIDTH * 0.5, "finish": center + WINDOW_WIDTH * 0.5, "kind": "window"})
 	if has_entry_door:
 		openings.append({"start": entry_door_center - DOOR_WIDTH * 0.5, "finish": entry_door_center + DOOR_WIDTH * 0.5, "kind": "door"})
+	if has_elevator_door:
+		openings.append({"start": -ELEVATOR_DOOR_WIDTH * 0.5, "finish": ELEVATOR_DOOR_WIDTH * 0.5, "kind": "elevator"})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
 	)
@@ -3309,6 +3369,9 @@ func _append_opening_wall(
 				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS, floor_y)
 			header_height = wall_height - WINDOW_BOTTOM - WINDOW_HEIGHT
 			header_center_y = WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5
+		elif str(opening["kind"]) == "elevator":
+			header_height = wall_height - ELEVATOR_DOOR_HEIGHT
+			header_center_y = ELEVATOR_DOOR_HEIGHT + header_height * 0.5
 		else:
 			header_height = wall_height - DOOR_HEIGHT
 			header_center_y = DOOR_HEIGHT + header_height * 0.5
@@ -3412,7 +3475,7 @@ func _build_interface() -> void:
 
 	var details := Label.new()
 	details.name = "TestFactoryDetails"
-	details.text = "WINDOWS: 199     TEXTURES: 0     FURNITURE: 0"
+	details.text = "WINDOWS: 179     TEXTURES: 0     FURNITURE: 0"
 	details.position = Vector2(17.0, 91.0)
 	details.add_theme_font_size_override("font_size", 10)
 	details.add_theme_color_override("font_color", Color("#D4D4D4"))
