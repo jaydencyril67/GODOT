@@ -2403,7 +2403,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
 	room_door_multimesh.set_meta("swing_angle_degrees", 90.0)
-	room_door_multimesh.set_meta("collision_policy", "clear_during_swing_restore_when_closed")
+	room_door_multimesh.set_meta("collision_policy", "animated_leaf_physics_colliders_follow_each_swinging_panel")
 	room_door_multimesh.set_meta("hinge_count", TOTAL_ROOM_DOOR_COUNT * 6)
 	room_door_multimesh.set_meta("handle_face_count", TOTAL_ROOM_DOOR_COUNT * 4)
 	building.add_child(room_door_multimesh)
@@ -3116,7 +3116,8 @@ func _set_window_open(window_index: int, open: bool) -> void:
 		var player_offset := 0.0
 		if player != null:
 			var player_window_local := window_panel_multimesh.to_local(player.global_position)
-			player_offset = (player_window_local - Vector3(record["pane_center"])).dot(right_axis)
+			var pane_center: Vector3 = record["pane_center"]
+			player_offset = (player_window_local - pane_center).dot(right_axis)
 		var player_is_left_of_window := player_offset < 0.0
 		var moving_panel_index := 0 if player_is_left_of_window else 1
 		window_moving_panel_indices[window_index] = moving_panel_index
