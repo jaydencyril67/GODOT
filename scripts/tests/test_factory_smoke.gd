@@ -57,8 +57,8 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get_meta("account_required", true)) or bool(factory.get_meta("login_required", true)):
 		_fail("Test Factory must be accessible without login.")
 		return
-	if int(factory.get_meta("textures_used", -1)) != 2 or int(factory.get_meta("material_texture_count", -1)) != 2:
-		_fail("Stage 5.1 must use exactly one shared procedural exterior texture.")
+	if int(factory.get_meta("textures_used", -1)) != 3 or int(factory.get_meta("material_texture_count", -1)) != 3:
+		_fail("The factory must share one exterior concrete, one floor tile and one interior plaster texture.")
 		return
 	if int(factory.get_meta("furniture_count", -1)) != 0 or int(factory.get_meta("imported_mesh_count", -1)) != 0:
 		_fail("Test Factory must contain no furniture or imported meshes.")
@@ -160,8 +160,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
 		_fail("The ground-floor entrance must align with the player spawn path.")
 		return
-	if int(building.get_meta("texture_count", -1)) != 2 or int(building.get_meta("furniture_count", -1)) != 0:
-		_fail("Stage 5.1 must add one exterior texture while keeping the building unfurnished.")
+	if int(building.get_meta("texture_count", -1)) != 3 or int(building.get_meta("furniture_count", -1)) != 0:
+		_fail("The three shared architectural textures must be present while the building remains unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
 		_fail("The exterior shell and stairs must remain one combined mesh surface.")
@@ -173,12 +173,14 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 4.1 must provide combined floor, interior partition and ceiling finish meshes.")
 		return
 	for surface_mesh in [interior_walls, interior_ceilings]:
-		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != 1 or int(surface_mesh.get_meta("texture_count", -1)) != 0:
-			_fail("Interior walls and ceilings must remain combined, textureless mesh surfaces.")
+		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != 1:
+			_fail("Interior walls and ceilings must remain single-surface combined meshes.")
 			return
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
+	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 0:
+		_fail("Stage 5.4 must texture the combined wall mesh while keeping the ceiling textureless.")
 	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 3 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 2:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
@@ -235,8 +237,22 @@ func _run_test_factory_test() -> void:
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
-	if interior_wall_material.albedo_texture != null or interior_wall_material.albedo_color != Color("#E5E8E5") or not is_equal_approx(interior_wall_material.roughness, 0.96):
-		_fail("Interior partitions must use the shared soft-white, textureless wall finish.")
+	if interior_wall_material.albedo_texture == null or interior_wall_material.albedo_color != Color("#E5E1D8") or not is_equal_approx(interior_wall_material.roughness, 0.93):
+		_fail("Stage 5.4 interior walls must use the warm-neutral mineral plaster finish.")
+		return
+	if interior_wall_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not interior_wall_material.uv1_triplanar or not is_equal_approx(interior_wall_material.uv1_triplanar_sharpness, 4.0) or not interior_wall_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.25)) or interior_wall_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		_fail("Interior plaster must use seamless triplanar world mapping at the approved 1.25 m repeat scale.")
+		return
+	var wall_texture := interior_wall_material.albedo_texture as Texture2D
+	var wall_image := wall_texture.get_image() if wall_texture != null else null
+	if wall_image == null or wall_image.get_width() != 256 or wall_image.get_height() != 256 or wall_image.get_format() != Image.FORMAT_L8 or wall_image.get_mipmap_count() <= 0:
+		_fail("Interior plaster must use one compact 256×256 mipmapped luminance texture.")
+		return
+	if str(building.get_meta("interior_wall_finish_stage", "")) != "5.4" or not bool(building.get_meta("stage_5_3_preserved", false)):
+		_fail("Stage 5.4 must be recorded without replacing the completed Stage 5.3 flooring.")
+		return
+	if int(building.get_meta("interior_wall_cladding_panel_count", -1)) != 638 or int(interior_walls.get_meta("perimeter_wall_run_count", -1)) != 40:
+		_fail("Warm plaster cladding must cover all forty interior perimeter wall runs, stopping at window and entrance openings.")
 		return
 	if interior_ceiling_material.albedo_texture != null or interior_ceiling_material.albedo_color != Color("#F0F1EE") or not is_equal_approx(interior_ceiling_material.roughness, 1.0):
 		_fail("Interior ceilings must use the shared matte off-white, textureless finish.")

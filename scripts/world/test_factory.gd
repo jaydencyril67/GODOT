@@ -40,6 +40,8 @@ const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 1.2
 const FLOOR_GROUT_WIDTH_METRES := 0.0094
 const FLOOR_TILE_TEXTURE_SIZE := 256
+const INTERIOR_WALL_TEXTURE_SIZE := 256
+const INTERIOR_WALL_CLADDING_THICKNESS := 0.012
 const ROOM_FLOOR_ROUGHNESS := 0.84
 const CORRIDOR_FLOOR_ROUGHNESS := 0.58
 const STAIR_FLOOR_ROUGHNESS := 0.64
@@ -99,6 +101,7 @@ static var _stage_5_1_exterior_concrete_texture: Texture2D
 static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_tile_texture: Texture2D
+static var _stage_5_4_interior_wall_texture: Texture2D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -320,8 +323,8 @@ func _ready() -> void:
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
-	set_meta("textures_used", 2)
-	set_meta("material_texture_count", 2)
+	set_meta("textures_used", 3)
+	set_meta("material_texture_count", 3)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
 	set_meta("building_render_batch_count", 17)
@@ -531,6 +534,46 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	return _stage_5_1_exterior_concrete_material
 
 
+func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
+	if _stage_5_4_interior_wall_texture == null:
+		# Four-dimensional circular sampling makes both texture axes tile seamlessly.
+		# Low-contrast broad and fine grain gives the plaster a mineral, hand-finished read
+		# without noisy mottling or imported assets.
+		var wall_image := Image.create(INTERIOR_WALL_TEXTURE_SIZE, INTERIOR_WALL_TEXTURE_SIZE, false, Image.FORMAT_L8)
+		var broad_noise := FastNoiseLite.new()
+		broad_noise.seed = 5401
+		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		broad_noise.frequency = 2.4
+		var fine_noise := FastNoiseLite.new()
+		fine_noise.seed = 5402
+		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		fine_noise.frequency = 8.0
+
+		for y in range(INTERIOR_WALL_TEXTURE_SIZE):
+			var angle_y := TAU * float(y) / float(INTERIOR_WALL_TEXTURE_SIZE)
+			for x in range(INTERIOR_WALL_TEXTURE_SIZE):
+				var angle_x := TAU * float(x) / float(INTERIOR_WALL_TEXTURE_SIZE)
+				var broad_grain := broad_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
+				var fine_grain := fine_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
+				var luminance := clampf(0.94 + broad_grain * 0.035 + fine_grain * 0.012, 0.86, 1.01)
+				wall_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
+
+		wall_image.generate_mipmaps()
+		_stage_5_4_interior_wall_texture = ImageTexture.create_from_image(wall_image)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#E5E1D8")
+	material.albedo_texture = _stage_5_4_interior_wall_texture
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.93
+	material.metallic = 0.0
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_scale = Vector3.ONE * (1.0 / 1.25)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return material
+
+
 func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
@@ -626,9 +669,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
-	building.set_meta("texture_count", 2)
+	building.set_meta("texture_count", 3)
 	building.set_meta("imported_mesh_count", 0)
-	building.set_meta("material_finish_stage", "5.3")
+	building.set_meta("material_finish_stage", "5.4")
 	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
 	building.set_meta("stage_5_1_preserved", true)
 	building.set_meta("stage_5_2_preserved", true)
@@ -653,7 +696,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "5.3")
+	building.set_meta("architectural_stage", "5.4")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
 	building.set_meta("stage_4_7_preserved", true)
@@ -721,8 +764,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin")
-	building.set_meta("interior_surface_stage", "4.1")
-	building.set_meta("interior_surface_profile", "textured_large_format_tile_rooms_matte_corridor_satin_soft_white_partitions_matte_ceilings")
+	building.set_meta("interior_surface_stage", "5.4")
+	building.set_meta("interior_surface_profile", "stage_5_4_warm_neutral_mineral_plaster_partitions_and_inner_perimeter_facades_matte_off_white_ceilings")
+	building.set_meta("interior_wall_finish_stage", "5.4")
+	building.set_meta("interior_wall_texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
+	building.set_meta("interior_wall_repeat_scale_metres", 1.25)
+	building.set_meta("interior_wall_cladding_thickness_metres", INTERIOR_WALL_CLADDING_THICKNESS)
+	building.set_meta("stage_5_3_preserved", true)
 	building.set_meta("interior_floor_material_count", 2)
 	building.set_meta("interior_wall_material_count", 1)
 	building.set_meta("interior_ceiling_material_count", 1)
@@ -786,6 +834,7 @@ func _build_test_factory_building() -> void:
 	facade_secondary_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var facade_graphite_geometry := SurfaceTool.new()
 	facade_graphite_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var interior_facade_cladding_panel_count := 0
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
 	for floor_index in range(FLOOR_COUNT):
@@ -859,6 +908,24 @@ func _build_test_factory_building() -> void:
 			front_row_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
 			PARTITION_THICKNESS, partition_y)
 
+		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
+		# wall. Panels stop at each window and the entrance, so glazing stays clear.
+		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_wall_geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows, false, 0.0, floor_y)
+		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_wall_geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
+			floor_index == 0, 0.0, floor_y)
+		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_wall_geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
+			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
+			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, floor_y)
+		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_wall_geometry, unit_box, 1, BUILDING_SIZE.x * 0.5,
+			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
+			WINDOW_SHORT_ELEVATION_CENTERS, false, 0.0, floor_y)
+
 		# Stage 4.2: one combined interior-detail batch for baseboards, wall caps,
 		# both-sided room-door casings and ceiling-edge mouldings.
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
@@ -901,6 +968,9 @@ func _build_test_factory_building() -> void:
 	for floor_index in range(FLOOR_COUNT):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
 		_append_ceiling_finish(ceiling_finish_geometry, ceiling_y, floor_index < FLOOR_COUNT - 1)
+
+	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
+	building.set_meta("interior_perimeter_wall_run_count", FLOOR_COUNT * 4)
 
 	# A simple top slab closes the tenth floor. No decorative parapets or rooftop equipment yet.
 	_append_box(geometry, unit_box,
@@ -1088,11 +1158,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("floor_finish_profile", "large_format_1_2m_porcelain_rooms_matte_corridor_satin_stairs_satin")
 	building.add_child(interior_floor_visual)
 
-	var interior_wall_material := StandardMaterial3D.new()
-	interior_wall_material.albedo_color = Color("#E5E8E5")
-	interior_wall_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	interior_wall_material.roughness = 0.96
-	interior_wall_material.metallic = 0.0
+	var interior_wall_material := _create_stage_5_4_interior_wall_material()
 
 	var interior_wall_visual := MeshInstance3D.new()
 	interior_wall_visual.name = "TestBuildingInteriorWalls"
@@ -1103,7 +1169,12 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
 	interior_wall_visual.set_meta("floor_count", FLOOR_COUNT)
 	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
-	interior_wall_visual.set_meta("texture_count", 0)
+	interior_wall_visual.set_meta("texture_count", 1)
+	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
+	interior_wall_visual.set_meta("uv_mapping_profile", "triplanar_world_scaled_1_25m_seamless_mineral_plaster")
+	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
+	interior_wall_visual.set_meta("perimeter_wall_run_count", FLOOR_COUNT * 4)
+	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	building.add_child(interior_wall_visual)
 
 	var interior_ceiling_material := StandardMaterial3D.new()
@@ -2846,6 +2917,81 @@ func _append_axis_box(
 	else:
 		_append_box(tool, unit_box, Vector3(thickness, height, finish - start),
 			Vector3(fixed_position, center_y + vertical_offset, (start + finish) * 0.5))
+
+
+func _append_interior_facade_cladding(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	window_centers: Array,
+	has_entry_door: bool,
+	entry_door_center: float,
+	floor_y: float
+) -> int:
+	var openings: Array[Dictionary] = []
+	for center_value in window_centers:
+		var center := float(center_value)
+		openings.append({
+			"start": center - WINDOW_WIDTH * 0.5,
+			"finish": center + WINDOW_WIDTH * 0.5,
+			"kind": "window"
+		})
+	if has_entry_door:
+		openings.append({
+			"start": entry_door_center - DOOR_WIDTH * 0.5,
+			"finish": entry_door_center + DOOR_WIDTH * 0.5,
+			"kind": "door"
+		})
+	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["start"]) < float(b["start"])
+	)
+
+	# The finish sits just inside the structural wall, on the room-facing side.
+	var inside_direction := 1.0 if fixed_position < 0.0 else -1.0
+	var cladding_center := fixed_position + inside_direction * (
+		WALL_THICKNESS * 0.5 + INTERIOR_WALL_CLADDING_THICKNESS * 0.5
+	)
+	var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
+	var cursor := start
+	var panel_count := 0
+
+	for opening in openings:
+		var opening_start := maxf(float(opening["start"]), start)
+		var opening_finish := minf(float(opening["finish"]), finish)
+		if opening_finish <= opening_start:
+			continue
+		if opening_start > cursor:
+			_append_axis_box(tool, unit_box, axis, cladding_center, cursor, opening_start,
+				WALL_HEIGHT, WALL_HEIGHT * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+			panel_count += 1
+
+		if str(opening["kind"]) == "window":
+			_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+			panel_count += 1
+			var header_height := WALL_HEIGHT - WINDOW_BOTTOM - WINDOW_HEIGHT
+			if header_height > 0.0:
+				var header_center_y := WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5
+				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+					header_height, header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+				panel_count += 1
+		else:
+			var header_height := WALL_HEIGHT - DOOR_HEIGHT
+			if header_height > 0.0:
+				var header_center_y := DOOR_HEIGHT + header_height * 0.5
+				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+					header_height, header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+				panel_count += 1
+		cursor = maxf(cursor, opening_finish)
+
+	if cursor < finish:
+		_append_axis_box(tool, unit_box, axis, cladding_center, cursor, finish,
+			WALL_HEIGHT, WALL_HEIGHT * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+		panel_count += 1
+	return panel_count
 
 
 func _append_opening_wall(
