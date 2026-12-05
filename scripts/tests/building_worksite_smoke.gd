@@ -209,7 +209,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The Door Design tab must offer exactly five door finishes.")
 		return
 	for expected_design in ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]:
-		var option_id := "BuildingDoorDesignOption_" + expected_design.replace(" ", "")
+		var option_id: String = "BuildingDoorDesignOption_" + str(expected_design).replace(" ", "")
 		if door_design_grid.find_child(option_id, true, false) == null:
 			_fail("Door Design is missing the %s finish." % expected_design)
 			return
