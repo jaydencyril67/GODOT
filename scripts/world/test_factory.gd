@@ -93,7 +93,9 @@ const STAIR_OPENING_MIN_Z := STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5 - 0.10
 const STAIR_OPENING_MAX_Z := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.10
 const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
-const ROOMS_PER_FLOOR := 12
+const DEFAULT_ROOMS_PER_FLOOR := 12
+const MIN_rooms_per_floor := 2
+const MAX_rooms_per_floor := 12
 const WALK_SPEED_MAX := 2.5
 const RUN_SPEED_MAX := 5.5
 const WALK_ACCELERATION := 16.0
@@ -112,11 +114,6 @@ const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
-const ROOM_DOORS_PER_FLOOR := 12
-const FIRST_FLOOR_ROOM_COUNT := ROOMS_PER_FLOOR - 1
-const TOTAL_ROOM_COUNT := FLOOR_COUNT * ROOMS_PER_FLOOR - 1
-const TOTAL_ROOM_DOOR_COUNT := FLOOR_COUNT * ROOM_DOORS_PER_FLOOR - 1
-const CEILING_FIXTURES_PER_FLOOR := ROOMS_PER_FLOOR + 8
 
 static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
@@ -361,10 +358,11 @@ var window_slide_directions: Dictionary = {}
 var elevator_system: Node3D
 var building_worksite: CanvasLayer
 var floor_count := FLOOR_COUNT
+var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var building_total_height := BUILDING_TOTAL_HEIGHT
 var window_opening_count := WINDOW_OPENING_COUNT
-var total_room_count := TOTAL_ROOM_COUNT
-var total_room_door_count := TOTAL_ROOM_DOOR_COUNT
+var total_room_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
+var total_room_door_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
 var confirm_modal: CanvasLayer
 var building_engine: RefCounted
 var factory_interface_root: Control
@@ -375,15 +373,18 @@ var selected_elevator_floor := -1
 
 func _sync_floor_count_derived_values() -> void:
 	floor_count = clampi(floor_count, 1, 100)
+	rooms_per_floor = clampi(rooms_per_floor, MIN_rooms_per_floor, MAX_rooms_per_floor)
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * 20
-	total_room_count = floor_count * ROOMS_PER_FLOOR - 1
-	total_room_door_count = floor_count * ROOM_DOORS_PER_FLOOR - 1
+	total_room_count = floor_count * rooms_per_floor
+	total_room_door_count = total_room_count
 	set_meta("building_wall_height_metres", building_total_height)
 	set_meta("building_floor_count", floor_count)
+	set_meta("rooms_per_floor", rooms_per_floor)
+	set_meta("first_floor_room_count", rooms_per_floor)
 	set_meta("total_room_shells", total_room_count)
 	set_meta("room_door_count", total_room_door_count)
-	set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
 
 
 func _ready() -> void:
@@ -398,8 +399,8 @@ func _ready() -> void:
 	set_meta("building_footprint_metres", BUILDING_SIZE)
 	set_meta("building_wall_height_metres", building_total_height)
 	set_meta("building_floor_count", floor_count)
-	set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
-	set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
+	set_meta("rooms_per_floor", rooms_per_floor)
+	set_meta("first_floor_room_count", rooms_per_floor)
 	set_meta("total_room_shells", total_room_count)
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
@@ -417,7 +418,7 @@ func _ready() -> void:
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 	set_meta("room_door_count", total_room_door_count)
-	set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
 	set_meta("rendering_profile", "stage_4_5_aligned_openable_windows_using_one_multimesh_and_shared_collision")
@@ -857,8 +858,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("floor_count", floor_count)
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("total_height_metres", building_total_height)
-	building.set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
-	building.set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
+	building.set_meta("rooms_per_floor", rooms_per_floor)
+	building.set_meta("first_floor_room_count", rooms_per_floor)
 	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
 	building.set_meta("merged_entrance_room_partition_removed", true)
@@ -952,9 +953,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
-	building.set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
-	building.set_meta("ceiling_fixtures_per_floor", CEILING_FIXTURES_PER_FLOOR)
-	building.set_meta("room_ceiling_fixture_count_per_floor", ROOMS_PER_FLOOR)
+	building.set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
+	building.set_meta("ceiling_fixtures_per_floor", (rooms_per_floor + 8))
+	building.set_meta("room_ceiling_fixture_count_per_floor", rooms_per_floor)
 	building.set_meta("corridor_ceiling_fixture_count_per_floor", 8)
 	building.set_meta("ceiling_fixture_profile", "single_combined_warm_emissive_surface_no_dynamic_lights")
 	building.set_meta("ceiling_fixture_render_batch_count", 1)
@@ -974,8 +975,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
-	building.set_meta("room_doors_per_floor", ROOM_DOORS_PER_FLOOR)
-	building.set_meta("first_floor_room_door_count", ROOM_DOORS_PER_FLOOR - 1)
+	building.set_meta("room_doors_per_floor", rooms_per_floor)
+	building.set_meta("first_floor_room_door_count", rooms_per_floor - 1)
 	building.set_meta("room_door_width_metres", ROOM_DOOR_WIDTH)
 	building.set_meta("room_door_height_metres", ROOM_DOOR_HEIGHT)
 	building.set_meta("room_door_multimesh_instance_count", total_room_door_count * 2)
@@ -1016,9 +1017,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_fixture_positions_preserved", true)
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
 	building.set_meta("interior_ceiling_design_profile", "layered_rectangular_luxury_matte_stepped_gypsum")
-	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (ROOMS_PER_FLOOR + 8))
-	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * ROOMS_PER_FLOOR)
-	building.set_meta("interior_ceiling_fixture_surround_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
+	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
+	building.set_meta("interior_ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
 	building.set_meta("interior_ceiling_transition_detail_level_count", floor_count)
 	building.set_meta("interior_wall_texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	building.set_meta("interior_wall_repeat_scale_metres", 1.25)
@@ -1147,23 +1148,23 @@ func _build_test_factory_building() -> void:
 		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
 			BUILDING_SIZE.x * 0.5, end_wall_windows, floor_y)
 
-		# Twelve room shells per floor: six north and six south of the central corridor.
-		# Embed partition bottoms slightly into the slab so their coplanar bottom faces
-		# cannot z-fight with the white floor surface.
+		# Configure room bays while preserving the entrance-floor double-width lobby.
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
-		var room_door_centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
-		var front_row_door_centers: Array = room_door_centers.duplicate()
-		if floor_index == 0:
-			# The entrance opens into one wide room: replace the two old room doors
-			# with one centered doorway and remove the divider between those rooms.
-			front_row_door_centers = [-19.8, -11.9, 0.0, 11.9, 19.8]
+		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
+		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
+		var rear_row_door_centers: Array[float] = []
+		var front_row_door_centers: Array[float] = []
+		for room_record in rear_row_layout:
+			rear_row_door_centers.append(float(room_record["center_x"]))
+		for room_record in front_row_layout:
+			front_row_door_centers.append(float(room_record["center_x"]))
 		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, -1.6,
 			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
-			room_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
+			rear_row_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
 			PARTITION_THICKNESS, partition_y)
 		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, 1.6,
 			-BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
-			front_row_door_centers, 2.2, PARTITION_HEIGHT, 2.4,
+			front_row_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
 			PARTITION_THICKNESS, partition_y)
 
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
@@ -1184,29 +1185,18 @@ func _build_test_factory_building() -> void:
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			end_wall_windows, false, 0.0, floor_y, true)
 
-		# Stage 4.2: one combined interior-detail batch for baseboards, wall caps,
-		# both-sided room-door casings and ceiling-edge mouldings.
+		# Door casing, skirting and internal dividers match the generated room bays.
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, -1.6, -BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
-			room_door_centers, true)
+			rear_row_door_centers, true)
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, 1.6, -BUILDING_SIZE.x * 0.5 + 0.2, BUILDING_SIZE.x * 0.5 - 0.2,
 			front_row_door_centers, true)
-		for divider_x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
-			if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):
-				_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
-					1.6, BUILDING_SIZE.y * 0.5 - 0.2,
-					PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
-					PARTITION_THICKNESS, partition_y)
-				_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
-					1, divider_x, 1.6, BUILDING_SIZE.y * 0.5 - 0.2, [], false)
-			_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,
-				-BUILDING_SIZE.y * 0.5 + 0.2, -1.6,
-				PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5,
-				PARTITION_THICKNESS, partition_y)
-			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
-				1, divider_x, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6, [], false)
-		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
+		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
+			floor_y, partition_y, rear_row_layout, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6)
+		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
+			floor_y, partition_y, front_row_layout, 1.6, BUILDING_SIZE.y * 0.5 - 0.2)
+		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
 		_append_stage_5_5_ceiling_details(interior_detail_geometry, unit_box, floor_index)
 
 		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
@@ -1477,9 +1467,9 @@ func _build_test_factory_building() -> void:
 	interior_detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_detail_visual.set_meta("room_door_frame_count", total_room_door_count)
-	interior_detail_visual.set_meta("ceiling_panel_frame_count", floor_count * (ROOMS_PER_FLOOR + 8))
-	interior_detail_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * ROOMS_PER_FLOOR)
-	interior_detail_visual.set_meta("ceiling_fixture_surround_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	interior_detail_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
+	interior_detail_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
+	interior_detail_visual.set_meta("ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
 	interior_detail_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
 	interior_detail_visual.set_meta("ceiling_detail_finish_stage", "5.5")
 	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", floor_count)
@@ -1578,8 +1568,8 @@ func _build_test_factory_building() -> void:
 	ceiling_fixture_visual.material_override = ceiling_fixture_material
 	ceiling_fixture_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ceiling_fixture_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	ceiling_fixture_visual.set_meta("fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
-	ceiling_fixture_visual.set_meta("room_fixture_count", floor_count * ROOMS_PER_FLOOR)
+	ceiling_fixture_visual.set_meta("fixture_count", floor_count * (rooms_per_floor + 8))
+	ceiling_fixture_visual.set_meta("room_fixture_count", floor_count * rooms_per_floor)
 	ceiling_fixture_visual.set_meta("corridor_fixture_count", floor_count * 8)
 	ceiling_fixture_visual.set_meta("surface_count", ceiling_fixture_mesh.get_surface_count())
 	ceiling_fixture_visual.set_meta("texture_count", 0)
@@ -1702,19 +1692,16 @@ func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, flo
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
 	var panel_detail_y := ceiling_y - 0.020
-	var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
-
-	# Layered rectangular luxury profile: two nested gypsum steps have distinct
-	# drop heights and wider outer reveals. The geometry stays inside each room zone.
-	# Both outlines share the existing combined detail batch and add no lights or textures.
-	for room_z in [-8.8, 8.8]:
-		for room_x in room_centers_x:
+	# Room ceiling trim follows each configured room centre and width.
+	for is_front_row in [false, true]:
+		var room_z := 8.8 if is_front_row else -8.8
+		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
+			var room_x := float(room_record["center_x"])
+			var room_width := float(room_record["right_x"]) - float(room_record["left_x"])
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				6.55, 11.8, panel_detail_y - 0.018, 0.036, 0.050)
+				minf(6.55, room_width - 0.24), 11.8, panel_detail_y - 0.018, 0.036, 0.050)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				6.1, 11.2, panel_detail_y - 0.058, 0.030, 0.034)
-
-			# Fine satin bezel surrounds the existing room diffuser without moving it.
+				minf(6.1, room_width - 0.55), 11.2, panel_detail_y - 0.058, 0.030, 0.034)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
 				1.62, 0.59, ceiling_y - 0.030, 0.022, 0.026)
 
@@ -2050,14 +2037,12 @@ func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 	var fixture_center_y := ceiling_y - 0.012
-	var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
-
-	# Flush warm diffusers sit just below the slab underside; their tops are recessed
-	# slightly into the slab to avoid z-fighting. Twelve serve the rooms.
-	for room_z in [-8.8, 8.8]:
-		for room_x in room_centers_x:
+	# One flush warm diffuser serves each configured room.
+	for is_front_row in [false, true]:
+		var room_z := 8.8 if is_front_row else -8.8
+		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 			_append_box(tool, unit_box, Vector3(1.45, 0.045, 0.42),
-				Vector3(room_x, fixture_center_y, room_z))
+				Vector3(float(room_record["center_x"]), fixture_center_y, room_z))
 
 	# Eight wider linear panels provide even visual coverage along the central corridor.
 	for corridor_index in range(8):
@@ -2671,6 +2656,81 @@ func _is_within_interaction_proximity(hit_position: Vector3) -> bool:
 	return interaction_proximity_sensor.global_position.distance_to(hit_position) <= radius + 0.001
 
 
+func _get_ground_front_room_count() -> int:
+	var front_count := floori(float(rooms_per_floor) * 0.5)
+	if front_count % 2 == 0:
+		front_count -= 1
+	return clampi(front_count, 1, rooms_per_floor - 1)
+
+
+func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[Dictionary]:
+	var front_count: int
+	var rear_count: int
+	if floor_index == 0:
+		front_count = _get_ground_front_room_count()
+		rear_count = rooms_per_floor - front_count
+	else:
+		rear_count = ceili(float(rooms_per_floor) * 0.5)
+		front_count = rooms_per_floor - rear_count
+	return _build_room_row_layout(front_count if is_front_row else rear_count, floor_index == 0 and is_front_row)
+
+
+func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Dictionary]:
+	var layout: Array[Dictionary] = []
+	if room_count <= 0:
+		return layout
+	var left_edge := -BUILDING_SIZE.x * 0.5 + 0.2
+	var right_edge := BUILDING_SIZE.x * 0.5 - 0.2
+	var usable_width := right_edge - left_edge
+	if merge_lobby:
+		var flank_room_count := room_count - 1
+		var half_flank_count := flank_room_count / 2
+		var unit_width := usable_width / float(room_count + 1)
+		for index in range(half_flank_count):
+			var room_left := left_edge + float(index) * unit_width
+			var room_right := room_left + unit_width
+			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
+		var lobby_left := left_edge + float(half_flank_count) * unit_width
+		var lobby_right := lobby_left + unit_width * 2.0
+		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true})
+		for index in range(half_flank_count):
+			var room_left := lobby_right + float(index) * unit_width
+			var room_right := room_left + unit_width
+			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
+		return layout
+	var room_width := usable_width / float(room_count)
+	for index in range(room_count):
+		var room_left := left_edge + float(index) * room_width
+		var room_right := room_left + room_width
+		layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": index, "is_main_lobby": false})
+	return layout
+
+
+func _get_main_lobby_width_metres() -> float:
+	for room_record in _get_room_layout_for_floor(0, true):
+		if bool(room_record.get("is_main_lobby", false)):
+			return float(room_record["right_x"]) - float(room_record["left_x"])
+	return 0.0
+
+
+func _append_room_row_dividers(
+	wall_tool: SurfaceTool,
+	detail_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	floor_y: float,
+	partition_y: float,
+	room_layout: Array[Dictionary],
+	row_start_z: float,
+	row_end_z: float
+) -> void:
+	for index in range(room_layout.size() - 1):
+		var divider_x := float(room_layout[index]["right_x"])
+		_append_axis_box(wall_tool, unit_box, 1, divider_x, row_start_z, row_end_z,
+			PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
+		_append_partition_detail_run(detail_tool, unit_box, floor_y,
+			1, divider_x, row_start_z, row_end_z, [], false)
+
+
 func _build_room_door_system(building: Node3D) -> void:
 	room_door_data.clear()
 	room_door_open_states.clear()
@@ -2729,28 +2789,25 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("handle_face_count", total_room_door_count * 4)
 	building.add_child(room_door_multimesh)
 
-	var standard_door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
-	var merged_front_door_centers: Array[float] = [-19.8, -11.9, 0.0, 11.9, 19.8]
 	var door_index := 0
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		for partition_z in [-1.6, 1.6]:
-			var door_centers: Array[float] = standard_door_centers
-			if floor_index == 0 and is_equal_approx(float(partition_z), 1.6):
-				door_centers = merged_front_door_centers
-			for center_x in door_centers:
-				var door_origin := Vector3(float(center_x), floor_y, float(partition_z))
+		for is_front_row in [false, true]:
+			var partition_z := 1.6 if is_front_row else -1.6
+			for room_layout in _get_room_layout_for_floor(floor_index, is_front_row):
+				var center_x := float(room_layout["center_x"])
+				var door_origin := Vector3(center_x, floor_y, partition_z)
 				var left_hinge_position := door_origin + Vector3(-ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
 				var right_hinge_position := door_origin + Vector3(ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
-				var swing_angle := -ROOM_DOOR_SWING_ANGLE if float(partition_z) > 0.0 else ROOM_DOOR_SWING_ANGLE
-				var room_identity := _get_room_identity_profile(floor_index, float(partition_z), float(center_x))
+				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row else ROOM_DOOR_SWING_ANGLE
+				var room_identity := _get_room_identity_profile(floor_index, partition_z, center_x)
 				room_door_data.append({
 					"position": door_origin,
 					"left_hinge_position": left_hinge_position,
 					"right_hinge_position": right_hinge_position,
 					"swing_angle": swing_angle,
 					"hinge_side": "outer_edges",
-					"swing_into": "front_room" if float(partition_z) > 0.0 else "rear_room",
+					"swing_into": "front_room" if is_front_row else "rear_room",
 					"room_id": str(room_identity["room_id"]),
 					"floor_index": floor_index,
 					"floor_name": str(room_identity["floor_name"]),
@@ -2758,12 +2815,12 @@ func _build_room_door_system(building: Node3D) -> void:
 					"room_purpose": str(room_identity["room_purpose"]),
 					"layout_profile": str(room_identity["layout_profile"]),
 					"room_column_index": int(room_identity["column_index"]),
+					"room_left_x": float(room_identity["left_x"]),
+					"room_right_x": float(room_identity["right_x"]),
 					"is_main_lobby": bool(room_identity["is_main_lobby"])
 				})
-				multimesh.set_instance_transform(door_index * 2,
-					_get_room_door_leaf_transform(door_index, 0, 0.0))
-				multimesh.set_instance_transform(door_index * 2 + 1,
-					_get_room_door_leaf_transform(door_index, 1, 0.0))
+				multimesh.set_instance_transform(door_index * 2, _get_room_door_leaf_transform(door_index, 0, 0.0))
+				multimesh.set_instance_transform(door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, 0.0))
 				room_door_progress[door_index] = 0.0
 				for leaf_index in range(2):
 					var door_collision := CollisionShape3D.new()
@@ -2855,25 +2912,29 @@ func _get_room_door_leaf_transform(door_index: int, leaf_index: int, progress: f
 
 
 func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: float) -> Dictionary:
-	var centers: Array = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 	var is_front_row := partition_z > 0.0
-	var row_centers: Array = centers
-	if floor_index == 0 and is_front_row:
-		row_centers = [-19.8, -11.9, 0.0, 11.9, 19.8]
-
+	var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+	var selected_layout: Dictionary = {}
 	var column_index := -1
-	for index in range(row_centers.size()):
-		if is_equal_approx(float(row_centers[index]), center_x):
-			column_index = index
+	for room_record in row_layout:
+		if is_equal_approx(float(room_record["center_x"]), center_x):
+			selected_layout = room_record
+			column_index = int(room_record["column_index"])
 			break
 	if column_index < 0:
-		push_error("[TestFactory] Room identity could not resolve its physical column.")
+		push_error("[TestFactory] Room identity could not resolve its configured physical bay.")
 		column_index = 0
-
-	var catalogue_index := column_index + (6 if is_front_row else 0)
+		if not row_layout.is_empty():
+			selected_layout = row_layout[0]
+	var rear_room_count := _get_room_layout_for_floor(floor_index, false).size()
+	var catalogue_index := column_index + (rear_room_count if is_front_row else 0)
 	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
 	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_profile_index]
-	var purpose := str(floor_roles[catalogue_index]) if catalogue_index < floor_roles.size() else "Additional Department Office %02d" % (catalogue_index + 1)
+	var is_main_lobby := floor_index == 0 and bool(selected_layout.get("is_main_lobby", false))
+	var purpose := "Main Lobby" if is_main_lobby else (
+		str(floor_roles[catalogue_index]) if catalogue_index < floor_roles.size()
+		else "Additional Department Office %02d" % (catalogue_index + 1)
+	)
 	var floor_number := floor_index + 1
 	var room_id := "GF-R%02d" % (catalogue_index + 1) if floor_index == 0 else "L%02d-R%02d" % [floor_number, catalogue_index + 1]
 	return {
@@ -2883,7 +2944,9 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 		"room_purpose": purpose,
 		"layout_profile": str(ROOM_LAYOUT_PROFILE_NAMES[floor_profile_index]),
 		"column_index": column_index,
-		"is_main_lobby": floor_index == 0 and is_front_row and is_equal_approx(center_x, 0.0)
+		"left_x": float(selected_layout.get("left_x", center_x)),
+		"right_x": float(selected_layout.get("right_x", center_x)),
+		"is_main_lobby": is_main_lobby
 	}
 
 
@@ -2903,24 +2966,12 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 
 		var column_index := int(room_record["room_column_index"])
 		var floor_index := int(room_record["floor_index"])
-		var divider_x := 0.0
-		var inward_sign := 1.0
-		if floor_index == 0 and room_position.z > 0.0:
-			# The ground-floor entrance pair is one 16 m lobby. Its neighbours
-			# mount to the lobby's true outer walls at x = -8 and x = +8;
-			# the former shared divider at x = 0 no longer exists.
-			if column_index <= 1:
-				divider_x = [-16.0, -8.0][column_index]
-				inward_sign = -1.0
-			else:
-				divider_x = [8.0, 16.0][column_index - 3]
-				inward_sign = 1.0
-		elif column_index <= 2:
-			divider_x = [-16.0, -8.0, 0.0][column_index]
-			inward_sign = -1.0
-		else:
-			divider_x = [0.0, 8.0, 16.0][column_index - 3]
-			inward_sign = 1.0
+		var room_center_x := float(room_position.x)
+		var row_layout := _get_room_layout_for_floor(floor_index, room_position.z > 0.0)
+		if row_layout.size() <= 1:
+			continue
+		var divider_x := float(room_record["room_right_x"]) if room_center_x <= 0.0 else float(room_record["room_left_x"])
+		var inward_sign := -1.0 if room_center_x <= 0.0 else 1.0
 		var room_center_z := 8.8 if room_position.z > 0.0 else -8.8
 		var profile_code := floor_index
 		_append_room_identity_panel(identity_geometry, unit_box, floor_y,
@@ -4170,29 +4221,34 @@ func _on_back_pressed() -> void:
 	back_requested.emit()
 
 
-func _on_building_worksite_create_requested(requested_floor_count: int) -> void:
+func _on_building_worksite_create_requested(requested_configuration: Dictionary) -> void:
 	if not is_instance_valid(building_engine):
 		building_engine = BuildingEngineScript.new()
-	var result: Dictionary = building_engine.call("apply_configuration", self, {"floor_count": requested_floor_count})
+	var result: Dictionary = building_engine.call("apply_configuration", self, requested_configuration)
 	if not bool(result.get("ok", false)):
 		if is_instance_valid(confirm_modal):
-			confirm_modal.call("show_notice", "BUILDING UPDATE FAILED", str(result.get("error", "The selected floor count could not be applied.")))
+			confirm_modal.call("show_notice", "BUILDING UPDATE FAILED", str(result.get("error", "The selected building configuration could not be applied.")))
 		if is_instance_valid(building_worksite):
 			building_worksite.call("set_creation_pending", false)
 		return
 	_close_building_worksite()
 
 
-func apply_building_floor_count(requested_floor_count: int) -> bool:
+func apply_building_configuration(requested_configuration: Dictionary) -> bool:
+	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
+	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
 	if requested_floor_count < 1 or requested_floor_count > 100:
 		return false
-	if requested_floor_count == floor_count:
+	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
+		return false
+	if requested_floor_count == floor_count and requested_rooms_per_floor == rooms_per_floor:
 		set_meta("building_engine_floor_count", floor_count)
+		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 		return true
 
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(existing_building):
-		push_error("[TestFactory] Floor count update requires the existing Test Factory building.")
+		push_error("[TestFactory] Building configuration update requires the existing Test Factory building.")
 		return false
 
 	var floor_overlay_parent: Control
@@ -4213,6 +4269,7 @@ func apply_building_floor_count(requested_floor_count: int) -> bool:
 	existing_building.free()
 	elevator_system = null
 	floor_count = requested_floor_count
+	rooms_per_floor = requested_rooms_per_floor
 	_sync_floor_count_derived_values()
 	_build_test_factory_building()
 
@@ -4225,13 +4282,22 @@ func apply_building_floor_count(requested_floor_count: int) -> bool:
 	if is_instance_valid(floor_overlay_parent):
 		_build_elevator_selection_overlay(floor_overlay_parent)
 	if is_instance_valid(factory_details_label):
-		factory_details_label.text = "WINDOWS: %d     TEXTURES: 0     FURNITURE: 0" % window_opening_count
+		factory_details_label.text = "WINDOWS: %d     ROOMS: %d     TEXTURES: 0" % [window_opening_count, total_room_count]
 	set_meta("building_engine_floor_count", floor_count)
+	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 	set_meta("building_floor_count", floor_count)
+	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
 	if is_instance_valid(player):
 		_update_camera()
 	return true
+
+
+func apply_building_floor_count(requested_floor_count: int) -> bool:
+	return apply_building_configuration({
+		"floor_count": requested_floor_count,
+		"rooms_per_floor": rooms_per_floor
+	})
 
 
 func _open_building_worksite() -> void:
@@ -4257,7 +4323,7 @@ func _open_building_worksite() -> void:
 		add_child(confirm_modal)
 	overlay.name = "BuildingWorksite"
 	overlay.set_meta("opened_from_test_factory", true)
-	overlay.call("configure", confirm_modal, floor_count)
+	overlay.call("configure", confirm_modal, floor_count, rooms_per_floor)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
 	building_worksite = overlay
