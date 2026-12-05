@@ -274,10 +274,19 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
 		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
 		return
+	if str(factory.get_meta("finish_detail_stage", "")) != "5.6" or str(building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(building.get_meta("stage_5_6_preserves_opening_and_hinge_logic", false)):
+		_fail("Stage 5.6 finishes must be recorded while preserving the Stage 5.5 ceiling and all door/window mechanisms.")
+		return
 	var interior_details := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
 	var stair_railings := building.find_child("TestBuildingStairRailings", true, false) as MeshInstance3D
 	if interior_details == null or stair_railings == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
+		return
+	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 199 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 796 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
+		_fail("All 199 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
+		return
+	if factory_source.count("_append_window_glazing(stair_rail_geometry, unit_box,") != 4:
+		_fail("All four window elevations must use the shared satin-aluminium frame material.")
 		return
 	if int(interior_details.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_details.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_details.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_details.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
 		_fail("Stage 5.5 must add room panels, recessed surrounds and consistent transitions across all ten levels.")
@@ -370,8 +379,8 @@ func _run_test_factory_test() -> void:
 	if interior_detail_material.albedo_texture != null or interior_detail_material.albedo_color != Color("#B7C0BF") or not is_equal_approx(interior_detail_material.roughness, 0.48):
 		_fail("Baseboards, partition caps, door casings and ceiling borders must share the satin-neutral finish.")
 		return
-	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#68777A") or not is_equal_approx(stair_rail_material.roughness, 0.42):
-		_fail("Stair handrails must use the shared muted-metal finish.")
+	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#A6B0B1") or not is_equal_approx(stair_rail_material.roughness, 0.32) or not is_equal_approx(stair_rail_material.metallic, 0.72):
+		_fail("Stair handrails and window frames must use the satin-anodized aluminium finish.")
 		return
 	if not bool(building.get_meta("stair_railing_collision_included", false)):
 		_fail("The new stair railings must be included in the existing shared building collision mesh.")
@@ -609,6 +618,9 @@ func _run_test_factory_test() -> void:
 	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
 		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
 		return
+	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.22) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_tint_high_transparency_clearcoat_glass":
+		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and clear coated glazing.")
+		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
 		_fail("Every reusable sash must include four weather-seal runs and a recessed three-part handle.")
 		return
@@ -686,6 +698,9 @@ func _run_test_factory_test() -> void:
 	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glazing_material.albedo_color.a <= 0.0 or glazing_material.albedo_color.a >= 1.0:
 		_fail("Window panes must remain lightly tinted and see-through.")
 		return
+	if glazing_material.roughness > 0.15 or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.72) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
+		_fail("Fixed entrance glazing must use the polished low-tint Stage 5.6 glass finish.")
+		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
 		return
@@ -757,8 +772,8 @@ func _run_test_factory_test() -> void:
 	if door_system == null or left_door == null or right_door == null or door_button == null:
 		_fail("Both moving door leaves and the right-side round open/close control must exist.")
 		return
-	if str(door_system.get_meta("leaf_hardware_profile", "")) != "metal_pull_handles_with_seated_backplates":
-		_fail("The main sliding entrance doors must retain their refined metal pull handles.")
+	if str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_graphite_metal_pull_handles_with_seated_backplates" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
+		_fail("The moving entrance leaves must retain their operation and receive dark-metal pulls.")
 		return
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
 		_fail("Both moving door leaves must retain physical collision.")
@@ -810,6 +825,9 @@ func _run_test_factory_test() -> void:
 	var room_door_material := room_doors.material_override as StandardMaterial3D
 	if room_door_material == null or room_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not room_door_material.vertex_color_use_as_albedo or room_door_material.albedo_texture != null:
 		_fail("The room doors must use one opaque, untextured vertex-coloured material.")
+		return
+	if room_door_material.roughness > 0.40 or room_door_material.metallic < 0.50 or not room_door_material.clearcoat_enabled or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_graphite_security_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
+		_fail("Room doors must have finished satin panels and dark metallic hinges and handles.")
 		return
 	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
 		_fail("The first floor must have eleven room doors while all other floors retain twelve.")
@@ -1027,6 +1045,9 @@ func _run_test_factory_test() -> void:
 		var door_material := door_visual.material_override as StandardMaterial3D
 		if door_material == null or not door_material.vertex_color_use_as_albedo or door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 			_fail("Door frame and tinted glass must share one textureless vertex-coloured surface.")
+			return
+		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.28) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
+			_fail("Moving entrance doors must use the finished satin-metal and coated-glass surface profile.")
 			return
 		if door_collision == null or not door_collision.shape is BoxShape3D:
 			_fail("Each sliding door leaf must block the entrance while closed.")
