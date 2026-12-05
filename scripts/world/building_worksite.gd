@@ -22,21 +22,33 @@ var floor_selection_title: Label
 var rooms_per_floor_button: Button
 var rooms_selection_row: HBoxContainer
 var rooms_selection_title: Label
+var door_type_button: Button
+var door_type_selection_row: HBoxContainer
+var door_type_selection_title: Label
 var confirm_modal: CanvasLayer
 var selected_floor_count := 10
 var floor_selection_draft := 10
 var selected_rooms_per_floor := 12
 var rooms_selection_draft := 12
+var selected_door_type := "Push/Pull"
+var door_type_selection_draft := "Push/Pull"
 var ui_scale := 1.0
 var creation_pending := false
 
 
-func configure(alert_modal: CanvasLayer, initial_floor_count: int, initial_rooms_per_floor: int = 12) -> void:
+func configure(
+	alert_modal: CanvasLayer,
+	initial_floor_count: int,
+	initial_rooms_per_floor: int = 12,
+	initial_door_type: String = "Push/Pull"
+) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
 	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, 12)
 	rooms_selection_draft = selected_rooms_per_floor
+	selected_door_type = _normalise_door_type(initial_door_type)
+	door_type_selection_draft = selected_door_type
 
 
 func _ready() -> void:
@@ -44,6 +56,7 @@ func _ready() -> void:
 	set_meta("building_worksite_empty_state", false)
 	set_meta("configuration_controls_added", true)
 	set_meta("floor_count_configuration_available", true)
+	set_meta("door_type_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
 	_build_shell()
 	_build_configuration_controls()
@@ -78,6 +91,10 @@ func _format_floor_count(value: int) -> String:
 
 func _format_rooms_per_floor(value: int) -> String:
 	return "1 ROOM" if value == 1 else "%d ROOMS" % value
+
+
+func _normalise_door_type(value: String) -> String:
+	return "Sliding" if value == "Sliding" else "Push/Pull"
 
 
 func _build_shell() -> void:
@@ -205,6 +222,14 @@ func _build_configuration_controls() -> void:
 	rooms_selection_title = rooms_selection_row.get_node("BuildingRoomsPerFloorTitle") as Label
 	rooms_per_floor_button = rooms_selection_row.get_node("BuildingRoomsPerFloorButton") as Button
 
+	door_type_selection_row = _create_configuration_row(
+		"BuildingDoorTypeRow", "BuildingDoorTypeTitle", "DOOR TYPE",
+		"BuildingDoorTypeButton", selected_door_type.to_upper(), _open_door_type_picker
+	)
+	configuration_stack.add_child(door_type_selection_row)
+	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
+	door_type_button = door_type_selection_row.get_node("BuildingDoorTypeButton") as Button
+
 
 func _create_configuration_row(
 	row_name: String,
@@ -258,13 +283,13 @@ func _apply_shell_layout() -> void:
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
 	if is_instance_valid(create_building_button):
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	for selector in [floor_count_button, rooms_per_floor_button]:
+	for selector in [floor_count_button, rooms_per_floor_button, door_type_button]:
 		if is_instance_valid(selector):
 			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	for row in [floor_selection_row, rooms_selection_row]:
+	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row]:
 		if is_instance_valid(row):
 			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	for label_control in [floor_selection_title, rooms_selection_title]:
+	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title]:
 		if is_instance_valid(label_control):
 			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
 			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
@@ -389,6 +414,79 @@ func _open_numeric_picker(
 		picker_content, "APPLY", action)
 
 
+func _open_door_type_picker() -> void:
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		return
+
+	door_type_selection_draft = selected_door_type
+	var picker_content := VBoxContainer.new()
+	picker_content.name = "BuildingDoorTypePickerContent"
+	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picker_content.add_theme_constant_override("separation", roundi(_scaled(18.0)))
+
+	var current_value := Label.new()
+	current_value.name = "BuildingDoorTypePickerCurrentValue"
+	current_value.text = "SELECTED: " + door_type_selection_draft.to_upper()
+	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
+	current_value.add_theme_color_override("font_color", TEXT_MUTED)
+	picker_content.add_child(current_value)
+
+	var option_grid := GridContainer.new()
+	option_grid.name = "BuildingDoorTypeGrid"
+	option_grid.columns = 2
+	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(14.0)))
+	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(14.0)))
+	picker_content.add_child(option_grid)
+
+	for door_type in ["Sliding", "Push/Pull"]:
+		var option_button := Button.new()
+		option_button.name = "BuildingDoorTypeOption_" + ("Sliding" if door_type == "Sliding" else "PushPull")
+		option_button.text = door_type.to_upper()
+		option_button.set_meta("door_type_value", door_type)
+		option_button.custom_minimum_size = Vector2(_scaled(120.0), _scaled(82.0))
+		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.focus_mode = Control.FOCUS_NONE
+		option_button.add_theme_font_size_override("font_size", _scaled_font(17))
+		option_button.add_theme_color_override("font_color", TEXT_MAIN)
+		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_style_floor_option(option_button, door_type == door_type_selection_draft)
+		option_button.pressed.connect(_on_door_type_option_pressed.bind(
+			door_type, current_value, option_grid
+		))
+		option_grid.add_child(option_button)
+
+	confirm_modal.call("show_fullscreen_custom_prompt", "DOOR TYPE",
+		picker_content, "APPLY", Callable(self, "_apply_door_type_selection"))
+
+
+func _on_door_type_option_pressed(
+	door_type: String,
+	current_value: Label,
+	option_grid: GridContainer
+) -> void:
+	door_type_selection_draft = _normalise_door_type(door_type)
+	current_value.text = "SELECTED: " + door_type_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(
+				option_button,
+				str(option_button.get_meta("door_type_value", "")) == door_type_selection_draft
+			)
+
+
+func _apply_door_type_selection() -> void:
+	selected_door_type = _normalise_door_type(door_type_selection_draft)
+	_update_floor_count_display()
+
+
 func _format_component_value(component_id: String, value: int) -> String:
 	if component_id == "BuildingFloorCount":
 		return _format_floor_count(value)
@@ -450,8 +548,11 @@ func _update_floor_count_display() -> void:
 		floor_count_button.text = _format_floor_count(selected_floor_count)
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = _format_rooms_per_floor(selected_rooms_per_floor)
+	if is_instance_valid(door_type_button):
+		door_type_button.text = selected_door_type.to_upper()
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
+	set_meta("selected_door_type", selected_door_type)
 
 
 func _on_create_building_pressed() -> void:
@@ -461,7 +562,8 @@ func _on_create_building_pressed() -> void:
 	create_building_button.disabled = true
 	create_building_requested.emit({
 		"floor_count": selected_floor_count,
-		"rooms_per_floor": selected_rooms_per_floor
+		"rooms_per_floor": selected_rooms_per_floor,
+		"door_type": selected_door_type
 	})
 
 
