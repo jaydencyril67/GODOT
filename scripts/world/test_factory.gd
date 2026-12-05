@@ -2881,7 +2881,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_hinge_count", 0 if is_sliding_door else room_door_data.size() * 6)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 4)
 	building.set_meta("room_door_hardware_render_batch_count", 1)
-	building.set_meta("room_door_collision_policy", door_collision_policy)
+	building.set_meta("room_door_collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 
 
 func _build_room_sliding_track_system(building: Node3D) -> void:
