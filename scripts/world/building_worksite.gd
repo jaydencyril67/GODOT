@@ -63,6 +63,10 @@ func _scaled_font(value: int) -> int:
 	return maxi(9, roundi(float(value) * ui_scale))
 
 
+func _format_floor_count(value: int) -> String:
+	return "1 FLOOR" if value == 1 else "%d FLOORS" % value
+
+
 func _build_shell() -> void:
 	screen_root = Control.new()
 	screen_root.name = "BuildingWorksiteScreen"
@@ -268,7 +272,7 @@ func _open_floor_count_picker() -> void:
 
 	var current_value := Label.new()
 	current_value.name = "BuildingFloorCountPickerCurrentValue"
-	current_value.text = "CURRENT SELECTION: %d FLOORS" % floor_selection_draft
+	current_value.text = "CURRENT SELECTION: %s" % _format_floor_count(floor_selection_draft)
 	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	current_value.add_theme_font_size_override("font_size", 15)
 	current_value.add_theme_color_override("font_color", TEXT_MUTED)
@@ -280,7 +284,7 @@ func _open_floor_count_picker() -> void:
 	option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	option_button.add_theme_font_size_override("font_size", _scaled_font(17))
 	for floor_value in range(1, 101):
-		option_button.add_item("%d FLOORS" % floor_value, floor_value)
+		option_button.add_item(_format_floor_count(floor_value), floor_value)
 	option_button.select(selected_floor_count - 1)
 	option_button.item_selected.connect(_on_floor_count_draft_changed.bind(current_value))
 	picker_content.add_child(option_button)
@@ -300,7 +304,7 @@ func _open_floor_count_picker() -> void:
 func _on_floor_count_draft_changed(index: int, current_value: Label) -> void:
 	floor_selection_draft = clampi(index + 1, 1, 100)
 	if is_instance_valid(current_value):
-		current_value.text = "CURRENT SELECTION: %d FLOORS" % floor_selection_draft
+		current_value.text = "CURRENT SELECTION: %s" % _format_floor_count(floor_selection_draft)
 
 
 func _apply_floor_count_selection() -> void:
@@ -310,9 +314,9 @@ func _apply_floor_count_selection() -> void:
 
 func _update_floor_count_display() -> void:
 	if is_instance_valid(floor_count_button):
-		floor_count_button.text = "%d FLOORS" % selected_floor_count
+		floor_count_button.text = _format_floor_count(selected_floor_count)
 	if is_instance_valid(selected_floor_label):
-		selected_floor_label.text = "Selected: %d floors. Create Building applies this setting to the live Test Factory preview." % selected_floor_count
+		selected_floor_label.text = "Selected: %s. Create Building applies this setting to the live Test Factory preview." % _format_floor_count(selected_floor_count)
 	set_meta("selected_floor_count", selected_floor_count)
 
 
