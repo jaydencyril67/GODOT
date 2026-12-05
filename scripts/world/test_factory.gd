@@ -812,8 +812,8 @@ func _create_stage_5_3_floor_material(
 	var profile := _get_stage_5_3_floor_pattern_profile(pattern_name)
 	material.uv1_scale = Vector3(
 		1.0 / maxf(0.1, float(profile.get("width", FLOOR_TILE_SIZE_METRES))),
-		1.0,
-		1.0 / maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES)))
+		1.0 / maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES))),
+		1.0
 	)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return material
