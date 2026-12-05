@@ -2683,19 +2683,23 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 	var right_edge := BUILDING_SIZE.x * 0.5 - 0.2
 	var usable_width := right_edge - left_edge
 	if merge_lobby:
+		if room_count == 1:
+			layout.append({"center_x": 0.0, "left_x": left_edge, "right_x": right_edge, "column_index": 0, "is_main_lobby": true})
+			return layout
 		var flank_room_count := room_count - 1
 		var half_flank_count := floori(float(flank_room_count) / 2.0)
-		var unit_width := usable_width / float(room_count + 1)
+		var lobby_width := minf(16.0, usable_width * 0.5)
+		var flank_width := (usable_width - lobby_width) / float(flank_room_count)
 		for index in range(half_flank_count):
-			var room_left := left_edge + float(index) * unit_width
-			var room_right := room_left + unit_width
+			var room_left := left_edge + float(index) * flank_width
+			var room_right := room_left + flank_width
 			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
-		var lobby_left := left_edge + float(half_flank_count) * unit_width
-		var lobby_right := lobby_left + unit_width * 2.0
+		var lobby_left := (left_edge + right_edge - lobby_width) * 0.5
+		var lobby_right := lobby_left + lobby_width
 		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true})
 		for index in range(half_flank_count):
-			var room_left := lobby_right + float(index) * unit_width
-			var room_right := room_left + unit_width
+			var room_left := lobby_right + float(index) * flank_width
+			var room_right := room_left + flank_width
 			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
 		return layout
 	var room_width := usable_width / float(room_count)
