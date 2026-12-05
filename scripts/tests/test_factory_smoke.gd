@@ -60,6 +60,7 @@ func _run_test_factory_test() -> void:
 		return
 	if str(factory.call("_get_world_interaction_action", landing_door_target, 0)) != "Call":
 		_fail("Looking at a closed elevator door must expose the short Call action.")
+		return
 	var landing_shape_count := 0
 	for landing_child in landing_door_body.get_children():
 		if landing_child is CollisionShape3D:
@@ -158,6 +159,7 @@ func _run_test_factory_test() -> void:
 		return
 	if not str(factory.call("_get_world_interaction_action", hall_call_button, 0)).is_empty():
 		_fail("The wall-mounted hall-call panel must not display the contextual interaction button.")
+		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
 	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
@@ -1422,6 +1424,7 @@ func _run_test_factory_test() -> void:
 		return
 	if interaction_button.visible or not bool(interaction_button.get_meta("contextual_interaction_button", false)) or str(interaction_button.get_meta("control_side", "")) != "right":
 		_fail("The single compact contextual action button must start hidden and remain on the right side.")
+		return
 	if interaction_button.custom_minimum_size != Vector2(82.0, 82.0) or not bool(interaction_button.get_meta("round_action_button", false)) or not bool(interaction_button.get_meta("matches_movement_action_button_size", false)):
 		_fail("The contextual interaction control must be the same 82×82 circular button size as the movement controls.")
 		return
@@ -1444,6 +1447,7 @@ func _run_test_factory_test() -> void:
 	var interaction_normal_style := interaction_button.get_theme_stylebox("normal") as StyleBoxFlat
 	if jump_normal_style == null or bend_normal_style == null or movement_run_style == null or interaction_normal_style == null or jump_normal_style.bg_color != movement_run_style.bg_color or bend_normal_style.bg_color != movement_run_style.bg_color or interaction_normal_style.bg_color != movement_run_style.bg_color:
 		_fail("JUMP, BEND and the contextual interaction control must share the same circular action-button palette.")
+		return
 	if jump_button.custom_minimum_size != Vector2(82.0, 82.0) or bend_button.custom_minimum_size != Vector2(82.0, 82.0) or run_button.custom_minimum_size != Vector2(82.0, 82.0):
 		_fail("JUMP, BEND and RUN must retain their shared 82×82 circular size.")
 		return
