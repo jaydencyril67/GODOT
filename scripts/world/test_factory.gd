@@ -94,8 +94,8 @@ const STAIR_OPENING_MAX_Z := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.10
 const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
-const MIN_rooms_per_floor := 2
-const MAX_rooms_per_floor := 12
+const MIN_ROOMS_PER_FLOOR := 2
+const MAX_ROOMS_PER_FLOOR := 12
 const WALK_SPEED_MAX := 2.5
 const RUN_SPEED_MAX := 5.5
 const WALK_ACCELERATION := 16.0
@@ -373,7 +373,7 @@ var selected_elevator_floor := -1
 
 func _sync_floor_count_derived_values() -> void:
 	floor_count = clampi(floor_count, 1, 100)
-	rooms_per_floor = clampi(rooms_per_floor, MIN_rooms_per_floor, MAX_rooms_per_floor)
+	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * 20
 	total_room_count = floor_count * rooms_per_floor
@@ -863,7 +863,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
 	building.set_meta("merged_entrance_room_partition_removed", true)
-	building.set_meta("merged_entrance_room_width_metres", 16.0)
+	building.set_meta("merged_entrance_room_width_metres", _get_main_lobby_width_metres())
 	building.set_meta("merged_entrance_room_depth_metres", BUILDING_SIZE.y * 0.5 - 1.8)
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", window_opening_count)
@@ -976,7 +976,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
 	building.set_meta("room_doors_per_floor", rooms_per_floor)
-	building.set_meta("first_floor_room_door_count", rooms_per_floor - 1)
+	building.set_meta("first_floor_room_door_count", rooms_per_floor)
 	building.set_meta("room_door_width_metres", ROOM_DOOR_WIDTH)
 	building.set_meta("room_door_height_metres", ROOM_DOOR_HEIGHT)
 	building.set_meta("room_door_multimesh_instance_count", total_room_door_count * 2)
@@ -2684,7 +2684,7 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 	var usable_width := right_edge - left_edge
 	if merge_lobby:
 		var flank_room_count := room_count - 1
-		var half_flank_count := flank_room_count / 2
+		var half_flank_count := floori(float(flank_room_count) / 2.0)
 		var unit_width := usable_width / float(room_count + 1)
 		for index in range(half_flank_count):
 			var room_left := left_edge + float(index) * unit_width
