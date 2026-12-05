@@ -8,12 +8,15 @@ func _initialize() -> void:
 
 
 func _run_test_factory_test() -> void:
+	print("TFSMOKE_STAGE: START")
 	var factory := TestFactoryScene.instantiate() as Node3D
+	print("TFSMOKE_STAGE: SCENE_INSTANTIATED")
 	if factory == null:
 		_fail("Test Factory scene failed to instantiate.")
 		return
 	root.add_child(factory)
 	await process_frame
+	print("TFSMOKE_STAGE: SCENE_READY")
 
 
 	var elevator_system := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
@@ -127,9 +130,11 @@ func _run_test_factory_test() -> void:
 	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
 		_fail("The west and east corridor ends must resolve to their own separate elevator call points.")
 		return
+	print("TFSMOKE_STAGE: ELEVATOR_STRUCTURE_CHECKED")
 	elevator_system.call("request_floor", 0, 1)
 	for elevator_frame in range(360):
 		await physics_frame
+	print("TFSMOKE_STAGE: ELEVATOR_TRAVEL_FINISHED")
 	var first_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 	var second_lift_state: Dictionary = elevator_system.call("get_elevator_state", 1)
 	if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
@@ -172,6 +177,7 @@ func _run_test_factory_test() -> void:
 	elevator_system.call("request_floor", 0, 2)
 	for interlock_frame in range(3):
 		await physics_frame
+	print("TFSMOKE_STAGE: DOOR_INTERLOCK_FINISHED")
 	var interlock_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 	if bool(interlock_state.get("moving", false)) or str(interlock_state.get("door_state", "")) != "closing":
 		_fail("A passenger lift must close both door sets fully before the car starts moving.")
@@ -1270,6 +1276,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
 		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
 		return
+	print("TFSMOKE_STAGE: ROOM_DOOR_DATA_CHECKED")
 	var nearby_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	nearby_test_player.position = Vector3(-19.8, 0.0, -1.6)
 	if not bool(factory.call("_handle_world_component_interaction", room_collision_body, 0)):
@@ -1375,6 +1382,7 @@ func _run_test_factory_test() -> void:
 	if not bool(run_button.get_meta("round_action_button", false)):
 		_fail("RUN must retain its existing round movement-control appearance.")
 		return
+	print("TFSMOKE_STAGE: ROOM_DOOR_INTERACTION_CHECKED")
 	if factory.get_script().source_code.contains("TestFactoryEntranceDoorButton") or factory.get_script().source_code.contains("func _on_nearby_door_button_toggled"):
 		_fail("The old floating contextual door action must not remain in the interaction implementation.")
 		return
@@ -1543,6 +1551,7 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("Closing the right-selected window must restore its complete closed-pane collision.")
 		return
+	print("TFSMOKE_STAGE: WINDOWS_CHECKED")
 	if factory.find_child("GodViewCamera", true, false) != null:
 		_fail("The test must remain a first-person scene.")
 		return
@@ -1598,6 +1607,7 @@ func _run_test_factory_test() -> void:
 	left_touch.pressed = false
 	factory.call("_unhandled_input", left_touch)
 
+	print("TFSMOKE_STAGE: TOUCH_CAMERA_GESTURES_CHECKED")
 	factory.call("_rotate_camera", Vector2(0.0, -10000.0))
 	if not is_equal_approx(float(factory.get("camera_pitch")), -1.42):
 		_fail("First-person camera pitch control is not functioning.")
