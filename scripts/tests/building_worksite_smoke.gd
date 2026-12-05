@@ -42,6 +42,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
+	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
+	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -53,6 +55,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_exterior_paint.get("ok", true)):
 		_fail("The Building Engine must reject malformed HEX paint colors.")
+		return
+	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)):
+		_fail("The Building Engine must reject unsupported floor designs and malformed floor colors.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
@@ -71,21 +76,23 @@ func _run_building_worksite_test() -> void:
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
+	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
+	var floor_design_row := worksite.find_child("BuildingFloorDesignRow", true, false) as HBoxContainer
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or paint_row == null:
+	if floor_button == null or rooms_button == null or door_type_button == null or floor_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or floor_design_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL" or paint_button.text != "PAINT":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL" or floor_design_button.text != "SQUARE GRID" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -94,7 +101,7 @@ func _run_building_worksite_test() -> void:
 	if create_button.get_index() <= back_button.get_index() or not bool(create_button.get_meta("creates_test_factory_preview", false)):
 		_fail("Create Building must be placed at the right side of the header and target the live preview.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)):
 		_fail("The Building Worksite must expose the validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -243,6 +250,79 @@ func _run_building_worksite_test() -> void:
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
 		return
+ 
+	floor_design_button.pressed.emit()
+	await process_frame
+	var floor_design_content := modal.find_child("BuildingFloorDesignPickerContent", true, false) as VBoxContainer
+	var floor_design_full_screen := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
+	var floor_design_tab := modal.find_child("BuildingFloorDesignTab_Design", true, false) as Button
+	var floor_color_tab := modal.find_child("BuildingFloorDesignTab_Color", true, false) as Button
+	var floor_design_grid := modal.find_child("BuildingFloorDesignGrid", true, false) as GridContainer
+	var floor_color_options := modal.find_child("BuildingFloorColorOptions", true, false) as Control
+	if floor_design_content == null or floor_design_full_screen == null or floor_design_tab == null or floor_color_tab == null or floor_design_grid == null or floor_color_options == null:
+		_fail("Floor Design must open the reusable full-screen alert with separate Floor Design and Floor Color tabs.")
+		return
+	if not modal.visible or floor_design_grid.get_child_count() != 10:
+		_fail("The Floor Design tab must expose all ten design options at once.")
+		return
+	var expected_design_buttons := [
+		"BuildingFloorDesignOption_SquareGrid",
+		"BuildingFloorDesignOption_Seamless",
+		"BuildingFloorDesignOption_StraightLay",
+		"BuildingFloorDesignOption_BrickBond",
+		"BuildingFloorDesignOption_DiagonalGrid",
+		"BuildingFloorDesignOption_Herringbone",
+		"BuildingFloorDesignOption_Chevron",
+		"BuildingFloorDesignOption_BasketWeave",
+		"BuildingFloorDesignOption_VersaillesPattern",
+		"BuildingFloorDesignOption_Hexagonal"
+	]
+	for button_name in expected_design_buttons:
+		if floor_design_grid.find_child(button_name, true, false) == null:
+			_fail("The Floor Design selector is missing an option: " + button_name)
+			return
+	if floor_design_grid.get_child_count() != 10 or floor_design_grid.size.y <= 0.0:
+		_fail("The ten floor pattern buttons must be displayed in the full-screen selection layout without a scroll panel.")
+		return
+	var brick_bond_option := floor_design_grid.find_child("BuildingFloorDesignOption_BrickBond", true, false) as Button
+	if brick_bond_option == null:
+		_fail("The Brick Bond floor design option is missing.")
+		return
+	brick_bond_option.pressed.emit()
+	await process_frame
+	var floor_design_current_value := floor_design_content.find_child("BuildingFloorDesignCurrentValue", true, false) as Label
+	if floor_design_current_value == null or floor_design_current_value.text != "SELECTED: BRICK BOND":
+		_fail("Selecting Brick Bond must update the active floor design choice.")
+		return
+	floor_color_tab.pressed.emit()
+	await process_frame
+	var floor_color_spectrum := modal.find_child("BuildingFloorColorSpectrum", true, false) as Control
+	var floor_color_hue := modal.find_child("BuildingFloorColorHue", true, false) as Control
+	var floor_color_hex := modal.find_child("BuildingFloorColorHexInput", true, false) as LineEdit
+	var floor_color_hex_apply := modal.find_child("ApplyBuildingFloorColorHexButton", true, false) as Button
+	var floor_color_swatch := modal.find_child("BuildingFloorColorPreviewSwatch", true, false) as ColorRect
+	if not floor_color_options.visible or floor_color_spectrum == null or floor_color_hue == null or floor_color_hex == null or floor_color_hex_apply == null or floor_color_swatch == null:
+		_fail("Floor Color must contain the complete phone-style color spectrum, hue bar, preview swatch and HEX editor.")
+		return
+	floor_color_hex.text = "#8FC6A4"
+	floor_color_hex_apply.pressed.emit()
+	await process_frame
+	if not floor_color_swatch.color.is_equal_approx(Color("#8FC6A4")) or str(floor_color_hex.text).to_upper() != "#8FC6A4":
+		_fail("Applying a Floor Color HEX code must update the swatch and current color value.")
+		return
+	floor_design_tab.pressed.emit()
+	await process_frame
+	if floor_design_current_value.text != "SELECTED: BRICK BOND":
+		_fail("Switching back to Floor Design must preserve the selected pattern.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if floor_design_button.text != "BRICK BOND" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
+		_fail("Applying Floor Design must save the selected pattern and independent floor color into the Building Worksite.")
+		return
+	if factory.find_child("BuildingWorksite", true, false) != worksite:
+		_fail("Applying floor design and color must keep the Worksite open until Create Building is pressed.")
+		return
 
 	create_button.pressed.emit()
 	await process_frame
@@ -287,6 +367,26 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The rebuilt building must retain normalized HEX metadata for both paint selections.")
 		return
+	if str(rebuilt_building.get_meta("floor_design", "")) != "Brick Bond" or str(rebuilt_building.get_meta("floor_color", "")) != "#8FC6A4":
+		_fail("The rebuilt Test Factory must store the selected floor pattern and independent HEX color.")
+		return
+	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
+		_fail("The generated room, corridor and stair floor surfaces must adopt the selected pattern and color.")
+		return
+	var floor_room_material := floor_visual.get_surface_override_material(0) as StandardMaterial3D
+	var floor_corridor_material := floor_visual.get_surface_override_material(1) as StandardMaterial3D
+	var floor_stair_material := floor_visual.get_surface_override_material(2) as StandardMaterial3D
+	if floor_room_material == null or floor_corridor_material == null or floor_stair_material == null:
+		_fail("The Test Factory floor material surfaces must all be generated.")
+		return
+	if floor_room_material.albedo_texture == null or floor_corridor_material.albedo_texture == null or floor_stair_material.albedo_texture == null:
+		_fail("The selected floor design must use its procedural pattern texture on room, corridor and stair surfaces.")
+		return
+	if not floor_room_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_corridor_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_stair_material.albedo_color.is_equal_approx(Color("#8FC6A4")):
+		_fail("The selected floor color must tint every interior floor zone independently of its pattern.")
+		return
+	var brick_bond_texture := floor_room_material.albedo_texture
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
@@ -395,6 +495,27 @@ func _run_building_worksite_test() -> void:
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
 		_fail("Paint-only updates must persist the new normalized HEX colors on the existing building.")
+		return
+
+	var floor_only_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"floor_design": "Hexagonal",
+		"floor_color": "#A9C5D8"
+	})
+	await process_frame
+	var floor_only_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var floor_only_visual := floor_only_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D if floor_only_building != null else null
+	var floor_only_room_material := floor_only_visual.get_surface_override_material(0) as StandardMaterial3D if floor_only_visual != null else null
+	if not bool(floor_only_result.get("ok", false)) or floor_only_building != rebuilt_building:
+		_fail("A floor-only edit must update the existing preview without rebuilding the building structure.")
+		return
+	if floor_only_visual == null or floor_only_room_material == null:
+		_fail("A floor-only edit must preserve the live floor visual and update its room material.")
+		return
+	if str(floor_only_visual.get_meta("floor_design", "")) != "Hexagonal" or str(floor_only_visual.get_meta("floor_color", "")) != "#A9C5D8":
+		_fail("Floor-only edits must persist the new pattern and color on the live floor surface.")
+		return
+	if floor_only_room_material.albedo_texture == null or floor_only_room_material.albedo_texture == brick_bond_texture or not floor_only_room_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
+		_fail("A floor-only edit must replace the layout texture and apply the new color tint.")
 		return
 
 	factory.queue_free()
