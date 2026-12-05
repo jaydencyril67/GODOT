@@ -37,7 +37,7 @@ const DOOR_HEIGHT := 3.4
 const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const CORRIDOR_HALF_WIDTH := 1.6
-const FLOOR_TILE_SIZE_METRES := 1.2
+const FLOOR_TILE_SIZE_METRES := 0.8
 const FLOOR_GROUT_WIDTH_METRES := 0.0094
 const FLOOR_TILE_TEXTURE_SIZE := 256
 const INTERIOR_WALL_TEXTURE_SIZE := 256
@@ -1311,7 +1311,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	interior_floor_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
 	interior_floor_visual.set_meta("stair_finish_profile", "satin_porcelain_tread_and_landing_top_surfaces")
-	interior_floor_visual.set_meta("floor_finish_profile", "large_format_1_2m_porcelain_rooms_matte_corridor_satin_stairs_satin")
+	interior_floor_visual.set_meta("floor_finish_profile", "large_format_0_8m_square_porcelain_rooms_matte_corridor_soft_satin_stairs_soft_satin")
 	building.add_child(interior_floor_visual)
 
 	var interior_wall_material := _create_stage_5_4_interior_wall_material()
