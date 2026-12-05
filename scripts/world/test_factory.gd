@@ -7,6 +7,8 @@ signal back_requested
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const ElevatorSystemScript = preload("res://scripts/world/test_factory_elevator_system.gd")
+const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
+const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
 const MAP_HALF := MAP_SIZE * 0.5
 const BUILDING_SIZE := Vector2(48.0, 32.0)
@@ -296,11 +298,19 @@ var bend_button: Button
 var camera_yaw := 0.0
 var camera_pitch := 0.0
 var camera_touch_index := -1
+var camera_touch_start_position := Vector2.ZERO
+var camera_touch_dragging := false
+var camera_touch_look_enabled := false
 var mouse_look_active := false
+var mouse_look_start_position := Vector2.ZERO
+var mouse_look_dragging := false
 var movement_diagnostics_label: Label
-var entrance_door_button: Button
 var entrance_door_system: Node3D
 var entrance_door_leaves: Array[AnimatableBody3D] = []
+var room_door_interaction_area: Area3D
+var room_door_interaction_shapes: Array[CollisionShape3D] = []
+var window_interaction_area: Area3D
+var window_interaction_shapes: Array[CollisionShape3D] = []
 var entrance_door_tween: Tween
 var entrance_door_open := false
 var selected_door_type := ""
@@ -2215,6 +2225,22 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_collision.position = Vector3(0.0, 1.40, 0.0)
 		door_leaf.add_child(door_collision)
 
+		var interaction_area := Area3D.new()
+		interaction_area.name = "EntranceDoorInteractionArea"
+		interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+		interaction_area.collision_mask = 0
+		interaction_area.monitoring = false
+		interaction_area.monitorable = true
+		interaction_area.set_meta("interaction_type", "entrance_door")
+		var interaction_shape := CollisionShape3D.new()
+		interaction_shape.name = "EntranceDoorInteractionShape"
+		var interaction_box := BoxShape3D.new()
+		interaction_box.size = Vector3(2.36, 2.50, 0.22)
+		interaction_shape.shape = interaction_box
+		interaction_shape.position = Vector3(0.0, 1.40, 0.0)
+		interaction_area.add_child(interaction_shape)
+		door_leaf.add_child(interaction_area)
+
 		var door_visual := MeshInstance3D.new()
 		door_visual.name = "EntranceDoorLeafVisual"
 		door_visual.mesh = leaf_mesh
@@ -2308,10 +2334,6 @@ func _set_entrance_door_open(open: bool) -> void:
 				door_leaf, "position",
 				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
 			).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	if is_instance_valid(entrance_door_button) and selected_door_type == "entrance":
-		entrance_door_button.text = "CLOSE" if open else "OPEN"
-		entrance_door_button.set_pressed_no_signal(open)
-		entrance_door_button.set_meta("door_open", open)
 	if is_instance_valid(entrance_door_system):
 		entrance_door_system.set_meta("door_state", "open" if open else "closed")
 	var building := find_child("TestBuilding01", true, false)
@@ -2319,94 +2341,72 @@ func _set_entrance_door_open(open: bool) -> void:
 		building.set_meta("front_entry_door_state", "open" if open else "closed")
 
 
-func _on_nearby_door_button_toggled(open: bool) -> void:
-	if selected_door_type == "entrance":
-		_set_entrance_door_open(open)
-	elif selected_door_type == "room" and selected_room_door_index >= 0:
-		_set_room_door_open(selected_room_door_index, open)
-	elif selected_door_type == "window" and selected_window_index >= 0:
-		_set_window_open(selected_window_index, open)
-	elif selected_door_type == "elevator" and is_instance_valid(elevator_system):
-		if open:
-			elevator_system.call("request_floor", selected_elevator_index, selected_elevator_floor)
-		if is_instance_valid(entrance_door_button):
-			entrance_door_button.set_pressed_no_signal(false)
+func _handle_world_component_interaction(collider: Object, shape_index: int = -1) -> bool:
+	if collider == null or not is_instance_valid(collider) or not (collider is Node):
+		return false
+	var interaction_node := collider as Node
+	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
+	match interaction_type:
+		"entrance_door":
+			_set_entrance_door_open(not entrance_door_open)
+			return true
+		"room_door":
+			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if door_index < 0 or door_index >= room_door_data.size():
+				return false
+			_set_room_door_open(door_index, not bool(room_door_open_states.get(door_index, false)))
+			return true
+		"window":
+			var window_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if window_index < 0 or window_index >= window_data.size():
+				return false
+			_set_window_open(window_index, not bool(window_open_states.get(window_index, false)))
+			return true
+		"elevator_hall_call", "elevator_floor_button":
+			if is_instance_valid(elevator_system):
+				return bool(elevator_system.call("handle_world_interaction", interaction_node))
+	return false
 
 
+func _get_interaction_shape_index(interaction_node: Node, shape_index: int) -> int:
+	if not (interaction_node is CollisionObject3D) or shape_index < 0:
+		return -1
+	var collision_object := interaction_node as CollisionObject3D
+	var owner_id := collision_object.shape_find_owner(shape_index)
+	if owner_id < 0:
+		return -1
+	var owner := collision_object.shape_owner_get_owner(owner_id)
+	if owner is Node:
+		return int((owner as Node).get_meta("interaction_index", -1))
+	return -1
+
+
+func _interact_with_world_at(screen_position: Vector2) -> bool:
+	if not is_instance_valid(player_camera):
+		return false
+	var ray_origin := player_camera.project_ray_origin(screen_position)
+	var ray_end := ray_origin + player_camera.project_ray_normal(screen_position) * 22.0
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+	query.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.hit_from_inside = true
+	var result := get_world_3d().direct_space_state.intersect_ray(query)
+	if result.is_empty():
+		return false
+	var collider: Object = result.get("collider")
+	return _handle_world_component_interaction(collider, int(result.get("shape", -1)))
 func _update_nearby_door_control() -> void:
-	if not is_instance_valid(entrance_door_button) or not is_instance_valid(player):
-		return
-	var nearest_distance := DOOR_INTERACTION_RADIUS
-	var nearest_type := ""
-	var nearest_index := -1
-	var entrance_point := Vector3(0.0, 1.40, BUILDING_SIZE.y * 0.5 + 0.22)
-	var entrance_distance := player.global_position.distance_to(entrance_point)
-	if entrance_distance <= nearest_distance:
-		nearest_distance = entrance_distance
-		nearest_type = "entrance"
-	for door_index in range(room_door_data.size()):
-		var door_position: Vector3 = room_door_data[door_index]["position"]
-		var distance := player.global_position.distance_to(door_position + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5))
-		if distance <= nearest_distance:
-			nearest_distance = distance
-			nearest_type = "room"
-			nearest_index = door_index
-	if nearest_type.is_empty():
-		nearest_distance = DOOR_INTERACTION_RADIUS
-	for window_index in range(window_data.size()):
-		var window_position: Vector3 = window_data[window_index]["pane_center"]
-		var distance := player.global_position.distance_to(window_position)
-		if distance <= nearest_distance:
-			nearest_distance = distance
-			nearest_type = "window"
-			nearest_index = window_index
-	if is_instance_valid(elevator_system):
-		var elevator_target: Dictionary = elevator_system.call("get_nearby_target", player.global_position)
-		if not elevator_target.is_empty() and float(elevator_target.get("distance", INF)) <= nearest_distance:
-			nearest_distance = float(elevator_target["distance"])
-			nearest_type = "elevator"
-			nearest_index = int(elevator_target["elevator_index"])
-			selected_elevator_floor = int(elevator_target["floor_index"])
-	if nearest_type.is_empty():
-		selected_door_type = ""
-		selected_room_door_index = -1
-		selected_window_index = -1
-		entrance_door_button.visible = false
-		return
-	selected_door_type = nearest_type
-	selected_room_door_index = nearest_index if nearest_type == "room" else -1
-	selected_window_index = nearest_index if nearest_type == "window" else -1
-	selected_elevator_index = nearest_index if nearest_type == "elevator" else -1
-	if nearest_type == "elevator":
-		var elevator_action: Dictionary = elevator_system.call("get_interaction_state", nearest_index, selected_elevator_floor)
-		entrance_door_button.visible = true
-		entrance_door_button.text = str(elevator_action.get("label", "CALL LIFT"))
-		entrance_door_button.set_pressed_no_signal(false)
-		entrance_door_button.set_meta("nearby_door_type", "elevator")
-		entrance_door_button.set_meta("nearby_door_index", nearest_index)
-		entrance_door_button.set_meta("nearby_elevator_floor", selected_elevator_floor)
-		return
-	var is_open := false
-	if nearest_type == "entrance":
-		is_open = entrance_door_open
-	elif nearest_type == "room":
-		is_open = bool(room_door_open_states.get(nearest_index, false))
-	elif nearest_type == "window":
-		is_open = bool(window_open_states.get(nearest_index, false))
-	entrance_door_button.visible = true
-	entrance_door_button.text = "CLOSE" if is_open else "OPEN"
-	entrance_door_button.set_pressed_no_signal(is_open)
-	entrance_door_button.set_meta("door_open", is_open)
-	entrance_door_button.set_meta("nearby_door_type", nearest_type)
-	entrance_door_button.set_meta("nearby_door_index", nearest_index)
-
-
+	# Compatibility hook only; world interactions are resolved by a camera ray
+	# against the door, window or elevator component the player actually taps.
+	return
 func _build_room_door_system(building: Node3D) -> void:
 	room_door_data.clear()
 	room_door_open_states.clear()
 	room_door_progress.clear()
 	room_door_tweens.clear()
 	room_door_collision_shapes.clear()
+	room_door_interaction_shapes.clear()
 	var collision_body := AnimatableBody3D.new()
 	collision_body.name = "RoomDoorCollisionBody"
 	collision_body.collision_layer = 1
@@ -2414,6 +2414,13 @@ func _build_room_door_system(building: Node3D) -> void:
 	collision_body.sync_to_physics = true
 	collision_body.set_meta("collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 	room_door_collision_body = collision_body
+	room_door_interaction_area = Area3D.new()
+	room_door_interaction_area.name = "RoomDoorInteractionArea"
+	room_door_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	room_door_interaction_area.collision_mask = 0
+	room_door_interaction_area.monitoring = false
+	room_door_interaction_area.monitorable = true
+	room_door_interaction_area.set_meta("interaction_type", "room_door")
 	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
@@ -2505,9 +2512,18 @@ func _build_room_door_system(building: Node3D) -> void:
 					)
 					collision_body.add_child(door_collision)
 					room_door_collision_shapes.append(door_collision)
+					var interaction_shape := CollisionShape3D.new()
+					interaction_shape.name = "RoomDoorInteractionShape_%03d_%d" % [door_index, leaf_index]
+					interaction_shape.shape = door_collision_box.duplicate()
+					interaction_shape.transform = door_collision.transform
+					interaction_shape.set_meta("interaction_index", door_index)
+					room_door_interaction_area.add_child(interaction_shape)
+					room_door_interaction_shapes.append(interaction_shape)
 				door_index += 1
 
 	building.add_child(collision_body)
+	building.add_child(room_door_interaction_area)
+	building.set_meta("room_door_interaction_shape_count", room_door_interaction_shapes.size())
 	building.set_meta("room_door_count", room_door_data.size())
 	building.set_meta("room_door_leaf_count", multimesh.instance_count)
 	building.set_meta("room_identity_catalogue", room_door_data.duplicate(true))
@@ -2844,6 +2860,8 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 			Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
 		)
 		collision_shape.disabled = false
+		if shape_index < room_door_interaction_shapes.size():
+			room_door_interaction_shapes[shape_index].transform = collision_shape.transform
 
 
 func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: String, center: float) -> bool:
@@ -3080,6 +3098,7 @@ func _build_openable_window_system(
 
 	var leaf_count := window_data.size() * 2
 	window_collision_shapes.clear()
+	window_interaction_shapes.clear()
 	window_moving_panel_indices.clear()
 	window_slide_directions.clear()
 	var window_multimesh := MultiMesh.new()
@@ -3121,6 +3140,13 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)
+	window_interaction_area = Area3D.new()
+	window_interaction_area.name = "OpenableWindowInteractionArea"
+	window_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	window_interaction_area.collision_mask = 0
+	window_interaction_area.monitoring = false
+	window_interaction_area.monitorable = true
+	window_interaction_area.set_meta("interaction_type", "window")
 
 	for window_index in range(window_data.size()):
 		var record: Dictionary = window_data[window_index]
@@ -3136,6 +3162,14 @@ func _build_openable_window_system(
 		collision_shape.transform = Transform3D(record["base_basis"], record["pane_center"])
 		collision_body.add_child(collision_shape)
 		window_collision_shapes.append(collision_shape)
+		var interaction_shape := CollisionShape3D.new()
+		interaction_shape.name = "WindowInteractionShape_%03d" % window_index
+		interaction_shape.shape = collision_box.duplicate()
+		interaction_shape.transform = collision_shape.transform
+		interaction_shape.set_meta("interaction_index", window_index)
+		window_interaction_area.add_child(interaction_shape)
+		window_interaction_shapes.append(interaction_shape)
+	building.add_child(window_interaction_area)
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
@@ -3536,7 +3570,7 @@ func _build_interface() -> void:
 
 	var hint := Label.new()
 	hint.name = "TestFactoryViewHint"
-	hint.text = "LEFT STICK: MOVE     DRAG RIGHT SIDE: LOOK"
+	hint.text = "TAP DOORS, HANDLES, WINDOWS AND LIFT BUTTONS TO INTERACT     DRAG RIGHT SIDE: LOOK"
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(18.0, -24.0)
 	hint.add_theme_font_size_override("font_size", 9)
@@ -3594,30 +3628,6 @@ func _build_interface() -> void:
 	bend_button.set_meta("tap_to_toggle_bend", true)
 	bend_button.toggled.connect(_set_bend_pressed)
 	root.add_child(bend_button)
-
-	# Round entrance action button on the right-hand camera/control side.
-	entrance_door_button = _make_button("OPEN", Vector2.ZERO, Vector2(96.0, 96.0))
-	entrance_door_button.name = "TestFactoryEntranceDoorButton"
-	entrance_door_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	entrance_door_button.offset_left = -122.0
-	entrance_door_button.offset_top = -146.0
-	entrance_door_button.offset_right = -26.0
-	entrance_door_button.offset_bottom = -50.0
-	entrance_door_button.custom_minimum_size = Vector2(96.0, 96.0)
-	entrance_door_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	entrance_door_button.toggle_mode = true
-	entrance_door_button.visible = false
-	entrance_door_button.tooltip_text = "Open or close a nearby door or window"
-	entrance_door_button.set_meta("round_action_button", true)
-	entrance_door_button.set_meta("control_side", "right")
-	entrance_door_button.toggled.connect(_on_nearby_door_button_toggled)
-	entrance_door_button.add_theme_font_size_override("font_size", 11)
-	entrance_door_button.add_theme_color_override("font_color", Color.WHITE)
-	entrance_door_button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	entrance_door_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
-	entrance_door_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
-	entrance_door_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
-	root.add_child(entrance_door_button)
 
 
 func _make_movement_action_button(
@@ -3784,9 +3794,6 @@ func _update_movement_diagnostics(
 
 func _process(_delta: float) -> void:
 	_update_camera()
-	_update_nearby_door_control()
-
-
 func _update_camera() -> void:
 	if not is_instance_valid(player_camera) or not is_instance_valid(player):
 		return
@@ -3804,18 +3811,48 @@ func _unhandled_input(event: InputEvent) -> void:
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x >= camera_start_x and camera_touch_index == -1:
-			camera_touch_index = event.index
-		elif not event.pressed and event.index == camera_touch_index:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and camera_touch_index == -1:
+			camera_touch_index = touch.index
+			camera_touch_start_position = touch.position
+			camera_touch_dragging = false
+			camera_touch_look_enabled = touch.position.x >= camera_start_x
+		elif not touch.pressed and touch.index == camera_touch_index:
+			if not camera_touch_dragging:
+				_interact_with_world_at(touch.position)
 			camera_touch_index = -1
-	elif event is InputEventScreenDrag and event.index == camera_touch_index:
-		_rotate_camera(event.relative)
+			camera_touch_dragging = false
+			camera_touch_look_enabled = false
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == camera_touch_index:
+			var total_motion := drag.position - camera_touch_start_position
+			if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				if not camera_touch_dragging and camera_touch_look_enabled:
+					_rotate_camera(total_motion)
+				elif camera_touch_dragging and camera_touch_look_enabled:
+					_rotate_camera(drag.relative)
+				camera_touch_dragging = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		mouse_look_active = event.pressed and event.position.x >= camera_start_x
+		if event.pressed:
+			mouse_look_active = true
+			mouse_look_start_position = event.position
+			mouse_look_dragging = false
+			camera_touch_look_enabled = event.position.x >= camera_start_x
+		else:
+			if mouse_look_active and not mouse_look_dragging:
+				_interact_with_world_at(event.position)
+			mouse_look_active = false
+			mouse_look_dragging = false
+			camera_touch_look_enabled = false
 	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_rotate_camera(event.relative)
-
-
+		var total_motion := event.position - mouse_look_start_position
+		if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+			if not mouse_look_dragging and camera_touch_look_enabled:
+				_rotate_camera(total_motion)
+			elif mouse_look_dragging and camera_touch_look_enabled:
+				_rotate_camera(event.relative)
+			mouse_look_dragging = true
 func _rotate_camera(relative_motion: Vector2) -> void:
 	camera_yaw += relative_motion.x * LOOK_SENSITIVITY
 	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -1.42, 1.25)
