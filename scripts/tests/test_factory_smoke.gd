@@ -502,6 +502,9 @@ func _run_test_factory_test() -> void:
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Ceiling finish geometry must not cover the nine lower-floor stairwell openings.")
 			return
+	if str(interior_floors.get_meta("floor_design", "")) != "Square Grid" or str(interior_floors.get_meta("floor_color", "")) != "#C9C6BD":
+		_fail("The Test Factory must start with the Building Engine's default Square Grid design and neutral floor color.")
+		return
 	var room_floor_material := interior_floors.get_surface_override_material(0) as StandardMaterial3D
 	var corridor_floor_material := interior_floors.get_surface_override_material(1) as StandardMaterial3D
 	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
