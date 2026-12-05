@@ -730,7 +730,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("furniture_count", 0)
 	building.set_meta("texture_count", 4)
 	building.set_meta("imported_mesh_count", 0)
-	building.set_meta("material_finish_stage", "5.5")
+	building.set_meta("material_finish_stage", "5.4")
 	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
 	building.set_meta("stage_5_1_preserved", true)
 	building.set_meta("stage_5_2_preserved", true)
