@@ -35,6 +35,10 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
 		return
+	var landing_door_visual := elevator_system.find_child("AllElevatorLandingDoorLeaves", true, false) as MultiMeshInstance3D
+	if landing_door_visual == null or landing_door_visual.multimesh == null or landing_door_visual.multimesh.mesh.get_surface_count() != 2:
+		_fail("Landing doors must use the detailed two-surface stainless and inset-panel finish.")
+		return
 	var landing_door_body := elevator_system.find_child("ElevatorLandingDoorCollision", true, false) as AnimatableBody3D
 	if landing_door_body == null or not landing_door_body.sync_to_physics:
 		_fail("All lift landing doors must use physics-synchronised moving collision.")
@@ -68,6 +72,10 @@ func _run_test_factory_test() -> void:
 			return
 		if cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) == null or cabin_body.find_child("ElevatorCabinCeilingLighting", true, false) == null or cabin_body.find_child("ElevatorCabinFloorDisplayScreen", true, false) == null:
 			_fail("The passenger cabin must include modern finish details, LED strips and an inset floor display.")
+			return
+		var cabin_door_visual := cabin_body.find_child("ElevatorCabinDoorLeaves", true, false) as MultiMeshInstance3D
+		if cabin_door_visual == null or cabin_door_visual.multimesh == null or cabin_door_visual.multimesh.mesh.get_surface_count() != 2:
+			_fail("Cabin doors must retain the same detailed stainless inset-panel finish as the landings.")
 			return
 		var cabin_leaf_count := 0
 		for cabin_child in cabin_body.get_children():
