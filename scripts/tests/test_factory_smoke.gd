@@ -1070,7 +1070,6 @@ func _run_test_factory_test() -> void:
 		if int(room_shape.get_meta("interaction_index", -1)) < 0:
 			_fail("Every room-door collider must identify the physical room door it belongs to.")
 			return
-		return
 	for room_collision_shape in room_collision_shapes:
 		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body or room_collision_shape.disabled:
 			_fail("Every room-door leaf must retain an enabled box collider on the shared animated room-door body.")
