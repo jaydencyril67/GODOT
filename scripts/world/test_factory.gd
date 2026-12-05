@@ -136,6 +136,7 @@ static var _stage_5_1_exterior_concrete_texture: Texture2D
 static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_pattern_textures: Dictionary = {}
+static var _stage_5_3_floor_material_cache: Dictionary = {}
 static var _stage_5_4_interior_wall_texture: Texture2D
 static var _stage_5_4_interior_wall_material: StandardMaterial3D
 static var _stage_5_5_interior_ceiling_texture: Texture2D
@@ -800,8 +801,14 @@ func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 func _create_stage_5_3_floor_material(
 	selected_color: Color,
 	roughness_value: float,
-	pattern_name: String
+	pattern_name: String = DEFAULT_FLOOR_DESIGN
 ) -> StandardMaterial3D:
+	if not VALID_FLOOR_DESIGNS.has(pattern_name):
+		pattern_name = DEFAULT_FLOOR_DESIGN
+	var color_key := selected_color.to_html(false).to_upper()
+	var cache_key := "%s|%s|%.3f" % [pattern_name, color_key, roughness_value]
+	if _stage_5_3_floor_material_cache.has(cache_key):
+		return _stage_5_3_floor_material_cache[cache_key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = selected_color
 	material.albedo_texture = _get_stage_5_3_floor_pattern_texture(pattern_name)
@@ -810,12 +817,17 @@ func _create_stage_5_3_floor_material(
 	material.metallic = 0.0
 	material.uv1_triplanar = false
 	var profile := _get_stage_5_3_floor_pattern_profile(pattern_name)
+	var repeat_width := maxf(0.1, float(profile.get("width", FLOOR_TILE_SIZE_METRES)))
+	var repeat_depth := maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES)))
 	material.uv1_scale = Vector3(
-		1.0 / maxf(0.1, float(profile.get("width", FLOOR_TILE_SIZE_METRES))),
-		1.0 / maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES))),
-		1.0
+		1.0 / repeat_width,
+		1.0 / repeat_depth,
+		1.0 / repeat_width
 	)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if _stage_5_3_floor_material_cache.size() >= 36:
+		_stage_5_3_floor_material_cache.clear()
+	_stage_5_3_floor_material_cache[cache_key] = material
 	return material
 
 
@@ -1545,9 +1557,16 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("corridor_surface_index", 1)
 	interior_floor_visual.set_meta("stair_surface_index", 2)
 	interior_floor_visual.set_meta("floor_zone_surface_count", 2)
+	var floor_profile := _get_stage_5_3_floor_pattern_profile(floor_design)
+	var floor_tile_width := float(floor_profile.get("width", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_x", 1.0)))
+	var floor_tile_depth := float(floor_profile.get("depth", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_y", 1.0)))
 	interior_floor_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	interior_floor_visual.set_meta("floor_tile_width_metres", floor_tile_width)
+	interior_floor_visual.set_meta("floor_tile_depth_metres", floor_tile_depth)
 	interior_floor_visual.set_meta("floor_design", floor_design)
 	interior_floor_visual.set_meta("floor_color", "#" + floor_color.to_html(false).to_upper())
+	interior_floor_visual.set_meta("stair_finish_profile", "selected_floor_color_matte_stone_tread_and_landing_top_surfaces")
+	interior_floor_visual.set_meta("floor_finish_profile", "selected_" + floor_design.to_lower().replace(" ", "_") + "_layout_with_room_matte_corridor_soft_satin_and_stair_matte_finishes")
 	interior_floor_visual.set_meta("floor_pattern_profile", "procedural_patterned_floor_" + floor_design.to_lower().replace(" ", "_"))
 	interior_floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	interior_floor_visual.set_meta("grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
@@ -4525,8 +4544,15 @@ func _apply_building_floor_visuals(
 		2, _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design)
 	)
 	var color_hex := "#" + next_floor_color.to_html(false).to_upper()
+	var floor_profile := _get_stage_5_3_floor_pattern_profile(next_floor_design)
+	var tile_width := float(floor_profile.get("width", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_x", 1.0)))
+	var tile_depth := float(floor_profile.get("depth", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_y", 1.0)))
 	floor_visual.set_meta("floor_design", next_floor_design)
 	floor_visual.set_meta("floor_color", color_hex)
+	floor_visual.set_meta("floor_tile_width_metres", tile_width)
+	floor_visual.set_meta("floor_tile_depth_metres", tile_depth)
+	floor_visual.set_meta("stair_finish_profile", "selected_floor_color_matte_stone_tread_and_landing_top_surfaces")
+	floor_visual.set_meta("floor_finish_profile", "selected_" + next_floor_design.to_lower().replace(" ", "_") + "_layout_with_room_matte_corridor_soft_satin_and_stair_matte_finishes")
 	floor_visual.set_meta("floor_pattern_profile", "procedural_patterned_floor_" + next_floor_design.to_lower().replace(" ", "_"))
 	building.set_meta("floor_design", next_floor_design)
 	building.set_meta("floor_color", color_hex)
