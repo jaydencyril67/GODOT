@@ -306,6 +306,12 @@ var camera_touch_look_enabled := false
 var world_touch_index := -1
 var world_touch_start_position := Vector2.ZERO
 var world_touch_dragging := false
+var interaction_touch_starts: Dictionary = {}
+var interaction_touch_dragged: Dictionary = {}
+var interaction_mouse_active := false
+var interaction_mouse_start_position := Vector2.ZERO
+var interaction_mouse_dragged := false
+var interaction_proximity_sensor: Area3D
 var mouse_look_active := false
 var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
@@ -2247,6 +2253,28 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.set_meta("surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
 		door_leaf.add_child(door_visual)
 
+		# Each visible pull receives its own slightly enlarged 3D hit target.
+		# These areas travel with the sliding leaf, and are hit before the glass panel.
+		for handle_index in range(2):
+			var handle_side := -1.0 if handle_index == 0 else 1.0
+			var handle_target := Area3D.new()
+			handle_target.name = "EntranceDoorHandleInteractionArea_%d" % (handle_index + 1)
+			handle_target.position = Vector3(handle_side * (2.36 * 0.5 - 0.16), 1.40, 0.115)
+			handle_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+			handle_target.collision_mask = 0
+			handle_target.monitoring = false
+			handle_target.monitorable = true
+			handle_target.set_meta("interaction_type", "entrance_door")
+			handle_target.set_meta("interaction_component", "door_handle")
+			handle_target.set_meta("handle_side", "left" if handle_side < 0.0 else "right")
+			var handle_hit_shape := CollisionShape3D.new()
+			handle_hit_shape.name = "EntranceDoorHandleHitShape"
+			var handle_hit_box := BoxShape3D.new()
+			handle_hit_box.size = Vector3(0.22, 0.72, 0.24)
+			handle_hit_shape.shape = handle_hit_box
+			handle_target.add_child(handle_hit_shape)
+			door_leaf.add_child(handle_target)
+
 		entrance_door_system.add_child(door_leaf)
 		entrance_door_leaves.append(door_leaf)
 
@@ -2375,11 +2403,21 @@ func _get_interaction_shape_index(interaction_node: Node, shape_index: int) -> i
 	return -1
 
 
+func _is_within_interaction_proximity(hit_position: Vector3) -> bool:
+	if not is_instance_valid(interaction_proximity_sensor):
+		return false
+	var sensor_shape := interaction_proximity_sensor.get_node_or_null("InteractionProximityShape") as CollisionShape3D
+	if sensor_shape == null or not (sensor_shape.shape is SphereShape3D):
+		return false
+	var radius := (sensor_shape.shape as SphereShape3D).radius
+	return interaction_proximity_sensor.global_position.distance_to(hit_position) <= radius + 0.001
+
+
 func _interact_with_world_at(screen_position: Vector2) -> bool:
 	if not is_instance_valid(player_camera):
 		return false
 	var ray_origin := player_camera.project_ray_origin(screen_position)
-	var ray_end := ray_origin + player_camera.project_ray_normal(screen_position) * 22.0
+	var ray_end := ray_origin + player_camera.project_ray_normal(screen_position) * DOOR_INTERACTION_RADIUS
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
 	query.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
 	query.collide_with_areas = true
@@ -2387,6 +2425,9 @@ func _interact_with_world_at(screen_position: Vector2) -> bool:
 	query.hit_from_inside = true
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
+		return false
+	var hit_position: Vector3 = result.get("position", ray_end)
+	if not _is_within_interaction_proximity(hit_position):
 		return false
 	var collider: Object = result.get("collider")
 	return _handle_world_component_interaction(collider, int(result.get("shape", -1)))
@@ -3498,6 +3539,27 @@ func _build_camera() -> void:
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(player_camera)
 	player_camera.make_current()
+	_build_interaction_proximity_sensor()
+
+
+func _build_interaction_proximity_sensor() -> void:
+	# A compact spherical detector follows the first-person camera. Its radius is
+	# also enforced by the ray query, so an object cannot be triggered through distance.
+	interaction_proximity_sensor = Area3D.new()
+	interaction_proximity_sensor.name = "InteractionProximitySensor"
+	interaction_proximity_sensor.collision_layer = 0
+	interaction_proximity_sensor.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
+	interaction_proximity_sensor.monitoring = true
+	interaction_proximity_sensor.monitorable = false
+	interaction_proximity_sensor.set_meta("sensor_profile", "camera_centered_spherical_world_interaction_range")
+	interaction_proximity_sensor.set_meta("interaction_radius_metres", DOOR_INTERACTION_RADIUS)
+	var sensor_shape := CollisionShape3D.new()
+	sensor_shape.name = "InteractionProximityShape"
+	var sensor_sphere := SphereShape3D.new()
+	sensor_sphere.radius = DOOR_INTERACTION_RADIUS
+	sensor_shape.shape = sensor_sphere
+	interaction_proximity_sensor.add_child(sensor_shape)
+	player_camera.add_child(interaction_proximity_sensor)
 
 
 func _build_interface() -> void:
@@ -3782,6 +3844,57 @@ func _update_camera() -> void:
 	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
 
 
+func _input(event: InputEvent) -> void:
+	# World taps are collected before GUI controls consume the event. A short tap
+	# can therefore interact from either side of the screen; drags remain gestures.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			interaction_touch_starts[touch.index] = touch.position
+			interaction_touch_dragged[touch.index] = false
+		elif interaction_touch_starts.has(touch.index):
+			var touch_start: Vector2 = interaction_touch_starts[touch.index]
+			var was_dragged := bool(interaction_touch_dragged.get(touch.index, false))
+			interaction_touch_starts.erase(touch.index)
+			interaction_touch_dragged.erase(touch.index)
+			if not was_dragged and not _is_interaction_blocked_by_ui(touch_start) and not _is_interaction_blocked_by_ui(touch.position):
+				_interact_with_world_at(touch.position)
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if interaction_touch_starts.has(drag.index):
+			var touch_start: Vector2 = interaction_touch_starts[drag.index]
+			if drag.position.distance_to(touch_start) >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				interaction_touch_dragged[drag.index] = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			interaction_mouse_active = true
+			interaction_mouse_start_position = event.position
+			interaction_mouse_dragged = false
+		elif interaction_mouse_active:
+			if not interaction_mouse_dragged and not _is_interaction_blocked_by_ui(interaction_mouse_start_position) and not _is_interaction_blocked_by_ui(event.position):
+				_interact_with_world_at(event.position)
+			interaction_mouse_active = false
+			interaction_mouse_dragged = false
+	elif event is InputEventMouseMotion and interaction_mouse_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		if event.position.distance_to(interaction_mouse_start_position) >= CAMERA_DRAG_THRESHOLD_PIXELS:
+			interaction_mouse_dragged = true
+
+
+func _is_interaction_blocked_by_ui(screen_position: Vector2) -> bool:
+	var interface_layer := find_child("TestFactoryInterface", true, false) as CanvasLayer
+	if interface_layer == null:
+		return false
+	for control_node in interface_layer.find_children("*", "Control", true, false):
+		var control := control_node as Control
+		if control == null or not control.is_visible_in_tree():
+			continue
+		if control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if control.get_global_rect().has_point(screen_position):
+			return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
@@ -3801,14 +3914,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				world_touch_dragging = false
 		elif not touch.pressed:
 			if touch.index == camera_touch_index:
-				if not camera_touch_dragging:
-					_interact_with_world_at(touch.position)
 				camera_touch_index = -1
 				camera_touch_dragging = false
 				camera_touch_look_enabled = false
 			elif touch.index == world_touch_index:
-				if not world_touch_dragging:
-					_interact_with_world_at(touch.position)
 				world_touch_index = -1
 				world_touch_dragging = false
 	elif event is InputEventScreenDrag:
@@ -3831,8 +3940,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			mouse_look_dragging = false
 			camera_touch_look_enabled = event.position.x >= camera_start_x
 		else:
-			if mouse_look_active and not mouse_look_dragging:
-				_interact_with_world_at(event.position)
 			mouse_look_active = false
 			mouse_look_dragging = false
 			camera_touch_look_enabled = false
