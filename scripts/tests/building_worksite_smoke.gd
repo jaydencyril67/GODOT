@@ -20,14 +20,18 @@ func _run_building_worksite_test() -> void:
 	var original_player := factory.find_child("PlayerCharacter", true, false)
 	var original_building := factory.find_child("TestBuilding01", true, false)
 	var original_elevator := factory.find_child("TestFactoryElevatorSystem", true, false)
+	var original_entrance_system := original_building.find_child("EntranceDoorSystem", true, false) as Node3D if original_building != null else null
 	var navigation_button := factory.find_child("TestFactoryBuildingWorksiteButton", true, false) as Button
 	if navigation_button == null or not bool(navigation_button.get_meta("opens_building_worksite", false)):
 		_fail("The Test Factory is missing its Building Worksite navigation button.")
 		return
-	if original_building == null or original_elevator == null or original_player == null:
-		_fail("The original Test Factory building, elevator and player must be present.")
+	if original_building == null or original_elevator == null or original_player == null or original_entrance_system == null:
+		_fail("The original Test Factory building, elevator, entrance door and player must be present.")
 		return
-	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12:
+	var original_entrance_profile := str(original_entrance_system.get_meta("leaf_surface_finish_profile", ""))
+	var original_entrance_left := original_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	var original_entrance_open_center_x := float(original_entrance_left.get_meta("open_center_x", -1.0)) if original_entrance_left != null else -1.0
+	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
 
@@ -36,10 +40,11 @@ func _run_building_worksite_test() -> void:
 	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 31})
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
+	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
-	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
+	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject room counts outside the 2–12 range.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12:
@@ -58,18 +63,20 @@ func _run_building_worksite_test() -> void:
 		return
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
+	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null:
+	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
+	if floor_button == null or rooms_button == null or door_type_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2:
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and both settings must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -160,6 +167,29 @@ func _run_building_worksite_test() -> void:
 		_fail("Applying a room-count choice must keep the Worksite open until Create Building is pressed.")
 		return
 
+	door_type_button.pressed.emit()
+	await process_frame
+	var door_type_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
+	var door_type_grid := modal.find_child("BuildingDoorTypeGrid", true, false) as GridContainer
+	if door_type_picker == null or door_type_grid == null or door_type_grid.get_child_count() != 2:
+		_fail("Door Type must open a full-screen selector with Sliding and Push/Pull options.")
+		return
+	var sliding_option := door_type_grid.find_child("BuildingDoorTypeOption_Sliding", true, false) as Button
+	var push_pull_option := door_type_grid.find_child("BuildingDoorTypeOption_PushPull", true, false) as Button
+	if sliding_option == null or push_pull_option == null:
+		_fail("The Door Type selector must offer both Sliding and Push/Pull.")
+		return
+	sliding_option.pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if door_type_button.text != "SLIDING" or str(worksite.get_meta("selected_door_type", "")) != "Sliding":
+		_fail("Applying Sliding must update the Building Worksite selection.")
+		return
+	if factory.find_child("BuildingWorksite", true, false) != worksite:
+		_fail("Applying Door Type must keep the Worksite open until Create Building is pressed.")
+		return
+
 	create_button.pressed.emit()
 	await process_frame
 	await process_frame
@@ -183,6 +213,42 @@ func _run_building_worksite_test() -> void:
 		return
 	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 8 or int(factory.get_meta("rooms_per_floor", -1)) != 8:
 		_fail("The rebuilt Test Factory must contain exactly eight rooms per floor.")
+		return
+	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
+		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
+		return
+	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
+	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
+		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
+		return
+	var closed_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
+	var open_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 1.0)
+	var closed_right: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 1, 0.0)
+	var open_right: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 1, 1.0)
+	if open_left.origin.x >= closed_left.origin.x - 1.0 or open_right.origin.x <= closed_right.origin.x + 1.0:
+		_fail("Sliding door leaves must separate horizontally away from the centre when opened.")
+		return
+	if not open_left.basis.is_equal_approx(closed_left.basis) or not open_right.basis.is_equal_approx(closed_right.basis):
+		_fail("Sliding room-door panels must retain their orientation throughout the opening movement.")
+		return
+	factory.call("_set_room_door_visual_progress", 1.0, 0)
+	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
+	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
+	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
+	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision):
+		_fail("The sliding door's physics collider must follow the visible panel during movement.")
+		return
+	factory.call("_set_room_door_visual_progress", 0.0, 0)
+	var rebuilt_entrance_system := rebuilt_building.find_child("EntranceDoorSystem", true, false) as Node3D
+	if rebuilt_entrance_system == null:
+		_fail("The entrance door system must remain installed during an interior door-type change.")
+		return
+	if str(rebuilt_entrance_system.get_meta("leaf_surface_finish_profile", "")) != original_entrance_profile:
+		_fail("Changing the interior Door Type must not alter the entrance door's finish.")
+		return
+	var rebuilt_entrance_left := rebuilt_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x):
+		_fail("The entrance door's own sliding travel must remain unchanged by the room-door selection.")
 		return
 	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 8 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 136 or int(rebuilt_building.get_meta("room_door_count", -1)) != 136:
 		_fail("The Building Engine must rebuild all 136 rooms and room doors across 17 floors.")
