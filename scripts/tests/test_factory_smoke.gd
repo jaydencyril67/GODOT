@@ -1108,8 +1108,8 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("stage_3_2_preserved", false)):
 		_fail("Stage 3.3 must preserve all Stage 3.2 window glazing.")
 		return
-	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 5:
-		_fail("The entrance must include two moving door panes, two fixed side lights and one transom.")
+	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 3:
+		_fail("The selected Metal doors must keep only the fixed side glazing and transom transparent.")
 		return
 	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 3 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2 or int(building.get_meta("front_entry_glass_panel_count", -1)) != 3:
 		_fail("Fixed side glazing and the selected solid Metal entrance leaves must be represented separately.")
@@ -1132,8 +1132,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_center_offset_metres", 0.0)), 1.18):
 		_fail("Closed door leaves must meet precisely at the centre.")
 		return
-	if not is_equal_approx(float(building.get_meta("front_entry_door_open_center_offset_metres", 0.0)), 4.85):
-		_fail("Open door leaves must retract entirely beyond the doorway.")
+	if not is_equal_approx(float(building.get_meta("front_entry_door_open_center_offset_metres", 0.0)), 2.36):
+		_fail("The default hinged leaves must swing clear from their outer-edge pivots.")
 		return
 	if int(building.get_meta("front_entry_frame_component_count", -1)) != 16:
 		_fail("The main entrance frame, sliding-leaf rails and pull bars are incomplete.")
