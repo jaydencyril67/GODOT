@@ -104,23 +104,32 @@ func _run_elevator_cabin_occlusion_test() -> void:
 		left_return_shapes.append(left_return)
 		fixed_local_positions.append(left_return.position)
 
-	# Exercise a real travel update and ensure the new opaque panels move with the
-	# car as child geometry/collision, without changing the local door frame.
+	# Exercise the real physics-driven travel loop and ensure the new opaque
+	# panels move with the cabin while retaining their fixed local alignment.
+	var west_car := cabin_bodies[0]
+	var initial_car_y := west_car.position.y
+	var initial_return_global_position := left_return_shapes[0].global_position
 	elevator.call("request_floor", 0, 1)
 	var moving_state: Dictionary = elevator.call("get_elevator_state", 0)
 	if not bool(moving_state.get("moving", false)):
 		_fail("The west cabin must still begin travel after its doors are interlocked closed.")
 		return
-	elevator.call("_update_elevator", 0, 0.6)
+	for travel_frame in range(60):
+		await physics_frame
 	var after_travel_state: Dictionary = elevator.call("get_elevator_state", 0)
 	var after_travel_car_position: Vector3 = after_travel_state.get("car_position", Vector3.ZERO)
-	if after_travel_car_position.y <= 0.01:
-		_fail("The passenger cabin did not move during the travel check.")
+	var travel_delta_y := after_travel_car_position.y - initial_car_y
+	if travel_delta_y <= 0.01:
+		_fail("The passenger cabin did not move during the physics travel check.")
+		return
+	var expected_return_global_position := initial_return_global_position + Vector3.UP * travel_delta_y
+	if not left_return_shapes[0].global_position.is_equal_approx(expected_return_global_position):
+		_fail("The fixed side-return occlusion panel must travel with the cabin without drifting.")
 		return
 	if not left_return_shapes[0].position.is_equal_approx(fixed_local_positions[0]):
-		_fail("The fixed side-return occlusion panel must preserve its alignment while the cabin travels.")
+		_fail("The fixed side-return occlusion panel must preserve its local alignment while the cabin travels.")
 		return
-	if not bool(cabin_bodies[0].get_meta("front_portal_opaque_occlusion", false)):
+	if not bool(west_car.get_meta("front_portal_opaque_occlusion", false)):
 		_fail("The moving cabin must retain its opaque portal-occlusion policy.")
 		return
 
