@@ -4,7 +4,7 @@ extends RefCounted
 ## receive one validated configuration and rebuild their generated structure.
 
 const MIN_FLOOR_COUNT := 1
-const MAX_FLOOR_COUNT := 100
+const MAX_FLOOR_COUNT := 50
 const MIN_ROOMS_PER_FLOOR := 2
 const MAX_ROOMS_PER_FLOOR := 12
 
@@ -24,7 +24,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
-		return {"ok": false, "error": "Choose a floor count from 1 to 100."}
+		return {"ok": false, "error": "Choose a floor count from 1 to 50."}
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return {"ok": false, "error": "Choose between 2 and 12 rooms per floor."}
 
