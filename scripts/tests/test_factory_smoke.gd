@@ -1066,8 +1066,15 @@ func _run_test_factory_test() -> void:
 		if int(window_floor_counts.get(window_floor_index, 0)) != 20:
 			_fail("Every floor must have six windows on each long elevation and four on each end elevation.")
 			return
-	if room_window_owner_counts.size() != 120:
-		_fail("Windows must be assigned to all 120 distinct rooms, with no room-boundary sharing.")
+	# The ground floor intentionally has one merged main lobby with two
+	# separate facade windows, plus one enclosed rear interior room with no
+	# exterior facade. Therefore 119 distinct rooms own the 200 windows:
+	# GF-R10 owns both lobby windows, while GF-R04 is the windowless interior.
+	if room_window_owner_counts.size() != 119:
+		_fail("The 200 windows must resolve to 119 distinct rooms: the merged ground-floor lobby owns two windows and the enclosed rear interior room has none.")
+		return
+	if int(room_window_owner_counts.get("GF-R10", 0)) != 2 or room_window_owner_counts.has("GF-R04"):
+		_fail("Ground-floor window ownership must preserve the merged lobby and the enclosed rear interior room.")
 		return
 	for window_floor_index in range(10):
 		for facade_name in ["rear", "front", "left", "right"]:
