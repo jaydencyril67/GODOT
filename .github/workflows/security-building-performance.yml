@@ -9,8 +9,10 @@ on:
       - "scripts/world/security_building_construction_manager.gd"
       - "scripts/tests/security_building_construction_smoke.gd"
       - "scripts/world/test_factory.gd"
+      - "scripts/world/test_factory_elevator_system.gd"
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
+      - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
       - "scripts/digitalworld_game.gd"
       - "scenes/test_factory.tscn"
       - ".github/workflows/security-building-performance.yml"
@@ -28,6 +30,15 @@ jobs:
       script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
       pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
       log_name: test-factory-facade-alignment.log
+
+  test-factory-elevator-cabin-occlusion:
+    name: Test Factory elevator cabin visual sealing regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Test Factory elevator cabin blocks external facade bands during travel
+      script_path: scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd
+      pass_marker: "TEST_ELEVATOR_CABIN_OCCLUSION: PASS"
+      log_name: test-factory-elevator-cabin-occlusion.log
 
   security-building-performance:
     name: Six security buildings and shared collision regression
