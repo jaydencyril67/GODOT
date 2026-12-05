@@ -26,6 +26,8 @@ const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
 const WINDOW_LONG_ELEVATION_CENTERS := [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]
+const LONG_FACADE_PIER_X_CENTERS: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
+const LONG_FACADE_PIER_WIDTH := 0.64
 const WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 # CI verification rerun: keep the per-room facade ownership regression covered.
@@ -815,6 +817,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_room_ownership_enforced", true)
 	building.set_meta("window_room_owner_count", TOTAL_ROOM_COUNT)
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
+	building.set_meta("long_facade_pier_x_positions", LONG_FACADE_PIER_X_CENTERS.duplicate())
+	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
+	building.set_meta("long_facade_window_centers_x", WINDOW_LONG_ELEVATION_CENTERS.duplicate())
+	building.set_meta("ground_front_window_centers_x", WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate())
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
@@ -2103,10 +2109,12 @@ func _append_stage_3_1_architectural_identity(
 
 	# Full-height structural piers now use the same restrained graphite finish as
 	# the horizontal floor datums, creating a consistent vertical/horizontal frame.
-	var long_facade_pier_x: Array[float] = [-23.0, -13.5, -4.5, 4.5, 13.5, 23.0]
+	# Keep each pier centred in a continuous concrete mullion between window bays.
+	# The +/-8.8 m positions clear both the standard upper-floor windows and the
+	# wider ground-floor lobby windows; omitting a centre pier preserves the entry.
 	for facade_z in [-front_back_z, front_back_z]:
-		for pier_x in long_facade_pier_x:
-			_append_box(graphite_tool, unit_box, Vector3(0.64, pier_height, 0.58),
+		for pier_x in LONG_FACADE_PIER_X_CENTERS:
+			_append_box(graphite_tool, unit_box, Vector3(LONG_FACADE_PIER_WIDTH, pier_height, 0.58),
 				Vector3(pier_x, pier_center_y, facade_z))
 
 	var short_facade_pier_z: Array[float] = [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
