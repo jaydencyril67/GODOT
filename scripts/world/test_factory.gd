@@ -4770,7 +4770,7 @@ func _apply_building_floor_visuals(
 	floor_visual.set_surface_override_material(1, floor_structure_material)
 	floor_visual.set_surface_override_material(2, _create_stage_5_3_floor_material(next_floor_color, ROOM_FLOOR_ROUGHNESS, next_floor_design))
 	floor_visual.set_surface_override_material(3, _create_stage_5_3_floor_material(next_floor_color, CORRIDOR_FLOOR_ROUGHNESS, next_floor_design))
-	floor_visual.set_surface_override_material(4, _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design)
+	floor_visual.set_surface_override_material(4, _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design))
 	var color_hex := "#" + next_floor_color.to_html(false).to_upper()
 	var floor_profile := _get_stage_5_3_floor_pattern_profile(next_floor_design)
 	var tile_width := float(floor_profile.get("width", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_x", 1.0)))
