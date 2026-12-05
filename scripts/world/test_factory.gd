@@ -903,7 +903,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
-	building.set_meta("floor_surface_profile", "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin")
+	building.set_meta("floor_surface_profile", "stage_5_3_large_format_0_8m_porcelain_tiles_9_4mm_grout_rooms_matte_corridor_soft_satin_stairs_warm_beige_stone")
 	building.set_meta("interior_surface_stage", "5.5")
 	building.set_meta("interior_surface_profile", "stage_5_5_microtextured_matte_ceiling_panels_recessed_fixture_surrounds_and_continuous_transitions")
 	building.set_meta("interior_wall_finish_stage", "5.4")
@@ -1286,7 +1286,7 @@ func _build_test_factory_building() -> void:
 
 	var room_floor_material := _create_stage_5_3_floor_material(Color("#C9C6BD"), ROOM_FLOOR_ROUGHNESS)
 	var corridor_floor_material := _create_stage_5_3_floor_material(Color("#B3B1A8"), CORRIDOR_FLOOR_ROUGHNESS)
-	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#B8B6AE"), STAIR_FLOOR_ROUGHNESS)
+	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#C9B99F"), 0.82)
 	var interior_floor_visual := MeshInstance3D.new()
 	interior_floor_visual.name = "TestBuildingInteriorFloors"
 	interior_floor_visual.mesh = combined_floor_mesh
@@ -1310,8 +1310,8 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("material_count", 3)
 	interior_floor_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	interior_floor_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
-	interior_floor_visual.set_meta("stair_finish_profile", "satin_porcelain_tread_and_landing_top_surfaces")
-	interior_floor_visual.set_meta("floor_finish_profile", "large_format_0_8m_square_porcelain_rooms_matte_corridor_soft_satin_stairs_soft_satin")
+	interior_floor_visual.set_meta("stair_finish_profile", "warm_beige_matte_stone_tread_and_landing_top_surfaces")
+	interior_floor_visual.set_meta("floor_finish_profile", "large_format_0_8m_square_porcelain_rooms_matte_corridor_soft_satin_stairs_warm_beige_matte_stone")
 	building.add_child(interior_floor_visual)
 
 	var interior_wall_material := _create_stage_5_4_interior_wall_material()
@@ -1383,10 +1383,10 @@ func _build_test_factory_building() -> void:
 	building.add_child(interior_detail_visual)
 
 	var stair_rail_material := StandardMaterial3D.new()
-	stair_rail_material.albedo_color = Color("#A6B0B1")
+	stair_rail_material.albedo_color = Color("#343A3D")
 	stair_rail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	stair_rail_material.roughness = 0.50
-	stair_rail_material.metallic = 0.42
+	stair_rail_material.roughness = 0.62
+	stair_rail_material.metallic = 0.22
 
 	var stair_rail_visual := MeshInstance3D.new()
 	stair_rail_visual.name = "TestBuildingStairRailings"
@@ -1419,6 +1419,7 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.set_meta("window_frame_opening_count", window_data.size())
 	stair_rail_visual.set_meta("window_frame_component_count", window_data.size() * 4)
 	stair_rail_visual.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
+	stair_rail_visual.set_meta("stair_rail_finish_profile", "matte_graphite_powder_coated_metal")
 	stair_rail_visual.set_meta("finish_detail_stage", "5.6")
 	stair_rail_visual.set_meta("shared_metalwork_batch", true)
 	building.add_child(stair_rail_visual)
