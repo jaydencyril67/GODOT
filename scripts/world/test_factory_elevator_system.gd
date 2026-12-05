@@ -21,6 +21,7 @@ const TRAVEL_SPEED := 2.4
 const TRAVEL_ACCELERATION := 1.1
 const MINIMUM_TRAVEL_DURATION := 1.4
 const INTERACTION_RADIUS := 2.85
+const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const SHAFT_SIGNS := [-1.0, 1.0]
 
 var _player: CharacterBody3D
@@ -31,9 +32,11 @@ var _landing_doors_visual: MultiMeshInstance3D
 var _cabin_bodies: Array[AnimatableBody3D] = []
 var _cabin_door_visuals: Array[MultiMeshInstance3D] = []
 var _cabin_door_shapes: Array = []
-var _floor_panel: PanelContainer
-var _floor_status: Label
-var _floor_buttons: Array[Button] = []
+var _floor_panels: Array[Node3D] = []
+var _floor_statuses: Array[Label3D] = []
+var _floor_button_areas: Array[Area3D] = []
+var _floor_button_visuals: Array[MeshInstance3D] = []
+var _floor_button_materials: Array[StandardMaterial3D] = []
 var _active_cabin := -1
 
 
@@ -44,7 +47,6 @@ func initialize(player: CharacterBody3D) -> void:
 	_build_landing_doors()
 	for elevator_index in range(2):
 		_build_cabin(elevator_index)
-	_build_floor_selector()
 	set_meta("elevator_count", 2)
 	set_meta("floor_count", FLOOR_COUNT)
 	set_meta("landing_count", FLOOR_COUNT * 2)
@@ -60,7 +62,10 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("landing_door_body_count", 1)
 	set_meta("render_batch_count", 18)
 	set_meta("floor_display_count", _cabin_bodies.size())
-	set_meta("floor_selector_button_count", FLOOR_COUNT)
+	set_meta("floor_selector_button_count", FLOOR_COUNT * _cabin_bodies.size())
+	set_meta("floor_selector_panel_count", _floor_panels.size())
+	set_meta("floor_selector_world_space", true)
+	set_meta("hall_call_button_count", FLOOR_COUNT * 2 * 2)
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
 	set_meta("door_finish_profile", "brushed_stainless_center_opening_inset_panel_leaves")
 	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
@@ -313,6 +318,7 @@ func _build_cabin(elevator_index: int) -> void:
 	floor_display.set_meta("display_profile", "illuminated_floor_and_direction_status")
 	floor_display.rotation.y = -side_sign * PI * 0.5
 	car.add_child(floor_display)
+	_build_cabin_floor_selector(elevator_index, car, side_sign)
 
 	add_child(car)
 	_states.append({
@@ -335,89 +341,135 @@ func _build_cabin(elevator_index: int) -> void:
 
 
 
-func _build_floor_selector() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "ElevatorFloorSelectionLayer"
-	layer.layer = 34
-	add_child(layer)
+func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, side_sign: float) -> void:
+	# A real wall-mounted destination fixture moves with the cabin. Its button
+	# faces and their raycast colliders are physical 3D nodes, not a CanvasLayer.
+	var wall_sign := -side_sign
+	var panel := Node3D.new()
+	panel.name = "ElevatorDestinationPanel3D"
+	panel.position = Vector3(0.28, 0.0, wall_sign * (CABIN_WIDTH * 0.5 - 0.16))
+	panel.set_meta("controller_button_palette", true)
+	panel.set_meta("world_space_control", true)
+	panel.set_meta("elevator_index", elevator_index)
+	car.add_child(panel)
+	_floor_panels.append(panel)
 
-	_floor_panel = PanelContainer.new()
-	_floor_panel.name = "ElevatorFloorSelectionPanel"
-	_floor_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_floor_panel.offset_left = -198.0
-	_floor_panel.offset_top = 74.0
-	_floor_panel.offset_right = -12.0
-	_floor_panel.offset_bottom = 448.0
-	_floor_panel.custom_minimum_size = Vector2(186.0, 374.0)
-	_floor_panel.visible = false
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#101B20")
-	panel_style.border_color = Color("#6F888B")
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(14)
-	panel_style.content_margin_left = 10.0
-	panel_style.content_margin_right = 10.0
-	panel_style.content_margin_top = 10.0
-	panel_style.content_margin_bottom = 10.0
-	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
-	panel_style.shadow_size = 9
-	_floor_panel.add_theme_stylebox_override("panel", panel_style)
-	_floor_panel.set_meta("controller_button_palette", true)
-	layer.add_child(_floor_panel)
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	var backplate := MeshInstance3D.new()
+	backplate.name = "ElevatorDestinationPanelBackplate"
+	var backplate_mesh := BoxMesh.new()
+	backplate_mesh.size = Vector3(0.76, 1.92, 0.075)
+	backplate.mesh = backplate_mesh
+	backplate.position = Vector3(0.0, 1.42, 0.0)
+	var backplate_material := StandardMaterial3D.new()
+	backplate_material.albedo_color = Color("#101B20")
+	backplate_material.roughness = 0.34
+	backplate_material.metallic = 0.48
+	backplate_material.clearcoat_enabled = true
+	backplate_material.clearcoat = 0.16
+	backplate.material_override = backplate_material
+	backplate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	backplate.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	panel.add_child(backplate)
 
-	var column := VBoxContainer.new()
-	column.name = "ElevatorSelectorContent"
-	column.add_theme_constant_override("separation", 9)
-	_floor_panel.add_child(column)
+	var trim := MeshInstance3D.new()
+	trim.name = "ElevatorDestinationPanelTrim"
+	var trim_mesh := BoxMesh.new()
+	trim_mesh.size = Vector3(0.80, 1.96, 0.035)
+	trim.mesh = trim_mesh
+	trim.position = Vector3(0.0, 1.42, -wall_sign * 0.045)
+	var trim_material := StandardMaterial3D.new()
+	trim_material.albedo_color = Color("#829295")
+	trim_material.roughness = 0.25
+	trim_material.metallic = 0.82
+	trim.material_override = trim_material
+	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trim.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	panel.add_child(trim)
 
-	var heading := Label.new()
+	var heading := Label3D.new()
+	heading.name = "ElevatorDestinationHeading"
 	heading.text = "DESTINATION"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 12)
-	heading.add_theme_color_override("font_color", Color("#E7F1F0"))
-	column.add_child(heading)
+	heading.font_size = 32
+	heading.pixel_size = 0.003
+	heading.modulate = Color("#E7F1F0")
+	heading.outline_size = 5
+	heading.outline_modulate = Color("#101B20")
+	heading.position = Vector3(0.0, 2.22, -wall_sign * 0.085)
+	heading.rotation.y = PI if wall_sign > 0.0 else 0.0
+	panel.add_child(heading)
 
-	_floor_status = Label.new()
-	_floor_status.name = "ElevatorFloorStatus"
-	_floor_status.text = "CURRENT FLOOR  G"
-	_floor_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_floor_status.add_theme_font_size_override("font_size", 10)
-	_floor_status.add_theme_color_override("font_color", Color("#9FE3D6"))
-	column.add_child(_floor_status)
-
-	var divider := HSeparator.new()
-	divider.add_theme_color_override("font_color", Color("#38545A"))
-	column.add_child(divider)
-
-	var grid := GridContainer.new()
-	grid.name = "ElevatorDestinationGrid"
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
-	column.add_child(grid)
+	var status := Label3D.new()
+	status.name = "ElevatorFloorStatus3D"
+	status.text = "CURRENT FLOOR  G"
+	status.font_size = 22
+	status.pixel_size = 0.003
+	status.modulate = Color("#9FE3D6")
+	status.outline_size = 4
+	status.outline_modulate = Color("#101B20")
+	status.position = Vector3(0.0, 2.06, -wall_sign * 0.085)
+	status.rotation.y = PI if wall_sign > 0.0 else 0.0
+	panel.add_child(status)
+	_floor_statuses.append(status)
 
 	for floor_index in range(FLOOR_COUNT):
-		var button := Button.new()
-		button.name = "ElevatorFloorButton_%02d" % (floor_index + 1)
-		button.text = _floor_name(floor_index)
-		button.custom_minimum_size = Vector2(76.0, 40.0)
-		button.focus_mode = Control.FOCUS_NONE
-		button.toggle_mode = true
-		button.tooltip_text = "Select floor %s" % _floor_name(floor_index)
-		button.set_meta("controller_button_palette", true)
-		button.add_theme_font_size_override("font_size", 12)
-		button.add_theme_color_override("font_color", Color.WHITE)
-		button.add_theme_color_override("font_hover_color", Color.WHITE)
-		button.add_theme_color_override("font_pressed_color", Color.WHITE)
-		button.add_theme_color_override("font_disabled_color", Color("#7D8B8F"))
-		button.add_theme_stylebox_override("normal", _make_controller_button_style(Color("#173B42")))
-		button.add_theme_stylebox_override("hover", _make_controller_button_style(Color("#24515A")))
-		button.add_theme_stylebox_override("pressed", _make_controller_button_style(Color("#28745F")))
-		button.add_theme_stylebox_override("disabled", _make_controller_button_style(Color("#263238")))
-		button.add_theme_stylebox_override("focus", _make_controller_button_style(Color("#24515A")))
-		button.pressed.connect(_on_floor_button_pressed.bind(floor_index))
-		grid.add_child(button)
-		_floor_buttons.append(button)
+		var row := floor_index / 2
+		var column := floor_index % 2
+		var button := Area3D.new()
+		button.name = "ElevatorDestinationButton_%02d" % (floor_index + 1)
+		button.position = Vector3((float(column) - 0.5) * 0.30,
+			1.84 - float(row) * 0.30, -wall_sign * 0.082)
+		button.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+		button.collision_mask = 0
+		button.monitoring = false
+		button.monitorable = true
+		button.set_meta("interaction_type", "elevator_floor_button")
+		button.set_meta("elevator_index", elevator_index)
+		button.set_meta("floor_index", floor_index)
+		var button_shape := CollisionShape3D.new()
+		button_shape.name = "ElevatorDestinationButtonHitShape"
+		var button_box := BoxShape3D.new()
+		button_box.size = Vector3(0.25, 0.24, 0.09)
+		button_shape.shape = button_box
+		button.add_child(button_shape)
+
+		var button_visual := MeshInstance3D.new()
+		button_visual.name = "ElevatorDestinationButtonFace"
+		var face_mesh := BoxMesh.new()
+		face_mesh.size = Vector3(0.22, 0.21, 0.055)
+		button_visual.mesh = face_mesh
+		var button_material := StandardMaterial3D.new()
+		button_material.albedo_color = Color("#173B42")
+		button_material.roughness = 0.30
+		button_material.metallic = 0.24
+		button_material.clearcoat_enabled = true
+		button_material.clearcoat = 0.16
+		button_visual.material_override = button_material
+		button_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		button_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		button.add_child(button_visual)
+
+		var button_label := Label3D.new()
+		button_label.name = "ElevatorDestinationButtonLabel"
+		button_label.text = _floor_name(floor_index)
+		button_label.font_size = 34
+		button_label.pixel_size = 0.0028
+		button_label.modulate = Color("#E9F4F2")
+		button_label.outline_size = 4
+		button_label.outline_modulate = Color("#173B42")
+		button_label.position = Vector3(0.0, 0.0, -wall_sign * 0.034)
+		button_label.rotation.y = PI if wall_sign > 0.0 else 0.0
+		button.add_child(button_label)
+		panel.add_child(button)
+
+		_floor_button_areas.append(button)
+		_floor_button_visuals.append(button_visual)
+		_floor_button_materials.append(button_material)
+
+	panel.set_meta("button_count", FLOOR_COUNT)
+	panel.set_meta("two_column_layout", true)
+	panel.set_meta("surface_style", "brushed_metal_wall_panel_with_tactile_illuminated_buttons")
 func _process(_delta: float) -> void:
 	_update_floor_selector()
 
@@ -588,17 +640,27 @@ func get_elevator_state(elevator_index: int) -> Dictionary:
 	}
 
 
-func _on_floor_button_pressed(floor_index: int) -> void:
-	if _active_cabin >= 0:
-		request_floor(_active_cabin, floor_index, true)
-
-
+func handle_world_interaction(collider: Node) -> bool:
+	if collider == null or not is_instance_valid(collider):
+		return false
+	var interaction_type := str(collider.get_meta("interaction_type", ""))
+	var elevator_index := int(collider.get_meta("elevator_index", -1))
+	var floor_index := int(collider.get_meta("floor_index", -1))
+	if interaction_type == "elevator_floor_button":
+		if elevator_index < 0 or elevator_index >= _states.size():
+			return false
+		request_floor(elevator_index, floor_index, true)
+		return true
+	if interaction_type == "elevator_hall_call":
+		if elevator_index < 0 or elevator_index >= _states.size():
+			return false
+		request_floor(elevator_index, floor_index, false)
+		return true
+	return false
 func _update_floor_selector() -> void:
+	_active_cabin = -1
 	if not is_instance_valid(_player):
-		_floor_panel.visible = false
-		_active_cabin = -1
 		return
-	var found_cabin := -1
 	for elevator_index in range(_cabin_bodies.size()):
 		var car := _cabin_bodies[elevator_index]
 		var relative := _player.global_position - car.global_position
@@ -608,24 +670,25 @@ func _update_floor_selector() -> void:
 			and relative.y >= -0.10 and relative.y <= CABIN_HEIGHT - 0.08
 		)
 		if inside_cabin:
-			found_cabin = elevator_index
-			break
-	_active_cabin = found_cabin
-	_floor_panel.visible = found_cabin >= 0
-	if found_cabin < 0:
-		return
-	var state: Dictionary = _states[found_cabin]
-	if bool(state["moving"]):
-		var travel_arrow := "UP" if int(state["target_floor"]) > int(state["current_floor"]) else "DOWN"
-		_floor_status.text = "TRAVELLING %s  %s" % [travel_arrow, _floor_name(int(state["target_floor"]))]
-	else:
-		_floor_status.text = "CURRENT FLOOR  %s" % _floor_name(int(state["current_floor"]))
-	for floor_index in range(_floor_buttons.size()):
-		var button := _floor_buttons[floor_index]
-		button.disabled = floor_index == int(state["current_floor"]) and str(state["door_state"]) == "open"
-		button.set_pressed_no_signal(floor_index == int(state["target_floor"]) or (not bool(state["moving"]) and floor_index == int(state["current_floor"])))
+			_active_cabin = elevator_index
 
-
+		var state: Dictionary = _states[elevator_index]
+		var status := _floor_statuses[elevator_index]
+		if bool(state["moving"]):
+			var travel_arrow := "UP" if int(state["target_floor"]) > int(state["current_floor"]) else "DOWN"
+			status.text = "TRAVELLING %s  %s" % [travel_arrow, _floor_name(int(state["target_floor"]))]
+		else:
+			status.text = "CURRENT FLOOR  %s" % _floor_name(int(state["current_floor"]))
+		for floor_index in range(FLOOR_COUNT):
+			var button_index := elevator_index * FLOOR_COUNT + floor_index
+			var highlighted := floor_index == int(state["target_floor"]) or (
+				not bool(state["moving"]) and floor_index == int(state["current_floor"])
+			)
+			var material := _floor_button_materials[button_index]
+			material.albedo_color = Color("#28745F") if highlighted else Color("#173B42")
+			material.emission_enabled = highlighted
+			material.emission = Color("#3EC39D") if highlighted else Color("#173B42")
+			material.emission_energy_multiplier = 0.34 if highlighted else 0.0
 func _is_doorway_obstructed(elevator_index: int) -> bool:
 	if not is_instance_valid(_player):
 		return false
@@ -833,6 +896,24 @@ func _build_hall_call_stations() -> void:
 			for button_index in range(2):
 				var button_y := floor_y + (1.325 if button_index == 0 else 1.175)
 				var button_x := front_x - side_sign * 0.014
+				var hall_call_area := Area3D.new()
+				hall_call_area.name = "ElevatorHallCallButton_%d_F%02d_%s" % [elevator_index + 1, floor_index + 1, "UP" if button_index == 0 else "DOWN"]
+				hall_call_area.position = Vector3(button_x - side_sign * 0.014, button_y, call_z - 0.035)
+				hall_call_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+				hall_call_area.collision_mask = 0
+				hall_call_area.monitoring = false
+				hall_call_area.monitorable = true
+				hall_call_area.set_meta("interaction_type", "elevator_hall_call")
+				hall_call_area.set_meta("elevator_index", elevator_index)
+				hall_call_area.set_meta("floor_index", floor_index)
+				hall_call_area.set_meta("call_direction", "up" if button_index == 0 else "down")
+				var hall_hit_shape := CollisionShape3D.new()
+				hall_hit_shape.name = "ElevatorHallCallHitShape"
+				var hall_hit_box := BoxShape3D.new()
+				hall_hit_box.size = Vector3(0.14, 0.14, 0.14)
+				hall_hit_shape.shape = hall_hit_box
+				hall_call_area.add_child(hall_hit_shape)
+				add_child(hall_call_area)
 				metal_tool.append_from(call_button_mesh, 0,
 					Transform3D(button_basis, Vector3(button_x, button_y, call_z - 0.035)))
 				for dot_row in range(3):
