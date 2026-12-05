@@ -503,7 +503,6 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 8 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 136 or int(rebuilt_building.get_meta("room_door_count", -1)) != 136:
 		_fail("The Building Engine must rebuild all 136 rooms and room doors across 17 floors.")
 		return
-	var rebuilt_room_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	if rebuilt_room_doors == null or rebuilt_room_doors.multimesh == null or rebuilt_room_doors.multimesh.instance_count != 272:
 		_fail("The live room-count update must rebuild 272 door leaves for the 136 generated rooms.")
 		return
