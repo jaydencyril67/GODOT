@@ -114,6 +114,8 @@ const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
+const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
+const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 
 static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
@@ -360,6 +362,8 @@ var building_worksite: CanvasLayer
 var floor_count := FLOOR_COUNT
 var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
+var exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
+var interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var building_total_height := BUILDING_TOTAL_HEIGHT
 var window_opening_count := WINDOW_OPENING_COUNT
 var total_room_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
@@ -384,6 +388,8 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("room_door_type", room_door_type)
+	set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
+	set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("first_floor_room_count", rooms_per_floor)
 	set_meta("total_room_shells", total_room_count)
 	set_meta("room_door_count", total_room_door_count)
@@ -863,6 +869,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
+	building.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
+	building.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.set_meta("first_floor_room_count", rooms_per_floor)
 	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
@@ -1363,7 +1371,8 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Combined ceiling fixture mesh could not be generated.")
 		return
 
-	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material()
+	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+	exterior_concrete_material.albedo_color = exterior_paint_color
 	var secondary_concrete_material := _create_stage_5_2_secondary_concrete_material()
 	var graphite_facade_material := _create_stage_5_2_graphite_facade_material()
 	var visual := MeshInstance3D.new()
@@ -1382,6 +1391,8 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("texture_size_px", 128)
 	visual.set_meta("render_batch_count", 3)
 	visual.set_meta("single_combined_textured_mesh", true)
+	visual.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
+	visual.set_meta("painted_surface_index", 0)
 	visual.set_meta("material_surface_roles", ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
@@ -1421,7 +1432,8 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("floor_finish_profile", "large_format_0_8m_square_porcelain_rooms_matte_corridor_soft_satin_stairs_warm_beige_matte_stone")
 	building.add_child(interior_floor_visual)
 
-	var interior_wall_material := _create_stage_5_4_interior_wall_material()
+	var interior_wall_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
+	interior_wall_material.albedo_color = interior_paint_color
 
 	var interior_wall_visual := MeshInstance3D.new()
 	interior_wall_visual.name = "TestBuildingInteriorWalls"
@@ -1438,6 +1450,7 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
 	interior_wall_visual.set_meta("perimeter_wall_run_count", floor_count * 4)
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
+	interior_wall_visual.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.add_child(interior_wall_visual)
 
 	var interior_ceiling_material := _create_stage_5_5_interior_ceiling_material()
@@ -4330,26 +4343,82 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 	_close_building_worksite()
 
 
+func _apply_building_paint_visuals(
+	building: Node3D,
+	next_exterior_color: Color,
+	next_interior_color: Color
+) -> bool:
+	if not is_instance_valid(building):
+		return false
+	var exterior_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var interior_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
+		return false
+	var exterior_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+	exterior_material.albedo_color = next_exterior_color
+	var interior_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
+	interior_material.albedo_color = next_interior_color
+	exterior_visual.set_surface_override_material(0, exterior_material)
+	interior_visual.material_override = interior_material
+	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
+	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
+	exterior_visual.set_meta("exterior_paint_color", exterior_hex)
+	interior_visual.set_meta("interior_paint_color", interior_hex)
+	building.set_meta("exterior_paint_color", exterior_hex)
+	building.set_meta("interior_paint_color", interior_hex)
+	return true
+
+
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
 	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
+	var exterior_hex := str(requested_configuration.get(
+		"exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper()
+	)).strip_edges().trim_prefix("#")
+	var interior_hex := str(requested_configuration.get(
+		"interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper()
+	)).strip_edges().trim_prefix("#")
 	if requested_floor_count < 1 or requested_floor_count > 30:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
 		return false
-	if requested_floor_count == floor_count and requested_rooms_per_floor == rooms_per_floor and requested_door_type == room_door_type:
-		set_meta("building_engine_floor_count", floor_count)
-		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
-		set_meta("building_engine_door_type", room_door_type)
-		return true
+	if exterior_hex.length() != 6 or not Color.html_is_valid(exterior_hex):
+		return false
+	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
+		return false
 
+	var next_exterior_color := Color.from_string("#" + exterior_hex, exterior_paint_color)
+	var next_interior_color := Color.from_string("#" + interior_hex, interior_paint_color)
+	var structure_changed := (
+		requested_floor_count != floor_count
+		or requested_rooms_per_floor != rooms_per_floor
+		or requested_door_type != room_door_type
+	)
+	var paint_changed := (
+		not exterior_paint_color.is_equal_approx(next_exterior_color)
+		or not interior_paint_color.is_equal_approx(next_interior_color)
+	)
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(existing_building):
 		push_error("[TestFactory] Building configuration update requires the existing Test Factory building.")
 		return false
+
+	if not structure_changed:
+		if paint_changed and not _apply_building_paint_visuals(existing_building, next_exterior_color, next_interior_color):
+			push_error("[TestFactory] Paint could not be applied to the existing exterior and interior wall surfaces.")
+			return false
+		exterior_paint_color = next_exterior_color
+		interior_paint_color = next_interior_color
+		_sync_floor_count_derived_values()
+		set_meta("building_engine_floor_count", floor_count)
+		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
+		set_meta("building_engine_door_type", room_door_type)
+		set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
+		set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+		return true
 
 	var floor_overlay_parent: Control
 	if is_instance_valid(elevator_selection_overlay):
@@ -4371,6 +4440,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	floor_count = requested_floor_count
 	rooms_per_floor = requested_rooms_per_floor
 	room_door_type = requested_door_type
+	exterior_paint_color = next_exterior_color
+	interior_paint_color = next_interior_color
 	_sync_floor_count_derived_values()
 	_build_test_factory_building()
 
@@ -4387,13 +4458,14 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_engine_floor_count", floor_count)
 	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 	set_meta("building_engine_door_type", room_door_type)
+	set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
+	set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
 	if is_instance_valid(player):
 		_update_camera()
 	return true
-
 
 func apply_building_floor_count(requested_floor_count: int) -> bool:
 	return apply_building_configuration({
@@ -4426,7 +4498,15 @@ func _open_building_worksite() -> void:
 		add_child(confirm_modal)
 	overlay.name = "BuildingWorksite"
 	overlay.set_meta("opened_from_test_factory", true)
-	overlay.call("configure", confirm_modal, floor_count, rooms_per_floor, room_door_type)
+	overlay.call(
+		"configure",
+		confirm_modal,
+		floor_count,
+		rooms_per_floor,
+		room_door_type,
+		"#" + exterior_paint_color.to_html(false).to_upper(),
+		"#" + interior_paint_color.to_html(false).to_upper()
+	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
 	building_worksite = overlay

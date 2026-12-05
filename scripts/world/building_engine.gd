@@ -8,12 +8,23 @@ const MAX_FLOOR_COUNT := 30
 const MIN_ROOMS_PER_FLOOR := 2
 const MAX_ROOMS_PER_FLOOR := 12
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
+const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
+const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 
 var configuration: Dictionary = {
 	"floor_count": 10,
 	"rooms_per_floor": 12,
-	"door_type": "Push/Pull"
+	"door_type": "Push/Pull",
+	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
+	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR
 }
+
+
+func _normalise_paint_color(value: Variant, fallback: String) -> String:
+	var hex_value := str(value).strip_edges().trim_prefix("#")
+	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
+		return ""
+	return "#" + hex_value.to_upper()
 
 
 func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictionary:
@@ -25,6 +36,14 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_door_type := str(incoming.get("door_type", configuration.get("door_type", "Push/Pull")))
+	var requested_exterior_paint_color := _normalise_paint_color(
+		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR)),
+		DEFAULT_EXTERIOR_PAINT_COLOR
+	)
+	var requested_interior_paint_color := _normalise_paint_color(
+		incoming.get("interior_paint_color", configuration.get("interior_paint_color", DEFAULT_INTERIOR_PAINT_COLOR)),
+		DEFAULT_INTERIOR_PAINT_COLOR
+	)
 
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
@@ -32,11 +51,15 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose between 2 and 12 rooms per floor."}
 	if not VALID_DOOR_TYPES.has(requested_door_type):
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the room door type."}
+	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
+		return {"ok": false, "error": "Choose valid six-digit HEX colors for both exterior and interior paint."}
 
 	var requested_configuration := {
 		"floor_count": requested_floor_count,
 		"rooms_per_floor": requested_rooms_per_floor,
-		"door_type": requested_door_type
+		"door_type": requested_door_type,
+		"exterior_paint_color": requested_exterior_paint_color,
+		"interior_paint_color": requested_interior_paint_color
 	}
 	var applied := bool(preview_target.call("apply_building_configuration", requested_configuration))
 	if not applied:
@@ -47,4 +70,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_floor_count", requested_floor_count)
 	preview_target.set_meta("building_engine_rooms_per_floor", requested_rooms_per_floor)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
+	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
+	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
 	return {"ok": true, "configuration": configuration.duplicate(true)}

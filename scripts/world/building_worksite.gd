@@ -6,6 +6,129 @@ signal create_building_requested(configuration: Dictionary)
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
 const ACCENT := Color("#C58A3A")
+const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
+const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
+
+
+class PaintColorSpectrum extends Control:
+	signal color_changed(color: Color)
+	var hue := 0.0
+	var saturation := 1.0
+	var brightness := 1.0
+	var spectrum_texture: ImageTexture
+	var dragging := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func set_color_value(color: Color) -> void:
+		if not is_equal_approx(hue, color.h):
+			hue = color.h
+			_rebuild_spectrum()
+		saturation = color.s
+		brightness = color.v
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func _rebuild_spectrum() -> void:
+		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in range(128):
+			for x in range(128):
+				image.set_pixel(x, y, Color.from_hsv(hue, float(x) / 127.0, 1.0 - float(y) / 127.0))
+		spectrum_texture = ImageTexture.create_from_image(image)
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		if spectrum_texture != null:
+			draw_texture_rect(spectrum_texture, rect, false)
+		draw_rect(rect, Color("#C58A3A"), false, 1.0)
+		var cursor := Vector2(saturation * size.x, (1.0 - brightness) * size.y)
+		draw_circle(cursor, 7.0, Color("#071522"))
+		draw_arc(cursor, 7.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
+		draw_circle(cursor, 2.0, Color.WHITE)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_from_position(event.position)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_from_position(event.position)
+			accept_event()
+
+	func _update_from_position(point: Vector2) -> void:
+		if size.x <= 0.0 or size.y <= 0.0:
+			return
+		saturation = clampf(point.x / size.x, 0.0, 1.0)
+		brightness = 1.0 - clampf(point.y / size.y, 0.0, 1.0)
+		queue_redraw()
+		color_changed.emit(Color.from_hsv(hue, saturation, brightness))
+
+
+class PaintHueBar extends Control:
+	signal hue_changed(hue: float)
+	var hue := 0.0
+	var dragging := false
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0.0, 33.0)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var segments := 72
+		var segment_width := size.x / float(segments)
+		for index in range(segments):
+			var x := float(index) * segment_width
+			draw_rect(Rect2(x, 2.0, segment_width + 1.0, maxf(1.0, size.y - 4.0)), Color.from_hsv(float(index) / float(segments - 1), 1.0, 1.0))
+		var marker_x := hue * size.x
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color("#071522"), 5.0)
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color.WHITE, 2.0)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+
+	func _update_hue(x: float) -> void:
+		if size.x <= 0.0:
+			return
+		hue = clampf(x / size.x, 0.0, 1.0)
+		queue_redraw()
+		hue_changed.emit(hue)
+
 
 var screen_root: Control
 var frame_container: MarginContainer
@@ -25,13 +148,28 @@ var rooms_selection_title: Label
 var door_type_button: Button
 var door_type_selection_row: HBoxContainer
 var door_type_selection_title: Label
+var paint_button: Button
+var paint_selection_row: HBoxContainer
+var paint_selection_title: Label
 var confirm_modal: CanvasLayer
+var paint_picker_content: VBoxContainer
+var paint_color_spectrum: PaintColorSpectrum
+var paint_hue_bar: PaintHueBar
+var paint_hex_input: LineEdit
+var paint_preview_swatch: ColorRect
+var paint_preview_hex: Label
+var paint_picker_status: Label
+var selected_paint_tab := "Exterior"
 var selected_floor_count := 10
 var floor_selection_draft := 10
 var selected_rooms_per_floor := 12
 var rooms_selection_draft := 12
 var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
+var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
+var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
+var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
+var paint_draft_interior_color := DEFAULT_INTERIOR_PAINT_COLOR
 var ui_scale := 1.0
 var creation_pending := false
 
@@ -40,7 +178,9 @@ func configure(
 	alert_modal: CanvasLayer,
 	initial_floor_count: int,
 	initial_rooms_per_floor: int = 12,
-	initial_door_type: String = "Push/Pull"
+	initial_door_type: String = "Push/Pull",
+	initial_exterior_paint_color: String = DEFAULT_EXTERIOR_PAINT_COLOR,
+	initial_interior_paint_color: String = DEFAULT_INTERIOR_PAINT_COLOR
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -49,6 +189,17 @@ func configure(
 	rooms_selection_draft = selected_rooms_per_floor
 	selected_door_type = _normalise_door_type(initial_door_type)
 	door_type_selection_draft = selected_door_type
+	selected_exterior_paint_color = _normalise_paint_hex(initial_exterior_paint_color, DEFAULT_EXTERIOR_PAINT_COLOR)
+	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
+	paint_draft_exterior_color = selected_exterior_paint_color
+	paint_draft_interior_color = selected_interior_paint_color
+
+
+func _normalise_paint_hex(value: String, fallback: String) -> String:
+	var hex_value := value.strip_edges().trim_prefix("#")
+	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
+		return fallback
+	return "#" + hex_value.to_upper()
 
 
 func _ready() -> void:
@@ -57,6 +208,7 @@ func _ready() -> void:
 	set_meta("configuration_controls_added", true)
 	set_meta("floor_count_configuration_available", true)
 	set_meta("door_type_configuration_available", true)
+	set_meta("paint_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
 	_build_shell()
 	_build_configuration_controls()
@@ -230,6 +382,14 @@ func _build_configuration_controls() -> void:
 	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
 	door_type_button = door_type_selection_row.get_node("BuildingDoorTypeButton") as Button
 
+	paint_selection_row = _create_configuration_row(
+		"BuildingPaintRow", "BuildingPaintTitle", "PAINT",
+		"BuildingPaintButton", "PAINT", _open_paint_picker
+	)
+	configuration_stack.add_child(paint_selection_row)
+	paint_selection_title = paint_selection_row.get_node("BuildingPaintTitle") as Label
+	paint_button = paint_selection_row.get_node("BuildingPaintButton") as Button
+
 
 func _create_configuration_row(
 	row_name: String,
@@ -283,13 +443,13 @@ func _apply_shell_layout() -> void:
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
 	if is_instance_valid(create_building_button):
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	for selector in [floor_count_button, rooms_per_floor_button, door_type_button]:
+	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, paint_button]:
 		if is_instance_valid(selector):
 			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row]:
+	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, paint_selection_row]:
 		if is_instance_valid(row):
 			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title]:
+	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, paint_selection_title]:
 		if is_instance_valid(label_control):
 			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
 			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
@@ -487,6 +647,255 @@ func _apply_door_type_selection() -> void:
 	_update_floor_count_display()
 
 
+
+func _open_paint_picker() -> void:
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		return
+
+	paint_draft_exterior_color = selected_exterior_paint_color
+	paint_draft_interior_color = selected_interior_paint_color
+	selected_paint_tab = "Exterior"
+	_build_paint_picker_content()
+	confirm_modal.call(
+		"show_fullscreen_custom_prompt",
+		"PAINT",
+		paint_picker_content,
+		"APPLY",
+		Callable(self, "_apply_paint_selection")
+	)
+
+
+func _build_paint_picker_content() -> void:
+	paint_picker_content = VBoxContainer.new()
+	paint_picker_content.name = "BuildingPaintPickerContent"
+	paint_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	paint_picker_content.add_theme_constant_override("separation", roundi(_scaled(6.0)))
+
+	var tabs := HBoxContainer.new()
+	tabs.name = "BuildingPaintTabs"
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+	paint_picker_content.add_child(tabs)
+	for tab_name in ["Exterior", "Interior"]:
+		var tab_button := Button.new()
+		tab_button.name = "BuildingPaintTab_" + tab_name
+		tab_button.text = tab_name.to_upper()
+		tab_button.custom_minimum_size = Vector2(0.0, _scaled(38.0))
+		tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_button.focus_mode = Control.FOCUS_NONE
+		tab_button.add_theme_font_size_override("font_size", _scaled_font(13))
+		tab_button.add_theme_color_override("font_color", TEXT_MAIN)
+		_style_floor_option(tab_button, tab_name == selected_paint_tab)
+		tab_button.pressed.connect(_select_paint_tab.bind(tab_name))
+		tabs.add_child(tab_button)
+
+	var mode_label := Label.new()
+	mode_label.name = "BuildingPaintModeLabel"
+	mode_label.text = "EXTERIOR BUILDING SURFACES"
+	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode_label.add_theme_font_size_override("font_size", _scaled_font(12))
+	mode_label.add_theme_color_override("font_color", TEXT_MUTED)
+	paint_picker_content.add_child(mode_label)
+
+	var preview_row := HBoxContainer.new()
+	preview_row.name = "BuildingPaintPreviewRow"
+	preview_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	preview_row.add_theme_constant_override("separation", 9)
+	paint_picker_content.add_child(preview_row)
+
+	paint_preview_swatch = ColorRect.new()
+	paint_preview_swatch.name = "BuildingPaintPreviewSwatch"
+	paint_preview_swatch.custom_minimum_size = Vector2(_scaled(50.0), _scaled(25.0))
+	paint_preview_swatch.color = _active_paint_draft_color()
+	preview_row.add_child(paint_preview_swatch)
+
+	paint_preview_hex = Label.new()
+	paint_preview_hex.name = "BuildingPaintPreviewHex"
+	paint_preview_hex.text = paint_preview_swatch.color.to_html(false).to_upper()
+	paint_preview_hex.add_theme_font_size_override("font_size", _scaled_font(12))
+	paint_preview_hex.add_theme_color_override("font_color", TEXT_MAIN)
+	preview_row.add_child(paint_preview_hex)
+
+	var spectrum_title := Label.new()
+	spectrum_title.text = "COLOR SPECTRUM"
+	spectrum_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	spectrum_title.add_theme_color_override("font_color", ACCENT)
+	paint_picker_content.add_child(spectrum_title)
+
+	paint_color_spectrum = PaintColorSpectrum.new()
+	paint_color_spectrum.name = "BuildingPaintColorSpectrum"
+	paint_color_spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_color_spectrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	paint_color_spectrum.custom_minimum_size = Vector2(0.0, clampf(get_viewport().get_visible_rect().size.y * 0.27, 112.0, 168.0))
+	paint_color_spectrum.color_changed.connect(_on_paint_spectrum_color_changed)
+	paint_picker_content.add_child(paint_color_spectrum)
+
+	var hue_title := Label.new()
+	hue_title.text = "HUE"
+	hue_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	hue_title.add_theme_color_override("font_color", ACCENT)
+	paint_picker_content.add_child(hue_title)
+
+	paint_hue_bar = PaintHueBar.new()
+	paint_hue_bar.name = "BuildingPaintColorHue"
+	paint_hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_hue_bar.hue_changed.connect(_on_paint_hue_changed)
+	paint_picker_content.add_child(paint_hue_bar)
+
+	var hex_title := Label.new()
+	hex_title.text = "HEX CODE"
+	hex_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	hex_title.add_theme_color_override("font_color", ACCENT)
+	paint_picker_content.add_child(hex_title)
+
+	var hex_row := HBoxContainer.new()
+	hex_row.name = "BuildingPaintHexRow"
+	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hex_row.add_theme_constant_override("separation", roundi(_scaled(6.0)))
+	paint_picker_content.add_child(hex_row)
+
+	paint_hex_input = LineEdit.new()
+	paint_hex_input.name = "BuildingPaintHexInput"
+	paint_hex_input.placeholder_text = "#RRGGBB"
+	paint_hex_input.text = _active_paint_draft_color().to_html(false).to_upper()
+	paint_hex_input.max_length = 7
+	paint_hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_hex_input.custom_minimum_size = Vector2(0.0, _scaled(35.0))
+	paint_hex_input.add_theme_color_override("font_color", TEXT_MAIN)
+	paint_hex_input.add_theme_color_override("font_placeholder_color", TEXT_MUTED)
+	paint_hex_input.add_theme_color_override("caret_color", ACCENT)
+	var hex_style := StyleBoxFlat.new()
+	hex_style.bg_color = Color("#202326")
+	hex_style.border_color = Color("#514B40")
+	hex_style.set_border_width_all(1)
+	hex_style.set_corner_radius_all(7)
+	hex_style.content_margin_left = 8.0
+	hex_style.content_margin_right = 8.0
+	paint_hex_input.add_theme_stylebox_override("normal", hex_style)
+	paint_hex_input.add_theme_stylebox_override("focus", hex_style)
+	paint_hex_input.add_theme_stylebox_override("read_only", hex_style)
+	paint_hex_input.text_submitted.connect(_on_paint_hex_submitted)
+	hex_row.add_child(paint_hex_input)
+
+	var hex_apply := Button.new()
+	hex_apply.name = "ApplyBuildingPaintHexButton"
+	hex_apply.text = "APPLY"
+	hex_apply.custom_minimum_size = Vector2(_scaled(64.0), _scaled(35.0))
+	hex_apply.focus_mode = Control.FOCUS_NONE
+	hex_apply.add_theme_font_size_override("font_size", _scaled_font(11))
+	_style_floor_option(hex_apply, true)
+	hex_apply.pressed.connect(_on_paint_hex_apply)
+	hex_row.add_child(hex_apply)
+
+	paint_picker_status = Label.new()
+	paint_picker_status.name = "BuildingPaintPickerStatus"
+	paint_picker_status.text = "Choose a color, then apply both paint selections."
+	paint_picker_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	paint_picker_status.add_theme_font_size_override("font_size", _scaled_font(10))
+	paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
+	paint_picker_content.add_child(paint_picker_status)
+
+	_refresh_paint_picker_controls()
+
+
+func _active_paint_draft_color() -> Color:
+	return Color(paint_draft_exterior_color if selected_paint_tab == "Exterior" else paint_draft_interior_color)
+
+
+func _select_paint_tab(tab_name: String) -> void:
+	if tab_name != "Exterior" and tab_name != "Interior":
+		return
+	selected_paint_tab = tab_name
+	for tab in paint_picker_content.find_children("BuildingPaintTab_*", "Button", true, false):
+		_style_floor_option(tab as Button, (tab as Button).name == "BuildingPaintTab_" + selected_paint_tab)
+	var mode_label := paint_picker_content.get_node_or_null("BuildingPaintModeLabel") as Label
+	if is_instance_valid(mode_label):
+		mode_label.text = "EXTERIOR BUILDING SURFACES" if tab_name == "Exterior" else "INTERIOR WALL SURFACES"
+	_refresh_paint_picker_controls()
+
+
+func _refresh_paint_picker_controls() -> void:
+	if not is_instance_valid(paint_picker_content):
+		return
+	var selected_color := _active_paint_draft_color()
+	if is_instance_valid(paint_color_spectrum):
+		paint_color_spectrum.set_color_value(selected_color)
+	if is_instance_valid(paint_hue_bar):
+		paint_hue_bar.set_hue(selected_color.h)
+	if is_instance_valid(paint_hex_input):
+		paint_hex_input.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(paint_preview_swatch):
+		paint_preview_swatch.color = selected_color
+	if is_instance_valid(paint_preview_hex):
+		paint_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(paint_picker_status):
+		paint_picker_status.text = "EXTERIOR COLOR" if selected_paint_tab == "Exterior" else "INTERIOR COLOR"
+		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
+
+
+func _set_active_paint_draft_color(color: Color) -> void:
+	var hex_value := "#" + color.to_html(false).to_upper()
+	if selected_paint_tab == "Exterior":
+		paint_draft_exterior_color = hex_value
+	else:
+		paint_draft_interior_color = hex_value
+	if is_instance_valid(paint_preview_swatch):
+		paint_preview_swatch.color = color
+	if is_instance_valid(paint_preview_hex):
+		paint_preview_hex.text = hex_value
+	if is_instance_valid(paint_hex_input):
+		paint_hex_input.text = hex_value
+	if is_instance_valid(paint_picker_status):
+		paint_picker_status.text = "EXTERIOR COLOR" if selected_paint_tab == "Exterior" else "INTERIOR COLOR"
+		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
+	if is_instance_valid(paint_hue_bar):
+		paint_hue_bar.set_hue(color.h)
+
+
+func _on_paint_spectrum_color_changed(color: Color) -> void:
+	_set_active_paint_draft_color(color)
+
+
+func _on_paint_hue_changed(hue: float) -> void:
+	if not is_instance_valid(paint_color_spectrum):
+		return
+	paint_color_spectrum.set_hue(hue)
+	_set_active_paint_draft_color(Color.from_hsv(
+		hue, paint_color_spectrum.saturation, paint_color_spectrum.brightness
+	))
+
+
+func _on_paint_hex_submitted(value: String) -> void:
+	_apply_paint_hex(value)
+
+
+func _on_paint_hex_apply() -> void:
+	if is_instance_valid(paint_hex_input):
+		_apply_paint_hex(paint_hex_input.text)
+
+
+func _apply_paint_hex(value: String) -> void:
+	var hex_value := value.strip_edges().trim_prefix("#")
+	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
+		if is_instance_valid(paint_picker_status):
+			paint_picker_status.text = "INVALID HEX CODE — USE #RRGGBB"
+			paint_picker_status.add_theme_color_override("font_color", Color("#FF7777"))
+		return
+	var color := Color.from_string("#" + hex_value, _active_paint_draft_color())
+	if is_instance_valid(paint_color_spectrum):
+		paint_color_spectrum.set_color_value(color)
+	_set_active_paint_draft_color(color)
+
+
+func _apply_paint_selection() -> void:
+	selected_exterior_paint_color = _normalise_paint_hex(paint_draft_exterior_color, DEFAULT_EXTERIOR_PAINT_COLOR)
+	selected_interior_paint_color = _normalise_paint_hex(paint_draft_interior_color, DEFAULT_INTERIOR_PAINT_COLOR)
+	_update_floor_count_display()
+
+
 func _format_component_value(component_id: String, value: int) -> String:
 	if component_id == "BuildingFloorCount":
 		return _format_floor_count(value)
@@ -550,9 +959,13 @@ func _update_floor_count_display() -> void:
 		rooms_per_floor_button.text = _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(door_type_button):
 		door_type_button.text = selected_door_type.to_upper()
+	if is_instance_valid(paint_button):
+		paint_button.text = "PAINT"
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
+	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
+	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 
 
 func _on_create_building_pressed() -> void:
@@ -563,7 +976,9 @@ func _on_create_building_pressed() -> void:
 	create_building_requested.emit({
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
-		"door_type": selected_door_type
+		"door_type": selected_door_type,
+		"exterior_paint_color": selected_exterior_paint_color,
+		"interior_paint_color": selected_interior_paint_color
 	})
 
 

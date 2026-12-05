@@ -41,6 +41,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
+	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -49,6 +50,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
+		return
+	if bool(invalid_exterior_paint.get("ok", true)):
+		_fail("The Building Engine must reject malformed HEX paint colors.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
@@ -73,13 +77,15 @@ func _run_building_worksite_test() -> void:
 	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null:
+	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
+	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
+	if floor_button == null or rooms_button == null or door_type_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2:
-		_fail("The Worksite header must remain responsive and both settings must use the same compact two-control row.")
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
+		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -88,8 +94,8 @@ func _run_building_worksite_test() -> void:
 	if create_button.get_index() <= back_button.get_index() or not bool(create_button.get_meta("creates_test_factory_preview", false)):
 		_fail("Create Building must be placed at the right side of the header and target the live preview.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)):
-		_fail("The Building Worksite must now contain its first Building Engine setting.")
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)):
+		_fail("The Building Worksite must expose the validated Building Engine configuration controls, including Paint.")
 		return
 
 	floor_button.pressed.emit()
@@ -193,6 +199,51 @@ func _run_building_worksite_test() -> void:
 		_fail("Applying Door Type must keep the Worksite open until Create Building is pressed.")
 		return
 
+	paint_button.pressed.emit()
+	await process_frame
+	var paint_picker := modal.find_child("BuildingPaintPickerContent", true, false) as VBoxContainer
+	var exterior_tab := modal.find_child("BuildingPaintTab_Exterior", true, false) as Button
+	var interior_tab := modal.find_child("BuildingPaintTab_Interior", true, false) as Button
+	var paint_spectrum := modal.find_child("BuildingPaintColorSpectrum", true, false) as Control
+	var paint_hue := modal.find_child("BuildingPaintColorHue", true, false) as Control
+	var paint_hex := modal.find_child("BuildingPaintHexInput", true, false) as LineEdit
+	var paint_hex_apply := modal.find_child("ApplyBuildingPaintHexButton", true, false) as Button
+	var paint_swatch := modal.find_child("BuildingPaintPreviewSwatch", true, false) as ColorRect
+	if paint_picker == null or exterior_tab == null or interior_tab == null or paint_spectrum == null or paint_hue == null or paint_hex == null or paint_hex_apply == null or paint_swatch == null:
+		_fail("Paint must open the reusable full-screen alert with separate paint tabs and the complete device-style color panel.")
+		return
+	if not modal.visible or modal.find_child("FullScreenSelectionPrompt", true, false) == null:
+		_fail("The Paint color editor must run inside the reusable full-screen alert modal.")
+		return
+
+	paint_hex.text = "#58A6D6"
+	paint_hex_apply.pressed.emit()
+	await process_frame
+	if not paint_swatch.color.is_equal_approx(Color("#58A6D6")):
+		_fail("Applying an exterior HEX color must update the paint preview swatch immediately.")
+		return
+	interior_tab.pressed.emit()
+	await process_frame
+	if str(paint_hex.text).to_upper() != "#E5E1D8":
+		_fail("Switching to Interior must load the independent interior color without changing the exterior draft.")
+		return
+	paint_hex.text = "#D89A63"
+	paint_hex_apply.pressed.emit()
+	await process_frame
+	exterior_tab.pressed.emit()
+	await process_frame
+	if str(paint_hex.text).to_upper() != "#58A6D6":
+		_fail("Switching between Paint tabs must preserve each independently selected color.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if str(worksite.get_meta("selected_exterior_paint_color", "")) != "#58A6D6" or str(worksite.get_meta("selected_interior_paint_color", "")) != "#D89A63":
+		_fail("Applying Paint must save both independent HEX selections into the Worksite configuration.")
+		return
+	if factory.find_child("BuildingWorksite", true, false) != worksite:
+		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
+		return
+
 	create_button.pressed.emit()
 	await process_frame
 	await process_frame
@@ -219,6 +270,22 @@ func _run_building_worksite_test() -> void:
 		return
 	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
+		return
+	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
+		_fail("The Test Factory building must store both selected paint colors after the Building Engine rebuild.")
+		return
+	var exterior_paint_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var interior_paint_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(0) as StandardMaterial3D if exterior_paint_visual != null else null
+	var interior_paint_material := interior_paint_visual.material_override as StandardMaterial3D if interior_paint_visual != null else null
+	if exterior_paint_material == null or interior_paint_material == null:
+		_fail("The Test Factory preview must expose distinct exterior and interior painted wall materials.")
+		return
+	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
+		_fail("The exterior and interior wall materials must display their separately selected paint colors.")
+		return
+	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
+		_fail("The rebuilt building must retain normalized HEX metadata for both paint selections.")
 		return
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
@@ -304,6 +371,30 @@ func _run_building_worksite_test() -> void:
 	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, 17.85)
 	if int(repeated_ground_profile.get("room_number", -1)) != 8 or str(repeated_ground_profile.get("room_purpose", "")) != "Access Office":
 		_fail("Repeated higher floors must safely use the configured eight-room departmental catalogue.")
+		return
+
+	var paint_only_engine := factory.get("building_engine") as RefCounted
+	var paint_only_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"exterior_paint_color": "#B77C52",
+		"interior_paint_color": "#B8C6A5"
+	})
+	await process_frame
+	var paint_only_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var paint_only_exterior := paint_only_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if paint_only_building != null else null
+	var paint_only_interior := paint_only_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D if paint_only_building != null else null
+	if not bool(paint_only_result.get("ok", false)) or paint_only_building != rebuilt_building:
+		_fail("A paint-only edit must update the current building without rebuilding its geometry.")
+		return
+	if paint_only_exterior == null or paint_only_interior == null:
+		_fail("Paint-only preview updates must retain both painted surface batches.")
+		return
+	var paint_only_exterior_material := paint_only_exterior.get_surface_override_material(0) as StandardMaterial3D
+	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
+	if paint_only_exterior_material == null or paint_only_interior_material == null or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
+		_fail("A paint-only edit must tint both existing wall materials without changing other building configuration.")
+		return
+	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
+		_fail("Paint-only updates must persist the new normalized HEX colors on the existing building.")
 		return
 
 	factory.queue_free()
