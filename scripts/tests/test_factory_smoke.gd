@@ -294,6 +294,18 @@ func _run_test_factory_test() -> void:
 		return
 	var interior_details := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
 	var stair_railings := building.find_child("TestBuildingStairRailings", true, false) as MeshInstance3D
+	var stair_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	if stair_floors == null or stair_railings == null:
+		_fail("The staircase finish surfaces and railings must both exist.")
+		return
+	var stair_finish_material := stair_floors.get_surface_override_material(2) as StandardMaterial3D
+	var stair_rail_material := stair_railings.material_override as StandardMaterial3D
+	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9B99F") or not is_equal_approx(stair_finish_material.roughness, 0.82):
+		_fail("The staircase must use the selected warm beige matte stone finish.")
+		return
+	if stair_rail_material == null or stair_rail_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_material.roughness, 0.62) or not is_equal_approx(stair_rail_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
+		_fail("The staircase railings must use restrained matte graphite metal.")
+		return
 	if interior_details == null or stair_railings == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
 		return
@@ -559,7 +571,7 @@ func _run_test_factory_test() -> void:
 	if ramp_collision_count != 18 or landing_collision_count != 18:
 		_fail("The physical stair ramps and transfer landings are missing from the shared building collision body.")
 		return
-	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin":
+	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_large_format_0_8m_porcelain_tiles_9_4mm_grout_rooms_matte_corridor_soft_satin_stairs_warm_beige_stone":
 		_fail("Interior floor slabs must use the new shared neutral floor finish without reintroducing floor flicker.")
 		return
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
