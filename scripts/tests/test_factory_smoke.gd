@@ -29,8 +29,9 @@ func _run_test_factory_test() -> void:
 	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 44 or int(elevator_system.get_meta("render_batch_count", -1)) != 18 or int(elevator_system.get_meta("texture_count", -1)) != 0:
 		_fail("The paired lifts must retain forty-four moving door leaves in eighteen textureless render batches.")
 		return
-	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or elevator_system.find_child("ElevatorHallCallStationIndicators", true, false) == null:
-		_fail("Every elevator landing must have its detailed metal hall-call station and illuminated display.")
+	var hall_call_indicators := elevator_system.find_child("ElevatorHallCallStationIndicators", true, false) as MeshInstance3D
+	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or hall_call_indicators == null or int(hall_call_indicators.get_meta("direction_arrow_count", -1)) != 40:
+		_fail("Every elevator landing must have detailed metal hall-call hardware, illuminated displays and directional buttons.")
 		return
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
