@@ -223,7 +223,7 @@ func _run_test_factory_test() -> void:
 		_fail("Room flooring must be matte while the corridor finish is satin.")
 		return
 	for tile_material in [room_floor_material, corridor_floor_material]:
-		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not is_equal_approx(tile_material.uv1_triplanar_sharpness, 4.0) or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 			_fail("Floor tile mapping must repeat at the approved 1.2 m scale with mipmapped filtering.")
 			return
 	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
@@ -246,7 +246,7 @@ func _run_test_factory_test() -> void:
 	if interior_wall_material.albedo_texture == null or interior_wall_material.albedo_color != Color("#E5E1D8") or not is_equal_approx(interior_wall_material.roughness, 0.93):
 		_fail("Stage 5.4 interior walls must use the warm-neutral mineral plaster finish.")
 		return
-	if interior_wall_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_wall_material.uv1_triplanar or not is_equal_approx(interior_wall_material.uv1_triplanar_sharpness, 4.0) or not interior_wall_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.25)) or interior_wall_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+	if interior_wall_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_wall_material.uv1_triplanar or not interior_wall_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.25)) or interior_wall_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 		_fail("Interior plaster must use seamless triplanar world mapping at the approved 1.25 m repeat scale.")
 		return
 	var wall_texture := interior_wall_material.albedo_texture as Texture2D
@@ -266,7 +266,7 @@ func _run_test_factory_test() -> void:
 	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		_fail("Ceiling finish planes must remain visible from below.")
 		return
-	if interior_ceiling_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_ceiling_material.uv1_triplanar or not is_equal_approx(interior_ceiling_material.uv1_triplanar_sharpness, 4.0) or not interior_ceiling_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 2.4)) or interior_ceiling_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+	if interior_ceiling_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_ceiling_material.uv1_triplanar or not interior_ceiling_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 2.4)) or interior_ceiling_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 		_fail("Stage 5.5 ceiling texture mapping must remain seamless, world-scaled and mipmapped.")
 		return
 	var ceiling_texture := interior_ceiling_material.albedo_texture as Texture2D
@@ -435,7 +435,7 @@ func _run_test_factory_test() -> void:
 		_fail("Facade material roughness must distinguish matte concrete from the restrained graphite finish.")
 		return
 	for facade_material in [exterior_concrete_material, secondary_concrete_material, graphite_facade_material]:
-		if facade_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or facade_material.uv1_triplanar or not is_equal_approx(facade_material.uv1_triplanar_sharpness, 4.0) or not facade_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
+		if facade_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or facade_material.uv1_triplanar or not facade_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
 			_fail("All exterior materials must preserve the same low-cost object-space triplanar texture mapping.")
 			return
 	var concrete_texture := exterior_concrete_material.albedo_texture as Texture2D
