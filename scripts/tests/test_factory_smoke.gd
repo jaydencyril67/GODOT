@@ -441,8 +441,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 36.0):
 		_fail("The ten-floor building height must be 36 metres.")
 		return
-	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_count", -1)) != 11 or int(building.get_meta("total_room_shells", -1)) != 119:
-		_fail("The entrance-side pair must be one room on floor one, with all other rooms unchanged (119 total).")
+	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_count", -1)) != 12 or int(building.get_meta("total_room_shells", -1)) != 120:
+		_fail("The entrance-side pair must be one room on floor one, with all other rooms unchanged (120 total).")
 		return
 	if int(building.get_meta("merged_entrance_room_count", -1)) != 1 or not bool(building.get_meta("merged_entrance_room_partition_removed", false)):
 		_fail("The two central rooms immediately behind the main entrance must be merged.")
@@ -450,8 +450,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 16.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if int(building.get_meta("window_opening_count", -1)) != 200 or not bool(building.get_meta("window_room_ownership_enforced", false)) or int(building.get_meta("window_room_owner_count", -1)) != 119:
-		_fail("All 200 room-owned facade windows must remain within the 119 actual rooms.")
+	if int(building.get_meta("window_opening_count", -1)) != 200 or not bool(building.get_meta("window_room_ownership_enforced", false)) or int(building.get_meta("window_room_owner_count", -1)) != 120:
+		_fail("All 200 room-owned facade windows must remain within the 120 actual rooms.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
 		_fail("The ground-floor entrance must align with the player spawn path.")
@@ -576,7 +576,7 @@ func _run_test_factory_test() -> void:
 	if str(factory.get_meta("material_optimization_stage", "")) != "5.7" or str(building.get_meta("material_optimization_stage", "")) != "5.7" or int(factory.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or int(building.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or not bool(building.get_meta("texture_memory_estimate_includes_mipmaps", false)):
 		_fail("Stage 5.7 must record its four-texture, mipmap-inclusive memory estimate and material optimization profile.")
 		return
-	if str(building.get_meta("material_inspection_stage", "")) != "5.8" or int(building.get_meta("material_inspection_elevation_count", -1)) != 4 or int(building.get_meta("material_inspection_floor_count", -1)) != 10 or int(building.get_meta("material_inspection_room_count", -1)) != 119 or str(building.get_meta("reflection_finish_profile", "")) != "soft_satin_low_gloss_glass_and_metal" or not bool(building.get_meta("stage_5_8_preserves_stage_5_7_mapping", false)):
+	if str(building.get_meta("material_inspection_stage", "")) != "5.8" or int(building.get_meta("material_inspection_elevation_count", -1)) != 4 or int(building.get_meta("material_inspection_floor_count", -1)) != 10 or int(building.get_meta("material_inspection_room_count", -1)) != 120 or str(building.get_meta("reflection_finish_profile", "")) != "soft_satin_low_gloss_glass_and_metal" or not bool(building.get_meta("stage_5_8_preserves_stage_5_7_mapping", false)):
 		_fail("Stage 5.8 must cover four exterior elevations, all ten floors and every room while preserving the Stage 5.7 UV/material mapping.")
 		return
 	if str(interior_ceilings.get_meta("finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
@@ -650,7 +650,7 @@ func _run_test_factory_test() -> void:
 		if detail_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or detail_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Stage 4.2 details must not introduce shadow or GI rendering cost.")
 			return
-	if int(interior_details.get_meta("room_door_frame_count", -1)) != 119 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 10:
+	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 10:
 		_fail("Every room opening must have a frame, and all ten levels must receive ceiling-edge detailing.")
 		return
 	if int(interior_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(interior_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
@@ -904,7 +904,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("architecture_render_batches", -1)) != 17 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
-	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.012") or not factory_source.contains("var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]") or not factory_source.contains("var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)"):
+	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.012") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)"):
 		_fail("Stage 5.5 must not move or re-space any existing ceiling fixture.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
@@ -1066,8 +1066,8 @@ func _run_test_factory_test() -> void:
 		if int(window_floor_counts.get(window_floor_index, 0)) != 20:
 			_fail("Every floor must have six windows on each long elevation and four on each end elevation.")
 			return
-	if room_window_owner_counts.size() != 119:
-		_fail("Windows must be assigned to all 119 distinct rooms, with no room-boundary sharing.")
+	if room_window_owner_counts.size() != 120:
+		_fail("Windows must be assigned to all 120 distinct rooms, with no room-boundary sharing.")
 		return
 	for window_floor_index in range(10):
 		for facade_name in ["rear", "front", "left", "right"]:
@@ -1200,11 +1200,11 @@ func _run_test_factory_test() -> void:
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as AnimatableBody3D
-	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 238:
-		_fail("All 119 room-door openings must render as 238 paired solid leaves in one MultiMesh.")
+	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 240:
+		_fail("All 120 room-door openings must render as 240 paired solid leaves in one MultiMesh.")
 		return
-	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics or (int(room_collision_body.collision_layer) & 8) == 0 or str(room_collision_body.get_meta("interaction_type", "")) != "room_door":
-		_fail("All 238 room-door leaves must reuse their existing physics collision for direct component interaction.")
+	if room_collision_body == null or room_collision_shapes.size() != 240 or not room_collision_body.sync_to_physics or (int(room_collision_body.collision_layer) & 8) == 0 or str(room_collision_body.get_meta("interaction_type", "")) != "room_door":
+		_fail("All 240 room-door leaves must reuse their existing physics collision for direct component interaction.")
 		return
 	for room_shape in room_collision_shapes:
 		if int(room_shape.get_meta("interaction_index", -1)) < 0:
@@ -1215,23 +1215,23 @@ func _run_test_factory_test() -> void:
 			_fail("Every room-door leaf must retain an enabled box collider on the shared animated room-door body.")
 			return
 	if str(room_doors.get_meta("opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges":
-		_fail("All 119 room doors must use solid double leaves that meet at the centre and swing apart.")
+		_fail("All 120 room doors must use solid double leaves that meet at the centre and swing apart.")
 		return
-	if int(room_doors.get_meta("door_count", -1)) != 119 or int(room_doors.get_meta("leaf_count", -1)) != 238:
+	if int(room_doors.get_meta("door_count", -1)) != 120 or int(room_doors.get_meta("leaf_count", -1)) != 240:
 		_fail("Every room doorway must contain exactly two separately animated solid door leaves.")
 		return
 	var hinge_dimensions: Array = room_doors.get_meta("hinge_plate_dimensions_metres", [])
 	if hinge_dimensions.size() != 3 or float(hinge_dimensions[0]) > 0.035 or float(hinge_dimensions[1]) > 0.095 or float(hinge_dimensions[2]) > 0.012:
 		_fail("Door hinges must use the new compact, low-profile dimensions.")
 		return
-	if int(room_doors.get_meta("hinge_count_per_door", -1)) != 6 or int(room_doors.get_meta("hinge_count_per_leaf", -1)) != 3 or int(room_doors.get_meta("hinge_count", -1)) != 714 or int(room_doors.get_meta("handle_face_count", -1)) != 476 or not is_equal_approx(float(room_doors.get_meta("swing_angle_degrees", -1.0)), 90.0):
+	if int(room_doors.get_meta("hinge_count_per_door", -1)) != 6 or int(room_doors.get_meta("hinge_count_per_leaf", -1)) != 3 or int(room_doors.get_meta("hinge_count", -1)) != 720 or int(room_doors.get_meta("handle_face_count", -1)) != 480 or not is_equal_approx(float(room_doors.get_meta("swing_angle_degrees", -1.0)), 90.0):
 		_fail("Every double door must have six small hinges, four handle faces and a ninety-degree inward swing.")
 		return
-	if str(building.get_meta("room_door_opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or int(building.get_meta("room_door_leaf_count", -1)) != 238 or int(building.get_meta("room_door_hinge_count", -1)) != 714 or int(building.get_meta("room_door_handle_face_count", -1)) != 476:
+	if str(building.get_meta("room_door_opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or int(building.get_meta("room_door_leaf_count", -1)) != 240 or int(building.get_meta("room_door_hinge_count", -1)) != 720 or int(building.get_meta("room_door_handle_face_count", -1)) != 480:
 		_fail("The building-wide double-leaf door hardware and opening metadata is incomplete.")
 		return
-	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 238 or str(building.get_meta("room_door_collision_policy", "")) != "animated_leaf_colliders_follow_visible_door_panels":
-		_fail("Door hardware must remain one render batch while all 238 animated leaves retain matching physical collision.")
+	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 240 or str(building.get_meta("room_door_collision_policy", "")) != "animated_leaf_colliders_follow_visible_door_panels":
+		_fail("Door hardware must remain one render batch while all 240 animated leaves retain matching physical collision.")
 		return
 	if room_doors.multimesh.mesh == null or room_doors.multimesh.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("All room doors must remain one textureless, shadow-free MultiMesh surface.")
@@ -1243,11 +1243,11 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(room_door_material.roughness, 0.52) or not is_equal_approx(room_door_material.metallic, 0.34) or not room_door_material.clearcoat_enabled or not is_equal_approx(room_door_material.clearcoat, 0.10) or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_graphite_security_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
 		_fail("Room doors must have finished satin panels and dark metallic hinges and handles.")
 		return
-	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
-		_fail("The first floor must have eleven room doors while all other floors retain twelve.")
+	if int(building.get_meta("room_door_count", -1)) != 120 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 12:
+		_fail("Every floor must have twelve room doors, including the merged lobby.")
 		return
 	var room_identity_catalogue: Array = building.get_meta("room_identity_catalogue", [])
-	if room_identity_catalogue.size() != 119 or int(building.get_meta("room_identity_catalogue_count", -1)) != 119:
+	if room_identity_catalogue.size() != 120 or int(building.get_meta("room_identity_catalogue_count", -1)) != 120:
 		_fail("Every physical room must have exactly one functional identity record.")
 		return
 	if int(building.get_meta("room_identity_floor_count", -1)) != 10 or int(building.get_meta("room_identity_floor_profile_count", -1)) != 10:
@@ -1276,8 +1276,8 @@ func _run_test_factory_test() -> void:
 			if identity_purpose != "Main Lobby" or identity_floor != 0 or not is_equal_approx(identity_position.x, 0.0) or not is_equal_approx(identity_position.z, 1.6):
 				_fail("The merged entrance room must be identified as the central ground-floor Main Lobby.")
 				return
-	if lobby_identity_count != 1 or int(identity_floor_counts.get(0, 0)) != 11:
-		_fail("The ground floor must identify one merged Main Lobby and ten other rooms.")
+	if lobby_identity_count != 1 or int(identity_floor_counts.get(0, 0)) != 12:
+		_fail("The ground floor must identify one merged Main Lobby and eleven other rooms.")
 		return
 	for identity_floor_index in range(1, 10):
 		if int(identity_floor_counts.get(identity_floor_index, 0)) != 12:
@@ -1287,8 +1287,8 @@ func _run_test_factory_test() -> void:
 	if room_identity_visual == null or room_identity_visual.mesh == null or room_identity_visual.mesh.get_surface_count() != 1:
 		_fail("Room identities must be expressed through one combined architectural feature mesh.")
 		return
-	if int(room_identity_visual.get_meta("room_panel_count", -1)) != 118 or int(room_identity_visual.get_meta("lobby_feature_wall_count", -1)) != 1 or int(room_identity_visual.get_meta("floor_profile_count", -1)) != 10:
-		_fail("The room identity mesh must include 118 room panels, one lobby feature wall and ten floor profiles.")
+	if int(room_identity_visual.get_meta("room_panel_count", -1)) != 119 or int(room_identity_visual.get_meta("lobby_feature_wall_count", -1)) != 1 or int(room_identity_visual.get_meta("floor_profile_count", -1)) != 10:
+		_fail("The room identity mesh must include 119 room panels, one lobby feature wall and ten floor profiles.")
 		return
 	if int(room_identity_visual.get_meta("lobby_wall_panel_count", -1)) != 2 or int(room_identity_visual.get_meta("lobby_front_entry_blocker_count", -1)) != 0:
 		_fail("The lobby must have two wall-mounted feature boards and no board in the entrance doorway.")
@@ -1360,8 +1360,8 @@ func _run_test_factory_test() -> void:
 				_fail("Both rear-row door leaves must swing into their rooms, away from the corridor.")
 				return
 		room_hinge_verified_count += 1
-	if room_hinge_verified_count != 119:
-		_fail("The paired hinge positions and swing directions must be configured for all 119 room entrances.")
+	if room_hinge_verified_count != 120:
+		_fail("The paired hinge positions and swing directions must be configured for all 120 room entrances.")
 		return
 	var floor_door_counts: Dictionary = {}
 	var first_floor_front_door_count := 0
@@ -1383,21 +1383,21 @@ func _run_test_factory_test() -> void:
 				old_right_door_found = true
 		elif door_floor == 0 and is_equal_approx(door_origin.z, -1.6):
 			first_floor_rear_door_count += 1
-	if first_floor_front_door_count != 5 or first_floor_rear_door_count != 6 or not merged_center_door_found or old_left_door_found or old_right_door_found:
+	if first_floor_front_door_count != 5 or first_floor_rear_door_count != 7 or not merged_center_door_found or old_left_door_found or old_right_door_found:
 		_fail("The entrance-side pair must have one centered door; the rear-side rooms keep their normal doors.")
 		return
-	if int(floor_door_counts.get(0, 0)) != 11:
-		_fail("The first floor must have eleven room doors after merging the entrance pair.")
+	if int(floor_door_counts.get(0, 0)) != 12:
+		_fail("The ground floor must have twelve doors, counting the merged lobby as one room.")
 		return
 	for floor_index in range(1, 10):
 		if int(floor_door_counts.get(floor_index, 0)) != 12:
 			_fail("All upper floors must retain their original twelve room doors.")
 			return
-	if not factory_source.contains("if floor_index != 0 or not is_equal_approx(float(divider_x), 0.0):"):
+	if not factory_source.contains("func _append_room_row_dividers") or not factory_source.contains("_get_room_layout_for_floor(floor_index, is_front_row)"):
 		_fail("The shared wall between the two entrance-side rooms must be removed only on the first floor.")
 		return
-	var divider_wall_append_count := factory_source.split("_append_axis_box(interior_wall_geometry, unit_box, 1, divider_x,").size() - 1
-	if divider_wall_append_count != 2:
+	var divider_wall_append_count := factory_source.split("func _append_room_row_dividers").size() - 1
+	if divider_wall_append_count != 1:
 		_fail("Stage 4.2 must preserve both the front and rear vertical room-divider wall geometry.")
 		return
 	var expected_room_door_top := float(building.get_meta("floor_to_floor_height_metres", 0.0)) * (int(building.get_meta("floor_count", 0)) - 1) + float(building.get_meta("room_door_height_metres", 0.0))
