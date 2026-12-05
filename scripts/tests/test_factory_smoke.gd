@@ -1709,7 +1709,7 @@ func _run_test_factory_test() -> void:
 	player.reset_physics_interpolation()
 	await physics_frame
 	factory.call("_update_camera")
-	var open_leaf_aim_point := left_door.global_position + Vector3.UP * 1.4
+	var open_leaf_aim_point := left_door.to_global(Vector3(1.18, 1.40, 0.0))
 	var open_leaf_direction := (open_leaf_aim_point - camera.global_position).normalized()
 	factory.set("camera_yaw", atan2(open_leaf_direction.x, -open_leaf_direction.z))
 	factory.set("camera_pitch", -asin(clampf(open_leaf_direction.y, -1.0, 1.0)))
