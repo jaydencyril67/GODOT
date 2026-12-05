@@ -11,6 +11,10 @@ const CABIN_DEPTH := 2.82
 const CABIN_WIDTH := 3.78
 const CABIN_HEIGHT := 2.72
 const DOOR_WIDTH := 1.8
+const CABIN_PORTAL_FRAME_DEPTH := 0.12
+const CABIN_PORTAL_SIDE_RETURN_WIDTH := (CABIN_WIDTH - DOOR_WIDTH) * 0.5
+const CABIN_PORTAL_SIDE_RETURN_CENTER_Z := DOOR_WIDTH * 0.5 + CABIN_PORTAL_SIDE_RETURN_WIDTH * 0.5
+const CABIN_PORTAL_HEADER_HEIGHT := CABIN_HEIGHT - DOOR_HEIGHT
 const DOOR_HEIGHT := 2.52
 const DOOR_PANEL_WIDTH := DOOR_WIDTH * 0.5
 const DOOR_PANEL_TRAVEL := 0.85
@@ -228,6 +232,11 @@ func _build_cabin(elevator_index: int) -> void:
 	var center_x := side_sign * (BUILDING_HALF_LENGTH + SHAFT_OFFSET)
 	var car := AnimatableBody3D.new()
 	car.name = "ElevatorCabinBody_%s" % ("West" if side_sign < 0.0 else "East")
+	car.set_meta("front_portal_clear_opening_width_metres", DOOR_WIDTH)
+	car.set_meta("front_portal_side_return_count", 2)
+	car.set_meta("front_portal_header_panel_count", 1)
+	car.set_meta("front_portal_opaque_occlusion", true)
+	var cabin_portal_x := -side_sign * (CABIN_DEPTH * 0.5 - CABIN_PORTAL_FRAME_DEPTH * 0.5)
 	car.position = Vector3(center_x, 0.0, 0.0)
 	car.collision_layer = 1
 	car.collision_mask = 1
@@ -242,6 +251,20 @@ func _build_cabin(elevator_index: int) -> void:
 			Vector3(0.0, CABIN_HEIGHT * 0.5, z_side * (CABIN_WIDTH * 0.5 - 0.06)), "CabinSideWall")
 	_add_car_collision(car, Vector3(0.12, CABIN_HEIGHT, CABIN_WIDTH),
 		Vector3(side_sign * (CABIN_DEPTH * 0.5 - 0.06), CABIN_HEIGHT * 0.5, 0.0), "CabinRearWall")
+	# The moving centre-opening doors cover only the 1.8 m passage. Close the
+	# remaining left/right portal reveals with fixed opaque returns so the
+	# building's exterior graphite floor bands and shaft structure cannot be seen
+	# through the sides of the cabin doorway while the passenger car travels.
+	for return_side in [-1.0, 1.0]:
+		_add_car_collision(car,
+			Vector3(CABIN_PORTAL_FRAME_DEPTH, DOOR_HEIGHT, CABIN_PORTAL_SIDE_RETURN_WIDTH),
+			Vector3(cabin_portal_x, DOOR_HEIGHT * 0.5,
+				return_side * CABIN_PORTAL_SIDE_RETURN_CENTER_Z),
+			"CabinPortalSideReturnCollision_%s" % ("Left" if return_side < 0.0 else "Right"))
+	_add_car_collision(car,
+		Vector3(CABIN_PORTAL_FRAME_DEPTH, CABIN_PORTAL_HEADER_HEIGHT, CABIN_WIDTH),
+		Vector3(cabin_portal_x, DOOR_HEIGHT + CABIN_PORTAL_HEADER_HEIGHT * 0.5, 0.0),
+		"CabinPortalHeaderCollision")
 	_add_car_collision(car, Vector3(CABIN_DEPTH, 0.12, CABIN_WIDTH),
 		Vector3(0.0, CABIN_HEIGHT - 0.06, 0.0), "CabinCeiling")
 
@@ -255,6 +278,17 @@ func _build_cabin(elevator_index: int) -> void:
 			Vector3(0.0, CABIN_HEIGHT * 0.5, z_side * (CABIN_WIDTH * 0.5 - 0.06)))
 	_append_box(cabin_tool, unit_box, Vector3(0.12, CABIN_HEIGHT, CABIN_WIDTH),
 		Vector3(side_sign * (CABIN_DEPTH * 0.5 - 0.06), CABIN_HEIGHT * 0.5, 0.0))
+	# These fixed wall returns occupy the unused width beside the moving doors.
+	# They are part of the cabin's existing combined wall mesh, so the fix adds
+	# no render batch and preserves the independent sliding-door animation.
+	for return_side in [-1.0, 1.0]:
+		_append_box(cabin_tool, unit_box,
+			Vector3(CABIN_PORTAL_FRAME_DEPTH, DOOR_HEIGHT, CABIN_PORTAL_SIDE_RETURN_WIDTH),
+			Vector3(cabin_portal_x, DOOR_HEIGHT * 0.5,
+				return_side * CABIN_PORTAL_SIDE_RETURN_CENTER_Z))
+	_append_box(cabin_tool, unit_box,
+		Vector3(CABIN_PORTAL_FRAME_DEPTH, CABIN_PORTAL_HEADER_HEIGHT, CABIN_WIDTH),
+		Vector3(cabin_portal_x, DOOR_HEIGHT + CABIN_PORTAL_HEADER_HEIGHT * 0.5, 0.0))
 	_append_box(cabin_tool, unit_box, Vector3(CABIN_DEPTH, 0.10, CABIN_WIDTH),
 		Vector3(0.0, CABIN_HEIGHT - 0.05, 0.0))
 	cabin_tool.generate_normals()
@@ -275,6 +309,11 @@ func _build_cabin(elevator_index: int) -> void:
 	cabin_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cabin_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	cabin_visual.set_meta("finish_profile", "satin_brushed_stainless_steel")
+	cabin_visual.set_meta("front_portal_side_return_count", 2)
+	cabin_visual.set_meta("front_portal_header_panel_count", 1)
+	cabin_visual.set_meta("front_portal_clear_opening_width_metres", DOOR_WIDTH)
+	cabin_visual.set_meta("front_portal_occlusion_profile", "opaque_fixed_side_returns_and_full_width_header_around_interlocked_moving_doors")
+	cabin_visual.set_meta("combined_cabin_shell_surface_count", cabin_mesh.get_surface_count())
 	car.add_child(cabin_visual)
 	_build_cabin_floor_finish(car)
 	_build_cabin_finishes(car, side_sign)
