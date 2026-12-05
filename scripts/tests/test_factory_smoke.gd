@@ -1204,6 +1204,9 @@ func _run_test_factory_test() -> void:
 	if factory.find_child("TestFactoryEntranceDoorButton", true, false) != null:
 		_fail("The old floating right-side OPEN/CLOSE button must be removed completely.")
 		return
+	if str(factory.get_meta("room_door_type", "")) != "Push/Pull" or str(building.get_meta("room_door_type", "")) != "Push/Pull":
+		_fail("The Test Factory must default to the normal Push/Pull room-door type.")
+		return
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as AnimatableBody3D
