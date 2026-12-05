@@ -45,8 +45,8 @@ const INTERIOR_CEILING_TEXTURE_SIZE := 256
 const INTERIOR_WALL_CLADDING_THICKNESS := 0.012
 const ESTIMATED_ARCHITECTURE_TEXTURE_MEMORY_BYTES := 21845 + 87381 * 3
 const ROOM_FLOOR_ROUGHNESS := 0.84
-const CORRIDOR_FLOOR_ROUGHNESS := 0.58
-const STAIR_FLOOR_ROUGHNESS := 0.64
+const CORRIDOR_FLOOR_ROUGHNESS := 0.72
+const STAIR_FLOOR_ROUGHNESS := 0.74
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
@@ -750,7 +750,7 @@ func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
 		return _stage_5_2_graphite_facade_material
 	var material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
 	material.albedo_color = Color("#343B40")
-	material.roughness = 0.78
+	material.roughness = 0.84
 	material.metallic = 0.0
 	_stage_5_2_graphite_facade_material = material
 	return _stage_5_2_graphite_facade_material
@@ -799,6 +799,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_5_6_preserves_opening_and_hinge_logic", true)
 	building.set_meta("material_optimization_stage", "5.7")
 	building.set_meta("stage_5_7_preserves_stage_5_6_finishes", true)
+	building.set_meta("material_inspection_stage", "5.8")
+	building.set_meta("material_inspection_elevation_count", 4)
+	building.set_meta("material_inspection_floor_count", FLOOR_COUNT)
+	building.set_meta("material_inspection_room_count", TOTAL_ROOM_COUNT)
+	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
+	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
 	building.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	building.set_meta("texture_cache_profile", "four_shared_l8_mipmapped_textures_and_shared_material_variants")
 	building.set_meta("texture_memory_estimate_bytes", ESTIMATED_ARCHITECTURE_TEXTURE_MEMORY_BYTES)
@@ -1348,8 +1354,8 @@ func _build_test_factory_building() -> void:
 	var interior_detail_material := StandardMaterial3D.new()
 	interior_detail_material.albedo_color = Color("#B7C0BF")
 	interior_detail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	interior_detail_material.roughness = 0.48
-	interior_detail_material.metallic = 0.16
+	interior_detail_material.roughness = 0.62
+	interior_detail_material.metallic = 0.08
 
 	var interior_detail_visual := MeshInstance3D.new()
 	interior_detail_visual.name = "TestBuildingInteriorDetails"
@@ -1379,8 +1385,8 @@ func _build_test_factory_building() -> void:
 	var stair_rail_material := StandardMaterial3D.new()
 	stair_rail_material.albedo_color = Color("#A6B0B1")
 	stair_rail_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	stair_rail_material.roughness = 0.32
-	stair_rail_material.metallic = 0.72
+	stair_rail_material.roughness = 0.50
+	stair_rail_material.metallic = 0.42
 
 	var stair_rail_visual := MeshInstance3D.new()
 	stair_rail_visual.name = "TestBuildingStairRailings"
@@ -1421,11 +1427,11 @@ func _build_test_factory_building() -> void:
 	glazing_material.albedo_color = Color(0.62, 0.75, 0.81, 0.28)
 	glazing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	glazing_material.roughness = 0.13
-	glazing_material.metallic = 0.04
+	glazing_material.roughness = 0.36
+	glazing_material.metallic = 0.02
 	glazing_material.clearcoat_enabled = true
-	glazing_material.clearcoat = 0.72
-	glazing_material.clearcoat_roughness = 0.06
+	glazing_material.clearcoat = 0.12
+	glazing_material.clearcoat_roughness = 0.35
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
@@ -2139,11 +2145,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	door_material.vertex_color_use_as_albedo = true
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.28
-	door_material.metallic = 0.34
+	door_material.roughness = 0.40
+	door_material.metallic = 0.18
 	door_material.clearcoat_enabled = true
-	door_material.clearcoat = 0.32
-	door_material.clearcoat_roughness = 0.10
+	door_material.clearcoat = 0.12
+	door_material.clearcoat_roughness = 0.34
 
 	var leaf_mesh := _create_entrance_door_leaf_mesh(2.36, 2.50)
 	if leaf_mesh == null or leaf_mesh.get_surface_count() != 1:
@@ -2349,11 +2355,11 @@ func _build_room_door_system(building: Node3D) -> void:
 	door_material.albedo_color = Color.WHITE
 	door_material.vertex_color_use_as_albedo = true
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.38
-	door_material.metallic = 0.52
+	door_material.roughness = 0.52
+	door_material.metallic = 0.34
 	door_material.clearcoat_enabled = true
-	door_material.clearcoat = 0.24
-	door_material.clearcoat_roughness = 0.12
+	door_material.clearcoat = 0.10
+	door_material.clearcoat_roughness = 0.35
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -2991,11 +2997,11 @@ func _build_openable_window_system(
 	panel_material.vertex_color_use_as_albedo = true
 	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	panel_material.roughness = 0.22
-	panel_material.metallic = 0.24
+	panel_material.roughness = 0.38
+	panel_material.metallic = 0.12
 	panel_material.clearcoat_enabled = true
-	panel_material.clearcoat = 0.36
-	panel_material.clearcoat_roughness = 0.10
+	panel_material.clearcoat = 0.12
+	panel_material.clearcoat_roughness = 0.34
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

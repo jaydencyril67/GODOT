@@ -219,7 +219,7 @@ func _run_test_factory_test() -> void:
 	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#B3B1A8"):
 		_fail("Room and corridor tile finishes must use distinct neutral colour values.")
 		return
-	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.58):
+	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.72):
 		_fail("Room flooring must be matte while the corridor finish is satin.")
 		return
 	for tile_material in [room_floor_material, corridor_floor_material]:
@@ -237,7 +237,7 @@ func _run_test_factory_test() -> void:
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
-	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.58) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B8B6AE"), 0.64) != interior_floors.get_surface_override_material(2):
+	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B8B6AE"), 0.74) != interior_floors.get_surface_override_material(2):
 		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
 		return
 	if factory.call("_create_stage_5_4_interior_wall_material") != interior_wall_material or factory.call("_create_stage_5_5_interior_ceiling_material") != interior_ceiling_material:
@@ -279,6 +279,9 @@ func _run_test_factory_test() -> void:
 		return
 	if str(factory.get_meta("material_optimization_stage", "")) != "5.7" or str(building.get_meta("material_optimization_stage", "")) != "5.7" or int(factory.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or int(building.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or not bool(building.get_meta("texture_memory_estimate_includes_mipmaps", false)):
 		_fail("Stage 5.7 must record its four-texture, mipmap-inclusive memory estimate and material optimization profile.")
+		return
+	if str(building.get_meta("material_inspection_stage", "")) != "5.8" or int(building.get_meta("material_inspection_elevation_count", -1)) != 4 or int(building.get_meta("material_inspection_floor_count", -1)) != 10 or int(building.get_meta("material_inspection_room_count", -1)) != 119 or str(building.get_meta("reflection_finish_profile", "")) != "soft_satin_low_gloss_glass_and_metal" or not bool(building.get_meta("stage_5_8_preserves_stage_5_7_mapping", false)):
+		_fail("Stage 5.8 must cover four exterior elevations, all ten floors and every room while preserving the Stage 5.7 UV/material mapping.")
 		return
 	if str(interior_ceilings.get_meta("finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
 		_fail("The combined ceiling surface must identify the Stage 5.5 premium finish.")
@@ -400,10 +403,10 @@ func _run_test_factory_test() -> void:
 	if interior_detail_material == null or stair_rail_material == null:
 		_fail("The shared interior-detail and stair-rail materials must be assigned.")
 		return
-	if interior_detail_material.albedo_texture != null or interior_detail_material.albedo_color != Color("#B7C0BF") or not is_equal_approx(interior_detail_material.roughness, 0.48):
+	if interior_detail_material.albedo_texture != null or interior_detail_material.albedo_color != Color("#B7C0BF") or not is_equal_approx(interior_detail_material.roughness, 0.62):
 		_fail("Baseboards, partition caps, door casings and ceiling borders must share the satin-neutral finish.")
 		return
-	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#A6B0B1") or not is_equal_approx(stair_rail_material.roughness, 0.32) or not is_equal_approx(stair_rail_material.metallic, 0.72):
+	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#A6B0B1") or not is_equal_approx(stair_rail_material.roughness, 0.50) or not is_equal_approx(stair_rail_material.metallic, 0.42):
 		_fail("Stair handrails and window frames must use the satin-anodized aluminium finish.")
 		return
 	if not bool(building.get_meta("stair_railing_collision_included", false)):
@@ -431,7 +434,7 @@ func _run_test_factory_test() -> void:
 	if exterior_concrete_material.albedo_color != Color("#B9B9B2") or secondary_concrete_material.albedo_color != Color("#969994") or graphite_facade_material.albedo_color != Color("#343B40"):
 		_fail("The shell, structural piers and graphite facade accents must use the approved premium palette.")
 		return
-	if not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(secondary_concrete_material.roughness, 0.94) or not is_equal_approx(graphite_facade_material.roughness, 0.78):
+	if not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(secondary_concrete_material.roughness, 0.94) or not is_equal_approx(graphite_facade_material.roughness, 0.84):
 		_fail("Facade material roughness must distinguish matte concrete from the restrained graphite finish.")
 		return
 	for facade_material in [exterior_concrete_material, secondary_concrete_material, graphite_facade_material]:
@@ -484,7 +487,7 @@ func _run_test_factory_test() -> void:
 		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
 		return
 	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(2) as StandardMaterial3D
-	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#B8B6AE") or not is_equal_approx(stair_surface_finish_material.roughness, 0.64):
+	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#B8B6AE") or not is_equal_approx(stair_surface_finish_material.roughness, 0.74):
 		_fail("Stair surfaces must reuse the shared tile map with a satin finish.")
 		return
 	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
@@ -642,7 +645,7 @@ func _run_test_factory_test() -> void:
 	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
 		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
 		return
-	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.22) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_tint_high_transparency_clearcoat_glass":
+	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.38) or not is_equal_approx(operable_window_material.clearcoat, 0.12) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_tint_high_transparency_clearcoat_glass":
 		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and clear coated glazing.")
 		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
@@ -722,8 +725,8 @@ func _run_test_factory_test() -> void:
 	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glazing_material.albedo_color.a <= 0.0 or glazing_material.albedo_color.a >= 1.0:
 		_fail("Window panes must remain lightly tinted and see-through.")
 		return
-	if glazing_material.roughness > 0.15 or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.72) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
-		_fail("Fixed entrance glazing must use the polished low-tint Stage 5.6 glass finish.")
+	if not is_equal_approx(glazing_material.roughness, 0.36) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.12) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.35) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
+		_fail("Fixed entrance glazing must retain high transparency with soft, low-gloss reflections.")
 		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
@@ -850,7 +853,7 @@ func _run_test_factory_test() -> void:
 	if room_door_material == null or room_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not room_door_material.vertex_color_use_as_albedo or room_door_material.albedo_texture != null:
 		_fail("The room doors must use one opaque, untextured vertex-coloured material.")
 		return
-	if room_door_material.roughness > 0.40 or room_door_material.metallic < 0.50 or not room_door_material.clearcoat_enabled or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_graphite_security_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
+	if not is_equal_approx(room_door_material.roughness, 0.52) or not is_equal_approx(room_door_material.metallic, 0.34) or not room_door_material.clearcoat_enabled or not is_equal_approx(room_door_material.clearcoat, 0.10) or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_graphite_security_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
 		_fail("Room doors must have finished satin panels and dark metallic hinges and handles.")
 		return
 	if int(building.get_meta("room_door_count", -1)) != 119 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 11:
@@ -1070,7 +1073,7 @@ func _run_test_factory_test() -> void:
 		if door_material == null or not door_material.vertex_color_use_as_albedo or door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 			_fail("Door frame and tinted glass must share one textureless vertex-coloured surface.")
 			return
-		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.28) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
+		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.40) or not is_equal_approx(door_material.clearcoat, 0.12) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
 			_fail("Moving entrance doors must use the finished satin-metal and coated-glass surface profile.")
 			return
 		if door_collision == null or not door_collision.shape is BoxShape3D:
