@@ -1,6 +1,10 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const BUILDING_HALF_LENGTH := 24.0
+const SHORT_FACADE_GRAPHITE_X_CENTER := 24.18
+const SHORT_FACADE_GRAPHITE_X_TOLERANCE := 0.40
+const EXPECTED_FACADE_SHAFT_CLEAR_WIDTH := 4.8
 const CABIN_DEPTH := 2.82
 const CABIN_WIDTH := 3.78
 const CABIN_HEIGHT := 2.72
@@ -33,6 +37,42 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	var frame_visual := elevator.find_child("ElevatorShaftFramesAndLandingSurrounds", true, false) as MeshInstance3D
 	if frame_visual == null or int(frame_visual.get_meta("horizontal_floor_band_count", -1)) != 0 or not bool(frame_visual.get_meta("stacked_floor_plate_visuals_removed", false)):
 		_fail("The shaft must remain free of repeated horizontal graphite floor bands.")
+		return
+
+	# Verify the exterior graphite mesh itself leaves the complete lift-shaft
+	# footprint clear on both short elevations. Cabin-only checks cannot catch
+	# decorative façade geometry that physically overlaps the moving car.
+	var building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	if building_visual == null or building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
+		_fail("The combined building facade mesh is required for the shaft-clearance regression.")
+		return
+	if not is_equal_approx(float(building_visual.get_meta("short_facade_elevator_clear_width_metres", 0.0)), EXPECTED_FACADE_SHAFT_CLEAR_WIDTH):
+		_fail("Both short elevations must reserve the full elevator-shaft facade clearance.")
+		return
+	if int(building_visual.get_meta("short_facade_elevator_floor_band_segment_count", -1)) != 36 or int(building_visual.get_meta("short_facade_elevator_crown_segment_count", -1)) != 4:
+		_fail("Short-elevation floor bands and roof crowns must be split into the expected shaft-clear segments.")
+		return
+	if int(building_visual.get_meta("long_facade_floor_band_run_count", -1)) != 18:
+		_fail("The long elevations must retain all continuous graphite floor-band runs.")
+		return
+	var graphite_arrays: Array = building_visual.mesh.surface_get_arrays(2)
+	var graphite_vertices: PackedVector3Array = graphite_arrays[Mesh.ARRAY_VERTEX]
+	if graphite_vertices.is_empty():
+		_fail("The combined graphite facade surface must not be empty.")
+		return
+	var shaft_clear_half_width := EXPECTED_FACADE_SHAFT_CLEAR_WIDTH * 0.5
+	var long_facade_band_corner_preserved := false
+	for vertex in graphite_vertices:
+		var near_short_facade_band_depth := absf(absf(vertex.x) - SHORT_FACADE_GRAPHITE_X_CENTER) <= SHORT_FACADE_GRAPHITE_X_TOLERANCE
+		if near_short_facade_band_depth and absf(vertex.z) < shaft_clear_half_width - 0.001:
+			_fail("Black graphite facade geometry still intrudes into the elevator shaft clearance on a short elevation.")
+			return
+		var at_long_facade_band_edge := absf(absf(vertex.x) - (BUILDING_HALF_LENGTH + 0.25)) < 0.001 and absf(absf(vertex.z) - (16.0 + 0.23)) < 0.001
+		var at_first_floor_band_edge := absf(vertex.y - (3.6 - 0.08 - 0.10)) < 0.001 or absf(vertex.y - (3.6 - 0.08 + 0.10)) < 0.001
+		if at_long_facade_band_edge and at_first_floor_band_edge:
+			long_facade_band_corner_preserved = true
+	if not long_facade_band_corner_preserved:
+		_fail("Splitting the elevator-facing bands must not remove the continuous long-elevation facade bands.")
 		return
 
 	var cabin_bodies: Array[AnimatableBody3D] = []
