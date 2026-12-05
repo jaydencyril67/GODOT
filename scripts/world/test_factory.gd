@@ -1499,7 +1499,7 @@ func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, flo
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
 				6.55, 11.8, panel_detail_y, 0.018, 0.035)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				5.95, 11.2, panel_detail_y - 0.003, 0.014, 0.022)
+				6.1, 11.2, panel_detail_y - 0.003, 0.014, 0.022)
 
 			# Fine satin bezel surrounds the existing room diffuser without moving it.
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
