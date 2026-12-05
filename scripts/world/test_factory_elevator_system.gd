@@ -414,7 +414,7 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	_floor_statuses.append(status)
 
 	for floor_index in range(FLOOR_COUNT):
-		var row := floor_index / 2
+		var row: int = floori(float(floor_index) / 2.0)
 		var column := floor_index % 2
 		var button := Area3D.new()
 		button.name = "ElevatorDestinationButton_%02d" % (floor_index + 1)
