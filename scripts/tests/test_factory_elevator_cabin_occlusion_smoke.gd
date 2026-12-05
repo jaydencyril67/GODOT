@@ -1,0 +1,165 @@
+extends SceneTree
+
+const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const CABIN_DEPTH := 2.82
+const CABIN_WIDTH := 3.78
+const CABIN_HEIGHT := 2.72
+const DOOR_WIDTH := 1.8
+const DOOR_HEIGHT := 2.52
+const PORTAL_FRAME_DEPTH := 0.12
+const SIDE_RETURN_WIDTH := (CABIN_WIDTH - DOOR_WIDTH) * 0.5
+const SIDE_RETURN_CENTER_Z := DOOR_WIDTH * 0.5 + SIDE_RETURN_WIDTH * 0.5
+const HEADER_HEIGHT := CABIN_HEIGHT - DOOR_HEIGHT
+const EXPECTED_CABIN_NAMES := ["ElevatorCabinBody_West", "ElevatorCabinBody_East"]
+
+
+func _initialize() -> void:
+	call_deferred("_run_elevator_cabin_occlusion_test")
+
+
+func _run_elevator_cabin_occlusion_test() -> void:
+	print("TEST_ELEVATOR_CABIN_OCCLUSION: START")
+	var factory := TestFactoryScene.instantiate() as Node3D
+	if factory == null:
+		_fail("The Test Factory scene could not be instantiated.")
+		return
+	root.add_child(factory)
+	await process_frame
+
+	var elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
+	if elevator == null or int(elevator.get_meta("elevator_count", -1)) != 2:
+		_fail("Both independent passenger elevators must be installed.")
+		return
+	var frame_visual := elevator.find_child("ElevatorShaftFramesAndLandingSurrounds", true, false) as MeshInstance3D
+	if frame_visual == null or int(frame_visual.get_meta("horizontal_floor_band_count", -1)) != 0 or not bool(frame_visual.get_meta("stacked_floor_plate_visuals_removed", false)):
+		_fail("The shaft must remain free of repeated horizontal graphite floor bands.")
+		return
+
+	var cabin_visuals: Array[MeshInstance3D] = []
+	var cabin_bodies: Array[AnimatableBody3D] = []
+	var left_return_shapes: Array[CollisionShape3D] = []
+	var fixed_local_positions: Array[Vector3] = []
+	for cabin_name in EXPECTED_CABIN_NAMES:
+		var car := elevator.find_child(cabin_name, true, false) as AnimatableBody3D
+		if car == null or not car.sync_to_physics or not bool(car.get_meta("is_moving_platform", false)):
+			_fail("%s must remain a physics-synchronised moving passenger cabin." % cabin_name)
+			return
+		var cabin_visual := car.find_child("ElevatorCabinInterior", true, false) as MeshInstance3D
+		if cabin_visual == null or cabin_visual.mesh == null or cabin_visual.mesh.get_surface_count() != 1:
+			_fail("%s must keep one combined interior shell mesh." % cabin_name)
+			return
+		var cabin_material := cabin_visual.material_override as StandardMaterial3D
+		if cabin_material == null or cabin_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or cabin_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+			_fail("%s portal blocking surfaces must be fully opaque and visible from inside the cabin." % cabin_name)
+			return
+		if int(cabin_visual.get_meta("front_portal_side_return_count", -1)) != 2 or int(cabin_visual.get_meta("front_portal_header_panel_count", -1)) != 1 or not is_equal_approx(float(cabin_visual.get_meta("front_portal_clear_opening_width_metres", 0.0)), DOOR_WIDTH):
+			_fail("%s must have two fixed portal returns, a header and the original clear centre-door opening." % cabin_name)
+			return
+
+		var vertices := _get_mesh_vertices(cabin_visual.mesh)
+		if vertices.is_empty():
+			_fail("%s interior shell mesh is empty." % cabin_name)
+			return
+		var vertex_lookup: Dictionary = {}
+		for vertex in vertices:
+			vertex_lookup[_quantize_vertex(vertex)] = true
+
+		var portal_x := 0.0
+		var side_sign := -1.0 if cabin_name.ends_with("West") else 1.0
+		portal_x = -side_sign * (CABIN_DEPTH * 0.5 - PORTAL_FRAME_DEPTH * 0.5)
+		for return_side in [-1.0, 1.0]:
+			var return_center := Vector3(portal_x, DOOR_HEIGHT * 0.5, return_side * SIDE_RETURN_CENTER_Z)
+			if not _has_all_box_corners(vertex_lookup, return_center, Vector3(PORTAL_FRAME_DEPTH, DOOR_HEIGHT, SIDE_RETURN_WIDTH)):
+				_fail("%s is missing a full-height opaque side return beside the sliding doors." % cabin_name)
+				return
+		var header_center := Vector3(portal_x, DOOR_HEIGHT + HEADER_HEIGHT * 0.5, 0.0)
+		if not _has_all_box_corners(vertex_lookup, header_center, Vector3(PORTAL_FRAME_DEPTH, HEADER_HEIGHT, CABIN_WIDTH)):
+			_fail("%s is missing the opaque header above the moving door opening." % cabin_name)
+			return
+
+		var left_return := car.find_child("CabinPortalSideReturnCollision_Left", true, false) as CollisionShape3D
+		var right_return := car.find_child("CabinPortalSideReturnCollision_Right", true, false) as CollisionShape3D
+		var header_collision := car.find_child("CabinPortalHeaderCollision", true, false) as CollisionShape3D
+		if left_return == null or right_return == null or header_collision == null:
+			_fail("%s fixed visual portal panels must have matching physical collision." % cabin_name)
+			return
+		if not _box_matches(left_return, Vector3(PORTAL_FRAME_DEPTH, DOOR_HEIGHT, SIDE_RETURN_WIDTH), Vector3(portal_x, DOOR_HEIGHT * 0.5, -SIDE_RETURN_CENTER_Z)) or not _box_matches(right_return, Vector3(PORTAL_FRAME_DEPTH, DOOR_HEIGHT, SIDE_RETURN_WIDTH), Vector3(portal_x, DOOR_HEIGHT * 0.5, SIDE_RETURN_CENTER_Z)):
+			_fail("%s side-return colliders do not close the complete side reveals." % cabin_name)
+			return
+		if not _box_matches(header_collision, Vector3(PORTAL_FRAME_DEPTH, HEADER_HEIGHT, CABIN_WIDTH), header_center):
+			_fail("%s header collider does not close the area above the door leaves." % cabin_name)
+			return
+		var door_left := car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D
+		var door_right := car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D
+		if door_left == null or door_right == null or door_left.disabled or door_right.disabled:
+			_fail("%s must retain both active moving door-leaf colliders." % cabin_name)
+			return
+		if not (door_left.shape is BoxShape3D) or not (door_right.shape is BoxShape3D):
+			_fail("%s moving door leaves must retain their original box colliders." % cabin_name)
+			return
+		if not is_equal_approx((door_left.shape as BoxShape3D).size.z, DOOR_WIDTH * 0.5) or not is_equal_approx((door_right.shape as BoxShape3D).size.z, DOOR_WIDTH * 0.5):
+			_fail("%s clear centre-door opening dimensions have changed." % cabin_name)
+			return
+
+		cabin_visuals.append(cabin_visual)
+		cabin_bodies.append(car)
+		left_return_shapes.append(left_return)
+		fixed_local_positions.append(left_return.position)
+
+	# Exercise a real travel update and ensure the new opaque panels move with the
+	# car as child geometry/collision, without changing the local door frame.
+	elevator.call("request_floor", 0, 1)
+	var moving_state: Dictionary = elevator.call("get_elevator_state", 0)
+	if not bool(moving_state.get("moving", false)):
+		_fail("The west cabin must still begin travel after its doors are interlocked closed.")
+		return
+	elevator.call("_update_elevator", 0, 0.6)
+	var after_travel_state: Dictionary = elevator.call("get_elevator_state", 0)
+	if float((after_travel_state.get("car_position", Vector3.ZERO) as Vector3).y) <= 0.01:
+		_fail("The passenger cabin did not move during the travel check.")
+		return
+	if not left_return_shapes[0].position.is_equal_approx(fixed_local_positions[0]):
+		_fail("The fixed side-return occlusion panel must preserve its alignment while the cabin travels.")
+		return
+	if not bool(cabin_bodies[0].get_meta("front_portal_opaque_occlusion", false)):
+		_fail("The moving cabin must retain its opaque portal-occlusion policy.")
+		return
+
+	print("TEST_ELEVATOR_CABIN_OCCLUSION: PASS")
+	quit(0)
+
+
+func _get_mesh_vertices(mesh: ArrayMesh) -> PackedVector3Array:
+	var combined := PackedVector3Array()
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		combined.append_array(vertices)
+	return combined
+
+
+func _has_all_box_corners(vertex_lookup: Dictionary, center: Vector3, size: Vector3) -> bool:
+	for x_sign in [-1.0, 1.0]:
+		for y_sign in [-1.0, 1.0]:
+			for z_sign in [-1.0, 1.0]:
+				var corner := center + Vector3(x_sign * size.x * 0.5, y_sign * size.y * 0.5, z_sign * size.z * 0.5)
+				if not vertex_lookup.has(_quantize_vertex(corner)):
+					return false
+	return true
+
+
+func _quantize_vertex(vertex: Vector3) -> Vector3i:
+	return Vector3i(roundi(vertex.x * 1000.0), roundi(vertex.y * 1000.0), roundi(vertex.z * 1000.0))
+
+
+func _box_matches(shape_node: CollisionShape3D, expected_size: Vector3, expected_position: Vector3) -> bool:
+	if not (shape_node.shape is BoxShape3D):
+		return false
+	var box := shape_node.shape as BoxShape3D
+	return box.size.is_equal_approx(expected_size) and shape_node.position.is_equal_approx(expected_position)
+
+
+func _fail(message: String) -> void:
+	push_error("[ElevatorCabinOcclusion] " + message)
+	print("TEST_ELEVATOR_CABIN_OCCLUSION: FAIL")
+	quit(1)
