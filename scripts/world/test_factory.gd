@@ -359,6 +359,7 @@ var elevator_system: Node3D
 var building_worksite: CanvasLayer
 var floor_count := FLOOR_COUNT
 var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
+var room_door_type := "Push/Pull"
 var building_total_height := BUILDING_TOTAL_HEIGHT
 var window_opening_count := WINDOW_OPENING_COUNT
 var total_room_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
@@ -374,6 +375,7 @@ var selected_elevator_floor := -1
 func _sync_floor_count_derived_values() -> void:
 	floor_count = clampi(floor_count, 1, 30)
 	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
+	room_door_type = "Sliding" if room_door_type == "Sliding" else "Push/Pull"
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * 20
 	total_room_count = floor_count * rooms_per_floor
@@ -381,6 +383,7 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("building_wall_height_metres", building_total_height)
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
+	set_meta("room_door_type", room_door_type)
 	set_meta("first_floor_room_count", rooms_per_floor)
 	set_meta("total_room_shells", total_room_count)
 	set_meta("room_door_count", total_room_door_count)
@@ -859,6 +862,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
+	building.set_meta("room_door_type", room_door_type)
 	building.set_meta("first_floor_room_count", rooms_per_floor)
 	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
@@ -2776,20 +2780,25 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("leaf_count", multimesh.instance_count)
 	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
 	room_door_multimesh.set_meta("texture_count", 0)
-	room_door_multimesh.set_meta("opening_style", "double_leaf_center_split_hinged_swing_into_room")
-	room_door_multimesh.set_meta("panel_style", "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges")
-	room_door_multimesh.set_meta("hinge_count_per_door", 6)
-	room_door_multimesh.set_meta("hinge_count_per_leaf", 3)
-	room_door_multimesh.set_meta("hinge_visibility", "small_low_profile_nearly_unnoticeable")
+	var is_sliding_door := room_door_type == "Sliding"
+	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
+	var door_panel_style := "paired_solid_panels_with_recessed_vertical_pulls_and_horizontal_guide_rails" if is_sliding_door else "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges"
+	room_door_multimesh.set_meta("door_type", room_door_type)
+	room_door_multimesh.set_meta("opening_style", door_opening_style)
+	room_door_multimesh.set_meta("panel_style", door_panel_style)
+	room_door_multimesh.set_meta("hinge_count_per_door", 0 if is_sliding_door else 6)
+	room_door_multimesh.set_meta("hinge_count_per_leaf", 0 if is_sliding_door else 3)
+	room_door_multimesh.set_meta("hinge_visibility", "none_sliding_guide_hardware" if is_sliding_door else "small_low_profile_nearly_unnoticeable")
 	room_door_multimesh.set_meta("finish_detail_stage", "5.6")
 	room_door_multimesh.set_meta("surface_finish_profile", "satin_finished_graphite_security_panels")
-	room_door_multimesh.set_meta("hardware_finish_profile", "dark_metal_hinges_and_recessed_handles")
-	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [0.035, 0.095, 0.012])
+	room_door_multimesh.set_meta("hardware_finish_profile", "dark_metal_sliding_guides_and_recessed_pulls" if is_sliding_door else "dark_metal_hinges_and_recessed_handles")
+	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
-	room_door_multimesh.set_meta("swing_angle_degrees", 90.0)
-	room_door_multimesh.set_meta("collision_policy", "animated_leaf_physics_colliders_follow_each_swinging_panel")
-	room_door_multimesh.set_meta("hinge_count", total_room_door_count * 6)
+	room_door_multimesh.set_meta("swing_angle_degrees", 0.0 if is_sliding_door else 90.0)
+	room_door_multimesh.set_meta("slide_distance_metres", ROOM_DOOR_WIDTH * 0.5 if is_sliding_door else 0.0)
+	room_door_multimesh.set_meta("collision_policy", "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel")
+	room_door_multimesh.set_meta("hinge_count", 0 if is_sliding_door else total_room_door_count * 6)
 	room_door_multimesh.set_meta("handle_face_count", total_room_door_count * 4)
 	building.add_child(room_door_multimesh)
 
@@ -2821,7 +2830,8 @@ func _build_room_door_system(building: Node3D) -> void:
 					"room_column_index": int(room_identity["column_index"]),
 					"room_left_x": float(room_identity["left_x"]),
 					"room_right_x": float(room_identity["right_x"]),
-					"is_main_lobby": bool(room_identity["is_main_lobby"])
+					"is_main_lobby": bool(room_identity["is_main_lobby"]),
+					"door_type": room_door_type
 				})
 				multimesh.set_instance_transform(door_index * 2, _get_room_door_leaf_transform(door_index, 0, 0.0))
 				multimesh.set_instance_transform(door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, 0.0))
@@ -2850,8 +2860,9 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_multimesh_instance_count", multimesh.instance_count)
 	building.set_meta("room_door_render_batch_count", 1)
 	building.set_meta("room_door_collision_shape_count", room_door_collision_shapes.size())
-	building.set_meta("room_door_opening_style", "double_leaf_center_split_hinged_swing_into_room")
-	building.set_meta("room_door_hinge_count", room_door_data.size() * 6)
+	building.set_meta("room_door_type", room_door_type)
+	building.set_meta("room_door_opening_style", door_opening_style)
+	building.set_meta("room_door_hinge_count", 0 if is_sliding_door else room_door_data.size() * 6)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 4)
 	building.set_meta("room_door_hardware_render_batch_count", 1)
 	building.set_meta("room_door_collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
@@ -2859,6 +2870,7 @@ func _build_room_door_system(building: Node3D) -> void:
 
 func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
+	var is_sliding_door := room_door_type == "Sliding"
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var leaf_width := ROOM_DOOR_WIDTH * 0.5
 	var half_width := leaf_width * 0.5
@@ -2885,9 +2897,17 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 			Vector3(0.0, center_y + 0.55, face_side * 0.111), trim_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
 			Vector3(0.0, center_y - 0.55, face_side * 0.111), trim_color)
-		for hinge_y in [0.26, center_y, ROOM_DOOR_HEIGHT - 0.26]:
-			_append_colored_box(tool, Vector3(0.035, 0.095, 0.012),
-				Vector3(-half_width + 0.045, hinge_y, face_side * 0.105), hardware_color)
+		if is_sliding_door:
+			for rail_y in [ROOM_DOOR_HEIGHT - 0.12, 0.12]:
+				_append_colored_box(tool, Vector3(leaf_width - 0.12, 0.035, 0.045),
+					Vector3(0.0, rail_y, face_side * 0.105), hardware_color)
+			for roller_y in [ROOM_DOOR_HEIGHT - 0.20, 0.20]:
+				_append_colored_box(tool, Vector3(0.075, 0.075, 0.045),
+					Vector3(-half_width + 0.09, roller_y, face_side * 0.125), trim_color)
+		else:
+			for hinge_y in [0.26, center_y, ROOM_DOOR_HEIGHT - 0.26]:
+				_append_colored_box(tool, Vector3(0.035, 0.095, 0.012),
+					Vector3(-half_width + 0.045, hinge_y, face_side * 0.105), hardware_color)
 		var handle_x := half_width - 0.24
 		var handle_y := center_y - 0.12
 		_append_colored_box(tool, Vector3(0.105, 0.30, 0.025),
@@ -2906,6 +2926,14 @@ func _get_room_door_leaf_transform(door_index: int, leaf_index: int, progress: f
 		return Transform3D.IDENTITY
 	var door_record: Dictionary = room_door_data[door_index]
 	var is_right_leaf := leaf_index == 1
+	if str(door_record.get("door_type", room_door_type)) == "Sliding":
+		var slide_direction := 1.0 if is_right_leaf else -1.0
+		var slide_distance := ROOM_DOOR_WIDTH * 0.5 * clampf(progress, 0.0, 1.0)
+		var base_center := float(door_record["position"].x) + slide_direction * ROOM_DOOR_WIDTH * 0.25
+		var sliding_center := Vector3(base_center + slide_direction * slide_distance,
+			float(door_record["position"].y), float(door_record["position"].z))
+		var sliding_basis := Basis(Vector3.UP, PI) if is_right_leaf else Basis.IDENTITY
+		return Transform3D(sliding_basis, sliding_center)
 	var hinge_position: Vector3 = door_record["right_hinge_position"] if is_right_leaf else door_record["left_hinge_position"]
 	var swing_angle := float(door_record["swing_angle"]) * clampf(progress, 0.0, 1.0)
 	if is_right_leaf:
@@ -4258,13 +4286,17 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
+	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
 	if requested_floor_count < 1 or requested_floor_count > 30:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
-	if requested_floor_count == floor_count and requested_rooms_per_floor == rooms_per_floor:
+	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
+		return false
+	if requested_floor_count == floor_count and requested_rooms_per_floor == rooms_per_floor and requested_door_type == room_door_type:
 		set_meta("building_engine_floor_count", floor_count)
 		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
+		set_meta("building_engine_door_type", room_door_type)
 		return true
 
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
@@ -4291,6 +4323,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	elevator_system = null
 	floor_count = requested_floor_count
 	rooms_per_floor = requested_rooms_per_floor
+	room_door_type = requested_door_type
 	_sync_floor_count_derived_values()
 	_build_test_factory_building()
 
@@ -4306,6 +4339,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		factory_details_label.text = "WINDOWS: %d     ROOMS: %d     TEXTURES: 0" % [window_opening_count, total_room_count]
 	set_meta("building_engine_floor_count", floor_count)
 	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
+	set_meta("building_engine_door_type", room_door_type)
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
@@ -4317,7 +4351,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 func apply_building_floor_count(requested_floor_count: int) -> bool:
 	return apply_building_configuration({
 		"floor_count": requested_floor_count,
-		"rooms_per_floor": rooms_per_floor
+		"rooms_per_floor": rooms_per_floor,
+		"door_type": room_door_type
 	})
 
 
@@ -4344,7 +4379,7 @@ func _open_building_worksite() -> void:
 		add_child(confirm_modal)
 	overlay.name = "BuildingWorksite"
 	overlay.set_meta("opened_from_test_factory", true)
-	overlay.call("configure", confirm_modal, floor_count, rooms_per_floor)
+	overlay.call("configure", confirm_modal, floor_count, rooms_per_floor, room_door_type)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
 	building_worksite = overlay
