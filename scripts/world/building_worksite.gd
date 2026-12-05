@@ -28,14 +28,14 @@ func _ready() -> void:
 
 
 func _calculate_ui_scale() -> float:
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return 1.0
 	return clampf(minf(viewport_size.x / 1152.0, viewport_size.y / 648.0), 0.68, 1.0)
 
 
 func _is_narrow_layout() -> bool:
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	return viewport_size.x < viewport_size.y * 1.25
 
 
@@ -85,7 +85,7 @@ func _build_shell() -> void:
 	top_bar_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	page_root.add_child(top_bar_grid)
 
-	back_button = _button("‹  BACK", false, TEXT_MAIN)
+	back_button = _button("‹  BACK", false, TEXT_MUTED)
 	back_button.name = "BuildingWorksiteBackButton"
 	back_button.custom_minimum_size = Vector2(_scaled(116.0), _scaled(48.0))
 	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
