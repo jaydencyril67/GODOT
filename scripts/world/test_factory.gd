@@ -2879,13 +2879,13 @@ func _build_room_sliding_track_system(building: Node3D) -> void:
 		var door_position: Vector3 = door_record["position"]
 		_append_colored_box(
 			track_tool,
-			Vector3(ROOM_DOOR_WIDTH + 0.30, 0.055, 0.19),
+			Vector3(ROOM_DOOR_WIDTH * 2.0 + 0.30, 0.055, 0.19),
 			door_position + Vector3(0.0, ROOM_DOOR_HEIGHT + 0.10, 0.0),
 			track_color
 		)
 		_append_colored_box(
 			track_tool,
-			Vector3(ROOM_DOOR_WIDTH + 0.30, 0.032, 0.16),
+			Vector3(ROOM_DOOR_WIDTH * 2.0 + 0.30, 0.032, 0.16),
 			door_position + Vector3(0.0, 0.035, 0.0),
 			track_color
 		)
@@ -2912,6 +2912,7 @@ func _build_room_sliding_track_system(building: Node3D) -> void:
 	track_visual.set_meta("surface_count", track_mesh.get_surface_count())
 	track_visual.set_meta("texture_count", 0)
 	track_visual.set_meta("track_profile", "fixed_upper_guide_track_and_low_floor_guide_per_room_opening")
+	track_visual.set_meta("track_run_length_metres", ROOM_DOOR_WIDTH * 2.0 + 0.30)
 	building.add_child(track_visual)
 	building.set_meta("room_door_track_count", room_door_data.size())
 	building.set_meta("room_door_track_render_batch_count", 1)
