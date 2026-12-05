@@ -847,7 +847,6 @@ func _floor_pattern_repeat_distance(value: float, period: float = 1.0) -> float:
 
 
 func _get_floor_pattern_joint_distance(pattern_name: String, u: float, v: float) -> float:
-	var local_u := fposmod(u, 1.0)
 	var local_v := fposmod(v, 1.0)
 	match pattern_name:
 		"Seamless":
@@ -860,8 +859,8 @@ func _get_floor_pattern_joint_distance(pattern_name: String, u: float, v: float)
 				_floor_pattern_repeat_distance(v)
 			)
 		"Diagonal Grid":
-			var diagonal_a := _floor_pattern_repeat_distance((u + v) * 0.70710678)
-			var diagonal_b := _floor_pattern_repeat_distance((u - v) * 0.70710678)
+			var diagonal_a := _floor_pattern_repeat_distance(u + v)
+			var diagonal_b := _floor_pattern_repeat_distance(u - v)
 			return minf(diagonal_a, diagonal_b)
 		"Herringbone":
 			var row_index := floori(v)
@@ -901,7 +900,7 @@ func _get_floor_pattern_joint_distance(pattern_name: String, u: float, v: float)
 				horizontal_joint = minf(horizontal_joint, _floor_pattern_repeat_distance(v - 0.5))
 			return minf(vertical_joint, horizontal_joint)
 		"Hexagonal":
-			var horizontal_joint := _floor_pattern_repeat_distance(v, 0.75)
+			var horizontal_joint := _floor_pattern_repeat_distance(v)
 			var diagonal_left := _floor_pattern_repeat_distance(u * 0.5 + v)
 			var diagonal_right := _floor_pattern_repeat_distance(u * 0.5 - v)
 			return minf(horizontal_joint, minf(diagonal_left, diagonal_right) * 0.8660254)
