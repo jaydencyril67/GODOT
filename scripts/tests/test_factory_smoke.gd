@@ -1444,6 +1444,7 @@ func _run_test_factory_test() -> void:
 
 	# The same visible handle must not respond outside the 2.8 m sensor radius.
 	player.global_position = Vector3(0.0, 0.0, 20.0)
+	player.reset_physics_interpolation()
 	factory.call("_update_camera")
 	await physics_frame
 	var far_handle_screen := camera.unproject_position(entrance_handle.global_position)
@@ -1454,7 +1455,9 @@ func _run_test_factory_test() -> void:
 	# Aim the handle into the left half of the screen and use the same tap path
 	# used by touch input, rather than calling the door handler directly.
 	player.global_position = Vector3(0.0, 0.0, 18.2)
-	var handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
+	player.reset_physics_interpolation()
+	factory.call("_update_camera")
+	var handle_direction := entrance_handle.global_position - camera.global_position
 	var handle_target_yaw := atan2(handle_direction.x, -handle_direction.z)
 	factory.set("camera_yaw", handle_target_yaw + 0.50)
 	factory.call("_update_camera")
@@ -1479,7 +1482,9 @@ func _run_test_factory_test() -> void:
 	# from the right screen region to close it again.
 	await create_timer(0.50).timeout
 	player.global_position = Vector3(-3.5, 0.0, 18.2)
-	var moved_handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
+	player.reset_physics_interpolation()
+	factory.call("_update_camera")
+	var moved_handle_direction := entrance_handle.global_position - camera.global_position
 	var moved_handle_yaw := atan2(moved_handle_direction.x, -moved_handle_direction.z)
 	factory.set("camera_yaw", moved_handle_yaw - 0.50)
 	factory.call("_update_camera")
@@ -1507,6 +1512,7 @@ func _run_test_factory_test() -> void:
 		_fail("Tapping the same entrance door leaf again must close it.")
 		return
 	player.global_position = Vector3(0.0, 0.0, 16.22)
+	player.reset_physics_interpolation()
 	factory.call("_update_camera")
 	var first_window_record: Dictionary = window_catalogue[0]
 	var first_window_right_axis: Vector3 = first_window_record["base_basis"].x.normalized()
