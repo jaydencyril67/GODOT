@@ -64,9 +64,9 @@ func _run_test_factory_test() -> void:
 		if cabin_floor_visual == null or cabin_floor_collider == null or not (cabin_floor_visual.mesh is BoxMesh) or not (cabin_floor_collider.shape is BoxShape3D):
 			_fail("Each elevator cabin must have a separate finished floor and matching physical floor collider.")
 			return
-		var floor_mesh := cabin_floor_visual.mesh as BoxMesh
+		var cabin_floor_box_mesh := cabin_floor_visual.mesh as BoxMesh
 		var floor_shape := cabin_floor_collider.shape as BoxShape3D
-		var visual_floor_top := cabin_floor_visual.position.y + floor_mesh.size.y * 0.5
+		var visual_floor_top := cabin_floor_visual.position.y + cabin_floor_box_mesh.size.y * 0.5
 		var collider_floor_top := cabin_floor_collider.position.y + floor_shape.size.y * 0.5
 		if not is_equal_approx(visual_floor_top, 0.04) or not is_equal_approx(collider_floor_top, 0.04):
 			_fail("The Ground-floor cabin finish and collider must sit above the outdoor ground to prevent coplanar flicker.")
