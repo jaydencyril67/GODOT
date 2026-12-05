@@ -569,7 +569,7 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	_stage_5_1_exterior_concrete_texture = ImageTexture.create_from_image(concrete_image)
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#B9B9B2")
+	material.albedo_color = Color("#C4C1B8")
 	material.albedo_texture = _stage_5_1_exterior_concrete_texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.94
@@ -738,7 +738,7 @@ func _create_stage_5_2_secondary_concrete_material() -> StandardMaterial3D:
 	if _stage_5_2_secondary_concrete_material != null:
 		return _stage_5_2_secondary_concrete_material
 	var material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-	material.albedo_color = Color("#969994")
+	material.albedo_color = Color("#AAA89F")
 	material.roughness = 0.94
 	material.metallic = 0.0
 	_stage_5_2_secondary_concrete_material = material
@@ -792,7 +792,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_frame_material_stage", "5.6")
 	building.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
 	building.set_meta("glazing_material_stage", "5.6")
-	building.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
+	building.set_meta("glazing_material_profile", "blue_grey_low_reflection_clearcoat_glass")
 	building.set_meta("door_material_stage", "5.6")
 	building.set_meta("door_material_profile", "satin_finished_panels_with_dark_metal_hardware")
 	building.set_meta("metalwork_material_stage", "5.6")
@@ -804,6 +804,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_floor_count", FLOOR_COUNT)
 	building.set_meta("material_inspection_room_count", TOTAL_ROOM_COUNT)
 	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
+	building.set_meta("exterior_facade_design_profile", "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing")
+	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
+	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_deep_cantilever_canopy")
+	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown")
 	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
 	building.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	building.set_meta("texture_cache_profile", "four_shared_l8_mipmapped_textures_and_shared_material_variants")
@@ -812,7 +816,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("texture_count", 4)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("material_finish_stage", "5.4")
-	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
+	building.set_meta("exterior_material_profile", "warm_grey_concrete_shell_and_entrance_graphite_vertical_piers_floor_bands_and_crown")
 	building.set_meta("stage_5_1_preserved", true)
 	building.set_meta("stage_5_2_preserved", true)
 	building.set_meta("interior_floor_finish_stage", "5.3")
@@ -830,8 +834,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
 	building.set_meta("exterior_facade_material_count", 3)
-	building.set_meta("facade_secondary_concrete_component_count", 34)
-	building.set_meta("facade_graphite_component_count", 40)
+	building.set_meta("facade_secondary_concrete_component_count", 10)
+	building.set_meta("facade_graphite_component_count", 64)
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
@@ -1276,12 +1280,12 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", 3)
-	visual.set_meta("material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
+	visual.set_meta("material_profile", "warm_grey_concrete_shell_and_entrance_graphite_vertical_piers_floor_bands_and_crown")
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
 	visual.set_meta("render_batch_count", 3)
 	visual.set_meta("single_combined_textured_mesh", true)
-	visual.set_meta("material_surface_roles", ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"])
+	visual.set_meta("material_surface_roles", ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
@@ -1426,14 +1430,14 @@ func _build_test_factory_building() -> void:
 	building.add_child(stair_rail_visual)
 
 	var glazing_material := StandardMaterial3D.new()
-	glazing_material.albedo_color = Color(0.62, 0.75, 0.81, 0.28)
+	glazing_material.albedo_color = Color(0.57, 0.68, 0.75, 0.28)
 	glazing_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glazing_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	glazing_material.roughness = 0.36
+	glazing_material.roughness = 0.42
 	glazing_material.metallic = 0.02
 	glazing_material.clearcoat_enabled = true
-	glazing_material.clearcoat = 0.12
-	glazing_material.clearcoat_roughness = 0.35
+	glazing_material.clearcoat = 0.08
+	glazing_material.clearcoat_roughness = 0.42
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
@@ -1447,8 +1451,9 @@ func _build_test_factory_building() -> void:
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
+	glazing_visual.set_meta("glazing_tint_profile", "subtle_blue_grey_alpha_glass")
 	glazing_visual.set_meta("finish_detail_stage", "5.6")
-	glazing_visual.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
+	glazing_visual.set_meta("glazing_material_profile", "blue_grey_low_reflection_clearcoat_glass")
 	building.add_child(glazing_visual)
 
 	var ceiling_fixture_material := StandardMaterial3D.new()
@@ -2055,17 +2060,18 @@ func _append_stage_3_1_architectural_identity(
 	var front_back_z := BUILDING_SIZE.y * 0.5 + 0.26
 	var side_x := BUILDING_SIZE.x * 0.5 + 0.26
 
-	# Full-height structural piers use a distinct secondary architectural concrete.
+	# Full-height structural piers now use the same restrained graphite finish as
+	# the horizontal floor datums, creating a consistent vertical/horizontal frame.
 	var long_facade_pier_x: Array[float] = [-23.0, -13.5, -4.5, 4.5, 13.5, 23.0]
 	for facade_z in [-front_back_z, front_back_z]:
 		for pier_x in long_facade_pier_x:
-			_append_box(secondary_tool, unit_box, Vector3(0.64, pier_height, 0.58),
+			_append_box(graphite_tool, unit_box, Vector3(0.64, pier_height, 0.58),
 				Vector3(pier_x, pier_center_y, facade_z))
 
 	var short_facade_pier_z: Array[float] = [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
 	for facade_x in [-side_x, side_x]:
 		for pier_z in short_facade_pier_z:
-			_append_box(secondary_tool, unit_box, Vector3(0.58, pier_height, 0.64),
+			_append_box(graphite_tool, unit_box, Vector3(0.58, pier_height, 0.64),
 				Vector3(facade_x, pier_center_y, pier_z))
 
 	# Graphite floor bands create one continuous horizontal datum on every elevation.
@@ -2220,7 +2226,7 @@ func _create_entrance_door_leaf_mesh(
 
 	_append_colored_box(tool,
 		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
-		Vector3(0.0, center_y, 0.0), Color(0.54, 0.68, 0.75, 0.25))
+		Vector3(0.0, center_y, 0.0), Color(0.57, 0.68, 0.75, 0.25))
 
 	var handle_x := half_width - 0.16
 	for side in [-1.0, 1.0]:
@@ -2925,7 +2931,7 @@ func _build_openable_window_system(
 	var hardware_color := Color("#344148")
 	var seal_color := Color("#3D4B50")
 	var grip_color := Color("#1D282D")
-	var pane_color := Color(0.56, 0.69, 0.75, 0.28)
+	var pane_color := Color(0.54, 0.66, 0.74, 0.28)
 	var panel_geometry := SurfaceTool.new()
 	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -3000,11 +3006,11 @@ func _build_openable_window_system(
 	panel_material.vertex_color_use_as_albedo = true
 	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	panel_material.roughness = 0.38
+	panel_material.roughness = 0.42
 	panel_material.metallic = 0.12
 	panel_material.clearcoat_enabled = true
-	panel_material.clearcoat = 0.12
-	panel_material.clearcoat_roughness = 0.34
+	panel_material.clearcoat = 0.08
+	panel_material.clearcoat_roughness = 0.42
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -3019,7 +3025,8 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
 	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
 	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
-	window_panel_multimesh.set_meta("glazing_material_profile", "low_tint_high_transparency_clearcoat_glass")
+	window_panel_multimesh.set_meta("glazing_material_profile", "blue_grey_low_reflection_clearcoat_glass")
+	window_panel_multimesh.set_meta("glazing_tint_profile", "subtle_blue_grey_alpha_glass")
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)

@@ -446,7 +446,7 @@ func _run_test_factory_test() -> void:
 	if exterior_concrete_material.albedo_texture != secondary_concrete_material.albedo_texture or exterior_concrete_material.albedo_texture != graphite_facade_material.albedo_texture:
 		_fail("Stage 5.2 must reuse one concrete texture across all facade material variants.")
 		return
-	if exterior_concrete_material.albedo_color != Color("#B9B9B2") or secondary_concrete_material.albedo_color != Color("#969994") or graphite_facade_material.albedo_color != Color("#343B40"):
+	if exterior_concrete_material.albedo_color != Color("#C4C1B8") or secondary_concrete_material.albedo_color != Color("#AAA89F") or graphite_facade_material.albedo_color != Color("#343B40"):
 		_fail("The shell, structural piers and graphite facade accents must use the approved premium palette.")
 		return
 	if not is_equal_approx(exterior_concrete_material.roughness, 0.94) or not is_equal_approx(secondary_concrete_material.roughness, 0.94) or not is_equal_approx(graphite_facade_material.roughness, 0.84):
@@ -464,7 +464,7 @@ func _run_test_factory_test() -> void:
 	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
 		_fail("The three-material exterior must remain one combined mesh with three grouped material surfaces.")
 		return
-	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
+	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"]:
 		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
 		return
 	if str(building.get_meta("architectural_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.5":
@@ -513,8 +513,11 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
-	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 34 or int(building.get_meta("facade_graphite_component_count", -1)) != 40:
+	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 10 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
 		_fail("Stage 5.2 material groups must cover the structural piers, entrance surround, floor bands and roof crown.")
+		return
+	if str(building.get_meta("exterior_facade_design_profile", "")) != "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_deep_cantilever_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "restrained_graphite_perimeter_crown":
+		_fail("The approved warm-grey, graphite and blue-grey exterior design profile must be active.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
@@ -637,6 +640,10 @@ func _run_test_factory_test() -> void:
 	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
+	var fixed_glazing_material := glazing_visual.material_override as StandardMaterial3D
+	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color(0.57, 0.68, 0.75, 0.28) or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(fixed_glazing_material.roughness, 0.42) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.08) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "blue_grey_low_reflection_clearcoat_glass":
+		_fail("The entrance glazing must use restrained blue-grey glass with low reflections.")
+		return
 	if int(glazing_visual.get_meta("pane_count", -1)) != 202:
 		_fail("The fixed glazing mesh must contain 199 windows, two side lights and one transom.")
 		return
@@ -660,7 +667,7 @@ func _run_test_factory_test() -> void:
 	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
 		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
 		return
-	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.38) or not is_equal_approx(operable_window_material.clearcoat, 0.12) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_tint_high_transparency_clearcoat_glass":
+	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.42) or not is_equal_approx(operable_window_material.clearcoat, 0.08) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "blue_grey_low_reflection_clearcoat_glass" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "subtle_blue_grey_alpha_glass":
 		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and clear coated glazing.")
 		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
