@@ -2209,8 +2209,9 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		var side := -1.0 if leaf_index == 0 else 1.0
 		var door_leaf := AnimatableBody3D.new()
 		door_leaf.name = "EntranceDoorLeafLeft" if leaf_index == 0 else "EntranceDoorLeafRight"
-		door_leaf.collision_layer = 1
+		door_leaf.collision_layer = 1 | WORLD_INTERACTION_COLLISION_LAYER
 		door_leaf.collision_mask = 1
+		door_leaf.set_meta("interaction_type", "entrance_door")
 		door_leaf.sync_to_physics = true
 		door_leaf.position = Vector3(side * 1.18, 0.0, BUILDING_SIZE.y * 0.5 + 0.22)
 		door_leaf.set_meta("closed_center_x", side * 1.18)
@@ -2224,22 +2225,6 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_collision.shape = door_shape
 		door_collision.position = Vector3(0.0, 1.40, 0.0)
 		door_leaf.add_child(door_collision)
-
-		var interaction_area := Area3D.new()
-		interaction_area.name = "EntranceDoorInteractionArea"
-		interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
-		interaction_area.collision_mask = 0
-		interaction_area.monitoring = false
-		interaction_area.monitorable = true
-		interaction_area.set_meta("interaction_type", "entrance_door")
-		var interaction_shape := CollisionShape3D.new()
-		interaction_shape.name = "EntranceDoorInteractionShape"
-		var interaction_box := BoxShape3D.new()
-		interaction_box.size = Vector3(2.36, 2.50, 0.22)
-		interaction_shape.shape = interaction_box
-		interaction_shape.position = Vector3(0.0, 1.40, 0.0)
-		interaction_area.add_child(interaction_shape)
-		door_leaf.add_child(interaction_area)
 
 		var door_visual := MeshInstance3D.new()
 		door_visual.name = "EntranceDoorLeafVisual"
@@ -2406,21 +2391,14 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_progress.clear()
 	room_door_tweens.clear()
 	room_door_collision_shapes.clear()
-	room_door_interaction_shapes.clear()
 	var collision_body := AnimatableBody3D.new()
 	collision_body.name = "RoomDoorCollisionBody"
-	collision_body.collision_layer = 1
+	collision_body.collision_layer = 1 | WORLD_INTERACTION_COLLISION_LAYER
 	collision_body.collision_mask = 1
 	collision_body.sync_to_physics = true
+	collision_body.set_meta("interaction_type", "room_door")
 	collision_body.set_meta("collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 	room_door_collision_body = collision_body
-	room_door_interaction_area = Area3D.new()
-	room_door_interaction_area.name = "RoomDoorInteractionArea"
-	room_door_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
-	room_door_interaction_area.collision_mask = 0
-	room_door_interaction_area.monitoring = false
-	room_door_interaction_area.monitorable = true
-	room_door_interaction_area.set_meta("interaction_type", "room_door")
 	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
@@ -2507,23 +2485,17 @@ func _build_room_door_system(building: Node3D) -> void:
 					var door_collision_box := BoxShape3D.new()
 					door_collision_box.size = Vector3(ROOM_DOOR_WIDTH * 0.5, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH)
 					door_collision.shape = door_collision_box
+					door_collision.set_meta("interaction_index", door_index)
 					door_collision.transform = _get_room_door_leaf_transform(door_index, leaf_index, 0.0) * Transform3D(
 						Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
 					)
 					collision_body.add_child(door_collision)
 					room_door_collision_shapes.append(door_collision)
-					var interaction_shape := CollisionShape3D.new()
-					interaction_shape.name = "RoomDoorInteractionShape_%03d_%d" % [door_index, leaf_index]
-					interaction_shape.shape = door_collision_box.duplicate()
-					interaction_shape.transform = door_collision.transform
-					interaction_shape.set_meta("interaction_index", door_index)
-					room_door_interaction_area.add_child(interaction_shape)
-					room_door_interaction_shapes.append(interaction_shape)
 				door_index += 1
 
 	building.add_child(collision_body)
-	building.add_child(room_door_interaction_area)
-	building.set_meta("room_door_interaction_shape_count", room_door_interaction_shapes.size())
+	building.set_meta("room_door_interaction_layer", WORLD_INTERACTION_COLLISION_LAYER)
+	building.set_meta("room_door_direct_hit_shape_count", room_door_collision_shapes.size())
 	building.set_meta("room_door_count", room_door_data.size())
 	building.set_meta("room_door_leaf_count", multimesh.instance_count)
 	building.set_meta("room_identity_catalogue", room_door_data.duplicate(true))
@@ -2860,8 +2832,6 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 			Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
 		)
 		collision_shape.disabled = false
-		if shape_index < room_door_interaction_shapes.size():
-			room_door_interaction_shapes[shape_index].transform = collision_shape.transform
 
 
 func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: String, center: float) -> bool:
