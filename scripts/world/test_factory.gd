@@ -1212,7 +1212,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_wall_repeat_scale_metres", 1.25)
 	building.set_meta("interior_wall_cladding_thickness_metres", INTERIOR_WALL_CLADDING_THICKNESS)
 	building.set_meta("stage_5_3_preserved", true)
-	building.set_meta("interior_floor_material_count", 2)
+	building.set_meta("interior_floor_material_count", 3)
 	building.set_meta("interior_wall_material_count", 1)
 	building.set_meta("interior_ceiling_material_count", 1)
 	building.set_meta("interior_ceiling_texture_count", 1)
