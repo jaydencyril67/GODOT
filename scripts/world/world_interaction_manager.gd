@@ -124,7 +124,7 @@ func refresh_target() -> void:
 	var action_label := ""
 	if _get_action_label.is_valid():
 		action_label = str(_get_action_label.call(target, shape_index)).strip_edges()
-	if action_label.is_empty():
+	if action_label.is_empty() and not bool(target.get_meta("interaction_overlay_only", false)):
 		_clear_target("target_has_no_action_label:" + str(target.get_meta("interaction_type", "")))
 		return
 
@@ -170,7 +170,7 @@ func _set_target(target: Node, shape_index: int, action_label: String, hit_dista
 	_current_action = action_label
 	_action_button.text = action_label
 	_action_button.disabled = false
-	_action_button.visible = true
+	_action_button.visible = not action_label.is_empty()
 	set_meta("current_target_name", target.name)
 	set_meta("current_interaction_type", str(target.get_meta("interaction_type", "")))
 	set_meta("current_shape_index", shape_index)
