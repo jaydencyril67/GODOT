@@ -1535,6 +1535,16 @@ func _run_test_factory_test() -> void:
 	factory.call("_update_camera")
 	await physics_frame
 	interaction_manager.call("refresh_target")
+	print("CONTEXT_DIAGNOSTIC visible=", interaction_button.visible,
+		" label=", interaction_button.text,
+		" target=", interaction_manager.call("get_current_target"),
+		" action=", interaction_manager.call("get_current_action"),
+		" resolution=", interaction_manager.get_meta("last_target_resolution", "missing"),
+		" player=", player.global_position,
+		" camera=", camera.global_position,
+		" door=", left_door.global_position,
+		" yaw=", factory.get("camera_yaw"),
+		" pitch=", factory.get("camera_pitch"))
 	if not interaction_button.visible or interaction_button.text != "Close" or interaction_manager.call("get_current_target") != left_door:
 		_fail("An open entrance door must expose the short Close action when the player looks at its actual leaf.")
 		return

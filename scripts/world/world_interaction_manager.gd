@@ -48,6 +48,7 @@ func configure(
 	set_meta("occlusion_collision_mask", _occlusion_collision_mask)
 	set_meta("single_context_action_button", true)
 	set_meta("direct_world_tap_interaction", false)
+	set_meta("last_target_resolution", "waiting_for_first_view_query")
 
 	if is_instance_valid(_action_button):
 		_action_button.visible = false
@@ -69,16 +70,16 @@ func _process(delta: float) -> void:
 
 func refresh_target() -> void:
 	if not is_instance_valid(_camera) or not is_instance_valid(_action_button):
-		_clear_target()
+		_clear_target("missing_camera_or_button")
 		return
 	var viewport := _camera.get_viewport()
 	if viewport == null:
-		_clear_target()
+		_clear_target("viewport_unavailable")
 		return
 
 	var viewport_size := viewport.get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
-		_clear_target()
+		_clear_target("empty_viewport")
 		return
 
 	var view_center := viewport_size * 0.5
@@ -94,29 +95,29 @@ func refresh_target() -> void:
 
 	var world := _camera.get_world_3d()
 	if world == null:
-		_clear_target()
+		_clear_target("world_unavailable")
 		return
 	var result := world.direct_space_state.intersect_ray(query)
 	if result.is_empty():
-		_clear_target()
+		_clear_target("no_interaction_target_on_view_ray")
 		return
 
 	var collider: Object = result.get("collider")
 	if not (collider is Node):
-		_clear_target()
+		_clear_target("ray_target_is_not_a_node")
 		return
 	var target := collider as Node
 	if not target.has_meta("interaction_type"):
-		_clear_target()
+		_clear_target("ray_hit_non_interactable:" + target.name)
 		return
 
 	var hit_position: Vector3 = result.get("position", ray_end)
 	var hit_distance := ray_origin.distance_to(hit_position)
 	if hit_distance > _interaction_radius + 0.001:
-		_clear_target()
+		_clear_target("target_out_of_range")
 		return
 	if _is_occluded(world, ray_origin, hit_position):
-		_clear_target()
+		_clear_target("blocked_by_world_geometry")
 		return
 
 	var shape_index := int(result.get("shape", -1))
@@ -124,7 +125,7 @@ func refresh_target() -> void:
 	if _get_action_label.is_valid():
 		action_label = str(_get_action_label.call(target, shape_index)).strip_edges()
 	if action_label.is_empty():
-		_clear_target()
+		_clear_target("target_has_no_action_label:" + str(target.get_meta("interaction_type", "")))
 		return
 
 	_set_target(target, shape_index, action_label, hit_distance)
@@ -163,6 +164,7 @@ func _get_excluded_rids() -> Array[RID]:
 
 
 func _set_target(target: Node, shape_index: int, action_label: String, hit_distance: float) -> void:
+	set_meta("last_target_resolution", "resolved:" + target.name)
 	_current_target = target
 	_current_shape_index = shape_index
 	_current_action = action_label
@@ -176,7 +178,8 @@ func _set_target(target: Node, shape_index: int, action_label: String, hit_dista
 	set_meta("current_target_distance_metres", hit_distance)
 
 
-func _clear_target() -> void:
+func _clear_target(reason: String = "no_target") -> void:
+	set_meta("last_target_resolution", reason)
 	_current_target = null
 	_current_shape_index = -1
 	_current_action = ""
