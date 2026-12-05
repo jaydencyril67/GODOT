@@ -432,8 +432,8 @@ func _run_building_worksite_test() -> void:
 		_fail("The selected color must remain consistent across all patterned walking surfaces.")
 		return
 	var brick_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", "Brick Bond")
-	var brick_width := float(brick_profile.get("width", 3.2)) / maxf(1.0, float(brick_profile.get("cells_x", 2.0)))
-	var brick_depth := float(brick_profile.get("depth", 1.6)) / maxf(1.0, float(brick_profile.get("cells_y", 2.0)))
+	var brick_width := float(brick_profile.get("width", 3.2))
+	var brick_depth := float(brick_profile.get("depth", 1.6))
 	var brick_scale := Vector3(1.0 / brick_width, 1.0 / brick_depth, 1.0 / brick_width)
 	if not floor_room_material.uv1_scale.is_equal_approx(brick_scale) or not floor_corridor_material.uv1_scale.is_equal_approx(brick_scale) or not floor_stair_material.uv1_scale.is_equal_approx(brick_scale):
 		_fail("Brick Bond must use one profile-based mapping scale across all building walking surfaces.")
@@ -457,9 +457,9 @@ func _run_building_worksite_test() -> void:
 			return
 		generated_floor_texture_ids.append(generated_pattern.get_instance_id())
 		var design_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", design_name)
-		var tile_width := float(design_profile.get("width", 0.8)) / maxf(1.0, float(design_profile.get("cells_x", 1.0)))
-		var tile_depth := float(design_profile.get("depth", 0.8)) / maxf(1.0, float(design_profile.get("cells_y", 1.0)))
-		var expected_scale := Vector3(1.0 / tile_width, 1.0 / tile_depth, 1.0 / tile_width)
+		var repeat_width := float(design_profile.get("width", 0.8))
+		var repeat_depth := float(design_profile.get("depth", 0.8))
+		var expected_scale := Vector3(1.0 / repeat_width, 1.0 / repeat_depth, 1.0 / repeat_width)
 		var design_material := factory.call("_create_stage_5_3_floor_material", Color("#8FC6A4"), 0.82, design_name) as StandardMaterial3D
 		if design_material == null or design_material.albedo_texture != generated_pattern or not design_material.uv1_scale.is_equal_approx(expected_scale):
 			_fail("Every floor design must have its own exact texture and intended building-space tile scale: " + design_name)
