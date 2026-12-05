@@ -179,8 +179,8 @@ func _run_test_factory_test() -> void:
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
-	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 2 or int(interior_floors.get_meta("texture_count", -1)) != 1:
-		_fail("Stage 5.3 must group room and corridor flooring into exactly two textured surfaces.")
+	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 3 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 2:
+		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
 	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Textured floor surfaces must not introduce shadow or GI rendering cost.")
@@ -400,18 +400,20 @@ func _run_test_factory_test() -> void:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
 		return
 	var stair_surface_finish_visual := building.find_child("TestBuildingStairFloorFinishes", true, false) as MeshInstance3D
-	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 1 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
+	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 3 or int(stair_surface_finish_visual.get_meta("stair_surface_index", -1)) != 2 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
 		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
 		return
-	var stair_surface_finish_material := stair_surface_finish_visual.material_override as StandardMaterial3D
+	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(2) as StandardMaterial3D
 	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#B8B6AE") or not is_equal_approx(stair_surface_finish_material.roughness, 0.64):
 		_fail("Stair surfaces must reuse the shared tile map with a satin finish.")
 		return
 	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("Stair surface finishing must remain one low-cost, shadow-free mesh.")
+		_fail("Stair surface finishing must remain part of the existing low-cost, shadow-free floor mesh.")
 		return
 	if not factory_source.contains("func _append_switchback_stair_surface_finishes(") or not factory_source.contains("_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)"):
 		_fail("The stair finishing helper must build the new tread and landing surfaces.")
+	if building_mesh_instance_count != 9:
+		_fail("Room, corridor and stair finishes must reuse the existing floor mesh node rather than add per-step scene nodes.")
 		return
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
@@ -699,7 +701,7 @@ func _run_test_factory_test() -> void:
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
 	if building_mesh_instance_count != 9:
-		_fail("The building must use nine combined mesh nodes, adding one shared room-identity architecture mesh.")
+		_fail("The building must retain nine combined mesh nodes, with room, corridor and stair finishes grouped into one floor mesh.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
