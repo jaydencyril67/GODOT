@@ -912,6 +912,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_5_5_preserved", true)
 	building.set_meta("ceiling_fixture_positions_preserved", true)
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
+	building.set_meta("interior_ceiling_design_profile", "layered_rectangular_luxury_matte_stepped_gypsum")
 	building.set_meta("interior_ceiling_panel_frame_count", FLOOR_COUNT * (ROOMS_PER_FLOOR + 8))
 	building.set_meta("interior_ceiling_nested_room_panel_frame_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
 	building.set_meta("interior_ceiling_fixture_surround_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
@@ -1590,14 +1591,15 @@ func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, flo
 	var panel_detail_y := ceiling_y - 0.020
 	var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 
-	# Two restrained nested outlines create architectural ceiling panels in each room.
-	# Every frame stays within its room zone and clear of the stairwell opening.
+	# Layered rectangular luxury profile: two nested gypsum steps have distinct
+	# drop heights and wider outer reveals. The geometry stays inside each room zone.
+	# Both outlines share the existing combined detail batch and add no lights or textures.
 	for room_z in [-8.8, 8.8]:
 		for room_x in room_centers_x:
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				6.55, 11.8, panel_detail_y, 0.018, 0.035)
+				6.55, 11.8, panel_detail_y - 0.018, 0.036, 0.050)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				6.1, 11.2, panel_detail_y - 0.003, 0.014, 0.022)
+				6.1, 11.2, panel_detail_y - 0.058, 0.030, 0.034)
 
 			# Fine satin bezel surrounds the existing room diffuser without moving it.
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
