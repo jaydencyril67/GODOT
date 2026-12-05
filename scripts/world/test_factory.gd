@@ -3196,15 +3196,29 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 
 
 func _get_window_adjacent_room_id(axis: int, floor_index: int, fixed_position: float, center: float) -> String:
-	var row_name := "FRONT" if (axis == 0 and fixed_position > 0.0) or (axis == 1 and center > 0.0) else "REAR"
-	if axis == 0 and floor_index == 0 and row_name == "FRONT" and absf(center) < 8.0:
-		return "F01-FRONT-MAIN-LOBBY"
-	var room_column := 0
 	if axis == 0:
-		room_column = clampi(floori((center + BUILDING_SIZE.x * 0.5) / 8.0), 0, 5)
-	else:
-		room_column = 0 if fixed_position < 0.0 else 5
-	return "F%02d-%s-ROOM-%02d" % [floor_index + 1, row_name, room_column + 1]
+		var is_front_row := fixed_position > 0.0
+		var room_identity := _get_room_identity_profile(
+			floor_index, 1.6 if is_front_row else -1.6, center
+		)
+		return str(room_identity.get("room_id", ""))
+
+	if axis == 1:
+		# End-wall windows belong to the room touching that end of the selected
+		# front/rear row. Resolve the edge room from the same generated layout
+		# used by partitions and doors instead of assuming six fixed columns.
+		var is_front_row := center > 0.0
+		var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+		if row_layout.is_empty():
+			return ""
+		var edge_index := row_layout.size() - 1 if fixed_position > 0.0 else 0
+		var edge_room: Dictionary = row_layout[edge_index]
+		var room_identity := _get_room_identity_profile(
+			floor_index, 1.6 if is_front_row else -1.6, float(edge_room["center_x"])
+		)
+		return str(room_identity.get("room_id", ""))
+
+	return ""
 
 
 func _append_window_glazing(
