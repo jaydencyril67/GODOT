@@ -2968,7 +2968,6 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 			lobby_feature_wall_count += 1
 			continue
 
-		var column_index := int(room_record["room_column_index"])
 		var floor_index := int(room_record["floor_index"])
 		var room_center_x := float(room_position.x)
 		var row_layout := _get_room_layout_for_floor(floor_index, room_position.z > 0.0)
