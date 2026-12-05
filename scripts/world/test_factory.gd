@@ -687,7 +687,7 @@ func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> St
 		return _stage_5_3_room_floor_material
 	if tint == Color("#B3B1A8") and _stage_5_3_corridor_floor_material != null:
 		return _stage_5_3_corridor_floor_material
-	if tint == Color("#B8B6AE") and _stage_5_3_stair_floor_material != null:
+	if tint == Color("#C9B99F") and _stage_5_3_stair_floor_material != null:
 		return _stage_5_3_stair_floor_material
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
@@ -729,7 +729,7 @@ func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> St
 		_stage_5_3_room_floor_material = material
 	elif tint == Color("#B3B1A8"):
 		_stage_5_3_corridor_floor_material = material
-	elif tint == Color("#B8B6AE"):
+	elif tint == Color("#C9B99F"):
 		_stage_5_3_stair_floor_material = material
 	return material
 
