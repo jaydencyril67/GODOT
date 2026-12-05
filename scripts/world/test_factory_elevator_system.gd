@@ -438,7 +438,7 @@ func _update_elevator(elevator_index: int, delta: float) -> void:
 		var previous_y := car.position.y
 		state["travel_elapsed"] = minf(float(state["travel_elapsed"]) + delta, float(state["travel_duration"]))
 		var travel_progress := clampf(float(state["travel_elapsed"]) / maxf(float(state["travel_duration"]), 0.001), 0.0, 1.0)
-		# Smoothstep gives the car a controlled start and a level, low-jerk stop.
+		# Quintic smootherstep gives the car a gradual start and controlled, low-jerk stop.
 		var eased_progress := travel_progress * travel_progress * travel_progress * (travel_progress * (travel_progress * 6.0 - 15.0) + 10.0)
 		car.position.y = lerpf(float(state["travel_start_y"]), target_y, eased_progress)
 		state["travel_velocity"] = (car.position.y - previous_y) / maxf(delta, 0.001)
@@ -684,7 +684,7 @@ func _floor_name(floor_index: int) -> String:
 
 func _build_cabin_floor_finish(car: AnimatableBody3D) -> void:
 	var floor_mesh := BoxMesh.new()
-	floor_mesh.size = Vector3(CABIN_DEPTH - 0.18, 0.08, CABIN_WIDTH - 0.18)
+	floor_mesh.size = Vector3(CABIN_DEPTH - 0.04, 0.08, CABIN_WIDTH - 0.04)
 	var floor_visual := MeshInstance3D.new()
 	floor_visual.name = "ElevatorCabinFloorFinish"
 	floor_visual.mesh = floor_mesh
@@ -909,7 +909,7 @@ func _build_detailed_door_leaf_mesh() -> ArrayMesh:
 	var detail_tool := SurfaceTool.new()
 	detail_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for face_sign in [-1.0, 1.0]:
-		var face_x := face_sign * 0.043
+		var face_x: float = float(face_sign) * 0.043
 		_append_box(detail_tool, unit_box, Vector3(0.009, 2.18, 0.72), Vector3(face_x, DOOR_HEIGHT * 0.5, 0.0))
 		_append_box(detail_tool, unit_box, Vector3(0.010, 2.25, 0.018), Vector3(face_x, DOOR_HEIGHT * 0.5, -0.405))
 		_append_box(detail_tool, unit_box, Vector3(0.010, 2.25, 0.018), Vector3(face_x, DOOR_HEIGHT * 0.5, 0.405))
