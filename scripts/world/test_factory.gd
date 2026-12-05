@@ -301,14 +301,15 @@ var camera_touch_index := -1
 var camera_touch_start_position := Vector2.ZERO
 var camera_touch_dragging := false
 var camera_touch_look_enabled := false
+var world_touch_index := -1
+var world_touch_start_position := Vector2.ZERO
+var world_touch_dragging := false
 var mouse_look_active := false
 var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
 var movement_diagnostics_label: Label
 var entrance_door_system: Node3D
 var entrance_door_leaves: Array[AnimatableBody3D] = []
-var room_door_interaction_area: Area3D
-var room_door_interaction_shapes: Array[CollisionShape3D] = []
 var window_interaction_area: Area3D
 var window_interaction_shapes: Array[CollisionShape3D] = []
 var entrance_door_tween: Tween
@@ -2381,10 +2382,6 @@ func _interact_with_world_at(screen_position: Vector2) -> bool:
 		return false
 	var collider: Object = result.get("collider")
 	return _handle_world_component_interaction(collider, int(result.get("shape", -1)))
-func _update_nearby_door_control() -> void:
-	# Compatibility hook only; world interactions are resolved by a camera ray
-	# against the door, window or elevator component the player actually taps.
-	return
 func _build_room_door_system(building: Node3D) -> void:
 	room_door_data.clear()
 	room_door_open_states.clear()
@@ -3782,17 +3779,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.pressed and camera_touch_index == -1:
-			camera_touch_index = touch.index
-			camera_touch_start_position = touch.position
-			camera_touch_dragging = false
-			camera_touch_look_enabled = touch.position.x >= camera_start_x
-		elif not touch.pressed and touch.index == camera_touch_index:
-			if not camera_touch_dragging:
-				_interact_with_world_at(touch.position)
-			camera_touch_index = -1
-			camera_touch_dragging = false
-			camera_touch_look_enabled = false
+		if touch.pressed:
+			if touch.position.x >= camera_start_x and camera_touch_index == -1:
+				# Reserve only the right-side finger for camera look. The left-side
+				# movement finger cannot steal the independent camera gesture slot.
+				camera_touch_index = touch.index
+				camera_touch_start_position = touch.position
+				camera_touch_dragging = false
+				camera_touch_look_enabled = true
+			elif touch.position.x < camera_start_x and world_touch_index == -1:
+				world_touch_index = touch.index
+				world_touch_start_position = touch.position
+				world_touch_dragging = false
+		elif not touch.pressed:
+			if touch.index == camera_touch_index:
+				if not camera_touch_dragging:
+					_interact_with_world_at(touch.position)
+				camera_touch_index = -1
+				camera_touch_dragging = false
+				camera_touch_look_enabled = false
+			elif touch.index == world_touch_index:
+				if not world_touch_dragging:
+					_interact_with_world_at(touch.position)
+				world_touch_index = -1
+				world_touch_dragging = false
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.index == camera_touch_index:
@@ -3803,6 +3813,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif camera_touch_dragging and camera_touch_look_enabled:
 					_rotate_camera(drag.relative)
 				camera_touch_dragging = true
+		elif drag.index == world_touch_index:
+			if drag.position.distance_to(world_touch_start_position) >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				world_touch_dragging = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			mouse_look_active = true
