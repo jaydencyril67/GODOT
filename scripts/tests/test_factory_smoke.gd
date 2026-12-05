@@ -1523,17 +1523,20 @@ func _run_test_factory_test() -> void:
 	# Retarget the open leaf; the same button must update to Close and preserve
 	# the existing automatic close and obstruction-safe door controller.
 	await create_timer(0.50).timeout
-	player.global_position = Vector3(-3.5, 0.0, 18.2)
+	# Once open, aim at the broad door leaf itself rather than the much smaller
+	# moving pull. The leaf remains a valid component target from either side.
+	player.global_position = Vector3(-4.6, 0.0, 18.2)
 	player.reset_physics_interpolation()
 	factory.call("_update_camera")
-	var moved_handle_direction := (entrance_handle.global_position - camera.global_position).normalized()
-	factory.set("camera_yaw", atan2(moved_handle_direction.x, -moved_handle_direction.z))
-	factory.set("camera_pitch", -asin(clampf(moved_handle_direction.y, -1.0, 1.0)))
+	var open_leaf_aim_point := left_door.global_position + Vector3.UP * 1.4
+	var open_leaf_direction := (open_leaf_aim_point - camera.global_position).normalized()
+	factory.set("camera_yaw", atan2(open_leaf_direction.x, -open_leaf_direction.z))
+	factory.set("camera_pitch", -asin(clampf(open_leaf_direction.y, -1.0, 1.0)))
 	factory.call("_update_camera")
 	await physics_frame
 	interaction_manager.call("refresh_target")
-	if not interaction_button.visible or interaction_button.text != "Close":
-		_fail("An open entrance door must expose the short Close action while the player is looking at it.")
+	if not interaction_button.visible or interaction_button.text != "Close" or interaction_manager.call("get_current_target") != left_door:
+		_fail("An open entrance door must expose the short Close action when the player looks at its actual leaf.")
 		return
 	interaction_button.pressed.emit()
 	if bool(factory.get("entrance_door_open")):
