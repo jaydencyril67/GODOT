@@ -246,6 +246,18 @@ func _run_test_factory_test() -> void:
 	if not down_trip_started or not observed_down_floors.has(4) or not observed_down_floors.has(3) or not observed_down_floors.has(2) or not observed_down_floors.has(1):
 		_fail("The downward selector indicator must visibly progress through floors 05, 04, 03 and 02 in real time.")
 		return
+	# Let the normal landing and cabin door animation finish before the existing
+	# door-clearance assertions inspect the fully-open leaf positions.
+	var returned_floor_doors_open := false
+	for down_open_frame in range(90):
+		await physics_frame
+		var returned_floor_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+		if int(returned_floor_state.get("current_floor", -1)) == 1 and str(returned_floor_state.get("door_state", "")) == "open":
+			returned_floor_doors_open = true
+			break
+	if not returned_floor_doors_open:
+		_fail("After the live-indicator downward trip, the lift must finish reopening at floor 02.")
+		return
 	var open_landing_left := landing_door_body.find_child("LandingDoorLeaf_1_F02_1", true, false) as CollisionShape3D
 	var open_landing_right := landing_door_body.find_child("LandingDoorLeaf_1_F02_2", true, false) as CollisionShape3D
 	var west_car := elevator_system.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
