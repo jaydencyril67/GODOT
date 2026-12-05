@@ -294,16 +294,28 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
 		return
-	var ceiling_detail_faces := interior_details.mesh.get_faces()
-	for face_index in range(0, ceiling_detail_faces.size(), 3):
-		var face_center := (ceiling_detail_faces[face_index] + ceiling_detail_faces[face_index + 1] + ceiling_detail_faces[face_index + 2]) / 3.0
+	var stage_5_5_detail_probe := SurfaceTool.new()
+	stage_5_5_detail_probe.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stage_5_5_unit_box := BoxMesh.new()
+	stage_5_5_unit_box.size = Vector3.ONE
+	for floor_index in range(10):
+		factory.call("_append_stage_5_5_ceiling_details", stage_5_5_detail_probe, stage_5_5_unit_box, floor_index)
+	stage_5_5_detail_probe.generate_normals()
+	stage_5_5_detail_probe.index()
+	var stage_5_5_detail_mesh := stage_5_5_detail_probe.commit()
+	if stage_5_5_detail_mesh == null or stage_5_5_detail_mesh.get_surface_count() != 1:
+		_fail("Stage 5.5 ceiling details must generate one combined probe surface.")
+		return
+	var stage_5_5_detail_faces := stage_5_5_detail_mesh.get_faces()
+	for face_index in range(0, stage_5_5_detail_faces.size(), 3):
+		var face_center := (stage_5_5_detail_faces[face_index] + stage_5_5_detail_faces[face_index + 1] + stage_5_5_detail_faces[face_index + 2]) / 3.0
 		var nearest_ceiling_floor := roundi((face_center.y - 3.376) / 3.6)
 		if nearest_ceiling_floor >= 0 and nearest_ceiling_floor < 10:
 			var expected_ceiling_band := float(nearest_ceiling_floor) * 3.6 + 3.376
 			var is_ceiling_detail := absf(face_center.y - expected_ceiling_band) < 0.06
 			var inside_stairwell_void := face_center.x > 16.8 and face_center.x < 22.2 and face_center.z > 4.775 and face_center.z < 7.975
 			if is_ceiling_detail and inside_stairwell_void:
-				_fail("Stage 5.5 ceiling panel and trim details must not bridge any stairwell opening.")
+				_fail("Stage 5.5 ceiling panel and fixture-surround geometry must not bridge any stairwell opening.")
 				return
 	for detail_mesh in [interior_details, stair_railings]:
 		if detail_mesh.mesh == null or detail_mesh.mesh.get_surface_count() != 1 or int(detail_mesh.get_meta("texture_count", -1)) != 0:
