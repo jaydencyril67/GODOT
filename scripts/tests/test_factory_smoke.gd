@@ -1490,6 +1490,7 @@ func _run_test_factory_test() -> void:
 	factory.call("_update_camera")
 	await physics_frame
 	var right_handle_screen := camera.unproject_position(entrance_handle.global_position)
+	print("HANDLE_RIGHT_DEBUG screen=", right_handle_screen, " width=", viewport_width, " player=", player.global_position, " camera=", camera.global_position, " handle=", entrance_handle.global_position, " yaw=", factory.get("camera_yaw"))
 	if right_handle_screen.x <= viewport_width * 0.5:
 		_fail("The right-side touch test did not place the actual handle in the right screen region.")
 		return
