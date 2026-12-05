@@ -1196,7 +1196,7 @@ func _build_test_factory_building() -> void:
 			floor_y, partition_y, rear_row_layout, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, front_row_layout, 1.6, BUILDING_SIZE.y * 0.5 - 0.2)
-		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
+		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
 		_append_stage_5_5_ceiling_details(interior_detail_geometry, unit_box, floor_index)
 
 		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
