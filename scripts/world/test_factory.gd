@@ -2369,9 +2369,9 @@ func _get_interaction_shape_index(interaction_node: Node, shape_index: int) -> i
 	var owner_id := collision_object.shape_find_owner(shape_index)
 	if owner_id < 0:
 		return -1
-	var owner := collision_object.shape_owner_get_owner(owner_id)
-	if owner is Node:
-		return int((owner as Node).get_meta("interaction_index", -1))
+	var shape_owner_node := collision_object.shape_owner_get_owner(owner_id)
+	if shape_owner_node is Node:
+		return int((shape_owner_node as Node).get_meta("interaction_index", -1))
 	return -1
 
 
