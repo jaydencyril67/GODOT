@@ -345,41 +345,21 @@ func _open_numeric_picker(
 	current_value.add_theme_color_override("font_color", TEXT_MUTED)
 	picker_content.add_child(current_value)
 
-	var viewport_size := get_viewport().get_visible_rect().size
-	var scroll_width := minf(_scaled(320.0), maxf(_scaled(250.0), viewport_size.x - _scaled(100.0)))
-	var scroll_height := minf(_scaled(230.0), maxf(_scaled(130.0), viewport_size.y - _scaled(190.0)))
-	# Keep the viewport fixed-size. A ScrollContainer placed directly in the
-	# modal VBox can inherit the grid's full minimum height and never overflow.
-	var scroll_viewport := Control.new()
-	scroll_viewport.name = component_id + "ScrollViewport"
-	scroll_viewport.custom_minimum_size = Vector2(scroll_width, scroll_height)
-	scroll_viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker_content.add_child(scroll_viewport)
-
-	var scroll_panel := ScrollContainer.new()
-	scroll_panel.name = component_id + "ScrollPanel"
-	scroll_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll_panel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#171A1C")
-	panel_style.border_color = Color("#45413A")
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(9)
-	panel_style.content_margin_left = roundi(_scaled(7.0))
-	panel_style.content_margin_right = roundi(_scaled(7.0))
-	panel_style.content_margin_top = roundi(_scaled(7.0))
-	panel_style.content_margin_bottom = roundi(_scaled(7.0))
-	scroll_panel.add_theme_stylebox_override("panel", panel_style)
-	scroll_viewport.add_child(scroll_panel)
+	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
+	current_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var option_grid := GridContainer.new()
 	option_grid.name = component_id + "Grid"
-	option_grid.columns = grid_columns
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	option_grid.columns = 6 if viewport_width >= 560.0 else 5
 	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(6.0)))
-	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(6.0)))
-	scroll_panel.add_child(option_grid)
+	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+	picker_content.add_child(option_grid)
 
 	for option_value in range(minimum_value, maximum_value + 1):
 		var option_button := Button.new()
@@ -390,8 +370,9 @@ func _open_numeric_picker(
 			option_button.set_meta("floor_value", option_value)
 		else:
 			option_button.set_meta("rooms_value", option_value)
-		option_button.custom_minimum_size = Vector2(_scaled(42.0), _scaled(42.0))
+		option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		option_button.focus_mode = Control.FOCUS_NONE
 		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
@@ -405,7 +386,7 @@ func _open_numeric_picker(
 	var action := Callable(self, "_apply_floor_count_selection")
 	if component_id == "BuildingRoomsPerFloor":
 		action = Callable(self, "_apply_rooms_per_floor_selection")
-	confirm_modal.call("show_custom_prompt", prompt_title, "",
+	confirm_modal.call("show_fullscreen_custom_prompt", prompt_title,
 		picker_content, "APPLY", action)
 
 
