@@ -1054,6 +1054,22 @@ func _run_test_factory_test() -> void:
 	if (int(left_door.collision_layer) & 8) == 0 or str(left_door.get_meta("interaction_type", "")) != "entrance_door":
 		_fail("The actual sliding entrance leaf must expose its existing physics collider to direct ray interaction.")
 		return
+	var proximity_sensor := factory.find_child("InteractionProximitySensor", true, false) as Area3D
+	var proximity_shape := proximity_sensor.get_node_or_null("InteractionProximityShape") as CollisionShape3D if proximity_sensor != null else null
+	var proximity_sphere := proximity_shape.shape as SphereShape3D if proximity_shape != null else null
+	if proximity_sensor == null or proximity_sensor.collision_layer != 0 or proximity_sensor.collision_mask != 8 or not proximity_sensor.monitoring or proximity_sphere == null or not is_equal_approx(proximity_sphere.radius, 2.8):
+		_fail("World interaction must use a live camera-centred spherical proximity sensor with the approved 2.8 m range.")
+		return
+	var entrance_handle_areas := left_door.find_children("*", "Area3D", true, false)
+	if entrance_handle_areas.size() != 2:
+		_fail("Each entrance door leaf must provide a separate hit area for both visible pull handles.")
+		return
+	for handle_area_node in entrance_handle_areas:
+		var handle_area := handle_area_node as Area3D
+		var handle_shape := handle_area.find_child("EntranceDoorHandleHitShape", true, false) as CollisionShape3D
+		if handle_area.collision_layer != 8 or str(handle_area.get_meta("interaction_type", "")) != "entrance_door" or str(handle_area.get_meta("interaction_component", "")) != "door_handle" or handle_shape == null or not (handle_shape.shape is BoxShape3D):
+			_fail("Every visible entrance pull must have a matching physics ray target on the world-interaction layer.")
+			return
 	if factory.find_child("TestFactoryEntranceDoorButton", true, false) != null:
 		_fail("The old floating right-side OPEN/CLOSE button must be removed completely.")
 		return
@@ -1421,13 +1437,77 @@ func _run_test_factory_test() -> void:
 		_fail("JUMP must apply the configured upward impulse while the player is grounded.")
 		return
 	player.velocity = Vector3.ZERO
-	player.position = Vector3(0.0, 0.0, 16.22)
+	var entrance_handle := left_door.find_child("EntranceDoorHandleInteractionArea_2", true, false) as Area3D
+	if entrance_handle == null:
+		_fail("The inward-facing entrance pull handle must be directly addressable.")
+		return
+
+	# The same visible handle must not respond outside the 2.8 m sensor radius.
+	player.global_position = Vector3(0.0, 0.0, 20.0)
+	factory.call("_update_camera")
+	await physics_frame
+	var far_handle_screen := camera.unproject_position(entrance_handle.global_position)
+	if bool(factory.call("_interact_with_world_at", far_handle_screen)) or bool(factory.get("entrance_door_open")):
+		_fail("An entrance handle must not respond when the player is outside the proximity sensor range.")
+		return
+
+	# Aim the handle into the left half of the screen and use the same tap path
+	# used by touch input, rather than calling the door handler directly.
+	player.global_position = Vector3(0.0, 0.0, 18.2)
+	var handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
+	var handle_target_yaw := atan2(handle_direction.x, -handle_direction.z)
+	factory.set("camera_yaw", handle_target_yaw + 0.36)
+	factory.call("_update_camera")
+	await physics_frame
+	var viewport_width := factory.get_viewport().get_visible_rect().size.x
+	var left_handle_screen := camera.unproject_position(entrance_handle.global_position)
+	if left_handle_screen.x >= viewport_width * 0.5:
+		_fail("The left-side touch test did not place the actual handle in the left screen region.")
+		return
+	var left_handle_tap := InputEventScreenTouch.new()
+	left_handle_tap.index = 777
+	left_handle_tap.position = left_handle_screen
+	left_handle_tap.pressed = true
+	factory.call("_input", left_handle_tap)
+	left_handle_tap.pressed = false
+	factory.call("_input", left_handle_tap)
+	if not bool(factory.get("entrance_door_open")):
+		_fail("A short tap on the visible entrance handle from the left screen region must open the door.")
+		return
+
+	# After the leaves slide apart, approach the same leaf and tap its handle
+	# from the right screen region to close it again.
+	await create_timer(0.50).timeout
+	player.global_position = Vector3(-3.5, 0.0, 18.2)
+	var moved_handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
+	var moved_handle_yaw := atan2(moved_handle_direction.x, -moved_handle_direction.z)
+	factory.set("camera_yaw", moved_handle_yaw - 0.36)
+	factory.call("_update_camera")
+	await physics_frame
+	var right_handle_screen := camera.unproject_position(entrance_handle.global_position)
+	if right_handle_screen.x <= viewport_width * 0.5:
+		_fail("The right-side touch test did not place the actual handle in the right screen region.")
+		return
+	var right_handle_tap := InputEventScreenTouch.new()
+	right_handle_tap.index = 778
+	right_handle_tap.position = right_handle_screen
+	right_handle_tap.pressed = true
+	factory.call("_input", right_handle_tap)
+	right_handle_tap.pressed = false
+	factory.call("_input", right_handle_tap)
+	if bool(factory.get("entrance_door_open")):
+		_fail("A short tap on the same entrance handle from the right screen region must close the door.")
+		return
+
+	# Keep the body-wide door hit target as a fallback as well as the handle targets.
 	if not bool(factory.call("_handle_world_component_interaction", left_door, 0)) or not bool(factory.get("entrance_door_open")):
-		_fail("Tapping the entrance door itself must open it.")
+		_fail("Tapping the entrance door leaf itself must also open it.")
 		return
 	if not bool(factory.call("_handle_world_component_interaction", left_door, 0)) or bool(factory.get("entrance_door_open")):
-		_fail("Tapping the same entrance door again must close it.")
+		_fail("Tapping the same entrance door leaf again must close it.")
 		return
+	player.global_position = Vector3(0.0, 0.0, 16.22)
+	factory.call("_update_camera")
 	var first_window_record: Dictionary = window_catalogue[0]
 	var first_window_right_axis: Vector3 = first_window_record["base_basis"].x.normalized()
 	var first_window_center: Vector3 = first_window_record["pane_center"]
