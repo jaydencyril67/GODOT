@@ -10,13 +10,29 @@ const MAX_ROOMS_PER_FLOOR := 12
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
+const DEFAULT_FLOOR_COLOR := "#C9C6BD"
+const DEFAULT_FLOOR_DESIGN := "Square Grid"
+const VALID_FLOOR_DESIGNS := [
+	"Square Grid",
+	"Seamless",
+	"Straight Lay",
+	"Brick Bond",
+	"Diagonal Grid",
+	"Herringbone",
+	"Chevron",
+	"Basket Weave",
+	"Versailles Pattern",
+	"Hexagonal"
+]
 
 var configuration: Dictionary = {
 	"floor_count": 10,
 	"rooms_per_floor": 12,
 	"door_type": "Push/Pull",
 	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
-	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR
+	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
+	"floor_design": DEFAULT_FLOOR_DESIGN,
+	"floor_color": DEFAULT_FLOOR_COLOR
 }
 
 
@@ -42,6 +58,10 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_interior_paint_color := _normalise_paint_color(
 		incoming.get("interior_paint_color", configuration.get("interior_paint_color", DEFAULT_INTERIOR_PAINT_COLOR))
 	)
+	var requested_floor_design := str(incoming.get("floor_design", configuration.get("floor_design", DEFAULT_FLOOR_DESIGN)))
+	var requested_floor_color := _normalise_paint_color(
+		incoming.get("floor_color", configuration.get("floor_color", DEFAULT_FLOOR_COLOR))
+	)
 
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
@@ -51,13 +71,19 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the room door type."}
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
 		return {"ok": false, "error": "Choose valid six-digit HEX colors for both exterior and interior paint."}
+	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
+		return {"ok": false, "error": "Choose one of the ten supported floor designs."}
+	if requested_floor_color.is_empty():
+		return {"ok": false, "error": "Choose a valid six-digit HEX floor color."}
 
 	var requested_configuration := {
 		"floor_count": requested_floor_count,
 		"rooms_per_floor": requested_rooms_per_floor,
 		"door_type": requested_door_type,
 		"exterior_paint_color": requested_exterior_paint_color,
-		"interior_paint_color": requested_interior_paint_color
+		"interior_paint_color": requested_interior_paint_color,
+		"floor_design": requested_floor_design,
+		"floor_color": requested_floor_color
 	}
 	var applied := bool(preview_target.call("apply_building_configuration", requested_configuration))
 	if not applied:
@@ -70,4 +96,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
+	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
+	preview_target.set_meta("building_engine_floor_color", requested_floor_color)
 	return {"ok": true, "configuration": configuration.duplicate(true)}
