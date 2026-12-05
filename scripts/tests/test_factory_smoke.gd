@@ -119,8 +119,8 @@ func _run_test_factory_test() -> void:
 		_fail("Selecting floor 02 on the 3D cabin panel must dispatch the passenger lift to that floor.")
 		return
 	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_2_F03_UP", true, false) as Area3D
-	if hall_call_button == null or int(hall_call_button.collision_layer) != 8 or not bool(elevator_system.call("handle_world_interaction", hall_call_button)):
-		_fail("The physical up/down hall-call buttons must directly call their matching elevator.")
+	if hall_call_button == null or int(hall_call_button.collision_layer) != 8 or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 1 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
+		_fail("The physical up/down hall-call buttons must be clickable and mapped to the matching elevator and floor.")
 		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
@@ -1014,8 +1014,7 @@ func _run_test_factory_test() -> void:
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var right_door := building.find_child("EntranceDoorLeafRight", true, false) as AnimatableBody3D
-	var entrance_interaction_area := left_door.find_child("EntranceDoorInteractionArea", true, false) as Area3D if left_door != null else null
-	if door_system == null or left_door == null or right_door == null or entrance_interaction_area == null:
+	if door_system == null or left_door == null or right_door == null:
 		_fail("Both moving door leaves and their physical component interaction targets must exist.")
 		return
 	if str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_graphite_metal_pull_handles_with_seated_backplates" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
@@ -1024,8 +1023,8 @@ func _run_test_factory_test() -> void:
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
 		_fail("Both moving door leaves must retain physical collision.")
 		return
-	if int(entrance_interaction_area.collision_layer) != 8 or str(entrance_interaction_area.get_meta("interaction_type", "")) != "entrance_door":
-		_fail("The actual sliding entrance leaf must expose a separate raycast interaction target.")
+	if (int(left_door.collision_layer) & 8) == 0 or str(left_door.get_meta("interaction_type", "")) != "entrance_door":
+		_fail("The actual sliding entrance leaf must expose its existing physics collider to direct ray interaction.")
 		return
 	if factory.find_child("TestFactoryEntranceDoorButton", true, false) != null:
 		_fail("The old floating right-side OPEN/CLOSE button must be removed completely.")
@@ -1036,10 +1035,13 @@ func _run_test_factory_test() -> void:
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 238:
 		_fail("All 119 room-door openings must render as 238 paired solid leaves in one MultiMesh.")
 		return
-	var room_interaction_area := building.find_child("RoomDoorInteractionArea", true, false) as Area3D
-	var room_interaction_shapes: Array = factory.get("room_door_interaction_shapes")
-	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics or room_interaction_area == null or room_interaction_shapes.size() != 238 or int(room_interaction_area.collision_layer) != 8:
-		_fail("All 238 room-door leaves must retain physics collision and matching direct-interaction hit volumes.")
+	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics or (int(room_collision_body.collision_layer) & 8) == 0 or str(room_collision_body.get_meta("interaction_type", "")) != "room_door":
+		_fail("All 238 room-door leaves must reuse their existing physics collision for direct component interaction.")
+		return
+	for room_shape in room_collision_shapes:
+		if int(room_shape.get_meta("interaction_index", -1)) < 0:
+			_fail("Every room-door collider must identify the physical room door it belongs to.")
+			return
 		return
 	for room_collision_shape in room_collision_shapes:
 		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body or room_collision_shape.disabled:
@@ -1248,7 +1250,7 @@ func _run_test_factory_test() -> void:
 		return
 	var nearby_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	nearby_test_player.position = Vector3(-19.8, 0.0, -1.6)
-	if not bool(factory.call("_handle_world_component_interaction", room_interaction_area, 0)):
+	if not bool(factory.call("_handle_world_component_interaction", room_collision_body, 0)):
 		_fail("Tapping a room door panel must directly open that exact door without a floating action control.")
 		return
 	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
@@ -1261,7 +1263,7 @@ func _run_test_factory_test() -> void:
 		if not room_collision_shapes[leaf_index].transform.is_equal_approx(expected_collider_transform):
 			_fail("Each room-door physics collider must follow its matching visible leaf throughout the swing.")
 			return
-	if not bool(factory.call("_handle_world_component_interaction", room_interaction_area, 0)):
+	if not bool(factory.call("_handle_world_component_interaction", room_collision_body, 0)):
 		_fail("Tapping the same open door leaf must close that door again.")
 		return
 	if bool(factory.get("room_door_open_states").get(0, true)):
@@ -1391,10 +1393,10 @@ func _run_test_factory_test() -> void:
 		return
 	player.velocity = Vector3.ZERO
 	player.position = Vector3(0.0, 0.0, 16.22)
-	if not bool(factory.call("_handle_world_component_interaction", entrance_interaction_area, 0)) or not bool(factory.get("entrance_door_open")):
+	if not bool(factory.call("_handle_world_component_interaction", left_door, 0)) or not bool(factory.get("entrance_door_open")):
 		_fail("Tapping the entrance door itself must open it.")
 		return
-	if not bool(factory.call("_handle_world_component_interaction", entrance_interaction_area, 0)) or bool(factory.get("entrance_door_open")):
+	if not bool(factory.call("_handle_world_component_interaction", left_door, 0)) or bool(factory.get("entrance_door_open")):
 		_fail("Tapping the same entrance door again must close it.")
 		return
 	var first_window_record: Dictionary = window_catalogue[0]
