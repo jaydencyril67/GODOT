@@ -305,12 +305,12 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 
 func _open_floor_count_picker() -> void:
 	_open_numeric_picker("BuildingFloorCount", "NUMBER OF FLOORS",
-		selected_floor_count, 1, 30, 5)
+		selected_floor_count, 1, 30)
 
 
 func _open_rooms_per_floor_picker() -> void:
 	_open_numeric_picker("BuildingRoomsPerFloor", "ROOMS PER FLOOR",
-		selected_rooms_per_floor, 2, 12, 4)
+		selected_rooms_per_floor, 2, 12)
 
 
 func _open_numeric_picker(
@@ -318,8 +318,7 @@ func _open_numeric_picker(
 	prompt_title: String,
 	current_selection: int,
 	minimum_value: int,
-	maximum_value: int,
-	grid_columns: int
+	maximum_value: int
 ) -> void:
 	if not is_instance_valid(confirm_modal):
 		var existing_modal := get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
