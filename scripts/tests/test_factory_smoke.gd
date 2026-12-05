@@ -1525,6 +1525,57 @@ func _run_test_factory_test() -> void:
 		_fail("The test must remain a first-person scene.")
 		return
 
+	# A touch tap on either side is an interaction, not a camera movement.
+	var yaw_before_tap := float(factory.get("camera_yaw"))
+	var right_tap := InputEventScreenTouch.new()
+	right_tap.index = 88
+	right_tap.position = Vector2(1268.0, 12.0)
+	right_tap.pressed = true
+	factory.call("_unhandled_input", right_tap)
+	right_tap.pressed = false
+	factory.call("_unhandled_input", right_tap)
+	if not is_equal_approx(float(factory.get("camera_yaw")), yaw_before_tap):
+		_fail("A short tap on the right side must interact with the world without rotating the camera.")
+		return
+
+	var left_world_tap := InputEventScreenTouch.new()
+	left_world_tap.index = 89
+	left_world_tap.position = Vector2(110.0, 24.0)
+	left_world_tap.pressed = true
+	factory.call("_unhandled_input", left_world_tap)
+	left_world_tap.pressed = false
+	factory.call("_unhandled_input", left_world_tap)
+	if not is_equal_approx(float(factory.get("camera_yaw")), yaw_before_tap):
+		_fail("A short tap outside the right camera-look zone must not rotate the camera.")
+		return
+
+	# The left movement finger and right camera finger must be tracked independently.
+	var left_touch := InputEventScreenTouch.new()
+	left_touch.index = 90
+	left_touch.position = Vector2(120.0, 330.0)
+	left_touch.pressed = true
+	factory.call("_unhandled_input", left_touch)
+	var right_touch := InputEventScreenTouch.new()
+	right_touch.index = 91
+	right_touch.position = Vector2(900.0, 330.0)
+	right_touch.pressed = true
+	factory.call("_unhandled_input", right_touch)
+	if int(factory.get("world_touch_index")) != 90 or int(factory.get("camera_touch_index")) != 91:
+		_fail("Left-side interaction and right-side camera touch must have independent pointer tracking.")
+		return
+	var right_drag := InputEventScreenDrag.new()
+	right_drag.index = 91
+	right_drag.position = Vector2(930.0, 330.0)
+	right_drag.relative = Vector2(30.0, 0.0)
+	factory.call("_unhandled_input", right_drag)
+	if float(factory.get("camera_yaw")) <= yaw_before_tap:
+		_fail("Dragging the right-side finger must continue to rotate the first-person camera while the left finger is active.")
+		return
+	right_touch.pressed = false
+	factory.call("_unhandled_input", right_touch)
+	left_touch.pressed = false
+	factory.call("_unhandled_input", left_touch)
+
 	factory.call("_rotate_camera", Vector2(0.0, -10000.0))
 	if not is_equal_approx(float(factory.get("camera_pitch")), -1.42):
 		_fail("First-person camera pitch control is not functioning.")
