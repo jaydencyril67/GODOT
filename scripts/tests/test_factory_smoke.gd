@@ -838,16 +838,16 @@ func _run_test_factory_test() -> void:
 		return
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
-	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as StaticBody3D
+	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as AnimatableBody3D
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 238:
 		_fail("All 119 room-door openings must render as 238 paired solid leaves in one MultiMesh.")
 		return
-	if room_collision_body == null or room_collision_shapes.size() != 119:
-		_fail("All 119 room doors must have individually switchable collision shapes on one shared static body.")
+	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics:
+		_fail("All 238 room-door leaves must have live physics colliders on one physics-synchronized animated body.")
 		return
 	for room_collision_shape in room_collision_shapes:
-		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body:
-			_fail("Room-door colliders must be lightweight box shapes on the shared room-door body.")
+		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body or room_collision_shape.disabled:
+			_fail("Every room-door leaf must retain an enabled box collider on the shared animated room-door body.")
 			return
 	if str(room_doors.get_meta("opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or str(room_doors.get_meta("panel_style", "")) != "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges":
 		_fail("All 119 room doors must use solid double leaves that meet at the centre and swing apart.")
@@ -865,8 +865,8 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("room_door_opening_style", "")) != "double_leaf_center_split_hinged_swing_into_room" or int(building.get_meta("room_door_leaf_count", -1)) != 238 or int(building.get_meta("room_door_hinge_count", -1)) != 714 or int(building.get_meta("room_door_handle_face_count", -1)) != 476:
 		_fail("The building-wide double-leaf door hardware and opening metadata is incomplete.")
 		return
-	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 119:
-		_fail("Door hardware must remain one render batch while each room door uses its own switchable collision shape.")
+	if int(building.get_meta("room_door_hardware_render_batch_count", -1)) != 1 or int(building.get_meta("room_door_collision_shape_count", -1)) != 238 or str(building.get_meta("room_door_collision_policy", "")) != "animated_leaf_colliders_follow_visible_door_panels":
+		_fail("Door hardware must remain one render batch while all 238 animated leaves retain matching physical collision.")
 		return
 	if room_doors.multimesh.mesh == null or room_doors.multimesh.mesh.get_surface_count() != 1 or room_doors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_doors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("All room doors must remain one textureless, shadow-free MultiMesh surface.")
@@ -1038,14 +1038,14 @@ func _run_test_factory_test() -> void:
 	var expected_room_door_top := float(building.get_meta("floor_to_floor_height_metres", 0.0)) * (int(building.get_meta("floor_count", 0)) - 1) + float(building.get_meta("room_door_height_metres", 0.0))
 	for room_collision_shape in room_collision_shapes:
 		var room_box := room_collision_shape.shape as BoxShape3D
-		if not is_equal_approx(room_box.size.x, 2.2) or not is_equal_approx(room_box.size.y, 2.4) or not is_equal_approx(room_box.size.z, 0.34):
-			_fail("Each room-door collider must match its 2.2 by 2.4 metre leaf and clearance depth.")
+		if not is_equal_approx(room_box.size.x, 1.1) or not is_equal_approx(room_box.size.y, 2.4) or not is_equal_approx(room_box.size.z, 0.34):
+			_fail("Each room-door leaf collider must match its 1.1 by 2.4 metre panel and clearance depth.")
 			return
 		if room_collision_shape.position.y < 0.0 or room_collision_shape.position.y > expected_room_door_top:
-			_fail("Room-door collision must cover the ten-floor building without oversized panels.")
+			_fail("Room-door leaf collision must cover the ten-floor building without oversized panels.")
 			return
-	if int(factory.get_meta("room_door_collision_body_count", -1)) != 1:
-		_fail("All room-door collision must be managed by one shared static body.")
+	if int(factory.get_meta("room_door_collision_body_count", -1)) != 1 or not room_collision_body.sync_to_physics:
+		_fail("All room-door leaf collision must be synchronized by one shared animated physics body.")
 		return
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
 		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
@@ -1061,17 +1061,24 @@ func _run_test_factory_test() -> void:
 		_fail("The short OPEN button must appear when approaching a room door.")
 		return
 	factory.call("_on_nearby_door_button_toggled", true)
-	if not bool(factory.get("room_door_open_states").get(0, false)) or not factory.get("room_door_collision_exclusions").has(0) or not room_collision_shapes[0].disabled:
-		_fail("Opening a room door must begin its animation immediately and clear only that leaf's collision.")
+	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
+		_fail("Opening a room door must animate both physical door leaves without disabling their colliders.")
 		return
+	factory.call("_set_room_door_visual_progress", 1.0, 0)
+	for leaf_index in range(2):
+		var opened_leaf_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, leaf_index, 1.0)
+		var expected_collider_transform := opened_leaf_transform * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
+		if not room_collision_shapes[leaf_index].transform.is_equal_approx(expected_collider_transform):
+			_fail("Each room-door physics collider must follow its matching visible leaf throughout the swing.")
+			return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when the action is toggled again.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
 	factory.call("_finish_room_door_close", 0)
-	if factory.get("room_door_collision_exclusions").has(0) or room_collision_shapes[0].disabled:
-		_fail("Closing a hinged room door must restore its collision after the swing finishes.")
+	if room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
+		_fail("Closing a hinged room door must leave both leaf colliders enabled at the closed position.")
 		return
 	var closed_room_left_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
 	var closed_room_right_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 1, 0.0)
@@ -1213,39 +1220,54 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("entrance_door_open")) or door_button.text != "OPEN":
 		_fail("The entrance action must return to OPEN when closed.")
 		return
-	nearby_test_player.position = Vector3(-18.0, 0.0, -14.0)
+	var first_window_record: Dictionary = window_catalogue[0]
+	var first_window_right_axis: Vector3 = first_window_record["base_basis"].x.normalized()
+	var first_window_center: Vector3 = first_window_record["pane_center"]
+	nearby_test_player.global_position = building.to_global(
+		first_window_center - first_window_right_axis * 0.55 - Vector3.UP * 1.0
+	)
 	factory.call("_update_nearby_door_control")
 	if not door_button.visible or str(door_button.get_meta("nearby_door_type", "")) != "window" or door_button.text != "OPEN":
 		_fail("Approaching a facade window must expose the same contextual OPEN/CLOSE control.")
 		return
+	if int(factory.get("selected_window_index")) != 0:
+		_fail("The nearest window should be selected before the player-side opening direction is evaluated.")
+		return
 	factory.call("_on_nearby_door_button_toggled", true)
 	if not bool(factory.get("window_open_states").get(0, false)) or not factory.get("window_collision_exclusions").has(0):
-		_fail("Opening a window must animate its selected sash and immediately clear the closed-pane collision.")
+		_fail("Opening a window must animate its selected sash and immediately reduce collision to the covered half.")
+		return
+	if int(factory.get("window_moving_panel_indices").get(0, -1)) != 0:
+		_fail("Standing on the left half must select the left glass panel to slide right and expose the left opening.")
 		return
 	factory.call("_set_window_visual_progress", 1.0, 0)
-	var first_window_record: Dictionary = window_catalogue[0]
-	var fixed_panel_transform: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
-	var fixed_panel_center_before := fixed_panel_transform.origin
-	var closed_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 0.0)
+	var left_fixed_transform: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
+	var left_fixed_center_before := left_fixed_transform.origin
+	var left_closed_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 0.0)
 	var recorded_open_progress := float(factory.get("window_progress").get(0, 0.0))
 	if not is_equal_approx(recorded_open_progress, 1.0):
 		_fail("The window opening animation must reach its exact fully-open progress target.")
 		return
-	var opened_window_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_open_progress)
-	var first_window_slide_direction: Vector3 = first_window_record["slide_direction"]
-	var opened_displacement: Vector3 = opened_window_transform.origin - closed_window_transform.origin
-	var slide_distance := opened_displacement.dot(first_window_slide_direction)
-	var non_sliding_displacement := opened_displacement - first_window_slide_direction * slide_distance
+	var left_open_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_open_progress)
+	var left_slide_direction: Vector3 = factory.get("window_slide_directions")[0]
+	var left_displacement: Vector3 = left_open_transform.origin - left_closed_transform.origin
+	var left_slide_distance := left_displacement.dot(left_slide_direction)
+	var left_non_sliding_displacement := left_displacement - left_slide_direction * left_slide_distance
 	var expected_slide_distance := float(first_window_record["sliding_panel_width"])
-	if not is_equal_approx(slide_distance, expected_slide_distance) or non_sliding_displacement.length() > 0.001:
-		_fail("The movable window panel must slide sideways by exactly half the glazed width, without swinging outward or changing height.")
+	if not is_equal_approx(left_slide_distance, expected_slide_distance) or left_non_sliding_displacement.length() > 0.001:
+		_fail("When approached from the left, the left sash must slide right by exactly half the glazed width.")
 		return
-	if not opened_window_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not opened_window_transform.basis.y.is_equal_approx(closed_window_transform.basis.y):
+	if not left_open_transform.basis.x.is_equal_approx(left_closed_transform.basis.x) or not left_open_transform.basis.y.is_equal_approx(left_closed_transform.basis.y):
 		_fail("A horizontal sliding window must preserve its panel orientation throughout the opening movement.")
 		return
-	var fixed_panel_transform_after_open: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
-	if not fixed_panel_transform_after_open.origin.is_equal_approx(fixed_panel_center_before):
-		_fail("The fixed window panel must remain stationary while the other panel slides over it.")
+	var left_fixed_transform_after_open: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
+	if not left_fixed_transform_after_open.origin.is_equal_approx(left_fixed_center_before):
+		_fail("The right panel must remain stationary when the player opens the left half.")
+		return
+	var left_closed_panel_collision: CollisionShape3D = window_collision_shapes[0] as CollisionShape3D
+	var left_open_collision_center: Vector3 = left_closed_panel_collision.transform.origin
+	if not left_open_collision_center.is_equal_approx(left_fixed_transform_after_open.origin):
+		_fail("The open window collider must remain on the stationary right-hand pane, leaving the player's left side open.")
 		return
 	var window_animation_source_start := factory_source.find("func _set_window_visual_progress(")
 	var window_animation_source_end := factory_source.find("\n\nfunc _finish_window_close(", window_animation_source_start)
@@ -1253,8 +1275,8 @@ func _run_test_factory_test() -> void:
 		_fail("The window animation update method could not be verified.")
 		return
 	var window_animation_source := factory_source.substr(window_animation_source_start, window_animation_source_end - window_animation_source_start)
-	if not window_animation_source.contains("window_index * 2 + 1") or not window_animation_source.contains("_get_window_panel_transform(window_index, progress)"):
-		_fail("The animation progress must be applied to the movable half-panel instance in the shared window MultiMesh.")
+	if not window_animation_source.contains("window_index * 2 + fixed_panel_index") or not window_animation_source.contains("window_index * 2 + moving_panel_index"):
+		_fail("The selected moving and stationary window halves must both be updated in the shared window MultiMesh.")
 		return
 	var window_open_source_start := factory_source.find("func _set_window_open(")
 	var window_open_source_end := factory_source.find("\n\nfunc _set_window_visual_progress(", window_open_source_start)
@@ -1262,8 +1284,8 @@ func _run_test_factory_test() -> void:
 		_fail("The window opening and closing tween method could not be verified.")
 		return
 	var window_open_source := factory_source.substr(window_open_source_start, window_open_source_end - window_open_source_start)
-	if not window_open_source.contains("tween.tween_method") or not window_open_source.contains("WINDOW_TRANSITION_SECONDS") or not window_open_source.contains("tween.finished.connect(_finish_window_close.bind(window_index))"):
-		_fail("The open/close controls must use the configured animated transition and restore collision on close completion.")
+	if not window_open_source.contains("player_window_local") or not window_open_source.contains("window_moving_panel_indices[window_index]") or not window_open_source.contains("tween.tween_method") or not window_open_source.contains("WINDOW_TRANSITION_SECONDS") or not window_open_source.contains("tween.finished.connect(_finish_window_close.bind(window_index))"):
+		_fail("Window direction must be selected from the player's position and retain the animated open/close transition.")
 		return
 	factory.call("_on_nearby_door_button_toggled", false)
 	if bool(factory.get("window_open_states").get(0, true)):
@@ -1272,20 +1294,51 @@ func _run_test_factory_test() -> void:
 	factory.call("_set_window_visual_progress", 0.0, 0)
 	factory.call("_finish_window_close", 0)
 	if factory.get("window_collision_exclusions").has(0):
-		_fail("Closing a window must restore its full-width collision only after the sash reaches the closed position.")
+		_fail("Closing a window must restore its full-width pane collision after the sash reaches the closed position.")
 		return
 	var recorded_closed_progress := float(factory.get("window_progress").get(0, -1.0))
 	if not is_equal_approx(recorded_closed_progress, 0.0):
 		_fail("The window closing animation must return to its exact closed progress target.")
 		return
-	var closed_again_transform: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_closed_progress)
-	if not closed_again_transform.basis.x.is_equal_approx(closed_window_transform.basis.x) or not closed_again_transform.origin.is_equal_approx(closed_window_transform.origin):
-		_fail("A closed window sash must return to its original precisely aligned frame position.")
+	var closed_left_again: Transform3D = factory.call("_get_window_panel_transform", 0, recorded_closed_progress)
+	if not closed_left_again.basis.x.is_equal_approx(left_closed_transform.basis.x) or not closed_left_again.origin.is_equal_approx(left_closed_transform.origin):
+		_fail("A left-selected window sash must return to its original aligned position when closed.")
 		return
 	var closed_window_collision: CollisionShape3D = window_collision_shapes[0] as CollisionShape3D
 	var closed_window_box: BoxShape3D = closed_window_collision.shape as BoxShape3D
 	if closed_window_box == null or not is_equal_approx(closed_window_box.size.x, float(window_catalogue[0]["glass_width"])):
 		_fail("Closing a window must restore the full-width pane collision on its shared building body.")
+		return
+
+	# Repeat from the right side: the right sash must slide left and leave the
+	# right half open, while the left pane remains physically in place.
+	nearby_test_player.global_position = building.to_global(
+		first_window_center + first_window_right_axis * 0.55 - Vector3.UP * 1.0
+	)
+	factory.call("_set_window_open", 0, true)
+	if int(factory.get("window_moving_panel_indices").get(0, -1)) != 1:
+		_fail("Standing on the right half must select the right glass panel to slide left and expose the right opening.")
+		return
+	factory.call("_set_window_visual_progress", 1.0, 0)
+	var right_closed_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 0.0)
+	var right_open_transform: Transform3D = factory.call("_get_window_panel_transform", 0, 1.0)
+	var right_slide_direction: Vector3 = factory.get("window_slide_directions")[0]
+	var right_displacement: Vector3 = right_open_transform.origin - right_closed_transform.origin
+	if not is_equal_approx(right_displacement.dot(right_slide_direction), expected_slide_distance) or not right_slide_direction.is_equal_approx(-first_window_right_axis):
+		_fail("When approached from the right, the right sash must slide left by exactly half the glazed width.")
+		return
+	var right_fixed_transform: Transform3D = factory.call("_get_fixed_window_panel_transform", 0)
+	var left_panel_closed_center := first_window_center - first_window_right_axis * expected_slide_distance * 0.5
+	if not right_fixed_transform.origin.is_equal_approx(left_panel_closed_center):
+		_fail("The left panel must remain stationary when the player opens the right half.")
+		return
+	factory.call("_set_window_open", 0, false)
+	factory.call("_set_window_visual_progress", 0.0, 0)
+	factory.call("_finish_window_close", 0)
+	if factory.get("window_collision_exclusions").has(0) or not is_equal_approx(
+		(window_collision_shapes[0].shape as BoxShape3D).size.x, float(window_catalogue[0]["glass_width"])
+	):
+		_fail("Closing the right-selected window must restore its complete closed-pane collision.")
 		return
 	if factory.find_child("GodViewCamera", true, false) != null:
 		_fail("The test must remain a first-person scene.")

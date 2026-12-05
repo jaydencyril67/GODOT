@@ -301,10 +301,10 @@ var selected_door_type := ""
 var selected_room_door_index := -1
 var selected_window_index := -1
 var room_door_multimesh: MultiMeshInstance3D
+var room_door_collision_body: AnimatableBody3D
 var room_door_collision_shapes: Array[CollisionShape3D] = []
 var room_door_data: Array[Dictionary] = []
 var room_door_open_states: Dictionary = {}
-var room_door_collision_exclusions: Dictionary = {}
 var room_door_progress: Dictionary = {}
 var room_door_tweens: Dictionary = {}
 var window_data: Array[Dictionary] = []
@@ -315,6 +315,8 @@ var window_open_states: Dictionary = {}
 var window_collision_exclusions: Dictionary = {}
 var window_progress: Dictionary = {}
 var window_tweens: Dictionary = {}
+var window_moving_panel_indices: Dictionary = {}
+var window_slide_directions: Dictionary = {}
 
 
 func _ready() -> void:
@@ -2352,10 +2354,16 @@ func _update_nearby_door_control() -> void:
 func _build_room_door_system(building: Node3D) -> void:
 	room_door_data.clear()
 	room_door_open_states.clear()
-	room_door_collision_exclusions.clear()
 	room_door_progress.clear()
 	room_door_tweens.clear()
 	room_door_collision_shapes.clear()
+	var collision_body := AnimatableBody3D.new()
+	collision_body.name = "RoomDoorCollisionBody"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+	collision_body.sync_to_physics = true
+	collision_body.set_meta("collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
+	room_door_collision_body = collision_body
 	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
@@ -2400,10 +2408,6 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("handle_face_count", TOTAL_ROOM_DOOR_COUNT * 4)
 	building.add_child(room_door_multimesh)
 
-	var collision_body := StaticBody3D.new()
-	collision_body.name = "RoomDoorCollisionBody"
-	collision_body.collision_layer = 1
-	collision_body.collision_mask = 1
 	var standard_door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 	var merged_front_door_centers: Array[float] = [-19.8, -11.9, 0.0, 11.9, 19.8]
 	var door_index := 0
@@ -2439,15 +2443,18 @@ func _build_room_door_system(building: Node3D) -> void:
 					_get_room_door_leaf_transform(door_index, 0, 0.0))
 				multimesh.set_instance_transform(door_index * 2 + 1,
 					_get_room_door_leaf_transform(door_index, 1, 0.0))
-				var door_collision := CollisionShape3D.new()
-				door_collision.name = "RoomDoorCollision_%03d" % door_index
-				var door_collision_box := BoxShape3D.new()
-				door_collision_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH)
-				door_collision.shape = door_collision_box
-				door_collision.position = door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
-				collision_body.add_child(door_collision)
-				room_door_collision_shapes.append(door_collision)
 				room_door_progress[door_index] = 0.0
+				for leaf_index in range(2):
+					var door_collision := CollisionShape3D.new()
+					door_collision.name = "RoomDoorLeafCollision_%03d_%d" % [door_index, leaf_index]
+					var door_collision_box := BoxShape3D.new()
+					door_collision_box.size = Vector3(ROOM_DOOR_WIDTH * 0.5, ROOM_DOOR_HEIGHT, ROOM_DOOR_COLLISION_DEPTH)
+					door_collision.shape = door_collision_box
+					door_collision.transform = _get_room_door_leaf_transform(door_index, leaf_index, 0.0) * Transform3D(
+						Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
+					)
+					collision_body.add_child(door_collision)
+					room_door_collision_shapes.append(door_collision)
 				door_index += 1
 
 	building.add_child(collision_body)
@@ -2462,7 +2469,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_hinge_count", room_door_data.size() * 6)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 4)
 	building.set_meta("room_door_hardware_render_batch_count", 1)
-	building.set_meta("room_door_collision_policy", "clear_during_swing_restore_when_closed")
+	building.set_meta("room_door_collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 
 
 func _create_room_door_leaf_mesh() -> ArrayMesh:
@@ -2736,9 +2743,6 @@ func _set_room_door_open(door_index: int, open: bool) -> void:
 		if is_instance_valid(old_tween) and old_tween.is_running():
 			old_tween.kill()
 	room_door_open_states[door_index] = open
-	if open:
-		room_door_collision_exclusions[door_index] = true
-		_set_room_door_collision_disabled(door_index, true)
 	var current := float(room_door_progress.get(door_index, 0.0))
 	var target := 1.0 if open else 0.0
 	_set_room_door_visual_progress(current, door_index)
@@ -2760,6 +2764,7 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 	room_door_multimesh.multimesh.set_instance_transform(
 		door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, progress)
 	)
+	_update_room_door_collision(door_index, progress)
 
 
 func _finish_room_door_close(door_index: int) -> void:
@@ -2767,29 +2772,28 @@ func _finish_room_door_close(door_index: int) -> void:
 		return
 	if door_index < 0 or door_index >= room_door_data.size():
 		return
-	room_door_progress[door_index] = 0.0
-	if is_instance_valid(room_door_multimesh) and room_door_multimesh.multimesh != null:
-		room_door_multimesh.multimesh.set_instance_transform(
-			door_index * 2, _get_room_door_leaf_transform(door_index, 0, 0.0)
-		)
-		room_door_multimesh.multimesh.set_instance_transform(
-			door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, 0.0)
-		)
-	room_door_collision_exclusions.erase(door_index)
-	_set_room_door_collision_disabled(door_index, false)
+	_set_room_door_visual_progress(0.0, door_index)
 
 
 func _refresh_room_door_collision() -> void:
-	for door_index in range(room_door_collision_shapes.size()):
-		_set_room_door_collision_disabled(door_index, room_door_collision_exclusions.has(door_index))
+	for door_index in range(room_door_data.size()):
+		_update_room_door_collision(door_index, float(room_door_progress.get(door_index, 0.0)))
 
 
-func _set_room_door_collision_disabled(door_index: int, disabled: bool) -> void:
-	if door_index < 0 or door_index >= room_door_collision_shapes.size():
+func _update_room_door_collision(door_index: int, progress: float) -> void:
+	if room_door_collision_body == null or door_index < 0 or door_index >= room_door_data.size():
 		return
-	var collision_shape := room_door_collision_shapes[door_index]
-	if is_instance_valid(collision_shape):
-		collision_shape.disabled = disabled
+	for leaf_index in range(2):
+		var shape_index := door_index * 2 + leaf_index
+		if shape_index < 0 or shape_index >= room_door_collision_shapes.size():
+			continue
+		var collision_shape := room_door_collision_shapes[shape_index]
+		if not is_instance_valid(collision_shape):
+			continue
+		collision_shape.transform = _get_room_door_leaf_transform(door_index, leaf_index, progress) * Transform3D(
+			Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
+		)
+		collision_shape.disabled = false
 
 
 func _append_window_glazing(
@@ -2818,7 +2822,6 @@ func _append_window_glazing(
 		var pane_center := Vector3(center, center_y, glass_normal_position) if axis == 0 else Vector3(glass_normal_position, center_y, center)
 		var frame_center := Vector3(center, center_y, frame_normal_position) if axis == 0 else Vector3(frame_normal_position, center_y, center)
 		var sliding_panel_width := glass_width * 0.5
-		var slide_direction := -tangent
 		window_data.append({
 			"window_id": "F%02d-%s-%02d" % [floor_index + 1, elevation.to_upper(), window_index + 1],
 			"floor_index": floor_index,
@@ -2834,7 +2837,7 @@ func _append_window_glazing(
 			"glass_height": glass_height,
 			"base_basis": base_basis,
 			"sliding_panel_width": sliding_panel_width,
-			"slide_direction": slide_direction
+			"horizontal_axis": tangent
 		})
 
 		var half_window_width := WINDOW_WIDTH * 0.5
@@ -2991,6 +2994,8 @@ func _build_openable_window_system(
 
 	var leaf_count := window_data.size() * 2
 	window_collision_shapes.clear()
+	window_moving_panel_indices.clear()
+	window_slide_directions.clear()
 	var window_multimesh := MultiMesh.new()
 	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	window_multimesh.mesh = window_panel_mesh
@@ -3049,7 +3054,8 @@ func _build_openable_window_system(
 
 	building.set_meta("window_openable_count", window_data.size())
 	building.set_meta("window_alignment_profile", "shared_long_and_short_facade_centres_with_uniform_floor_datums")
-	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
+	building.set_meta("window_operability_style", "two_panel_horizontal_slider_player_side_selected_movable_panel")
+	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
 	building.set_meta("window_long_elevation_spacing_metres", 9.0)
 	building.set_meta("window_short_elevation_spacing_metres", 6.0)
 	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
@@ -3072,7 +3078,10 @@ func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
 	var base_basis: Basis = record["base_basis"]
 	var pane_center: Vector3 = record["pane_center"]
 	var panel_width := float(record["sliding_panel_width"])
-	var panel_center := pane_center - base_basis.x * panel_width * 0.5
+	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+	var fixed_panel_index := 1 - moving_panel_index
+	var fixed_center_sign := -0.5 if fixed_panel_index == 0 else 0.5
+	var panel_center := pane_center + base_basis.x * panel_width * fixed_center_sign
 	return Transform3D(base_basis, panel_center)
 
 
@@ -3083,8 +3092,12 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 	var base_basis: Basis = record["base_basis"]
 	var pane_center: Vector3 = record["pane_center"]
 	var panel_width := float(record["sliding_panel_width"])
-	var slide_direction: Vector3 = record["slide_direction"]
-	var closed_center := pane_center + base_basis.x * panel_width * 0.5
+	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+	var moving_center_sign := -0.5 if moving_panel_index == 0 else 0.5
+	var slide_direction: Vector3 = window_slide_directions.get(
+		window_index, -base_basis.x
+	)
+	var closed_center := pane_center + base_basis.x * panel_width * moving_center_sign
 	var slide_offset := slide_direction * panel_width * clampf(progress, 0.0, 1.0)
 	return Transform3D(base_basis, closed_center + slide_offset)
 
@@ -3098,6 +3111,16 @@ func _set_window_open(window_index: int, open: bool) -> void:
 			old_tween.kill()
 	window_open_states[window_index] = open
 	if open:
+		var record: Dictionary = window_data[window_index]
+		var right_axis: Vector3 = record["base_basis"].x.normalized()
+		var player_offset := 0.0
+		if player != null:
+			var player_window_local := window_panel_multimesh.to_local(player.global_position)
+			player_offset = (player_window_local - Vector3(record["pane_center"])).dot(right_axis)
+		var player_is_left_of_window := player_offset < 0.0
+		var moving_panel_index := 0 if player_is_left_of_window else 1
+		window_moving_panel_indices[window_index] = moving_panel_index
+		window_slide_directions[window_index] = right_axis if player_is_left_of_window else -right_axis
 		window_collision_exclusions[window_index] = true
 	_update_window_collision(window_index)
 	var current := float(window_progress.get(window_index, 0.0))
@@ -3115,8 +3138,13 @@ func _set_window_visual_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= window_data.size() or window_panel_multimesh == null:
 		return
 	window_progress[window_index] = progress
+	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+	var fixed_panel_index := 1 - moving_panel_index
 	window_panel_multimesh.multimesh.set_instance_transform(
-		window_index * 2 + 1, _get_window_panel_transform(window_index, progress)
+		window_index * 2 + fixed_panel_index, _get_fixed_window_panel_transform(window_index)
+	)
+	window_panel_multimesh.multimesh.set_instance_transform(
+		window_index * 2 + moving_panel_index, _get_window_panel_transform(window_index, progress)
 	)
 
 
