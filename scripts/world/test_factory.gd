@@ -41,6 +41,7 @@ const FLOOR_TILE_SIZE_METRES := 1.2
 const FLOOR_GROUT_WIDTH_METRES := 0.0094
 const FLOOR_TILE_TEXTURE_SIZE := 256
 const INTERIOR_WALL_TEXTURE_SIZE := 256
+const INTERIOR_CEILING_TEXTURE_SIZE := 256
 const INTERIOR_WALL_CLADDING_THICKNESS := 0.012
 const ROOM_FLOOR_ROUGHNESS := 0.84
 const CORRIDOR_FLOOR_ROUGHNESS := 0.58
@@ -102,6 +103,7 @@ static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_tile_texture: Texture2D
 static var _stage_5_4_interior_wall_texture: Texture2D
+static var _stage_5_5_interior_ceiling_texture: Texture2D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -323,8 +325,8 @@ func _ready() -> void:
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
-	set_meta("textures_used", 3)
-	set_meta("material_texture_count", 3)
+	set_meta("textures_used", 4)
+	set_meta("material_texture_count", 4)
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
 	set_meta("building_render_batch_count", 17)
@@ -551,6 +553,47 @@ func _sample_seamless_wall_noise(noise: FastNoiseLite, x: float, y: float, tile_
 	return lerpf(top_edge, bottom_edge, blend_y)
 
 
+
+func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
+	if _stage_5_5_interior_ceiling_texture == null:
+		# Seamless low-contrast mineral grain gives the ceiling a premium, matte finish
+		# without imported maps or high-frequency noise that shimmers on mobile devices.
+		var ceiling_image := Image.create(INTERIOR_CEILING_TEXTURE_SIZE, INTERIOR_CEILING_TEXTURE_SIZE, false, Image.FORMAT_L8)
+		var broad_noise := FastNoiseLite.new()
+		broad_noise.seed = 5501
+		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		broad_noise.frequency = 0.032
+		var fine_noise := FastNoiseLite.new()
+		fine_noise.seed = 5502
+		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		fine_noise.frequency = 0.16
+
+		for y in range(INTERIOR_CEILING_TEXTURE_SIZE):
+			for x in range(INTERIOR_CEILING_TEXTURE_SIZE):
+				var broad_grain: float = _sample_seamless_wall_noise(
+					broad_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
+				var fine_grain: float = _sample_seamless_wall_noise(
+					fine_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
+				var luminance := clampf(0.945 + broad_grain * 0.026 + fine_grain * 0.008, 0.88, 1.01)
+				ceiling_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
+
+		ceiling_image.generate_mipmaps()
+		_stage_5_5_interior_ceiling_texture = ImageTexture.create_from_image(ceiling_image)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#EDEBE5")
+	material.albedo_texture = _stage_5_5_interior_ceiling_texture
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.88
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_scale = Vector3.ONE * (1.0 / 2.4)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return material
+
+
 func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	if _stage_5_4_interior_wall_texture == null:
 		# Low-contrast broad and fine grain gives the plaster a mineral, hand-finished read
@@ -685,9 +728,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
-	building.set_meta("texture_count", 3)
+	building.set_meta("texture_count", 4)
 	building.set_meta("imported_mesh_count", 0)
-	building.set_meta("material_finish_stage", "5.4")
+	building.set_meta("material_finish_stage", "5.5")
 	building.set_meta("exterior_material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
 	building.set_meta("stage_5_1_preserved", true)
 	building.set_meta("stage_5_2_preserved", true)
@@ -712,7 +755,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
 	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
-	building.set_meta("architectural_stage", "5.4")
+	building.set_meta("architectural_stage", "5.5")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
 	building.set_meta("stage_4_7_preserved", true)
@@ -780,9 +823,18 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
 	building.set_meta("floor_surface_profile", "stage_5_3_large_format_1_2m_porcelain_tiles_9mm_grout_rooms_matte_corridor_satin")
-	building.set_meta("interior_surface_stage", "5.4")
-	building.set_meta("interior_surface_profile", "stage_5_4_warm_neutral_mineral_plaster_partitions_and_inner_perimeter_facades_matte_off_white_ceilings")
+	building.set_meta("interior_surface_stage", "5.5")
+	building.set_meta("interior_surface_profile", "stage_5_5_microtextured_matte_ceiling_panels_recessed_fixture_surrounds_and_continuous_transitions")
 	building.set_meta("interior_wall_finish_stage", "5.4")
+	building.set_meta("interior_ceiling_finish_stage", "5.5")
+	building.set_meta("stage_5_4_preserved", true)
+	building.set_meta("stage_5_5_preserved", true)
+	building.set_meta("ceiling_fixture_positions_preserved", true)
+	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
+	building.set_meta("interior_ceiling_panel_frame_count", FLOOR_COUNT * (ROOMS_PER_FLOOR + 8))
+	building.set_meta("interior_ceiling_nested_room_panel_frame_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	building.set_meta("interior_ceiling_fixture_surround_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("interior_ceiling_transition_detail_level_count", FLOOR_COUNT)
 	building.set_meta("interior_wall_texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	building.set_meta("interior_wall_repeat_scale_metres", 1.25)
 	building.set_meta("interior_wall_cladding_thickness_metres", INTERIOR_WALL_CLADDING_THICKNESS)
@@ -790,6 +842,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_floor_material_count", 2)
 	building.set_meta("interior_wall_material_count", 1)
 	building.set_meta("interior_ceiling_material_count", 1)
+	building.set_meta("interior_ceiling_texture_count", 1)
 	building.set_meta("interior_floor_render_batch_count", 2)
 	building.set_meta("stair_surface_finish_render_batch_count", 1)
 	building.set_meta("interior_wall_render_batch_count", 1)
@@ -965,6 +1018,7 @@ func _build_test_factory_building() -> void:
 			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 				1, divider_x, -BUILDING_SIZE.y * 0.5 + 0.2, -1.6, [], false)
 		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
+		_append_stage_5_5_ceiling_details(interior_detail_geometry, unit_box, floor_index)
 
 		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
 		if floor_index < FLOOR_COUNT - 1:
@@ -1193,12 +1247,7 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	building.add_child(interior_wall_visual)
 
-	var interior_ceiling_material := StandardMaterial3D.new()
-	interior_ceiling_material.albedo_color = Color("#F0F1EE")
-	interior_ceiling_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	interior_ceiling_material.roughness = 1.0
-	interior_ceiling_material.metallic = 0.0
-	interior_ceiling_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var interior_ceiling_material := _create_stage_5_5_interior_ceiling_material()
 
 	var interior_ceiling_visual := MeshInstance3D.new()
 	interior_ceiling_visual.name = "TestBuildingInteriorCeilings"
@@ -1209,7 +1258,10 @@ func _build_test_factory_building() -> void:
 	interior_ceiling_visual.set_meta("ceiling_floor_count", FLOOR_COUNT)
 	interior_ceiling_visual.set_meta("ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
 	interior_ceiling_visual.set_meta("surface_count", ceiling_finish_mesh.get_surface_count())
-	interior_ceiling_visual.set_meta("texture_count", 0)
+	interior_ceiling_visual.set_meta("texture_count", 1)
+	interior_ceiling_visual.set_meta("finish_stage", "5.5")
+	interior_ceiling_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
+	interior_ceiling_visual.set_meta("finish_profile", "seamless_matte_mineral_panels")
 	building.add_child(interior_ceiling_visual)
 
 	var interior_detail_material := StandardMaterial3D.new()
@@ -1225,6 +1277,11 @@ func _build_test_factory_building() -> void:
 	interior_detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_detail_visual.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
+	interior_detail_visual.set_meta("ceiling_panel_frame_count", FLOOR_COUNT * (ROOMS_PER_FLOOR + 8))
+	interior_detail_visual.set_meta("ceiling_nested_room_panel_frame_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
+	interior_detail_visual.set_meta("ceiling_fixture_surround_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	interior_detail_visual.set_meta("ceiling_transition_detail_level_count", FLOOR_COUNT)
+	interior_detail_visual.set_meta("ceiling_detail_finish_stage", "5.5")
 	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
 	interior_detail_visual.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
@@ -1428,7 +1485,65 @@ func _append_ceiling_edge_details(tool: SurfaceTool, unit_box: BoxMesh, floor_y:
 			Vector3(side * (BUILDING_SIZE.x * 0.5 - 0.28), detail_y, 0.0))
 
 
-func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
+
+func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
+	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+	var panel_detail_y := ceiling_y - 0.020
+	var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
+
+	# Two restrained nested outlines create architectural ceiling panels in each room.
+	# Every frame stays within its room zone and clear of the stairwell opening.
+	for room_z in [-8.8, 8.8]:
+		for room_x in room_centers_x:
+			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
+				6.55, 11.8, panel_detail_y, 0.018, 0.035)
+			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
+				5.95, 11.2, panel_detail_y - 0.003, 0.014, 0.022)
+
+			# Fine satin bezel surrounds the existing room diffuser without moving it.
+			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
+				1.62, 0.59, ceiling_y - 0.030, 0.022, 0.026)
+
+	# The eight existing corridor diffusers receive matching recessed surrounds.
+	for corridor_index in range(8):
+		var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)
+		_append_ceiling_trim_frame(tool, unit_box, corridor_x, 0.0,
+			2.53, 0.46, ceiling_y - 0.030, 0.022, 0.026)
+
+	# Continuous inset reveals keep the corridor-to-room and wall-to-ceiling
+	# transitions visually aligned on every floor, including the top-floor roof.
+	for side in [-1.0, 1.0]:
+		_append_box(tool, unit_box, Vector3(BUILDING_SIZE.x - 1.2, 0.018, 0.024),
+			Vector3(0.0, ceiling_y - 0.035, side * 1.42))
+
+
+func _append_ceiling_trim_frame(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	center_x: float,
+	center_z: float,
+	width: float,
+	depth: float,
+	center_y: float,
+	height: float,
+	rail_width: float
+) -> void:
+	if width <= rail_width * 2.0 or depth <= rail_width * 2.0:
+		return
+	var half_width := width * 0.5
+	var half_depth := depth * 0.5
+	_append_box(tool, unit_box, Vector3(width, height, rail_width),
+		Vector3(center_x, center_y, center_z - half_depth + rail_width * 0.5))
+	_append_box(tool, unit_box, Vector3(width, height, rail_width),
+		Vector3(center_x, center_y, center_z + half_depth - rail_width * 0.5))
+	_append_box(tool, unit_box, Vector3(rail_width, height, depth - rail_width * 2.0),
+		Vector3(center_x - half_width + rail_width * 0.5, center_y, center_z))
+	_append_box(tool, unit_box, Vector3(rail_width, height, depth - rail_width * 2.0),
+		Vector3(center_x + half_width - rail_width * 0.5, center_y, center_z))
+
+
+func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
 	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
 	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
