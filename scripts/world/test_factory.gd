@@ -3005,9 +3005,10 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
 	identity_visual.set_meta("lobby_wall_panel_count", 2)
 	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls")
-	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-7.90, 7.90])
+	var lobby_panel_half_width := _get_main_lobby_width_metres() * 0.5 - 0.1
+	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-lobby_panel_half_width, lobby_panel_half_width])
 	identity_visual.set_meta("lobby_wall_panel_center_z", 8.8)
-	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", [-8.085, 8.085])
+	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", [-(lobby_panel_half_width + 0.185), lobby_panel_half_width + 0.185])
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
 	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())
@@ -3025,11 +3026,11 @@ func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: 
 	# are mounted on the two solid side partitions, beyond the door approach.
 	var wall_center_y := floor_y + 1.72
 	var wall_center_z := 8.8
+	var lobby_half_width := _get_main_lobby_width_metres() * 0.5
 	for wall_side in [-1.0, 1.0]:
-		# The partition faces the lobby at x = +/-7.91. A small overlap seats
-		# the board against the wall instead of leaving it suspended in the room.
-		var wall_x: float = float(wall_side) * 7.90
-		var detail_x: float = float(wall_side) * 7.82
+		# Seat both identity boards against the actual generated lobby side walls.
+		var wall_x: float = float(wall_side) * (lobby_half_width - 0.1)
+		var detail_x: float = float(wall_side) * (lobby_half_width - 0.18)
 		_append_box(tool, unit_box, Vector3(0.065, 2.10, 4.80),
 			Vector3(wall_x, wall_center_y, wall_center_z))
 		for frame_z_side in [-1.0, 1.0]:
