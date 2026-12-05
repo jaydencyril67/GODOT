@@ -604,17 +604,17 @@ func _landing_panel_transform(elevator_index: int, floor_index: int, leaf_index:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var panel_side := -1.0 if leaf_index == 0 else 1.0
 	var z_position := panel_side * (DOOR_PANEL_WIDTH * 0.5 + DOOR_PANEL_TRAVEL * progress)
-	var position := Vector3(side_sign * (BUILDING_HALF_LENGTH + 0.035),
+	var panel_origin := Vector3(side_sign * (BUILDING_HALF_LENGTH + 0.035),
 		float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5, z_position)
-	return Transform3D(Basis.IDENTITY, position)
+	return Transform3D(Basis.IDENTITY, panel_origin)
 
 
 func _cabin_panel_transform(elevator_index: int, leaf_index: int, progress: float) -> Transform3D:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var panel_side := -1.0 if leaf_index == 0 else 1.0
 	var z_position := panel_side * (DOOR_PANEL_WIDTH * 0.5 + DOOR_PANEL_TRAVEL * progress)
-	var position := Vector3(-side_sign * (CABIN_DEPTH * 0.5 - 0.035), DOOR_HEIGHT * 0.5, z_position)
-	return Transform3D(Basis.IDENTITY, position)
+	var panel_origin := Vector3(-side_sign * (CABIN_DEPTH * 0.5 - 0.035), DOOR_HEIGHT * 0.5, z_position)
+	return Transform3D(Basis.IDENTITY, panel_origin)
 
 
 func _landing_door_index(elevator_index: int, floor_index: int, leaf_index: int) -> int:
@@ -636,22 +636,22 @@ func _make_door_material() -> StandardMaterial3D:
 	return material
 
 
-func _add_static_box(body: StaticBody3D, size: Vector3, position: Vector3) -> void:
+func _add_static_box(body: StaticBody3D, size: Vector3, local_origin: Vector3) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
-	shape.position = position
+	shape.position = local_origin
 	body.add_child(shape)
 
 
-func _add_car_collision(body: AnimatableBody3D, size: Vector3, position: Vector3, label: String) -> void:
+func _add_car_collision(body: AnimatableBody3D, size: Vector3, local_origin: Vector3, label: String) -> void:
 	var shape := CollisionShape3D.new()
 	shape.name = label
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
-	shape.position = position
+	shape.position = local_origin
 	body.add_child(shape)
 
 
