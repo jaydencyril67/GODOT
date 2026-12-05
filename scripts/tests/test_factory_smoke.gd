@@ -697,6 +697,28 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
 		return
+	var long_pier_positions: Array = building.get_meta("long_facade_pier_x_positions", [])
+	var long_window_centers: Array = building.get_meta("long_facade_window_centers_x", [])
+	var ground_front_window_centers: Array = building.get_meta("ground_front_window_centers_x", [])
+	var long_pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
+	var long_window_width := float(building.get_meta("window_opening_width_metres", 0.0))
+	var front_entry_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
+	var expected_long_pier_positions := [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
+	if long_pier_positions.size() != expected_long_pier_positions.size() or long_window_centers.is_empty() or ground_front_window_centers.is_empty() or long_pier_width <= 0.0 or long_window_width <= 0.0:
+		_fail("The long-elevation structural pier alignment profile is incomplete.")
+		return
+	for pier_index in range(expected_long_pier_positions.size()):
+		var pier_x := float(long_pier_positions[pier_index])
+		if not is_equal_approx(pier_x, float(expected_long_pier_positions[pier_index])):
+			_fail("Long-elevation piers must use the approved symmetrical concrete-bay positions.")
+			return
+		if absf(pier_x) <= (long_pier_width + front_entry_width) * 0.5 + 0.001:
+			_fail("A full-height facade pier must never intrude into the front entrance opening.")
+			return
+		var required_window_clearance := (long_pier_width + long_window_width) * 0.5 + 0.001
+		if not _are_facade_piers_clear_of_windows([pier_x], long_window_centers, required_window_clearance) or not _are_facade_piers_clear_of_windows([pier_x], ground_front_window_centers, required_window_clearance):
+			_fail("A long-elevation graphite pier overlaps a standard or ground-floor window opening.")
+			return
 	if int(building.get_meta("floor_band_count", -1)) != 36:
 		_fail("The exterior must include nine levels of floor bands across four elevations.")
 		return
@@ -1583,6 +1605,18 @@ func _run_test_factory_test() -> void:
 
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _are_facade_piers_clear_of_windows(
+	pier_positions: Array,
+	window_centers: Array,
+	minimum_clearance: float
+) -> bool:
+	for pier_x_value in pier_positions:
+		for window_x_value in window_centers:
+			if absf(float(pier_x_value) - float(window_x_value)) <= minimum_clearance:
+				return false
+	return true
 
 
 func _has_complete_planar_uvs(mesh: ArrayMesh) -> bool:
