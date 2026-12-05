@@ -23,9 +23,10 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
-const WINDOW_LONG_ELEVATION_CENTERS := [-18.0, -9.0, 0.0, 9.0, 18.0]
+const WINDOW_LONG_ELEVATION_CENTERS := [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]
+const WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
-const WINDOW_OPENING_COUNT := 19 + (FLOOR_COUNT - 1) * 20 - FLOOR_COUNT * 2
+const WINDOW_OPENING_COUNT := FLOOR_COUNT * 20
 const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
 const WINDOW_TRANSITION_SECONDS := 0.40
@@ -799,6 +800,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("merged_entrance_room_depth_metres", BUILDING_SIZE.y * 0.5 - 1.8)
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", WINDOW_OPENING_COUNT)
+	building.set_meta("window_room_ownership_enforced", true)
+	building.set_meta("window_room_owner_count", TOTAL_ROOM_COUNT)
+	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
@@ -1029,7 +1033,9 @@ func _build_test_factory_building() -> void:
 		var rear_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
 		var front_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
 		if floor_index == 0:
-			front_windows.erase(0.0)
+			# The merged ground-floor lobby owns two separate windows, one on each
+			# side of the centred entrance. Both remain fully inside its 16 m span.
+			front_windows = WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate()
 		var end_wall_windows: Array = WINDOW_SHORT_ELEVATION_CENTERS.duplicate()
 		end_wall_windows.erase(0.0)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
@@ -2839,6 +2845,37 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 		collision_shape.disabled = false
 
 
+func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: String, center: float) -> bool:
+	var half_window_width := WINDOW_WIDTH * 0.5
+	if axis == 0:
+		# Long elevations must keep each opening within one 8 m room bay.
+		# The first-floor front lobby is the sole exception: its centre divider
+		# was deliberately removed, so the lobby has one continuous 16 m span.
+		var divider_positions: Array = [-16.0, -8.0, 0.0, 8.0, 16.0]
+		if floor_index == 0 and elevation == "front":
+			divider_positions.erase(0.0)
+		for divider_value in divider_positions:
+			if absf(center - float(divider_value)) <= half_window_width + 0.01:
+				return false
+		return true
+	if axis == 1:
+		# End-wall rooms begin beyond the 1.6 m corridor edge on either side.
+		return absf(center) > CORRIDOR_HALF_WIDTH + half_window_width + 0.01
+	return false
+
+
+func _get_window_adjacent_room_id(axis: int, floor_index: int, fixed_position: float, center: float) -> String:
+	var row_name := "FRONT" if (axis == 0 and fixed_position > 0.0) or (axis == 1 and center > 0.0) else "REAR"
+	if axis == 0 and floor_index == 0 and row_name == "FRONT" and absf(center) < 8.0:
+		return "F01-FRONT-MAIN-LOBBY"
+	var room_column := 0
+	if axis == 0:
+		room_column = clampi(floori((center + BUILDING_SIZE.x * 0.5) / 8.0), 0, 5)
+	else:
+		room_column = 0 if fixed_position < 0.0 else 5
+	return "F%02d-%s-ROOM-%02d" % [floor_index + 1, row_name, room_column + 1]
+
+
 func _append_window_glazing(
 	frame_tool: SurfaceTool,
 	unit_box: BoxMesh,
@@ -2862,6 +2899,10 @@ func _append_window_glazing(
 
 	for window_index in range(window_centers.size()):
 		var center := float(window_centers[window_index])
+		if not _is_window_opening_room_owned(axis, floor_index, elevation, center):
+			push_error("[TestFactory] Window centre %.2f on %s elevation crosses a room boundary." % [center, elevation])
+			return
+		var adjacent_room_id := _get_window_adjacent_room_id(axis, floor_index, fixed_position, center)
 		var pane_center := Vector3(center, center_y, glass_normal_position) if axis == 0 else Vector3(glass_normal_position, center_y, center)
 		var frame_center := Vector3(center, center_y, frame_normal_position) if axis == 0 else Vector3(frame_normal_position, center_y, center)
 		var sliding_panel_width := glass_width * 0.5
@@ -2872,6 +2913,7 @@ func _append_window_glazing(
 			"axis": axis,
 			"fixed_wall_position": fixed_position,
 			"center_along_wall": center,
+			"adjacent_room_id": adjacent_room_id,
 			"frame_center": frame_center,
 			"pane_center": pane_center,
 			"frame_normal_position": frame_normal_position,
@@ -2999,7 +3041,7 @@ func _build_openable_window_system(
 			sash_color)
 
 	# Fine dark weather-seal insets sit on all four sash rails. The geometry is
-	# authored once and reused by all 398 panel instances.
+	# authored once and reused by all 400 panel instances.
 	for side in [-1.0, 1.0]:
 		_append_colored_box(panel_geometry,
 			Vector3(0.018, glass_height - sash_width * 2.0, 0.022),
@@ -3069,7 +3111,7 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("surface_count", window_panel_mesh.get_surface_count())
 	window_panel_multimesh.set_meta("texture_count", 0)
 	window_panel_multimesh.set_meta("opening_style", "two_panel_horizontal_slider_one_fixed_one_movable")
-	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_179_shared_frames")
+	window_panel_multimesh.set_meta("alignment_profile", "paired_half_width_sashes_inside_all_200_room_owned_frames")
 	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
 	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
 	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
@@ -3096,10 +3138,10 @@ func _build_openable_window_system(
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
-	building.set_meta("window_alignment_profile", "shared_facade_grid_with_central_end_bays_reserved_for_elevator_landings")
+	building.set_meta("window_alignment_profile", "room_owned_facade_bays_with_central_end_bays_reserved_for_elevator_landings")
 	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
-	building.set_meta("window_long_elevation_spacing_metres", 9.0)
+	building.set_meta("window_long_elevation_spacing_metres", 8.0)
 	building.set_meta("window_short_elevation_spacing_metres", 6.0)
 	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
@@ -3475,7 +3517,7 @@ func _build_interface() -> void:
 
 	var details := Label.new()
 	details.name = "TestFactoryDetails"
-	details.text = "WINDOWS: 179     TEXTURES: 0     FURNITURE: 0"
+	details.text = "WINDOWS: 200     TEXTURES: 0     FURNITURE: 0"
 	details.position = Vector2(17.0, 91.0)
 	details.add_theme_font_size_override("font_size", 10)
 	details.add_theme_color_override("font_color", Color("#D4D4D4"))
