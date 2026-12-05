@@ -10,13 +10,14 @@ const ACCENT := Color("#C58A3A")
 var screen_root: Control
 var frame_container: MarginContainer
 var page_root: VBoxContainer
-var top_bar: HBoxContainer
+var top_bar: GridContainer
 var back_button: Button
 var title_label: Label
 var create_building_button: Button
 var workspace: Control
 var floor_count_button: Button
-var selected_floor_label: Label
+var floor_selection_row: HBoxContainer
+var floor_selection_title: Label
 var confirm_modal: CanvasLayer
 var selected_floor_count := 10
 var floor_selection_draft := 10
@@ -99,11 +100,13 @@ func _build_shell() -> void:
 	page_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame_container.add_child(page_root)
 
-	top_bar = HBoxContainer.new()
+	top_bar = GridContainer.new()
 	top_bar.name = "BuildingWorksiteTopBar"
+	top_bar.columns = 3
 	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top_bar.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	top_bar.add_theme_constant_override("h_separation", roundi(_scaled(18.0)))
+	top_bar.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
 	page_root.add_child(top_bar)
 
 	back_button = _button("‹  BACK", false, TEXT_MUTED)
@@ -159,50 +162,37 @@ func _build_shell() -> void:
 
 
 func _build_configuration_controls() -> void:
-	var content := VBoxContainer.new()
-	content.name = "BuildingConfigurationControls"
-	content.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	content.offset_top = _scaled(24.0)
-	content.offset_bottom = _scaled(250.0)
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	workspace.add_child(content)
+	var placement := CenterContainer.new()
+	placement.name = "BuildingConfigurationControls"
+	placement.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	placement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	placement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	placement.set_meta("single_setting_component", true)
+	workspace.add_child(placement)
 
-	var section_title := Label.new()
-	section_title.name = "BuildingConfigurationTitle"
-	section_title.text = "BUILDING CONFIGURATION"
-	section_title.add_theme_font_size_override("font_size", _scaled_font(17))
-	section_title.add_theme_color_override("font_color", TEXT_MUTED)
-	content.add_child(section_title)
+	floor_selection_row = HBoxContainer.new()
+	floor_selection_row.name = "BuildingFloorCountRow"
+	floor_selection_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	floor_selection_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	floor_selection_row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	floor_selection_row.set_meta("single_setting_component", true)
+	placement.add_child(floor_selection_row)
 
-	var floor_row := HBoxContainer.new()
-	floor_row.name = "BuildingFloorCountRow"
-	floor_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	floor_row.add_theme_constant_override("separation", roundi(_scaled(16.0)))
-	content.add_child(floor_row)
-
-	var floor_title := Label.new()
-	floor_title.name = "BuildingFloorCountTitle"
-	floor_title.text = "NUMBER OF FLOORS"
-	floor_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	floor_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	floor_title.add_theme_font_size_override("font_size", _scaled_font(16))
-	floor_title.add_theme_color_override("font_color", TEXT_MAIN)
-	floor_row.add_child(floor_title)
+	floor_selection_title = Label.new()
+	floor_selection_title.name = "BuildingFloorCountTitle"
+	floor_selection_title.text = "NUMBER OF FLOORS"
+	floor_selection_title.custom_minimum_size.x = _scaled(138.0)
+	floor_selection_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	floor_selection_title.add_theme_font_size_override("font_size", _scaled_font(14))
+	floor_selection_title.add_theme_color_override("font_color", TEXT_MUTED)
+	floor_selection_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	floor_selection_row.add_child(floor_selection_title)
 
 	floor_count_button = _button("10 FLOORS", false, ACCENT)
 	floor_count_button.name = "BuildingFloorCountButton"
-	floor_count_button.custom_minimum_size = Vector2(_scaled(150.0), _scaled(48.0))
+	floor_count_button.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
 	floor_count_button.pressed.connect(_open_floor_count_picker)
-	floor_row.add_child(floor_count_button)
-
-	selected_floor_label = Label.new()
-	selected_floor_label.name = "BuildingFloorCountHint"
-	selected_floor_label.text = "Select between 1 and 100 floors. The Test Factory preview changes when you create the building."
-	selected_floor_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	selected_floor_label.add_theme_font_size_override("font_size", _scaled_font(13))
-	selected_floor_label.add_theme_color_override("font_color", TEXT_MUTED)
-	content.add_child(selected_floor_label)
+	floor_selection_row.add_child(floor_count_button)
 
 
 func _apply_shell_layout() -> void:
@@ -215,7 +205,9 @@ func _apply_shell_layout() -> void:
 		frame_container.add_theme_constant_override("margin_top", vertical_margin)
 		frame_container.add_theme_constant_override("margin_bottom", vertical_margin)
 	if is_instance_valid(top_bar):
-		top_bar.add_theme_constant_override("separation", roundi(_scaled(7.0 if narrow else 18.0)))
+		top_bar.columns = 1 if narrow else 3
+		top_bar.add_theme_constant_override("h_separation", roundi(_scaled(7.0 if narrow else 18.0)))
+		top_bar.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
 	if is_instance_valid(back_button):
 		back_button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 116.0), _scaled(46.0 if narrow else 48.0))
 	if is_instance_valid(title_label):
@@ -224,6 +216,11 @@ func _apply_shell_layout() -> void:
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
 	if is_instance_valid(floor_count_button):
 		floor_count_button.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
+	if is_instance_valid(floor_selection_row):
+		floor_selection_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
+	if is_instance_valid(floor_selection_title):
+		floor_selection_title.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
+		floor_selection_title.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
 	if is_instance_valid(page_root):
 		page_root.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
@@ -237,7 +234,7 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", _scaled_font(15 if primary else 16))
+	button.add_theme_font_size_override("font_size", _scaled_font(17))
 	button.add_theme_color_override("font_color", TEXT_MAIN)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	var normal := StyleBoxFlat.new()
@@ -245,10 +242,10 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 	normal.border_color = accent
 	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(8)
-	normal.content_margin_left = roundi(_scaled(12.0))
-	normal.content_margin_right = roundi(_scaled(12.0))
-	normal.content_margin_top = roundi(_scaled(8.0))
-	normal.content_margin_bottom = roundi(_scaled(8.0))
+	normal.content_margin_left = roundi(_scaled(14.0))
+	normal.content_margin_right = roundi(_scaled(14.0))
+	normal.content_margin_top = roundi(_scaled(9.0))
+	normal.content_margin_bottom = roundi(_scaled(9.0))
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color("#956A2E") if primary else Color("#2A2E30")
 	button.add_theme_stylebox_override("normal", normal)
@@ -268,37 +265,93 @@ func _open_floor_count_picker() -> void:
 	floor_selection_draft = selected_floor_count
 	var picker_content := VBoxContainer.new()
 	picker_content.name = "BuildingFloorCountPickerContent"
-	picker_content.add_theme_constant_override("separation", 10)
+	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
 	var current_value := Label.new()
 	current_value.name = "BuildingFloorCountPickerCurrentValue"
-	current_value.text = "CURRENT SELECTION: %s" % _format_floor_count(floor_selection_draft)
+	current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
 	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	current_value.add_theme_font_size_override("font_size", 15)
+	current_value.add_theme_font_size_override("font_size", _scaled_font(14))
 	current_value.add_theme_color_override("font_color", TEXT_MUTED)
 	picker_content.add_child(current_value)
 
-	var option_button := OptionButton.new()
-	option_button.name = "BuildingFloorCountOptionButton"
-	option_button.custom_minimum_size.y = _scaled(50.0)
-	option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	option_button.add_theme_font_size_override("font_size", _scaled_font(17))
+	var scroll_panel := ScrollContainer.new()
+	scroll_panel.name = "BuildingFloorCountScrollPanel"
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	var scroll_width := minf(_scaled(320.0), maxf(_scaled(250.0), viewport_width - _scaled(100.0)))
+	scroll_panel.custom_minimum_size = Vector2(scroll_width, _scaled(270.0))
+	scroll_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_panel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#171A1C")
+	panel_style.border_color = Color("#45413A")
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(9)
+	panel_style.content_margin_left = roundi(_scaled(7.0))
+	panel_style.content_margin_right = roundi(_scaled(7.0))
+	panel_style.content_margin_top = roundi(_scaled(7.0))
+	panel_style.content_margin_bottom = roundi(_scaled(7.0))
+	scroll_panel.add_theme_stylebox_override("panel", panel_style)
+	picker_content.add_child(scroll_panel)
+
+	var option_grid := GridContainer.new()
+	option_grid.name = "BuildingFloorCountGrid"
+	option_grid.columns = 5
+	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(6.0)))
+	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(6.0)))
+	scroll_panel.add_child(option_grid)
+
 	for floor_value in range(1, 101):
-		option_button.add_item(_format_floor_count(floor_value), floor_value)
-	option_button.select(selected_floor_count - 1)
-	option_button.item_selected.connect(_on_floor_count_draft_changed.bind(current_value))
-	picker_content.add_child(option_button)
+		var option_button := Button.new()
+		option_button.name = "BuildingFloorCountOption_%03d" % floor_value
+		option_button.text = str(floor_value)
+		option_button.set_meta("floor_value", floor_value)
+		option_button.custom_minimum_size = Vector2(_scaled(42.0), _scaled(42.0))
+		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_button.focus_mode = Control.FOCUS_NONE
+		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
+		option_button.add_theme_color_override("font_color", TEXT_MAIN)
+		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_style_floor_option(option_button, floor_value == floor_selection_draft)
+		option_button.pressed.connect(_on_floor_option_pressed.bind(floor_value, current_value, option_grid))
+		option_grid.add_child(option_button)
 
-	var range_hint := Label.new()
-	range_hint.text = "AVAILABLE RANGE: 1–100 FLOORS"
-	range_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	range_hint.add_theme_font_size_override("font_size", _scaled_font(12))
-	range_hint.add_theme_color_override("font_color", TEXT_MUTED)
-	picker_content.add_child(range_hint)
-
-	confirm_modal.call("show_custom_prompt", "NUMBER OF FLOORS",
-		"Choose the total number of floors for the Test Factory preview.",
+	confirm_modal.call("show_custom_prompt", "NUMBER OF FLOORS", "",
 		picker_content, "APPLY", Callable(self, "_apply_floor_count_selection"))
+
+
+func _style_floor_option(option_button: Button, selected: bool) -> void:
+	option_button.set_meta("selected_floor_option", selected)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#805821") if selected else Color("#202326")
+		style.border_color = ACCENT if selected else Color("#49443B")
+		if state == "hover":
+			style.bg_color = Color("#956A2E") if selected else Color("#2A2E30")
+		elif state == "pressed":
+			style.bg_color = Color("#6D4A20") if selected else Color("#191C1E")
+		style.set_border_width_all(1 if not selected else 2)
+		style.set_corner_radius_all(7)
+		style.content_margin_left = 0
+		style.content_margin_right = 0
+		style.content_margin_top = 0
+		style.content_margin_bottom = 0
+		option_button.add_theme_stylebox_override(state, style)
+
+
+func _on_floor_option_pressed(floor_value: int, current_value: Label, option_grid: GridContainer) -> void:
+	floor_selection_draft = clampi(floor_value, 1, 100)
+	if is_instance_valid(current_value):
+		current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+	if is_instance_valid(option_grid):
+		for child in option_grid.get_children():
+			var option_button := child as Button
+			if not is_instance_valid(option_button):
+				continue
+			var option_floor := int(option_button.get_meta("floor_value", 0))
+			_style_floor_option(option_button, option_floor == floor_selection_draft)
 
 
 func _on_floor_count_draft_changed(index: int, current_value: Label) -> void:
@@ -315,8 +368,6 @@ func _apply_floor_count_selection() -> void:
 func _update_floor_count_display() -> void:
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = _format_floor_count(selected_floor_count)
-	if is_instance_valid(selected_floor_label):
-		selected_floor_label.text = "Selected: %s. Create Building applies this setting to the live Test Factory preview." % _format_floor_count(selected_floor_count)
 	set_meta("selected_floor_count", selected_floor_count)
 
 
