@@ -33,7 +33,7 @@ var creation_pending := false
 
 func configure(alert_modal: CanvasLayer, initial_floor_count: int, initial_rooms_per_floor: int = 12) -> void:
 	confirm_modal = alert_modal
-	selected_floor_count = clampi(initial_floor_count, 1, 50)
+	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
 	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, 12)
 	rooms_selection_draft = selected_rooms_per_floor
@@ -305,7 +305,7 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 
 func _open_floor_count_picker() -> void:
 	_open_numeric_picker("BuildingFloorCount", "NUMBER OF FLOORS",
-		selected_floor_count, 1, 50, 5)
+		selected_floor_count, 1, 30, 5)
 
 
 func _open_rooms_per_floor_picker() -> void:
@@ -345,12 +345,20 @@ func _open_numeric_picker(
 	current_value.add_theme_color_override("font_color", TEXT_MUTED)
 	picker_content.add_child(current_value)
 
+	var viewport_size := get_viewport().get_visible_rect().size
+	var scroll_width := minf(_scaled(320.0), maxf(_scaled(250.0), viewport_size.x - _scaled(100.0)))
+	var scroll_height := minf(_scaled(230.0), maxf(_scaled(130.0), viewport_size.y - _scaled(190.0)))
+	# Keep the viewport fixed-size. A ScrollContainer placed directly in the
+	# modal VBox can inherit the grid's full minimum height and never overflow.
+	var scroll_viewport := Control.new()
+	scroll_viewport.name = component_id + "ScrollViewport"
+	scroll_viewport.custom_minimum_size = Vector2(scroll_width, scroll_height)
+	scroll_viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_content.add_child(scroll_viewport)
+
 	var scroll_panel := ScrollContainer.new()
 	scroll_panel.name = component_id + "ScrollPanel"
-	var viewport_width := get_viewport().get_visible_rect().size.x
-	var scroll_width := minf(_scaled(320.0), maxf(_scaled(250.0), viewport_width - _scaled(100.0)))
-	scroll_panel.custom_minimum_size = Vector2(scroll_width, _scaled(270.0))
-	scroll_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll_panel.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll_panel.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	var panel_style := StyleBoxFlat.new()
@@ -363,7 +371,7 @@ func _open_numeric_picker(
 	panel_style.content_margin_top = roundi(_scaled(7.0))
 	panel_style.content_margin_bottom = roundi(_scaled(7.0))
 	scroll_panel.add_theme_stylebox_override("panel", panel_style)
-	picker_content.add_child(scroll_panel)
+	scroll_viewport.add_child(scroll_panel)
 
 	var option_grid := GridContainer.new()
 	option_grid.name = component_id + "Grid"
@@ -433,7 +441,7 @@ func _on_numeric_option_pressed(
 	component_id: String
 ) -> void:
 	if component_id == "BuildingFloorCount":
-		floor_selection_draft = clampi(option_value, 1, 50)
+		floor_selection_draft = clampi(option_value, 1, 30)
 		current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
 	else:
 		rooms_selection_draft = clampi(option_value, 2, 12)
@@ -448,7 +456,7 @@ func _on_numeric_option_pressed(
 
 
 func _apply_floor_count_selection() -> void:
-	selected_floor_count = clampi(floor_selection_draft, 1, 50)
+	selected_floor_count = clampi(floor_selection_draft, 1, 30)
 	_update_floor_count_display()
 
 
