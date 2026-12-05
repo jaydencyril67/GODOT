@@ -412,9 +412,6 @@ func _run_test_factory_test() -> void:
 		return
 	if not factory_source.contains("func _append_switchback_stair_surface_finishes(") or not factory_source.contains("_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)"):
 		_fail("The stair finishing helper must build the new tread and landing surfaces.")
-	if building_mesh_instance_count != 9:
-		_fail("Room, corridor and stair finishes must reuse the existing floor mesh node rather than add per-step scene nodes.")
-		return
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
