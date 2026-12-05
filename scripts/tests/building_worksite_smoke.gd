@@ -54,8 +54,16 @@ func _run_building_worksite_test() -> void:
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
-	if floor_button == null or create_button == null or back_button == null:
-		_fail("The Worksite must expose the floor selector, Create Building and Back controls.")
+	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
+	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
+	if floor_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null:
+		_fail("The Worksite must expose the responsive research-style header and compact floor selector.")
+		return
+	if top_bar.columns != 3 or floor_row.get_child_count() != 2:
+		_fail("The landscape Worksite must use the three-column research header and a single floor-selection row.")
+		return
+	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
+		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.") 
 		return
 	if floor_button.text != "10 FLOORS":
 		_fail("The floor selector must start from the existing ten-floor Test Factory setting.")
@@ -75,21 +83,32 @@ func _run_building_worksite_test() -> void:
 	if modal == null or not modal.visible:
 		_fail("Selecting Number of Floors must display the reusable alert modal.")
 		return
-	var option_button := modal.find_child("BuildingFloorCountOptionButton", true, false) as OptionButton
-	if option_button == null or option_button.item_count != 100:
-		_fail("The alert modal must provide all 100 floor-count choices.")
+	var scroll_panel := modal.find_child("BuildingFloorCountScrollPanel", true, false) as ScrollContainer
+	var option_grid := modal.find_child("BuildingFloorCountGrid", true, false) as GridContainer
+	if scroll_panel == null or option_grid == null or option_grid.get_child_count() != 100:
+		_fail("The reusable alert must contain a custom scroll panel with all 100 floor choices.")
 		return
-	if option_button.get_item_id(0) != 1 or option_button.get_item_id(99) != 100:
-		_fail("Floor choices must cover the inclusive range 1 through 100.")
+	if scroll_panel.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or scroll_panel.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+		_fail("The custom floor panel must scroll vertically without horizontal overflow.")
 		return
-
-	option_button.select(16)
-	option_button.item_selected.emit(16)
+	if option_grid.columns != 5:
+		_fail("The floor choices must use the compact five-column selection grid.")
+		return
+	var first_option := option_grid.get_child(0) as Button
+	var last_option := option_grid.get_child(99) as Button
+	if first_option == null or last_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 100:
+		_fail("The custom floor grid must cover the inclusive range 1 through 100.")
+		return
+	var selected_option := option_grid.get_child(16) as Button
+	if selected_option == null or selected_option.text != "17":
+		_fail("The seventeenth custom floor option is missing.")
+		return
+	selected_option.pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
 	if floor_button.text != "17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
-		_fail("Applying the modal selection must update the Worksite's chosen floor count.")
+		_fail("Applying a custom scroll-panel choice must update the Worksite's chosen floor count.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a floor choice should prepare the configuration without prematurely creating the building.")
