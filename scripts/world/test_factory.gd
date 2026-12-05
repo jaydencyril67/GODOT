@@ -26,6 +26,7 @@ const GLASS_PANE_DEPTH := 0.04
 const WINDOW_LONG_ELEVATION_CENTERS := [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]
 const WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
+# CI verification rerun: keep the per-room facade ownership regression covered.
 const WINDOW_OPENING_COUNT := FLOOR_COUNT * 20
 const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
