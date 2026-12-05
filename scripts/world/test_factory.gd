@@ -35,6 +35,9 @@ const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 const WINDOW_OPENING_COUNT := FLOOR_COUNT * 20
 const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
+# Keep the two short-elevation graphite bands clear of the full lift shaft,
+# with a small tolerance beyond the 4.05 m shaft width.
+const ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH := 4.8
 const WINDOW_TRANSITION_SECONDS := 0.40
 const WINDOW_SASH_FRAME_WIDTH := 0.06
 const WINDOW_TRACK_HEIGHT := 0.035
@@ -951,6 +954,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
 	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
+	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
+	building.set_meta("short_facade_elevator_floor_band_segment_count", (FLOOR_COUNT - 1) * 2 * 2)
+	building.set_meta("short_facade_elevator_crown_segment_count", 4)
+	building.set_meta("long_facade_floor_band_run_count", (FLOOR_COUNT - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4)
 	building.set_meta("entrance_portal_component_count", 4)
 	building.set_meta("front_entry_wall_z", BUILDING_SIZE.y * 0.5)
@@ -1352,6 +1359,11 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("render_batch_count", 3)
 	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("material_surface_roles", ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
+	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
+	visual.set_meta("short_facade_elevator_floor_band_segment_count", (FLOOR_COUNT - 1) * 2 * 2)
+	visual.set_meta("short_facade_elevator_crown_segment_count", 4)
+	visual.set_meta("long_facade_floor_band_run_count", (FLOOR_COUNT - 1) * 2)
+	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 
@@ -2149,8 +2161,12 @@ func _append_stage_3_1_architectural_identity(
 			_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.50, 0.20, 0.46),
 				Vector3(0.0, band_y, facade_z))
 		for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.18, BUILDING_SIZE.x * 0.5 + 0.18]:
-			_append_box(graphite_tool, unit_box, Vector3(0.46, 0.20, BUILDING_SIZE.y + 0.50),
-				Vector3(facade_x, band_y, 0.0))
+			# The lift cabins occupy the centre of both short elevations. Split these
+			# exterior datums around the shaft so no graphite band overlaps the cabin
+			# side walls or can appear inside the moving passenger compartment.
+			_append_short_facade_band_with_elevator_clearance(
+				graphite_tool, unit_box, facade_x, band_y, 0.46, 0.20, 0.25
+			)
 
 	# The roof crown follows the same restrained graphite finish around all four sides.
 	var crown_y := BUILDING_TOTAL_HEIGHT - 0.34
@@ -2158,8 +2174,9 @@ func _append_stage_3_1_architectural_identity(
 		_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
 			Vector3(0.0, crown_y, facade_z))
 	for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.20, BUILDING_SIZE.x * 0.5 + 0.20]:
-		_append_box(graphite_tool, unit_box, Vector3(0.64, 0.32, BUILDING_SIZE.y + 0.72),
-			Vector3(facade_x, crown_y, 0.0))
+		_append_short_facade_band_with_elevator_clearance(
+			graphite_tool, unit_box, facade_x, crown_y, 0.64, 0.32, 0.36
+		)
 
 	# The monumental entry portal uses secondary concrete and keeps both moving door leaves separate.
 	var entry_z := BUILDING_SIZE.y * 0.5 + 0.34
@@ -2170,6 +2187,35 @@ func _append_stage_3_1_architectural_identity(
 		Vector3(0.0, 4.00, entry_z))
 	_append_box(secondary_tool, unit_box, Vector3(10.0, 0.42, 4.80),
 		Vector3(0.0, 4.50, BUILDING_SIZE.y * 0.5 + 2.40))
+
+
+func _append_short_facade_band_with_elevator_clearance(
+	graphite_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	facade_x: float,
+	center_y: float,
+	band_depth: float,
+	band_height: float,
+	end_extension: float
+) -> void:
+	var band_start_z := -BUILDING_SIZE.y * 0.5 - end_extension
+	var band_finish_z := BUILDING_SIZE.y * 0.5 + end_extension
+	var shaft_clear_half_width := ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH * 0.5
+	var segments: Array[Vector2] = [
+		Vector2(band_start_z, -shaft_clear_half_width),
+		Vector2(shaft_clear_half_width, band_finish_z)
+	]
+	for segment in segments:
+		var segment_start := maxf(segment.x, band_start_z)
+		var segment_finish := minf(segment.y, band_finish_z)
+		if segment_finish - segment_start <= 0.01:
+			continue
+		_append_box(
+			graphite_tool,
+			unit_box,
+			Vector3(band_depth, band_height, segment_finish - segment_start),
+			Vector3(facade_x, center_y, (segment_start + segment_finish) * 0.5)
+		)
 
 
 func _append_stage_3_3_entrance_detail(
