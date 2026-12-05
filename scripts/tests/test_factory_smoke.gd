@@ -837,7 +837,7 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
 		return
 	if str(building.get_meta("material_finish_stage", "")) != "5.4" or int(building.get_meta("interior_floor_surface_count", -1)) != 4 or int(building.get_meta("interior_floor_material_count", -1)) != 3 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 4:
-		_fail("Stage 5.4 must preserve the two grouped room/corridor floor material surfaces from Stage 5.3.")
+		_fail("Stage 5.4 must preserve all three floor materials and the four grouped structural/room/corridor surfaces from Stage 5.3.")
 		return
 	if int(building.get_meta("stair_surface_finish_tread_count", -1)) != 216 or int(building.get_meta("stair_surface_finish_landing_count", -1)) != 18 or int(building.get_meta("stair_surface_finish_render_batch_count", -1)) != 1:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
