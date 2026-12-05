@@ -534,27 +534,43 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	return _stage_5_1_exterior_concrete_material
 
 
+func _sample_seamless_wall_noise(noise: FastNoiseLite, x: float, y: float, tile_size: float) -> float:
+	# Blend translated noise samples across both image edges. Values and slopes meet
+	# at the repeat boundary, so the generated plaster does not show a tiled seam.
+	var blend_x := clampf(x / tile_size, 0.0, 1.0)
+	var blend_y := clampf(y / tile_size, 0.0, 1.0)
+	blend_x = blend_x * blend_x * (3.0 - 2.0 * blend_x)
+	blend_y = blend_y * blend_y * (3.0 - 2.0 * blend_y)
+
+	var top_left: float = noise.get_noise_2d(x, y)
+	var top_right: float = noise.get_noise_2d(x - tile_size, y)
+	var bottom_left: float = noise.get_noise_2d(x, y - tile_size)
+	var bottom_right: float = noise.get_noise_2d(x - tile_size, y - tile_size)
+	var top_edge := lerpf(top_left, top_right, blend_x)
+	var bottom_edge := lerpf(bottom_left, bottom_right, blend_x)
+	return lerpf(top_edge, bottom_edge, blend_y)
+
+
 func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	if _stage_5_4_interior_wall_texture == null:
-		# Four-dimensional circular sampling makes both texture axes tile seamlessly.
 		# Low-contrast broad and fine grain gives the plaster a mineral, hand-finished read
 		# without noisy mottling or imported assets.
 		var wall_image := Image.create(INTERIOR_WALL_TEXTURE_SIZE, INTERIOR_WALL_TEXTURE_SIZE, false, Image.FORMAT_L8)
 		var broad_noise := FastNoiseLite.new()
 		broad_noise.seed = 5401
 		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		broad_noise.frequency = 2.4
+		broad_noise.frequency = 0.035
 		var fine_noise := FastNoiseLite.new()
 		fine_noise.seed = 5402
 		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		fine_noise.frequency = 8.0
+		fine_noise.frequency = 0.22
 
 		for y in range(INTERIOR_WALL_TEXTURE_SIZE):
-			var angle_y := TAU * float(y) / float(INTERIOR_WALL_TEXTURE_SIZE)
 			for x in range(INTERIOR_WALL_TEXTURE_SIZE):
-				var angle_x := TAU * float(x) / float(INTERIOR_WALL_TEXTURE_SIZE)
-				var broad_grain: float = broad_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
-				var fine_grain: float = fine_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
+				var broad_grain: float = _sample_seamless_wall_noise(
+					broad_noise, float(x), float(y), float(INTERIOR_WALL_TEXTURE_SIZE))
+				var fine_grain: float = _sample_seamless_wall_noise(
+					fine_noise, float(x), float(y), float(INTERIOR_WALL_TEXTURE_SIZE))
 				var luminance := clampf(0.94 + broad_grain * 0.035 + fine_grain * 0.012, 0.86, 1.01)
 				wall_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
 
