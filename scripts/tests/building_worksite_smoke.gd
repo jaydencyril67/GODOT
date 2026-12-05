@@ -387,6 +387,20 @@ func _run_building_worksite_test() -> void:
 		_fail("The selected floor color must tint every interior floor zone independently of its pattern.")
 		return
 	var brick_bond_texture := floor_room_material.albedo_texture
+	var all_floor_designs := [
+		"Square Grid", "Seamless", "Straight Lay", "Brick Bond", "Diagonal Grid",
+		"Herringbone", "Chevron", "Basket Weave", "Versailles Pattern", "Hexagonal"
+	]
+	var generated_floor_texture_ids: Array[int] = []
+	for design_name in all_floor_designs:
+		var generated_pattern := factory.call("_get_stage_5_3_floor_pattern_texture", design_name) as Texture2D
+		if generated_pattern == null or generated_pattern.get_width() != 256 or generated_pattern.get_height() != 256:
+			_fail("Every floor design must generate a valid 256 x 256 repeating texture: " + design_name)
+			return
+		if generated_floor_texture_ids.has(generated_pattern.get_instance_id()):
+			_fail("Each floor design must use its own layout texture: " + design_name)
+			return
+		generated_floor_texture_ids.append(generated_pattern.get_instance_id())
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
