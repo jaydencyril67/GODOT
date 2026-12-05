@@ -45,6 +45,9 @@ const WINDOW_SILL_DRIP_DEPTH := 0.10
 const DOOR_WIDTH := 7.2
 const DOOR_HEIGHT := 3.4
 const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
+const ENTRANCE_DOOR_HOLD_OPEN_SECONDS := 4.0
+const ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS := 0.20
+const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(10.2, 2.95, 2.8)
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 0.8
@@ -322,6 +325,10 @@ var window_interaction_area: Area3D
 var window_interaction_shapes: Array[CollisionShape3D] = []
 var entrance_door_tween: Tween
 var entrance_door_open := false
+var entrance_door_closing := false
+var entrance_door_auto_close_remaining := 0.0
+var entrance_door_obstruction_sensor: Area3D
+var entrance_door_obstruction_reopen_count := 0
 var selected_door_type := ""
 var selected_room_door_index := -1
 var selected_window_index := -1
@@ -2204,6 +2211,28 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.set_meta("leaf_surface_finish_profile", "satin_anodized_aluminium_frame_tinted_clear_glass_dark_metal_pulls")
 	building.add_child(entrance_door_system)
 
+	# A doorway-wide beam sensor covers the whole swept path of both sliding
+	# leaves, including the side travel where a person could otherwise be struck.
+	entrance_door_obstruction_sensor = Area3D.new()
+	entrance_door_obstruction_sensor.name = "EntranceDoorObstructionSensor"
+	entrance_door_obstruction_sensor.collision_layer = 0
+	entrance_door_obstruction_sensor.collision_mask = 1
+	entrance_door_obstruction_sensor.monitoring = true
+	entrance_door_obstruction_sensor.monitorable = false
+	entrance_door_obstruction_sensor.position = Vector3(0.0, 1.40, BUILDING_SIZE.y * 0.5 + 0.22)
+	entrance_door_obstruction_sensor.set_meta("sensor_profile", "full_sweep_presence_and_obstruction_detection")
+	entrance_door_obstruction_sensor.set_meta("covers_full_leaf_sweep", true)
+	entrance_door_obstruction_sensor.set_meta("reopen_on_obstruction", true)
+	var obstruction_shape := CollisionShape3D.new()
+	obstruction_shape.name = "EntranceDoorObstructionShape"
+	var obstruction_box := BoxShape3D.new()
+	obstruction_box.size = ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE
+	obstruction_shape.shape = obstruction_box
+	entrance_door_obstruction_sensor.add_child(obstruction_shape)
+	entrance_door_system.add_child(entrance_door_obstruction_sensor)
+	entrance_door_system.set_meta("automatic_close_hold_seconds", ENTRANCE_DOOR_HOLD_OPEN_SECONDS)
+	entrance_door_system.set_meta("obstruction_sensor_size", ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE)
+
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color.WHITE
 	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -2345,7 +2374,16 @@ func _append_colored_box(
 
 
 func _set_entrance_door_open(open: bool) -> void:
+	if not open and _is_entrance_door_obstructed():
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
+		if is_instance_valid(entrance_door_system):
+			entrance_door_system.set_meta("obstruction_detected", true)
+			entrance_door_system.set_meta("door_state", "held_open_obstructed")
+		return
+
 	entrance_door_open = open
+	entrance_door_closing = not open
+	entrance_door_auto_close_remaining = ENTRANCE_DOOR_HOLD_OPEN_SECONDS if open else 0.0
 	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
 		entrance_door_tween.kill()
 	if entrance_door_leaves.size() > 0:
@@ -2356,11 +2394,96 @@ func _set_entrance_door_open(open: bool) -> void:
 				door_leaf, "position",
 				Vector3(target_x, 0.0, BUILDING_SIZE.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
 			).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		entrance_door_tween.finished.connect(_finish_entrance_door_transition.bind(open))
+	if is_instance_valid(entrance_door_system):
+		entrance_door_system.set_meta("door_state", "opening" if open else "closing")
+		entrance_door_system.set_meta("obstruction_detected", false)
+		entrance_door_system.set_meta("automatic_close_enabled", true)
+	var building := find_child("TestBuilding01", true, false)
+	if building != null:
+		building.set_meta("front_entry_door_state", "opening" if open else "closing")
+
+
+func _finish_entrance_door_transition(open: bool) -> void:
+	if open:
+		if not entrance_door_open:
+			return
+		entrance_door_closing = false
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_HOLD_OPEN_SECONDS
+	else:
+		if not entrance_door_closing:
+			return
+		entrance_door_open = false
+		entrance_door_closing = false
+		entrance_door_auto_close_remaining = 0.0
 	if is_instance_valid(entrance_door_system):
 		entrance_door_system.set_meta("door_state", "open" if open else "closed")
 	var building := find_child("TestBuilding01", true, false)
 	if building != null:
 		building.set_meta("front_entry_door_state", "open" if open else "closed")
+
+
+func _is_entrance_door_obstructed() -> bool:
+	if not is_instance_valid(entrance_door_obstruction_sensor) or not is_instance_valid(player):
+		return false
+	var sensor_shape := entrance_door_obstruction_sensor.get_node_or_null("EntranceDoorObstructionShape") as CollisionShape3D
+	if sensor_shape == null or not (sensor_shape.shape is BoxShape3D):
+		return false
+	var half_size := (sensor_shape.shape as BoxShape3D).size * 0.5
+	var local_player_position := entrance_door_obstruction_sensor.to_local(player.global_position)
+	var player_radius := 0.29
+	var player_height := STANDING_CAPSULE_HEIGHT
+	if is_instance_valid(player_collision_shape) and player_collision_shape.shape is CapsuleShape3D:
+		var player_capsule := player_collision_shape.shape as CapsuleShape3D
+		player_radius = player_capsule.radius
+		player_height = player_capsule.height
+	var horizontal_overlap := (
+		absf(local_player_position.x) <= half_size.x + player_radius
+		and absf(local_player_position.z) <= half_size.z + player_radius
+	)
+	var vertical_overlap := (
+		local_player_position.y <= half_size.y
+		and local_player_position.y + player_height >= -half_size.y
+	)
+	return horizontal_overlap and vertical_overlap
+
+
+func _request_entrance_door_close() -> bool:
+	if not entrance_door_open or _is_entrance_door_obstructed():
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
+		if is_instance_valid(entrance_door_system):
+			entrance_door_system.set_meta("obstruction_detected", true)
+			entrance_door_system.set_meta("door_state", "held_open_obstructed")
+		return false
+	_set_entrance_door_open(false)
+	return true
+
+
+func _update_entrance_door_safety(delta: float) -> void:
+	if not is_instance_valid(entrance_door_system):
+		return
+	var obstructed := _is_entrance_door_obstructed()
+	if entrance_door_closing:
+		if obstructed:
+			entrance_door_obstruction_reopen_count += 1
+			entrance_door_system.set_meta("obstruction_reopen_count", entrance_door_obstruction_reopen_count)
+			_set_entrance_door_open(true)
+		return
+	if not entrance_door_open:
+		return
+	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
+		return
+	if obstructed:
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
+		entrance_door_system.set_meta("obstruction_detected", true)
+		entrance_door_system.set_meta("door_state", "held_open_obstructed")
+		return
+	entrance_door_system.set_meta("obstruction_detected", false)
+	entrance_door_auto_close_remaining = maxf(
+		entrance_door_auto_close_remaining - delta, 0.0
+	)
+	if entrance_door_auto_close_remaining <= 0.0:
+		_request_entrance_door_close()
 
 
 func _handle_world_component_interaction(collider: Object, shape_index: int = -1) -> bool:
@@ -2370,7 +2493,12 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	match interaction_type:
 		"entrance_door":
-			_set_entrance_door_open(not entrance_door_open)
+			if entrance_door_closing:
+				_set_entrance_door_open(true)
+			elif entrance_door_open:
+				_request_entrance_door_close()
+			else:
+				_set_entrance_door_open(true)
 			return true
 		"room_door":
 			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
@@ -3785,6 +3913,7 @@ func _physics_process(delta: float) -> void:
 	player.global_position.x = clampf(player.global_position.x, -MAP_HALF.x + 1.0, MAP_HALF.x - 1.0)
 	player.global_position.z = clampf(player.global_position.z, -MAP_HALF.y + 1.0, MAP_HALF.y - 1.0)
 	player.rotation.y = -camera_yaw
+	_update_entrance_door_safety(delta)
 	_update_movement_diagnostics(move_input, target_horizontal_velocity, position_before_move, delta)
 
 
