@@ -9,6 +9,8 @@ const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const ElevatorSystemScript = preload("res://scripts/world/test_factory_elevator_system.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
 const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
+const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
+const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
@@ -358,11 +360,35 @@ var window_moving_panel_indices: Dictionary = {}
 var window_slide_directions: Dictionary = {}
 var elevator_system: Node3D
 var building_worksite: CanvasLayer
+var floor_count := FLOOR_COUNT
+var building_total_height := BUILDING_TOTAL_HEIGHT
+var window_opening_count := WINDOW_OPENING_COUNT
+var total_room_count := TOTAL_ROOM_COUNT
+var total_room_door_count := TOTAL_ROOM_DOOR_COUNT
+var confirm_modal: CanvasLayer
+var building_engine: RefCounted
+var factory_interface_root: Control
+var factory_details_label: Label
 var selected_elevator_index := -1
 var selected_elevator_floor := -1
 
 
+func _sync_floor_count_derived_values() -> void:
+	floor_count = clampi(floor_count, 1, 100)
+	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
+	window_opening_count = floor_count * 20
+	total_room_count = floor_count * ROOMS_PER_FLOOR - 1
+	total_room_door_count = floor_count * ROOM_DOORS_PER_FLOOR - 1
+	set_meta("building_wall_height_metres", building_total_height)
+	set_meta("building_floor_count", floor_count)
+	set_meta("total_room_shells", total_room_count)
+	set_meta("room_door_count", total_room_door_count)
+	set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+
+
 func _ready() -> void:
+	_sync_floor_count_derived_values()
+	building_engine = BuildingEngineScript.new()
 	set_meta("test_factory", true)
 	set_meta("building_worksite_open", false)
 	set_meta("account_required", false)
@@ -370,11 +396,11 @@ func _ready() -> void:
 	set_meta("finish_detail_stage", "5.6")
 	set_meta("map_dimensions_metres", MAP_SIZE)
 	set_meta("building_footprint_metres", BUILDING_SIZE)
-	set_meta("building_wall_height_metres", BUILDING_TOTAL_HEIGHT)
-	set_meta("building_floor_count", FLOOR_COUNT)
+	set_meta("building_wall_height_metres", building_total_height)
+	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
 	set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
-	set_meta("total_room_shells", TOTAL_ROOM_COUNT)
+	set_meta("total_room_shells", total_room_count)
 	set_meta("merged_entrance_room_count", 1)
 	set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	set_meta("building_count", 1)
@@ -390,8 +416,8 @@ func _ready() -> void:
 	set_meta("building_render_batch_count", 17)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
-	set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
-	set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	set_meta("room_door_count", total_room_door_count)
+	set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
 	set_meta("dynamic_interior_light_count", 0)
 	set_meta("room_door_collision_body_count", 1)
 	set_meta("rendering_profile", "stage_4_5_aligned_openable_windows_using_one_multimesh_and_shared_collision")
@@ -423,6 +449,7 @@ func _build_elevator_system() -> void:
 		return
 	elevator_system = ElevatorSystemScript.new() as Node3D
 	elevator_system.name = "TestFactoryElevatorSystem"
+	elevator_system.set("floor_count", floor_count)
 	building.add_child(elevator_system)
 	elevator_system.call("initialize", player)
 
@@ -827,20 +854,20 @@ func _build_test_factory_building() -> void:
 	building.name = "TestBuilding01"
 	building.set_meta("building_id", "test_building_01")
 	building.set_meta("footprint_metres", BUILDING_SIZE)
-	building.set_meta("floor_count", FLOOR_COUNT)
+	building.set_meta("floor_count", floor_count)
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
-	building.set_meta("total_height_metres", BUILDING_TOTAL_HEIGHT)
+	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", ROOMS_PER_FLOOR)
 	building.set_meta("first_floor_room_count", FIRST_FLOOR_ROOM_COUNT)
-	building.set_meta("total_room_shells", TOTAL_ROOM_COUNT)
+	building.set_meta("total_room_shells", total_room_count)
 	building.set_meta("merged_entrance_room_count", 1)
 	building.set_meta("merged_entrance_room_partition_removed", true)
 	building.set_meta("merged_entrance_room_width_metres", 16.0)
 	building.set_meta("merged_entrance_room_depth_metres", BUILDING_SIZE.y * 0.5 - 1.8)
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
-	building.set_meta("window_opening_count", WINDOW_OPENING_COUNT)
+	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("window_room_ownership_enforced", true)
-	building.set_meta("window_room_owner_count", TOTAL_ROOM_COUNT)
+	building.set_meta("window_room_owner_count", total_room_count)
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
 	building.set_meta("long_facade_pier_x_positions", LONG_FACADE_PIER_X_CENTERS.duplicate())
 	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
@@ -848,11 +875,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ground_front_window_centers_x", WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate())
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
-	building.set_meta("interior_partition_count", FLOOR_COUNT * 12)
+	building.set_meta("interior_partition_count", floor_count * 12)
 	building.set_meta("has_roof", true)
 	building.set_meta("has_glass", true)
-	building.set_meta("window_glass_pane_count", WINDOW_OPENING_COUNT)
-	building.set_meta("window_frame_component_count", (WINDOW_OPENING_COUNT) * 4)
+	building.set_meta("window_glass_pane_count", window_opening_count)
+	building.set_meta("window_frame_component_count", (window_opening_count) * 4)
 	building.set_meta("window_glass_profile", "single_shared_tinted_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
@@ -869,8 +896,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_5_7_preserves_stage_5_6_finishes", true)
 	building.set_meta("material_inspection_stage", "5.8")
 	building.set_meta("material_inspection_elevation_count", 4)
-	building.set_meta("material_inspection_floor_count", FLOOR_COUNT)
-	building.set_meta("material_inspection_room_count", TOTAL_ROOM_COUNT)
+	building.set_meta("material_inspection_floor_count", floor_count)
+	building.set_meta("material_inspection_room_count", total_room_count)
 	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
 	building.set_meta("exterior_facade_design_profile", "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
@@ -894,10 +921,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_floor_surface_count", 2)
 	building.set_meta("interior_floor_material_count", 2)
 	building.set_meta("interior_floor_texture_count", 1)
-	building.set_meta("room_floor_zone_count", FLOOR_COUNT * 2)
-	building.set_meta("corridor_floor_zone_count", FLOOR_COUNT)
-	building.set_meta("stair_surface_finish_tread_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_surface_finish_landing_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("room_floor_zone_count", floor_count * 2)
+	building.set_meta("corridor_floor_zone_count", floor_count)
+	building.set_meta("stair_surface_finish_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_surface_finish_landing_count", (floor_count - 1) * 2)
 	building.set_meta("stair_surface_finish_render_batch_count", 1)
 	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
@@ -925,7 +952,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_3_2_preserved", true)
 	building.set_meta("stage_3_3_preserved", true)
 	building.set_meta("stage_3_4_preserved", true)
-	building.set_meta("ceiling_fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("ceiling_fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
 	building.set_meta("ceiling_fixtures_per_floor", CEILING_FIXTURES_PER_FLOOR)
 	building.set_meta("room_ceiling_fixture_count_per_floor", ROOMS_PER_FLOOR)
 	building.set_meta("corridor_ceiling_fixture_count_per_floor", 8)
@@ -946,36 +973,36 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_open_center_offset_metres", 4.85)
 	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
-	building.set_meta("room_door_count", TOTAL_ROOM_DOOR_COUNT)
+	building.set_meta("room_door_count", total_room_door_count)
 	building.set_meta("room_doors_per_floor", ROOM_DOORS_PER_FLOOR)
 	building.set_meta("first_floor_room_door_count", ROOM_DOORS_PER_FLOOR - 1)
 	building.set_meta("room_door_width_metres", ROOM_DOOR_WIDTH)
 	building.set_meta("room_door_height_metres", ROOM_DOOR_HEIGHT)
-	building.set_meta("room_door_multimesh_instance_count", TOTAL_ROOM_DOOR_COUNT * 2)
-	building.set_meta("room_door_leaf_count", TOTAL_ROOM_DOOR_COUNT * 2)
+	building.set_meta("room_door_multimesh_instance_count", total_room_door_count * 2)
+	building.set_meta("room_door_leaf_count", total_room_door_count * 2)
 	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24)
-	building.set_meta("floor_band_count", (FLOOR_COUNT - 1) * 4)
+	building.set_meta("floor_band_count", (floor_count - 1) * 4)
 	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
-	building.set_meta("short_facade_elevator_floor_band_segment_count", (FLOOR_COUNT - 1) * 2 * 2)
+	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
 	building.set_meta("short_facade_elevator_crown_segment_count", 4)
-	building.set_meta("long_facade_floor_band_run_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4)
 	building.set_meta("entrance_portal_component_count", 4)
 	building.set_meta("front_entry_wall_z", BUILDING_SIZE.y * 0.5)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
 	building.set_meta("front_entrance_canopy_depth", 4.8)
-	building.set_meta("stair_connection_count", FLOOR_COUNT - 1)
-	building.set_meta("stair_flight_count", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_tread_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_landing_count", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_opening_count", FLOOR_COUNT - 1)
-	building.set_meta("stair_ramp_collision_count", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_landing_collision_count", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_connection_count", floor_count - 1)
+	building.set_meta("stair_flight_count", (floor_count - 1) * 2)
+	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_landing_count", (floor_count - 1) * 2)
+	building.set_meta("stair_opening_count", floor_count - 1)
+	building.set_meta("stair_ramp_collision_count", (floor_count - 1) * 2)
+	building.set_meta("stair_landing_collision_count", (floor_count - 1) * 2)
+	building.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
@@ -989,10 +1016,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_fixture_positions_preserved", true)
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
 	building.set_meta("interior_ceiling_design_profile", "layered_rectangular_luxury_matte_stepped_gypsum")
-	building.set_meta("interior_ceiling_panel_frame_count", FLOOR_COUNT * (ROOMS_PER_FLOOR + 8))
-	building.set_meta("interior_ceiling_nested_room_panel_frame_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
-	building.set_meta("interior_ceiling_fixture_surround_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
-	building.set_meta("interior_ceiling_transition_detail_level_count", FLOOR_COUNT)
+	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (ROOMS_PER_FLOOR + 8))
+	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * ROOMS_PER_FLOOR)
+	building.set_meta("interior_ceiling_fixture_surround_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	building.set_meta("interior_ceiling_transition_detail_level_count", floor_count)
 	building.set_meta("interior_wall_texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	building.set_meta("interior_wall_repeat_scale_metres", 1.25)
 	building.set_meta("interior_wall_cladding_thickness_metres", INTERIOR_WALL_CLADDING_THICKNESS)
@@ -1005,12 +1032,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_surface_finish_render_batch_count", 1)
 	building.set_meta("interior_wall_render_batch_count", 1)
 	building.set_meta("interior_ceiling_render_batch_count", 1)
-	building.set_meta("interior_ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
+	building.set_meta("interior_ceiling_region_count", (floor_count - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
 	building.set_meta("architecture_render_batches", 17)
 	building.set_meta("room_identity_render_batch_count", 1)
-	building.set_meta("room_identity_room_count", TOTAL_ROOM_COUNT)
-	building.set_meta("room_identity_floor_count", FLOOR_COUNT)
+	building.set_meta("room_identity_room_count", total_room_count)
+	building.set_meta("room_identity_floor_count", floor_count)
 	building.set_meta("room_identity_floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
 	building.set_meta("room_identity_material_count", 1)
 	building.set_meta("room_identity_texture_count", 0)
@@ -1018,14 +1045,14 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_finish_render_batch_count", 1)
 	building.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
 	building.set_meta("stair_railing_render_batch_count", 1)
-	building.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
-	building.set_meta("stair_railing_flight_count", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_railing_handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	building.set_meta("stair_railing_post_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_railing_footplate_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_railing_connector_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	building.set_meta("stair_railing_handrail_segment_count", (FLOOR_COUNT - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
-	building.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
+	building.set_meta("room_door_frame_count", total_room_door_count)
+	building.set_meta("stair_railing_flight_count", (floor_count - 1) * 2)
+	building.set_meta("stair_railing_handrail_run_count", (floor_count - 1) * 4)
+	building.set_meta("stair_railing_post_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_footplate_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	building.set_meta("stair_railing_handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
+	building.set_meta("ceiling_edge_detail_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", true)
 	add_child(building)
 
@@ -1064,7 +1091,7 @@ func _build_test_factory_building() -> void:
 	var interior_facade_cladding_panel_count := 0
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
-	for floor_index in range(FLOOR_COUNT):
+	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		# Room zones and the central corridor remain one combined structural floor,
 		# but are grouped into separate material surfaces for their finishes.
@@ -1183,7 +1210,7 @@ func _build_test_factory_building() -> void:
 		_append_stage_5_5_ceiling_details(interior_detail_geometry, unit_box, floor_index)
 
 		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
-		if floor_index < FLOOR_COUNT - 1:
+		if floor_index < floor_count - 1:
 			_append_switchback_stair_railings(stair_rail_geometry, unit_box, floor_y)
 			_append_switchback_stair_finish(interior_detail_geometry, unit_box, floor_y)
 
@@ -1191,23 +1218,23 @@ func _build_test_factory_building() -> void:
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
 
 		# Nine repeated U-shaped stair connections link all ten floors.
-		if floor_index < FLOOR_COUNT - 1:
+		if floor_index < floor_count - 1:
 			_append_switchback_stair_geometry(stair_geometry, unit_box, floor_y)
 			_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)
 
 	# Stage 4.1: one combined matte ceiling-finish surface spans all ten floors.
 	# The first nine ceilings preserve the stairwell void; the top floor has a full roof underside.
-	for floor_index in range(FLOOR_COUNT):
+	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
-		_append_ceiling_finish(ceiling_finish_geometry, ceiling_y, floor_index < FLOOR_COUNT - 1)
+		_append_ceiling_finish(ceiling_finish_geometry, ceiling_y, floor_index < floor_count - 1)
 
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
-	building.set_meta("interior_perimeter_wall_run_count", FLOOR_COUNT * 4)
+	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
 
 	# A simple top slab closes the tenth floor. No decorative parapets or rooftop equipment yet.
 	_append_box(geometry, unit_box,
 		Vector3(BUILDING_SIZE.x + 0.6, FLOOR_SLAB_THICKNESS, BUILDING_SIZE.y + 0.6),
-		Vector3(0.0, BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
+		Vector3(0.0, building_total_height - FLOOR_SLAB_THICKNESS * 0.5, 0.0))
 
 	# Stage 3.1 remains intact. Stage 3.3 adds the entrance frame to the same
 	# white mesh and five entrance glass panels to the existing glazing mesh.
@@ -1363,9 +1390,9 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("material_surface_roles", ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
-	visual.set_meta("short_facade_elevator_floor_band_segment_count", (FLOOR_COUNT - 1) * 2 * 2)
+	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 4)
-	visual.set_meta("long_facade_floor_band_run_count", (FLOOR_COUNT - 1) * 2)
+	visual.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
@@ -1381,9 +1408,9 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_surface_override_material(2, stair_surface_finish_material)
 	interior_floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	interior_floor_visual.set_meta("floor_plate_count", FLOOR_COUNT)
-	interior_floor_visual.set_meta("room_floor_zone_count", FLOOR_COUNT * 2)
-	interior_floor_visual.set_meta("corridor_floor_zone_count", FLOOR_COUNT)
+	interior_floor_visual.set_meta("floor_plate_count", floor_count)
+	interior_floor_visual.set_meta("room_floor_zone_count", floor_count * 2)
+	interior_floor_visual.set_meta("corridor_floor_zone_count", floor_count)
 	interior_floor_visual.set_meta("room_surface_index", 0)
 	interior_floor_visual.set_meta("corridor_surface_index", 1)
 	interior_floor_visual.set_meta("stair_surface_index", 2)
@@ -1394,8 +1421,8 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("surface_count", combined_floor_mesh.get_surface_count())
 	interior_floor_visual.set_meta("texture_count", 1)
 	interior_floor_visual.set_meta("material_count", 3)
-	interior_floor_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	interior_floor_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
+	interior_floor_visual.set_meta("tread_surface_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	interior_floor_visual.set_meta("landing_surface_count", (floor_count - 1) * 2)
 	interior_floor_visual.set_meta("stair_finish_profile", "warm_beige_matte_stone_tread_and_landing_top_surfaces")
 	interior_floor_visual.set_meta("floor_finish_profile", "large_format_0_8m_square_porcelain_rooms_matte_corridor_soft_satin_stairs_warm_beige_matte_stone")
 	building.add_child(interior_floor_visual)
@@ -1409,13 +1436,13 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_wall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
-	interior_wall_visual.set_meta("floor_count", FLOOR_COUNT)
+	interior_wall_visual.set_meta("floor_count", floor_count)
 	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
 	interior_wall_visual.set_meta("texture_count", 1)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	interior_wall_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_1_25m_repeat")
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
-	interior_wall_visual.set_meta("perimeter_wall_run_count", FLOOR_COUNT * 4)
+	interior_wall_visual.set_meta("perimeter_wall_run_count", floor_count * 4)
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	building.add_child(interior_wall_visual)
 
@@ -1427,8 +1454,8 @@ func _build_test_factory_building() -> void:
 	interior_ceiling_visual.material_override = interior_ceiling_material
 	interior_ceiling_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_ceiling_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	interior_ceiling_visual.set_meta("ceiling_floor_count", FLOOR_COUNT)
-	interior_ceiling_visual.set_meta("ceiling_region_count", (FLOOR_COUNT - 1) * 4 + 1)
+	interior_ceiling_visual.set_meta("ceiling_floor_count", floor_count)
+	interior_ceiling_visual.set_meta("ceiling_region_count", (floor_count - 1) * 4 + 1)
 	interior_ceiling_visual.set_meta("surface_count", ceiling_finish_mesh.get_surface_count())
 	interior_ceiling_visual.set_meta("texture_count", 1)
 	interior_ceiling_visual.set_meta("finish_stage", "5.5")
@@ -1449,15 +1476,15 @@ func _build_test_factory_building() -> void:
 	interior_detail_visual.material_override = interior_detail_material
 	interior_detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	interior_detail_visual.set_meta("room_door_frame_count", TOTAL_ROOM_DOOR_COUNT)
-	interior_detail_visual.set_meta("ceiling_panel_frame_count", FLOOR_COUNT * (ROOMS_PER_FLOOR + 8))
-	interior_detail_visual.set_meta("ceiling_nested_room_panel_frame_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
-	interior_detail_visual.set_meta("ceiling_fixture_surround_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
-	interior_detail_visual.set_meta("ceiling_transition_detail_level_count", FLOOR_COUNT)
+	interior_detail_visual.set_meta("room_door_frame_count", total_room_door_count)
+	interior_detail_visual.set_meta("ceiling_panel_frame_count", floor_count * (ROOMS_PER_FLOOR + 8))
+	interior_detail_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * ROOMS_PER_FLOOR)
+	interior_detail_visual.set_meta("ceiling_fixture_surround_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	interior_detail_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
 	interior_detail_visual.set_meta("ceiling_detail_finish_stage", "5.5")
-	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", FLOOR_COUNT)
-	interior_detail_visual.set_meta("stair_tread_nosing_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (FLOOR_COUNT - 1) * 2)
+	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", floor_count)
+	interior_detail_visual.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
 	interior_detail_visual.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	interior_detail_visual.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
 	interior_detail_visual.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
@@ -1480,12 +1507,12 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.material_override = stair_rail_material
 	stair_rail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	stair_rail_visual.set_meta("flight_count", (FLOOR_COUNT - 1) * 2)
-	stair_rail_visual.set_meta("handrail_run_count", (FLOOR_COUNT - 1) * 4)
-	stair_rail_visual.set_meta("vertical_post_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("footplate_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("post_handrail_connector_count", (FLOOR_COUNT - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("handrail_segment_count", (FLOOR_COUNT - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
+	stair_rail_visual.set_meta("flight_count", (floor_count - 1) * 2)
+	stair_rail_visual.set_meta("handrail_run_count", (floor_count - 1) * 4)
+	stair_rail_visual.set_meta("vertical_post_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("footplate_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("post_handrail_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+	stair_rail_visual.set_meta("handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 	stair_rail_visual.set_meta("support_pitch_metres", STAIR_TREAD_DEPTH)
 	stair_rail_visual.set_meta("handrail_height_above_tread_metres", STAIR_RAIL_HEIGHT)
 	stair_rail_visual.set_meta("flight_a_rail_z_positions", [
@@ -1526,8 +1553,8 @@ func _build_test_factory_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", WINDOW_OPENING_COUNT + 3)
-	glazing_visual.set_meta("window_pane_count", WINDOW_OPENING_COUNT)
+	glazing_visual.set_meta("pane_count", window_opening_count + 3)
+	glazing_visual.set_meta("window_pane_count", window_opening_count)
 	glazing_visual.set_meta("entrance_panel_count", 3)
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
@@ -1551,9 +1578,9 @@ func _build_test_factory_building() -> void:
 	ceiling_fixture_visual.material_override = ceiling_fixture_material
 	ceiling_fixture_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ceiling_fixture_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	ceiling_fixture_visual.set_meta("fixture_count", FLOOR_COUNT * CEILING_FIXTURES_PER_FLOOR)
-	ceiling_fixture_visual.set_meta("room_fixture_count", FLOOR_COUNT * ROOMS_PER_FLOOR)
-	ceiling_fixture_visual.set_meta("corridor_fixture_count", FLOOR_COUNT * 8)
+	ceiling_fixture_visual.set_meta("fixture_count", floor_count * CEILING_FIXTURES_PER_FLOOR)
+	ceiling_fixture_visual.set_meta("room_fixture_count", floor_count * ROOMS_PER_FLOOR)
+	ceiling_fixture_visual.set_meta("corridor_fixture_count", floor_count * 8)
 	ceiling_fixture_visual.set_meta("surface_count", ceiling_fixture_mesh.get_surface_count())
 	ceiling_fixture_visual.set_meta("texture_count", 0)
 	building.add_child(ceiling_fixture_visual)
@@ -1586,15 +1613,15 @@ func _build_test_factory_building() -> void:
 		return
 	collision.shape = collision_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
-	for floor_index in range(FLOOR_COUNT - 1):
+	for floor_index in range(floor_count - 1):
 		var stair_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
 		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
 	_build_openable_window_system(building, collision_body, unit_box)
 
-	building.set_meta("stair_ramp_collision_nodes", (FLOOR_COUNT - 1) * 2)
-	building.set_meta("stair_landing_collision_nodes", (FLOOR_COUNT - 1) * 2)
+	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
+	building.set_meta("stair_landing_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
 	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
@@ -2136,7 +2163,7 @@ func _append_stage_3_1_architectural_identity(
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
-	var pier_height := BUILDING_TOTAL_HEIGHT - FLOOR_SLAB_THICKNESS
+	var pier_height := building_total_height - FLOOR_SLAB_THICKNESS
 	var pier_center_y := pier_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
 	var front_back_z := BUILDING_SIZE.y * 0.5 + 0.26
 	var side_x := BUILDING_SIZE.x * 0.5 + 0.26
@@ -2158,7 +2185,7 @@ func _append_stage_3_1_architectural_identity(
 				Vector3(facade_x, pier_center_y, pier_z))
 
 	# Graphite floor bands create one continuous horizontal datum on every elevation.
-	for floor_index in range(1, FLOOR_COUNT):
+	for floor_index in range(1, floor_count):
 		var band_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT - 0.08
 		for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.18, BUILDING_SIZE.y * 0.5 + 0.18]:
 			_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.50, 0.20, 0.46),
@@ -2172,7 +2199,7 @@ func _append_stage_3_1_architectural_identity(
 			)
 
 	# The roof crown follows the same restrained graphite finish around all four sides.
-	var crown_y := BUILDING_TOTAL_HEIGHT - 0.34
+	var crown_y := building_total_height - 0.34
 	for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.20, BUILDING_SIZE.y * 0.5 + 0.20]:
 		_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
 			Vector3(0.0, crown_y, facade_z))
@@ -2674,14 +2701,14 @@ func _build_room_door_system(building: Node3D) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
-	multimesh.instance_count = TOTAL_ROOM_DOOR_COUNT * 2
+	multimesh.instance_count = total_room_door_count * 2
 	room_door_multimesh = MultiMeshInstance3D.new()
 	room_door_multimesh.name = "AllRoomDoorsMultiMesh"
 	room_door_multimesh.multimesh = multimesh
 	room_door_multimesh.material_override = door_material
 	room_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	room_door_multimesh.set_meta("door_count", TOTAL_ROOM_DOOR_COUNT)
+	room_door_multimesh.set_meta("door_count", total_room_door_count)
 	room_door_multimesh.set_meta("leaf_count", multimesh.instance_count)
 	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
 	room_door_multimesh.set_meta("texture_count", 0)
@@ -2698,14 +2725,14 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
 	room_door_multimesh.set_meta("swing_angle_degrees", 90.0)
 	room_door_multimesh.set_meta("collision_policy", "animated_leaf_physics_colliders_follow_each_swinging_panel")
-	room_door_multimesh.set_meta("hinge_count", TOTAL_ROOM_DOOR_COUNT * 6)
-	room_door_multimesh.set_meta("handle_face_count", TOTAL_ROOM_DOOR_COUNT * 4)
+	room_door_multimesh.set_meta("hinge_count", total_room_door_count * 6)
+	room_door_multimesh.set_meta("handle_face_count", total_room_door_count * 4)
 	building.add_child(room_door_multimesh)
 
 	var standard_door_centers: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]
 	var merged_front_door_centers: Array[float] = [-19.8, -11.9, 0.0, 11.9, 19.8]
 	var door_index := 0
-	for floor_index in range(FLOOR_COUNT):
+	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		for partition_z in [-1.6, 1.6]:
 			var door_centers: Array[float] = standard_door_centers
@@ -2844,16 +2871,17 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 		column_index = 0
 
 	var catalogue_index := column_index + (6 if is_front_row else 0)
-	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_index]
+	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
+	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_profile_index]
 	var purpose := str(floor_roles[catalogue_index])
 	var floor_number := floor_index + 1
 	var room_id := "GF-R%02d" % (catalogue_index + 1) if floor_index == 0 else "L%02d-R%02d" % [floor_number, catalogue_index + 1]
 	return {
 		"room_id": room_id,
-		"floor_name": str(ROOM_FLOOR_NAMES[floor_index]),
+		"floor_name": str(ROOM_FLOOR_NAMES[floor_index]) if floor_index < ROOM_FLOOR_NAMES.size() else "Level %02d — Additional Floor" % (floor_index + 1),
 		"room_number": catalogue_index + 1,
 		"room_purpose": purpose,
-		"layout_profile": str(ROOM_LAYOUT_PROFILE_NAMES[floor_index]),
+		"layout_profile": str(ROOM_LAYOUT_PROFILE_NAMES[floor_profile_index]),
 		"column_index": column_index,
 		"is_main_lobby": floor_index == 0 and is_front_row and is_equal_approx(center_x, 0.0)
 	}
@@ -3255,8 +3283,8 @@ func _build_openable_window_system(
 	collision_body: StaticBody3D,
 	_unit_box: BoxMesh
 ) -> void:
-	if window_data.size() != WINDOW_OPENING_COUNT:
-		push_error("[TestFactory] Expected exactly %d aligned window records; found %d." % [WINDOW_OPENING_COUNT, window_data.size()])
+	if window_data.size() != window_opening_count:
+		push_error("[TestFactory] Expected exactly %d aligned window records; found %d." % [window_opening_count, window_data.size()])
 		return
 
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
@@ -3782,6 +3810,7 @@ func _build_interface() -> void:
 	add_child(layer)
 	var root := Control.new()
 	root.name = "TestFactoryOverlay"
+	factory_interface_root = root
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
@@ -3811,14 +3840,14 @@ func _build_interface() -> void:
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(heading)
 
-	var details := Label.new()
-	details.name = "TestFactoryDetails"
-	details.text = "WINDOWS: 200     TEXTURES: 0     FURNITURE: 0"
-	details.position = Vector2(17.0, 91.0)
-	details.add_theme_font_size_override("font_size", 10)
-	details.add_theme_color_override("font_color", Color("#D4D4D4"))
-	details.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(details)
+	factory_details_label = Label.new()
+	factory_details_label.name = "TestFactoryDetails"
+	factory_details_label.text = "WINDOWS: %d     TEXTURES: 0     FURNITURE: 0" % window_opening_count
+	factory_details_label.position = Vector2(17.0, 91.0)
+	factory_details_label.add_theme_font_size_override("font_size", 10)
+	factory_details_label.add_theme_color_override("font_color", Color("#D4D4D4"))
+	factory_details_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(factory_details_label)
 
 	movement_diagnostics_label = Label.new()
 	movement_diagnostics_label.name = "MovementDiagnostics"
@@ -3947,7 +3976,7 @@ func _build_elevator_selection_overlay(root: Control) -> void:
 	elevator_selection_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	elevator_selection_overlay.visible = false
 	elevator_selection_overlay.set_meta("full_floor_selection_panel", true)
-	elevator_selection_overlay.set_meta("floor_choice_count", FLOOR_COUNT)
+	elevator_selection_overlay.set_meta("floor_choice_count", floor_count)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#101B20")
 	panel_style.border_color = Color("#829295")
@@ -3990,14 +4019,23 @@ func _build_elevator_selection_overlay(root: Control) -> void:
 	elevator_selection_status_label.add_theme_color_override("font_color", Color("#9FE3D6"))
 	content.add_child(elevator_selection_status_label)
 
+	var floor_scroll := ScrollContainer.new()
+	floor_scroll.name = "ElevatorFloorChoiceScroll"
+	floor_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_scroll.custom_minimum_size.y = 150.0
+	floor_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(floor_scroll)
+
 	var floor_grid := GridContainer.new()
 	floor_grid.name = "ElevatorFloorChoiceGrid"
 	floor_grid.columns = 2
+	floor_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	floor_grid.add_theme_constant_override("h_separation", 8)
 	floor_grid.add_theme_constant_override("v_separation", 7)
-	content.add_child(floor_grid)
+	floor_scroll.add_child(floor_grid)
 
-	for floor_index in range(FLOOR_COUNT):
+	for floor_index in range(floor_count):
 		var floor_button := Button.new()
 		var floor_label := "G" if floor_index == 0 else "%02d" % (floor_index + 1)
 		floor_button.name = "ElevatorFloorChoice_%s" % floor_label
@@ -4132,6 +4170,70 @@ func _on_back_pressed() -> void:
 	back_requested.emit()
 
 
+func _on_building_worksite_create_requested(requested_floor_count: int) -> void:
+	if not is_instance_valid(building_engine):
+		building_engine = BuildingEngineScript.new()
+	var result: Dictionary = building_engine.call("apply_configuration", self, {"floor_count": requested_floor_count})
+	if not bool(result.get("ok", false)):
+		if is_instance_valid(confirm_modal):
+			confirm_modal.call("show_notice", "BUILDING UPDATE FAILED", str(result.get("error", "The selected floor count could not be applied.")))
+		if is_instance_valid(building_worksite):
+			building_worksite.call("set_creation_pending", false)
+		return
+	_close_building_worksite()
+
+
+func apply_building_floor_count(requested_floor_count: int) -> bool:
+	if requested_floor_count < 1 or requested_floor_count > 100:
+		return false
+	if requested_floor_count == floor_count:
+		set_meta("building_engine_floor_count", floor_count)
+		return true
+
+	var existing_building := find_child("TestBuilding01", true, false) as Node3D
+	if not is_instance_valid(existing_building):
+		push_error("[TestFactory] Floor count update requires the existing Test Factory building.")
+		return false
+
+	var floor_overlay_parent: Control
+	if is_instance_valid(elevator_selection_overlay):
+		floor_overlay_parent = elevator_selection_overlay.get_parent() as Control
+		elevator_selection_overlay.free()
+		elevator_selection_overlay = null
+	elevator_selection_target_id = 0
+	active_elevator_selection_index = -1
+	elevator_selection_dismissed = false
+
+	if is_instance_valid(player):
+		player.velocity = Vector3.ZERO
+		var current_floor_index := maxi(0, floori(player.global_position.y / FLOOR_TO_FLOOR_HEIGHT))
+		if current_floor_index >= requested_floor_count:
+			player.global_position.y = 0.0
+
+	existing_building.free()
+	elevator_system = null
+	floor_count = requested_floor_count
+	_sync_floor_count_derived_values()
+	_build_test_factory_building()
+
+	var rebuilt_building := find_child("TestBuilding01", true, false) as Node3D
+	if not is_instance_valid(rebuilt_building):
+		push_error("[TestFactory] The procedural Test Factory builder did not produce a replacement building.")
+		return false
+
+	_build_elevator_system()
+	if is_instance_valid(floor_overlay_parent):
+		_build_elevator_selection_overlay(floor_overlay_parent)
+	if is_instance_valid(factory_details_label):
+		factory_details_label.text = "WINDOWS: %d     TEXTURES: 0     FURNITURE: 0" % window_opening_count
+	set_meta("building_engine_floor_count", floor_count)
+	set_meta("building_floor_count", floor_count)
+	set_meta("building_wall_height_metres", building_total_height)
+	if is_instance_valid(player):
+		_update_camera()
+	return true
+
+
 func _open_building_worksite() -> void:
 	if is_instance_valid(building_worksite):
 		return
@@ -4147,9 +4249,17 @@ func _open_building_worksite() -> void:
 	if overlay == null:
 		push_error("[TestFactory] Building Worksite scene could not be instantiated.")
 		return
+if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = ConfirmModalScript.new() as CanvasLayer
+		confirm_modal.name = "TestFactory_Confirm_Modal"
+		add_child(confirm_modal)
 	overlay.name = "BuildingWorksite"
 	overlay.set_meta("opened_from_test_factory", true)
+	overlay.call("configure", confirm_modal, floor_count)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
+	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
 	building_worksite = overlay
 	add_child(building_worksite)
 	set_meta("building_worksite_open", true)

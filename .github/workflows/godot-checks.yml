@@ -109,10 +109,10 @@ jobs:
       log_name: test-factory-smoke.log
 
   building-worksite-smoke:
-    name: Empty Building Worksite navigation and layout
+    name: Building Worksite floor selection and live Test Factory preview
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Empty Building Worksite navigation and layout
+      test_name: Building Worksite floor selection and live Test Factory preview
       script_path: scripts/tests/building_worksite_smoke.gd
       pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
       log_name: building-worksite-smoke.log

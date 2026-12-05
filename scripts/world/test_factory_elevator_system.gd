@@ -35,6 +35,7 @@ const FLOOR_SELECTOR_ACTIVE_COLOR := Color("#28745F")
 const FLOOR_SELECTOR_IDLE_COLOR := Color("#173B42")
 const FLOOR_SELECTOR_ACTIVE_EMISSION := Color("#3EC39D")
 
+var floor_count := FLOOR_COUNT
 var _player: CharacterBody3D
 var _states: Array[Dictionary] = []
 var _landing_door_body: AnimatableBody3D
@@ -59,9 +60,9 @@ func initialize(player: CharacterBody3D) -> void:
 	for elevator_index in range(2):
 		_build_cabin(elevator_index)
 	set_meta("elevator_count", 2)
-	set_meta("floor_count", FLOOR_COUNT)
-	set_meta("landing_count", FLOOR_COUNT * 2)
-	set_meta("landing_door_leaf_count", FLOOR_COUNT * 2 * 2)
+	set_meta("floor_count", floor_count)
+	set_meta("landing_count", floor_count * 2)
+	set_meta("landing_door_leaf_count", floor_count * 2 * 2)
 	set_meta("clear_door_opening_width_metres", DOOR_PANEL_TRAVEL * 2.0)
 	set_meta("landing_door_collision_shape_count", _landing_door_shapes.size())
 	set_meta("cabin_count", _cabin_bodies.size())
@@ -74,10 +75,10 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("landing_door_interaction_target_count", _landing_door_interaction_areas.size())
 	set_meta("render_batch_count", 18)
 	set_meta("floor_display_count", _cabin_bodies.size())
-	set_meta("floor_selector_button_count", FLOOR_COUNT * _cabin_bodies.size())
+	set_meta("floor_selector_button_count", floor_count * _cabin_bodies.size())
 	set_meta("floor_selector_panel_count", _floor_panels.size())
 	set_meta("floor_selector_world_space", true)
-	set_meta("hall_call_button_count", FLOOR_COUNT * 2 * 2)
+	set_meta("hall_call_button_count", floor_count * 2 * 2)
 	set_meta("door_handle_interaction_count", 0)
 	set_meta("landing_interaction_mode", "camera_aimed_landing_door_surface")
 	set_meta("cabin_interaction_mode", "gaze_activated_full_floor_selection_overlay")
@@ -87,7 +88,7 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("floor_selector_highlight_profile", "single_live_car_floor_nearest_landing_during_travel")
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
 	set_meta("door_finish_profile", "matte_graphite_powder_coated_center_opening_panel_leaves")
-	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
+	set_meta("hall_call_station_count", floor_count * 2)
 	set_meta("hall_call_station_profile", "recessed_brushed_metal_display_dual_tactile_buttons_and_braille")
 	set_meta("cabin_finish_profile", "matte_graphite_wall_like_powder_coated_handrails_recessed_led_and_dark_stone_floor")
 	set_meta("cabin_floor_finish_rise_metres", CABIN_FLOOR_FINISH_RISE)
@@ -117,8 +118,8 @@ func _build_shafts() -> void:
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var center_x := side_sign * (BUILDING_HALF_LENGTH + SHAFT_OFFSET)
-		var shaft_center_y := FLOOR_HEIGHT * (FLOOR_COUNT - 1) * 0.5
-		var shaft_height := FLOOR_HEIGHT * FLOOR_COUNT + 0.5
+		var shaft_center_y := FLOOR_HEIGHT * (floor_count - 1) * 0.5
+		var shaft_height := FLOOR_HEIGHT * floor_count + 0.5
 		for z_offset in [-SHAFT_WIDTH * 0.5, SHAFT_WIDTH * 0.5]:
 			_append_box(frame_tool, unit_box, Vector3(SHAFT_DEPTH, 0.11, 0.14),
 				Vector3(center_x, shaft_center_y, z_offset))
@@ -132,9 +133,9 @@ func _build_shafts() -> void:
 		# graphite floor bands across the glazed shaft. Those bands read as stacked
 		# black floor plates as the passenger car passes each landing.
 		for guide_x in [-0.95, 0.95]:
-			_append_box(frame_tool, unit_box, Vector3(0.075, FLOOR_HEIGHT * FLOOR_COUNT - 0.2, 0.075),
+			_append_box(frame_tool, unit_box, Vector3(0.075, FLOOR_HEIGHT * floor_count - 0.2, 0.075),
 				Vector3(center_x + guide_x, shaft_center_y, -1.52))
-		for floor_index in range(FLOOR_COUNT):
+		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
 			var portal_x := side_sign * (BUILDING_HALF_LENGTH + 0.02)
 			for jamb_side in [-1.0, 1.0]:
@@ -147,11 +148,11 @@ func _build_shafts() -> void:
 
 		# Transparent shaft faces are decorative only; the matching physics walls
 		# below provide solid containment around the moving car.
-		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * FLOOR_COUNT, 0.045),
+		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
 			Vector3(center_x, shaft_center_y, -SHAFT_WIDTH * 0.5 + 0.02))
-		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * FLOOR_COUNT, 0.045),
+		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
 			Vector3(center_x, shaft_center_y, SHAFT_WIDTH * 0.5 - 0.02))
-		_append_box(glass_tool, unit_box, Vector3(0.045, FLOOR_HEIGHT * FLOOR_COUNT, SHAFT_WIDTH - 0.16),
+		_append_box(glass_tool, unit_box, Vector3(0.045, FLOOR_HEIGHT * floor_count, SHAFT_WIDTH - 0.16),
 			Vector3(center_x + side_sign * (SHAFT_DEPTH * 0.5 - 0.02), shaft_center_y, 0.0))
 
 		for z_side in [-1.0, 1.0]:
@@ -162,7 +163,7 @@ func _build_shafts() -> void:
 		_add_static_box(shaft_collision, Vector3(SHAFT_DEPTH, 0.3, SHAFT_WIDTH),
 			Vector3(center_x, -0.46, 0.0))
 		_add_static_box(shaft_collision, Vector3(SHAFT_DEPTH, 0.20, SHAFT_WIDTH),
-			Vector3(center_x, FLOOR_HEIGHT * FLOOR_COUNT + 0.28, 0.0))
+			Vector3(center_x, FLOOR_HEIGHT * floor_count + 0.28, 0.0))
 
 	frame_tool.generate_normals()
 	frame_tool.index()
@@ -209,14 +210,14 @@ func _build_landing_doors() -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
-	multimesh.instance_count = FLOOR_COUNT * 2 * 2
+	multimesh.instance_count = floor_count * 2 * 2
 	_landing_doors_visual = MultiMeshInstance3D.new()
 	_landing_doors_visual.name = "AllElevatorLandingDoorLeaves"
 	_landing_doors_visual.multimesh = multimesh
 	_landing_doors_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_landing_doors_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	_landing_doors_visual.set_meta("landing_count", FLOOR_COUNT * 2)
-	_landing_doors_visual.set_meta("door_leaf_count", FLOOR_COUNT * 2 * 2)
+	_landing_doors_visual.set_meta("landing_count", floor_count * 2)
+	_landing_doors_visual.set_meta("door_leaf_count", floor_count * 2 * 2)
 	_landing_doors_visual.set_meta("two_panel_center_opening", true)
 	add_child(_landing_doors_visual)
 
@@ -227,7 +228,7 @@ func _build_landing_doors() -> void:
 	_landing_door_body.sync_to_physics = true
 	_landing_door_body.set_meta("collision_policy", "landing_leaf_colliders_follow_visible_door_panels")
 	for elevator_index in range(2):
-		for floor_index in range(FLOOR_COUNT):
+		for floor_index in range(floor_count):
 			for leaf_index in range(2):
 				var shape := CollisionShape3D.new()
 				shape.name = "LandingDoorLeaf_%d_F%02d_%d" % [elevator_index + 1, floor_index + 1, leaf_index + 1]
@@ -245,7 +246,7 @@ func _build_landing_doors() -> void:
 	# Hall-call hardware remains decorative; the door itself is the target.
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
-		for floor_index in range(FLOOR_COUNT):
+		for floor_index in range(floor_count):
 			var door_target := Area3D.new()
 			door_target.name = "ElevatorLandingDoorInteraction_%d_F%02d" % [elevator_index + 1, floor_index + 1]
 			door_target.position = Vector3(
@@ -515,20 +516,28 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	panel.add_child(status)
 	_floor_statuses.append(status)
 
-	for floor_index in range(FLOOR_COUNT):
-		var row: int = floori(float(floor_index) / 2.0)
-		var column := floor_index % 2
+	var column_count := 2 if floor_count <= 10 else (3 if floor_count <= 20 else (4 if floor_count <= 40 else 5))
+	var row_count := ceili(float(floor_count) / float(column_count))
+	var horizontal_pitch := 0.30 if floor_count <= 10 else (0.23 if column_count == 3 else (0.18 if column_count == 4 else 0.145))
+	var vertical_pitch := 0.30 if floor_count <= 10 else 1.28 / maxf(1.0, float(row_count - 1))
+	var button_width := 0.22 if floor_count <= 10 else (0.18 if column_count == 3 else (0.15 if column_count == 4 else 0.12))
+	var button_height := 0.21 if floor_count <= 10 else (0.15 if column_count == 3 else (0.10 if column_count == 4 else 0.065))
+	var button_font_size := 34 if floor_count <= 10 else (25 if column_count == 3 else (20 if column_count == 4 else 16))
+	var button_pixel_size := 0.0028 if floor_count <= 10 else (0.0024 if column_count == 3 else (0.0021 if column_count == 4 else 0.0017))
+	for floor_index in range(floor_count):
+		var row: int = floori(float(floor_index) / float(column_count))
+		var column := floor_index % column_count
 		var button := Node3D.new()
 		button.name = "ElevatorDestinationButton_%02d" % (floor_index + 1)
-		button.position = Vector3((float(column) - 0.5) * 0.30,
-			1.84 - float(row) * 0.30, -wall_sign * 0.082)
+		button.position = Vector3((float(column) - float(column_count - 1) * 0.5) * horizontal_pitch,
+			1.84 - float(row) * vertical_pitch, -wall_sign * 0.082)
 		button.set_meta("floor_index", floor_index)
 		button.set_meta("visual_only", true)
 
 		var button_visual := MeshInstance3D.new()
 		button_visual.name = "ElevatorDestinationButtonFace"
 		var face_mesh := BoxMesh.new()
-		face_mesh.size = Vector3(0.22, 0.21, 0.055)
+		face_mesh.size = Vector3(button_width, button_height, 0.055)
 		button_visual.mesh = face_mesh
 		var button_material := StandardMaterial3D.new()
 		button_material.albedo_color = Color("#173B42")
@@ -546,8 +555,8 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 		var button_label := Label3D.new()
 		button_label.name = "ElevatorDestinationButtonLabel"
 		button_label.text = _floor_name(floor_index)
-		button_label.font_size = 34
-		button_label.pixel_size = 0.0028
+		button_label.font_size = button_font_size
+		button_label.pixel_size = button_pixel_size
 		button_label.modulate = Color("#E9F4F2")
 		button_label.outline_size = 4
 		button_label.outline_modulate = Color("#173B42")
@@ -559,8 +568,10 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 		_floor_button_visuals.append(button_visual)
 		_floor_button_materials.append(button_material)
 
-	panel.set_meta("button_count", FLOOR_COUNT)
-	panel.set_meta("two_column_layout", true)
+	panel.set_meta("button_count", floor_count)
+	panel.set_meta("two_column_layout", column_count == 2)
+	panel.set_meta("column_count", column_count)
+	panel.set_meta("adaptive_compact_layout_for_high_floor_counts", true)
 	panel.set_meta("surface_style", "matte_graphite_wall_panel_with_tactile_illuminated_buttons")
 	panel.set_meta("live_floor_display_enabled", true)
 	panel.set_meta("destination_button_highlight_enabled", false)
@@ -648,7 +659,7 @@ func _configure_travel(state: Dictionary, car: AnimatableBody3D) -> void:
 func request_floor(elevator_index: int, requested_floor: int, from_inside_cabin: bool = false) -> void:
 	if elevator_index < 0 or elevator_index >= _states.size():
 		return
-	if requested_floor < 0 or requested_floor >= FLOOR_COUNT:
+	if requested_floor < 0 or requested_floor >= floor_count:
 		return
 	var state: Dictionary = _states[elevator_index]
 	if bool(state["moving"]):
@@ -689,7 +700,7 @@ func request_floor(elevator_index: int, requested_floor: int, from_inside_cabin:
 func get_nearby_target(player_position: Vector3) -> Dictionary:
 	var nearest: Dictionary = {}
 	var nearest_distance := INTERACTION_RADIUS
-	var floor_index := clampi(roundi(player_position.y / FLOOR_HEIGHT), 0, FLOOR_COUNT - 1)
+	var floor_index := clampi(roundi(player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var door_point := Vector3(side_sign * BUILDING_HALF_LENGTH, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
@@ -705,7 +716,7 @@ func get_nearby_target(player_position: Vector3) -> Dictionary:
 
 
 func get_interaction_state(elevator_index: int, floor_index: int) -> Dictionary:
-	if elevator_index < 0 or elevator_index >= _states.size() or floor_index < 0 or floor_index >= FLOOR_COUNT:
+	if elevator_index < 0 or elevator_index >= _states.size() or floor_index < 0 or floor_index >= floor_count:
 		return {"label": "Call"}
 	var state: Dictionary = _states[elevator_index]
 	if int(state["current_floor"]) == floor_index and str(state["door_state"]) == "open":
@@ -732,13 +743,13 @@ func get_elevator_state(elevator_index: int) -> Dictionary:
 
 
 func _get_live_display_floor(state: Dictionary) -> int:
-	var fallback_floor := clampi(int(state.get("current_floor", 0)), 0, FLOOR_COUNT - 1)
+	var fallback_floor := clampi(int(state.get("current_floor", 0)), 0, floor_count - 1)
 	if not bool(state.get("moving", false)):
 		return fallback_floor
 	var car := state.get("car") as Node3D
 	if not is_instance_valid(car):
 		return fallback_floor
-	return clampi(roundi(car.position.y / FLOOR_HEIGHT), 0, FLOOR_COUNT - 1)
+	return clampi(roundi(car.position.y / FLOOR_HEIGHT), 0, floor_count - 1)
 
 
 func handle_world_interaction(collider: Node) -> bool:
@@ -750,7 +761,7 @@ func handle_world_interaction(collider: Node) -> bool:
 	var floor_index := int(collider.get_meta("floor_index", -1))
 	if elevator_index < 0 or elevator_index >= _states.size():
 		return false
-	if floor_index < 0 or floor_index >= FLOOR_COUNT:
+	if floor_index < 0 or floor_index >= floor_count:
 		return false
 	request_floor(elevator_index, floor_index, false)
 	return true
@@ -784,8 +795,8 @@ func _update_floor_selector() -> void:
 		selector_panel.set_meta("live_display_floor_index", live_floor_index)
 		selector_panel.set_meta("live_display_floor_label", _floor_name(live_floor_index))
 		selector_panel.set_meta("live_display_direction", direction_marker)
-		for floor_index in range(FLOOR_COUNT):
-			var button_index := elevator_index * FLOOR_COUNT + floor_index
+		for floor_index in range(floor_count):
+			var button_index := elevator_index * floor_count + floor_index
 			var highlighted := floor_index == live_floor_index
 			var material := _floor_button_materials[button_index]
 			material.albedo_color = FLOOR_SELECTOR_ACTIVE_COLOR if highlighted else FLOOR_SELECTOR_IDLE_COLOR
@@ -840,7 +851,7 @@ func _cabin_panel_transform(elevator_index: int, leaf_index: int, progress: floa
 
 
 func _landing_door_index(elevator_index: int, floor_index: int, leaf_index: int) -> int:
-	return (elevator_index * FLOOR_COUNT + floor_index) * 2 + leaf_index
+	return (elevator_index * floor_count + floor_index) * 2 + leaf_index
 
 
 func _floor_name(floor_index: int) -> String:
@@ -984,7 +995,7 @@ func _build_hall_call_stations() -> void:
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var button_basis := Basis(Vector3.FORWARD, side_sign * PI * 0.5)
-		for floor_index in range(FLOOR_COUNT):
+		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
 			var call_x := side_sign * (BUILDING_HALF_LENGTH - 0.42)
 			var call_z := 1.26
@@ -1058,7 +1069,7 @@ func _build_hall_call_stations() -> void:
 	metal_visual.material_override = metal_material
 	metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	metal_visual.set_meta("station_count", FLOOR_COUNT * 2)
+	metal_visual.set_meta("station_count", floor_count * 2)
 	metal_visual.set_meta("finish_profile", "brushed_stainless_housings_and_tactile_buttons")
 	add_child(metal_visual)
 
@@ -1089,7 +1100,7 @@ func _build_hall_call_stations() -> void:
 	indicator_visual.material_override = indicator_material
 	indicator_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	indicator_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	indicator_visual.set_meta("direction_arrow_count", FLOOR_COUNT * 4)
+	indicator_visual.set_meta("direction_arrow_count", floor_count * 4)
 	indicator_visual.set_meta("arrow_profile", "emissive_up_and_down_triangles_on_hall_call_buttons")
 	add_child(indicator_visual)
 
