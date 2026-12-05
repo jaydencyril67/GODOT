@@ -26,8 +26,11 @@ func _run_test_factory_test() -> void:
 	if int(elevator_system.get_meta("landing_count", -1)) != 20 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 40:
 		_fail("Each lift must have a separate landing door at every floor.")
 		return
-	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 44 or int(elevator_system.get_meta("render_batch_count", -1)) != 7 or int(elevator_system.get_meta("texture_count", -1)) != 0:
-		_fail("The paired lifts must retain forty-four moving door leaves in seven textureless render batches.")
+	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 44 or int(elevator_system.get_meta("render_batch_count", -1)) != 18 or int(elevator_system.get_meta("texture_count", -1)) != 0:
+		_fail("The paired lifts must retain forty-four moving door leaves in eighteen textureless render batches.")
+		return
+	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or elevator_system.find_child("ElevatorHallCallStationIndicators", true, false) == null:
+		_fail("Every elevator landing must have its detailed metal hall-call station and illuminated display.")
 		return
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
@@ -51,6 +54,21 @@ func _run_test_factory_test() -> void:
 		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)):
 			_fail("Both passenger cabins must be physics-synchronised moving platforms.")
 			return
+		var cabin_floor_visual := cabin_body.find_child("ElevatorCabinFloorFinish", true, false) as MeshInstance3D
+		var cabin_floor_collider := cabin_body.find_child("CabinFloor", true, false) as CollisionShape3D
+		if cabin_floor_visual == null or cabin_floor_collider == null or not (cabin_floor_visual.mesh is BoxMesh) or not (cabin_floor_collider.shape is BoxShape3D):
+			_fail("Each elevator cabin must have a separate finished floor and matching physical floor collider.")
+			return
+		var floor_mesh := cabin_floor_visual.mesh as BoxMesh
+		var floor_shape := cabin_floor_collider.shape as BoxShape3D
+		var visual_floor_top := cabin_floor_visual.position.y + floor_mesh.size.y * 0.5
+		var collider_floor_top := cabin_floor_collider.position.y + floor_shape.size.y * 0.5
+		if not is_equal_approx(visual_floor_top, 0.04) or not is_equal_approx(collider_floor_top, 0.04):
+			_fail("The Ground-floor cabin finish and collider must sit above the outdoor ground to prevent coplanar flicker.")
+			return
+		if cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) == null or cabin_body.find_child("ElevatorCabinCeilingLighting", true, false) == null or cabin_body.find_child("ElevatorCabinFloorDisplayScreen", true, false) == null:
+			_fail("The passenger cabin must include modern finish details, LED strips and an inset floor display.")
+			return
 		var cabin_leaf_count := 0
 		for cabin_child in cabin_body.get_children():
 			if cabin_child is CollisionShape3D and str(cabin_child.name).begins_with("CabinDoorLeafCollision_"):
@@ -66,12 +84,19 @@ func _run_test_factory_test() -> void:
 		_fail("The in-cabin destination selector is missing.")
 		return
 	var selector_grid := selector_panel.find_child("ElevatorDestinationGrid", true, false) as GridContainer
-	if selector_grid == null or selector_grid.get_child_count() != 10:
-		_fail("The passenger cabin must expose ten individually selectable floor buttons.")
+	if selector_grid == null or selector_grid.get_child_count() != 10 or not bool(selector_panel.get_meta("controller_button_palette", false)):
+		_fail("The passenger cabin must expose ten individually selectable, custom-styled floor buttons.")
 		return
 	for floor_button_node in selector_grid.get_children():
 		if not (floor_button_node is Button) or floor_button_node.get_signal_connection_list("pressed").is_empty():
 			_fail("Every destination floor button must be connected to the passenger lift controller.")
+			return
+		var floor_button := floor_button_node as Button
+		var normal_style := floor_button.get_theme_stylebox("normal") as StyleBoxFlat
+		var hover_style := floor_button.get_theme_stylebox("hover") as StyleBoxFlat
+		var pressed_style := floor_button.get_theme_stylebox("pressed") as StyleBoxFlat
+		if normal_style == null or hover_style == null or pressed_style == null or normal_style.bg_color != Color("#173B42") or hover_style.bg_color != Color("#24515A") or pressed_style.bg_color != Color("#28745F"):
+			_fail("Floor buttons must use the same normal, hover and pressed colours as the movement controller buttons.")
 			return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
