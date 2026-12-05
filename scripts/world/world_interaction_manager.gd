@@ -57,7 +57,6 @@ func configure(
 			_action_button.pressed.connect(_on_action_button_pressed)
 
 	set_process(true)
-	refresh_target()
 
 
 func _process(delta: float) -> void:

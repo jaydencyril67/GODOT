@@ -118,7 +118,10 @@ func _run_test_factory_test() -> void:
 	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
 	var west_floor_button := west_selector.find_child("ElevatorDestinationButton_02", true, false) as Area3D if west_selector != null else null
 	if west_floor_button == null or int(west_floor_button.collision_layer) != 8 or not bool(elevator_system.call("handle_world_interaction", west_floor_button)):
-		_fail("A tap on a physical cabin destination button must reach the existing elevator floor controller.")
+		_fail("The contextual floor action must reach the existing elevator floor controller.")
+		return
+	if str(factory.call("_get_world_interaction_action", west_floor_button, 0)) != "2":
+		_fail("Aimed cabin floor buttons must use their short numeric floor label.")
 		return
 	var selected_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 	if int(selected_lift_state.get("target_floor", -1)) != 1 or not bool(selected_lift_state.get("moving", false)):
@@ -127,6 +130,9 @@ func _run_test_factory_test() -> void:
 	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_2_F03_UP", true, false) as Area3D
 	if hall_call_button == null or int(hall_call_button.collision_layer) != 8 or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 1 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
 		_fail("The physical up/down hall-call buttons must be clickable and mapped to the matching elevator and floor.")
+		return
+	if str(factory.call("_get_world_interaction_action", hall_call_button, 0)) != "Up":
+		_fail("Aimed hall-call buttons must expose the short Up action label.")
 		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
@@ -1312,6 +1318,9 @@ func _run_test_factory_test() -> void:
 	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
 		_fail("Opening a room door must animate both physical door leaves without disabling their colliders.")
 		return
+	if str(factory.call("_get_world_interaction_action", room_collision_body, 0)) != "Close":
+		_fail("An open room door must show the short Close action.")
+		return
 	factory.call("_set_room_door_visual_progress", 1.0, 0)
 	for leaf_index in range(2):
 		var opened_leaf_transform: Transform3D = factory.call("_get_room_door_leaf_transform", 0, leaf_index, 1.0)
@@ -1323,7 +1332,10 @@ func _run_test_factory_test() -> void:
 		_fail("Tapping the same open door leaf must close that door again.")
 		return
 	if bool(factory.get("room_door_open_states").get(0, true)):
-		_fail("The same room door must close when its physical panel is tapped again.")
+		_fail("The same room door must close when its contextual action is activated again.")
+		return
+	if str(factory.call("_get_world_interaction_action", room_collision_body, 0)) != "Open":
+		_fail("A closed room door must show the short Open action.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
 	factory.call("_finish_room_door_close", 0)
@@ -1370,6 +1382,8 @@ func _run_test_factory_test() -> void:
 
 	var player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	var camera := factory.find_child("CharacterViewCamera", true, false) as Camera3D
+	var interaction_manager := factory.find_child("WorldInteractionManager", true, false) as Node
+	var interaction_button := factory.find_child("WorldInteractionButton", true, false) as Button
 	var joystick := factory.find_child("MovementJoystick", true, false) as Control
 	var back_button := factory.find_child("TestFactoryBackButton", true, false) as Button
 	var run_button := factory.find_child("TestFactoryRunButton", true, false) as Button
@@ -1379,8 +1393,15 @@ func _run_test_factory_test() -> void:
 	if player == null or player_collision == null:
 		_fail("The first-person player controller is missing.")
 		return
-	if camera == null or joystick == null or back_button == null or run_button == null or jump_button == null or bend_button == null or not camera.current:
-		_fail("Test Factory is missing its camera or movement controls.")
+	if camera == null or joystick == null or back_button == null or run_button == null or jump_button == null or bend_button == null or interaction_manager == null or interaction_button == null or not camera.current:
+		_fail("Test Factory is missing its camera, movement controls or contextual interaction system.")
+		return
+	if interaction_button.visible or not bool(interaction_button.get_meta("contextual_interaction_button", false)) or str(interaction_button.get_meta("control_side", "")) != "right":
+		_fail("The single compact contextual action button must start hidden and remain on the right side.")
+		return
+	var interaction_manager_script := interaction_manager.get_script() as Script
+	if interaction_manager_script == null or not interaction_manager_script.source_code.contains("project_ray_normal") or not interaction_manager_script.source_code.contains("OCCLUSION_SURFACE_TOLERANCE") or not interaction_manager_script.source_code.contains("refresh_target()"):
+		_fail("The shared interaction manager must use camera-centre ray selection, line-of-sight checks and live target refresh.")
 		return
 	if not jump_button.pressed.is_connected(Callable(factory, "_request_jump")):
 		_fail("JUMP must be connected to the player jump action.")
@@ -1410,11 +1431,11 @@ func _run_test_factory_test() -> void:
 		_fail("RUN must retain its existing round movement-control appearance.")
 		return
 	print("TFSMOKE_STAGE: ROOM_DOOR_INTERACTION_CHECKED")
-	if factory.get_script().source_code.contains("TestFactoryEntranceDoorButton") or factory.get_script().source_code.contains("func _on_nearby_door_button_toggled"):
-		_fail("The old floating contextual door action must not remain in the interaction implementation.")
+	if factory.get_script().source_code.contains("func _input(event: InputEvent)") or factory.get_script().source_code.contains("_interact_with_world_at"):
+		_fail("World components must no longer use raw screen taps as their interaction path.")
 		return
-	if not factory.get_script().source_code.contains("PhysicsRayQueryParameters3D.create") or not factory.get_script().source_code.contains("CAMERA_DRAG_THRESHOLD_PIXELS"):
-		_fail("Direct world interaction must use camera raycasting with tap-versus-drag discrimination.")
+	if int(factory.get_meta("world_interaction_context_button_count", -1)) != 1 or bool(factory.get_meta("world_interaction_direct_taps_enabled", true)):
+		_fail("Test Factory must expose exactly one shared contextual action and disable direct world taps.")
 		return
 	factory.call("_set_sprint_pressed", true)
 	if not bool(factory.get("sprint_requested")):
@@ -1454,67 +1475,69 @@ func _run_test_factory_test() -> void:
 		_fail("The inward-facing entrance pull handle must be directly addressable.")
 		return
 
-	# The same visible handle must not respond outside the 2.8 m sensor radius.
+	# The action stays hidden outside the interaction radius, even when the
+	# player is facing the entrance component.
 	player.global_position = Vector3(0.0, 0.0, 20.0)
 	player.reset_physics_interpolation()
 	factory.call("_update_camera")
+	var far_direction := (entrance_handle.global_position - camera.global_position).normalized()
+	factory.set("camera_yaw", atan2(far_direction.x, -far_direction.z))
+	factory.set("camera_pitch", -asin(clampf(far_direction.y, -1.0, 1.0)))
+	factory.call("_update_camera")
 	await physics_frame
-	var far_handle_screen := camera.unproject_position(entrance_handle.global_position)
-	if bool(factory.call("_interact_with_world_at", far_handle_screen)) or bool(factory.get("entrance_door_open")):
-		_fail("An entrance handle must not respond when the player is outside the proximity sensor range.")
+	interaction_manager.call("refresh_target")
+	if interaction_button.visible or bool(factory.get("entrance_door_open")):
+		_fail("The contextual Open action must stay hidden when the entrance is beyond the interaction radius.")
 		return
 
-	# Aim the handle into the left half of the screen and use the same tap path
-	# used by touch input, rather than calling the door handler directly.
+	# At close range, looking away hides the action; looking directly at the
+	# visible handle reveals the single short Open label.
 	player.global_position = Vector3(0.0, 0.0, 18.2)
 	player.reset_physics_interpolation()
 	factory.call("_update_camera")
-	var handle_direction := entrance_handle.global_position - camera.global_position
-	var handle_target_yaw := atan2(handle_direction.x, -handle_direction.z)
-	factory.set("camera_yaw", handle_target_yaw + 0.50)
+	factory.set("camera_yaw", 1.2)
+	factory.set("camera_pitch", 0.0)
 	factory.call("_update_camera")
 	await physics_frame
-	var viewport_width := factory.get_viewport().get_visible_rect().size.x
-	var left_handle_screen := camera.unproject_position(entrance_handle.global_position)
-	if left_handle_screen.x >= viewport_width * 0.5:
-		_fail("The left-side touch test did not place the actual handle in the left screen region.")
+	interaction_manager.call("refresh_target")
+	if interaction_button.visible:
+		_fail("A nearby entrance component must not show an action unless the player is looking at it.")
 		return
-	var left_handle_tap := InputEventScreenTouch.new()
-	left_handle_tap.index = 777
-	left_handle_tap.position = left_handle_screen
-	left_handle_tap.pressed = true
-	factory.call("_input", left_handle_tap)
-	left_handle_tap.pressed = false
-	factory.call("_input", left_handle_tap)
+	var handle_direction := (entrance_handle.global_position - camera.global_position).normalized()
+	factory.set("camera_yaw", atan2(handle_direction.x, -handle_direction.z))
+	factory.set("camera_pitch", -asin(clampf(handle_direction.y, -1.0, 1.0)))
+	factory.call("_update_camera")
+	await physics_frame
+	interaction_manager.call("refresh_target")
+	if not interaction_button.visible or interaction_button.text != "Open" or interaction_manager.call("get_current_target") != entrance_handle:
+		_fail("Looking directly at a nearby entrance handle must reveal one compact Open action.")
+		return
+	if not interaction_button.pressed.is_connected(Callable(interaction_manager, "_on_action_button_pressed")):
+		_fail("The contextual action button must be connected to the shared interaction manager.")
+		return
+	interaction_button.pressed.emit()
 	if not bool(factory.get("entrance_door_open")):
-		_fail("A short tap on the visible entrance handle from the left screen region must open the door.")
+		_fail("Pressing the contextual Open button must operate the actual entrance door.")
 		return
 
-	# After the leaves slide apart, approach the same leaf and tap its handle
-	# from the right screen region to close it again.
+	# Retarget the open leaf; the same button must update to Close and preserve
+	# the existing automatic close and obstruction-safe door controller.
 	await create_timer(0.50).timeout
 	player.global_position = Vector3(-3.5, 0.0, 18.2)
 	player.reset_physics_interpolation()
-	await physics_frame
 	factory.call("_update_camera")
-	var moved_handle_direction := entrance_handle.global_position - camera.global_position
-	var moved_handle_yaw := atan2(moved_handle_direction.x, -moved_handle_direction.z)
-	factory.set("camera_yaw", moved_handle_yaw - 0.50)
+	var moved_handle_direction := (entrance_handle.global_position - camera.global_position).normalized()
+	factory.set("camera_yaw", atan2(moved_handle_direction.x, -moved_handle_direction.z))
+	factory.set("camera_pitch", -asin(clampf(moved_handle_direction.y, -1.0, 1.0)))
 	factory.call("_update_camera")
 	await physics_frame
-	var right_handle_screen := camera.unproject_position(entrance_handle.global_position)
-	if right_handle_screen.x <= viewport_width * 0.5:
-		_fail("The right-side touch test did not place the actual handle in the right screen region.")
+	interaction_manager.call("refresh_target")
+	if not interaction_button.visible or interaction_button.text != "Close":
+		_fail("An open entrance door must expose the short Close action while the player is looking at it.")
 		return
-	var right_handle_tap := InputEventScreenTouch.new()
-	right_handle_tap.index = 778
-	right_handle_tap.position = right_handle_screen
-	right_handle_tap.pressed = true
-	factory.call("_input", right_handle_tap)
-	right_handle_tap.pressed = false
-	factory.call("_input", right_handle_tap)
+	interaction_button.pressed.emit()
 	if bool(factory.get("entrance_door_open")):
-		_fail("A short tap on the same entrance handle from the right screen region must close the door.")
+		_fail("Pressing Close must operate the entrance door through the shared interaction handler.")
 		return
 
 	# Keep the body-wide door hit target as a fallback as well as the handle targets.
@@ -1601,6 +1624,9 @@ func _run_test_factory_test() -> void:
 	if not bool(factory.get("window_open_states").get(0, false)) or not factory.get("window_collision_exclusions").has(0):
 		_fail("Opening a window must animate its selected sash and immediately reduce collision to the covered half.")
 		return
+	if str(factory.call("_get_world_interaction_action", window_interaction_area, 0)) != "Close":
+		_fail("An open window must show the short Close action.")
+		return
 	if int(factory.get("window_moving_panel_indices").get(0, -1)) != 0:
 		_fail("Standing on the left half must select the left glass panel to slide right and expose the left opening.")
 		return
@@ -1657,6 +1683,9 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get("window_open_states").get(0, true)):
 		_fail("The same window component must switch the open window back to closing.")
 		return
+	if str(factory.call("_get_world_interaction_action", window_interaction_area, 0)) != "Open":
+		_fail("A closed window must show the short Open action.")
+		return
 	factory.call("_set_window_visual_progress", 0.0, 0)
 	factory.call("_finish_window_close", 0)
 	if factory.get("window_collision_exclusions").has(0):
@@ -1711,29 +1740,10 @@ func _run_test_factory_test() -> void:
 		_fail("The test must remain a first-person scene.")
 		return
 
-	# A touch tap on either side is an interaction, not a camera movement.
-	var yaw_before_tap := float(factory.get("camera_yaw"))
-	var right_tap := InputEventScreenTouch.new()
-	right_tap.index = 88
-	right_tap.position = Vector2(1268.0, 12.0)
-	right_tap.pressed = true
-	factory.call("_unhandled_input", right_tap)
-	right_tap.pressed = false
-	factory.call("_unhandled_input", right_tap)
-	if not is_equal_approx(float(factory.get("camera_yaw")), yaw_before_tap):
-		_fail("A short tap on the right side must interact with the world without rotating the camera.")
-		return
-
-	var left_world_tap := InputEventScreenTouch.new()
-	left_world_tap.index = 89
-	left_world_tap.position = Vector2(110.0, 24.0)
-	left_world_tap.pressed = true
-	factory.call("_unhandled_input", left_world_tap)
-	left_world_tap.pressed = false
-	factory.call("_unhandled_input", left_world_tap)
-	if not is_equal_approx(float(factory.get("camera_yaw")), yaw_before_tap):
-		_fail("A short tap outside the right camera-look zone must not rotate the camera.")
-		return
+	# Contextual interactions use the visible button, not screen-world taps.
+	# Keep the right-side drag area available for first-person camera look.
+	factory.call("_update_camera")
+	var yaw_before_drag := float(factory.get("camera_yaw"))
 
 	# The left movement finger and right camera finger must be tracked independently.
 	var left_touch := InputEventScreenTouch.new()
@@ -1754,7 +1764,7 @@ func _run_test_factory_test() -> void:
 	right_drag.position = Vector2(930.0, 330.0)
 	right_drag.relative = Vector2(30.0, 0.0)
 	factory.call("_unhandled_input", right_drag)
-	if float(factory.get("camera_yaw")) <= yaw_before_tap:
+	if float(factory.get("camera_yaw")) <= yaw_before_drag:
 		_fail("Dragging the right-side finger must continue to rotate the first-person camera while the left finger is active.")
 		return
 	right_touch.pressed = false

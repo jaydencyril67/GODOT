@@ -7,6 +7,7 @@ signal back_requested
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const ElevatorSystemScript = preload("res://scripts/world/test_factory_elevator_system.gd")
+const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
@@ -309,12 +310,9 @@ var camera_touch_look_enabled := false
 var world_touch_index := -1
 var world_touch_start_position := Vector2.ZERO
 var world_touch_dragging := false
-var interaction_touch_starts: Dictionary = {}
-var interaction_touch_dragged: Dictionary = {}
-var interaction_mouse_active := false
-var interaction_mouse_start_position := Vector2.ZERO
-var interaction_mouse_dragged := false
 var interaction_proximity_sensor: Area3D
+var world_interaction_manager: Node
+var world_interaction_button: Button
 var mouse_look_active := false
 var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
@@ -390,6 +388,9 @@ func _ready() -> void:
 	set_meta("environment_texture_count", 0)
 	set_meta("environment_shadowed_lights", 0)
 	set_meta("character_controller", "campus_first_person_interpolated")
+	set_meta("world_interaction_profile", "single_context_button_nearby_camera_aimed_with_line_of_sight")
+	set_meta("world_interaction_direct_taps_enabled", false)
+	set_meta("world_interaction_context_button_count", 1)
 	set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
@@ -2503,6 +2504,33 @@ func _update_entrance_door_safety(delta: float) -> void:
 		_request_entrance_door_close()
 
 
+func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> String:
+	if collider == null or not is_instance_valid(collider) or not (collider is Node):
+		return ""
+	var interaction_node := collider as Node
+	match str(interaction_node.get_meta("interaction_type", "")):
+		"entrance_door":
+			return "Open" if (not entrance_door_open or entrance_door_closing) else "Close"
+		"room_door":
+			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if door_index < 0 or door_index >= room_door_data.size():
+				return ""
+			return "Close" if bool(room_door_open_states.get(door_index, false)) else "Open"
+		"window":
+			var window_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if window_index < 0 or window_index >= window_data.size():
+				return ""
+			return "Close" if bool(window_open_states.get(window_index, false)) else "Open"
+		"elevator_hall_call":
+			return "Up" if str(interaction_node.get_meta("call_direction", "")) == "up" else "Down"
+		"elevator_floor_button":
+			var floor_index := int(interaction_node.get_meta("floor_index", -1))
+			if floor_index < 0 or floor_index >= FLOOR_COUNT:
+				return ""
+			return str(floor_index + 1)
+	return ""
+
+
 func _handle_world_component_interaction(collider: Object, shape_index: int = -1) -> bool:
 	if collider == null or not is_instance_valid(collider) or not (collider is Node):
 		return false
@@ -2558,24 +2586,6 @@ func _is_within_interaction_proximity(hit_position: Vector3) -> bool:
 	return interaction_proximity_sensor.global_position.distance_to(hit_position) <= radius + 0.001
 
 
-func _interact_with_world_at(screen_position: Vector2) -> bool:
-	if not is_instance_valid(player_camera):
-		return false
-	var ray_origin := player_camera.project_ray_origin(screen_position)
-	var ray_end := ray_origin + player_camera.project_ray_normal(screen_position) * DOOR_INTERACTION_RADIUS
-	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
-	query.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
-	query.collide_with_areas = true
-	query.collide_with_bodies = true
-	query.hit_from_inside = true
-	var result := get_world_3d().direct_space_state.intersect_ray(query)
-	if result.is_empty():
-		return false
-	var hit_position: Vector3 = result.get("position", ray_end)
-	if not _is_within_interaction_proximity(hit_position):
-		return false
-	var collider: Object = result.get("collider")
-	return _handle_world_component_interaction(collider, int(result.get("shape", -1)))
 func _build_room_door_system(building: Node3D) -> void:
 	room_door_data.clear()
 	room_door_open_states.clear()
@@ -3752,7 +3762,7 @@ func _build_interface() -> void:
 
 	var hint := Label.new()
 	hint.name = "TestFactoryViewHint"
-	hint.text = "TAP DOORS, HANDLES, WINDOWS AND LIFT BUTTONS TO INTERACT     DRAG RIGHT SIDE: LOOK"
+	hint.text = "LOOK AT NEARBY COMPONENTS TO INTERACT     DRAG RIGHT SIDE: LOOK"
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(18.0, -24.0)
 	hint.add_theme_font_size_override("font_size", 9)
@@ -3810,6 +3820,47 @@ func _build_interface() -> void:
 	bend_button.set_meta("tap_to_toggle_bend", true)
 	bend_button.toggled.connect(_set_bend_pressed)
 	root.add_child(bend_button)
+
+	world_interaction_button = Button.new()
+	world_interaction_button.name = "WorldInteractionButton"
+	world_interaction_button.text = ""
+	world_interaction_button.visible = false
+	world_interaction_button.focus_mode = Control.FOCUS_NONE
+	world_interaction_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	world_interaction_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	world_interaction_button.custom_minimum_size = Vector2(104.0, 52.0)
+	world_interaction_button.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	world_interaction_button.offset_left = -128.0
+	world_interaction_button.offset_right = -24.0
+	world_interaction_button.offset_top = 42.0
+	world_interaction_button.offset_bottom = 94.0
+	world_interaction_button.add_theme_font_size_override("font_size", 14)
+	world_interaction_button.add_theme_color_override("font_color", Color.WHITE)
+	world_interaction_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	world_interaction_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
+	world_interaction_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
+	world_interaction_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
+	world_interaction_button.set_meta("contextual_interaction_button", true)
+	world_interaction_button.set_meta("control_side", "right")
+	world_interaction_button.set_meta("short_action_labels_only", true)
+	world_interaction_button.set_meta("visible_only_when_near_and_looking", true)
+	root.add_child(world_interaction_button)
+
+	world_interaction_manager = WorldInteractionManagerScript.new() as Node
+	world_interaction_manager.name = "WorldInteractionManager"
+	world_interaction_manager.set_meta("single_active_context_action", true)
+	add_child(world_interaction_manager)
+	world_interaction_manager.call(
+		"configure",
+		player_camera,
+		player,
+		world_interaction_button,
+		Callable(self, "_get_world_interaction_action"),
+		Callable(self, "_handle_world_component_interaction"),
+		DOOR_INTERACTION_RADIUS,
+		WORLD_INTERACTION_COLLISION_LAYER,
+		1
+	)
 
 
 func _make_movement_action_button(
@@ -3988,57 +4039,6 @@ func _update_camera() -> void:
 		-cos(camera_yaw) * cos(camera_pitch)
 	)
 	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
-
-
-func _input(event: InputEvent) -> void:
-	# World taps are collected before GUI controls consume the event. A short tap
-	# can therefore interact from either side of the screen; drags remain gestures.
-	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		if touch.pressed:
-			interaction_touch_starts[touch.index] = touch.position
-			interaction_touch_dragged[touch.index] = false
-		elif interaction_touch_starts.has(touch.index):
-			var touch_start: Vector2 = interaction_touch_starts[touch.index]
-			var was_dragged := bool(interaction_touch_dragged.get(touch.index, false))
-			interaction_touch_starts.erase(touch.index)
-			interaction_touch_dragged.erase(touch.index)
-			if not was_dragged and not _is_interaction_blocked_by_ui(touch_start) and not _is_interaction_blocked_by_ui(touch.position):
-				_interact_with_world_at(touch.position)
-	elif event is InputEventScreenDrag:
-		var drag := event as InputEventScreenDrag
-		if interaction_touch_starts.has(drag.index):
-			var touch_start: Vector2 = interaction_touch_starts[drag.index]
-			if drag.position.distance_to(touch_start) >= CAMERA_DRAG_THRESHOLD_PIXELS:
-				interaction_touch_dragged[drag.index] = true
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			interaction_mouse_active = true
-			interaction_mouse_start_position = event.position
-			interaction_mouse_dragged = false
-		elif interaction_mouse_active:
-			if not interaction_mouse_dragged and not _is_interaction_blocked_by_ui(interaction_mouse_start_position) and not _is_interaction_blocked_by_ui(event.position):
-				_interact_with_world_at(event.position)
-			interaction_mouse_active = false
-			interaction_mouse_dragged = false
-	elif event is InputEventMouseMotion and interaction_mouse_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		if event.position.distance_to(interaction_mouse_start_position) >= CAMERA_DRAG_THRESHOLD_PIXELS:
-			interaction_mouse_dragged = true
-
-
-func _is_interaction_blocked_by_ui(screen_position: Vector2) -> bool:
-	var interface_layer := find_child("TestFactoryInterface", true, false) as CanvasLayer
-	if interface_layer == null:
-		return false
-	for control_node in interface_layer.find_children("*", "Control", true, false):
-		var control := control_node as Control
-		if control == null or not control.is_visible_in_tree():
-			continue
-		if control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
-			continue
-		if control.get_global_rect().has_point(screen_position):
-			return true
-	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
