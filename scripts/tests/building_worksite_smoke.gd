@@ -382,6 +382,16 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_entrance_system.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_system.get_meta("opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The main entrance door must adopt the same Sliding opening type as the room doors.")
 		return
+	var wooden_entrance_left := rebuilt_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	var wooden_entrance_visual := wooden_entrance_left.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D if wooden_entrance_left != null else null
+	var wooden_room_material := rebuilt_room_doors.material_override as StandardMaterial3D if rebuilt_room_doors != null else null
+	var wooden_entrance_material := wooden_entrance_visual.material_override as StandardMaterial3D if wooden_entrance_visual != null else null
+	if wooden_room_material == null or wooden_entrance_material == null or not is_equal_approx(wooden_room_material.roughness, 0.76) or not is_equal_approx(wooden_entrance_material.roughness, 0.76) or not is_equal_approx(wooden_room_material.metallic, 0.08) or not is_equal_approx(wooden_entrance_material.metallic, 0.08):
+		_fail("The Wooden finish must change the actual material on both interior doors and the main entrance.")
+		return
+	if str(wooden_entrance_visual.get_meta("surface_finish_profile", "")) != "warm_satin_wood_panel_with_dark_bronze_hardware":
+		_fail("The visible entrance leaves must carry the selected Wood finish profile.")
+		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The Test Factory building must store both selected paint colors after the Building Engine rebuild.")
 		return
