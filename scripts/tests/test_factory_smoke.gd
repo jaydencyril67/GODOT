@@ -1705,7 +1705,7 @@ func _run_test_factory_test() -> void:
 	await create_timer(0.50).timeout
 	# Once open, aim at the broad door leaf itself rather than the much smaller
 	# moving pull. The leaf remains a valid component target from either side.
-	player.global_position = Vector3(-3.5, 0.0, 13.0)
+	player.global_position = Vector3(-1.8, 0.0, 13.0)
 	player.reset_physics_interpolation()
 	await physics_frame
 	factory.call("_update_camera")
