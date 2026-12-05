@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 signal back_requested
-signal create_building_requested(floor_count: int)
+signal create_building_requested(configuration: Dictionary)
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
@@ -15,20 +15,28 @@ var back_button: Button
 var title_label: Label
 var create_building_button: Button
 var workspace: Control
+var configuration_stack: VBoxContainer
 var floor_count_button: Button
 var floor_selection_row: HBoxContainer
 var floor_selection_title: Label
+var rooms_per_floor_button: Button
+var rooms_selection_row: HBoxContainer
+var rooms_selection_title: Label
 var confirm_modal: CanvasLayer
 var selected_floor_count := 10
 var floor_selection_draft := 10
+var selected_rooms_per_floor := 12
+var rooms_selection_draft := 12
 var ui_scale := 1.0
 var creation_pending := false
 
 
-func configure(alert_modal: CanvasLayer, initial_floor_count: int) -> void:
+func configure(alert_modal: CanvasLayer, initial_floor_count: int, initial_rooms_per_floor: int = 12) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 100)
 	floor_selection_draft = selected_floor_count
+	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, 12)
+	rooms_selection_draft = selected_rooms_per_floor
 
 
 func _ready() -> void:
@@ -66,6 +74,10 @@ func _scaled_font(value: int) -> int:
 
 func _format_floor_count(value: int) -> String:
 	return "1 FLOOR" if value == 1 else "%d FLOORS" % value
+
+
+func _format_rooms_per_floor(value: int) -> String:
+	return "1 ROOM" if value == 1 else "%d ROOMS" % value
 
 
 func _build_shell() -> void:
@@ -167,32 +179,64 @@ func _build_configuration_controls() -> void:
 	placement.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	placement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	placement.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	placement.set_meta("single_setting_component", true)
+	placement.set_meta("compact_component_stack", true)
 	workspace.add_child(placement)
 
-	floor_selection_row = HBoxContainer.new()
-	floor_selection_row.name = "BuildingFloorCountRow"
-	floor_selection_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	floor_selection_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	floor_selection_row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	floor_selection_row.set_meta("single_setting_component", true)
-	placement.add_child(floor_selection_row)
+	configuration_stack = VBoxContainer.new()
+	configuration_stack.name = "BuildingConfigurationStack"
+	configuration_stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	configuration_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	configuration_stack.add_theme_constant_override("separation", roundi(_scaled(14.0)))
+	placement.add_child(configuration_stack)
 
-	floor_selection_title = Label.new()
-	floor_selection_title.name = "BuildingFloorCountTitle"
-	floor_selection_title.text = "NUMBER OF FLOORS"
-	floor_selection_title.custom_minimum_size.x = _scaled(138.0)
-	floor_selection_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	floor_selection_title.add_theme_font_size_override("font_size", _scaled_font(14))
-	floor_selection_title.add_theme_color_override("font_color", TEXT_MUTED)
-	floor_selection_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	floor_selection_row.add_child(floor_selection_title)
+	floor_selection_row = _create_configuration_row(
+		"BuildingFloorCountRow", "BuildingFloorCountTitle", "NUMBER OF FLOORS",
+		"BuildingFloorCountButton", "10 FLOORS", _open_floor_count_picker
+	)
+	configuration_stack.add_child(floor_selection_row)
+	floor_selection_title = floor_selection_row.get_node("BuildingFloorCountTitle") as Label
+	floor_count_button = floor_selection_row.get_node("BuildingFloorCountButton") as Button
 
-	floor_count_button = _button("10 FLOORS", false, ACCENT)
-	floor_count_button.name = "BuildingFloorCountButton"
-	floor_count_button.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	floor_count_button.pressed.connect(_open_floor_count_picker)
-	floor_selection_row.add_child(floor_count_button)
+	rooms_selection_row = _create_configuration_row(
+		"BuildingRoomsPerFloorRow", "BuildingRoomsPerFloorTitle", "ROOMS PER FLOOR",
+		"BuildingRoomsPerFloorButton", "12 ROOMS", _open_rooms_per_floor_picker
+	)
+	configuration_stack.add_child(rooms_selection_row)
+	rooms_selection_title = rooms_selection_row.get_node("BuildingRoomsPerFloorTitle") as Label
+	rooms_per_floor_button = rooms_selection_row.get_node("BuildingRoomsPerFloorButton") as Button
+
+
+func _create_configuration_row(
+	row_name: String,
+	title_name: String,
+	title_text: String,
+	button_name: String,
+	button_text: String,
+	open_picker: Callable
+) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = row_name
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	row.set_meta("single_setting_component", true)
+
+	var title := Label.new()
+	title.name = title_name
+	title.text = title_text
+	title.custom_minimum_size.x = _scaled(138.0)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", _scaled_font(14))
+	title.add_theme_color_override("font_color", TEXT_MUTED)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(title)
+
+	var selector := _button(button_text, false, ACCENT)
+	selector.name = button_name
+	selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
+	selector.pressed.connect(open_picker)
+	row.add_child(selector)
+	return row
 
 
 func _apply_shell_layout() -> void:
@@ -214,13 +258,18 @@ func _apply_shell_layout() -> void:
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
 	if is_instance_valid(create_building_button):
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	if is_instance_valid(floor_count_button):
-		floor_count_button.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	if is_instance_valid(floor_selection_row):
-		floor_selection_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	if is_instance_valid(floor_selection_title):
-		floor_selection_title.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
-		floor_selection_title.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
+	for selector in [floor_count_button, rooms_per_floor_button]:
+		if is_instance_valid(selector):
+			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
+	for row in [floor_selection_row, rooms_selection_row]:
+		if is_instance_valid(row):
+			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
+	for label_control in [floor_selection_title, rooms_selection_title]:
+		if is_instance_valid(label_control):
+			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
+			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
+	if is_instance_valid(configuration_stack):
+		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(12.0 if narrow else 14.0)))
 	if is_instance_valid(page_root):
 		page_root.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
@@ -255,6 +304,23 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 
 
 func _open_floor_count_picker() -> void:
+	_open_numeric_picker("BuildingFloorCount", "NUMBER OF FLOORS",
+		selected_floor_count, 1, 100, 5)
+
+
+func _open_rooms_per_floor_picker() -> void:
+	_open_numeric_picker("BuildingRoomsPerFloor", "ROOMS PER FLOOR",
+		selected_rooms_per_floor, 2, 12, 4)
+
+
+func _open_numeric_picker(
+	component_id: String,
+	prompt_title: String,
+	current_selection: int,
+	minimum_value: int,
+	maximum_value: int,
+	grid_columns: int
+) -> void:
 	if not is_instance_valid(confirm_modal):
 		var existing_modal := get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
 		if is_instance_valid(existing_modal):
@@ -262,21 +328,25 @@ func _open_floor_count_picker() -> void:
 	if not is_instance_valid(confirm_modal):
 		return
 
-	floor_selection_draft = selected_floor_count
+	if component_id == "BuildingFloorCount":
+		floor_selection_draft = current_selection
+	else:
+		rooms_selection_draft = current_selection
+
 	var picker_content := VBoxContainer.new()
-	picker_content.name = "BuildingFloorCountPickerContent"
+	picker_content.name = component_id + "PickerContent"
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
 	var current_value := Label.new()
-	current_value.name = "BuildingFloorCountPickerCurrentValue"
-	current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+	current_value.name = component_id + "PickerCurrentValue"
+	current_value.text = "SELECTED: %s" % _format_component_value(component_id, current_selection)
 	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	current_value.add_theme_font_size_override("font_size", _scaled_font(14))
 	current_value.add_theme_color_override("font_color", TEXT_MUTED)
 	picker_content.add_child(current_value)
 
 	var scroll_panel := ScrollContainer.new()
-	scroll_panel.name = "BuildingFloorCountScrollPanel"
+	scroll_panel.name = component_id + "ScrollPanel"
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var scroll_width := minf(_scaled(320.0), maxf(_scaled(250.0), viewport_width - _scaled(100.0)))
 	scroll_panel.custom_minimum_size = Vector2(scroll_width, _scaled(270.0))
@@ -296,30 +366,45 @@ func _open_floor_count_picker() -> void:
 	picker_content.add_child(scroll_panel)
 
 	var option_grid := GridContainer.new()
-	option_grid.name = "BuildingFloorCountGrid"
-	option_grid.columns = 5
+	option_grid.name = component_id + "Grid"
+	option_grid.columns = grid_columns
 	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(6.0)))
 	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(6.0)))
 	scroll_panel.add_child(option_grid)
 
-	for floor_value in range(1, 101):
+	for option_value in range(minimum_value, maximum_value + 1):
 		var option_button := Button.new()
-		option_button.name = "BuildingFloorCountOption_%03d" % floor_value
-		option_button.text = str(floor_value)
-		option_button.set_meta("floor_value", floor_value)
+		option_button.name = component_id + "Option_%03d" % option_value
+		option_button.text = str(option_value)
+		option_button.set_meta("selection_value", option_value)
+		if component_id == "BuildingFloorCount":
+			option_button.set_meta("floor_value", option_value)
+		else:
+			option_button.set_meta("rooms_value", option_value)
 		option_button.custom_minimum_size = Vector2(_scaled(42.0), _scaled(42.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option_button.focus_mode = Control.FOCUS_NONE
 		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
 		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
-		_style_floor_option(option_button, floor_value == floor_selection_draft)
-		option_button.pressed.connect(_on_floor_option_pressed.bind(floor_value, current_value, option_grid))
+		_style_floor_option(option_button, option_value == current_selection)
+		option_button.pressed.connect(_on_numeric_option_pressed.bind(
+			option_value, current_value, option_grid, component_id
+		))
 		option_grid.add_child(option_button)
 
-	confirm_modal.call("show_custom_prompt", "NUMBER OF FLOORS", "",
-		picker_content, "APPLY", Callable(self, "_apply_floor_count_selection"))
+	var action := Callable(self, "_apply_floor_count_selection")
+	if component_id == "BuildingRoomsPerFloor":
+		action = Callable(self, "_apply_rooms_per_floor_selection")
+	confirm_modal.call("show_custom_prompt", prompt_title, "",
+		picker_content, "APPLY", action)
+
+
+func _format_component_value(component_id: String, value: int) -> String:
+	if component_id == "BuildingFloorCount":
+		return _format_floor_count(value)
+	return _format_rooms_per_floor(value)
 
 
 func _style_floor_option(option_button: Button, selected: bool) -> void:
@@ -341,17 +426,35 @@ func _style_floor_option(option_button: Button, selected: bool) -> void:
 		option_button.add_theme_stylebox_override(state, style)
 
 
-func _on_floor_option_pressed(floor_value: int, current_value: Label, option_grid: GridContainer) -> void:
-	floor_selection_draft = clampi(floor_value, 1, 100)
-	if is_instance_valid(current_value):
+func _on_numeric_option_pressed(
+	option_value: int,
+	current_value: Label,
+	option_grid: GridContainer,
+	component_id: String
+) -> void:
+	if component_id == "BuildingFloorCount":
+		floor_selection_draft = clampi(option_value, 1, 100)
 		current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+	else:
+		rooms_selection_draft = clampi(option_value, 2, 12)
+		current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
 	if is_instance_valid(option_grid):
 		for child in option_grid.get_children():
 			var option_button := child as Button
 			if not is_instance_valid(option_button):
 				continue
-			var option_floor := int(option_button.get_meta("floor_value", 0))
-			_style_floor_option(option_button, option_floor == floor_selection_draft)
+			var option_value_in_grid := int(option_button.get_meta("selection_value", 0))
+			_style_floor_option(option_button, option_value_in_grid == option_value)
+
+
+func _apply_floor_count_selection() -> void:
+	selected_floor_count = clampi(floor_selection_draft, 1, 100)
+	_update_floor_count_display()
+
+
+func _apply_rooms_per_floor_selection() -> void:
+	selected_rooms_per_floor = clampi(rooms_selection_draft, 2, 12)
+	_update_floor_count_display()
 
 
 func _apply_floor_count_selection() -> void:
@@ -362,7 +465,10 @@ func _apply_floor_count_selection() -> void:
 func _update_floor_count_display() -> void:
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = _format_floor_count(selected_floor_count)
+	if is_instance_valid(rooms_per_floor_button):
+		rooms_per_floor_button.text = _format_rooms_per_floor(selected_rooms_per_floor)
 	set_meta("selected_floor_count", selected_floor_count)
+	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 
 
 func _on_create_building_pressed() -> void:
@@ -370,7 +476,10 @@ func _on_create_building_pressed() -> void:
 		return
 	creation_pending = true
 	create_building_button.disabled = true
-	create_building_requested.emit(selected_floor_count)
+	create_building_requested.emit({
+		"floor_count": selected_floor_count,
+		"rooms_per_floor": selected_rooms_per_floor
+	})
 
 
 func set_creation_pending(is_pending: bool) -> void:
