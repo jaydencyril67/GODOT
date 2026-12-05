@@ -1527,6 +1527,7 @@ func _run_test_factory_test() -> void:
 	# moving pull. The leaf remains a valid component target from either side.
 	player.global_position = Vector3(-4.6, 0.0, 18.2)
 	player.reset_physics_interpolation()
+	await physics_frame
 	factory.call("_update_camera")
 	var open_leaf_aim_point := left_door.global_position + Vector3.UP * 1.4
 	var open_leaf_direction := (open_leaf_aim_point - camera.global_position).normalized()
@@ -1535,16 +1536,6 @@ func _run_test_factory_test() -> void:
 	factory.call("_update_camera")
 	await physics_frame
 	interaction_manager.call("refresh_target")
-	print("CONTEXT_DIAGNOSTIC visible=", interaction_button.visible,
-		" label=", interaction_button.text,
-		" target=", interaction_manager.call("get_current_target"),
-		" action=", interaction_manager.call("get_current_action"),
-		" resolution=", interaction_manager.get_meta("last_target_resolution", "missing"),
-		" player=", player.global_position,
-		" camera=", camera.global_position,
-		" door=", left_door.global_position,
-		" yaw=", factory.get("camera_yaw"),
-		" pitch=", factory.get("camera_pitch"))
 	if not interaction_button.visible or interaction_button.text != "Close" or interaction_manager.call("get_current_target") != left_door:
 		_fail("An open entrance door must expose the short Close action when the player looks at its actual leaf.")
 		return
