@@ -44,11 +44,14 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
-	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_door_type.get("ok", true)):
+	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
 		_fail("The Building Engine must reject room counts outside the 2–12 range.")
 		return
-	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12:
-		_fail("Invalid Building Engine inputs must not modify either Test Factory setting.")
+	if bool(invalid_door_type.get("ok", true)):
+		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
+		return
+	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
+		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
 		return
 
 	navigation_button.pressed.emit()
@@ -222,7 +225,7 @@ func _run_building_worksite_test() -> void:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
 		return
 	var sliding_tracks := rebuilt_building.find_child("AllRoomDoorSlidingTracks", true, false) as MeshInstance3D
-	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 136 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 272:
+	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 136 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 272 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
 		_fail("Sliding room doors must share one low-cost render batch containing fixed upper and lower guide tracks.")
 		return
 	var closed_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
