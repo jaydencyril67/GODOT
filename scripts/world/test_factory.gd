@@ -47,7 +47,7 @@ const DOOR_HEIGHT := 3.4
 const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
 const ENTRANCE_DOOR_HOLD_OPEN_SECONDS := 4.0
 const ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS := 0.20
-const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(10.2, 2.95, 2.8)
+const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(12.6, 2.95, 2.8)
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 0.8
@@ -2223,6 +2223,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_obstruction_sensor.set_meta("sensor_profile", "full_sweep_presence_and_obstruction_detection")
 	entrance_door_obstruction_sensor.set_meta("covers_full_leaf_sweep", true)
 	entrance_door_obstruction_sensor.set_meta("reopen_on_obstruction", true)
+	entrance_door_obstruction_sensor.body_entered.connect(_on_entrance_door_obstruction_body_entered)
 	var obstruction_shape := CollisionShape3D.new()
 	obstruction_shape.name = "EntranceDoorObstructionShape"
 	var obstruction_box := BoxShape3D.new()
@@ -2230,8 +2231,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	obstruction_shape.shape = obstruction_box
 	entrance_door_obstruction_sensor.add_child(obstruction_shape)
 	entrance_door_system.add_child(entrance_door_obstruction_sensor)
+	entrance_door_system.set_meta("automatic_close_enabled", true)
 	entrance_door_system.set_meta("automatic_close_hold_seconds", ENTRANCE_DOOR_HOLD_OPEN_SECONDS)
+	entrance_door_system.set_meta("obstruction_recheck_seconds", ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS)
 	entrance_door_system.set_meta("obstruction_sensor_size", ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE)
+	entrance_door_system.set_meta("obstruction_reopen_count", 0)
 
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color.WHITE
@@ -2421,6 +2425,19 @@ func _finish_entrance_door_transition(open: bool) -> void:
 	var building := find_child("TestBuilding01", true, false)
 	if building != null:
 		building.set_meta("front_entry_door_state", "open" if open else "closed")
+
+
+func _on_entrance_door_obstruction_body_entered(body: Node3D) -> void:
+	if body != player or not is_instance_valid(entrance_door_system):
+		return
+	entrance_door_system.set_meta("obstruction_detected", true)
+	if entrance_door_closing:
+		entrance_door_obstruction_reopen_count += 1
+		entrance_door_system.set_meta("obstruction_reopen_count", entrance_door_obstruction_reopen_count)
+		_set_entrance_door_open(true)
+	elif entrance_door_open:
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
+		entrance_door_system.set_meta("door_state", "held_open_obstructed")
 
 
 func _is_entrance_door_obstructed() -> bool:
