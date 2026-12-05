@@ -950,6 +950,10 @@ func _build_test_factory_building() -> void:
 	if stair_surface_finish_mesh == null or stair_surface_finish_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined stair tread and landing finish mesh could not be generated.")
 		return
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, stair_surface_finish_mesh.surface_get_arrays(0))
+	if combined_floor_mesh.get_surface_count() != 3:
+		push_error("[TestFactory] Room, corridor and stair finishes must share one three-surface floor mesh.")
+		return
 
 	interior_wall_geometry.generate_normals()
 	interior_wall_geometry.index()
@@ -1057,11 +1061,13 @@ func _build_test_factory_building() -> void:
 
 	var room_floor_material := _create_stage_5_3_floor_material(Color("#C9C6BD"), ROOM_FLOOR_ROUGHNESS)
 	var corridor_floor_material := _create_stage_5_3_floor_material(Color("#B3B1A8"), CORRIDOR_FLOOR_ROUGHNESS)
+	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#B8B6AE"), STAIR_FLOOR_ROUGHNESS)
 	var interior_floor_visual := MeshInstance3D.new()
 	interior_floor_visual.name = "TestBuildingInteriorFloors"
 	interior_floor_visual.mesh = combined_floor_mesh
 	interior_floor_visual.set_surface_override_material(0, room_floor_material)
 	interior_floor_visual.set_surface_override_material(1, corridor_floor_material)
+	interior_floor_visual.set_surface_override_material(2, stair_surface_finish_material)
 	interior_floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_floor_visual.set_meta("floor_plate_count", FLOOR_COUNT)
@@ -1069,28 +1075,18 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("corridor_floor_zone_count", FLOOR_COUNT)
 	interior_floor_visual.set_meta("room_surface_index", 0)
 	interior_floor_visual.set_meta("corridor_surface_index", 1)
+	interior_floor_visual.set_meta("stair_surface_index", 2)
+	interior_floor_visual.set_meta("floor_zone_surface_count", 2)
 	interior_floor_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
 	interior_floor_visual.set_meta("grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
 	interior_floor_visual.set_meta("surface_count", combined_floor_mesh.get_surface_count())
 	interior_floor_visual.set_meta("texture_count", 1)
-	interior_floor_visual.set_meta("material_count", 2)
-	interior_floor_visual.set_meta("floor_finish_profile", "large_format_1_2m_porcelain_rooms_matte_corridor_satin")
+	interior_floor_visual.set_meta("material_count", 3)
+	interior_floor_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+	interior_floor_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
+	interior_floor_visual.set_meta("stair_finish_profile", "satin_porcelain_tread_and_landing_top_surfaces")
+	interior_floor_visual.set_meta("floor_finish_profile", "large_format_1_2m_porcelain_rooms_matte_corridor_satin_stairs_satin")
 	building.add_child(interior_floor_visual)
-
-	var stair_surface_finish_material := _create_stage_5_3_floor_material(Color("#B8B6AE"), STAIR_FLOOR_ROUGHNESS)
-	var stair_surface_finish_visual := MeshInstance3D.new()
-	stair_surface_finish_visual.name = "TestBuildingStairFloorFinishes"
-	stair_surface_finish_visual.mesh = stair_surface_finish_mesh
-	stair_surface_finish_visual.material_override = stair_surface_finish_material
-	stair_surface_finish_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stair_surface_finish_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	stair_surface_finish_visual.set_meta("tread_surface_count", (FLOOR_COUNT - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	stair_surface_finish_visual.set_meta("landing_surface_count", (FLOOR_COUNT - 1) * 2)
-	stair_surface_finish_visual.set_meta("surface_count", stair_surface_finish_mesh.get_surface_count())
-	stair_surface_finish_visual.set_meta("texture_count", 1)
-	stair_surface_finish_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
-	stair_surface_finish_visual.set_meta("finish_profile", "satin_porcelain_tread_and_landing_top_surfaces")
-	building.add_child(stair_surface_finish_visual)
 
 	var interior_wall_material := StandardMaterial3D.new()
 	interior_wall_material.albedo_color = Color("#E5E8E5")
