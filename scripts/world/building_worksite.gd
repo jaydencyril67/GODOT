@@ -354,12 +354,6 @@ func _on_floor_option_pressed(floor_value: int, current_value: Label, option_gri
 			_style_floor_option(option_button, option_floor == floor_selection_draft)
 
 
-func _on_floor_count_draft_changed(index: int, current_value: Label) -> void:
-	floor_selection_draft = clampi(index + 1, 1, 100)
-	if is_instance_valid(current_value):
-		current_value.text = "CURRENT SELECTION: %s" % _format_floor_count(floor_selection_draft)
-
-
 func _apply_floor_count_selection() -> void:
 	selected_floor_count = clampi(floor_selection_draft, 1, 100)
 	_update_floor_count_display()
