@@ -41,6 +41,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
+	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
 	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
@@ -52,6 +53,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
+		return
+	if bool(invalid_door_design.get("ok", true)):
+		_fail("The Building Engine must reject door designs outside its five supported finishes.")
 		return
 	if bool(invalid_exterior_paint.get("ok", true)):
 		_fail("The Building Engine must reject malformed HEX paint colors.")
@@ -92,7 +96,7 @@ func _run_building_worksite_test() -> void:
 	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "PUSH/PULL" or floor_design_button.text != "SQUARE GRID" or paint_button.text != "PAINT":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or floor_design_button.text != "SQUARE GRID" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -187,23 +191,42 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var door_type_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var door_type_grid := modal.find_child("BuildingDoorTypeGrid", true, false) as GridContainer
-	if door_type_picker == null or door_type_grid == null or door_type_grid.get_child_count() != 2:
-		_fail("Door Type must open a full-screen selector with Sliding and Push/Pull options.")
+	var door_type_tab := modal.find_child("BuildingDoorPickerTab_Type", true, false) as Button
+	var door_design_tab := modal.find_child("BuildingDoorPickerTab_Design", true, false) as Button
+	if door_type_picker == null or door_type_grid == null or door_type_grid.get_child_count() != 2 or door_type_tab == null or door_design_tab == null:
+		_fail("Doors must open the reusable alert modal with separate Door Type and Door Design tabs.")
 		return
 	var sliding_option := door_type_grid.find_child("BuildingDoorTypeOption_Sliding", true, false) as Button
 	var push_pull_option := door_type_grid.find_child("BuildingDoorTypeOption_PushPull", true, false) as Button
 	if sliding_option == null or push_pull_option == null:
-		_fail("The Door Type selector must offer both Sliding and Push/Pull.")
+		_fail("The Door Type tab must offer both Sliding and Push/Pull.")
 		return
 	sliding_option.pressed.emit()
 	await process_frame
+	door_design_tab.pressed.emit()
+	await process_frame
+	var door_design_grid := modal.find_child("BuildingDoorDesignGrid", true, false) as GridContainer
+	if door_design_grid == null or door_design_grid.get_child_count() != 5:
+		_fail("The Door Design tab must offer exactly five door finishes.")
+		return
+	for expected_design in ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]:
+		var option_id := "BuildingDoorDesignOption_" + expected_design.replace(" ", "")
+		if door_design_grid.find_child(option_id, true, false) == null:
+			_fail("Door Design is missing the %s finish." % expected_design)
+			return
+	var wooden_option := door_design_grid.find_child("BuildingDoorDesignOption_Wooden", true, false) as Button
+	if wooden_option == null:
+		_fail("The Door Design tab must allow the Wooden finish.")
+		return
+	wooden_option.pressed.emit()
+	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if door_type_button.text != "SLIDING" or str(worksite.get_meta("selected_door_type", "")) != "Sliding":
-		_fail("Applying Sliding must update the Building Worksite selection.")
+	if door_type_button.text != "DOORS" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wooden":
+		_fail("Applying door type and design must save both selections in the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
-		_fail("Applying Door Type must keep the Worksite open until Create Building is pressed.")
+		_fail("Applying door settings must keep the Worksite open until Create Building is pressed.")
 		return
 
 	paint_button.pressed.emit()
@@ -351,6 +374,14 @@ func _run_building_worksite_test() -> void:
 	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
 		return
+	var rebuilt_room_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
+	var rebuilt_entrance_system := rebuilt_building.find_child("EntranceDoorSystem", true, false) as Node3D
+	if str(factory.get_meta("door_design", "")) != "Wooden" or str(rebuilt_building.get_meta("door_design", "")) != "Wooden" or rebuilt_room_doors == null or str(rebuilt_room_doors.get_meta("door_design", "")) != "Wooden" or rebuilt_entrance_system == null or str(rebuilt_entrance_system.get_meta("door_design", "")) != "Wooden":
+		_fail("The selected Wooden finish must be applied to every room door and the main entrance door in the Test Factory.")
+		return
+	if str(rebuilt_entrance_system.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_system.get_meta("opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
+		_fail("The main entrance door must adopt the same Sliding opening type as the room doors.")
+		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The Test Factory building must store both selected paint colors after the Building Engine rebuild.")
 		return
@@ -431,12 +462,12 @@ func _run_building_worksite_test() -> void:
 	if rebuilt_entrance_system == null:
 		_fail("The entrance door system must remain installed during an interior door-type change.")
 		return
-	if str(rebuilt_entrance_system.get_meta("leaf_surface_finish_profile", "")) != original_entrance_profile:
-		_fail("Changing the interior Door Type must not alter the entrance door's finish.")
+	if str(rebuilt_entrance_system.get_meta("leaf_surface_finish_profile", "")) != "warm_satin_wood_panel_with_dark_bronze_hardware":
+		_fail("The main entrance must adopt the selected Wooden door finish along with the interior doors.")
 		return
 	var rebuilt_entrance_left := rebuilt_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
-	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x):
-		_fail("The entrance door's own sliding travel must remain unchanged by the room-door selection.")
+	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x) or str(rebuilt_entrance_left.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_left.get_meta("door_design", "")) != "Wooden":
+		_fail("The entrance leaves must retain their safe travel and adopt the selected type and design.")
 		return
 	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 8 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 136 or int(rebuilt_building.get_meta("room_door_count", -1)) != 136:
 		_fail("The Building Engine must rebuild all 136 rooms and room doors across 17 floors.")
