@@ -1134,7 +1134,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_closed_gap_metres", 0.0)
 	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
 	building.set_meta("front_entry_door_closed_center_offset_metres", 1.18)
-	building.set_meta("front_entry_door_open_center_offset_metres", 4.85)
+	building.set_meta("front_entry_door_open_center_offset_metres", 4.85 if room_door_type == "Sliding" else 2.36)
 	building.set_meta("front_entry_door_transition_seconds", 0.45)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
