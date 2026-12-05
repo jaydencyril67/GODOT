@@ -190,7 +190,6 @@ var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
 var selected_door_design := DEFAULT_DOOR_DESIGN
 var door_design_selection_draft := DEFAULT_DOOR_DESIGN
-var selected_doors_tab := "Type"
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -627,7 +626,6 @@ func _open_door_type_picker() -> void:
 
 	door_type_selection_draft = selected_door_type
 	door_design_selection_draft = selected_door_design
-	selected_doors_tab = "Type"
 	var picker_content := VBoxContainer.new()
 	picker_content.name = "BuildingDoorTypePickerContent"
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -740,7 +738,6 @@ func _select_doors_picker_tab(
 	type_tab: Button,
 	design_tab: Button
 ) -> void:
-	selected_doors_tab = tab_name
 	type_panel.visible = tab_name == "Type"
 	design_panel.visible = tab_name == "Design"
 	_style_floor_option(type_tab, tab_name == "Type")
