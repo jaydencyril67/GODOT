@@ -20,7 +20,7 @@ var configuration: Dictionary = {
 }
 
 
-func _normalise_paint_color(value: Variant, fallback: String) -> String:
+func _normalise_paint_color(value: Variant) -> String:
 	var hex_value := str(value).strip_edges().trim_prefix("#")
 	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
 		return ""
@@ -37,12 +37,10 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_door_type := str(incoming.get("door_type", configuration.get("door_type", "Push/Pull")))
 	var requested_exterior_paint_color := _normalise_paint_color(
-		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR)),
-		DEFAULT_EXTERIOR_PAINT_COLOR
+		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
 	)
 	var requested_interior_paint_color := _normalise_paint_color(
-		incoming.get("interior_paint_color", configuration.get("interior_paint_color", DEFAULT_INTERIOR_PAINT_COLOR)),
-		DEFAULT_INTERIOR_PAINT_COLOR
+		incoming.get("interior_paint_color", configuration.get("interior_paint_color", DEFAULT_INTERIOR_PAINT_COLOR))
 	)
 
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
