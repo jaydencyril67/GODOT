@@ -28,7 +28,6 @@ func _run_building_worksite_test() -> void:
 	if original_building == null or original_elevator == null or original_player == null or original_entrance_system == null:
 		_fail("The original Test Factory building, elevator, entrance door and player must be present.")
 		return
-	var original_entrance_profile := str(original_entrance_system.get_meta("leaf_surface_finish_profile", ""))
 	var original_entrance_left := original_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var original_entrance_open_center_x := float(original_entrance_left.get_meta("open_center_x", -1.0)) if original_entrance_left != null else -1.0
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
@@ -491,7 +490,6 @@ func _run_building_worksite_test() -> void:
 		_fail("The sliding door's physics collider must follow the visible panel during movement.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
-	var rebuilt_entrance_system := rebuilt_building.find_child("EntranceDoorSystem", true, false) as Node3D
 	if rebuilt_entrance_system == null:
 		_fail("The entrance door system must remain installed during an interior door-type change.")
 		return
