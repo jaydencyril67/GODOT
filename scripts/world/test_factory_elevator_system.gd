@@ -812,10 +812,9 @@ func _build_hall_call_stations() -> void:
 	braille_dot_mesh.height = 0.016
 	braille_dot_mesh.radial_segments = 6
 	braille_dot_mesh.rings = 3
-	var button_basis := Basis(Vector3.FORWARD, PI * 0.5)
-
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
+		var button_basis := Basis(Vector3.FORWARD, side_sign * PI * 0.5)
 		for floor_index in range(FLOOR_COUNT):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
 			var call_x := side_sign * (BUILDING_HALF_LENGTH - 0.42)
@@ -844,6 +843,18 @@ func _build_hall_call_stations() -> void:
 							call_z + 0.085 + float(dot_column) * 0.014)
 						metal_tool.append_from(braille_dot_mesh, 0,
 							Transform3D(Basis.IDENTITY, dot_position))
+
+				var arrow_direction := 1.0 if button_index == 0 else -1.0
+				var arrow_center := Vector3(button_x - side_sign * 0.014, button_y, call_z - 0.035)
+				var arrow_tip := arrow_center + Vector3(0.0, arrow_direction * 0.026, 0.0)
+				var arrow_left := arrow_center + Vector3(0.0, -arrow_direction * 0.004, -0.021)
+				var arrow_right := arrow_center + Vector3(0.0, -arrow_direction * 0.004, 0.021)
+				var arrow_vertices: Array[Vector3] = [arrow_left, arrow_right, arrow_tip]
+				if side_sign < 0.0:
+					arrow_vertices = [arrow_right, arrow_left, arrow_tip]
+				for arrow_vertex in arrow_vertices:
+					indicator_tool.set_normal(Vector3(-side_sign, 0.0, 0.0))
+					indicator_tool.add_vertex(arrow_vertex)
 
 	metal_tool.generate_normals()
 	metal_tool.index()
@@ -891,6 +902,8 @@ func _build_hall_call_stations() -> void:
 	indicator_visual.material_override = indicator_material
 	indicator_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	indicator_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	indicator_visual.set_meta("direction_arrow_count", FLOOR_COUNT * 4)
+	indicator_visual.set_meta("arrow_profile", "emissive_up_and_down_triangles_on_hall_call_buttons")
 	add_child(indicator_visual)
 
 
