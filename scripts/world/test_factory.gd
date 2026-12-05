@@ -3968,18 +3968,6 @@ func _build_elevator_selection_overlay(root: Control) -> void:
 	title.add_theme_color_override("font_color", Color("#E7F1F0"))
 	header.add_child(title)
 
-	var close_button := Button.new()
-	close_button.name = "ElevatorFloorSelectionCloseButton"
-	close_button.text = "×"
-	close_button.custom_minimum_size = Vector2(30.0, 30.0)
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.add_theme_font_size_override("font_size", 17)
-	close_button.add_theme_color_override("font_color", Color.WHITE)
-	close_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
-	close_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
-	close_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
-	close_button.pressed.connect(_dismiss_elevator_selection)
-	header.add_child(close_button)
 
 	elevator_selection_status_label = Label.new()
 	elevator_selection_status_label.name = "ElevatorFloorSelectionStatus"
