@@ -160,8 +160,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_center_x", -999.0)), 0.0):
 		_fail("The ground-floor entrance must align with the player spawn path.")
 		return
-	if int(building.get_meta("texture_count", -1)) != 3 or int(building.get_meta("furniture_count", -1)) != 0:
-		_fail("The three shared architectural textures must be present while the building remains unfurnished.")
+	if int(building.get_meta("texture_count", -1)) != 4 or int(building.get_meta("furniture_count", -1)) != 0:
+		_fail("The four shared architectural textures must be present while the building remains unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
 		_fail("The exterior shell and stairs must remain one combined mesh surface.")
@@ -179,8 +179,8 @@ func _run_test_factory_test() -> void:
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
-	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 0:
-		_fail("Stage 5.4 must texture the combined wall mesh while keeping the ceiling textureless.")
+	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 1:
+		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
 	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 3 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 2:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
@@ -254,16 +254,36 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("interior_wall_cladding_panel_count", -1)) != 638 or int(interior_walls.get_meta("perimeter_wall_run_count", -1)) != 40:
 		_fail("Warm plaster cladding must cover all forty interior perimeter wall runs, stopping at window and entrance openings.")
 		return
-	if interior_ceiling_material.albedo_texture != null or interior_ceiling_material.albedo_color != Color("#F0F1EE") or not is_equal_approx(interior_ceiling_material.roughness, 1.0):
-		_fail("Interior ceilings must use the shared matte off-white, textureless finish.")
+	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#EDEBE5") or not is_equal_approx(interior_ceiling_material.roughness, 0.88):
+		_fail("Stage 5.5 ceilings must use the shared premium matte mineral finish.")
 		return
 	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		_fail("Ceiling finish planes must remain visible from below.")
+		return
+	if interior_ceiling_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not interior_ceiling_material.uv1_triplanar or not is_equal_approx(interior_ceiling_material.uv1_triplanar_sharpness, 4.0) or not interior_ceiling_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 2.4)) or interior_ceiling_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		_fail("Stage 5.5 ceiling texture mapping must remain seamless, world-scaled and mipmapped.")
+		return
+	var ceiling_texture := interior_ceiling_material.albedo_texture as Texture2D
+	var ceiling_image := ceiling_texture.get_image() if ceiling_texture != null else null
+	if ceiling_image == null or ceiling_image.get_width() != 256 or ceiling_image.get_height() != 256 or ceiling_image.get_format() != Image.FORMAT_L8 or ceiling_image.get_mipmap_count() <= 0:
+		_fail("Premium ceiling finish must use one compact 256×256 mipmapped luminance texture.")
+		return
+	if str(interior_ceilings.get_meta("finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
+		_fail("The combined ceiling surface must identify the Stage 5.5 premium finish.")
+		return
+	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
+		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
 		return
 	var interior_details := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
 	var stair_railings := building.find_child("TestBuildingStairRailings", true, false) as MeshInstance3D
 	if interior_details == null or stair_railings == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
+		return
+	if int(interior_details.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_details.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_details.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_details.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
+		_fail("Stage 5.5 must add room panels, recessed surrounds and consistent transitions across all ten levels.")
+		return
+	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
+		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
 		return
 	for detail_mesh in [interior_details, stair_railings]:
 		if detail_mesh.mesh == null or detail_mesh.mesh.get_surface_count() != 1 or int(detail_mesh.get_meta("texture_count", -1)) != 0:
@@ -385,8 +405,8 @@ func _run_test_factory_test() -> void:
 	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
 		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "5.4" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.4":
-		_fail("The building must identify current Stage 5.4 while preserving Stages 5.1–5.3 and all completed Stage 4 architectural work.")
+	if str(building.get_meta("architectural_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.5":
+		_fail("The building must identify current Stage 5.5 while preserving Stages 5.1–5.4 and all completed Stage 4 architectural work.")
 		return
 	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
 		_fail("Stage 4.7 must preserve Stage 4.6 sliding-window finishing.")
@@ -500,6 +520,9 @@ func _run_test_factory_test() -> void:
 		return
 	if int(building.get_meta("architecture_render_batches", -1)) != 17 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
+		return
+	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.012") or not factory_source.contains("var room_centers_x: Array[float] = [-19.8, -11.9, -4.0, 4.0, 11.9, 19.8]") or not factory_source.contains("var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)"):
+		_fail("Stage 5.5 must not move or re-space any existing ceiling fixture.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("All ten floors must have twelve room fixtures and eight corridor fixtures.")
