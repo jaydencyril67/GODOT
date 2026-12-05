@@ -30,8 +30,8 @@ func _run_test_factory_test() -> void:
 		_fail("The paired lifts must retain forty-four moving door leaves in eighteen textureless render batches.")
 		return
 	var hall_call_indicators := elevator_system.find_child("ElevatorHallCallStationIndicators", true, false) as MeshInstance3D
-	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or hall_call_indicators == null or int(hall_call_indicators.get_meta("direction_arrow_count", -1)) != 40:
-		_fail("Every elevator landing must have detailed metal hall-call hardware, illuminated displays and directional buttons.")
+	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or int(elevator_system.get_meta("hall_call_button_count", -1)) != 40 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or hall_call_indicators == null or int(hall_call_indicators.get_meta("direction_arrow_count", -1)) != 40:
+		_fail("Every elevator landing must have detailed metal hall-call hardware, illuminated displays and forty real clickable direction buttons.")
 		return
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
@@ -78,6 +78,20 @@ func _run_test_factory_test() -> void:
 		if cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) == null or cabin_body.find_child("ElevatorCabinCeilingLighting", true, false) == null or cabin_body.find_child("ElevatorCabinFloorDisplayScreen", true, false) == null:
 			_fail("The passenger cabin must include modern finish details, LED strips and an inset floor display.")
 			return
+		var cabin_selector := cabin_body.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
+		if cabin_selector == null or not bool(cabin_selector.get_meta("world_space_control", false)) or int(cabin_selector.get_meta("button_count", -1)) != 10:
+			_fail("Each passenger lift must have its own physical 3D destination panel mounted on the cabin wall.")
+			return
+		var cabin_selector_button_count := 0
+		for selector_child in cabin_selector.get_children():
+			if selector_child is Area3D and str(selector_child.get_meta("interaction_type", "")) == "elevator_floor_button":
+				cabin_selector_button_count += 1
+				if not (selector_child.find_child("ElevatorDestinationButtonHitShape", true, false) is CollisionShape3D) or not (selector_child.find_child("ElevatorDestinationButtonFace", true, false) is MeshInstance3D) or not (selector_child.find_child("ElevatorDestinationButtonLabel", true, false) is Label3D):
+					_fail("Every in-cabin floor button must have a visible 3D face, floor label and raycast collider.")
+					return
+		if cabin_selector_button_count != 10:
+			_fail("Each cabin-mounted 3D destination panel must expose ten clickable floor buttons.")
+			return
 		var cabin_door_visual := cabin_body.find_child("ElevatorCabinDoorLeaves", true, false) as MultiMeshInstance3D
 		if cabin_door_visual == null or cabin_door_visual.multimesh == null or cabin_door_visual.multimesh.mesh.get_surface_count() != 2:
 			_fail("Cabin doors must retain the same detailed stainless inset-panel finish as the landings.")
@@ -92,25 +106,22 @@ func _run_test_factory_test() -> void:
 		if cabin_leaf_count != 2:
 			_fail("Each elevator cabin must have two physically collidable sliding door leaves.")
 			return
-	var selector_panel := elevator_system.find_child("ElevatorFloorSelectionPanel", true, false) as PanelContainer
-	if selector_panel == null:
-		_fail("The in-cabin destination selector is missing.")
+	if int(elevator_system.get_meta("floor_selector_panel_count", -1)) != 2 or int(elevator_system.get_meta("floor_selector_button_count", -1)) != 20 or not bool(elevator_system.get_meta("floor_selector_world_space", false)):
+		_fail("Both elevator cabins must use physical world-space destination panels rather than floating screen controls.")
 		return
-	var selector_grid := selector_panel.find_child("ElevatorDestinationGrid", true, false) as GridContainer
-	if selector_grid == null or selector_grid.get_child_count() != 10 or not bool(selector_panel.get_meta("controller_button_palette", false)):
-		_fail("The passenger cabin must expose ten individually selectable, custom-styled floor buttons.")
+	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
+	var west_floor_button := west_selector.find_child("ElevatorDestinationButton_02", true, false) as Area3D if west_selector != null else null
+	if west_floor_button == null or int(west_floor_button.collision_layer) != 8 or not bool(elevator_system.call("handle_world_interaction", west_floor_button)):
+		_fail("A tap on a physical cabin destination button must reach the existing elevator floor controller.")
 		return
-	for floor_button_node in selector_grid.get_children():
-		if not (floor_button_node is Button) or floor_button_node.get_signal_connection_list("pressed").is_empty():
-			_fail("Every destination floor button must be connected to the passenger lift controller.")
-			return
-		var floor_button := floor_button_node as Button
-		var normal_style := floor_button.get_theme_stylebox("normal") as StyleBoxFlat
-		var hover_style := floor_button.get_theme_stylebox("hover") as StyleBoxFlat
-		var pressed_style := floor_button.get_theme_stylebox("pressed") as StyleBoxFlat
-		if normal_style == null or hover_style == null or pressed_style == null or normal_style.bg_color != Color("#173B42") or hover_style.bg_color != Color("#24515A") or pressed_style.bg_color != Color("#28745F"):
-			_fail("Floor buttons must use the same normal, hover and pressed colours as the movement controller buttons.")
-			return
+	var selected_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+	if int(selected_lift_state.get("target_floor", -1)) != 1 or not bool(selected_lift_state.get("moving", false)):
+		_fail("Selecting floor 02 on the 3D cabin panel must dispatch the passenger lift to that floor.")
+		return
+	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_2_F03_UP", true, false) as Area3D
+	if hall_call_button == null or int(hall_call_button.collision_layer) != 8 or not bool(elevator_system.call("handle_world_interaction", hall_call_button)):
+		_fail("The physical up/down hall-call buttons must directly call their matching elevator.")
+		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
 	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
@@ -1003,9 +1014,9 @@ func _run_test_factory_test() -> void:
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var right_door := building.find_child("EntranceDoorLeafRight", true, false) as AnimatableBody3D
-	var door_button := factory.find_child("TestFactoryEntranceDoorButton", true, false) as Button
-	if door_system == null or left_door == null or right_door == null or door_button == null:
-		_fail("Both moving door leaves and the right-side round open/close control must exist.")
+	var entrance_interaction_area := left_door.find_child("EntranceDoorInteractionArea", true, false) as Area3D if left_door != null else null
+	if door_system == null or left_door == null or right_door == null or entrance_interaction_area == null:
+		_fail("Both moving door leaves and their physical component interaction targets must exist.")
 		return
 	if str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_graphite_metal_pull_handles_with_seated_backplates" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
 		_fail("The moving entrance leaves must retain their operation and receive dark-metal pulls.")
@@ -1013,14 +1024,11 @@ func _run_test_factory_test() -> void:
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
 		_fail("Both moving door leaves must retain physical collision.")
 		return
-	if not door_button.toggle_mode or not bool(door_button.get_meta("round_action_button", false)) or str(door_button.get_meta("control_side", "")) != "right":
-		_fail("The entrance action must be a round toggle button on the right-hand control side.")
+	if int(entrance_interaction_area.collision_layer) != 8 or str(entrance_interaction_area.get_meta("interaction_type", "")) != "entrance_door":
+		_fail("The actual sliding entrance leaf must expose a separate raycast interaction target.")
 		return
-	if door_button.text != "OPEN" or door_button.custom_minimum_size != Vector2(96.0, 96.0):
-		_fail("The closed entrance control must display the short OPEN action.")
-		return
-	if door_button.visible:
-		_fail("The door control must be hidden at the distant spawn point.")
+	if factory.find_child("TestFactoryEntranceDoorButton", true, false) != null:
+		_fail("The old floating right-side OPEN/CLOSE button must be removed completely.")
 		return
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
@@ -1028,8 +1036,10 @@ func _run_test_factory_test() -> void:
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 238:
 		_fail("All 119 room-door openings must render as 238 paired solid leaves in one MultiMesh.")
 		return
-	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics:
-		_fail("All 238 room-door leaves must have live physics colliders on one physics-synchronized animated body.")
+	var room_interaction_area := building.find_child("RoomDoorInteractionArea", true, false) as Area3D
+	var room_interaction_shapes: Array = factory.get("room_door_interaction_shapes")
+	if room_collision_body == null or room_collision_shapes.size() != 238 or not room_collision_body.sync_to_physics or room_interaction_area == null or room_interaction_shapes.size() != 238 or int(room_interaction_area.collision_layer) != 8:
+		_fail("All 238 room-door leaves must retain physics collision and matching direct-interaction hit volumes.")
 		return
 	for room_collision_shape in room_collision_shapes:
 		if not is_instance_valid(room_collision_shape) or not room_collision_shape.shape is BoxShape3D or room_collision_shape.get_parent() != room_collision_body or room_collision_shape.disabled:
@@ -1236,17 +1246,11 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("room_door_render_batch_count", -1)) != 1:
 		_fail("All 120 room doors must be rendered through one MultiMesh batch.")
 		return
-	factory.call("_update_nearby_door_control")
-	if door_button.visible:
-		_fail("The contextual door button must be hidden when no door is nearby.")
-		return
 	var nearby_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	nearby_test_player.position = Vector3(-19.8, 0.0, -1.6)
-	factory.call("_update_nearby_door_control")
-	if not door_button.visible or door_button.text != "OPEN" or str(door_button.get_meta("nearby_door_type", "")) != "room":
-		_fail("The short OPEN button must appear when approaching a room door.")
+	if not bool(factory.call("_handle_world_component_interaction", room_interaction_area, 0)):
+		_fail("Tapping a room door panel must directly open that exact door without a floating action control.")
 		return
-	factory.call("_on_nearby_door_button_toggled", true)
 	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
 		_fail("Opening a room door must animate both physical door leaves without disabling their colliders.")
 		return
@@ -1257,9 +1261,11 @@ func _run_test_factory_test() -> void:
 		if not room_collision_shapes[leaf_index].transform.is_equal_approx(expected_collider_transform):
 			_fail("Each room-door physics collider must follow its matching visible leaf throughout the swing.")
 			return
-	factory.call("_on_nearby_door_button_toggled", false)
+	if not bool(factory.call("_handle_world_component_interaction", room_interaction_area, 0)):
+		_fail("Tapping the same open door leaf must close that door again.")
+		return
 	if bool(factory.get("room_door_open_states").get(0, true)):
-		_fail("The same room door must close when the action is toggled again.")
+		_fail("The same room door must close when its physical panel is tapped again.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
 	factory.call("_finish_room_door_close", 0)
@@ -1343,22 +1349,13 @@ func _run_test_factory_test() -> void:
 		_fail("RUN must be a tap-to-toggle control, not a press-and-hold button.")
 		return
 	if not bool(run_button.get_meta("round_action_button", false)):
-		_fail("RUN must use the same round action-button style as OPEN/CLOSE.")
+		_fail("RUN must retain its existing round movement-control appearance.")
 		return
-	var run_normal_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
-	var door_normal_style := door_button.get_theme_stylebox("normal") as StyleBoxFlat
-	var run_hover_style := run_button.get_theme_stylebox("hover") as StyleBoxFlat
-	var door_hover_style := door_button.get_theme_stylebox("hover") as StyleBoxFlat
-	var run_pressed_style := run_button.get_theme_stylebox("pressed") as StyleBoxFlat
-	var door_pressed_style := door_button.get_theme_stylebox("pressed") as StyleBoxFlat
-	if run_normal_style == null or door_normal_style == null or run_hover_style == null or door_hover_style == null or run_pressed_style == null or door_pressed_style == null:
-		_fail("RUN and OPEN/CLOSE must both use the round button theme.")
+	if factory.get_script().source_code.contains("TestFactoryEntranceDoorButton") or factory.get_script().source_code.contains("func _on_nearby_door_button_toggled"):
+		_fail("The old floating contextual door action must not remain in the interaction implementation.")
 		return
-	if run_normal_style.bg_color != door_normal_style.bg_color or run_hover_style.bg_color != door_hover_style.bg_color or run_pressed_style.bg_color != door_pressed_style.bg_color:
-		_fail("RUN must share the exact normal, hover and pressed colours used by OPEN/CLOSE.")
-		return
-	if run_normal_style.corner_radius_top_left != door_normal_style.corner_radius_top_left or run_normal_style.border_width_top != door_normal_style.border_width_top:
-		_fail("RUN must share the same circular radius and border treatment as OPEN/CLOSE.")
+	if not factory.get_script().source_code.contains("PhysicsRayQueryParameters3D.create") or not factory.get_script().source_code.contains("CAMERA_DRAG_THRESHOLD_PIXELS"):
+		_fail("Direct world interaction must use camera raycasting with tap-versus-drag discrimination.")
 		return
 	factory.call("_set_sprint_pressed", true)
 	if not bool(factory.get("sprint_requested")):
@@ -1394,17 +1391,11 @@ func _run_test_factory_test() -> void:
 		return
 	player.velocity = Vector3.ZERO
 	player.position = Vector3(0.0, 0.0, 16.22)
-	factory.call("_update_nearby_door_control")
-	if not door_button.visible or str(door_button.get_meta("nearby_door_type", "")) != "entrance":
-		_fail("The contextual control must appear near the main entrance.")
+	if not bool(factory.call("_handle_world_component_interaction", entrance_interaction_area, 0)) or not bool(factory.get("entrance_door_open")):
+		_fail("Tapping the entrance door itself must open it.")
 		return
-	factory.call("_set_entrance_door_open", true)
-	if not bool(factory.get("entrance_door_open")) or door_button.text != "CLOSE":
-		_fail("The entrance control must show CLOSE when the doors are open.")
-		return
-	factory.call("_set_entrance_door_open", false)
-	if bool(factory.get("entrance_door_open")) or door_button.text != "OPEN":
-		_fail("The entrance action must return to OPEN when closed.")
+	if not bool(factory.call("_handle_world_component_interaction", entrance_interaction_area, 0)) or bool(factory.get("entrance_door_open")):
+		_fail("Tapping the same entrance door again must close it.")
 		return
 	var first_window_record: Dictionary = window_catalogue[0]
 	var first_window_right_axis: Vector3 = first_window_record["base_basis"].x.normalized()
@@ -1412,14 +1403,14 @@ func _run_test_factory_test() -> void:
 	nearby_test_player.global_position = building.to_global(
 		first_window_center - first_window_right_axis * 0.55 - Vector3.UP * 1.0
 	)
-	factory.call("_update_nearby_door_control")
-	if not door_button.visible or str(door_button.get_meta("nearby_door_type", "")) != "window" or door_button.text != "OPEN":
-		_fail("Approaching a facade window must expose the same contextual OPEN/CLOSE control.")
+	var window_interaction_area := building.find_child("OpenableWindowInteractionArea", true, false) as Area3D
+	var window_interaction_shapes: Array = factory.get("window_interaction_shapes")
+	if window_interaction_area == null or window_interaction_shapes.size() != 200 or int(window_interaction_area.collision_layer) != 8:
+		_fail("Every openable window must have a direct-hit target separate from its physical pane collider.")
 		return
-	if int(factory.get("selected_window_index")) != 0:
-		_fail("The nearest window should be selected before the player-side opening direction is evaluated.")
+	if not bool(factory.call("_handle_world_component_interaction", window_interaction_area, 0)):
+		_fail("Tapping a window sash or handle must open the selected window directly.")
 		return
-	factory.call("_on_nearby_door_button_toggled", true)
 	if not bool(factory.get("window_open_states").get(0, false)) or not factory.get("window_collision_exclusions").has(0):
 		_fail("Opening a window must animate its selected sash and immediately reduce collision to the covered half.")
 		return
@@ -1473,9 +1464,11 @@ func _run_test_factory_test() -> void:
 	if not window_open_source.contains("player_window_local") or not window_open_source.contains("window_moving_panel_indices[window_index]") or not window_open_source.contains("tween.tween_method") or not window_open_source.contains("WINDOW_TRANSITION_SECONDS") or not window_open_source.contains("tween.finished.connect(_finish_window_close.bind(window_index))"):
 		_fail("Window direction must be selected from the player's position and retain the animated open/close transition.")
 		return
-	factory.call("_on_nearby_door_button_toggled", false)
+	if not bool(factory.call("_handle_world_component_interaction", window_interaction_area, 0)):
+		_fail("Tapping the open window again must start its closing transition.")
+		return
 	if bool(factory.get("window_open_states").get(0, true)):
-		_fail("The same contextual action must switch the open window back to closing.")
+		_fail("The same window component must switch the open window back to closing.")
 		return
 	factory.call("_set_window_visual_progress", 0.0, 0)
 	factory.call("_finish_window_close", 0)
