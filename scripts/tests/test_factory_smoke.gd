@@ -48,9 +48,18 @@ func _run_test_factory_test() -> void:
 		_fail("Landing doors must use the detailed two-surface stainless and inset-panel finish.")
 		return
 	var landing_door_body := elevator_system.find_child("ElevatorLandingDoorCollision", true, false) as AnimatableBody3D
+	var landing_door_target := elevator_system.find_child("ElevatorLandingDoorInteraction_1_F01", true, false) as Area3D
 	if landing_door_body == null or not landing_door_body.sync_to_physics or (int(landing_door_body.collision_layer) & 8) != 0:
-		_fail("Lift landing door leaves must have physics-synchronised collision but must not be world-interaction targets; only the hall-call panel is clickable.")
+		_fail("Lift door physics must remain separate from its camera-aimed interaction target.")
 		return
+	if landing_door_target == null or int(landing_door_target.collision_layer) != 8 or str(landing_door_target.get_meta("interaction_type", "")) != "elevator_landing_door" or not (landing_door_target.find_child("ElevatorLandingDoorInteractionHitShape", true, false) is CollisionShape3D):
+		_fail("The actual landing-door face must have a dedicated camera-aimed interaction hit target.")
+		return
+	if int(elevator_system.get_meta("landing_door_interaction_target_count", -1)) != 20:
+		_fail("Each of the twenty landing doors must have its own interaction target.")
+		return
+	if str(factory.call("_get_world_interaction_action", landing_door_target, 0)) != "Call":
+		_fail("Looking at a closed elevator door must expose the short Call action.")
 	var landing_shape_count := 0
 	for landing_child in landing_door_body.get_children():
 		if landing_child is CollisionShape3D:
@@ -82,18 +91,22 @@ func _run_test_factory_test() -> void:
 			_fail("The passenger cabin must include modern finish details, LED strips and an inset floor display.")
 			return
 		var cabin_selector := cabin_body.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
-		if cabin_selector == null or not bool(cabin_selector.get_meta("world_space_control", false)) or int(cabin_selector.get_meta("button_count", -1)) != 10:
-			_fail("Each passenger lift must have its own physical 3D destination panel mounted on the cabin wall.")
+		if cabin_selector == null or not bool(cabin_selector.get_meta("world_space_control", false)) or int(cabin_selector.get_meta("button_count", -1)) != 10 or not cabin_selector.scale.is_equal_approx(Vector3.ONE * 0.80):
+			_fail("Each passenger lift must have its own reduced-size physical 3D destination panel mounted on the cabin wall.")
+			return
+		var selector_target := cabin_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D
+		if selector_target == null or int(selector_target.collision_layer) != 8 or not bool(selector_target.get_meta("interaction_overlay_only", false)) or str(selector_target.get_meta("interaction_type", "")) != "elevator_floor_selector":
+			_fail("The complete physical floor panel must have one gaze target that opens the full selection overlay.")
 			return
 		var cabin_selector_button_count := 0
 		for selector_child in cabin_selector.get_children():
-			if selector_child is Area3D and str(selector_child.get_meta("interaction_type", "")) == "elevator_floor_button":
+			if selector_child is Node3D and str(selector_child.name).begins_with("ElevatorDestinationButton_"):
 				cabin_selector_button_count += 1
-				if not (selector_child.find_child("ElevatorDestinationButtonHitShape", true, false) is CollisionShape3D) or not (selector_child.find_child("ElevatorDestinationButtonFace", true, false) is MeshInstance3D) or not (selector_child.find_child("ElevatorDestinationButtonLabel", true, false) is Label3D):
-					_fail("Every in-cabin floor button must have a visible 3D face, floor label and raycast collider.")
+				if not (selector_child.find_child("ElevatorDestinationButtonFace", true, false) is MeshInstance3D) or not (selector_child.find_child("ElevatorDestinationButtonLabel", true, false) is Label3D):
+					_fail("Every physical destination button must retain its visible 3D face and floor label.")
 					return
 		if cabin_selector_button_count != 10:
-			_fail("Each cabin-mounted 3D destination panel must expose ten clickable floor buttons.")
+			_fail("Each reduced cabin panel must retain ten visible floor choices without individual raycast targets.")
 			return
 		var cabin_door_visual := cabin_body.find_child("ElevatorCabinDoorLeaves", true, false) as MultiMeshInstance3D
 		if cabin_door_visual == null or cabin_door_visual.multimesh == null or cabin_door_visual.multimesh.mesh.get_surface_count() != 2:
@@ -112,28 +125,39 @@ func _run_test_factory_test() -> void:
 	if int(elevator_system.get_meta("floor_selector_panel_count", -1)) != 2 or int(elevator_system.get_meta("floor_selector_button_count", -1)) != 20 or not bool(elevator_system.get_meta("floor_selector_world_space", false)):
 		_fail("Both elevator cabins must use physical world-space destination panels rather than floating screen controls.")
 		return
-	if int(elevator_system.get_meta("door_handle_interaction_count", -1)) != 0 or str(elevator_system.get_meta("landing_interaction_mode", "")) != "exterior_wall_mounted_hall_call_panel_only" or str(elevator_system.get_meta("cabin_interaction_mode", "")) != "interior_wall_mounted_floor_selection_panel_only":
-		_fail("Elevators must be operated only through their external hall-call panels and internal floor-selection panels, never door handles.")
+	if int(elevator_system.get_meta("door_handle_interaction_count", -1)) != 0 or str(elevator_system.get_meta("landing_interaction_mode", "")) != "camera_aimed_landing_door_surface" or str(elevator_system.get_meta("cabin_interaction_mode", "")) != "gaze_activated_full_floor_selection_overlay":
+		_fail("Elevators must use the landing-door surface outside and a complete gaze-activated floor chooser inside.")
+		return
+	if not is_equal_approx(float(elevator_system.get_meta("floor_selector_physical_scale", -1.0)), 0.80):
+		_fail("The physical floor selector must use the reduced 80-percent wall-panel scale.")
 		return
 	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
-	var west_floor_button := west_selector.find_child("ElevatorDestinationButton_02", true, false) as Area3D if west_selector != null else null
-	if west_floor_button == null or int(west_floor_button.collision_layer) != 8 or not bool(elevator_system.call("handle_world_interaction", west_floor_button)):
-		_fail("The contextual floor action must reach the existing elevator floor controller.")
+	var west_selector_target := west_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D if west_selector != null else null
+	if west_selector_target == null:
+		_fail("The west cabin must have one full-panel gaze target.")
 		return
-	if str(factory.call("_get_world_interaction_action", west_floor_button, 0)) != "2":
-		_fail("Aimed cabin floor buttons must use their short numeric floor label.")
+	var panel_interaction_manager := factory.find_child("WorldInteractionManager", true, false) as Node
+	panel_interaction_manager.call("_set_target", west_selector_target, 0, "", 1.2)
+	factory.call("_process", 0.0)
+	var floor_selection_overlay := factory.find_child("ElevatorFloorSelectionOverlay", true, false) as PanelContainer
+	var floor_choice := floor_selection_overlay.find_child("ElevatorFloorChoice_02", true, false) as Button if floor_selection_overlay != null else null
+	if floor_selection_overlay == null or not floor_selection_overlay.visible or int(floor_selection_overlay.get_meta("floor_choice_count", -1)) != 10 or floor_choice == null:
+		_fail("Looking at the wall selector must reveal all ten floor choices together in one complete interaction panel.")
+		return
+	floor_choice.pressed.emit()
+	if floor_selection_overlay.visible:
+		_fail("Choosing a destination must close the full selector until the player looks away and back.")
 		return
 	var selected_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 	if int(selected_lift_state.get("target_floor", -1)) != 1 or not bool(selected_lift_state.get("moving", false)):
-		_fail("Selecting floor 02 on the 3D cabin panel must dispatch the passenger lift to that floor.")
+		_fail("Selecting floor 02 from the full interaction panel must dispatch the passenger lift to that floor.")
 		return
 	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_2_F03_UP", true, false) as Area3D
-	if hall_call_button == null or int(hall_call_button.collision_layer) != 8 or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 1 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
-		_fail("The physical up/down hall-call buttons must be clickable and mapped to the matching elevator and floor.")
+	if hall_call_button == null or int(hall_call_button.collision_layer) != 0 or hall_call_button.monitorable or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 1 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
+		_fail("Hall-call hardware must remain visible as elevator detail but must no longer be the exterior interaction target.")
 		return
-	if str(factory.call("_get_world_interaction_action", hall_call_button, 0)) != "Up":
-		_fail("Aimed hall-call buttons must expose the short Up action label.")
-		return
+	if not str(factory.call("_get_world_interaction_action", hall_call_button, 0)).is_empty():
+		_fail("The wall-mounted hall-call panel must not display the contextual interaction button.")
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
 	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
@@ -1398,6 +1422,8 @@ func _run_test_factory_test() -> void:
 		return
 	if interaction_button.visible or not bool(interaction_button.get_meta("contextual_interaction_button", false)) or str(interaction_button.get_meta("control_side", "")) != "right":
 		_fail("The single compact contextual action button must start hidden and remain on the right side.")
+	if interaction_button.custom_minimum_size != Vector2(82.0, 82.0) or not bool(interaction_button.get_meta("round_action_button", false)) or not bool(interaction_button.get_meta("matches_movement_action_button_size", false)):
+		_fail("The contextual interaction control must be the same 82×82 circular button size as the movement controls.")
 		return
 	var interaction_manager_script := interaction_manager.get_script() as Script
 	if interaction_manager_script == null or not interaction_manager_script.source_code.contains("project_ray_normal") or not interaction_manager_script.source_code.contains("OCCLUSION_SURFACE_TOLERANCE") or not interaction_manager_script.source_code.contains("refresh_target()"):
@@ -1415,8 +1441,11 @@ func _run_test_factory_test() -> void:
 	var jump_normal_style := jump_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var bend_normal_style := bend_button.get_theme_stylebox("normal") as StyleBoxFlat
 	var movement_run_style := run_button.get_theme_stylebox("normal") as StyleBoxFlat
-	if jump_normal_style == null or bend_normal_style == null or movement_run_style == null or jump_normal_style.bg_color != movement_run_style.bg_color or bend_normal_style.bg_color != movement_run_style.bg_color:
-		_fail("JUMP and BEND must use the same round action-button appearance as RUN.")
+	var interaction_normal_style := interaction_button.get_theme_stylebox("normal") as StyleBoxFlat
+	if jump_normal_style == null or bend_normal_style == null or movement_run_style == null or interaction_normal_style == null or jump_normal_style.bg_color != movement_run_style.bg_color or bend_normal_style.bg_color != movement_run_style.bg_color or interaction_normal_style.bg_color != movement_run_style.bg_color:
+		_fail("JUMP, BEND and the contextual interaction control must share the same circular action-button palette.")
+	if jump_button.custom_minimum_size != Vector2(82.0, 82.0) or bend_button.custom_minimum_size != Vector2(82.0, 82.0) or run_button.custom_minimum_size != Vector2(82.0, 82.0):
+		_fail("JUMP, BEND and RUN must retain their shared 82×82 circular size.")
 		return
 	if not factory.get_script().source_code.contains("const LOOK_SENSITIVITY := 0.004675"):
 		_fail("Camera rotation sensitivity must be reduced by 15 percent from the original 0.0055.")
