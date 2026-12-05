@@ -950,11 +950,11 @@ func _get_stage_5_3_floor_pattern_texture(pattern_name: String) -> Texture2D:
 			var fine_grain := fine_noise.get_noise_2d(float(x), float(y))
 			var luminance := clampf(0.94 + broad_grain * 0.030 + fine_grain * 0.012, 0.86, 1.02)
 			var joint_distance := _get_floor_pattern_joint_distance(pattern_name, u, v)
-			if joint_distance < 0.018:
-				var joint_strength := clampf(1.0 - joint_distance / 0.018, 0.0, 1.0)
+			if joint_distance < 0.006:
+				var joint_strength := clampf(1.0 - joint_distance / 0.006, 0.0, 1.0)
 				luminance = lerpf(luminance, 0.58, joint_strength)
-			elif joint_distance < 0.034:
-				var bevel_strength := 1.0 - (joint_distance - 0.018) / 0.016
+			elif joint_distance < 0.014:
+				var bevel_strength := 1.0 - (joint_distance - 0.006) / 0.008
 				luminance = lerpf(luminance, 0.84, bevel_strength * 0.38)
 			floor_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
 
