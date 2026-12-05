@@ -1543,7 +1543,7 @@ func _append_ceiling_trim_frame(
 		Vector3(center_x + half_width - rail_width * 0.5, center_y, center_z))
 
 
-func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void
+func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
 	var step_rise := half_height / float(STAIR_STEPS_PER_FLIGHT)
 	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
