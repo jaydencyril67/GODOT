@@ -20,14 +20,14 @@ permissions:
   contents: read
 
 jobs:
-  test-factory-plain-mesh:
-    name: Test Factory premium concrete facade material regression
+  test-factory-facade-alignment:
+    name: Test Factory facade pier and window alignment regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Test Factory premium concrete facade materials, grouped surfaces and zero furniture
-      script_path: scripts/tests/test_factory_smoke.gd
-      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
-      log_name: test-factory-plain-mesh.log
+      test_name: Test Factory full-height facade piers stay between every long-elevation window
+      script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
+      pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+      log_name: test-factory-facade-alignment.log
 
   security-building-performance:
     name: Six security buildings and shared collision regression
