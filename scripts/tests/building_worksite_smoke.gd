@@ -415,17 +415,32 @@ func _run_building_worksite_test() -> void:
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
 		_fail("The generated room, corridor and stair floor surfaces must adopt the selected pattern and color.")
 		return
-	var floor_room_material := floor_visual.get_surface_override_material(0) as StandardMaterial3D
-	var floor_corridor_material := floor_visual.get_surface_override_material(1) as StandardMaterial3D
-	var floor_stair_material := floor_visual.get_surface_override_material(2) as StandardMaterial3D
-	if floor_room_material == null or floor_corridor_material == null or floor_stair_material == null:
-		_fail("The Test Factory floor material surfaces must all be generated.")
+	var floor_structure_material := floor_visual.get_surface_override_material(0) as StandardMaterial3D
+	var floor_structure_corridor_material := floor_visual.get_surface_override_material(1) as StandardMaterial3D
+	var floor_room_material := floor_visual.get_surface_override_material(2) as StandardMaterial3D
+	var floor_corridor_material := floor_visual.get_surface_override_material(3) as StandardMaterial3D
+	var floor_stair_material := floor_visual.get_surface_override_material(4) as StandardMaterial3D
+	if floor_structure_material == null or floor_structure_corridor_material == null or floor_room_material == null or floor_corridor_material == null or floor_stair_material == null:
+		_fail("The structural floor slabs and all patterned walking-surface materials must be generated.")
 		return
-	if floor_room_material.albedo_texture == null or floor_corridor_material.albedo_texture == null or floor_stair_material.albedo_texture == null:
-		_fail("The selected floor design must use its procedural pattern texture on room, corridor and stair surfaces.")
+	if floor_structure_material != floor_structure_corridor_material or floor_structure_material.albedo_texture != null or not floor_structure_material.albedo_color.is_equal_approx(Color("#8FC6A4")):
+		_fail("Structural floor faces must retain the selected color without receiving a floor pattern.")
+		return
+	if floor_room_material.albedo_texture == null or floor_corridor_material.albedo_texture != floor_room_material.albedo_texture or floor_stair_material.albedo_texture != floor_room_material.albedo_texture:
+		_fail("Room floors, corridor, stair treads and landings must use the same selected design texture.")
 		return
 	if not floor_room_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_corridor_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_stair_material.albedo_color.is_equal_approx(Color("#8FC6A4")):
-		_fail("The selected floor color must tint every interior floor zone independently of its pattern.")
+		_fail("The selected color must remain consistent across all patterned walking surfaces.")
+		return
+	var brick_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", "Brick Bond")
+	var brick_width := float(brick_profile.get("width", 3.2)) / maxf(1.0, float(brick_profile.get("cells_x", 2.0)))
+	var brick_depth := float(brick_profile.get("depth", 1.6)) / maxf(1.0, float(brick_profile.get("cells_y", 2.0)))
+	var brick_scale := Vector3(1.0 / brick_width, 1.0 / brick_depth, 1.0 / brick_width)
+	if not floor_room_material.uv1_scale.is_equal_approx(brick_scale) or not floor_corridor_material.uv1_scale.is_equal_approx(brick_scale) or not floor_stair_material.uv1_scale.is_equal_approx(brick_scale):
+		_fail("Brick Bond must use one profile-based mapping scale across all building walking surfaces.")
+		return
+	if floor_visual.get_meta("pattern_surface_indices") != [2, 3, 4] or str(floor_visual.get_meta("pattern_scope", "")) != "all_room_corridor_and_stair_walkable_top_surfaces":
+		_fail("The live Test Factory preview must apply the selected design to every walking-surface top.")
 		return
 	var brick_bond_texture := floor_room_material.albedo_texture
 	var all_floor_designs := [
@@ -442,6 +457,14 @@ func _run_building_worksite_test() -> void:
 			_fail("Each floor design must use its own layout texture: " + design_name)
 			return
 		generated_floor_texture_ids.append(generated_pattern.get_instance_id())
+		var design_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", design_name)
+		var tile_width := float(design_profile.get("width", 0.8)) / maxf(1.0, float(design_profile.get("cells_x", 1.0)))
+		var tile_depth := float(design_profile.get("depth", 0.8)) / maxf(1.0, float(design_profile.get("cells_y", 1.0)))
+		var expected_scale := Vector3(1.0 / tile_width, 1.0 / tile_depth, 1.0 / tile_width)
+		var design_material := factory.call("_create_stage_5_3_floor_material", Color("#8FC6A4"), 0.82, design_name) as StandardMaterial3D
+		if design_material == null or design_material.albedo_texture != generated_pattern or not design_material.uv1_scale.is_equal_approx(expected_scale):
+			_fail("Every floor design must have its own exact texture and intended building-space tile scale: " + design_name)
+			return
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
@@ -559,7 +582,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var floor_only_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var floor_only_visual := floor_only_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D if floor_only_building != null else null
-	var floor_only_room_material := floor_only_visual.get_surface_override_material(0) as StandardMaterial3D if floor_only_visual != null else null
+	var floor_only_room_material := floor_only_visual.get_surface_override_material(2) as StandardMaterial3D if floor_only_visual != null else null
 	if not bool(floor_only_result.get("ok", false)) or floor_only_building != rebuilt_building:
 		_fail("A floor-only edit must update the existing preview without rebuilding the building structure.")
 		return
@@ -569,8 +592,14 @@ func _run_building_worksite_test() -> void:
 	if str(floor_only_visual.get_meta("floor_design", "")) != "Hexagonal" or str(floor_only_visual.get_meta("floor_color", "")) != "#A9C5D8":
 		_fail("Floor-only edits must persist the new pattern and color on the live floor surface.")
 		return
-	if floor_only_room_material.albedo_texture == null or floor_only_room_material.albedo_texture == brick_bond_texture or not floor_only_room_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
-		_fail("A floor-only edit must replace the layout texture and apply the new color tint.")
+	var floor_only_corridor_material := floor_only_visual.get_surface_override_material(3) as StandardMaterial3D
+	var floor_only_stair_material := floor_only_visual.get_surface_override_material(4) as StandardMaterial3D
+	var floor_only_structure_material := floor_only_visual.get_surface_override_material(0) as StandardMaterial3D
+	if floor_only_room_material.albedo_texture == null or floor_only_room_material.albedo_texture == brick_bond_texture or floor_only_corridor_material.albedo_texture != floor_only_room_material.albedo_texture or floor_only_stair_material.albedo_texture != floor_only_room_material.albedo_texture or not floor_only_room_material.albedo_color.is_equal_approx(Color("#A9C5D8")) or not floor_only_corridor_material.albedo_color.is_equal_approx(Color("#A9C5D8")) or not floor_only_stair_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
+		_fail("Floor-only edits must update the selected layout and color on every room, corridor, stair and landing top.")
+		return
+	if floor_only_structure_material.albedo_texture != null or not floor_only_structure_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
+		_fail("Floor-only edits must recolor the plain structural slab faces without applying the pattern to them.")
 		return
 
 	factory.queue_free()

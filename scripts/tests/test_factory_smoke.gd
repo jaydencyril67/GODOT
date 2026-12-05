@@ -477,7 +477,7 @@ func _run_test_factory_test() -> void:
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 3 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 2:
+	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 5 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
 	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
@@ -505,39 +505,83 @@ func _run_test_factory_test() -> void:
 	if str(interior_floors.get_meta("floor_design", "")) != "Square Grid" or str(interior_floors.get_meta("floor_color", "")) != "#C9C6BD":
 		_fail("The Test Factory must start with the Building Engine's default Square Grid design and neutral floor color.")
 		return
-	var room_floor_material := interior_floors.get_surface_override_material(0) as StandardMaterial3D
-	var corridor_floor_material := interior_floors.get_surface_override_material(1) as StandardMaterial3D
+	var floor_structure_material := interior_floors.get_surface_override_material(0) as StandardMaterial3D
+	var floor_corridor_structure_material := interior_floors.get_surface_override_material(1) as StandardMaterial3D
+	var room_floor_material := interior_floors.get_surface_override_material(2) as StandardMaterial3D
+	var corridor_floor_material := interior_floors.get_surface_override_material(3) as StandardMaterial3D
+	var stair_floor_material := interior_floors.get_surface_override_material(4) as StandardMaterial3D
 	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
 	var interior_ceiling_material := interior_ceilings.material_override as StandardMaterial3D
-	if room_floor_material == null or corridor_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
-		_fail("Room, corridor, wall and ceiling finish materials must all be assigned.")
+	if floor_structure_material == null or floor_corridor_structure_material == null or room_floor_material == null or corridor_floor_material == null or stair_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
+		_fail("Structural slabs, all patterned walking surfaces, walls and ceilings must have assigned materials.")
 		return
-	if room_floor_material.albedo_texture == null or corridor_floor_material.albedo_texture == null or room_floor_material.albedo_texture != corridor_floor_material.albedo_texture:
-		_fail("Room and corridor floors must reuse one shared procedural tile texture.")
+	if floor_structure_material != floor_corridor_structure_material or floor_structure_material.albedo_texture != null or floor_structure_material.albedo_color != Color("#C9C6BD"):
+		_fail("Structural slab faces must share the selected solid color and must not receive a pattern texture.")
 		return
-	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#C9C6BD"):
-		_fail("Room and corridor tile finishes must use the same selected floor color.")
+	if room_floor_material.albedo_texture == null or corridor_floor_material.albedo_texture != room_floor_material.albedo_texture or stair_floor_material.albedo_texture != room_floor_material.albedo_texture:
+		_fail("Room, corridor and stair walking tops must reuse one identical selected-design texture.")
 		return
-	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.72):
-		_fail("Room flooring must be matte while the corridor finish is satin.")
+	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#C9C6BD") or stair_floor_material.albedo_color != Color("#C9C6BD"):
+		_fail("Every patterned walking surface must retain the selected floor color.")
 		return
-	for tile_material in [room_floor_material, corridor_floor_material]:
+	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.72) or not is_equal_approx(stair_floor_material.roughness, 0.82):
+		_fail("Room, corridor and stair finishes must retain the existing finish profiles.")
+		return
+	for tile_material in [room_floor_material, corridor_floor_material, stair_floor_material]:
 		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 0.8)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
-			_fail("Floor tile mapping must repeat at the approved 1.2 m scale with mipmapped filtering.")
+			_fail("Every patterned surface must use consistent 0.8 m building-space mapping and mipmapped filtering.")
 			return
 	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
 	var floor_tile_image := floor_tile_texture.get_image() if floor_tile_texture != null else null
 	if floor_tile_image == null or floor_tile_image.get_width() != 256 or floor_tile_image.get_height() != 256 or floor_tile_image.get_format() != Image.FORMAT_L8 or floor_tile_image.get_mipmap_count() <= 0:
 		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
 		return
-	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
+	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or int(interior_floors.get_meta("structural_surface_count", -1)) != 2 or interior_floors.get_meta("pattern_surface_indices") != [2, 3, 4] or not bool(interior_floors.get_meta("floor_pattern_repeat_enabled", false)) or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
 		_fail("Room and corridor floors must cover all floor zones with 0.8 m square tiles and subtle grout.")
 		return
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
-	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.82) != interior_floors.get_surface_override_material(2):
+	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.82) != stair_floor_material:
 		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
+		return
+	for surface_index in [2, 3, 4]:
+		var floor_arrays: Array = interior_floors.mesh.surface_get_arrays(surface_index)
+		var floor_vertices: PackedVector3Array = floor_arrays[Mesh.ARRAY_VERTEX]
+		var floor_normals: PackedVector3Array = floor_arrays[Mesh.ARRAY_NORMAL]
+		var floor_uvs: PackedVector2Array = floor_arrays[Mesh.ARRAY_TEX_UV]
+		if floor_vertices.is_empty() or floor_normals.size() != floor_vertices.size() or floor_uvs.size() != floor_vertices.size():
+			_fail("Every patterned floor region must contain complete surface geometry, normals and UVs.")
+			return
+		for vertex_index in range(floor_vertices.size()):
+			if absf(floor_normals[vertex_index].y) < 0.999 or not floor_uvs[vertex_index].is_equal_approx(Vector2(floor_vertices[vertex_index].x, floor_vertices[vertex_index].z)):
+				_fail("Every pattern surface must stay horizontal and use the shared building-local XZ UV coordinates.")
+				return
+	var room_top_arrays: Array = interior_floors.mesh.surface_get_arrays(2)
+	var room_top_vertices: PackedVector3Array = room_top_arrays[Mesh.ARRAY_VERTEX]
+	var corridor_top_arrays: Array = interior_floors.mesh.surface_get_arrays(3)
+	var corridor_top_vertices: PackedVector3Array = corridor_top_arrays[Mesh.ARRAY_VERTEX]
+	if room_top_vertices.is_empty() or corridor_top_vertices.is_empty():
+		_fail("The selected floor design must cover both room rows and the complete central corridor.")
+		return
+	var room_min_y := INF
+	var room_max_y := -INF
+	for vertex in room_top_vertices:
+		room_min_y = minf(room_min_y, vertex.y)
+		room_max_y = maxf(room_max_y, vertex.y)
+	if not is_equal_approx(room_min_y, 0.003) or not is_equal_approx(room_max_y, 9.0 * 3.6 + 0.003):
+		_fail("The patterned room finish must cover all ten floor levels.")
+		return
+	var floor_noise := FastNoiseLite.new()
+	floor_noise.seed = 5301
+	if not is_equal_approx(
+		float(factory.call("_sample_seamless_floor_noise", floor_noise, 0.0, 73.0, 256.0)),
+		float(factory.call("_sample_seamless_floor_noise", floor_noise, 256.0, 73.0, 256.0))
+	) or not is_equal_approx(
+		float(factory.call("_sample_seamless_floor_noise", floor_noise, 73.0, 0.0, 256.0)),
+		float(factory.call("_sample_seamless_floor_noise", floor_noise, 73.0, 256.0, 256.0))
+	):
+		_fail("Procedural floor texture grain must repeat without visible seams.")
 		return
 	var cached_wall_base := factory.call("_create_stage_5_4_interior_wall_material") as StandardMaterial3D
 	var cached_ceiling_material := factory.call("_create_stage_5_5_interior_ceiling_material") as StandardMaterial3D
@@ -602,7 +646,7 @@ func _run_test_factory_test() -> void:
 	if stair_floors == null or stair_railings == null:
 		_fail("The staircase finish surfaces and railings must both exist.")
 		return
-	var stair_finish_material := stair_floors.get_surface_override_material(2) as StandardMaterial3D
+	var stair_finish_material := stair_floors.get_surface_override_material(4) as StandardMaterial3D
 	var stair_rail_palette_material := stair_railings.material_override as StandardMaterial3D
 	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9C6BD") or not is_equal_approx(stair_finish_material.roughness, 0.82):
 		_fail("The staircase must use the selected floor color with its separate matte stone roughness.")
@@ -792,17 +836,17 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
 		return
-	if str(building.get_meta("material_finish_stage", "")) != "5.4" or int(building.get_meta("interior_floor_surface_count", -1)) != 2 or int(building.get_meta("interior_floor_material_count", -1)) != 2 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 2:
+	if str(building.get_meta("material_finish_stage", "")) != "5.4" or int(building.get_meta("interior_floor_surface_count", -1)) != 4 or int(building.get_meta("interior_floor_material_count", -1)) != 3 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 4:
 		_fail("Stage 5.4 must preserve the two grouped room/corridor floor material surfaces from Stage 5.3.")
 		return
 	if int(building.get_meta("stair_surface_finish_tread_count", -1)) != 216 or int(building.get_meta("stair_surface_finish_landing_count", -1)) != 18 or int(building.get_meta("stair_surface_finish_render_batch_count", -1)) != 1:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
 		return
 	var stair_surface_finish_visual := interior_floors
-	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 3 or int(stair_surface_finish_visual.get_meta("stair_surface_index", -1)) != 2 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
+	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 5 or int(stair_surface_finish_visual.get_meta("stair_surface_index", -1)) != 4 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
 		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
 		return
-	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(2) as StandardMaterial3D
+	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(4) as StandardMaterial3D
 	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#C9C6BD") or not is_equal_approx(stair_surface_finish_material.roughness, 0.82):
 		_fail("Stair surfaces must reuse the shared tile map with a satin finish.")
 		return
@@ -900,13 +944,13 @@ func _run_test_factory_test() -> void:
 	if ramp_collision_count != 18 or landing_collision_count != 18:
 		_fail("The physical stair ramps and transfer landings are missing from the shared building collision body.")
 		return
-	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_large_format_0_8m_porcelain_tiles_9_4mm_grout_rooms_matte_corridor_soft_satin_stairs_warm_beige_stone":
+	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_selected_pattern_continuous_on_all_room_corridor_and_stair_walkable_tops_with_0_8m_base_tile_scale_and_9_4mm_grout":
 		_fail("Interior floor slabs must use the new shared neutral floor finish without reintroducing floor flicker.")
 		return
 	if float(building.get_meta("floor_base_embed_depth_metres", 0.0)) < 0.03:
 		_fail("Wall bottoms must be embedded into the slabs to prevent white floor z-fighting.")
 		return
-	if int(building.get_meta("architecture_render_batches", -1)) != 17 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
+	if int(building.get_meta("architecture_render_batches", -1)) != 19 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
 	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.012") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-20.0, 20.0, float(corridor_index) / 7.0)"):
