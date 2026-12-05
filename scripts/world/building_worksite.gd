@@ -457,11 +457,6 @@ func _apply_rooms_per_floor_selection() -> void:
 	_update_floor_count_display()
 
 
-func _apply_floor_count_selection() -> void:
-	selected_floor_count = clampi(floor_selection_draft, 1, 100)
-	_update_floor_count_display()
-
-
 func _update_floor_count_display() -> void:
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = _format_floor_count(selected_floor_count)
