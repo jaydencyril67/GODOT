@@ -289,6 +289,9 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
 		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
 		return
+	if str(building.get_meta("interior_ceiling_design_profile", "")) != "layered_rectangular_luxury_matte_stepped_gypsum":
+		_fail("The selected layered rectangular luxury ceiling profile must be active across the building.")
+		return
 	if str(factory.get_meta("finish_detail_stage", "")) != "5.6" or str(building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(building.get_meta("stage_5_6_preserves_opening_and_hinge_logic", false)):
 		_fail("Stage 5.6 finishes must be recorded while preserving the Stage 5.5 ceiling and all door/window mechanisms.")
 		return
