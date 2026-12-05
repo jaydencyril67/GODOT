@@ -33,7 +33,7 @@ var creation_pending := false
 
 func configure(alert_modal: CanvasLayer, initial_floor_count: int, initial_rooms_per_floor: int = 12) -> void:
 	confirm_modal = alert_modal
-	selected_floor_count = clampi(initial_floor_count, 1, 100)
+	selected_floor_count = clampi(initial_floor_count, 1, 50)
 	floor_selection_draft = selected_floor_count
 	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, 12)
 	rooms_selection_draft = selected_rooms_per_floor
@@ -305,7 +305,7 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 
 func _open_floor_count_picker() -> void:
 	_open_numeric_picker("BuildingFloorCount", "NUMBER OF FLOORS",
-		selected_floor_count, 1, 100, 5)
+		selected_floor_count, 1, 50, 5)
 
 
 func _open_rooms_per_floor_picker() -> void:
@@ -433,7 +433,7 @@ func _on_numeric_option_pressed(
 	component_id: String
 ) -> void:
 	if component_id == "BuildingFloorCount":
-		floor_selection_draft = clampi(option_value, 1, 100)
+		floor_selection_draft = clampi(option_value, 1, 50)
 		current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
 	else:
 		rooms_selection_draft = clampi(option_value, 2, 12)
@@ -448,7 +448,7 @@ func _on_numeric_option_pressed(
 
 
 func _apply_floor_count_selection() -> void:
-	selected_floor_count = clampi(floor_selection_draft, 1, 100)
+	selected_floor_count = clampi(floor_selection_draft, 1, 50)
 	_update_floor_count_display()
 
 
