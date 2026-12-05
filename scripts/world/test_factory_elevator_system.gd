@@ -27,6 +27,9 @@ const MINIMUM_TRAVEL_DURATION := 1.4
 const INTERACTION_RADIUS := 2.85
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const SHAFT_SIGNS := [-1.0, 1.0]
+const CABIN_GRAPHITE_COLOR := Color("#343A3D")
+const CABIN_GRAPHITE_ROUGHNESS := 0.62
+const CABIN_GRAPHITE_METALLIC := 0.22
 
 var _player: CharacterBody3D
 var _states: Array[Dictionary] = []
@@ -79,7 +82,7 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("door_finish_profile", "brushed_stainless_center_opening_inset_panel_leaves")
 	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
 	set_meta("hall_call_station_profile", "recessed_brushed_metal_display_dual_tactile_buttons_and_braille")
-	set_meta("cabin_finish_profile", "satin_stainless_mirror_handrails_recessed_led_and_dark_stone_floor")
+	set_meta("cabin_finish_profile", "matte_graphite_wall_like_powder_coated_handrails_recessed_led_and_dark_stone_floor")
 	set_meta("cabin_floor_finish_rise_metres", CABIN_FLOOR_FINISH_RISE)
 	set_meta("floor_selector_style_profile", "matching_dark_teal_round_action_button_palette")
 	set_meta("door_profile", "interlocked_center_opening_landing_and_cabin_doors")
@@ -331,17 +334,18 @@ func _build_cabin(elevator_index: int) -> void:
 	cabin_visual.name = "ElevatorCabinInterior"
 	cabin_visual.mesh = cabin_mesh
 	var cabin_material := StandardMaterial3D.new()
-	cabin_material.albedo_color = Color("#89969A")
-	cabin_material.roughness = 0.30
-	cabin_material.metallic = 0.68
-	cabin_material.clearcoat_enabled = true
-	cabin_material.clearcoat = 0.12
-	cabin_material.clearcoat_roughness = 0.30
+	cabin_material.albedo_color = CABIN_GRAPHITE_COLOR
+	cabin_material.roughness = CABIN_GRAPHITE_ROUGHNESS
+	cabin_material.metallic = CABIN_GRAPHITE_METALLIC
+	cabin_material.clearcoat_enabled = false
 	cabin_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cabin_visual.material_override = cabin_material
 	cabin_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cabin_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	cabin_visual.set_meta("finish_profile", "satin_brushed_stainless_steel")
+	cabin_visual.set_meta("finish_profile", "matte_graphite_powder_coated_wall_finish")
+	cabin_visual.set_meta("finish_color", CABIN_GRAPHITE_COLOR)
+	cabin_visual.set_meta("finish_roughness", CABIN_GRAPHITE_ROUGHNESS)
+	cabin_visual.set_meta("finish_metallic", CABIN_GRAPHITE_METALLIC)
 	cabin_visual.set_meta("front_portal_side_return_count", 2)
 	cabin_visual.set_meta("front_portal_header_panel_count", 1)
 	cabin_visual.set_meta("front_portal_clear_opening_width_metres", DOOR_WIDTH)
@@ -456,10 +460,9 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	backplate.position = Vector3(0.0, 1.42, 0.0)
 	var backplate_material := StandardMaterial3D.new()
 	backplate_material.albedo_color = Color("#101B20")
-	backplate_material.roughness = 0.34
-	backplate_material.metallic = 0.48
-	backplate_material.clearcoat_enabled = true
-	backplate_material.clearcoat = 0.16
+	backplate_material.roughness = 0.62
+	backplate_material.metallic = 0.12
+	backplate_material.clearcoat_enabled = false
 	backplate.material_override = backplate_material
 	backplate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	backplate.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -472,9 +475,9 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	trim.mesh = trim_mesh
 	trim.position = Vector3(0.0, 1.42, -wall_sign * 0.045)
 	var trim_material := StandardMaterial3D.new()
-	trim_material.albedo_color = Color("#829295")
-	trim_material.roughness = 0.25
-	trim_material.metallic = 0.82
+	trim_material.albedo_color = CABIN_GRAPHITE_COLOR
+	trim_material.roughness = CABIN_GRAPHITE_ROUGHNESS
+	trim_material.metallic = CABIN_GRAPHITE_METALLIC
 	trim.material_override = trim_material
 	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	trim.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -549,7 +552,8 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 
 	panel.set_meta("button_count", FLOOR_COUNT)
 	panel.set_meta("two_column_layout", true)
-	panel.set_meta("surface_style", "brushed_metal_wall_panel_with_tactile_illuminated_buttons")
+	panel.set_meta("surface_style", "matte_graphite_wall_panel_with_tactile_illuminated_buttons")
+	panel.set_meta("trim_finish_profile", "matching_stair_rail_matte_graphite")
 	panel.set_meta("interaction_profile", "single_panel_hit_target_opens_all_floor_choices")
 func _process(_delta: float) -> void:
 	_update_floor_selector()
@@ -876,12 +880,15 @@ func _build_cabin_finishes(car: AnimatableBody3D, side_sign: float) -> void:
 	detail_visual.name = "ElevatorCabinInteriorFinishDetails"
 	detail_visual.mesh = detail_mesh
 	var detail_material := StandardMaterial3D.new()
-	detail_material.albedo_color = Color("#BAC2C4")
-	detail_material.roughness = 0.22
-	detail_material.metallic = 0.84
-	detail_material.clearcoat_enabled = true
-	detail_material.clearcoat = 0.18
+	detail_material.albedo_color = CABIN_GRAPHITE_COLOR
+	detail_material.roughness = CABIN_GRAPHITE_ROUGHNESS
+	detail_material.metallic = CABIN_GRAPHITE_METALLIC
+	detail_material.clearcoat_enabled = false
 	detail_visual.material_override = detail_material
+	detail_visual.set_meta("finish_profile", "matching_matte_graphite_powder_coat")
+	detail_visual.set_meta("finish_color", CABIN_GRAPHITE_COLOR)
+	detail_visual.set_meta("finish_roughness", CABIN_GRAPHITE_ROUGHNESS)
+	detail_visual.set_meta("finish_metallic", CABIN_GRAPHITE_METALLIC)
 	detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	car.add_child(detail_visual)
