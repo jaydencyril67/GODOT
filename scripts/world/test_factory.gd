@@ -1701,7 +1701,7 @@ func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, flo
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
 				minf(6.55, room_width - 0.24), 11.8, panel_detail_y - 0.018, 0.036, 0.050)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				minf(6.1, room_width - 0.55), 11.2, panel_detail_y - 0.058, 0.030, 0.034)
+				minf(6.25, room_width - 0.55), 11.2, panel_detail_y - 0.058, 0.030, 0.034)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
 				1.62, 0.59, ceiling_y - 0.030, 0.022, 0.026)
 
