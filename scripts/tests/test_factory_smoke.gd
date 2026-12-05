@@ -48,8 +48,8 @@ func _run_test_factory_test() -> void:
 		_fail("Landing doors must use the detailed two-surface stainless and inset-panel finish.")
 		return
 	var landing_door_body := elevator_system.find_child("ElevatorLandingDoorCollision", true, false) as AnimatableBody3D
-	if landing_door_body == null or not landing_door_body.sync_to_physics:
-		_fail("All lift landing doors must use physics-synchronised moving collision.")
+	if landing_door_body == null or not landing_door_body.sync_to_physics or (int(landing_door_body.collision_layer) & 8) != 0:
+		_fail("Lift landing door leaves must have physics-synchronised collision but must not be world-interaction targets; only the hall-call panel is clickable.")
 		return
 	var landing_shape_count := 0
 	for landing_child in landing_door_body.get_children():
@@ -63,8 +63,8 @@ func _run_test_factory_test() -> void:
 		return
 	for car_name in ["ElevatorCabinBody_West", "ElevatorCabinBody_East"]:
 		var cabin_body := elevator_system.find_child(car_name, true, false) as AnimatableBody3D
-		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)):
-			_fail("Both passenger cabins must be physics-synchronised moving platforms.")
+		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)) or (int(cabin_body.collision_layer) & 8) != 0:
+			_fail("Both passenger cabins must be physics-synchronised moving platforms; the lift door surfaces must not be clickable interaction targets.")
 			return
 		var cabin_floor_visual := cabin_body.find_child("ElevatorCabinFloorFinish", true, false) as MeshInstance3D
 		var cabin_floor_collider := cabin_body.find_child("CabinFloor", true, false) as CollisionShape3D
@@ -111,6 +111,9 @@ func _run_test_factory_test() -> void:
 			return
 	if int(elevator_system.get_meta("floor_selector_panel_count", -1)) != 2 or int(elevator_system.get_meta("floor_selector_button_count", -1)) != 20 or not bool(elevator_system.get_meta("floor_selector_world_space", false)):
 		_fail("Both elevator cabins must use physical world-space destination panels rather than floating screen controls.")
+		return
+	if int(elevator_system.get_meta("door_handle_interaction_count", -1)) != 0 or str(elevator_system.get_meta("landing_interaction_mode", "")) != "exterior_wall_mounted_hall_call_panel_only" or str(elevator_system.get_meta("cabin_interaction_mode", "")) != "interior_wall_mounted_floor_selection_panel_only":
+		_fail("Elevators must be operated only through their external hall-call panels and internal floor-selection panels, never door handles.")
 		return
 	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
 	var west_floor_button := west_selector.find_child("ElevatorDestinationButton_02", true, false) as Area3D if west_selector != null else null
