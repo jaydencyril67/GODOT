@@ -553,8 +553,8 @@ func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 			var angle_y := TAU * float(y) / float(INTERIOR_WALL_TEXTURE_SIZE)
 			for x in range(INTERIOR_WALL_TEXTURE_SIZE):
 				var angle_x := TAU * float(x) / float(INTERIOR_WALL_TEXTURE_SIZE)
-				var broad_grain := broad_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
-				var fine_grain := fine_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
+				var broad_grain: float = broad_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
+				var fine_grain: float = fine_noise.get_noise_4d(cos(angle_x), sin(angle_x), cos(angle_y), sin(angle_y))
 				var luminance := clampf(0.94 + broad_grain * 0.035 + fine_grain * 0.012, 0.86, 1.01)
 				wall_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
 
