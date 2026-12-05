@@ -502,7 +502,7 @@ func _run_test_factory_test() -> void:
 		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
 		return
 	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(2) as StandardMaterial3D
-	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#B8B6AE") or not is_equal_approx(stair_surface_finish_material.roughness, 0.74):
+	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#C9B99F") or not is_equal_approx(stair_surface_finish_material.roughness, 0.82):
 		_fail("Stair surfaces must reuse the shared tile map with a satin finish.")
 		return
 	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
