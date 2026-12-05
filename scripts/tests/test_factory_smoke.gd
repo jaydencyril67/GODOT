@@ -223,7 +223,7 @@ func _run_test_factory_test() -> void:
 		_fail("Room flooring must be matte while the corridor finish is satin.")
 		return
 	for tile_material in [room_floor_material, corridor_floor_material]:
-		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 0.8)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 			_fail("Floor tile mapping must repeat at the approved 1.2 m scale with mipmapped filtering.")
 			return
 	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
@@ -231,8 +231,8 @@ func _run_test_factory_test() -> void:
 	if floor_tile_image == null or floor_tile_image.get_width() != 256 or floor_tile_image.get_height() != 256 or floor_tile_image.get_format() != Image.FORMAT_L8 or floor_tile_image.get_mipmap_count() <= 0:
 		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
 		return
-	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 1.2) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
-		_fail("Room and corridor floors must cover all floor zones with 1.2 m tiles and subtle grout.")
+	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
+		_fail("Room and corridor floors must cover all floor zones with 0.8 m square tiles and subtle grout.")
 		return
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
