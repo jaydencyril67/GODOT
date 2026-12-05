@@ -57,8 +57,8 @@ func _run_test_factory_test() -> void:
 	if bool(factory.get_meta("account_required", true)) or bool(factory.get_meta("login_required", true)):
 		_fail("Test Factory must be accessible without login.")
 		return
-	if int(factory.get_meta("textures_used", -1)) != 3 or int(factory.get_meta("material_texture_count", -1)) != 3:
-		_fail("The factory must share one exterior concrete, one floor tile and one interior plaster texture.")
+	if int(factory.get_meta("textures_used", -1)) != 4 or int(factory.get_meta("material_texture_count", -1)) != 4:
+		_fail("The factory must share one exterior concrete, one floor tile, one interior plaster and one premium ceiling texture.")
 		return
 	if int(factory.get_meta("furniture_count", -1)) != 0 or int(factory.get_meta("imported_mesh_count", -1)) != 0:
 		_fail("Test Factory must contain no furniture or imported meshes.")
