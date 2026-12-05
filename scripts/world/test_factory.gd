@@ -8,6 +8,7 @@ signal back_requested
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const ElevatorSystemScript = preload("res://scripts/world/test_factory_elevator_system.gd")
 const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
+const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
@@ -356,12 +357,14 @@ var window_tweens: Dictionary = {}
 var window_moving_panel_indices: Dictionary = {}
 var window_slide_directions: Dictionary = {}
 var elevator_system: Node3D
+var building_worksite: CanvasLayer
 var selected_elevator_index := -1
 var selected_elevator_floor := -1
 
 
 func _ready() -> void:
 	set_meta("test_factory", true)
+	set_meta("building_worksite_open", false)
 	set_meta("account_required", false)
 	set_meta("login_required", false)
 	set_meta("finish_detail_stage", "5.6")
@@ -3788,6 +3791,17 @@ func _build_interface() -> void:
 	back.pressed.connect(_on_back_pressed)
 	root.add_child(back)
 
+	var building_worksite_button := _make_button("BUILDING WORKSITE", Vector2.ZERO, Vector2(190.0, 44.0))
+	building_worksite_button.name = "TestFactoryBuildingWorksiteButton"
+	building_worksite_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	building_worksite_button.offset_left = -206.0
+	building_worksite_button.offset_top = 14.0
+	building_worksite_button.offset_right = -16.0
+	building_worksite_button.offset_bottom = 58.0
+	building_worksite_button.set_meta("opens_building_worksite", true)
+	building_worksite_button.pressed.connect(_open_building_worksite)
+	root.add_child(building_worksite_button)
+
 	var heading := Label.new()
 	heading.name = "TestFactoryHeading"
 	heading.text = "TEST FACTORY  |  PREMIUM CONCRETE FACADE"
@@ -4118,6 +4132,53 @@ func _on_back_pressed() -> void:
 	back_requested.emit()
 
 
+func _open_building_worksite() -> void:
+	if is_instance_valid(building_worksite):
+		return
+	_reset_factory_touch_state()
+	if is_instance_valid(player):
+		player.velocity = Vector3.ZERO
+	if is_instance_valid(movement_joystick) and movement_joystick.has_method("reset_input"):
+		movement_joystick.call("reset_input")
+	if is_instance_valid(world_interaction_button):
+		world_interaction_button.visible = false
+
+	var overlay := BuildingWorksiteScene.instantiate() as CanvasLayer
+	if overlay == null:
+		push_error("[TestFactory] Building Worksite scene could not be instantiated.")
+		return
+	overlay.name = "BuildingWorksite"
+	overlay.set_meta("opened_from_test_factory", true)
+	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
+	building_worksite = overlay
+	add_child(building_worksite)
+	set_meta("building_worksite_open", true)
+
+
+func _close_building_worksite() -> void:
+	if not is_instance_valid(building_worksite):
+		building_worksite = null
+		set_meta("building_worksite_open", false)
+		return
+	var overlay := building_worksite
+	building_worksite = null
+	overlay.queue_free()
+	set_meta("building_worksite_open", false)
+	_reset_factory_touch_state()
+	if is_instance_valid(movement_joystick) and movement_joystick.has_method("reset_input"):
+		movement_joystick.call("reset_input")
+
+
+func _reset_factory_touch_state() -> void:
+	camera_touch_index = -1
+	camera_touch_dragging = false
+	camera_touch_look_enabled = false
+	world_touch_index = -1
+	world_touch_dragging = false
+	mouse_look_active = false
+	mouse_look_dragging = false
+
+
 func _set_sprint_pressed(pressed: bool) -> void:
 	sprint_requested = pressed
 
@@ -4149,6 +4210,8 @@ func _get_move_input() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(building_worksite):
+		return
 	if not is_instance_valid(player):
 		return
 	var move_input := _get_move_input()
@@ -4219,6 +4282,8 @@ func _update_movement_diagnostics(
 
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(building_worksite):
+		return
 	_update_camera()
 	_update_elevator_selection_overlay()
 func _update_camera() -> void:
@@ -4235,6 +4300,8 @@ func _update_camera() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(building_worksite):
+		return
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 	if event is InputEventScreenTouch:

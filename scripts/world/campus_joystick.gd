@@ -59,6 +59,12 @@ func _update_from_point(point: Vector2) -> void:
 	queue_redraw()
 
 
+func reset_input() -> void:
+	_active_touch_index = -1
+	_mouse_active = false
+	_release()
+
+
 func _release() -> void:
 	_value = Vector2.ZERO
 	_knob_offset = Vector2.ZERO
