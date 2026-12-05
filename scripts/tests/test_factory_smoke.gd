@@ -108,8 +108,8 @@ func _run_test_factory_test() -> void:
 			_fail("The passenger cabin must include modern finish details, LED strips and an inset floor display.")
 			return
 		var cabin_selector := cabin_body.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
-		if cabin_selector == null or not bool(cabin_selector.get_meta("world_space_control", false)) or int(cabin_selector.get_meta("button_count", -1)) != 10 or not cabin_selector.scale.is_equal_approx(Vector3.ONE * 0.80):
-			_fail("Each passenger lift must have its own reduced-size physical 3D destination panel mounted on the cabin wall.")
+		if cabin_selector == null or not bool(cabin_selector.get_meta("world_space_control", false)) or int(cabin_selector.get_meta("button_count", -1)) != 10 or not cabin_selector.scale.is_equal_approx(Vector3.ONE * 0.75):
+			_fail("Each passenger lift must have its own slightly smaller 75-percent physical 3D destination panel mounted on the cabin wall.")
 			return
 		var selector_target := cabin_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D
 		if selector_target == null or int(selector_target.collision_layer) != 8 or not bool(selector_target.get_meta("interaction_overlay_only", false)) or str(selector_target.get_meta("interaction_type", "")) != "elevator_floor_selector":
@@ -145,8 +145,8 @@ func _run_test_factory_test() -> void:
 	if int(elevator_system.get_meta("door_handle_interaction_count", -1)) != 0 or str(elevator_system.get_meta("landing_interaction_mode", "")) != "camera_aimed_landing_door_surface" or str(elevator_system.get_meta("cabin_interaction_mode", "")) != "gaze_activated_full_floor_selection_overlay":
 		_fail("Elevators must use the landing-door surface outside and a complete gaze-activated floor chooser inside.")
 		return
-	if not is_equal_approx(float(elevator_system.get_meta("floor_selector_physical_scale", -1.0)), 0.80):
-		_fail("The physical floor selector must use the reduced 80-percent wall-panel scale.")
+	if not is_equal_approx(float(elevator_system.get_meta("floor_selector_physical_scale", -1.0)), 0.75) or not bool(elevator_system.get_meta("floor_selector_live_floor_display", false)) or bool(elevator_system.get_meta("floor_selector_highlights_destination", true)):
+		_fail("The physical floor selector must be slightly smaller and highlight the live current floor instead of the requested destination.")
 		return
 	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
 	var west_selector_target := west_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D if west_selector != null else null
@@ -165,6 +165,10 @@ func _run_test_factory_test() -> void:
 		_fail("The full floor-selection interaction panel must not show an X close button.")
 		return
 	floor_choice.pressed.emit()
+	elevator_system.call("_update_floor_selector")
+	if not _selector_matches_live_floor(west_selector, 0):
+		_fail("Requesting floor 02 must leave Ground highlighted until the passenger car physically moves away from Ground.")
+		return
 	if floor_selection_overlay.visible:
 		_fail("Choosing a destination must close the full selector until the player looks away and back.")
 		return
@@ -196,6 +200,51 @@ func _run_test_factory_test() -> void:
 		return
 	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.6) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
 		_fail("The passenger car must settle exactly on the selected floor before the doors finish opening.")
+		return
+	elevator_system.call("_update_floor_selector")
+	if not _selector_matches_live_floor(west_selector, 1):
+		_fail("After arriving at floor 02, only the physical floor 02 button must glow green.")
+		return
+	# Exercise the live indicator through several intermediate floors in both
+	# directions. The highlighted button must follow the car height, never its
+	# requested destination, on every sampled physics frame.
+	var observed_up_floors: Dictionary = {}
+	var up_trip_started := false
+	elevator_system.call("request_floor", 0, 4)
+	for up_frame in range(900):
+		await physics_frame
+		elevator_system.call("_update_floor_selector")
+		var up_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+		if bool(up_state.get("moving", false)):
+			up_trip_started = true
+			var up_live_floor := int(west_selector.get_meta("live_display_floor_index", -1))
+			if up_live_floor != int(up_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(west_selector, up_live_floor):
+				_fail("During upward travel, the green 3D selector button must follow the live car floor rather than the destination.")
+				return
+			observed_up_floors[up_live_floor] = true
+		elif up_trip_started and int(up_state.get("current_floor", -1)) == 4:
+			break
+	if not up_trip_started or not observed_up_floors.has(1) or not observed_up_floors.has(2) or not observed_up_floors.has(3) or not observed_up_floors.has(4):
+		_fail("The upward selector indicator must visibly progress through floors 02, 03, 04 and 05 in real time.")
+		return
+	var observed_down_floors: Dictionary = {}
+	var down_trip_started := false
+	elevator_system.call("request_floor", 0, 1)
+	for down_frame in range(900):
+		await physics_frame
+		elevator_system.call("_update_floor_selector")
+		var down_state: Dictionary = elevator_system.call("get_elevator_state", 0)
+		if bool(down_state.get("moving", false)):
+			down_trip_started = true
+			var down_live_floor := int(west_selector.get_meta("live_display_floor_index", -1))
+			if down_live_floor != int(down_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(west_selector, down_live_floor):
+				_fail("During downward travel, the green 3D selector button must follow the live car floor rather than the destination.")
+				return
+			observed_down_floors[down_live_floor] = true
+		elif down_trip_started and int(down_state.get("current_floor", -1)) == 1:
+			break
+	if not down_trip_started or not observed_down_floors.has(4) or not observed_down_floors.has(3) or not observed_down_floors.has(2) or not observed_down_floors.has(1):
+		_fail("The downward selector indicator must visibly progress through floors 05, 04, 03 and 02 in real time.")
 		return
 	var open_landing_left := landing_door_body.find_child("LandingDoorLeaf_1_F02_1", true, false) as CollisionShape3D
 	var open_landing_right := landing_door_body.find_child("LandingDoorLeaf_1_F02_2", true, false) as CollisionShape3D
@@ -1874,3 +1923,22 @@ func _fail(message: String) -> void:
 	push_error("[TestFactorySmoke] " + message)
 	print("TEST_FACTORY_SMOKE_TEST: FAIL")
 	quit(1)
+
+
+func _selector_matches_live_floor(panel: Node3D, expected_floor: int) -> bool:
+	if panel == null or int(panel.get_meta("live_display_floor_index", -1)) != expected_floor:
+		return false
+	var status := panel.find_child("ElevatorFloorStatus3D", true, false) as Label3D
+	if status == null or not status.text.begins_with("CURRENT FLOOR  ") or not status.text.contains("%s" % ("G" if expected_floor == 0 else "%02d" % (expected_floor + 1))):
+		return false
+	for floor_index in range(10):
+		var button_name := "ElevatorDestinationButton_%02d" % (floor_index + 1)
+		var button := panel.find_child(button_name, true, false) as Node3D
+		var face := button.find_child("ElevatorDestinationButtonFace", true, false) as MeshInstance3D if button != null else null
+		var material := face.material_override as StandardMaterial3D if face != null else null
+		var expected_highlight := floor_index == expected_floor
+		if material == null or material.albedo_color.is_equal_approx(Color("#28745F")) != expected_highlight:
+			return false
+		if bool(face.get_meta("live_current_floor_highlighted", false)) != expected_highlight:
+			return false
+	return true
