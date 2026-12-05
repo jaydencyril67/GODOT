@@ -36,6 +36,10 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
 		return
+	var shaft_frame_visual := elevator_system.find_child("ElevatorShaftFramesAndLandingSurrounds", true, false) as MeshInstance3D
+	if shaft_frame_visual == null or int(shaft_frame_visual.get_meta("horizontal_floor_band_count", -1)) != 0 or not bool(shaft_frame_visual.get_meta("stacked_floor_plate_visuals_removed", false)) or int(shaft_frame_visual.get_meta("vertical_guide_rail_count", -1)) != 4:
+		_fail("The elevator shaft must retain continuous vertical guide rails without the repeated horizontal graphite floor bands.")
+		return
 	var landing_door_visual := elevator_system.find_child("AllElevatorLandingDoorLeaves", true, false) as MultiMeshInstance3D
 	if landing_door_visual == null or landing_door_visual.multimesh == null or landing_door_visual.multimesh.mesh.get_surface_count() != 2:
 		_fail("Landing doors must use the detailed two-surface stainless and inset-panel finish.")
