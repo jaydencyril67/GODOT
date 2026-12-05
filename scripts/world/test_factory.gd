@@ -3064,7 +3064,15 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 		var row_layout := _get_room_layout_for_floor(floor_index, room_position.z > 0.0)
 		if row_layout.size() <= 1:
 			continue
+		var column_index := int(room_record["room_column_index"])
 		var divider_x := float(room_record["room_right_x"]) if room_center_x <= 0.0 else float(room_record["room_left_x"])
+		# The merged 16 m ground lobby removes the central divider. Keep the
+		# neighbouring room boards attached to the surviving lobby-side partitions.
+		if floor_index == 0 and room_position.z > 0.0:
+			if room_center_x > 0.0 and column_index >= 3:
+				divider_x = [8.0, 16.0][column_index - 3]
+			elif room_center_x < 0.0 and column_index <= 1:
+				divider_x = [-16.0, -8.0][column_index]
 		var inward_sign := -1.0 if room_center_x <= 0.0 else 1.0
 		var room_center_z := 8.8 if room_position.z > 0.0 else -8.8
 		var profile_code := floor_index
