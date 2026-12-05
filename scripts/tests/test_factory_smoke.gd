@@ -237,7 +237,7 @@ func _run_test_factory_test() -> void:
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
-	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B8B6AE"), 0.74) != interior_floors.get_surface_override_material(2):
+	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9B99F"), 0.82) != interior_floors.get_surface_override_material(2):
 		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
 		return
 	if factory.call("_create_stage_5_4_interior_wall_material") != interior_wall_material or factory.call("_create_stage_5_5_interior_ceiling_material") != interior_ceiling_material:
