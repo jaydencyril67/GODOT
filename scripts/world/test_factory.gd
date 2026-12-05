@@ -43,6 +43,7 @@ const FLOOR_TILE_TEXTURE_SIZE := 256
 const INTERIOR_WALL_TEXTURE_SIZE := 256
 const INTERIOR_CEILING_TEXTURE_SIZE := 256
 const INTERIOR_WALL_CLADDING_THICKNESS := 0.012
+const ESTIMATED_ARCHITECTURE_TEXTURE_MEMORY_BYTES := 21845 + 87381 * 3
 const ROOM_FLOOR_ROUGHNESS := 0.84
 const CORRIDOR_FLOOR_ROUGHNESS := 0.58
 const STAIR_FLOOR_ROUGHNESS := 0.64
@@ -102,8 +103,13 @@ static var _stage_5_1_exterior_concrete_texture: Texture2D
 static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_tile_texture: Texture2D
+static var _stage_5_3_room_floor_material: StandardMaterial3D
+static var _stage_5_3_corridor_floor_material: StandardMaterial3D
+static var _stage_5_3_stair_floor_material: StandardMaterial3D
 static var _stage_5_4_interior_wall_texture: Texture2D
+static var _stage_5_4_interior_wall_material: StandardMaterial3D
 static var _stage_5_5_interior_ceiling_texture: Texture2D
+static var _stage_5_5_interior_ceiling_material: StandardMaterial3D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -328,6 +334,11 @@ func _ready() -> void:
 	set_meta("building_count", 1)
 	set_meta("textures_used", 4)
 	set_meta("material_texture_count", 4)
+	set_meta("material_optimization_stage", "5.7")
+	set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
+	set_meta("texture_memory_estimate_bytes", ESTIMATED_ARCHITECTURE_TEXTURE_MEMORY_BYTES)
+	set_meta("texture_memory_estimate_includes_mipmaps", true)
+	set_meta("texture_cache_profile", "static_shared_l8_material_and_texture_resources")
 	set_meta("furniture_count", 0)
 	set_meta("imported_mesh_count", 0)
 	set_meta("building_render_batch_count", 17)
@@ -492,6 +503,40 @@ func _build_entrance_approach() -> void:
 		add_child(marker)
 
 
+func _apply_building_space_planar_uvs(source_mesh: ArrayMesh) -> ArrayMesh:
+	if source_mesh == null:
+		return null
+	var mapped_mesh := ArrayMesh.new()
+	for surface_index in range(source_mesh.get_surface_count()):
+		var surface_arrays: Array = source_mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = surface_arrays[Mesh.ARRAY_NORMAL]
+		if vertices.is_empty() or normals.size() != vertices.size():
+			push_error("[TestFactory] Stage 5.7 could not map a surface with incomplete vertex normals.")
+			return source_mesh
+		var uv_coordinates := PackedVector2Array()
+		uv_coordinates.resize(vertices.size())
+		for vertex_index in range(vertices.size()):
+			var vertex: Vector3 = vertices[vertex_index]
+			var surface_normal: Vector3 = normals[vertex_index].abs()
+			var uv: Vector2
+			if surface_normal.y >= surface_normal.x and surface_normal.y >= surface_normal.z:
+				uv = Vector2(vertex.x, vertex.z)
+			elif surface_normal.x >= surface_normal.z:
+				uv = Vector2(vertex.z, vertex.y)
+			else:
+				uv = Vector2(vertex.x, vertex.y)
+			uv_coordinates[vertex_index] = uv
+		surface_arrays[Mesh.ARRAY_TEX_UV] = uv_coordinates
+		mapped_mesh.add_surface_from_arrays(
+			source_mesh.surface_get_primitive_type(surface_index), surface_arrays
+		)
+		var surface_material := source_mesh.surface_get_material(surface_index)
+		if surface_material != null:
+			mapped_mesh.surface_set_material(surface_index, surface_material)
+	return mapped_mesh
+
+
 func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	if _stage_5_1_exterior_concrete_material != null:
 		return _stage_5_1_exterior_concrete_material
@@ -529,8 +574,7 @@ func _create_stage_5_1_exterior_concrete_material() -> StandardMaterial3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.94
 	material.metallic = 0.0
-	material.uv1_triplanar = true
-	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_triplanar = false
 	material.uv1_scale = Vector3(0.38, 0.38, 0.38)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_stage_5_1_exterior_concrete_material = material
@@ -556,6 +600,8 @@ func _sample_seamless_wall_noise(noise: FastNoiseLite, x: float, y: float, tile_
 
 
 func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
+	if _stage_5_5_interior_ceiling_material != null:
+		return _stage_5_5_interior_ceiling_material
 	if _stage_5_5_interior_ceiling_texture == null:
 		# Seamless low-contrast mineral grain gives the ceiling a premium, matte finish
 		# without imported maps or high-frequency noise that shimmers on mobile devices.
@@ -588,14 +634,16 @@ func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
 	material.roughness = 0.88
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.uv1_triplanar = true
-	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_triplanar = false
 	material.uv1_scale = Vector3.ONE * (1.0 / 2.4)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return material
+	_stage_5_5_interior_ceiling_material = material
+	return _stage_5_5_interior_ceiling_material
 
 
 func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
+	if _stage_5_4_interior_wall_material != null:
+		return _stage_5_4_interior_wall_material
 	if _stage_5_4_interior_wall_texture == null:
 		# Low-contrast broad and fine grain gives the plaster a mineral, hand-finished read
 		# without noisy mottling or imported assets.
@@ -627,14 +675,20 @@ func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.93
 	material.metallic = 0.0
-	material.uv1_triplanar = true
-	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_triplanar = false
 	material.uv1_scale = Vector3.ONE * (1.0 / 1.25)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	return material
+	_stage_5_4_interior_wall_material = material
+	return _stage_5_4_interior_wall_material
 
 
 func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> StandardMaterial3D:
+	if tint == Color("#C9C6BD") and _stage_5_3_room_floor_material != null:
+		return _stage_5_3_room_floor_material
+	if tint == Color("#B3B1A8") and _stage_5_3_corridor_floor_material != null:
+		return _stage_5_3_corridor_floor_material
+	if tint == Color("#B8B6AE") and _stage_5_3_stair_floor_material != null:
+		return _stage_5_3_stair_floor_material
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
 	if _stage_5_3_floor_tile_texture == null:
@@ -667,11 +721,16 @@ func _create_stage_5_3_floor_material(tint: Color, roughness_value: float) -> St
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = roughness_value
 	material.metallic = 0.0
-	material.uv1_triplanar = true
-	material.uv1_triplanar_sharpness = 4.0
+	material.uv1_triplanar = false
 	var tile_repeat_scale := 1.0 / FLOOR_TILE_SIZE_METRES
 	material.uv1_scale = Vector3(tile_repeat_scale, tile_repeat_scale, tile_repeat_scale)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if tint == Color("#C9C6BD"):
+		_stage_5_3_room_floor_material = material
+	elif tint == Color("#B3B1A8"):
+		_stage_5_3_corridor_floor_material = material
+	elif tint == Color("#B8B6AE"):
+		_stage_5_3_stair_floor_material = material
 	return material
 
 
@@ -738,6 +797,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("door_material_profile", "satin_finished_panels_with_dark_metal_hardware")
 	building.set_meta("metalwork_material_stage", "5.6")
 	building.set_meta("stage_5_6_preserves_opening_and_hinge_logic", true)
+	building.set_meta("material_optimization_stage", "5.7")
+	building.set_meta("stage_5_7_preserves_stage_5_6_finishes", true)
+	building.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
+	building.set_meta("texture_cache_profile", "four_shared_l8_mipmapped_textures_and_shared_material_variants")
+	building.set_meta("texture_memory_estimate_bytes", ESTIMATED_ARCHITECTURE_TEXTURE_MEMORY_BYTES)
+	building.set_meta("texture_memory_estimate_includes_mipmaps", true)
 	building.set_meta("texture_count", 4)
 	building.set_meta("imported_mesh_count", 0)
 	building.set_meta("material_finish_stage", "5.4")
@@ -1104,6 +1169,7 @@ func _build_test_factory_building() -> void:
 	if combined_floor_mesh.get_surface_count() != 3:
 		push_error("[TestFactory] Room, corridor and stair finishes must share one three-surface floor mesh.")
 		return
+	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
 
 	interior_wall_geometry.generate_normals()
 	interior_wall_geometry.index()
@@ -1111,6 +1177,7 @@ func _build_test_factory_building() -> void:
 	if interior_wall_mesh == null or interior_wall_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined interior partition mesh could not be generated.")
 		return
+	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
 	ceiling_finish_geometry.generate_normals()
 	ceiling_finish_geometry.index()
@@ -1118,6 +1185,7 @@ func _build_test_factory_building() -> void:
 	if ceiling_finish_mesh == null or ceiling_finish_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined interior ceiling finish mesh could not be generated.")
 		return
+	ceiling_finish_mesh = _apply_building_space_planar_uvs(ceiling_finish_mesh)
 
 	stair_geometry.generate_normals()
 	stair_geometry.index()
@@ -1157,6 +1225,7 @@ func _build_test_factory_building() -> void:
 	if combined_mesh.get_surface_count() != 3:
 		push_error("[TestFactory] Combined facade mesh must contain three material surfaces.")
 		return
+	combined_mesh = _apply_building_space_planar_uvs(combined_mesh)
 
 	glass_geometry.generate_normals()
 	glass_geometry.index()
@@ -1201,7 +1270,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", 3)
 	visual.set_meta("material_profile", "premium_concrete_secondary_piers_graphite_floor_bands_and_crown")
-	visual.set_meta("uv_mapping_profile", "object_space_triplanar_world_scale")
+	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
 	visual.set_meta("render_batch_count", 3)
 	visual.set_meta("single_combined_textured_mesh", true)
@@ -1228,6 +1297,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("stair_surface_index", 2)
 	interior_floor_visual.set_meta("floor_zone_surface_count", 2)
 	interior_floor_visual.set_meta("floor_tile_size_metres", FLOOR_TILE_SIZE_METRES)
+	interior_floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	interior_floor_visual.set_meta("grout_width_metres", FLOOR_GROUT_WIDTH_METRES)
 	interior_floor_visual.set_meta("surface_count", combined_floor_mesh.get_surface_count())
 	interior_floor_visual.set_meta("texture_count", 1)
@@ -1251,7 +1321,7 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
 	interior_wall_visual.set_meta("texture_count", 1)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
-	interior_wall_visual.set_meta("uv_mapping_profile", "triplanar_world_scaled_1_25m_seamless_mineral_plaster")
+	interior_wall_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_1_25m_repeat")
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
 	interior_wall_visual.set_meta("perimeter_wall_run_count", FLOOR_COUNT * 4)
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
@@ -1272,6 +1342,7 @@ func _build_test_factory_building() -> void:
 	interior_ceiling_visual.set_meta("finish_stage", "5.5")
 	interior_ceiling_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
 	interior_ceiling_visual.set_meta("finish_profile", "seamless_matte_mineral_panels")
+	interior_ceiling_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
 	building.add_child(interior_ceiling_visual)
 
 	var interior_detail_material := StandardMaterial3D.new()

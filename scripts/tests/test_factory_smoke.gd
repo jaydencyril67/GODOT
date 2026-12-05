@@ -223,7 +223,7 @@ func _run_test_factory_test() -> void:
 		_fail("Room flooring must be matte while the corridor finish is satin.")
 		return
 	for tile_material in [room_floor_material, corridor_floor_material]:
-		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not tile_material.uv1_triplanar or not is_equal_approx(tile_material.uv1_triplanar_sharpness, 4.0) or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not is_equal_approx(tile_material.uv1_triplanar_sharpness, 4.0) or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.2)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 			_fail("Floor tile mapping must repeat at the approved 1.2 m scale with mipmapped filtering.")
 			return
 	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
@@ -237,10 +237,16 @@ func _run_test_factory_test() -> void:
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
 		return
+	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B3B1A8"), 0.58) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#B8B6AE"), 0.64) != interior_floors.get_surface_override_material(2):
+		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
+		return
+	if factory.call("_create_stage_5_4_interior_wall_material") != interior_wall_material or factory.call("_create_stage_5_5_interior_ceiling_material") != interior_ceiling_material:
+		_fail("Stage 5.7 must reuse the cached wall and ceiling material resources.")
+		return
 	if interior_wall_material.albedo_texture == null or interior_wall_material.albedo_color != Color("#E5E1D8") or not is_equal_approx(interior_wall_material.roughness, 0.93):
 		_fail("Stage 5.4 interior walls must use the warm-neutral mineral plaster finish.")
 		return
-	if interior_wall_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not interior_wall_material.uv1_triplanar or not is_equal_approx(interior_wall_material.uv1_triplanar_sharpness, 4.0) or not interior_wall_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.25)) or interior_wall_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+	if interior_wall_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_wall_material.uv1_triplanar or not is_equal_approx(interior_wall_material.uv1_triplanar_sharpness, 4.0) or not interior_wall_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 1.25)) or interior_wall_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 		_fail("Interior plaster must use seamless triplanar world mapping at the approved 1.25 m repeat scale.")
 		return
 	var wall_texture := interior_wall_material.albedo_texture as Texture2D
@@ -260,13 +266,19 @@ func _run_test_factory_test() -> void:
 	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		_fail("Ceiling finish planes must remain visible from below.")
 		return
-	if interior_ceiling_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not interior_ceiling_material.uv1_triplanar or not is_equal_approx(interior_ceiling_material.uv1_triplanar_sharpness, 4.0) or not interior_ceiling_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 2.4)) or interior_ceiling_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+	if interior_ceiling_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or interior_ceiling_material.uv1_triplanar or not is_equal_approx(interior_ceiling_material.uv1_triplanar_sharpness, 4.0) or not interior_ceiling_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 2.4)) or interior_ceiling_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
 		_fail("Stage 5.5 ceiling texture mapping must remain seamless, world-scaled and mipmapped.")
 		return
 	var ceiling_texture := interior_ceiling_material.albedo_texture as Texture2D
 	var ceiling_image := ceiling_texture.get_image() if ceiling_texture != null else null
 	if ceiling_image == null or ceiling_image.get_width() != 256 or ceiling_image.get_height() != 256 or ceiling_image.get_format() != Image.FORMAT_L8 or ceiling_image.get_mipmap_count() <= 0:
 		_fail("Premium ceiling finish must use one compact 256×256 mipmapped luminance texture.")
+		return
+	if not _has_complete_planar_uvs(building_visual.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_floors.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_walls.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_ceilings.mesh as ArrayMesh):
+		_fail("Stage 5.7 must write finite, per-vertex planar UV coordinates to all four textured building meshes.")
+		return
+	if str(factory.get_meta("material_optimization_stage", "")) != "5.7" or str(building.get_meta("material_optimization_stage", "")) != "5.7" or int(factory.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or int(building.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or not bool(building.get_meta("texture_memory_estimate_includes_mipmaps", false)):
+		_fail("Stage 5.7 must record its four-texture, mipmap-inclusive memory estimate and material optimization profile.")
 		return
 	if str(interior_ceilings.get_meta("finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
 		_fail("The combined ceiling surface must identify the Stage 5.5 premium finish.")
@@ -423,7 +435,7 @@ func _run_test_factory_test() -> void:
 		_fail("Facade material roughness must distinguish matte concrete from the restrained graphite finish.")
 		return
 	for facade_material in [exterior_concrete_material, secondary_concrete_material, graphite_facade_material]:
-		if facade_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or not facade_material.uv1_triplanar or not is_equal_approx(facade_material.uv1_triplanar_sharpness, 4.0) or not facade_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
+		if facade_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or facade_material.uv1_triplanar or not is_equal_approx(facade_material.uv1_triplanar_sharpness, 4.0) or not facade_material.uv1_scale.is_equal_approx(Vector3(0.38, 0.38, 0.38)):
 			_fail("All exterior materials must preserve the same low-cost object-space triplanar texture mapping.")
 			return
 	var concrete_texture := exterior_concrete_material.albedo_texture as Texture2D
@@ -431,7 +443,7 @@ func _run_test_factory_test() -> void:
 	if concrete_image == null or concrete_image.get_width() != 128 or concrete_image.get_height() != 128 or concrete_image.get_format() != Image.FORMAT_L8 or concrete_image.get_mipmap_count() <= 0:
 		_fail("The shared concrete map must remain one 128×128 luminance texture with generated mipmaps.")
 		return
-	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "object_space_triplanar_world_scale":
+	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
 		_fail("The three-material exterior must remain one combined mesh with three grouped material surfaces.")
 		return
 	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
@@ -1261,6 +1273,26 @@ func _run_test_factory_test() -> void:
 
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _has_complete_planar_uvs(mesh: ArrayMesh) -> bool:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return false
+	for surface_index in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv_coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		if vertices.is_empty() or uv_coordinates.size() != vertices.size():
+			return false
+		var has_uv_variation := false
+		for uv in uv_coordinates:
+			if not is_finite(uv.x) or not is_finite(uv.y):
+				return false
+			if absf(uv.x) > 0.001 or absf(uv.y) > 0.001:
+				has_uv_variation = true
+		if not has_uv_variation:
+			return false
+	return true
 
 
 func _fail(message: String) -> void:
