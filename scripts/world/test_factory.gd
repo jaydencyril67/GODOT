@@ -2782,6 +2782,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("texture_count", 0)
 	var is_sliding_door := room_door_type == "Sliding"
 	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
+	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
 	var door_panel_style := "paired_solid_panels_with_recessed_vertical_pulls_and_horizontal_guide_rails" if is_sliding_door else "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges"
 	room_door_multimesh.set_meta("door_type", room_door_type)
 	room_door_multimesh.set_meta("opening_style", door_opening_style)
@@ -2797,7 +2798,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
 	room_door_multimesh.set_meta("swing_angle_degrees", 0.0 if is_sliding_door else 90.0)
 	room_door_multimesh.set_meta("slide_distance_metres", ROOM_DOOR_WIDTH * 0.5 if is_sliding_door else 0.0)
-	room_door_multimesh.set_meta("collision_policy", "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel")
+	room_door_multimesh.set_meta("collision_policy", door_collision_policy)
 	room_door_multimesh.set_meta("hinge_count", 0 if is_sliding_door else total_room_door_count * 6)
 	room_door_multimesh.set_meta("handle_face_count", total_room_door_count * 4)
 	building.add_child(room_door_multimesh)
@@ -2851,6 +2852,8 @@ func _build_room_door_system(building: Node3D) -> void:
 				door_index += 1
 
 	building.add_child(collision_body)
+	if is_sliding_door:
+		_build_room_sliding_track_system(building)
 	building.set_meta("room_door_interaction_layer", WORLD_INTERACTION_COLLISION_LAYER)
 	building.set_meta("room_door_direct_hit_shape_count", room_door_collision_shapes.size())
 	building.set_meta("room_door_count", room_door_data.size())
@@ -2865,7 +2868,53 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_hinge_count", 0 if is_sliding_door else room_door_data.size() * 6)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 4)
 	building.set_meta("room_door_hardware_render_batch_count", 1)
-	building.set_meta("room_door_collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
+	building.set_meta("room_door_collision_policy", door_collision_policy)
+
+
+func _build_room_sliding_track_system(building: Node3D) -> void:
+	var track_tool := SurfaceTool.new()
+	track_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var track_color := Color("#263238")
+	for door_record in room_door_data:
+		var door_position: Vector3 = door_record["position"]
+		_append_colored_box(
+			track_tool,
+			Vector3(ROOM_DOOR_WIDTH + 0.30, 0.055, 0.19),
+			door_position + Vector3(0.0, ROOM_DOOR_HEIGHT + 0.10, 0.0),
+			track_color
+		)
+		_append_colored_box(
+			track_tool,
+			Vector3(ROOM_DOOR_WIDTH + 0.30, 0.032, 0.16),
+			door_position + Vector3(0.0, 0.035, 0.0),
+			track_color
+		)
+	track_tool.generate_normals()
+	track_tool.index()
+	var track_mesh := track_tool.commit()
+	if track_mesh == null or track_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined sliding-door track mesh could not be generated.")
+		return
+
+	var track_material := StandardMaterial3D.new()
+	track_material.albedo_color = Color.WHITE
+	track_material.vertex_color_use_as_albedo = true
+	track_material.roughness = 0.48
+	track_material.metallic = 0.42
+	var track_visual := MeshInstance3D.new()
+	track_visual.name = "AllRoomDoorSlidingTracks"
+	track_visual.mesh = track_mesh
+	track_visual.material_override = track_material
+	track_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	track_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	track_visual.set_meta("track_count", room_door_data.size())
+	track_visual.set_meta("rail_run_count", room_door_data.size() * 2)
+	track_visual.set_meta("surface_count", track_mesh.get_surface_count())
+	track_visual.set_meta("texture_count", 0)
+	track_visual.set_meta("track_profile", "fixed_upper_guide_track_and_low_floor_guide_per_room_opening")
+	building.add_child(track_visual)
+	building.set_meta("room_door_track_count", room_door_data.size())
+	building.set_meta("room_door_track_render_batch_count", 1)
 
 
 func _create_room_door_leaf_mesh() -> ArrayMesh:
@@ -2898,9 +2947,6 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
 			Vector3(0.0, center_y - 0.55, face_side * 0.111), trim_color)
 		if is_sliding_door:
-			for rail_y in [ROOM_DOOR_HEIGHT - 0.12, 0.12]:
-				_append_colored_box(tool, Vector3(leaf_width - 0.12, 0.035, 0.045),
-					Vector3(0.0, rail_y, face_side * 0.105), hardware_color)
 			for roller_y in [ROOM_DOOR_HEIGHT - 0.20, 0.20]:
 				_append_colored_box(tool, Vector3(0.075, 0.075, 0.045),
 					Vector3(-half_width + 0.09, roller_y, face_side * 0.125), trim_color)
