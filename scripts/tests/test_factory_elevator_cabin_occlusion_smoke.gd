@@ -67,7 +67,7 @@ func _run_elevator_cabin_occlusion_test() -> void:
 		if near_short_facade_band_depth and absf(vertex.z) < shaft_clear_half_width - 0.001:
 			_fail("Black graphite facade geometry still intrudes into the elevator shaft clearance on a short elevation.")
 			return
-		var at_long_facade_band_edge := absf(absf(vertex.x) - (BUILDING_HALF_LENGTH + 0.25)) < 0.001 and absf(absf(vertex.z) - (16.0 + 0.23)) < 0.001
+		var at_long_facade_band_edge := absf(absf(vertex.x) - (BUILDING_HALF_LENGTH + 0.25)) < 0.001 and absf(absf(vertex.z) - (16.0 + 0.18 + 0.23)) < 0.001
 		var at_first_floor_band_edge := absf(vertex.y - (3.6 - 0.08 - 0.10)) < 0.001 or absf(vertex.y - (3.6 - 0.08 + 0.10)) < 0.001
 		if at_long_facade_band_edge and at_first_floor_band_edge:
 			long_facade_band_corner_preserved = true
