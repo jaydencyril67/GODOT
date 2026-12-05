@@ -1456,7 +1456,7 @@ func _run_test_factory_test() -> void:
 	player.global_position = Vector3(0.0, 0.0, 18.2)
 	var handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
 	var handle_target_yaw := atan2(handle_direction.x, -handle_direction.z)
-	factory.set("camera_yaw", handle_target_yaw + 0.36)
+	factory.set("camera_yaw", handle_target_yaw + 0.50)
 	factory.call("_update_camera")
 	await physics_frame
 	var viewport_width := factory.get_viewport().get_visible_rect().size.x
@@ -1481,7 +1481,7 @@ func _run_test_factory_test() -> void:
 	player.global_position = Vector3(-3.5, 0.0, 18.2)
 	var moved_handle_direction := entrance_handle.global_position - (player.global_position + Vector3.UP * 1.62)
 	var moved_handle_yaw := atan2(moved_handle_direction.x, -moved_handle_direction.z)
-	factory.set("camera_yaw", moved_handle_yaw - 0.36)
+	factory.set("camera_yaw", moved_handle_yaw - 0.50)
 	factory.call("_update_camera")
 	await physics_frame
 	var right_handle_screen := camera.unproject_position(entrance_handle.global_position)
