@@ -1060,6 +1060,15 @@ func _run_test_factory_test() -> void:
 	if proximity_sensor == null or proximity_sensor.collision_layer != 0 or proximity_sensor.collision_mask != 8 or not proximity_sensor.monitoring or proximity_sphere == null or not is_equal_approx(proximity_sphere.radius, 2.8):
 		_fail("World interaction must use a live camera-centred spherical proximity sensor with the approved 2.8 m range.")
 		return
+	var entrance_obstruction_sensor := door_system.find_child("EntranceDoorObstructionSensor", true, false) as Area3D
+	var entrance_obstruction_shape := entrance_obstruction_sensor.get_node_or_null("EntranceDoorObstructionShape") as CollisionShape3D if entrance_obstruction_sensor != null else null
+	var entrance_obstruction_box := entrance_obstruction_shape.shape as BoxShape3D if entrance_obstruction_shape != null else null
+	if entrance_obstruction_sensor == null or entrance_obstruction_sensor.collision_layer != 0 or entrance_obstruction_sensor.collision_mask != 1 or not entrance_obstruction_sensor.monitoring or entrance_obstruction_box == null or not entrance_obstruction_box.size.is_equal_approx(Vector3(10.2, 2.95, 2.8)):
+		_fail("The entrance must have a live obstruction sensor covering both door leaves' full swept path.")
+		return
+	if not is_equal_approx(float(door_system.get_meta("automatic_close_hold_seconds", -1.0)), 4.0) or not bool(entrance_obstruction_sensor.get_meta("reopen_on_obstruction", false)) or not bool(entrance_obstruction_sensor.get_meta("covers_full_leaf_sweep", false)):
+		_fail("The entrance door must auto-close after a four-second hold and reopen or hold on obstruction.")
+		return
 	var entrance_handle_areas := left_door.find_children("*", "Area3D", true, false)
 	if entrance_handle_areas.size() != 2:
 		_fail("Each entrance door leaf must provide a separate hit area for both visible pull handles.")
@@ -1511,6 +1520,63 @@ func _run_test_factory_test() -> void:
 		return
 	if not bool(factory.call("_handle_world_component_interaction", left_door, 0)) or bool(factory.get("entrance_door_open")):
 		_fail("Tapping the same entrance door leaf again must close it.")
+		return
+	# Verify the entrance closes itself after the full open hold when the doorway is clear.
+	player.global_position = Vector3(0.0, 0.0, 20.0)
+	player.reset_physics_interpolation()
+	await physics_frame
+	factory.call("_set_entrance_door_open", true)
+	await create_timer(0.50).timeout
+	factory.call("_update_entrance_door_safety", 4.1)
+	if bool(factory.get("entrance_door_open")) or not bool(factory.get("entrance_door_closing")):
+		_fail("The entrance door must begin automatic closing after its hold-open duration.")
+		return
+	await create_timer(0.50).timeout
+	if bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")):
+		_fail("The entrance door must finish its automatic close when its swept path is clear.")
+		return
+
+	# A person standing in the doorway must hold the doors open.
+	factory.call("_set_entrance_door_open", true)
+	await create_timer(0.50).timeout
+	player.global_position = Vector3(0.0, 0.0, 16.22)
+	player.reset_physics_interpolation()
+	await physics_frame
+	if not bool(factory.call("_is_entrance_door_obstructed")):
+		_fail("The entrance obstruction sensor must detect a player standing in the doorway.")
+		return
+	factory.call("_update_entrance_door_safety", 5.0)
+	if not bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")) or bool(factory.call("_request_entrance_door_close")):
+		_fail("Automatic or manual closing must be inhibited while a player occupies the entrance sensor.")
+		return
+	factory.call("_set_entrance_door_open", false)
+	if not bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")):
+		_fail("A direct close request must never push entrance leaves into an obstructing player.")
+		return
+
+	# Also test a person entering while the leaves are already closing: the door
+	# must reverse before the moving leaves can continue into the player's space.
+	player.global_position = Vector3(0.0, 0.0, 20.0)
+	player.reset_physics_interpolation()
+	await physics_frame
+	if not bool(factory.call("_request_entrance_door_close")) or not bool(factory.get("entrance_door_closing")):
+		_fail("A clear entrance must accept a close request before the obstruction-reopen test.")
+		return
+	player.global_position = Vector3(0.0, 0.0, 16.22)
+	player.reset_physics_interpolation()
+	await physics_frame
+	factory.call("_update_entrance_door_safety", 1.0 / 60.0)
+	if not bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")) or int(factory.get("entrance_door_obstruction_reopen_count")) < 1:
+		_fail("The entrance leaves must reverse to open as soon as a person enters their closing path.")
+		return
+	await create_timer(0.50).timeout
+	player.global_position = Vector3(0.0, 0.0, 20.0)
+	player.reset_physics_interpolation()
+	await physics_frame
+	factory.call("_update_entrance_door_safety", 4.1)
+	await create_timer(0.50).timeout
+	if bool(factory.get("entrance_door_open")) or bool(factory.get("entrance_door_closing")):
+		_fail("After the obstruction clears, the entrance door must resume its automatic close cycle.")
 		return
 	player.global_position = Vector3(0.0, 0.0, 16.22)
 	player.reset_physics_interpolation()
