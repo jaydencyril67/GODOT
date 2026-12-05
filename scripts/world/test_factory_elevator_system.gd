@@ -414,8 +414,9 @@ func _build_cabin(elevator_index: int) -> void:
 
 
 func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, side_sign: float) -> void:
-	# A real wall-mounted destination fixture moves with the cabin. Its button
-	# faces and their raycast colliders are physical 3D nodes, not a CanvasLayer.
+	# A real wall-mounted destination fixture moves with the cabin. The complete
+	# fixture is the gaze target; its ten tactile floor markings remain 3D visuals,
+	# while one full floor chooser appears on screen when the panel is viewed.
 	var wall_sign := -side_sign
 	var panel := Node3D.new()
 	panel.name = "ElevatorDestinationPanel3D"
