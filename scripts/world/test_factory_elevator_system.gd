@@ -357,6 +357,7 @@ func _build_floor_selector() -> void:
 	_floor_status.add_theme_font_size_override("font_size", 11)
 	column.add_child(_floor_status)
 	var grid := GridContainer.new()
+	grid.name = "ElevatorDestinationGrid"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 5)
 	grid.add_theme_constant_override("v_separation", 5)

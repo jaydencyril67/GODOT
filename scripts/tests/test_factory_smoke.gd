@@ -65,7 +65,7 @@ func _run_test_factory_test() -> void:
 	if selector_panel == null:
 		_fail("The in-cabin destination selector is missing.")
 		return
-	var selector_grid := selector_panel.find_child("GridContainer", true, false) as GridContainer
+	var selector_grid := selector_panel.find_child("ElevatorDestinationGrid", true, false) as GridContainer
 	if selector_grid == null or selector_grid.get_child_count() != 10:
 		_fail("The passenger cabin must expose ten individually selectable floor buttons.")
 		return
