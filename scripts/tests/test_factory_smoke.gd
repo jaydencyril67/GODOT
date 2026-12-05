@@ -385,8 +385,8 @@ func _run_test_factory_test() -> void:
 	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["primary_concrete_shell", "secondary_concrete_piers_and_entrance", "graphite_floor_bands_and_roof_crown"]:
 		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
 		return
-	if str(building.get_meta("architectural_stage", "")) != "5.3" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "4.1":
-		_fail("The building must identify current Stage 5.3 while preserving Stages 5.1, 5.2 and all completed Stage 4 architectural work.")
+	if str(building.get_meta("architectural_stage", "")) != "5.4" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.4":
+		_fail("The building must identify current Stage 5.4 while preserving Stages 5.1–5.3 and all completed Stage 4 architectural work.")
 		return
 	if not bool(building.get_meta("stage_4_6_preserved", false)) or str(building.get_meta("window_finish_stage", "")) != "4.6":
 		_fail("Stage 4.7 must preserve Stage 4.6 sliding-window finishing.")
@@ -409,8 +409,8 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("stage_3_3_preserved", false)):
 		_fail("Stage 3.4 must preserve the complete Stage 3.3 entrance and door work.")
 		return
-	if str(building.get_meta("material_finish_stage", "")) != "5.3" or int(building.get_meta("interior_floor_surface_count", -1)) != 2 or int(building.get_meta("interior_floor_material_count", -1)) != 2 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 2:
-		_fail("Stage 5.3 must provide two grouped room/corridor floor material surfaces.")
+	if str(building.get_meta("material_finish_stage", "")) != "5.4" or int(building.get_meta("interior_floor_surface_count", -1)) != 2 or int(building.get_meta("interior_floor_material_count", -1)) != 2 or int(building.get_meta("interior_floor_render_batch_count", -1)) != 2:
+		_fail("Stage 5.4 must preserve the two grouped room/corridor floor material surfaces from Stage 5.3.")
 		return
 	if int(building.get_meta("stair_surface_finish_tread_count", -1)) != 216 or int(building.get_meta("stair_surface_finish_landing_count", -1)) != 18 or int(building.get_meta("stair_surface_finish_render_batch_count", -1)) != 1:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
