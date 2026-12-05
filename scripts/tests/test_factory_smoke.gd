@@ -1172,8 +1172,8 @@ func _run_test_factory_test() -> void:
 	if door_system == null or left_door == null or right_door == null:
 		_fail("Both moving door leaves and their physical component interaction targets must exist.")
 		return
-	if str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_graphite_metal_pull_handles_with_seated_backplates" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
-		_fail("The moving entrance leaves must retain their operation and receive dark-metal pulls.")
+	if str(door_system.get_meta("door_type", "")) != "Push/Pull" or str(door_system.get_meta("door_design", "")) != "Metal" or str(door_system.get_meta("opening_style", "")) != "double_leaf_center_split_hinged_swing" or str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_metal_hinges_and_recessed_handles" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
+		_fail("The main entrance must use the selected default hinged opening type and Metal finish.")
 		return
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
 		_fail("Both moving door leaves must retain physical collision.")
@@ -1255,7 +1255,7 @@ func _run_test_factory_test() -> void:
 	if room_door_material == null or room_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not room_door_material.vertex_color_use_as_albedo or room_door_material.albedo_texture != null:
 		_fail("The room doors must use one opaque, untextured vertex-coloured material.")
 		return
-	if not is_equal_approx(room_door_material.roughness, 0.52) or not is_equal_approx(room_door_material.metallic, 0.34) or not room_door_material.clearcoat_enabled or not is_equal_approx(room_door_material.clearcoat, 0.10) or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_graphite_security_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
+	if str(room_doors.get_meta("door_design", "")) != "Metal" or not is_equal_approx(room_door_material.roughness, 0.52) or not is_equal_approx(room_door_material.metallic, 0.34) or not room_door_material.clearcoat_enabled or not is_equal_approx(room_door_material.clearcoat, 0.10) or str(room_doors.get_meta("finish_detail_stage", "")) != "5.6" or str(room_doors.get_meta("surface_finish_profile", "")) != "satin_finished_brushed_metal_panels" or str(room_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_hinges_and_recessed_handles":
 		_fail("Room doors must have finished satin panels and dark metallic hinges and handles.")
 		return
 	if int(building.get_meta("room_door_count", -1)) != 120 or int(building.get_meta("room_doors_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_door_count", -1)) != 12:
@@ -1472,8 +1472,13 @@ func _run_test_factory_test() -> void:
 	if not closed_left_meeting_edge.is_equal_approx(expected_closed_room_position) or not closed_right_meeting_edge.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
 		_fail("A closed double door must return both leaves to the exact centre seam and zero animation progress.")
 		return
-	if not is_equal_approx(left_door.position.x, -1.18) or not is_equal_approx(right_door.position.x, 1.18):
-		_fail("Closed door leaves must meet exactly at the centre line.")
+	if not is_equal_approx(left_door.position.x, -2.36) or not is_equal_approx(right_door.position.x, 2.36):
+		_fail("Hinged entrance leaves must be mounted on their outer-edge pivots.")
+		return
+	var left_entrance_visual := left_door.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D
+	var right_entrance_visual := right_door.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D
+	if left_entrance_visual == null or right_entrance_visual == null or not is_equal_approx(left_entrance_visual.position.x, 1.18) or not is_equal_approx(right_entrance_visual.position.x, -1.18):
+		_fail("The two hinged entrance panels must meet cleanly at the centre while rotating from their outer hinges.")
 		return
 	for door_leaf in [left_door, right_door]:
 		var door_visual := door_leaf.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D
@@ -1482,11 +1487,11 @@ func _run_test_factory_test() -> void:
 			_fail("Each moving door must use one combined frame-and-glass mesh surface.")
 			return
 		var door_material := door_visual.material_override as StandardMaterial3D
-		if door_material == null or not door_material.vertex_color_use_as_albedo or door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
-			_fail("Door frame and tinted glass must share one textureless vertex-coloured surface.")
+		if door_material == null or not door_material.vertex_color_use_as_albedo or door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or door_visual.get_meta("door_design", "") != "Metal":
+			_fail("The default Metal entrance must use its opaque, textureless vertex-coloured finish.")
 			return
-		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.40) or not is_equal_approx(door_material.clearcoat, 0.12) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
-			_fail("Moving entrance doors must use the finished satin-metal and coated-glass surface profile.")
+		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.52) or not is_equal_approx(door_material.metallic, 0.34) or not is_equal_approx(door_material.clearcoat, 0.12) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
+			_fail("Moving entrance doors must use the selected finished Metal surface profile.")
 			return
 		if door_collision == null or not door_collision.shape is BoxShape3D:
 			_fail("Each sliding door leaf must block the entrance while closed.")
