@@ -4249,7 +4249,7 @@ func _open_building_worksite() -> void:
 	if overlay == null:
 		push_error("[TestFactory] Building Worksite scene could not be instantiated.")
 		return
-if not is_instance_valid(confirm_modal):
+	if not is_instance_valid(confirm_modal):
 		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
 	if not is_instance_valid(confirm_modal):
 		confirm_modal = ConfirmModalScript.new() as CanvasLayer

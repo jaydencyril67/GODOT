@@ -94,7 +94,7 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("cabin_floor_finish_rise_metres", CABIN_FLOOR_FINISH_RISE)
 	set_meta("floor_selector_style_profile", "matching_dark_teal_round_action_button_palette")
 	set_meta("door_profile", "interlocked_center_opening_landing_and_cabin_doors")
-	set_meta("floor_selection_profile", "ten_floor_interactive_in_cabin_panel")
+	set_meta("floor_selection_profile", "configurable_floor_count_interactive_in_cabin_panel")
 	set_meta("door_obstruction_protection", true)
 	set_meta("doors_interlocked_with_car_movement", true)
 	set_meta("travel_speed_metres_per_second", TRAVEL_SPEED)
@@ -427,7 +427,7 @@ func _build_cabin(elevator_index: int) -> void:
 
 func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, side_sign: float) -> void:
 	# A real wall-mounted destination fixture moves with the cabin. The complete
-	# fixture is the gaze target; its ten tactile floor markings remain 3D visuals,
+	# fixture is the gaze target; its tactile floor markings remain 3D visuals,
 	# while one full floor chooser appears on screen when the panel is viewed.
 	var wall_sign := -side_sign
 	var panel := Node3D.new()
