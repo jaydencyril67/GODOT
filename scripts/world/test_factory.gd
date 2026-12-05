@@ -1119,13 +1119,18 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_fixture_render_batch_count", 1)
 	building.set_meta("dynamic_interior_light_count", 0)
 	building.set_meta("interior_light_shadow_count", 0)
-	building.set_meta("front_entry_glass_panel_count", 5)
+	var entrance_uses_glazing := door_design == "Glass" or door_design == "Frosted Glass"
+	building.set_meta("front_entry_glass_panel_count", 5 if entrance_uses_glazing else 3)
 	building.set_meta("front_entry_fixed_glass_panel_count", 3)
-	building.set_meta("front_entry_moving_glass_panel_count", 2)
+	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
+	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
 	building.set_meta("front_entry_door_leaf_width_metres", 2.36)
 	building.set_meta("front_entry_door_clear_passage_width", 4.72)
 	building.set_meta("front_entry_door_state", "closed")
+	building.set_meta("front_entry_door_type", room_door_type)
+	building.set_meta("front_entry_door_design", door_design)
+	building.set_meta("front_entry_door_opening_style", "paired_center_split_horizontal_sliding_apart" if room_door_type == "Sliding" else "double_leaf_center_split_hinged_swing")
 	building.set_meta("front_entry_door_closed_gap_metres", 0.0)
 	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
 	building.set_meta("front_entry_door_closed_center_offset_metres", 1.18)
@@ -2441,6 +2446,14 @@ func _append_stage_3_3_entrance_detail(
 
 
 func _build_entrance_door_system(building: Node3D) -> void:
+	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
+		entrance_door_tween.kill()
+	entrance_door_leaves.clear()
+	entrance_door_open = false
+	entrance_door_closing = false
+	entrance_door_auto_close_remaining = 0.0
+	entrance_door_obstruction_reopen_count = 0
+	entrance_door_obstruction_sensor = null
 	entrance_door_system = Node3D.new()
 	entrance_door_system.name = "EntranceDoorSystem"
 	var design_profile := _get_door_design_profile()
@@ -2474,14 +2487,15 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	var obstruction_shape := CollisionShape3D.new()
 	obstruction_shape.name = "EntranceDoorObstructionShape"
 	var obstruction_box := BoxShape3D.new()
-	obstruction_box.size = ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE
+	var obstruction_sensor_size := ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE if sliding else Vector3(12.6, 2.95, 5.2)
+	obstruction_box.size = obstruction_sensor_size
 	obstruction_shape.shape = obstruction_box
 	entrance_door_obstruction_sensor.add_child(obstruction_shape)
 	entrance_door_system.add_child(entrance_door_obstruction_sensor)
 	entrance_door_system.set_meta("automatic_close_enabled", true)
 	entrance_door_system.set_meta("automatic_close_hold_seconds", ENTRANCE_DOOR_HOLD_OPEN_SECONDS)
 	entrance_door_system.set_meta("obstruction_recheck_seconds", ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS)
-	entrance_door_system.set_meta("obstruction_sensor_size", ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE)
+	entrance_door_system.set_meta("obstruction_sensor_size", obstruction_sensor_size)
 	entrance_door_system.set_meta("obstruction_reopen_count", 0)
 
 	var door_material := _create_door_surface_material()
@@ -3054,7 +3068,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("hinge_visibility", "none_sliding_guide_hardware" if is_sliding_door else "small_low_profile_nearly_unnoticeable")
 	room_door_multimesh.set_meta("finish_detail_stage", "5.6")
 	room_door_multimesh.set_meta("surface_finish_profile", str(_get_door_design_profile()["surface_finish_profile"]))
-	room_door_multimesh.set_meta("hardware_finish_profile", "dark_metal_sliding_guides_and_recessed_pulls" if is_sliding_door else "dark_metal_hinges_and_recessed_handles")
+	room_door_multimesh.set_meta("hardware_finish_profile", str(_get_door_design_profile()["hardware_profile"]) if not is_sliding_door else "dark_metal_sliding_guides_and_recessed_pulls")
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
