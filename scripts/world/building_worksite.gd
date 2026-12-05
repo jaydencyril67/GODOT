@@ -8,6 +8,9 @@ const TEXT_MUTED := Color("#AAA49A")
 const ACCENT := Color("#C58A3A")
 const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
+const DEFAULT_FLOOR_COLOR := "#C9C6BD"
+const DEFAULT_FLOOR_DESIGN := "Square Grid"
+const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
 
 
 class PaintColorSpectrum extends Control:
@@ -148,6 +151,23 @@ var rooms_selection_title: Label
 var door_type_button: Button
 var door_type_selection_row: HBoxContainer
 var door_type_selection_title: Label
+var floor_design_button: Button
+var floor_design_selection_row: HBoxContainer
+var floor_design_selection_title: Label
+var floor_design_picker_content: VBoxContainer
+var floor_design_grid: GridContainer
+var floor_design_current_value: Label
+var floor_color_spectrum: PaintColorSpectrum
+var floor_color_hue_bar: PaintHueBar
+var floor_color_hex_input: LineEdit
+var floor_color_preview_swatch: ColorRect
+var floor_color_preview_hex: Label
+var floor_color_status: Label
+var selected_floor_design_tab := "Design"
+var selected_floor_design := DEFAULT_FLOOR_DESIGN
+var floor_design_selection_draft := DEFAULT_FLOOR_DESIGN
+var selected_floor_color := DEFAULT_FLOOR_COLOR
+var floor_color_selection_draft := DEFAULT_FLOOR_COLOR
 var paint_button: Button
 var paint_selection_row: HBoxContainer
 var paint_selection_title: Label
@@ -180,7 +200,9 @@ func configure(
 	initial_rooms_per_floor: int = 12,
 	initial_door_type: String = "Push/Pull",
 	initial_exterior_paint_color: String = DEFAULT_EXTERIOR_PAINT_COLOR,
-	initial_interior_paint_color: String = DEFAULT_INTERIOR_PAINT_COLOR
+	initial_interior_paint_color: String = DEFAULT_INTERIOR_PAINT_COLOR,
+	initial_floor_design: String = DEFAULT_FLOOR_DESIGN,
+	initial_floor_color: String = DEFAULT_FLOOR_COLOR
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -193,6 +215,10 @@ func configure(
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
 	paint_draft_interior_color = selected_interior_paint_color
+	selected_floor_design = FLOOR_DESIGNS[0] if not FLOOR_DESIGNS.has(initial_floor_design) else initial_floor_design
+	floor_design_selection_draft = selected_floor_design
+	selected_floor_color = _normalise_paint_hex(initial_floor_color, DEFAULT_FLOOR_COLOR)
+	floor_color_selection_draft = selected_floor_color
 
 
 func _normalise_paint_hex(value: String, fallback: String) -> String:
@@ -209,6 +235,8 @@ func _ready() -> void:
 	set_meta("floor_count_configuration_available", true)
 	set_meta("door_type_configuration_available", true)
 	set_meta("paint_configuration_available", true)
+	set_meta("floor_design_configuration_available", true)
+	set_meta("floor_color_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
 	_build_shell()
 	_build_configuration_controls()
@@ -381,6 +409,14 @@ func _build_configuration_controls() -> void:
 	configuration_stack.add_child(door_type_selection_row)
 	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
 	door_type_button = door_type_selection_row.get_node("BuildingDoorTypeButton") as Button
+
+	floor_design_selection_row = _create_configuration_row(
+		"BuildingFloorDesignRow", "BuildingFloorDesignTitle", "FLOOR DESIGN",
+		"BuildingFloorDesignButton", selected_floor_design.to_upper(), _open_floor_design_picker
+	)
+	configuration_stack.add_child(floor_design_selection_row)
+	floor_design_selection_title = floor_design_selection_row.get_node("BuildingFloorDesignTitle") as Label
+	floor_design_button = floor_design_selection_row.get_node("BuildingFloorDesignButton") as Button
 
 	paint_selection_row = _create_configuration_row(
 		"BuildingPaintRow", "BuildingPaintTitle", "PAINT",
@@ -646,6 +682,311 @@ func _apply_door_type_selection() -> void:
 	selected_door_type = _normalise_door_type(door_type_selection_draft)
 	_update_floor_count_display()
 
+
+
+
+
+func _open_floor_design_picker() -> void:
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		return
+	floor_design_selection_draft = selected_floor_design
+	floor_color_selection_draft = selected_floor_color
+	selected_floor_design_tab = "Design"
+	_build_floor_design_picker_content()
+	confirm_modal.call(
+		"show_fullscreen_custom_prompt",
+		"FLOOR DESIGN",
+		floor_design_picker_content,
+		"APPLY",
+		Callable(self, "_apply_floor_design_selection")
+	)
+
+
+func _build_floor_design_picker_content() -> void:
+	floor_design_picker_content = VBoxContainer.new()
+	floor_design_picker_content.name = "BuildingFloorDesignPickerContent"
+	floor_design_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_design_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+
+	var tabs := HBoxContainer.new()
+	tabs.name = "BuildingFloorDesignTabs"
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+	floor_design_picker_content.add_child(tabs)
+	for tab_name in ["Design", "Color"]:
+		var tab_button := Button.new()
+		tab_button.name = "BuildingFloorDesignTab_" + tab_name
+		tab_button.text = "FLOOR DESIGN" if tab_name == "Design" else "FLOOR COLOR"
+		tab_button.custom_minimum_size = Vector2(0.0, _scaled(42.0))
+		tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab_button.focus_mode = Control.FOCUS_NONE
+		tab_button.add_theme_font_size_override("font_size", _scaled_font(13))
+		tab_button.add_theme_color_override("font_color", TEXT_MAIN)
+		_style_floor_option(tab_button, tab_name == selected_floor_design_tab)
+		tab_button.pressed.connect(_select_floor_design_tab.bind(tab_name))
+		tabs.add_child(tab_button)
+
+	var design_panel := VBoxContainer.new()
+	design_panel.name = "BuildingFloorDesignOptions"
+	design_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	design_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	design_panel.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+	floor_design_picker_content.add_child(design_panel)
+
+	floor_design_current_value = Label.new()
+	floor_design_current_value.name = "BuildingFloorDesignCurrentValue"
+	floor_design_current_value.text = "SELECTED: " + floor_design_selection_draft.to_upper()
+	floor_design_current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	floor_design_current_value.add_theme_font_size_override("font_size", _scaled_font(16))
+	floor_design_current_value.add_theme_color_override("font_color", TEXT_MUTED)
+	design_panel.add_child(floor_design_current_value)
+
+	floor_design_grid = GridContainer.new()
+	floor_design_grid.name = "BuildingFloorDesignGrid"
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	floor_design_grid.columns = 5 if viewport_width >= 600.0 else 2
+	floor_design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_design_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
+	floor_design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
+	design_panel.add_child(floor_design_grid)
+
+	for design_name in FLOOR_DESIGNS:
+		var option_button := Button.new()
+		option_button.name = "BuildingFloorDesignOption_" + design_name.replace(" ", "").replace("/", "")
+		option_button.text = design_name.to_upper()
+		option_button.set_meta("floor_design_value", design_name)
+		option_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(58.0))
+		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.focus_mode = Control.FOCUS_NONE
+		option_button.add_theme_font_size_override("font_size", _scaled_font(12))
+		option_button.add_theme_color_override("font_color", TEXT_MAIN)
+		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_style_floor_option(option_button, design_name == floor_design_selection_draft)
+		option_button.pressed.connect(_on_floor_design_option_pressed.bind(design_name))
+		floor_design_grid.add_child(option_button)
+
+	var color_panel := _build_floor_color_picker_panel()
+	floor_design_picker_content.add_child(color_panel)
+	_select_floor_design_tab(selected_floor_design_tab)
+
+
+func _build_floor_color_picker_panel() -> VBoxContainer:
+	var color_panel := VBoxContainer.new()
+	color_panel.name = "BuildingFloorColorOptions"
+	color_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	color_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	color_panel.add_theme_constant_override("separation", roundi(_scaled(6.0)))
+
+	var preview_row := HBoxContainer.new()
+	preview_row.name = "BuildingFloorColorPreviewRow"
+	preview_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	preview_row.add_theme_constant_override("separation", roundi(_scaled(9.0)))
+	color_panel.add_child(preview_row)
+
+	floor_color_preview_swatch = ColorRect.new()
+	floor_color_preview_swatch.name = "BuildingFloorColorPreviewSwatch"
+	floor_color_preview_swatch.custom_minimum_size = Vector2(_scaled(54.0), _scaled(27.0))
+	floor_color_preview_swatch.color = Color(floor_color_selection_draft)
+	preview_row.add_child(floor_color_preview_swatch)
+
+	floor_color_preview_hex = Label.new()
+	floor_color_preview_hex.name = "BuildingFloorColorPreviewHex"
+	floor_color_preview_hex.text = floor_color_selection_draft
+	floor_color_preview_hex.add_theme_font_size_override("font_size", _scaled_font(12))
+	floor_color_preview_hex.add_theme_color_override("font_color", TEXT_MAIN)
+	preview_row.add_child(floor_color_preview_hex)
+
+	var spectrum_title := Label.new()
+	spectrum_title.text = "COLOR SPECTRUM"
+	spectrum_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	spectrum_title.add_theme_color_override("font_color", ACCENT)
+	color_panel.add_child(spectrum_title)
+
+	floor_color_spectrum = PaintColorSpectrum.new()
+	floor_color_spectrum.name = "BuildingFloorColorSpectrum"
+	floor_color_spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_color_spectrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_color_spectrum.custom_minimum_size = Vector2(0.0, clampf(get_viewport().get_visible_rect().size.y * 0.27, 112.0, 168.0))
+	floor_color_spectrum.color_changed.connect(_on_floor_color_spectrum_changed)
+	color_panel.add_child(floor_color_spectrum)
+
+	var hue_title := Label.new()
+	hue_title.text = "HUE"
+	hue_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	hue_title.add_theme_color_override("font_color", ACCENT)
+	color_panel.add_child(hue_title)
+
+	floor_color_hue_bar = PaintHueBar.new()
+	floor_color_hue_bar.name = "BuildingFloorColorHue"
+	floor_color_hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_color_hue_bar.hue_changed.connect(_on_floor_color_hue_changed)
+	color_panel.add_child(floor_color_hue_bar)
+
+	var hex_title := Label.new()
+	hex_title.text = "HEX CODE"
+	hex_title.add_theme_font_size_override("font_size", _scaled_font(10))
+	hex_title.add_theme_color_override("font_color", ACCENT)
+	color_panel.add_child(hex_title)
+
+	var hex_row := HBoxContainer.new()
+	hex_row.name = "BuildingFloorColorHexRow"
+	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hex_row.add_theme_constant_override("separation", roundi(_scaled(6.0)))
+	color_panel.add_child(hex_row)
+
+	floor_color_hex_input = LineEdit.new()
+	floor_color_hex_input.name = "BuildingFloorColorHexInput"
+	floor_color_hex_input.placeholder_text = "#RRGGBB"
+	floor_color_hex_input.text = floor_color_selection_draft
+	floor_color_hex_input.max_length = 7
+	floor_color_hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	floor_color_hex_input.custom_minimum_size = Vector2(0.0, _scaled(36.0))
+	floor_color_hex_input.add_theme_color_override("font_color", TEXT_MAIN)
+	floor_color_hex_input.add_theme_color_override("font_placeholder_color", TEXT_MUTED)
+	floor_color_hex_input.add_theme_color_override("caret_color", ACCENT)
+	var hex_style := StyleBoxFlat.new()
+	hex_style.bg_color = Color("#202326")
+	hex_style.border_color = Color("#514B40")
+	hex_style.set_border_width_all(1)
+	hex_style.set_corner_radius_all(7)
+	hex_style.content_margin_left = 8.0
+	hex_style.content_margin_right = 8.0
+	floor_color_hex_input.add_theme_stylebox_override("normal", hex_style)
+	floor_color_hex_input.add_theme_stylebox_override("focus", hex_style)
+	floor_color_hex_input.add_theme_stylebox_override("read_only", hex_style)
+	floor_color_hex_input.text_submitted.connect(_on_floor_color_hex_submitted)
+	hex_row.add_child(floor_color_hex_input)
+
+	var apply_hex := Button.new()
+	apply_hex.name = "ApplyBuildingFloorColorHexButton"
+	apply_hex.text = "APPLY"
+	apply_hex.custom_minimum_size = Vector2(_scaled(66.0), _scaled(36.0))
+	apply_hex.focus_mode = Control.FOCUS_NONE
+	apply_hex.add_theme_font_size_override("font_size", _scaled_font(11))
+	_style_floor_option(apply_hex, true)
+	apply_hex.pressed.connect(_on_floor_color_hex_apply)
+	hex_row.add_child(apply_hex)
+
+	floor_color_status = Label.new()
+	floor_color_status.name = "BuildingFloorColorStatus"
+	floor_color_status.text = "FLOOR COLOR"
+	floor_color_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	floor_color_status.add_theme_font_size_override("font_size", _scaled_font(10))
+	floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
+	color_panel.add_child(floor_color_status)
+
+	_refresh_floor_color_picker_controls()
+	return color_panel
+
+
+func _select_floor_design_tab(tab_name: String) -> void:
+	if tab_name != "Design" and tab_name != "Color":
+		return
+	selected_floor_design_tab = tab_name
+	if is_instance_valid(floor_design_picker_content):
+		var design_panel := floor_design_picker_content.get_node_or_null("BuildingFloorDesignOptions") as Control
+		var color_panel := floor_design_picker_content.get_node_or_null("BuildingFloorColorOptions") as Control
+		if is_instance_valid(design_panel):
+			design_panel.visible = tab_name == "Design"
+		if is_instance_valid(color_panel):
+			color_panel.visible = tab_name == "Color"
+		for tab_name_value in ["Design", "Color"]:
+			var tab_button := floor_design_picker_content.find_child("BuildingFloorDesignTab_" + tab_name_value, true, false) as Button
+			if is_instance_valid(tab_button):
+				_style_floor_option(tab_button, tab_name_value == tab_name)
+
+
+func _on_floor_design_option_pressed(design_name: String) -> void:
+	if not FLOOR_DESIGNS.has(design_name):
+		return
+	floor_design_selection_draft = design_name
+	if is_instance_valid(floor_design_current_value):
+		floor_design_current_value.text = "SELECTED: " + design_name.to_upper()
+	if is_instance_valid(floor_design_grid):
+		for child in floor_design_grid.get_children():
+			var option_button := child as Button
+			if is_instance_valid(option_button):
+				_style_floor_option(option_button, str(option_button.get_meta("floor_design_value", "")) == design_name)
+
+
+func _active_floor_color_draft() -> Color:
+	return Color(floor_color_selection_draft)
+
+
+func _refresh_floor_color_picker_controls() -> void:
+	var selected_color := _active_floor_color_draft()
+	if is_instance_valid(floor_color_spectrum):
+		floor_color_spectrum.set_color_value(selected_color)
+	if is_instance_valid(floor_color_hue_bar):
+		floor_color_hue_bar.set_hue(selected_color.h)
+	if is_instance_valid(floor_color_hex_input):
+		floor_color_hex_input.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(floor_color_preview_swatch):
+		floor_color_preview_swatch.color = selected_color
+	if is_instance_valid(floor_color_preview_hex):
+		floor_color_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(floor_color_status):
+		floor_color_status.text = "FLOOR COLOR"
+		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
+
+
+func _set_floor_color_draft(color: Color) -> void:
+	var hex_value := "#" + color.to_html(false).to_upper()
+	floor_color_selection_draft = hex_value
+	if is_instance_valid(floor_color_preview_swatch):
+		floor_color_preview_swatch.color = color
+	if is_instance_valid(floor_color_preview_hex):
+		floor_color_preview_hex.text = hex_value
+	if is_instance_valid(floor_color_hex_input):
+		floor_color_hex_input.text = hex_value
+	if is_instance_valid(floor_color_status):
+		floor_color_status.text = "FLOOR COLOR"
+		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
+	if is_instance_valid(floor_color_hue_bar):
+		floor_color_hue_bar.set_hue(color.h)
+
+
+func _on_floor_color_spectrum_changed(color: Color) -> void:
+	_set_floor_color_draft(color)
+
+
+func _on_floor_color_hue_changed(hue: float) -> void:
+	if not is_instance_valid(floor_color_spectrum):
+		return
+	floor_color_spectrum.set_hue(hue)
+	_set_floor_color_draft(Color.from_hsv(
+		hue, floor_color_spectrum.saturation, floor_color_spectrum.brightness
+	))
+
+
+func _on_floor_color_hex_submitted(value: String) -> void:
+	_apply_floor_color_hex(value)
+
+
+func _on_floor_color_hex_apply() -> void:
+	if is_instance_valid(floor_color_hex_input):
+		_apply_floor_color_hex(floor_color_hex_input.text)
+
+
+func _apply_floor_color_hex(value: String) -> void:
+	var hex_value := value.strip_edges().trim_prefix("#")
+	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
+		if is_instance_valid(floor_color_status):
+			floor_color_status.text = "INVALID HEX CODE — USE #RRGGBB"
+			floor_color_status.add_theme_color_override("font_color", Color("#FF7777"))
+		return
+	_set_floor_color_draft(Color.from_string("#" + hex_value, _active_floor_color_draft()))
+
+
+func _apply_floor_design_selection() -> void:
+	selected_floor_design = FLOOR_DESIGNS[0] if not FLOOR_DESIGNS.has(floor_design_selection_draft) else floor_design_selection_draft
+	selected_floor_color = _normalise_paint_hex(floor_color_selection_draft, DEFAULT_FLOOR_COLOR)
+	_update_floor_count_display()
 
 
 func _open_paint_picker() -> void:
@@ -961,11 +1302,15 @@ func _update_floor_count_display() -> void:
 		door_type_button.text = selected_door_type.to_upper()
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT"
+	if is_instance_valid(floor_design_button):
+		floor_design_button.text = selected_floor_design.to_upper()
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
+	set_meta("selected_floor_design", selected_floor_design)
+	set_meta("selected_floor_color", selected_floor_color)
 
 
 func _on_create_building_pressed() -> void:
@@ -978,7 +1323,9 @@ func _on_create_building_pressed() -> void:
 		"rooms_per_floor": selected_rooms_per_floor,
 		"door_type": selected_door_type,
 		"exterior_paint_color": selected_exterior_paint_color,
-		"interior_paint_color": selected_interior_paint_color
+		"interior_paint_color": selected_interior_paint_color,
+		"floor_design": selected_floor_design,
+		"floor_color": selected_floor_color
 	})
 
 
