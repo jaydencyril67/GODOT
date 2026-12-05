@@ -313,6 +313,11 @@ var world_touch_dragging := false
 var interaction_proximity_sensor: Area3D
 var world_interaction_manager: Node
 var world_interaction_button: Button
+var elevator_selection_overlay: PanelContainer
+var elevator_selection_status_label: Label
+var active_elevator_selection_index := -1
+var elevator_selection_target_id := 0
+var elevator_selection_dismissed := false
 var mouse_look_active := false
 var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
@@ -2521,13 +2526,15 @@ func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> S
 			if window_index < 0 or window_index >= window_data.size():
 				return ""
 			return "Close" if bool(window_open_states.get(window_index, false)) else "Open"
-		"elevator_hall_call":
-			return "Up" if str(interaction_node.get_meta("call_direction", "")) == "up" else "Down"
-		"elevator_floor_button":
-			var floor_index := int(interaction_node.get_meta("floor_index", -1))
-			if floor_index < 0 or floor_index >= FLOOR_COUNT:
+		"elevator_landing_door":
+			if not is_instance_valid(elevator_system):
 				return ""
-			return str(floor_index + 1)
+			var elevator_index := int(interaction_node.get_meta("elevator_index", -1))
+			var floor_index := int(interaction_node.get_meta("floor_index", -1))
+			var interaction_state: Dictionary = elevator_system.call("get_interaction_state", elevator_index, floor_index)
+			return str(interaction_state.get("label", "Call"))
+		"elevator_floor_selector", "elevator_hall_call", "elevator_floor_button":
+			return ""
 	return ""
 
 
@@ -2557,9 +2564,11 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 				return false
 			_set_window_open(window_index, not bool(window_open_states.get(window_index, false)))
 			return true
-		"elevator_hall_call", "elevator_floor_button":
+		"elevator_landing_door":
 			if is_instance_valid(elevator_system):
 				return bool(elevator_system.call("handle_world_interaction", interaction_node))
+		"elevator_floor_selector", "elevator_hall_call", "elevator_floor_button":
+			return false
 	return false
 
 
@@ -3828,13 +3837,13 @@ func _build_interface() -> void:
 	world_interaction_button.focus_mode = Control.FOCUS_NONE
 	world_interaction_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	world_interaction_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	world_interaction_button.custom_minimum_size = Vector2(104.0, 52.0)
+	world_interaction_button.custom_minimum_size = Vector2(82.0, 82.0)
 	world_interaction_button.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	world_interaction_button.offset_left = -128.0
+	world_interaction_button.offset_left = -106.0
 	world_interaction_button.offset_right = -24.0
 	world_interaction_button.offset_top = 42.0
-	world_interaction_button.offset_bottom = 94.0
-	world_interaction_button.add_theme_font_size_override("font_size", 14)
+	world_interaction_button.offset_bottom = 124.0
+	world_interaction_button.add_theme_font_size_override("font_size", 11)
 	world_interaction_button.add_theme_color_override("font_color", Color.WHITE)
 	world_interaction_button.add_theme_color_override("font_pressed_color", Color.WHITE)
 	world_interaction_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
@@ -3843,6 +3852,8 @@ func _build_interface() -> void:
 	world_interaction_button.set_meta("contextual_interaction_button", true)
 	world_interaction_button.set_meta("control_side", "right")
 	world_interaction_button.set_meta("short_action_labels_only", true)
+	world_interaction_button.set_meta("round_action_button", true)
+	world_interaction_button.set_meta("matches_movement_action_button_size", true)
 	world_interaction_button.set_meta("visible_only_when_near_and_looking", true)
 	root.add_child(world_interaction_button)
 
@@ -3861,6 +3872,153 @@ func _build_interface() -> void:
 		WORLD_INTERACTION_COLLISION_LAYER,
 		1
 	)
+	_build_elevator_selection_overlay(root)
+
+
+func _build_elevator_selection_overlay(root: Control) -> void:
+	elevator_selection_overlay = PanelContainer.new()
+	elevator_selection_overlay.name = "ElevatorFloorSelectionOverlay"
+	elevator_selection_overlay.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	elevator_selection_overlay.offset_left = -226.0
+	elevator_selection_overlay.offset_right = -16.0
+	elevator_selection_overlay.offset_top = -166.0
+	elevator_selection_overlay.offset_bottom = 166.0
+	elevator_selection_overlay.custom_minimum_size = Vector2(210.0, 332.0)
+	elevator_selection_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	elevator_selection_overlay.visible = false
+	elevator_selection_overlay.set_meta("full_floor_selection_panel", true)
+	elevator_selection_overlay.set_meta("floor_choice_count", FLOOR_COUNT)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#101B20")
+	panel_style.border_color = Color("#829295")
+	panel_style.border_width_top = 1
+	panel_style.border_width_bottom = 1
+	panel_style.border_width_left = 1
+	panel_style.border_width_right = 1
+	panel_style.corner_radius_top_left = 12
+	panel_style.corner_radius_top_right = 12
+	panel_style.corner_radius_bottom_left = 12
+	panel_style.corner_radius_bottom_right = 12
+	panel_style.content_margin_left = 10.0
+	panel_style.content_margin_right = 10.0
+	panel_style.content_margin_top = 10.0
+	panel_style.content_margin_bottom = 10.0
+	elevator_selection_overlay.add_theme_stylebox_override("panel", panel_style)
+	root.add_child(elevator_selection_overlay)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	elevator_selection_overlay.add_child(content)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	content.add_child(header)
+
+	var title := Label.new()
+	title.text = "SELECT FLOOR"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", Color("#E7F1F0"))
+	header.add_child(title)
+
+	var close_button := Button.new()
+	close_button.name = "ElevatorFloorSelectionCloseButton"
+	close_button.text = "×"
+	close_button.custom_minimum_size = Vector2(30.0, 30.0)
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.add_theme_font_size_override("font_size", 17)
+	close_button.add_theme_color_override("font_color", Color.WHITE)
+	close_button.add_theme_stylebox_override("normal", _make_round_button_style(Color("#173B42")))
+	close_button.add_theme_stylebox_override("hover", _make_round_button_style(Color("#24515A")))
+	close_button.add_theme_stylebox_override("pressed", _make_round_button_style(Color("#28745F")))
+	close_button.pressed.connect(_dismiss_elevator_selection)
+	header.add_child(close_button)
+
+	elevator_selection_status_label = Label.new()
+	elevator_selection_status_label.name = "ElevatorFloorSelectionStatus"
+	elevator_selection_status_label.text = "CURRENT: G"
+	elevator_selection_status_label.add_theme_font_size_override("font_size", 10)
+	elevator_selection_status_label.add_theme_color_override("font_color", Color("#9FE3D6"))
+	content.add_child(elevator_selection_status_label)
+
+	var floor_grid := GridContainer.new()
+	floor_grid.name = "ElevatorFloorChoiceGrid"
+	floor_grid.columns = 2
+	floor_grid.add_theme_constant_override("h_separation", 8)
+	floor_grid.add_theme_constant_override("v_separation", 7)
+	content.add_child(floor_grid)
+
+	for floor_index in range(FLOOR_COUNT):
+		var floor_button := Button.new()
+		var floor_label := "G" if floor_index == 0 else "%02d" % (floor_index + 1)
+		floor_button.name = "ElevatorFloorChoice_%s" % floor_label
+		floor_button.text = floor_label
+		floor_button.custom_minimum_size = Vector2(82.0, 42.0)
+		floor_button.focus_mode = Control.FOCUS_NONE
+		floor_button.tooltip_text = "Ground floor" if floor_index == 0 else "Floor %d" % (floor_index + 1)
+		floor_button.set_meta("floor_index", floor_index)
+		floor_button.add_theme_font_size_override("font_size", 13)
+		floor_button.add_theme_color_override("font_color", Color.WHITE)
+		floor_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+		floor_button.add_theme_stylebox_override("normal", _make_floor_choice_style(Color("#173B42")))
+		floor_button.add_theme_stylebox_override("hover", _make_floor_choice_style(Color("#24515A")))
+		floor_button.add_theme_stylebox_override("pressed", _make_floor_choice_style(Color("#28745F")))
+		floor_button.pressed.connect(_on_elevator_floor_choice_pressed.bind(floor_index))
+		floor_grid.add_child(floor_button)
+
+
+func _on_elevator_floor_choice_pressed(floor_index: int) -> void:
+	if is_instance_valid(elevator_system) and active_elevator_selection_index >= 0:
+		elevator_system.call("request_floor", active_elevator_selection_index, floor_index, true)
+	_dismiss_elevator_selection()
+
+
+func _dismiss_elevator_selection() -> void:
+	elevator_selection_dismissed = true
+	if is_instance_valid(elevator_selection_overlay):
+		elevator_selection_overlay.visible = false
+
+
+func _update_elevator_selection_overlay() -> void:
+	if not is_instance_valid(elevator_selection_overlay) or not is_instance_valid(world_interaction_manager):
+		return
+	var target := world_interaction_manager.call("get_current_target") as Node
+	if is_instance_valid(target) and str(target.get_meta("interaction_type", "")) == "elevator_floor_selector":
+		var target_id := int(target.get_instance_id())
+		if target_id != elevator_selection_target_id:
+			elevator_selection_target_id = target_id
+			elevator_selection_dismissed = false
+		active_elevator_selection_index = int(target.get_meta("elevator_index", -1))
+		elevator_selection_overlay.visible = not elevator_selection_dismissed
+		if elevator_selection_overlay.visible:
+			if is_instance_valid(world_interaction_button):
+				world_interaction_button.visible = false
+			var current_floor := 0
+			if is_instance_valid(elevator_system) and active_elevator_selection_index >= 0:
+				var state: Dictionary = elevator_system.call("get_elevator_state", active_elevator_selection_index)
+				current_floor = int(state.get("current_floor", 0))
+			elevator_selection_status_label.text = "CURRENT: %s" % ("G" if current_floor == 0 else "%02d" % (current_floor + 1))
+		return
+	elevator_selection_target_id = 0
+	active_elevator_selection_index = -1
+	elevator_selection_dismissed = false
+	elevator_selection_overlay.visible = false
+
+
+func _make_floor_choice_style(background_color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background_color
+	style.border_color = Color("#829295")
+	style.border_width_top = 1
+	style.border_width_bottom = 1
+	style.border_width_left = 1
+	style.border_width_right = 1
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 8
+	style.corner_radius_bottom_left = 8
+	style.corner_radius_bottom_right = 8
+	return style
 
 
 func _make_movement_action_button(
@@ -4028,6 +4186,7 @@ func _update_movement_diagnostics(
 
 func _process(_delta: float) -> void:
 	_update_camera()
+	_update_elevator_selection_overlay()
 func _update_camera() -> void:
 	if not is_instance_valid(player_camera) or not is_instance_valid(player):
 		return
