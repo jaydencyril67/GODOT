@@ -35,7 +35,6 @@ func _run_elevator_cabin_occlusion_test() -> void:
 		_fail("The shaft must remain free of repeated horizontal graphite floor bands.")
 		return
 
-	var cabin_visuals: Array[MeshInstance3D] = []
 	var cabin_bodies: Array[AnimatableBody3D] = []
 	var left_return_shapes: Array[CollisionShape3D] = []
 	var fixed_local_positions: Array[Vector3] = []
@@ -101,7 +100,6 @@ func _run_elevator_cabin_occlusion_test() -> void:
 			_fail("%s clear centre-door opening dimensions have changed." % cabin_name)
 			return
 
-		cabin_visuals.append(cabin_visual)
 		cabin_bodies.append(car)
 		left_return_shapes.append(left_return)
 		fixed_local_positions.append(left_return.position)
@@ -115,7 +113,8 @@ func _run_elevator_cabin_occlusion_test() -> void:
 		return
 	elevator.call("_update_elevator", 0, 0.6)
 	var after_travel_state: Dictionary = elevator.call("get_elevator_state", 0)
-	if float((after_travel_state.get("car_position", Vector3.ZERO) as Vector3).y) <= 0.01:
+	var after_travel_car_position: Vector3 = after_travel_state.get("car_position", Vector3.ZERO)
+	if after_travel_car_position.y <= 0.01:
 		_fail("The passenger cabin did not move during the travel check.")
 		return
 	if not left_return_shapes[0].position.is_equal_approx(fixed_local_positions[0]):
