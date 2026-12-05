@@ -104,13 +104,9 @@ func _build_shafts() -> void:
 			_append_box(frame_tool, unit_box, Vector3(0.14, shaft_height, 0.14),
 				Vector3(center_x + x_offset, shaft_center_y, SHAFT_WIDTH * 0.5))
 
-		# Strong graphite floor bands, guide rails and the glazed shaft enclosure.
-		for floor_index in range(FLOOR_COUNT + 1):
-			var datum_y := float(floor_index) * FLOOR_HEIGHT
-			_append_box(frame_tool, unit_box, Vector3(SHAFT_DEPTH, 0.075, 0.12),
-				Vector3(center_x, datum_y, -SHAFT_WIDTH * 0.5 + 0.02))
-			_append_box(frame_tool, unit_box, Vector3(SHAFT_DEPTH, 0.075, 0.12),
-				Vector3(center_x, datum_y, SHAFT_WIDTH * 0.5 - 0.02))
+		# Keep the continuous vertical guide rails, but do not draw horizontal
+		# graphite floor bands across the glazed shaft. Those bands read as stacked
+		# black floor plates as the passenger car passes each landing.
 		for guide_x in [-0.95, 0.95]:
 			_append_box(frame_tool, unit_box, Vector3(0.075, FLOOR_HEIGHT * FLOOR_COUNT - 0.2, 0.075),
 				Vector3(center_x + guide_x, shaft_center_y, -1.52))
@@ -156,6 +152,9 @@ func _build_shafts() -> void:
 		frame_material.roughness = 0.58
 		frame_material.metallic = 0.28
 		frame_visual.material_override = frame_material
+		frame_visual.set_meta("horizontal_floor_band_count", 0)
+		frame_visual.set_meta("vertical_guide_rail_count", 4)
+		frame_visual.set_meta("stacked_floor_plate_visuals_removed", true)
 		frame_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		frame_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(frame_visual)
