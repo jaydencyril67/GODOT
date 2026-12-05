@@ -2920,16 +2920,19 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
 	var selected_layout: Dictionary = {}
 	var column_index := -1
+	# Window centres are intentionally aligned to the facade rhythm, not to
+	# the calculated centre of each room bay. Resolve the bay that physically
+	# contains the opening centre instead of requiring an exact centre match.
 	for room_record in row_layout:
-		if is_equal_approx(float(room_record["center_x"]), center_x):
+		var bay_left := float(room_record["left_x"])
+		var bay_right := float(room_record["right_x"])
+		if center_x >= bay_left - 0.01 and center_x <= bay_right + 0.01:
 			selected_layout = room_record
 			column_index = int(room_record["column_index"])
 			break
 	if column_index < 0:
-		push_error("[TestFactory] Room identity could not resolve its configured physical bay.")
-		column_index = 0
-		if not row_layout.is_empty():
-			selected_layout = row_layout[0]
+		push_error("[TestFactory] Room identity could not resolve the physical bay containing window centre %.2f." % center_x)
+		return {}
 	var rear_room_count := _get_room_layout_for_floor(floor_index, false).size()
 	var catalogue_index := column_index + (rear_room_count if is_front_row else 0)
 	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
