@@ -299,11 +299,11 @@ func _run_test_factory_test() -> void:
 		_fail("The staircase finish surfaces and railings must both exist.")
 		return
 	var stair_finish_material := stair_floors.get_surface_override_material(2) as StandardMaterial3D
-	var stair_rail_material := stair_railings.material_override as StandardMaterial3D
+	var stair_rail_palette_material := stair_railings.material_override as StandardMaterial3D
 	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9B99F") or not is_equal_approx(stair_finish_material.roughness, 0.82):
 		_fail("The staircase must use the selected warm beige matte stone finish.")
 		return
-	if stair_rail_material == null or stair_rail_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_material.roughness, 0.62) or not is_equal_approx(stair_rail_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
+	if stair_rail_palette_material == null or stair_rail_palette_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_palette_material.roughness, 0.62) or not is_equal_approx(stair_rail_palette_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
 		_fail("The staircase railings must use restrained matte graphite metal.")
 		return
 	if interior_details == null or stair_railings == null:
@@ -418,8 +418,8 @@ func _run_test_factory_test() -> void:
 	if interior_detail_material.albedo_texture != null or interior_detail_material.albedo_color != Color("#B7C0BF") or not is_equal_approx(interior_detail_material.roughness, 0.62):
 		_fail("Baseboards, partition caps, door casings and ceiling borders must share the satin-neutral finish.")
 		return
-	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#A6B0B1") or not is_equal_approx(stair_rail_material.roughness, 0.50) or not is_equal_approx(stair_rail_material.metallic, 0.42):
-		_fail("Stair handrails and window frames must use the satin-anodized aluminium finish.")
+	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_material.roughness, 0.62) or not is_equal_approx(stair_rail_material.metallic, 0.22):
+		_fail("Stair handrails must use the selected matte graphite powder-coated finish.")
 		return
 	if not bool(building.get_meta("stair_railing_collision_included", false)):
 		_fail("The new stair railings must be included in the existing shared building collision mesh.")
