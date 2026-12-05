@@ -13,6 +13,7 @@ var _cancel_button: Button
 var _actions: BoxContainer
 var _custom_content: Control
 var _picker_overlay: Control
+var _full_screen_prompt: Control
 
 
 func _ready() -> void:
@@ -101,6 +102,78 @@ func show_custom_prompt(
 	if is_instance_valid(_custom_content):
 		_content.add_child(_custom_content)
 		_content.move_child(_custom_content, _actions.get_index())
+	_open_overlay()
+
+
+func show_fullscreen_custom_prompt(
+	title_text: String,
+	custom_content: Control,
+	action_text: String,
+	action: Callable,
+	cancel_action: Callable = Callable()
+) -> void:
+	_clear_custom_content()
+	_pending_action = action
+	_pending_cancel_action = cancel_action
+	_keep_open_on_confirm = false
+	_title.text = title_text.to_upper()
+	_message.text = ""
+	_confirm_button.text = action_text.to_upper()
+	_cancel_button.text = "CLOSE"
+	_custom_content = custom_content
+	_content.hide()
+
+	_full_screen_prompt = Control.new()
+	_full_screen_prompt.name = "FullScreenSelectionPrompt"
+	_full_screen_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_full_screen_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
+	_full_screen_prompt.z_index = 10
+	_root.add_child(_full_screen_prompt)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	_full_screen_prompt.add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation", 10)
+	margin.add_child(layout)
+
+	var header := HBoxContainer.new()
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_theme_constant_override("separation", 10)
+	layout.add_child(header)
+
+	var heading := _make_label(title_text.to_upper(), 23, Color("#EEE9DF"))
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_child(heading)
+
+	var close_button := Button.new()
+	close_button.text = "CLOSE  ×"
+	close_button.custom_minimum_size = Vector2(104, 44)
+	_style_button(close_button, false)
+	close_button.pressed.connect(_cancel)
+	header.add_child(close_button)
+
+	if is_instance_valid(_custom_content):
+		_custom_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_custom_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		layout.add_child(_custom_content)
+
+	var apply_button := Button.new()
+	apply_button.text = action_text.to_upper()
+	apply_button.custom_minimum_size = Vector2(0, 52)
+	apply_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_button(apply_button, true)
+	apply_button.pressed.connect(_confirm)
+	layout.add_child(apply_button)
+
 	_open_overlay()
 
 
@@ -216,6 +289,11 @@ func _clear_custom_content() -> void:
 			content_parent.remove_child(_custom_content)
 		_custom_content.free()
 	_custom_content = null
+	if is_instance_valid(_full_screen_prompt):
+		_full_screen_prompt.queue_free()
+	_full_screen_prompt = null
+	if is_instance_valid(_content):
+		_content.show()
 
 
 func _open_overlay() -> void:
