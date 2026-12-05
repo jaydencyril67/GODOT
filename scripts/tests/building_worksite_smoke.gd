@@ -149,6 +149,10 @@ func _run_building_worksite_test() -> void:
 	if str(room_identity.get("floor_name", "")) != "Level 17 — Additional Floor":
 		_fail("Additional floors must receive valid room identity data without exceeding the original ten floor profiles.")
 		return
+	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, 19.8)
+	if str(repeated_ground_profile.get("room_purpose", "")) != "Additional Department Office 12":
+		_fail("The repeated room profile must safely provide a twelfth room label on higher floors.")
+		return
 
 	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	factory.queue_free()

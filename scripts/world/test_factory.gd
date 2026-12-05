@@ -2873,7 +2873,7 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	var catalogue_index := column_index + (6 if is_front_row else 0)
 	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
 	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_profile_index]
-	var purpose := str(floor_roles[catalogue_index])
+	var purpose := str(floor_roles[catalogue_index]) if catalogue_index < floor_roles.size() else "Additional Department Office %02d" % (catalogue_index + 1)
 	var floor_number := floor_index + 1
 	var room_id := "GF-R%02d" % (catalogue_index + 1) if floor_index == 0 else "L%02d-R%02d" % [floor_number, catalogue_index + 1]
 	return {
