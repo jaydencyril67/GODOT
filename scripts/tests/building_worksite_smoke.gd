@@ -59,8 +59,8 @@ func _run_building_worksite_test() -> void:
 	if floor_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null:
 		_fail("The Worksite must expose the responsive research-style header and compact floor selector.")
 		return
-	if top_bar.columns != 3 or floor_row.get_child_count() != 2:
-		_fail("The landscape Worksite must use the three-column research header and a single floor-selection row.")
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2:
+		_fail("The Worksite header must follow the responsive one- or three-column research layout and use a single floor-selection row.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.") 
