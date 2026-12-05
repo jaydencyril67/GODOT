@@ -747,7 +747,7 @@ func _run_test_factory_test() -> void:
 	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glazing_material.albedo_color.a <= 0.0 or glazing_material.albedo_color.a >= 1.0:
 		_fail("Window panes must remain lightly tinted and see-through.")
 		return
-	if not is_equal_approx(glazing_material.roughness, 0.36) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.12) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.35) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
+	if not is_equal_approx(glazing_material.roughness, 0.42) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.08) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.42) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
 		_fail("Fixed entrance glazing must retain high transparency with soft, low-gloss reflections.")
 		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
