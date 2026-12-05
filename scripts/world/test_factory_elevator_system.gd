@@ -30,6 +30,10 @@ const SHAFT_SIGNS := [-1.0, 1.0]
 const CABIN_GRAPHITE_COLOR := Color("#343A3D")
 const CABIN_GRAPHITE_ROUGHNESS := 0.62
 const CABIN_GRAPHITE_METALLIC := 0.22
+const FLOOR_SELECTOR_SCALE := 0.75
+const FLOOR_SELECTOR_ACTIVE_COLOR := Color("#28745F")
+const FLOOR_SELECTOR_IDLE_COLOR := Color("#173B42")
+const FLOOR_SELECTOR_ACTIVE_EMISSION := Color("#3EC39D")
 
 var _player: CharacterBody3D
 var _states: Array[Dictionary] = []
@@ -77,7 +81,10 @@ func initialize(player: CharacterBody3D) -> void:
 	set_meta("door_handle_interaction_count", 0)
 	set_meta("landing_interaction_mode", "camera_aimed_landing_door_surface")
 	set_meta("cabin_interaction_mode", "gaze_activated_full_floor_selection_overlay")
-	set_meta("floor_selector_physical_scale", 0.80)
+	set_meta("floor_selector_physical_scale", FLOOR_SELECTOR_SCALE)
+	set_meta("floor_selector_live_floor_display", true)
+	set_meta("floor_selector_highlights_destination", false)
+	set_meta("floor_selector_highlight_profile", "single_live_car_floor_nearest_landing_during_travel")
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
 	set_meta("door_finish_profile", "matte_graphite_powder_coated_center_opening_panel_leaves")
 	set_meta("hall_call_station_count", FLOOR_COUNT * 2)
@@ -425,7 +432,7 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	var panel := Node3D.new()
 	panel.name = "ElevatorDestinationPanel3D"
 	panel.position = Vector3(0.28, 0.0, wall_sign * (CABIN_WIDTH * 0.5 - 0.16))
-	panel.scale = Vector3.ONE * 0.80
+	panel.scale = Vector3.ONE * FLOOR_SELECTOR_SCALE
 	panel.set_meta("controller_button_palette", true)
 	panel.set_meta("world_space_control", true)
 	panel.set_meta("elevator_index", elevator_index)
@@ -530,6 +537,8 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 		button_material.clearcoat_enabled = true
 		button_material.clearcoat = 0.16
 		button_visual.material_override = button_material
+		button_visual.set_meta("floor_index", floor_index)
+		button_visual.set_meta("live_current_floor_highlighted", false)
 		button_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		button_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		button.add_child(button_visual)
@@ -553,6 +562,9 @@ func _build_cabin_floor_selector(elevator_index: int, car: AnimatableBody3D, sid
 	panel.set_meta("button_count", FLOOR_COUNT)
 	panel.set_meta("two_column_layout", true)
 	panel.set_meta("surface_style", "matte_graphite_wall_panel_with_tactile_illuminated_buttons")
+	panel.set_meta("live_floor_display_enabled", true)
+	panel.set_meta("destination_button_highlight_enabled", false)
+	panel.set_meta("button_highlight_profile", "single_real_time_nearest_current_floor")
 	panel.set_meta("trim_finish_profile", "matching_stair_rail_matte_graphite")
 	panel.set_meta("interaction_profile", "single_panel_hit_target_opens_all_floor_choices")
 func _process(_delta: float) -> void:
@@ -714,8 +726,19 @@ func get_elevator_state(elevator_index: int) -> Dictionary:
 		"door_state": str(state["door_state"]),
 		"door_progress": float(state["door_progress"]),
 		"car_position": (state["car"] as Node3D).position,
+		"live_display_floor": _get_live_display_floor(state),
 		"floor_display_text": (state["floor_display"] as Label3D).text
 	}
+
+
+func _get_live_display_floor(state: Dictionary) -> int:
+	var fallback_floor := clampi(int(state.get("current_floor", 0)), 0, FLOOR_COUNT - 1)
+	if not bool(state.get("moving", false)):
+		return fallback_floor
+	var car := state.get("car") as Node3D
+	if not is_instance_valid(car):
+		return fallback_floor
+	return clampi(roundi(car.position.y / FLOOR_HEIGHT), 0, FLOOR_COUNT - 1)
 
 
 func handle_world_interaction(collider: Node) -> bool:
@@ -748,22 +771,28 @@ func _update_floor_selector() -> void:
 			_active_cabin = elevator_index
 
 		var state: Dictionary = _states[elevator_index]
+		var live_floor_index := _get_live_display_floor(state)
+		var selector_panel := _floor_panels[elevator_index]
 		var status := _floor_statuses[elevator_index]
+		var direction_marker := ""
 		if bool(state["moving"]):
-			var travel_arrow := "UP" if int(state["target_floor"]) > int(state["current_floor"]) else "DOWN"
-			status.text = "TRAVELLING %s  %s" % [travel_arrow, _floor_name(int(state["target_floor"]))]
+			var target_y := float(state["target_floor"]) * FLOOR_HEIGHT
+			direction_marker = "↑" if target_y > car.position.y else "↓"
+			status.text = "CURRENT FLOOR  %s  %s" % [_floor_name(live_floor_index), direction_marker]
 		else:
-			status.text = "CURRENT FLOOR  %s" % _floor_name(int(state["current_floor"]))
+			status.text = "CURRENT FLOOR  %s" % _floor_name(live_floor_index)
+		selector_panel.set_meta("live_display_floor_index", live_floor_index)
+		selector_panel.set_meta("live_display_floor_label", _floor_name(live_floor_index))
+		selector_panel.set_meta("live_display_direction", direction_marker)
 		for floor_index in range(FLOOR_COUNT):
 			var button_index := elevator_index * FLOOR_COUNT + floor_index
-			var highlighted := floor_index == int(state["target_floor"]) or (
-				not bool(state["moving"]) and floor_index == int(state["current_floor"])
-			)
+			var highlighted := floor_index == live_floor_index
 			var material := _floor_button_materials[button_index]
-			material.albedo_color = Color("#28745F") if highlighted else Color("#173B42")
+			material.albedo_color = FLOOR_SELECTOR_ACTIVE_COLOR if highlighted else FLOOR_SELECTOR_IDLE_COLOR
 			material.emission_enabled = highlighted
-			material.emission = Color("#3EC39D") if highlighted else Color("#173B42")
+			material.emission = FLOOR_SELECTOR_ACTIVE_EMISSION if highlighted else FLOOR_SELECTOR_IDLE_COLOR
 			material.emission_energy_multiplier = 0.34 if highlighted else 0.0
+			_floor_button_visuals[button_index].set_meta("live_current_floor_highlighted", highlighted)
 func _is_doorway_obstructed(elevator_index: int) -> bool:
 	if not is_instance_valid(_player):
 		return false
