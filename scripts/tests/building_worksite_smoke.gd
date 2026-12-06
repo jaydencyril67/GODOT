@@ -912,7 +912,7 @@ func _run_building_worksite_test() -> void:
 	var tinted_balcony_door_colors: PackedColorArray = tinted_balcony_doors.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var has_tinted_balcony_door_pane := false
 	for pane_vertex_color in tinted_balcony_door_colors:
-		if pane_vertex_color.is_equal_approx(Color(0.38, 0.54, 0.66, 0.34)):
+		if _mesh_vertex_color_matches(pane_vertex_color, Color(0.38, 0.54, 0.66, 0.34)):
 			has_tinted_balcony_door_pane = true
 			break
 	if not has_tinted_balcony_door_pane:
@@ -936,7 +936,7 @@ func _run_building_worksite_test() -> void:
 	var transparent_balcony_door_colors: PackedColorArray = transparent_balcony_doors.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	var has_transparent_balcony_door_pane := false
 	for pane_vertex_color in transparent_balcony_door_colors:
-		if pane_vertex_color.is_equal_approx(Color(0.84, 0.93, 0.98, 0.13)):
+		if _mesh_vertex_color_matches(pane_vertex_color, Color(0.84, 0.93, 0.98, 0.13)):
 			has_transparent_balcony_door_pane = true
 			break
 	if not has_transparent_balcony_door_pane:
@@ -949,6 +949,16 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _mesh_vertex_color_matches(actual: Color, expected: Color) -> bool:
+	# Mesh vertex colors may be stored in a normalized GPU color format.
+	return (
+		absf(actual.r - expected.r) <= 0.005
+		and absf(actual.g - expected.g) <= 0.005
+		and absf(actual.b - expected.b) <= 0.005
+		and absf(actual.a - expected.a) <= 0.005
+	)
 
 
 func _fail(message: String) -> void:
