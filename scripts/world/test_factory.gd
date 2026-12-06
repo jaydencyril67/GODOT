@@ -4798,11 +4798,11 @@ func _set_balcony_door_visual_progress(progress: float, balcony_index: int) -> v
 		return
 	balcony_door_progress[balcony_index] = progress
 	for leaf_index in range(2):
-		var transform := _get_balcony_door_leaf_transform(balcony_index, leaf_index, progress)
-		balcony_door_multimesh.multimesh.set_instance_transform(balcony_index * 2 + leaf_index, transform)
+		var leaf_transform := _get_balcony_door_leaf_transform(balcony_index, leaf_index, progress)
+		balcony_door_multimesh.multimesh.set_instance_transform(balcony_index * 2 + leaf_index, leaf_transform)
 		var collision_index := balcony_index * 2 + leaf_index
 		if collision_index < balcony_door_collision_shapes.size():
-			balcony_door_collision_shapes[collision_index].transform = transform
+			balcony_door_collision_shapes[collision_index].transform = leaf_transform
 
 
 func _set_window_open(window_index: int, open: bool) -> void:
