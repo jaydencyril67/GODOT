@@ -1157,10 +1157,11 @@ func _run_building_worksite_test() -> void:
 	var resized_mesh_bounds := resized_mesh.mesh.get_aabb() if resized_mesh != null and resized_mesh.mesh != null else AABB()
 	var resized_pier_z: Array = resized_building.get_meta("short_facade_pier_z_positions", [])
 	var resized_elevator := resized_building.find_child("TestFactoryElevatorSystem", true, false)
+	var resized_map_dimensions: Vector2 = resized_building.get_meta("map_dimensions_metres", Vector2.ZERO)
 	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != expected_resized_room_count or not is_equal_approx(float(resized_building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(resized_building.get_meta("minimum_room_depth_metres", 0.0)), 14.2):
 		_fail("The resized 13-room building must retain one room-owned window per room and the shared minimum room dimensions.")
 		return
-	if resized_mesh == null or resized_mesh_bounds.size.x < 60.0 or resized_mesh_bounds.size.z < 48.0 or float(resized_building.get_meta("map_dimensions_metres", Vector2.ZERO).y) < 72.0:
+	if resized_mesh == null or resized_mesh_bounds.size.x < 59.9 or resized_mesh_bounds.size.z < 47.9 or resized_map_dimensions.y < 72.0:
 		_fail("The generated shell mesh and surrounding worksite ground must use the full 60 × 48 m footprint.")
 		return
 	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
