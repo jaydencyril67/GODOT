@@ -364,20 +364,12 @@ func _run_building_worksite_test() -> void:
 	# then clamp back to twelve when the footprint is reduced to its default.
 	building_width_button.pressed.emit()
 	await process_frame
-	var width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
-	var width_scroll := modal.find_child("BuildingWidthScrollPanel", true, false) as ScrollContainer
-	if width_grid == null or width_grid.get_child_count() != 196 or width_scroll == null:
-		_fail("Building Width must offer every supported 2 m increment from 10 through 400 metres in a scrollable picker.")
+	var width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
+	if width_slider == null or not is_equal_approx(width_slider.min_value, 10.0) or not is_equal_approx(width_slider.max_value, 400.0) or not is_equal_approx(width_slider.step, 2.0):
+		_fail("Building Width must use a full-width horizontal slider from 10 m through 400 m in exact 2 m increments.")
 		return
-	var width_first := width_grid.get_child(0) as Button
-	var width_last := width_grid.get_child(195) as Button
-	var width_60 := width_grid.get_child(25) as Button
-	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 10 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
-		_fail("The width picker must include 10 m, 60 m and 400 m using 2 m increments.")
-		return
-	width_60.pressed.emit()
-	await process_frame
-	modal.call("_confirm")
+	width_slider.value = 60.0
+
 	await process_frame
 	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
 		_fail("Increasing building width to 60 m must update the Worksite footprint and unlock at least thirteen properly sized rooms.")
@@ -398,11 +390,11 @@ func _run_building_worksite_test() -> void:
 
 	building_width_button.pressed.emit()
 	await process_frame
-	var reset_width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
-	if reset_width_grid == null:
-		_fail("The width selector must remain reusable after changing the building dimensions.")
+	var reset_width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
+	if reset_width_slider == null:
+		_fail("The width slider must remain reusable after changing the building dimensions.")
 		return
-	(reset_width_grid.get_child(19) as Button).pressed.emit()
+	reset_width_slider.value = 48.0
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
@@ -412,12 +404,11 @@ func _run_building_worksite_test() -> void:
 
 	building_depth_button.pressed.emit()
 	await process_frame
-	var depth_grid := modal.find_child("BuildingDepthGrid", true, false) as GridContainer
-	var depth_scroll := modal.find_child("BuildingDepthScrollPanel", true, false) as ScrollContainer
-	if depth_grid == null or depth_grid.get_child_count() != 196 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 10 or int((depth_grid.get_child(195) as Button).get_meta("dimension_value_metres", -1)) != 400 or int((depth_grid.get_child(19) as Button).get_meta("dimension_value_metres", -1)) != 48:
-		_fail("Building Depth must offer the same 10 through 400 metre range as width, in 2 m increments.")
+	var depth_slider := modal.find_child("BuildingDepthSlider", true, false) as HSlider
+	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 10.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
+		_fail("Building Depth must use its own horizontal slider with the same 10–400 m range and 2 m increments.")
 		return
-	(depth_grid.get_child(19) as Button).pressed.emit()
+	depth_slider.value = 48.0
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
@@ -427,11 +418,11 @@ func _run_building_worksite_test() -> void:
 
 	building_width_button.pressed.emit()
 	await process_frame
-	var final_width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
-	if final_width_grid == null:
-		_fail("The width control must remain reusable after a depth change.")
+	var final_width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
+	if final_width_slider == null:
+		_fail("The width slider must remain reusable after a depth change.")
 		return
-	(final_width_grid.get_child(25) as Button).pressed.emit()
+	final_width_slider.value = 60.0
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
