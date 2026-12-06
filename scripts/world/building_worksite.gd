@@ -278,6 +278,10 @@ func configure(
 	floor_selection_draft = selected_floor_count
 	building_width_metres = clampf(roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
 	building_depth_metres = clampf(roundf(initial_building_depth_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
+	building_depth_metres = maxf(
+		building_depth_metres,
+		float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+	)
 	building_width_selection_draft = roundi(building_width_metres)
 	building_depth_selection_draft = roundi(building_depth_metres)
 	var maximum_supported_rooms := _get_max_supported_rooms_per_floor()
@@ -287,6 +291,7 @@ func configure(
 	set_meta("minimum_building_width_metres", MIN_BUILDING_WIDTH_METRES)
 	set_meta("maximum_building_width_metres", MAX_BUILDING_WIDTH_METRES)
 	set_meta("minimum_building_depth_metres", MIN_BUILDING_DEPTH_METRES)
+	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
 	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
 	set_meta("room_dimensions_auto_calculated", true)
@@ -395,6 +400,17 @@ func _get_max_supported_rooms_per_floor() -> int:
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
 		building_width_metres, building_depth_metres, selected_building_shape
 	)
+
+
+func _get_floor_availability_hint(requested_floor_count: int) -> String:
+	var features := BuildingEngineScript.get_floor_function_availability(requested_floor_count)
+	var vertical_access_text := "STAIRS + PAIRED ELEVATORS AVAILABLE" if bool(features["stairs"]) else "NO STAIRS OR ELEVATORS REQUIRED"
+	var roof_text := "AUTOMATIC HIP ROOF" if bool(features["roof"]) else "ROOFLESS BUILDING"
+	var body_text := "SKYSCRAPER BODY OPTION AVAILABLE" if bool(features["skyscraper_body"]) else "CONVENTIONAL BODY AVAILABLE"
+	var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(requested_floor_count)
+	return "%s  •  %s  •  %s\nMINIMUM DEPTH: %d M — AUTOMATICALLY ADJUSTED WHEN REQUIRED" % [
+		vertical_access_text, roof_text, body_text, minimum_depth
+	]
 
 
 func _build_shell() -> void:
@@ -868,7 +884,8 @@ func _open_building_depth_picker() -> void:
 	_open_numeric_picker(
 		"BuildingDepth", "BUILDING DEPTH",
 		roundi(building_depth_metres),
-		MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES,
+		MAXI(MIN_BUILDING_DEPTH_METRES, BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
+		MAX_BUILDING_DEPTH_METRES,
 		BUILDING_DIMENSION_STEP_METRES
 	)
 
@@ -915,6 +932,17 @@ func _open_numeric_picker(
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
 	current_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	if component_id == "BuildingFloorCount":
+		var floor_availability_hint := Label.new()
+		floor_availability_hint.name = "BuildingFloorCountAvailabilityHint"
+		floor_availability_hint.text = _get_floor_availability_hint(floor_selection_draft)
+		floor_availability_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		floor_availability_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		floor_availability_hint.custom_minimum_size = Vector2(0.0, _scaled(46.0))
+		floor_availability_hint.add_theme_font_size_override("font_size", _scaled_font(12))
+		floor_availability_hint.add_theme_color_override("font_color", TEXT_MUTED)
+		picker_content.add_child(floor_availability_hint)
 
 	var dimension_hint: Label
 	if component_id == "BuildingRoomsPerFloor":
@@ -975,12 +1003,18 @@ func _open_numeric_picker(
 					building_depth_selection_draft = selected_metres
 			var preview_width := float(building_width_selection_draft) if component_id == "BuildingWidth" else building_width_metres
 			var preview_depth := float(building_depth_selection_draft) if component_id == "BuildingDepth" else building_depth_metres
+			if component_id == "BuildingDepth":
+				preview_depth = maxf(
+					preview_depth,
+					float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+				)
 			var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
 				preview_width, preview_depth, selected_building_shape
 			)
 			var preview_room_count := mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, preview_capacity))
-			dimension_hint.text = "2 M INCREMENTS  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
-				preview_capacity, preview_room_count
+			var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)
+			dimension_hint.text = "2 M INCREMENTS  •  FLOOR-COUNT MINIMUM: %d M  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
+				minimum_depth, preview_capacity, preview_room_count
 			]
 		)
 		set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
@@ -1022,6 +1056,13 @@ func _open_numeric_picker(
 			var room_size_supported := component_id != "BuildingRoomsPerFloor" or _can_support_room_count(option_value)
 			option_button.disabled = not room_size_supported
 			option_button.set_meta("room_size_supported", room_size_supported)
+			if component_id == "BuildingFloorCount":
+				var floor_features := BuildingEngineScript.get_floor_function_availability(option_value)
+				option_button.set_meta("stairs_available", bool(floor_features["stairs"]))
+				option_button.set_meta("elevators_available", bool(floor_features["elevators"]))
+				option_button.set_meta("automatic_roof_available", bool(floor_features["roof"]))
+				option_button.set_meta("skyscraper_body_available", bool(floor_features["skyscraper_body"]))
+				option_button.set_meta("minimum_required_building_depth_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(option_value))
 			if not room_size_supported:
 				option_button.tooltip_text = "This room count is disabled because it would violate the minimum room dimensions at this footprint."
 			option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
@@ -2095,6 +2136,10 @@ func _on_numeric_option_pressed(
 		"BuildingFloorCount":
 			floor_selection_draft = clampi(option_value, 1, 30)
 			current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+			var floor_hint_parent := option_grid.get_parent() if is_instance_valid(option_grid) else null
+			var floor_hint := floor_hint_parent.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label if is_instance_valid(floor_hint_parent) else null
+			if is_instance_valid(floor_hint):
+				floor_hint.text = _get_floor_availability_hint(floor_selection_draft)
 		"BuildingRoomsPerFloor":
 			rooms_selection_draft = clampi(option_value, 2, MAX_ROOMS_PER_FLOOR)
 			current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
@@ -2115,6 +2160,20 @@ func _on_numeric_option_pressed(
 
 func _apply_floor_count_selection() -> void:
 	selected_floor_count = clampi(floor_selection_draft, 1, 30)
+	var previous_depth := building_depth_metres
+	var required_depth := float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+	if building_depth_metres < required_depth:
+		building_depth_metres = required_depth
+		building_depth_selection_draft = roundi(building_depth_metres)
+		set_meta("last_floor_count_depth_adjustment", {
+			"from_metres": previous_depth,
+			"to_metres": building_depth_metres,
+			"floor_count": selected_floor_count,
+			"reason": "vertical_access_clearance"
+		})
+	else:
+		set_meta("last_floor_count_depth_adjustment", {})
+	_reconcile_room_capacity()
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
@@ -2151,11 +2210,13 @@ func _apply_building_width_selection() -> void:
 
 
 func _apply_building_depth_selection() -> void:
+	var minimum_depth := float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	building_depth_metres = clampf(
-		float(building_depth_selection_draft),
+		maxf(float(building_depth_selection_draft), minimum_depth),
 		MIN_BUILDING_DEPTH_METRES,
 		MAX_BUILDING_DEPTH_METRES
 	)
+	building_depth_selection_draft = roundi(building_depth_metres)
 	_reconcile_room_capacity()
 	_update_floor_count_display()
 
@@ -2190,6 +2251,13 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(ceiling_design_button):
 		ceiling_design_button.text = "CEILING DESIGN\n%s" % selected_ceiling_design.to_upper()
 	set_meta("selected_floor_count", selected_floor_count)
+	var selected_floor_features := BuildingEngineScript.get_floor_function_availability(selected_floor_count)
+	set_meta("selected_floor_function_availability", selected_floor_features.duplicate(true))
+	set_meta("selected_stairs_available", bool(selected_floor_features["stairs"]))
+	set_meta("selected_elevators_available", bool(selected_floor_features["elevators"]))
+	set_meta("selected_automatic_roof_available", bool(selected_floor_features["roof"]))
+	set_meta("selected_skyscraper_body_available", bool(selected_floor_features["skyscraper_body"]))
+	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("building_footprint_width_metres", building_width_metres)
 	set_meta("building_footprint_depth_metres", building_depth_metres)
