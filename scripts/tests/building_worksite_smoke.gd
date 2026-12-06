@@ -1239,6 +1239,32 @@ func _run_building_worksite_test() -> void:
 	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
 		_fail("Short facade piers and both passenger elevators must be rebuilt in alignment with the expanded footprint.")
 		return
+
+	# Regress the original failure: when the footprint shrinks below 48 m, the
+	# paired elevators must move inward with the new building edge, not remain
+	# at the original 24 m half-width.
+	var compact_configuration: Dictionary = resized_engine.apply_configuration(factory, {
+		"floor_count": int(factory.get("floor_count")),
+		"building_width_metres": 24,
+		"building_depth_metres": 32,
+		"rooms_per_floor": 2
+	})
+	await process_frame
+	var compact_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var compact_footprint: Vector2 = compact_building.get_meta("footprint_metres", Vector2.ZERO) if compact_building != null else Vector2.ZERO
+	var compact_elevator := compact_building.find_child("TestFactoryElevatorSystem", true, false) as Node3D if compact_building != null else null
+	if not bool(compact_configuration.get("ok", false)) or compact_building == null or compact_elevator == null or not compact_footprint.is_equal_approx(Vector2(24.0, 32.0)):
+		_fail("The Test Factory must accept a compact footprint and rebuild its paired elevator system.")
+		return
+	var compact_west_cabin := compact_elevator.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
+	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
+	var expected_compact_cabin_offset := 24.0 * 0.5 + 1.65
+	if compact_elevator.get_parent() != compact_building or not is_equal_approx(float(compact_elevator.get("_building_half_length")), 12.0) or not is_equal_approx(float(compact_elevator.get_meta("building_width_metres", 0.0)), 24.0):
+		_fail("The elevator assembly must remain parented to the rebuilt building and derive its half-width from the live 24 m footprint.")
+		return
+	if compact_west_cabin == null or compact_east_cabin == null or not is_equal_approx(compact_west_cabin.position.x, -expected_compact_cabin_offset) or not is_equal_approx(compact_east_cabin.position.x, expected_compact_cabin_offset):
+		_fail("Both passenger cabins must move to the compact building's side edges instead of remaining at their original 48 m-wide positions.")
+		return
 	factory.queue_free()
 	await process_frame
 	await physics_frame
