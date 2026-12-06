@@ -447,11 +447,11 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("merged_entrance_room_count", -1)) != 1 or not bool(building.get_meta("merged_entrance_room_partition_removed", false)):
 		_fail("The two central rooms immediately behind the main entrance must be merged.")
 		return
-	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 16.0):
+	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 47.6 * 2.0 / 6.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if not is_equal_approx(float(building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(building.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
-		_fail("The current footprint must enforce the Test Factory's smallest 6.8 × 14.2 m room size and cap this footprint at twelve rooms.")
+	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
 		return
 	if int(building.get_meta("window_opening_count", -1)) != 201 or not bool(building.get_meta("window_room_ownership_enforced", false)) or int(building.get_meta("window_room_owner_count", -1)) != 120 or not bool(building.get_meta("window_room_coverage_complete", false)) or int(building.get_meta("window_room_minimum_windows_per_room", 0)) < 1:
 		_fail("Every one of the 120 actual rooms must own at least one room-aligned facade window.")
