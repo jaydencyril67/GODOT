@@ -492,13 +492,15 @@ func _run_building_worksite_test() -> void:
 	factory.set("door_design", "Frosted Glass")
 	var transparent_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
 	var transparent_frosted_expected: Color = factory.call("_get_building_glass_color", 0.64)
-	if not transparent_frosted_profile.get("panel_color", Color.TRANSPARENT).is_equal_approx(transparent_frosted_expected) or str(transparent_frosted_profile.get("surface_finish_profile", "")).find("frosted_transparent") < 0:
+	var transparent_frosted_panel: Color = transparent_frosted_profile.get("panel_color", Color.TRANSPARENT)
+	if not transparent_frosted_panel.is_equal_approx(transparent_frosted_expected) or str(transparent_frosted_profile.get("surface_finish_profile", "")).find("frosted_transparent") < 0:
 		_fail("Frosted entrance glass must retain its privacy finish while following the selected Transparent glass tint.")
 		return
 	factory.set("glass_type", "Tinted")
 	var tinted_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
 	var tinted_frosted_expected: Color = factory.call("_get_building_glass_color", 0.76)
-	if not tinted_frosted_profile.get("panel_color", Color.TRANSPARENT).is_equal_approx(tinted_frosted_expected) or str(tinted_frosted_profile.get("surface_finish_profile", "")).find("frosted_tinted") < 0:
+	var tinted_frosted_panel: Color = tinted_frosted_profile.get("panel_color", Color.TRANSPARENT)
+	if not tinted_frosted_panel.is_equal_approx(tinted_frosted_expected) or str(tinted_frosted_profile.get("surface_finish_profile", "")).find("frosted_tinted") < 0:
 		_fail("Frosted entrance glass must also follow the selected Tinted glass profile.")
 		return
 	factory.set("glass_type", "Transparent")
