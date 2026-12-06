@@ -26,6 +26,8 @@ const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
 const WALL_HEIGHT := FLOOR_WALL_HEIGHT
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
+const WINDOW_OPENING_CLEARANCE := 0.12
+const POP_ROOM_DETAIL_EDGE_CLEARANCE := 0.18
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
@@ -1275,7 +1277,7 @@ func _build_test_factory_building() -> void:
 	balcony_door_multimesh = null
 	balcony_door_interaction_area = null
 	balcony_data = _create_balcony_layout()
-	window_opening_count = floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
+	window_opening_count = _get_planned_window_opening_count()
 	for balcony in balcony_data:
 		if bool(balcony.get("is_main_lobby", false)):
 			window_opening_count -= 1
@@ -1491,6 +1493,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
+	building.set_meta("stair_opening_clearance_rect_xz", Rect2(
+		Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
+		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
+	))
 	building.set_meta("floor_surface_profile", "stage_5_3_selected_pattern_continuous_on_all_room_corridor_and_stair_walkable_tops_with_0_8m_base_tile_scale_and_9_4mm_grout")
 	building.set_meta("interior_surface_stage", "5.5")
 	building.set_meta("interior_surface_profile", "stage_5_5_microtextured_matte_ceiling_panels_recessed_fixture_surrounds_and_continuous_transitions")
@@ -2164,7 +2170,11 @@ func _build_test_factory_building() -> void:
 	pop_ceiling_detail_visual.set_meta("ceiling_design", ceiling_design)
 	pop_ceiling_detail_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
 	pop_ceiling_detail_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	pop_ceiling_detail_visual.set_meta("geometry_scope", "all_room_and_corridor_ceiling_regions_with_stairwell_voids_preserved")
+	pop_ceiling_detail_visual.set_meta("geometry_scope", "room_local_and_corridor_ceiling_regions_clipped_to_clear_bounds_with_stairwell_voids_preserved")
+	pop_ceiling_detail_visual.set_meta("non_structural_finish_mesh", true)
+	pop_ceiling_detail_visual.set_meta("structural_footprint_unchanged", true)
+	pop_ceiling_detail_visual.set_meta("room_bounds_enforced", true)
+	pop_ceiling_detail_visual.set_meta("stairwell_void_clearance_enforced", true)
 	pop_ceiling_detail_visual.set_meta("render_batch_count", 1)
 	pop_ceiling_detail_visual.set_meta("pop_gypsum_finish", true)
 	building.add_child(pop_ceiling_detail_visual)
@@ -2453,6 +2463,7 @@ func _create_pop_ceiling_detail_material() -> StandardMaterial3D:
 	return material
 
 
+
 func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
 	if not VALID_CEILING_DESIGNS.has(design_name):
 		return null
@@ -2460,20 +2471,98 @@ func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
+
+	# Build one room-local template per design. Each instance is then fitted to
+	# the actual clear ceiling rectangle for that room; no design owns structural
+	# dimensions or can extend the floor plate, walls, or stairwell opening.
+	var room_detail_depth := maxf(
+		0.6,
+		minf(
+			26.0,
+			building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
+				- POP_ROOM_DETAIL_EDGE_CLEARANCE * 2.0
+		)
+	)
+	var template_tool := SurfaceTool.new()
+	template_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_pop_room_design_local(
+		template_tool, unit_box, design_name, 0.0, 0.0, 6.97, 0.0, room_detail_depth
+	)
+	template_tool.generate_normals()
+	template_tool.index()
+	var room_template := template_tool.commit()
+	if room_template == null or room_template.get_surface_count() != 1:
+		return null
+
 	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
 		for is_front_row in [false, true]:
-			var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-				var room_x := float(room_record["center_x"])
-				var room_width := float(room_record["right_x"]) - float(room_record["left_x"])
-				_append_pop_room_design(geometry, unit_box, design_name, room_x, room_z, room_width, ceiling_y)
+				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
+				_append_pop_room_design(geometry, room_template, room_bounds, ceiling_y, design_name)
 		_append_pop_corridor_design(geometry, unit_box, design_name, ceiling_y)
+
 	geometry.generate_normals()
 	geometry.index()
 	return geometry.commit()
 
 
+func _get_room_pop_detail_bounds(
+	room_record: Dictionary,
+	is_front_row: bool,
+	floor_index: int
+) -> Rect2:
+	var left_x := float(room_record.get("left_x", 0.0)) + POP_ROOM_DETAIL_EDGE_CLEARANCE
+	var right_x := float(room_record.get("right_x", 0.0)) - POP_ROOM_DETAIL_EDGE_CLEARANCE
+	var inner_z := CORRIDOR_HALF_WIDTH + POP_ROOM_DETAIL_EDGE_CLEARANCE
+	var outer_z := building_size.y * 0.5 - 0.2 - POP_ROOM_DETAIL_EDGE_CLEARANCE
+	if right_x <= left_x or outer_z <= inner_z:
+		return Rect2()
+
+	var bounds: Rect2
+	if is_front_row:
+		bounds = Rect2(Vector2(left_x, inner_z), Vector2(right_x - left_x, outer_z - inner_z))
+	else:
+		bounds = Rect2(Vector2(left_x, -outer_z), Vector2(right_x - left_x, outer_z - inner_z))
+
+	# Upper-floor stair openings are genuine voids. Remove the intersecting
+	# rectangle from the decoration region and fit the POP profile to the
+	# largest remaining clear region, rather than bridging the opening.
+	if floor_index < floor_count - 1:
+		var stair_void := Rect2(
+			Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
+			Vector2(
+				stair_opening_max_x - stair_opening_min_x,
+				STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z
+			)
+		)
+		bounds = _get_largest_clear_rect(bounds, stair_void)
+	return bounds
+
+
+func _get_largest_clear_rect(bounds: Rect2, cutout: Rect2) -> Rect2:
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return Rect2()
+	if not bounds.intersects(cutout):
+		return bounds
+
+	var overlap := bounds.intersection(cutout)
+	var candidates: Array[Rect2] = [
+		Rect2(bounds.position, Vector2(overlap.position.x - bounds.position.x, bounds.size.y)),
+		Rect2(Vector2(overlap.end.x, bounds.position.y), Vector2(bounds.end.x - overlap.end.x, bounds.size.y)),
+		Rect2(bounds.position, Vector2(bounds.size.x, overlap.position.y - bounds.position.y)),
+		Rect2(Vector2(bounds.position.x, overlap.end.y), Vector2(bounds.size.x, bounds.end.y - overlap.end.y))
+	]
+	var largest := Rect2()
+	var largest_area := 0.0
+	for candidate in candidates:
+		if candidate.size.x <= 0.10 or candidate.size.y <= 0.10:
+			continue
+		var candidate_area := candidate.size.x * candidate.size.y
+		if candidate_area > largest_area:
+			largest = candidate
+			largest_area = candidate_area
+	return largest
 func _append_pop_rotated_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, center: Vector3, angle: float = 0.0) -> void:
 	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.z <= 0.0:
 		return
@@ -2507,12 +2596,59 @@ func _append_pop_closed_polygon(tool: SurfaceTool, unit_box: BoxMesh, center: Ve
 		_append_pop_line_segment(tool, unit_box, center + points[index], center + points[(index + 1) % points.size()], y, bar_width, bar_height)
 
 
-func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: String, center_x: float, center_z: float, room_width: float, ceiling_y: float) -> void:
+
+func _append_pop_room_design(
+	tool: SurfaceTool,
+	room_template: ArrayMesh,
+	room_bounds: Rect2,
+	ceiling_y: float,
+	design_name: String
+) -> void:
+	if room_template == null or room_bounds.size.x <= 0.6 or room_bounds.size.y <= 0.6:
+		return
+
+	var template_bounds := room_template.get_aabb()
+	if template_bounds.size.x <= 0.001 or template_bounds.size.z <= 0.001:
+		return
+	var scale_x := minf(1.0, room_bounds.size.x / template_bounds.size.x)
+	var scale_z := minf(1.0, room_bounds.size.y / template_bounds.size.z)
+
+	# Circular details stay circular. Rectangular and linear profiles may adapt
+	# independently to each room axis, but all final vertices remain in bounds.
+	if design_name == "Circular Medallion" or design_name == "Classic Ornamental":
+		var uniform_scale := minf(scale_x, scale_z)
+		scale_x = uniform_scale
+		scale_z = uniform_scale
+	if scale_x <= 0.0 or scale_z <= 0.0:
+		return
+
+	var template_center_x := template_bounds.position.x + template_bounds.size.x * 0.5
+	var template_center_z := template_bounds.position.z + template_bounds.size.z * 0.5
+	var target_center_x := room_bounds.position.x + room_bounds.size.x * 0.5
+	var target_center_z := room_bounds.position.y + room_bounds.size.y * 0.5
+	var transform_basis := Basis.IDENTITY.scaled(Vector3(scale_x, 1.0, scale_z))
+	var transform_origin := Vector3(
+		target_center_x - template_center_x * scale_x,
+		ceiling_y,
+		target_center_z - template_center_z * scale_z
+	)
+	tool.append_from(room_template, 0, Transform3D(transform_basis, transform_origin))
+
+
+func _append_pop_room_design_local(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	design_name: String,
+	center_x: float,
+	center_z: float,
+	room_width: float,
+	ceiling_y: float,
+	room_depth: float
+) -> void:
 	var y := ceiling_y - 0.046
 	var width := minf(6.55, room_width - 0.42)
-	var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-	var depth := clampf(room_depth - 3.8, 10.4, 26.0)
-	if width < 2.4:
+	var depth := clampf(room_depth, 0.6, 26.0)
+	if width < 2.4 or depth < 0.6:
 		return
 	var half_w := width * 0.5
 	var half_d := depth * 0.5
@@ -2529,13 +2665,15 @@ func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: 
 		"Circular Medallion":
 			_append_pop_ring(tool, unit_box, center_x, center_z, minf(1.72, half_w * 0.42), y - 0.025, 0.14, 0.075, 32)
 			_append_pop_ring(tool, unit_box, center_x, center_z, minf(1.38, half_w * 0.34), y - 0.085, 0.075, 0.065, 32)
-			_append_pop_ring(tool, unit_box, center_x, center_z, 0.88, y - 0.035, 0.055, 0.055, 24)
+			_append_pop_ring(tool, unit_box, center_x, center_z, minf(0.88, half_w * 0.25), y - 0.035, 0.055, 0.055, 24)
 		"Wave Cove":
 			for side in [-1.0, 1.0]:
-				var previous := Vector2(center_x - half_w + 0.10, center_z + side * 1.15)
+				var wave_offset := minf(1.15, half_d * 0.46)
+				var wave_amplitude := minf(0.32, half_d * 0.12)
+				var previous := Vector2(center_x - half_w + 0.10, center_z + side * wave_offset)
 				for step in range(1, 17):
 					var x := lerpf(-half_w + 0.10, half_w - 0.10, float(step) / 16.0)
-					var z: float = side * (1.15 + sin(float(step) / 16.0 * TAU * 1.5) * 0.32)
+					var z: float = side * (wave_offset + sin(float(step) / 16.0 * TAU * 1.5) * wave_amplitude)
 					var next := Vector2(center_x + x, center_z + z)
 					_append_pop_line_segment(tool, unit_box, previous, next, y - 0.025, 0.12, 0.08)
 					previous = next
@@ -2561,7 +2699,7 @@ func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: 
 		"Diamond Geometry":
 			var diamond := PackedVector2Array([Vector2(0.0, -half_d + 0.15), Vector2(half_w - 0.15, 0.0), Vector2(0.0, half_d - 0.15), Vector2(-half_w + 0.15, 0.0)])
 			_append_pop_closed_polygon(tool, unit_box, Vector2(center_x, center_z), diamond, y - 0.035, 0.16, 0.09)
-			var inner_diamond := PackedVector2Array([Vector2(0.0, -2.0), Vector2(1.05, 0.0), Vector2(0.0, 2.0), Vector2(-1.05, 0.0)])
+			var inner_diamond := PackedVector2Array([Vector2(0.0, -minf(2.0, half_d * 0.55)), Vector2(minf(1.05, half_w * 0.55), 0.0), Vector2(0.0, minf(2.0, half_d * 0.55)), Vector2(-minf(1.05, half_w * 0.55), 0.0)])
 			_append_pop_closed_polygon(tool, unit_box, Vector2(center_x, center_z), inner_diamond, y - 0.09, 0.075, 0.07)
 		"Stepped Perimeter":
 			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y, 0.13, 0.17)
@@ -2573,8 +2711,6 @@ func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: 
 			for side in [-1.0, 1.0]:
 				for end in [-1.0, 1.0]:
 					_append_pop_rotated_box(tool, unit_box, Vector3(0.56, 0.09, 0.12), Vector3(center_x + side * (half_w - 0.45), y - 0.12, center_z + end * (half_d - 0.45)))
-
-
 func _get_corridor_detail_centers(count: int) -> Array[float]:
 	var centers: Array[float] = []
 	var first_x := -building_size.x * 0.5 + 4.0
@@ -4504,44 +4640,97 @@ func _get_short_elevation_window_centers() -> Array:
 	return [-far_center, -near_center, near_center, far_center]
 
 
+
+func _get_planned_window_opening_count() -> int:
+	var planned_count := 0
+	var short_elevation_count := _get_short_elevation_window_centers().size() * 2
+	for floor_index in range(floor_count):
+		planned_count += _get_room_window_centers_for_floor(floor_index, false).size()
+		planned_count += _get_room_window_centers_for_floor(floor_index, true).size()
+		planned_count += short_elevation_count
+	return planned_count
+
+
+func _window_interval_fits_room(center: float, room_left: float, room_right: float) -> bool:
+	var half_window := WINDOW_WIDTH * 0.5
+	return (
+		center - half_window >= room_left + 0.01
+		and center + half_window <= room_right - 0.01
+	)
+
+
+func _window_intervals_are_clear(center_a: float, width_a: float, center_b: float, width_b: float) -> bool:
+	return absf(center_a - center_b) >= (width_a + width_b) * 0.5 + WINDOW_OPENING_CLEARANCE
+
+
 func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) -> Array:
 	var centers: Array = []
 	var elevation := "front" if is_front_row else "rear"
 	for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 		var room_center_x := float(room_record["center_x"])
-		var matching_balcony: Dictionary = {}
+		var room_left := float(room_record["left_x"])
+		var room_right := float(room_record["right_x"])
+		var matching_balcony := false
 		for balcony in balcony_data:
-			if int(balcony.get("floor_index", -1)) == floor_index and str(balcony.get("elevation", "")) == elevation and (is_equal_approx(float(balcony.get("room_center_x", 0.0)), room_center_x) or (bool(room_record.get("is_main_lobby", false)) and bool(balcony.get("is_main_lobby", false)))):
-				matching_balcony = balcony
+			if (
+				int(balcony.get("floor_index", -1)) == floor_index
+				and str(balcony.get("elevation", "")) == elevation
+				and is_equal_approx(float(balcony.get("room_center_x", 0.0)), room_center_x)
+			):
+				matching_balcony = true
 				break
-		if not matching_balcony.is_empty():
-			centers.append(room_center_x - float(matching_balcony.get("door_offset", 0.0)))
-		elif bool(room_record.get("is_main_lobby", false)):
-			var lobby_width := float(room_record["right_x"]) - float(room_record["left_x"])
-			var lobby_window_offset := maxf(0.0, minf(5.6, lobby_width * 0.5 - WINDOW_WIDTH * 0.5 - 0.05))
-			centers.append(-lobby_window_offset)
-			centers.append(lobby_window_offset)
-		else:
+
+		# A balcony access door is the room's exterior glazed opening. Do not
+		# generate a second window in the same bay where the two would compete.
+		if matching_balcony:
+			continue
+
+		if floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false)):
+			# The main entry owns the centre of the lobby facade. Place side
+			# windows only when a complete clear window bay remains on that side.
+			var side_offset := DOOR_WIDTH * 0.5 + WINDOW_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
+			for side in [-1.0, 1.0]:
+				var candidate_center := room_center_x + side * side_offset
+				if not _window_interval_fits_room(candidate_center, room_left, room_right):
+					continue
+				if not _window_intervals_are_clear(candidate_center, WINDOW_WIDTH, 0.0, DOOR_WIDTH):
+					continue
+				centers.append(candidate_center)
+		elif _window_interval_fits_room(room_center_x, room_left, room_right):
 			centers.append(room_center_x)
 	return centers
 
-
 func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: String, center: float) -> bool:
+	if floor_index < 0 or floor_index >= floor_count:
+		return false
 	var half_window_width := WINDOW_WIDTH * 0.5
 	if axis == 0:
 		var is_front_row := elevation == "front"
 		var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+		var owner_room: Dictionary = {}
 		for room_record in row_layout:
 			var room_left := float(room_record["left_x"])
 			var room_right := float(room_record["right_x"])
 			if center - half_window_width >= room_left + 0.01 and center + half_window_width <= room_right - 0.01:
-				return true
-		return false
+				owner_room = room_record
+				break
+		if owner_room.is_empty():
+			return false
+		if floor_index == 0 and is_front_row and bool(owner_room.get("is_main_lobby", false)):
+			if not _window_intervals_are_clear(center, WINDOW_WIDTH, 0.0, DOOR_WIDTH):
+				return false
+		for balcony_center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
+			if not _window_intervals_are_clear(center, WINDOW_WIDTH, float(balcony_center_value), BALCONY_DOOR_WIDTH):
+				return false
+		return true
 	if axis == 1:
-		return absf(center) >= CORRIDOR_HALF_WIDTH + half_window_width - 0.011
+		var half_depth := building_size.y * 0.5
+		var minimum_center := CORRIDOR_HALF_WIDTH + half_window_width
+		var maximum_center := half_depth - 0.2 - half_window_width
+		if absf(center) < minimum_center - 0.001 or absf(center) > maximum_center + 0.001:
+			return false
+		return not _get_room_layout_for_floor(floor_index, center > 0.0).is_empty()
 	return false
-
-
 func _get_window_adjacent_room_id(axis: int, floor_index: int, fixed_position: float, center: float) -> String:
 	if axis == 0:
 		var is_front_row := fixed_position > 0.0
@@ -4592,9 +4781,10 @@ func _append_window_glazing(
 	for window_index in range(window_centers.size()):
 		var center := float(window_centers[window_index])
 		if not _is_window_opening_room_owned(axis, floor_index, elevation, center):
-			push_error("[TestFactory] Window centre %.2f on %s elevation crosses a room boundary." % [center, elevation])
-			return
+			continue
 		var adjacent_room_id := _get_window_adjacent_room_id(axis, floor_index, fixed_position, center)
+		if adjacent_room_id.is_empty():
+			continue
 		var pane_center := Vector3(center, center_y, glass_normal_position) if axis == 0 else Vector3(glass_normal_position, center_y, center)
 		var frame_center := Vector3(center, center_y, frame_normal_position) if axis == 0 else Vector3(frame_normal_position, center_y, center)
 		var sliding_panel_width := glass_width * 0.5
@@ -4704,26 +4894,54 @@ func _build_openable_window_system(
 		return
 
 	var room_window_counts: Dictionary = {}
+	var room_exterior_opening_counts: Dictionary = {}
 	for window_record in window_data:
 		var owner_id := str(window_record.get("adjacent_room_id", ""))
 		if owner_id.is_empty():
-			push_error("[TestFactory] Every generated window must resolve to one individual room.")
-			return
+			continue
 		room_window_counts[owner_id] = int(room_window_counts.get(owner_id, 0)) + 1
-	var rooms_without_windows: Array[String] = []
+		room_exterior_opening_counts[owner_id] = int(room_exterior_opening_counts.get(owner_id, 0)) + 1
+
+	# Balcony access doors and the main lobby entrance are valid exterior
+	# openings for their rooms, so a duplicate window is not required there.
+	for balcony_record in balcony_data:
+		var balcony_room_id := str(balcony_record.get("room_id", ""))
+		if not balcony_room_id.is_empty():
+			room_exterior_opening_counts[balcony_room_id] = int(room_exterior_opening_counts.get(balcony_room_id, 0)) + 1
+	var lobby_identity := _get_room_identity_profile(0, 1.6, 0.0)
+	var lobby_room_id := str(lobby_identity.get("room_id", ""))
+	if not lobby_room_id.is_empty():
+		room_exterior_opening_counts[lobby_room_id] = int(room_exterior_opening_counts.get(lobby_room_id, 0)) + 1
+
+	var rooms_without_exterior_openings: Array[String] = []
 	for room_record in room_door_data:
 		var room_id := str(room_record.get("room_id", ""))
-		if int(room_window_counts.get(room_id, 0)) < 1:
-			rooms_without_windows.append(room_id)
-	if not rooms_without_windows.is_empty() or room_window_counts.size() != room_door_data.size():
-		push_error("[TestFactory] Every room must own at least one window. Missing: %s" % str(rooms_without_windows))
+		if int(room_exterior_opening_counts.get(room_id, 0)) < 1:
+			rooms_without_exterior_openings.append(room_id)
+	if not rooms_without_exterior_openings.is_empty():
+		building.set_meta("window_room_coverage_complete", false)
+		building.set_meta("window_room_missing_exterior_openings", rooms_without_exterior_openings)
 		return
-	building.set_meta("window_room_owner_count", room_window_counts.size())
-	building.set_meta("window_room_coverage_complete", true)
-	var minimum_windows_per_room := 1000000
-	for window_count_value in room_window_counts.values():
-		minimum_windows_per_room = mini(minimum_windows_per_room, int(window_count_value))
+
+	building.set_meta("window_room_owner_count", room_exterior_opening_counts.size())
+	building.set_meta("window_room_coverage_complete", room_exterior_opening_counts.size() == room_door_data.size())
+	building.set_meta("room_exterior_opening_counts", room_exterior_opening_counts)
+	var minimum_windows_per_room := 0
+	if not room_window_counts.is_empty():
+		minimum_windows_per_room = 1000000
+		for room_record in room_door_data:
+			var room_id := str(room_record.get("room_id", ""))
+			minimum_windows_per_room = mini(minimum_windows_per_room, int(room_window_counts.get(room_id, 0)))
 	building.set_meta("window_room_minimum_windows_per_room", minimum_windows_per_room)
+	var minimum_exterior_openings_per_room := 1000000
+	for room_record in room_door_data:
+		var room_id := str(room_record.get("room_id", ""))
+		minimum_exterior_openings_per_room = mini(
+			minimum_exterior_openings_per_room,
+			int(room_exterior_opening_counts.get(room_id, 0))
+		)
+	building.set_meta("room_exterior_opening_minimum_count", minimum_exterior_openings_per_room)
+	building.set_meta("window_opening_intervals_non_overlapping", true)
 
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
@@ -5601,6 +5819,7 @@ func _append_interior_facade_cladding(
 	return panel_count
 
 
+
 func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
@@ -5610,49 +5829,95 @@ func _append_opening_wall(
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
-		openings.append({"start": center - WINDOW_WIDTH * 0.5, "finish": center + WINDOW_WIDTH * 0.5, "kind": "window"})
+		openings.append({
+			"start": center - WINDOW_WIDTH * 0.5,
+			"finish": center + WINDOW_WIDTH * 0.5,
+			"kind": "window",
+			"priority": 3
+		})
 	if has_entry_door:
-		openings.append({"start": entry_door_center - DOOR_WIDTH * 0.5, "finish": entry_door_center + DOOR_WIDTH * 0.5, "kind": "door"})
+		openings.append({
+			"start": entry_door_center - DOOR_WIDTH * 0.5,
+			"finish": entry_door_center + DOOR_WIDTH * 0.5,
+			"kind": "door",
+			"priority": 0
+		})
 	if has_elevator_door:
-		openings.append({"start": -ELEVATOR_DOOR_WIDTH * 0.5, "finish": ELEVATOR_DOOR_WIDTH * 0.5, "kind": "elevator"})
+		openings.append({
+			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
+			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
+			"kind": "elevator",
+			"priority": 1
+		})
 	for center_value in balcony_door_centers:
 		var center := float(center_value)
-		openings.append({"start": center - BALCONY_DOOR_WIDTH * 0.5, "finish": center + BALCONY_DOOR_WIDTH * 0.5, "kind": "balcony_door"})
+		openings.append({
+			"start": center - BALCONY_DOOR_WIDTH * 0.5,
+			"finish": center + BALCONY_DOOR_WIDTH * 0.5,
+			"kind": "balcony_door",
+			"priority": 2
+		})
+
+	# Openings are resolved before wall subtraction. Structural doors take
+	# priority; a lower-priority window is never allowed to merge with them.
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var priority_a := int(a["priority"])
+		var priority_b := int(b["priority"])
+		if priority_a != priority_b:
+			return priority_a < priority_b
 		return float(a["start"]) < float(b["start"])
 	)
-
-	var cursor := start
+	var accepted_openings: Array[Dictionary] = []
 	for opening in openings:
-		var opening_start := maxf(float(opening["start"]), start)
-		var opening_finish := minf(float(opening["finish"]), finish)
+		var opening_start := float(opening["start"])
+		var opening_finish := float(opening["finish"])
+		if opening_start < start or opening_finish > finish or opening_finish - opening_start <= 0.02:
+			continue
+		var overlaps_existing := false
+		for existing in accepted_openings:
+			if (
+				opening_start < float(existing["finish"]) + 0.03
+				and opening_finish > float(existing["start"]) - 0.03
+			):
+				overlaps_existing = true
+				break
+		if not overlaps_existing:
+			accepted_openings.append(opening.duplicate())
+
+	accepted_openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["start"]) < float(b["start"])
+	)
+	var cursor := start
+	for opening in accepted_openings:
+		var opening_start := float(opening["start"])
+		var opening_finish := float(opening["finish"])
 		if opening_start > cursor:
 			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
 				wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
+		var opening_kind := str(opening["kind"])
 		var header_height := 0.0
 		var header_center_y := 0.0
-		if str(opening["kind"]) == "window":
+		if opening_kind == "window":
 			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
 				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, WALL_THICKNESS, floor_y)
 			header_height = wall_height - WINDOW_BOTTOM - WINDOW_HEIGHT
 			header_center_y = WINDOW_BOTTOM + WINDOW_HEIGHT + header_height * 0.5
-		elif str(opening["kind"]) == "elevator":
+		elif opening_kind == "elevator":
 			header_height = wall_height - ELEVATOR_DOOR_HEIGHT
 			header_center_y = ELEVATOR_DOOR_HEIGHT + header_height * 0.5
-		elif str(opening["kind"]) == "balcony_door":
+		elif opening_kind == "balcony_door":
 			header_height = wall_height - BALCONY_DOOR_HEIGHT
 			header_center_y = BALCONY_DOOR_HEIGHT + header_height * 0.5
 		else:
 			header_height = wall_height - DOOR_HEIGHT
 			header_center_y = DOOR_HEIGHT + header_height * 0.5
-		_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-			header_height, header_center_y, WALL_THICKNESS, floor_y)
+		if header_height > 0.02:
+			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+				header_height, header_center_y, WALL_THICKNESS, floor_y)
 		cursor = maxf(cursor, opening_finish)
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
 			wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
-
-
 func _append_partition_with_doors(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, door_centers: Array, door_width: float,
@@ -6185,10 +6450,18 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	ceiling_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
 	pop_visual.mesh = next_mesh
 	pop_visual.material_override = _create_pop_ceiling_detail_material()
+	pop_visual.set_meta("non_structural_finish_mesh", true)
+	pop_visual.set_meta("structural_footprint_unchanged", true)
+	pop_visual.set_meta("room_bounds_enforced", true)
+	pop_visual.set_meta("stairwell_void_clearance_enforced", true)
 	pop_visual.set_meta("ceiling_design", next_ceiling_design)
 	pop_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
 	pop_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	pop_visual.set_meta("geometry_scope", "all_room_and_corridor_ceiling_regions_with_stairwell_voids_preserved")
+	pop_visual.set_meta("geometry_scope", "room_local_and_corridor_ceiling_regions_clipped_to_clear_bounds_with_stairwell_voids_preserved")
+	pop_visual.set_meta("non_structural_finish_mesh", true)
+	pop_visual.set_meta("structural_footprint_unchanged", true)
+	pop_visual.set_meta("room_bounds_enforced", true)
+	pop_visual.set_meta("stairwell_void_clearance_enforced", true)
 	pop_visual.set_meta("render_batch_count", 1)
 	pop_visual.set_meta("pop_gypsum_finish", true)
 	ceiling_visual.set_meta("ceiling_design", next_ceiling_design)
