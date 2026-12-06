@@ -128,7 +128,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
 		return
 	if bool(invalid_door_design.get("ok", true)):
-		_fail("The Building Engine must reject door designs outside its five supported finishes.")
+		_fail("The Building Engine must reject door systems outside Glass, Metal and Wood.")
 		return
 	if bool(invalid_exterior_paint.get("ok", true)):
 		_fail("The Building Engine must reject malformed HEX paint colors.")
@@ -623,23 +623,23 @@ func _run_building_worksite_test() -> void:
 	door_design_tab.pressed.emit()
 	await process_frame
 	var door_design_grid := modal.find_child("BuildingDoorDesignGrid", true, false) as GridContainer
-	if door_design_grid == null or door_design_grid.get_child_count() != 5:
-		_fail("The Door Design tab must offer exactly five door finishes.")
+	if door_design_grid == null or door_design_grid.get_child_count() != 3:
+		_fail("The Door Design tab must offer exactly three door systems.")
 		return
-	for expected_design in ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]:
+	for expected_design in ["Glass", "Metal", "Wood"]:
 		var option_id: String = "BuildingDoorDesignOption_" + str(expected_design).replace(" ", "")
 		if door_design_grid.find_child(option_id, true, false) == null:
 			_fail("Door Design is missing the %s finish." % expected_design)
 			return
-	var wooden_option := door_design_grid.find_child("BuildingDoorDesignOption_Wooden", true, false) as Button
+	var wooden_option := door_design_grid.find_child("BuildingDoorDesignOption_Wood", true, false) as Button
 	if wooden_option == null:
-		_fail("The Door Design tab must allow the Wooden finish.")
+		_fail("The Door Design tab must allow the Wood system.")
 		return
 	wooden_option.pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if door_type_button.text != "DOORS\nSLIDING · WOODEN" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wooden":
+	if door_type_button.text != "DOORS\nSLIDING · WOOD" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wood":
 		_fail("Applying door type and design must save both selections in the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -974,19 +974,19 @@ func _run_building_worksite_test() -> void:
 		return
 
 	var original_door_design := str(factory.get("door_design"))
-	factory.set("door_design", "Frosted Glass")
-	var transparent_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
-	var transparent_frosted_expected: Color = factory.call("_get_building_glass_color", 0.64)
-	var transparent_frosted_panel: Color = transparent_frosted_profile.get("panel_color", Color.TRANSPARENT)
-	if not transparent_frosted_panel.is_equal_approx(transparent_frosted_expected) or str(transparent_frosted_profile.get("surface_finish_profile", "")).find("frosted_transparent") < 0:
-		_fail("Frosted entrance glass must retain its privacy finish while following the selected Transparent glass tint.")
+	factory.set("door_design", "Glass")
+	var transparent_glass_profile: Dictionary = factory.call("_get_door_design_profile")
+	var transparent_glass_expected: Color = factory.call("_get_building_glass_color")
+	var transparent_glass_panel: Color = transparent_glass_profile.get("panel_color", Color.TRANSPARENT)
+	if not transparent_glass_panel.is_equal_approx(transparent_glass_expected) or str(transparent_glass_profile.get("surface_finish_profile", "")).find("transparent_glass") < 0:
+		_fail("The Glass door system must use the selected Transparent glass profile.")
 		return
 	factory.set("glass_type", "Tinted")
-	var tinted_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
-	var tinted_frosted_expected: Color = factory.call("_get_building_glass_color", 0.76)
-	var tinted_frosted_panel: Color = tinted_frosted_profile.get("panel_color", Color.TRANSPARENT)
-	if not tinted_frosted_panel.is_equal_approx(tinted_frosted_expected) or str(tinted_frosted_profile.get("surface_finish_profile", "")).find("frosted_tinted") < 0:
-		_fail("Frosted entrance glass must also follow the selected Tinted glass profile.")
+	var tinted_glass_profile: Dictionary = factory.call("_get_door_design_profile")
+	var tinted_glass_expected: Color = factory.call("_get_building_glass_color")
+	var tinted_glass_panel: Color = tinted_glass_profile.get("panel_color", Color.TRANSPARENT)
+	if not tinted_glass_panel.is_equal_approx(tinted_glass_expected) or str(tinted_glass_profile.get("surface_finish_profile", "")).find("tinted_glass") < 0:
+		_fail("The Glass door system must also use the selected Tinted glass profile.")
 		return
 	factory.set("glass_type", "Transparent")
 	factory.set("door_design", original_door_design)
@@ -1005,7 +1005,7 @@ func _run_building_worksite_test() -> void:
 	var rebuilt_room_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var rebuilt_entrance_system := rebuilt_building.find_child("EntranceDoorSystem", true, false) as Node3D
 	if str(factory.get_meta("door_design", "")) != "Wooden" or str(rebuilt_building.get_meta("door_design", "")) != "Wooden" or rebuilt_room_doors == null or str(rebuilt_room_doors.get_meta("door_design", "")) != "Wooden" or rebuilt_entrance_system == null or str(rebuilt_entrance_system.get_meta("door_design", "")) != "Wooden":
-		_fail("The selected Wooden finish must be applied to every room door and the main entrance door in the Test Factory.")
+		_fail("The selected Wood system must be applied to every room door and the main entrance door in the Test Factory.")
 		return
 	if str(rebuilt_entrance_system.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_system.get_meta("opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The main entrance door must adopt the same Sliding opening type as the room doors.")
@@ -1015,7 +1015,7 @@ func _run_building_worksite_test() -> void:
 	var wooden_room_material := rebuilt_room_doors.material_override as StandardMaterial3D if rebuilt_room_doors != null else null
 	var wooden_entrance_material := wooden_entrance_visual.material_override as StandardMaterial3D if wooden_entrance_visual != null else null
 	if wooden_room_material == null or wooden_entrance_material == null or not is_equal_approx(wooden_room_material.roughness, 0.76) or not is_equal_approx(wooden_entrance_material.roughness, 0.76) or not is_equal_approx(wooden_room_material.metallic, 0.08) or not is_equal_approx(wooden_entrance_material.metallic, 0.08):
-		_fail("The Wooden finish must change the actual material on both interior doors and the main entrance.")
+		_fail("The Wood system must change the actual material on both interior doors and the main entrance.")
 		return
 	if str(wooden_entrance_visual.get_meta("surface_finish_profile", "")) != "warm_satin_wood_panel_with_dark_bronze_hardware":
 		_fail("The visible entrance leaves must carry the selected Wood finish profile.")
