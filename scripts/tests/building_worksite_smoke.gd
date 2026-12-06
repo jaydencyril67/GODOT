@@ -39,8 +39,8 @@ func _run_building_worksite_test() -> void:
 	if bool(factory.get_meta("balcony_enabled", true)) or original_building.find_child("TestBuildingBalconyDecks", true, false) != null:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
-	if not is_equal_approx(float(factory.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(factory.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
-		_fail("The default 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
+	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+		_fail("The default 48 × 32 m Test Factory must calculate room dimensions from its footprint and selected room count, without fixed room-size limits.")
 		return
 	if int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) < 2 or int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) >= 12 or int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
 		_fail("The capacity calculator must support smaller buildings with fewer rooms, unlock more than twelve rooms at 60 m, and support one hundred at 348 × 32 m.")
@@ -324,8 +324,8 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(worksite.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
-		_fail("The Worksite must expose the shared room minimum and calculate capacity from its actual building footprint.")
+	if not bool(worksite.get_meta("room_dimensions_auto_calculated", false)) or str(worksite.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+		_fail("The Worksite must expose automatic room sizing and calculate available room count from the actual building footprint.")
 		return
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var rooms_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
@@ -338,12 +338,12 @@ func _run_building_worksite_test() -> void:
 		return
 	var first_room_option := rooms_grid.get_child(0) as Button
 	var last_room_option := rooms_grid.get_child(98) as Button
-	var unsupported_room_option := rooms_grid.get_child(11) as Button
+	var unsupported_room_option := rooms_grid.get_child(26) as Button
 	if first_room_option == null or last_room_option == null or int(first_room_option.get_meta("rooms_value", -1)) != 2 or int(last_room_option.get_meta("rooms_value", -1)) != 100:
 		_fail("Rooms per Floor must cover the inclusive range from two to one hundred rooms.")
 		return
-	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 13 or not unsupported_room_option.disabled or int(rooms_grid.get_child(10).get_meta("rooms_value", -1)) != 12:
-		_fail("The current 48 × 32 m footprint must allow twelve rooms and disable thirteen or more until rooms can retain the minimum size.")
+	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 28 or not unsupported_room_option.disabled or int(rooms_grid.get_child(25).get_meta("rooms_value", -1)) != 27 or (rooms_grid.get_child(11) as Button).disabled:
+		_fail("The current 48 × 32 m footprint must enable room counts through 27 and disable 28 when the room-owned window clearance no longer fits.")
 		return
 	var selected_room_option := rooms_grid.get_child(6) as Button
 	if selected_room_option == null or selected_room_option.text != "8":
@@ -406,8 +406,8 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 12 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
-		_fail("Reducing the width to 48 m must recalculate the capacity to twelve and preserve the valid eight-room selection.")
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
 
 	building_depth_button.pressed.emit()
@@ -1219,7 +1219,7 @@ func _run_building_worksite_test() -> void:
 	var resized_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var resized_footprint: Vector2 = resized_building.get_meta("footprint_metres", Vector2.ZERO) if resized_building != null else Vector2.ZERO
 	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not resized_footprint.is_equal_approx(Vector2(60.0, 48.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
-		_fail("Applying a 60 × 48 m footprint and thirteen rooms must rebuild the actual Test Factory shell and keep the minimum room size.")
+		_fail("Applying a 60 × 48 m footprint and thirteen rooms must rebuild the actual Test Factory shell and automatically calculate each room size.")
 		return
 	var expected_resized_room_count := int(factory.get("floor_count")) * 13
 	var resized_mesh := resized_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
@@ -1227,8 +1227,8 @@ func _run_building_worksite_test() -> void:
 	var resized_pier_z: Array = resized_building.get_meta("short_facade_pier_z_positions", [])
 	var resized_elevator := resized_building.find_child("TestFactoryElevatorSystem", true, false)
 	var resized_map_dimensions: Vector2 = resized_building.get_meta("map_dimensions_metres", Vector2.ZERO)
-	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != expected_resized_room_count or not is_equal_approx(float(resized_building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(resized_building.get_meta("minimum_room_depth_metres", 0.0)), 14.2):
-		_fail("The resized 13-room building must retain one room-owned window per room and the shared minimum room dimensions.")
+	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != expected_resized_room_count or not bool(resized_building.get_meta("room_dimensions_auto_calculated", false)):
+		_fail("The resized 13-room building must retain one room-owned window per room and automatically scaled room dimensions.")
 		return
 	if resized_mesh == null or resized_mesh_bounds.size.x < 59.9 or resized_mesh_bounds.size.z < 47.9 or resized_map_dimensions.y < 72.0:
 		_fail("The generated shell mesh and surrounding worksite ground must use the full 60 × 48 m footprint.")
