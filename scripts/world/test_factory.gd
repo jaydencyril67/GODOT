@@ -3153,7 +3153,25 @@ func _get_long_facade_pier_x_centers() -> Array[float]:
 				if not already_added:
 					centers.append(pier_x)
 	centers.sort()
-	return centers
+	# Candidate facade piers must stay outside every calculated room window,
+	# including the proportional entrance-lobby pair on the ground floor.
+	var long_window_centers: Array = []
+	for is_front_row in [false, true]:
+		long_window_centers.append_array(_get_room_window_centers_for_floor(0, is_front_row))
+	if floor_count > 1:
+		for is_front_row in [false, true]:
+			long_window_centers.append_array(_get_room_window_centers_for_floor(1, is_front_row))
+	var safe_centers: Array[float] = []
+	var minimum_pier_window_clearance := (WINDOW_WIDTH + LONG_FACADE_PIER_WIDTH) * 0.5 + 0.10
+	for pier_x in centers:
+		var overlaps_window := false
+		for window_center_value in long_window_centers:
+			if absf(pier_x - float(window_center_value)) < minimum_pier_window_clearance:
+				overlaps_window = true
+				break
+		if not overlaps_window:
+			safe_centers.append(pier_x)
+	return safe_centers
 
 
 func _get_short_facade_pier_z_centers() -> Array[float]:
@@ -4499,7 +4517,7 @@ func _get_short_elevation_window_centers() -> Array:
 	if room_depth + 0.001 < WINDOW_WIDTH:
 		return []
 	var first_window_center := CORRIDOR_HALF_WIDTH + WINDOW_WIDTH * 0.5
-	if room_depth < 11.5:
+	if room_depth < 13.4:
 		# Compact footprints fit one end-wall window per front/rear room bay.
 		var single_center := (first_window_center + room_depth) * 0.5
 		return [-single_center, single_center]
