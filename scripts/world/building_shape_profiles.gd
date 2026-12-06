@@ -9,8 +9,7 @@ const SHAPES := [
 ]
 const CORRIDOR_HALF_WIDTH := 1.6
 const ROOM_EDGE_MARGIN := 0.2
-const MIN_ROOM_WIDTH := 6.8
-const MIN_ROOM_DEPTH := 14.2
+const MIN_ROOM_FACADE_CLEARANCE := 3.4
 const STAIR_CLEARANCE := Rect2(Vector2(-2.2, 4.775), Vector2(5.4, 4.025))
 const ELEVATOR_CORE_HALF_WIDTH := 4.0
 const ELEVATOR_SHAFT_OFFSET := 1.65
@@ -210,7 +209,7 @@ static func get_front_edge_index(outline: PackedVector2Array) -> int:
 static func _row_capacity(outline: PackedVector2Array, partition_z: float, reserve_stair: bool) -> int:
 	var result := 0
 	for interval in get_horizontal_intervals(outline, partition_z):
-		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / MIN_ROOM_WIDTH)
+		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / MIN_ROOM_FACADE_CLEARANCE)
 		if slots <= 0:
 			continue
 		var stair_center_x := (STAIR_CLEARANCE.position.x + STAIR_CLEARANCE.end.x) * 0.5
@@ -255,8 +254,6 @@ static func _rect_inside(outline: PackedVector2Array, rectangle: Rect2) -> bool:
 static func get_max_supported_rooms_per_floor(shape: String, width: float, depth: float) -> int:
 	if normalise(shape) == DEFAULT_SHAPE:
 		return 100
-	if depth * 0.5 - CORRIDOR_HALF_WIDTH - ROOM_EDGE_MARGIN + 0.001 < MIN_ROOM_DEPTH:
-		return 0
 	var outline := get_outline(shape, width, depth)
 	if find_elevator_core_center(outline, width, depth) == NO_CORE:
 		return 0
