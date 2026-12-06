@@ -369,7 +369,8 @@ func _run_building_worksite_test() -> void:
 		_fail("Building Width must use a full-width horizontal slider from 10 m through 400 m in exact 2 m increments.")
 		return
 	width_slider.value = 60.0
-
+	await process_frame
+	modal.call("_confirm")
 	await process_frame
 	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
 		_fail("Increasing building width to 60 m must update the Worksite footprint and unlock at least thirteen properly sized rooms.")
