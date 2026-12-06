@@ -1075,6 +1075,7 @@ func _open_numeric_picker(
 				option_button.set_meta("elevators_available", bool(floor_features["elevators"]))
 				option_button.set_meta("automatic_roof_available", bool(floor_features["roof"]))
 				option_button.set_meta("skyscraper_body_available", bool(floor_features["skyscraper_body"]))
+				option_button.set_meta("minimum_required_building_width_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(option_value))
 				option_button.set_meta("minimum_required_building_depth_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(option_value))
 			if not room_size_supported:
 				option_button.tooltip_text = "This room count is disabled because it would violate the minimum room dimensions at this footprint."
