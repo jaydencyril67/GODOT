@@ -7,6 +7,11 @@ const MIN_FLOOR_COUNT := 1
 const MAX_FLOOR_COUNT := 30
 const MIN_ROOMS_PER_FLOOR := 2
 const MAX_ROOMS_PER_FLOOR := 100
+const MIN_BUILDING_WIDTH_METRES := 48
+const MAX_BUILDING_WIDTH_METRES := 400
+const MIN_BUILDING_DEPTH_METRES := 32
+const MAX_BUILDING_DEPTH_METRES := 80
+const BUILDING_DIMENSION_STEP_METRES := 4
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
@@ -42,6 +47,8 @@ const VALID_FLOOR_DESIGNS := [
 var configuration: Dictionary = {
 	"floor_count": 10,
 	"rooms_per_floor": 12,
+	"building_width_metres": 48,
+	"building_depth_metres": 32,
 	"door_type": "Push/Pull",
 	"door_design": DEFAULT_DOOR_DESIGN,
 	"building_body_type": DEFAULT_BUILDING_BODY_TYPE,
@@ -73,6 +80,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
+	var requested_building_width := int(incoming.get("building_width_metres", configuration.get("building_width_metres", MIN_BUILDING_WIDTH_METRES)))
+	var requested_building_depth := int(incoming.get("building_depth_metres", configuration.get("building_depth_metres", MIN_BUILDING_DEPTH_METRES)))
 	var requested_door_type := str(incoming.get("door_type", configuration.get("door_type", "Push/Pull")))
 	var requested_door_design := str(incoming.get("door_design", configuration.get("door_design", DEFAULT_DOOR_DESIGN)))
 	var requested_building_body_type := str(incoming.get("building_body_type", configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)))
@@ -95,10 +104,14 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return {"ok": false, "error": "Choose between 2 and 100 rooms per floor."}
+	if requested_building_width < MIN_BUILDING_WIDTH_METRES or requested_building_width > MAX_BUILDING_WIDTH_METRES or posmod(requested_building_width, BUILDING_DIMENSION_STEP_METRES) != 0:
+		return {"ok": false, "error": "Building width must be between 48 and 400 metres in 4 metre increments."}
+	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
+		return {"ok": false, "error": "Building depth must be between 32 and 80 metres in 4 metre increments."}
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
 		maximum_supported_rooms = clampi(
-			int(preview_target.call("get_max_supported_rooms_per_floor")),
+			int(preview_target.call("get_max_supported_rooms_per_floor", float(requested_building_width), float(requested_building_depth))),
 			MIN_ROOMS_PER_FLOOR,
 			MAX_ROOMS_PER_FLOOR
 		)
@@ -131,6 +144,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_configuration := {
 		"floor_count": requested_floor_count,
 		"rooms_per_floor": requested_rooms_per_floor,
+		"building_width_metres": requested_building_width,
+		"building_depth_metres": requested_building_depth,
 		"door_type": requested_door_type,
 		"door_design": requested_door_design,
 		"building_body_type": requested_building_body_type,
@@ -151,6 +166,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_configuration", configuration.duplicate(true))
 	preview_target.set_meta("building_engine_floor_count", requested_floor_count)
 	preview_target.set_meta("building_engine_rooms_per_floor", requested_rooms_per_floor)
+	preview_target.set_meta("building_engine_building_width_metres", requested_building_width)
+	preview_target.set_meta("building_engine_building_depth_metres", requested_building_depth)
 	preview_target.set_meta("building_engine_maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
