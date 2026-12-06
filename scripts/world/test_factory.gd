@@ -651,13 +651,16 @@ func _build_automatic_roof(building: Node3D) -> void:
 	var d := Vector3(-half_width, 0.0, half_depth)
 	var ridge_start: Vector3
 	var ridge_end: Vector3
+	var triangles: Array
 	if building_size.x >= building_size.y:
 		ridge_start = Vector3(-half_width + half_depth, roof_rise, 0.0)
 		ridge_end = Vector3(half_width - half_depth, roof_rise, 0.0)
+		triangles = [[a, b, ridge_end], [a, ridge_end, ridge_start], [d, ridge_start, ridge_end], [d, ridge_end, c], [a, d, ridge_start], [b, ridge_end, c]]
 	else:
 		ridge_start = Vector3(0.0, roof_rise, -half_depth + half_width)
 		ridge_end = Vector3(0.0, roof_rise, half_depth - half_width)
-	for triangle in [[a, b, ridge_end], [a, ridge_end, ridge_start], [d, ridge_start, ridge_end], [d, ridge_end, c], [a, d, ridge_start], [b, ridge_end, c]]:
+		triangles = [[a, b, ridge_start], [b, ridge_end, ridge_start], [b, c, ridge_end], [a, ridge_start, ridge_end], [a, ridge_end, d], [d, ridge_end, c]]
+	for triangle in triangles:
 		for vertex in triangle:
 			surface.add_vertex(vertex)
 	surface.generate_normals()
@@ -680,20 +683,26 @@ func _build_automatic_roof(building: Node3D) -> void:
 	roof_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	roof_visual.set_meta("finish_profile", "dark_charcoal_matte_roofing")
 	roof_root.add_child(roof_visual)
-	var fascia := MeshInstance3D.new()
-	fascia.name = "RoofFasciaAndEaves"
-	var fascia_mesh := BoxMesh.new()
-	fascia_mesh.size = Vector3(building_size.x + 1.3, 0.22, building_size.y + 1.3)
-	fascia.mesh = fascia_mesh
-	fascia.position.y = -0.10
 	var fascia_material := StandardMaterial3D.new()
 	fascia_material.albedo_color = Color("#252A2D")
 	fascia_material.roughness = 0.68
-	fascia.material_override = fascia_material
-	fascia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	roof_root.add_child(fascia)
+	for edge in [
+		{"name": "FrontEave", "size": Vector3(building_size.x + 1.3, 0.18, 0.14), "position": Vector3(0.0, -0.10, -half_depth)},
+		{"name": "RearEave", "size": Vector3(building_size.x + 1.3, 0.18, 0.14), "position": Vector3(0.0, -0.10, half_depth)},
+		{"name": "LeftEave", "size": Vector3(0.14, 0.18, building_size.y + 1.3), "position": Vector3(-half_width, -0.10, 0.0)},
+		{"name": "RightEave", "size": Vector3(0.14, 0.18, building_size.y + 1.3), "position": Vector3(half_width, -0.10, 0.0)}
+	]:
+		var fascia := MeshInstance3D.new()
+		fascia.name = str(edge["name"])
+		var fascia_mesh := BoxMesh.new()
+		fascia_mesh.size = edge["size"]
+		fascia.mesh = fascia_mesh
+		fascia.position = edge["position"]
+		fascia.material_override = fascia_material
+		fascia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		roof_root.add_child(fascia)
 	building.add_child(roof_root)
-	roof_root.create_trimesh_collision()
+	roof_visual.create_trimesh_collision()
 	building.set_meta("roof_generated", true)
 	building.set_meta("roof_profile", "hip_roof")
 	building.set_meta("roof_material_profile", "dark_charcoal_matte")
