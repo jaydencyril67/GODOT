@@ -42,8 +42,8 @@ func _run_building_worksite_test() -> void:
 	if not is_equal_approx(float(factory.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(factory.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
 		_fail("The default 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
 		return
-	if int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
-		_fail("The shared room-capacity calculator must unlock more than twelve rooms on a larger footprint and support one hundred at 348 × 32 m.")
+	if int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) < 2 or int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) >= 12 or int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
+		_fail("The capacity calculator must support smaller buildings with fewer rooms, unlock more than twelve rooms at 60 m, and support one hundred at 348 × 32 m.")
 		return
 
 	var invalid_engine := BuildingEngineScript.new()
@@ -52,7 +52,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
 	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
-	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 44})
+	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 20})
 	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 84})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
@@ -298,14 +298,14 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
 	var width_scroll := modal.find_child("BuildingWidthScrollPanel", true, false) as ScrollContainer
-	if width_grid == null or width_grid.get_child_count() != 89 or width_scroll == null:
-		_fail("Building Width must offer every supported 4 m increment from 48 through 400 metres in a scrollable picker.")
+	if width_grid == null or width_grid.get_child_count() != 95 or width_scroll == null:
+		_fail("Building Width must offer every supported 4 m increment from 24 through 400 metres in a scrollable picker.")
 		return
 	var width_first := width_grid.get_child(0) as Button
-	var width_last := width_grid.get_child(88) as Button
-	var width_60 := width_grid.get_child(3) as Button
-	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 48 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
-		_fail("The width picker must include 48 m, 60 m and 400 m using 4 m increments.")
+	var width_last := width_grid.get_child(94) as Button
+	var width_60 := width_grid.get_child(9) as Button
+	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 24 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
+		_fail("The width picker must include 24 m, 60 m and 400 m using 4 m increments.")
 		return
 	width_60.pressed.emit()
 	await process_frame
@@ -334,7 +334,7 @@ func _run_building_worksite_test() -> void:
 	if reset_width_grid == null:
 		_fail("The width selector must remain reusable after changing the building dimensions.")
 		return
-	(reset_width_grid.get_child(0) as Button).pressed.emit()
+	(reset_width_grid.get_child(6) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
