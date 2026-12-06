@@ -1545,7 +1545,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_railing_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_railing_handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 	building.set_meta("ceiling_edge_detail_level_count", floor_count)
-	building.set_meta("stair_railing_collision_included", true)
+	building.set_meta("stair_railing_collision_included", floor_count > 1)
 	add_child(building)
 
 	var unit_box := BoxMesh.new()
