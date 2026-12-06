@@ -479,9 +479,9 @@ func _run_test_factory_test() -> void:
 	if building == null or building_visual == null or building_collision == null or collision_shape == null:
 		_fail("The plain white building mesh or its shared static collision is missing.")
 		return
-	var pop_finish_visual := building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
-	if pop_finish_visual == null or not bool(pop_finish_visual.get_meta("non_structural_finish_mesh", false)) or not bool(pop_finish_visual.get_meta("room_bounds_enforced", false)) or not bool(pop_finish_visual.get_meta("stairwell_void_clearance_enforced", false)):
-		_fail("POP ceiling choices must remain separate non-structural finish geometry constrained to room and stairwell bounds.")
+	var integrated_pop_ceiling := building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
+	if integrated_pop_ceiling == null or not bool(integrated_pop_ceiling.get_meta("pop_geometry_integrated", false)) or not bool(integrated_pop_ceiling.get_meta("room_bounds_enforced", false)) or not bool(integrated_pop_ceiling.get_meta("stairwell_void_clearance_enforced", false)) or building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
+		_fail("POP profiles must be integrated into the architectural ceiling mesh and remain constrained to room and stairwell bounds.")
 		return
 	var building_size: Vector2 = building.get_meta("footprint_metres")
 	if not building_size.is_equal_approx(Vector2(48.0, 32.0)):
@@ -545,24 +545,24 @@ func _run_test_factory_test() -> void:
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 	var interior_ceilings := building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
-	var pop_ceiling_details := building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
-	if interior_floors == null or interior_walls == null or interior_ceilings == null or pop_ceiling_details == null:
-		_fail("Stage 4.1 must provide combined floor, interior partition and ceiling finish meshes.")
+	if interior_floors == null or interior_walls == null or interior_ceilings == null or building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
+		_fail("Stage 4.1 must provide combined floor, interior partition and integrated architectural ceiling meshes.")
 		return
 	for surface_mesh in [interior_walls, interior_ceilings]:
-		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != 1:
-			_fail("Interior walls and ceilings must remain single-surface combined meshes.")
+		var expected_surface_count := 2 if surface_mesh == interior_ceilings else 1
+		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != expected_surface_count:
+			_fail("The ceiling must integrate gypsum geometry and diffusers into one two-surface mesh; walls remain single-surface.")
 			return
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if pop_ceiling_details.mesh == null or pop_ceiling_details.mesh.get_surface_count() != 1 or pop_ceiling_details.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or pop_ceiling_details.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("POP ceiling mouldings must render as one shadow-free combined detail mesh.")
+	if interior_ceilings.mesh.get_surface_count() != 2 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)):
+		_fail("Gypsum, stepped POP mouldings and recessed diffusers must be part of one shadow-free architectural ceiling mesh.")
 		return
-	if str(pop_ceiling_details.get_meta("ceiling_design", "")) != "Layered Rectangle" or str(building.get_meta("pop_ceiling_color", "")) != "#F4F1E9":
-		_fail("The Test Factory must start with its default layered POP design and warm off-white POP finish.")
+	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Layered Rectangle" or str(building.get_meta("pop_ceiling_color", "")) != "#F4F1E9":
+		_fail("The Test Factory must start with its default integrated layered POP design and warm off-white plaster finish.")
 		return
 	var pop_finish_material := interior_ceilings.material_override as StandardMaterial3D
 	if pop_finish_material == null or not pop_finish_material.albedo_color.is_equal_approx(Color("#F4F1E9")):
@@ -816,8 +816,8 @@ func _run_test_factory_test() -> void:
 	if factory_source.count("_append_window_glazing(stair_rail_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
 		return
-	if int(interior_details.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_details.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_details.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_details.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
-		_fail("Stage 5.5 must add room panels, recessed surrounds and consistent transitions across all ten levels.")
+	if int(interior_ceilings.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_ceilings.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_ceilings.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
+		_fail("Stage 5.5 must integrate room panels, recessed surrounds and consistent transitions into the architectural ceiling across all ten levels.")
 		return
 	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
@@ -1125,22 +1125,21 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("dynamic_interior_light_count", -1)) != 0 or int(building.get_meta("interior_light_shadow_count", -1)) != 0:
 		_fail("The interior lighting pass must not add real-time or shadow-casting lights.")
 		return
-	var ceiling_fixtures := building.find_child("TestBuildingCeilingFixtures", true, false) as MeshInstance3D
-	if ceiling_fixtures == null or ceiling_fixtures.mesh == null or ceiling_fixtures.mesh.get_surface_count() != 1:
-		_fail("All ceiling fixtures must use one combined mesh surface.")
+	if building.find_child("TestBuildingCeilingFixtures", true, false) != null or interior_ceilings.mesh.get_surface_count() != 2:
+		_fail("Ceiling diffusers must be integrated as the second material surface of the architectural ceiling mesh.")
 		return
-	if int(ceiling_fixtures.get_meta("fixture_count", -1)) != 200 or int(ceiling_fixtures.get_meta("room_fixture_count", -1)) != 120 or int(ceiling_fixtures.get_meta("corridor_fixture_count", -1)) != 80:
-		_fail("The combined ceiling mesh must contain 120 room and 80 corridor fixtures.")
+	if int(interior_ceilings.get_meta("fixture_count", -1)) != 200 or int(interior_ceilings.get_meta("room_fixture_count", -1)) != 120 or int(interior_ceilings.get_meta("corridor_fixture_count", -1)) != 80:
+		_fail("The integrated ceiling must contain 120 room and 80 corridor diffusers.")
 		return
-	var fixture_material := ceiling_fixtures.material_override as StandardMaterial3D
+	var fixture_material := interior_ceilings.get_surface_override_material(1) as StandardMaterial3D
 	if fixture_material == null or fixture_material.albedo_texture != null or not fixture_material.emission_enabled or fixture_material.emission_energy_multiplier <= 0.0:
-		_fail("Ceiling diffusers must use one textureless warm emissive material.")
+		_fail("Recessed ceiling diffusers must use one textureless warm emissive material surface.")
 		return
 	if fixture_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
-		_fail("Ceiling diffusers must remain consistently visible without expensive lighting.")
+		_fail("Recessed diffusers must remain consistently visible without expensive lighting.")
 		return
-	if ceiling_fixtures.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or ceiling_fixtures.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("Ceiling fixtures must not cast shadows or participate in GI.")
+	if interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("The integrated ceiling must not cast shadows or participate in GI.")
 		return
 	if not building.find_children("*", "Light3D", true, false).is_empty():
 		_fail("Stage 3.4 must not create any real-time interior light nodes.")
