@@ -56,6 +56,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
 	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
 	var invalid_building_body_type: Dictionary = invalid_engine.apply_configuration(factory, {"building_body_type": "Concrete Tower"})
+	var retired_style_input: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Glass House"})
 	var invalid_glass_type: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Opaque"})
 	var invalid_balcony_density: Dictionary = invalid_engine.apply_configuration(factory, {"balcony_density": "Extreme"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
@@ -76,8 +77,11 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
 		return
-	if bool(invalid_building_body_type.get("ok", true)) or bool(invalid_glass_type.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
-		_fail("The Building Engine must reject unsupported body types, glass types and balcony density values.")
+	if bool(invalid_building_body_type.get("ok", true)) or bool(retired_style_input.get("ok", true)) or bool(invalid_glass_type.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
+		_fail("The Building Engine must reject unsupported body types, retired style inputs, glass types and balcony density values.")
+		return
+	if invalid_engine.configuration.has("building_style"):
+		_fail("The Building Engine default configuration must no longer store a separate Building Style field.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
