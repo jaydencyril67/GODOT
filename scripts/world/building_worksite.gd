@@ -1092,13 +1092,22 @@ func _apply_building_body_type_selection() -> void:
 
 
 func _open_building_shape_picker() -> void:
-	building_shape_selection_draft = selected_building_shape
+	# The live building generator currently emits a complete shell, room plan,
+	# floor plates and facade openings only for the square footprint. Keep the
+	# other catalogue profiles visible but unavailable until each has its own
+	# shape-aware structural and opening layout.
+	if BuildingShapeProfiles.normalise(selected_building_shape) != DEFAULT_BUILDING_SHAPE:
+		selected_building_shape = DEFAULT_BUILDING_SHAPE
+	building_shape_selection_draft = DEFAULT_BUILDING_SHAPE
 	var choices: Array = []
 	for shape_name in BUILDING_SHAPES:
+		var shape_supported := BuildingShapeProfiles.normalise(shape_name) == DEFAULT_BUILDING_SHAPE
 		choices.append({
 			"name": "BuildingShapeOption_" + shape_name.replace(" ", "").replace("-", ""),
 			"value": shape_name,
-			"label": shape_name.to_upper()
+			"label": shape_name.to_upper(),
+			"disabled": not shape_supported,
+			"disabled_reason": "This outline is not available until its shell, rooms, floors and facade openings are generated for that shape."
 		})
 	_open_building_choice_picker(
 		"BUILDING SHAPE", "BuildingShapePickerContent", "BuildingShapeGrid",
