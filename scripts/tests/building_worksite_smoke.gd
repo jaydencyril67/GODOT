@@ -51,6 +51,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
 	var invalid_building_style: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Concrete Tower"})
 	var invalid_glass_type: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Opaque"})
+	var invalid_balcony_density: Dictionary = invalid_engine.apply_configuration(factory, {"balcony_density": "Extreme"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -69,8 +70,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
 		return
-	if bool(invalid_building_style.get("ok", true)) or bool(invalid_glass_type.get("ok", true)):
-		_fail("The Building Engine must reject unsupported building styles and glass types.")
+	if bool(invalid_building_style.get("ok", true)) or bool(invalid_glass_type.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
+		_fail("The Building Engine must reject unsupported building styles, glass types and balcony density values.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
@@ -91,6 +92,7 @@ func _run_building_worksite_test() -> void:
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var building_style_button := worksite.find_child("BuildingStyleButton", true, false) as Button
 	var glass_type_button := worksite.find_child("BuildingGlassTypeButton", true, false) as Button
+	var balcony_button := worksite.find_child("BuildingBalconyButton", true, false) as Button
 	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
 	var ceiling_design_button := worksite.find_child("BuildingCeilingDesignButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
@@ -101,17 +103,18 @@ func _run_building_worksite_test() -> void:
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
 	var building_style_row := worksite.find_child("BuildingStyleRow", true, false) as HBoxContainer
 	var glass_type_row := worksite.find_child("BuildingGlassTypeRow", true, false) as HBoxContainer
+	var balcony_row := worksite.find_child("BuildingBalconyRow", true, false) as HBoxContainer
 	var floor_design_row := worksite.find_child("BuildingFloorDesignRow", true, false) as HBoxContainer
 	var ceiling_design_row := worksite.find_child("BuildingCeilingDesignRow", true, false) as HBoxContainer
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or building_style_row == null or glass_type_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
+	if floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or building_style_row == null or glass_type_row == null or balcony_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or building_style_row.get_child_count() != 2 or glass_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or building_style_row.get_child_count() != 2 or glass_type_row.get_child_count() != 2 or balcony_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or building_style_button.text != "BLOCK & WINDOWS" or glass_type_button.text != "TINTED" or floor_design_button.text != "SQUARE GRID" or ceiling_design_button.text != "LAYERED RECTANGLE" or paint_button.text != "PAINT":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or building_style_button.text != "BLOCK & WINDOWS" or glass_type_button.text != "TINTED" or balcony_button.text != "DISABLED" or floor_design_button.text != "SQUARE GRID" or ceiling_design_button.text != "LAYERED RECTANGLE" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -120,7 +123,7 @@ func _run_building_worksite_test() -> void:
 	if create_button.get_index() <= back_button.get_index() or not bool(create_button.get_meta("creates_test_factory_preview", false)):
 		_fail("Create Building must be placed at the right side of the header and target the live preview.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
 		_fail("The Building Worksite must expose the validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -449,6 +452,29 @@ func _run_building_worksite_test() -> void:
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a POP ceiling selection must keep the Worksite open until Create Building is pressed.")
+		return
+
+	balcony_button.pressed.emit()
+	await process_frame
+	var balcony_picker := modal.find_child("BuildingBalconyPickerContent", true, false) as VBoxContainer
+	var balcony_grid := modal.find_child("BuildingBalconyGrid", true, false) as GridContainer
+	if balcony_picker == null or balcony_grid == null or balcony_grid.get_child_count() != 4 or not modal.visible:
+		_fail("Balcony must open the reusable selector with Disabled, Low, Medium and High options.")
+		return
+	var high_balcony_option := balcony_grid.find_child("BuildingBalconyOption_High", true, false) as Button
+	if high_balcony_option == null:
+		_fail("The balcony selector is missing the High density option.")
+		return
+	high_balcony_option.pressed.emit()
+	await process_frame
+	var balcony_current_value := balcony_picker.find_child("BuildingBalconyPickerCurrentValue", true, false) as Label
+	if balcony_current_value == null or balcony_current_value.text != "SELECTED: HIGH":
+		_fail("Selecting High must update the balcony density preview in the modal.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if balcony_button.text != "HIGH" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_density", "")) != "High":
+		_fail("Applying High must enable balconies and save the selected density to the Worksite.")
 		return
 
 	create_button.pressed.emit()
