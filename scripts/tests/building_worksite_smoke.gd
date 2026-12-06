@@ -40,7 +40,10 @@ func _run_building_worksite_test() -> void:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
 	if not is_equal_approx(float(factory.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(factory.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
-		_fail("The fixed 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
+		_fail("The default 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
+		return
+	if int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
+		_fail("The shared room-capacity calculator must unlock more than twelve rooms on a larger footprint and support one hundred at 348 × 32 m.")
 		return
 
 	var invalid_engine := BuildingEngineScript.new()
@@ -49,6 +52,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
 	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
+	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 44})
+	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 84})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
@@ -64,6 +69,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_rooms_too_dense.get("ok", true)):
 		_fail("The Building Engine must reject values outside 2–100 and reject counts that violate the minimum room footprint.")
+		return
+	if bool(invalid_width_too_small.get("ok", true)) or bool(invalid_depth_too_large.get("ok", true)):
+		_fail("The Building Engine must reject invalid building dimensions outside the supported 4 m footprint steps.")
 		return
 	if bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
@@ -99,6 +107,8 @@ func _run_building_worksite_test() -> void:
 		return
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
+	var building_width_button := worksite.find_child("BuildingWidthButton", true, false) as Button
+	var building_depth_button := worksite.find_child("BuildingDepthButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var building_body_type_button := worksite.find_child("BuildingBodyTypeButton", true, false) as Button
 	var glass_type_button := worksite.find_child("BuildingGlassTypeButton", true, false) as Button
@@ -119,7 +129,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_body_type_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -128,8 +138,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 9 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
-		_fail("All nine building settings must be visible together in one responsive component grid.")
+	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 11 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
+		_fail("All eleven building settings must be visible together in one responsive component grid.")
 		return
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
@@ -137,7 +147,7 @@ func _run_building_worksite_test() -> void:
 	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
 		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -152,7 +162,7 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingStyleButton", true, false) != null or worksite.find_child("BuildingStyleGrid", true, false) != null or worksite.has_meta("building_style_configuration_available"):
 		_fail("The obsolete Glass House / Block & Windows style selector must be completely removed; body type is the only structural choice.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -280,6 +290,71 @@ func _run_building_worksite_test() -> void:
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a room-count choice must keep the Worksite open until Create Building is pressed.")
+		return
+
+	# Increase the width: the live capacity must increase, expose room 13,
+	# then clamp back to twelve when the footprint is reduced to its default.
+	building_width_button.pressed.emit()
+	await process_frame
+	var width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
+	var width_scroll := modal.find_child("BuildingWidthScrollPanel", true, false) as ScrollContainer
+	if width_grid == null or width_grid.get_child_count() != 89 or width_scroll == null:
+		_fail("Building Width must offer every supported 4 m increment from 48 through 400 metres in a scrollable picker.")
+		return
+	var width_first := width_grid.get_child(0) as Button
+	var width_last := width_grid.get_child(88) as Button
+	var width_60 := width_grid.get_child(3) as Button
+	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 48 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
+		_fail("The width picker must include 48 m, 60 m and 400 m using 4 m increments.")
+		return
+	width_60.pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+		_fail("Increasing building width to 60 m must update the Worksite footprint and unlock at least thirteen properly sized rooms.")
+		return
+
+	rooms_button.pressed.emit()
+	await process_frame
+	var larger_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
+	var room_13_option := larger_room_grid.get_child(11) as Button if larger_room_grid != null else null
+	if room_13_option == null or int(room_13_option.get_meta("rooms_value", -1)) != 13 or room_13_option.disabled:
+		_fail("Room 13 must become selectable after the building width is increased to 60 m.")
+		return
+	var room_8_again := larger_room_grid.get_child(6) as Button
+	room_8_again.pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+
+	building_width_button.pressed.emit()
+	await process_frame
+	var reset_width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
+	if reset_width_grid == null:
+		_fail("The width selector must remain reusable after changing the building dimensions.")
+		return
+	(reset_width_grid.get_child(0) as Button).pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 12 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+		_fail("Reducing the width to 48 m must recalculate the capacity to twelve and preserve the valid eight-room selection.")
+		return
+
+	building_depth_button.pressed.emit()
+	await process_frame
+	var depth_grid := modal.find_child("BuildingDepthGrid", true, false) as GridContainer
+	var depth_scroll := modal.find_child("BuildingDepthScrollPanel", true, false) as ScrollContainer
+	if depth_grid == null or depth_grid.get_child_count() != 13 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 32 or int((depth_grid.get_child(12) as Button).get_meta("dimension_value_metres", -1)) != 80:
+		_fail("Building Depth must offer the supported 32 through 80 metre footprint range in 4 m increments.")
+		return
+	(depth_grid.get_child(0) as Button).pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 32.0):
+		_fail("Applying the depth control must retain the selected 32 m building depth.")
 		return
 
 	door_type_button.pressed.emit()
@@ -1051,6 +1126,20 @@ func _run_building_worksite_test() -> void:
 		_fail("Buildings with five or more floors must not receive a roof slab or perimeter crown.")
 		return
 
+	var resized_engine := BuildingEngineScript.new()
+	var resized_configuration: Dictionary = resized_engine.apply_configuration(factory, {
+		"building_width_metres": 60,
+		"building_depth_metres": 32,
+		"rooms_per_floor": 13
+	})
+	await process_frame
+	var resized_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not (resized_building.get_meta("footprint_metres", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(60.0, 32.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+		_fail("Applying a 60 × 32 m footprint and thirteen rooms must rebuild the actual Test Factory shell and keep the minimum room size.")
+		return
+	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != 65 or not is_equal_approx(float(resized_building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(resized_building.get_meta("minimum_room_depth_metres", 0.0)), 14.2):
+		_fail("The resized 13-room building must retain one room-owned window per room and the shared minimum room dimensions.")
+		return
 	factory.queue_free()
 	await process_frame
 	await physics_frame
