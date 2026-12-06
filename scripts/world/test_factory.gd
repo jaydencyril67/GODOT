@@ -1614,16 +1614,25 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Staircase visual mesh could not be generated.")
 		return
 
-	# Merge the base building and all staircase treads into one white render surface.
-	var combined_geometry := SurfaceTool.new()
-	combined_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	combined_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
-	combined_geometry.append_from(stair_mesh, 0, Transform3D.IDENTITY)
-	combined_geometry.generate_normals()
-	combined_geometry.index()
-	var combined_mesh := combined_geometry.commit()
-	if combined_mesh == null or combined_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined building and staircase mesh could not be generated.")
+	# The default block facade keeps the original three-surface batching. Glass
+	# House separates its stairs from the transparent shell so the stair structure
+	# remains opaque and readable through the curtain wall.
+	var combined_mesh: ArrayMesh
+	if building_style == "Glass House":
+		combined_mesh = ArrayMesh.new()
+		combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base_mesh.surface_get_arrays(0))
+		combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, stair_mesh.surface_get_arrays(0))
+	else:
+		var combined_geometry := SurfaceTool.new()
+		combined_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+		combined_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
+		combined_geometry.append_from(stair_mesh, 0, Transform3D.IDENTITY)
+		combined_geometry.generate_normals()
+		combined_geometry.index()
+		combined_mesh = combined_geometry.commit()
+	var expected_base_surface_count := 2 if building_style == "Glass House" else 1
+	if combined_mesh == null or combined_mesh.get_surface_count() != expected_base_surface_count:
+		push_error("[TestFactory] Combined building shell and stair surfaces could not be generated.")
 		return
 
 	facade_secondary_geometry.generate_normals()
@@ -1642,8 +1651,9 @@ func _build_test_factory_building() -> void:
 		return
 	combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, facade_graphite_mesh.surface_get_arrays(0))
 
-	if combined_mesh.get_surface_count() != 3:
-		push_error("[TestFactory] Combined facade mesh must contain three material surfaces.")
+	var expected_facade_surface_count := 4 if building_style == "Glass House" else 3
+	if combined_mesh.get_surface_count() != expected_facade_surface_count:
+		push_error("[TestFactory] Combined facade mesh has an unexpected material surface count.")
 		return
 	combined_mesh = _apply_building_space_planar_uvs(combined_mesh)
 
@@ -1687,23 +1697,30 @@ func _build_test_factory_building() -> void:
 	visual.name = "TestBuildingMesh"
 	visual.mesh = combined_mesh
 	visual.set_surface_override_material(0, exterior_concrete_material)
-	visual.set_surface_override_material(1, secondary_concrete_material)
-	visual.set_surface_override_material(2, graphite_facade_material)
+	if building_style == "Glass House":
+		var stair_concrete_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+		stair_concrete_material.albedo_color = exterior_paint_color
+		visual.set_surface_override_material(1, stair_concrete_material)
+		visual.set_surface_override_material(2, secondary_concrete_material)
+		visual.set_surface_override_material(3, graphite_facade_material)
+	else:
+		visual.set_surface_override_material(1, secondary_concrete_material)
+		visual.set_surface_override_material(2, graphite_facade_material)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
-	visual.set_meta("material_count", 3)
-	visual.set_meta("material_profile", "full_height_" + glass_type.to_lower() + "_glass_curtain_wall_with_graphite_frame" if building_style == "Glass House" else "warm_grey_concrete_shell_and_entrance_graphite_vertical_piers_floor_bands_and_crown")
+	visual.set_meta("material_count", 4 if building_style == "Glass House" else 3)
+	visual.set_meta("material_profile", "full_height_" + glass_type.to_lower() + "_glass_curtain_wall_with_opaque_stair_and_graphite_frame" if building_style == "Glass House" else "warm_grey_concrete_shell_and_entrance_graphite_vertical_piers_floor_bands_and_crown")
 	visual.set_meta("building_style", building_style)
 	visual.set_meta("glass_type", glass_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
-	visual.set_meta("render_batch_count", 3)
+	visual.set_meta("render_batch_count", expected_facade_surface_count)
 	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	visual.set_meta("painted_surface_index", 0)
-	visual.set_meta("material_surface_roles", ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
+	visual.set_meta("material_surface_roles", ["full_height_glass_curtain_wall", "opaque_stair_structure", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"] if building_style == "Glass House" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 4)
