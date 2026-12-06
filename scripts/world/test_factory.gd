@@ -3019,7 +3019,7 @@ func _get_door_design_profile() -> Dictionary:
 				"hardware_color": Color("#303C42"),
 				"entrance_panel_color": _get_building_glass_color(),
 				"roughness": 0.12 if glass_type == "Transparent" else 0.24, "metallic": 0.10, "transparent": true,
-				"surface_finish_profile": "satin_aluminium_frame_tinted_clear_glass_dark_metal_pulls",
+				"surface_finish_profile": "satin_aluminium_frame_" + glass_type.to_lower() + "_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		"Wooden":
