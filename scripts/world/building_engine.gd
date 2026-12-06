@@ -118,13 +118,23 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Building depth must be between 32 and 80 metres in 4 metre increments."}
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
-		maximum_supported_rooms = clampi(
-			int(preview_target.call("get_max_supported_rooms_per_floor", float(requested_building_width), float(requested_building_depth), requested_building_shape)),
-			MIN_ROOMS_PER_FLOOR,
-			MAX_ROOMS_PER_FLOOR
+		maximum_supported_rooms = int(preview_target.call(
+			"get_max_supported_rooms_per_floor",
+			float(requested_building_width),
+			float(requested_building_depth)
+		))
+	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
+		maximum_supported_rooms = mini(
+			maximum_supported_rooms,
+			int(BuildingShapeProfiles.get_max_supported_rooms_per_floor(
+				requested_building_shape,
+				float(requested_building_width),
+				float(requested_building_depth)
+			))
 		)
-	if requested_building_shape != DEFAULT_BUILDING_SHAPE and maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
-		return {"ok": false, "error": "This shape cannot fit the stairwell and paired elevator core at the selected dimensions."}
+	maximum_supported_rooms = clampi(maximum_supported_rooms, 0, MAX_ROOMS_PER_FLOOR)
+	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
+		return {"ok": false, "error": "This building footprint cannot fit the stairwell, paired elevator core and minimum room dimensions."}
 	if requested_rooms_per_floor > maximum_supported_rooms:
 		return {
 			"ok": false,
@@ -183,6 +193,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_building_width_metres", requested_building_width)
 	preview_target.set_meta("building_engine_building_depth_metres", requested_building_depth)
 	preview_target.set_meta("building_engine_maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
+	preview_target.set_meta("building_engine_maximum_supported_rooms_per_floor", maximum_supported_rooms)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
 	preview_target.set_meta("building_engine_building_body_type", requested_building_body_type)
