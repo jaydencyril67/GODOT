@@ -500,7 +500,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "HIGH" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_density", "")) != "High":
+	if balcony_button.text != "BALCONY\nHIGH" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_density", "")) != "High":
 		_fail("Applying High must enable balconies and save the selected density to the Worksite.")
 		return
 
