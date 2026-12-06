@@ -196,6 +196,27 @@ func _run_building_worksite_test() -> void:
 	if building_shape_button.text != "BUILDING SHAPE\nSTAR" or str(worksite.get_meta("selected_building_shape", "")) != "Star":
 		_fail("Applying Star must update the visible Worksite selection.")
 		return
+	# Restore the default footprint before asserting its twelve-room capacity below.
+	building_shape_button.pressed.emit()
+	await process_frame
+	var square_shape_grid := root.find_child("BuildingShapeGrid", true, false) as GridContainer
+	var square_option: Button
+	if square_shape_grid != null:
+		for child in square_shape_grid.get_children():
+			var option := child as Button
+			if option != null and str(option.get_meta("building_shape_value", "")) == "Square":
+				square_option = option
+				break
+	if square_option == null:
+		_fail("The structural shape picker must retain the default Square option.")
+		return
+	square_option.pressed.emit()
+	await process_frame
+	shape_modal.call("_confirm")
+	await process_frame
+	if str(worksite.get_meta("selected_building_shape", "")) != "Square":
+		_fail("The Worksite must restore Square before validating the default footprint capacity.")
+		return
 	page_next.pressed.emit()
 	await process_frame
 	if first_page.visible or not second_page.visible or page_indicator.text != "PAGE 2 / 2" or page_previous.disabled:
