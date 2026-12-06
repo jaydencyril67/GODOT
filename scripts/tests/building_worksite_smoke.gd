@@ -172,7 +172,7 @@ func _run_building_worksite_test() -> void:
 
 	building_shape_button.pressed.emit()
 	await process_frame
-	var shape_grid := worksite.find_child("BuildingShapeGrid", true, false) as GridContainer
+	var shape_grid := modal.find_child("BuildingShapeGrid", true, false) as GridContainer
 	if shape_grid == null or shape_grid.get_child_count() != 15:
 		_fail("The Building Worksite must display all fifteen structural shape choices.")
 		return
