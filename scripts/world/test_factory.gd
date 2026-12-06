@@ -4432,8 +4432,10 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	if column_index < 0:
 		push_error("[TestFactory] Room identity could not resolve the physical bay containing window centre %.2f." % center_x)
 		return {}
-	var rear_room_count := _get_room_layout_for_floor(floor_index, false).size()
-	var catalogue_index := column_index + (rear_room_count if is_front_row else 0)
+	# Retain stable catalogue slots when the physical room count is reduced.
+	# Rear rooms occupy the first slots; the front row is right-aligned.
+	var front_room_count := _get_room_layout_for_floor(floor_index, true).size()
+	var catalogue_index := column_index + (8 - front_room_count if is_front_row else 0)
 	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
 	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_profile_index]
 	var is_main_lobby := floor_index == 0 and bool(selected_layout.get("is_main_lobby", false))
@@ -4759,30 +4761,33 @@ func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -
 	return centers
 
 
+func _get_window_opening_width(axis: int, floor_index: int = -1, center: float = 0.0) -> float:
+	if axis != 1:
+		return WINDOW_WIDTH
+	var half_depth := building_size.y * 0.5
+	var inner_edge := CORRIDOR_HALF_WIDTH + 0.2
+	if floor_count > 1 and floor_index >= 0 and center < 0.0:
+		inner_edge = absf(STAIR_ROOM_REAR_Z) + 0.2
+	var available_depth := half_depth - 0.2 - inner_edge
+	return minf(WINDOW_WIDTH, maxf(1.2, available_depth - 0.2))
+
+
 func _get_short_elevation_window_centers() -> Array:
 	var half_depth := building_size.y * 0.5
-	if floor_count <= 1:
-		var room_depth := half_depth - CORRIDOR_HALF_WIDTH - 0.2
-		if room_depth + 0.001 < WINDOW_WIDTH:
-			return []
-		var first_window_center := CORRIDOR_HALF_WIDTH + WINDOW_WIDTH * 0.5
-		if room_depth < 13.4:
-			var single_center := (first_window_center + room_depth) * 0.5
-			return [-single_center, single_center]
-		var near_center := lerpf(first_window_center, room_depth, 0.33)
-		var far_center := lerpf(first_window_center, room_depth, 0.72)
-		if far_center - near_center < WINDOW_WIDTH:
-			far_center = near_center + WINDOW_WIDTH
-		return [-far_center, -near_center, near_center, far_center]
-
-	var outer_room_edge := half_depth - 0.2
-	var front_centers := _get_window_centers_for_room_depth_interval(
-		CORRIDOR_HALF_WIDTH + 0.2, outer_room_edge
-	)
-	var rear_centers := _get_window_centers_for_room_depth_interval(
-		absf(STAIR_ROOM_REAR_Z) + 0.2, outer_room_edge
-	)
+	var outer_edge := half_depth - 0.2
+	var front_inner_edge := CORRIDOR_HALF_WIDTH + 0.2
+	var front_width := minf(WINDOW_WIDTH, maxf(1.2, outer_edge - front_inner_edge - 0.2))
+	var front_centers := _get_window_centers_for_room_depth_interval(front_inner_edge, outer_edge, front_width)
 	var centers: Array[float] = []
+	if floor_count <= 1:
+		for index in range(front_centers.size() - 1, -1, -1):
+			centers.append(-float(front_centers[index]))
+		for center in front_centers:
+			centers.append(float(center))
+		return centers
+	var rear_inner_edge := absf(STAIR_ROOM_REAR_Z) + 0.2
+	var rear_width := minf(WINDOW_WIDTH, maxf(1.2, outer_edge - rear_inner_edge - 0.2))
+	var rear_centers := _get_window_centers_for_room_depth_interval(rear_inner_edge, outer_edge, rear_width)
 	for index in range(rear_centers.size() - 1, -1, -1):
 		centers.append(-float(rear_centers[index]))
 	for center in front_centers:
@@ -4790,12 +4795,14 @@ func _get_short_elevation_window_centers() -> Array:
 	return centers
 
 
-func _get_window_centers_for_room_depth_interval(inner_edge: float, outer_edge: float) -> Array[float]:
+func _get_window_centers_for_room_depth_interval(
+	inner_edge: float, outer_edge: float, opening_width: float = WINDOW_WIDTH
+) -> Array[float]:
 	var interval_depth := outer_edge - inner_edge
-	if interval_depth + 0.001 < WINDOW_WIDTH:
+	if interval_depth + 0.001 < opening_width:
 		return []
-	var half_window := WINDOW_WIDTH * 0.5
-	if interval_depth < WINDOW_WIDTH * 2.0 + WINDOW_OPENING_CLEARANCE:
+	var half_window := opening_width * 0.5
+	if interval_depth < opening_width * 2.0 + WINDOW_OPENING_CLEARANCE:
 		return [(inner_edge + outer_edge) * 0.5]
 	return [inner_edge + half_window + 0.12, outer_edge - half_window - 0.12]
 
@@ -4898,6 +4905,7 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 				return false
 		return true
 	if axis == 1:
+		half_window_width = _get_window_opening_width(axis, floor_index, center) * 0.5
 		var half_depth := building_size.y * 0.5
 		var inner_room_edge := CORRIDOR_HALF_WIDTH + 0.2
 		if floor_count > 1 and center < 0.0:
@@ -4946,7 +4954,6 @@ func _append_window_glazing(
 	var frame_normal_position := fixed_position + wall_normal * (WALL_THICKNESS * 0.5 + 0.015)
 	var glass_normal_position := fixed_position + wall_normal * 0.07
 	var center_y := floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5
-	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var floor_index := roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT)
 	var elevation := "rear" if axis == 0 and fixed_position < 0.0 else "front" if axis == 0 else "left" if fixed_position < 0.0 else "right"
@@ -4957,6 +4964,8 @@ func _append_window_glazing(
 
 	for window_index in range(window_centers.size()):
 		var center := float(window_centers[window_index])
+		var window_width := _get_window_opening_width(axis, floor_index, center)
+		var glass_width := window_width - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 		if not _is_window_opening_room_owned(axis, floor_index, elevation, center):
 			continue
 		var adjacent_room_id := _get_window_adjacent_room_id(axis, floor_index, fixed_position, center)
@@ -4978,13 +4987,14 @@ func _append_window_glazing(
 			"frame_normal_position": frame_normal_position,
 			"glass_normal_position": glass_normal_position,
 			"glass_width": glass_width,
+			"opening_width": window_width,
 			"glass_height": glass_height,
 			"base_basis": base_basis,
 			"sliding_panel_width": sliding_panel_width,
 			"horizontal_axis": tangent
 		})
 
-		var half_window_width := WINDOW_WIDTH * 0.5
+		var half_window_width := window_width * 0.5
 		var half_window_height := WINDOW_HEIGHT * 0.5
 		if axis == 0:
 			# Both long elevations use the same 3.2 x 2.2 m opening and a
@@ -4995,7 +5005,7 @@ func _append_window_glazing(
 					Vector3(center + side * (half_window_width - WINDOW_FRAME_WIDTH * 0.5),
 						center_y, frame_normal_position))
 				_append_box(frame_tool, unit_box,
-					Vector3(WINDOW_WIDTH, WINDOW_FRAME_WIDTH, WINDOW_FRAME_DEPTH),
+					Vector3(window_width, WINDOW_FRAME_WIDTH, WINDOW_FRAME_DEPTH),
 					Vector3(center,
 						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
 						frame_normal_position))
@@ -5027,11 +5037,12 @@ func _append_window_finish_details(
 	var glass_normal_position := fixed_position + wall_normal * 0.07
 	var track_normal_position := glass_normal_position + wall_normal * 0.055
 	var center_y := floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5
-	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 
 	for center_value in window_centers:
 		var center := float(center_value)
+		var window_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center)
+		var glass_width := window_width - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 		for side in [-1.0, 1.0]:
 			var track_y: float = center_y + side * (glass_height * 0.5 - WINDOW_TRACK_HEIGHT * 0.5)
 			var seal_offset: float = glass_width * 0.5 - WINDOW_SEAL_WIDTH * 0.5
@@ -5053,11 +5064,11 @@ func _append_window_finish_details(
 		var sill_y := center_y - WINDOW_HEIGHT * 0.5 + WINDOW_SILL_DRIP_HEIGHT * 0.5
 		if axis == 0:
 			_append_box(detail_tool, unit_box,
-				Vector3(WINDOW_WIDTH - 0.10, WINDOW_SILL_DRIP_HEIGHT, WINDOW_SILL_DRIP_DEPTH),
+				Vector3(window_width - 0.10, WINDOW_SILL_DRIP_HEIGHT, WINDOW_SILL_DRIP_DEPTH),
 				Vector3(center, sill_y, frame_normal_position + wall_normal * 0.025))
 		else:
 			_append_box(detail_tool, unit_box,
-				Vector3(WINDOW_SILL_DRIP_DEPTH, WINDOW_SILL_DRIP_HEIGHT, WINDOW_WIDTH - 0.10),
+				Vector3(WINDOW_SILL_DRIP_DEPTH, WINDOW_SILL_DRIP_HEIGHT, window_width - 0.10),
 				Vector3(frame_normal_position + wall_normal * 0.025, sill_y, center))
 
 
@@ -5299,11 +5310,13 @@ func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
 	var base_basis: Basis = record["base_basis"]
 	var pane_center: Vector3 = record["pane_center"]
 	var panel_width := float(record["sliding_panel_width"])
+	var mesh_width_scale := float(record.get("opening_width", WINDOW_WIDTH)) / WINDOW_WIDTH
 	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
 	var fixed_panel_index := 1 - moving_panel_index
 	var fixed_center_sign := -0.5 if fixed_panel_index == 0 else 0.5
 	var panel_center := pane_center + base_basis.x * panel_width * fixed_center_sign
-	return Transform3D(base_basis, panel_center)
+	var mesh_width_scale := float(record.get("opening_width", WINDOW_WIDTH)) / WINDOW_WIDTH
+	return Transform3D(base_basis.scaled(Vector3(mesh_width_scale, 1.0, 1.0)), panel_center)
 
 
 func _get_window_panel_transform(window_index: int, progress: float) -> Transform3D:
@@ -5313,6 +5326,7 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 	var base_basis: Basis = record["base_basis"]
 	var pane_center: Vector3 = record["pane_center"]
 	var panel_width := float(record["sliding_panel_width"])
+	var mesh_width_scale := float(record.get("opening_width", WINDOW_WIDTH)) / WINDOW_WIDTH
 	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
 	var moving_center_sign := -0.5 if moving_panel_index == 0 else 0.5
 	var slide_direction: Vector3 = window_slide_directions.get(
@@ -5320,7 +5334,7 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 	)
 	var closed_center := pane_center + base_basis.x * panel_width * moving_center_sign
 	var slide_offset := slide_direction * panel_width * clampf(progress, 0.0, 1.0)
-	return Transform3D(base_basis, closed_center + slide_offset)
+	return Transform3D(base_basis.scaled(Vector3(mesh_width_scale, 1.0, 1.0)), closed_center + slide_offset)
 
 
 func _create_balcony_door_panel_mesh() -> ArrayMesh:
@@ -5910,9 +5924,10 @@ func _append_interior_facade_cladding(
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
+		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center)
 		openings.append({
-			"start": center - WINDOW_WIDTH * 0.5,
-			"finish": center + WINDOW_WIDTH * 0.5,
+			"start": center - opening_width * 0.5,
+			"finish": center + opening_width * 0.5,
 			"kind": "window"
 		})
 	if has_entry_door:
@@ -6008,9 +6023,10 @@ func _append_opening_wall(
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
+		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center)
 		openings.append({
-			"start": center - WINDOW_WIDTH * 0.5,
-			"finish": center + WINDOW_WIDTH * 0.5,
+			"start": center - opening_width * 0.5,
+			"finish": center + opening_width * 0.5,
 			"kind": "window",
 			"priority": 3
 		})
