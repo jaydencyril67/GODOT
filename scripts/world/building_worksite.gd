@@ -508,7 +508,7 @@ func _build_configuration_controls() -> void:
 
 	var heading := Label.new()
 	heading.name = "BuildingConfigurationHeading"
-	heading.text = "SELECT BUILDING COMPONENT"
+	heading.text = "SELECT COMPONENT"
 	heading.custom_minimum_size.y = _scaled(58.0)
 	_apply_worksite_typography(heading, 26)
 	heading.add_theme_color_override("font_color", TEXT_MAIN)
