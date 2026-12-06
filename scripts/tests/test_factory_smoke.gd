@@ -453,6 +453,18 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
 		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
 		return
+	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
+	if calculated_widths.size() != 120 or int(building.get_meta("calculated_room_width_count", -1)) != 120 or not is_equal_approx(float(building.get_meta("calculated_room_depth_metres", 0.0)), 14.2):
+		_fail("Every generated room must receive a width from the selected floor plan and a depth derived from the building depth.")
+		return
+	var smallest_room_width := INF
+	var largest_room_width := 0.0
+	for room_width_value in calculated_widths:
+		smallest_room_width = minf(smallest_room_width, float(room_width_value))
+		largest_room_width = maxf(largest_room_width, float(room_width_value))
+	if smallest_room_width <= 3.4 or largest_room_width <= smallest_room_width:
+		_fail("Room widths must be calculated from the footprint and count, including the proportional entrance lobby bay.")
+		return
 	if int(building.get_meta("window_opening_count", -1)) != 201 or not bool(building.get_meta("window_room_ownership_enforced", false)) or int(building.get_meta("window_room_owner_count", -1)) != 120 or not bool(building.get_meta("window_room_coverage_complete", false)) or int(building.get_meta("window_room_minimum_windows_per_room", 0)) < 1:
 		_fail("Every one of the 120 actual rooms must own at least one room-aligned facade window.")
 		return
