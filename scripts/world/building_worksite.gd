@@ -19,8 +19,6 @@ const VALID_CEILING_DESIGNS := [
 ]
 const DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
-const BUILDING_STYLES := ["Block & Windows", "Glass House"]
-const DEFAULT_BUILDING_STYLE := "Block & Windows"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
@@ -175,7 +173,6 @@ var worksite_status_value: Label
 var floor_count_button: Button
 var rooms_per_floor_button: Button
 var door_type_button: Button
-var building_style_button: Button
 var building_body_type_button: Button
 var glass_type_button: Button
 var floor_design_button: Button
@@ -223,8 +220,6 @@ var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
 var selected_door_design := DEFAULT_DOOR_DESIGN
 var door_design_selection_draft := DEFAULT_DOOR_DESIGN
-var selected_building_style := DEFAULT_BUILDING_STYLE
-var building_style_selection_draft := DEFAULT_BUILDING_STYLE
 var selected_building_body_type := DEFAULT_BUILDING_BODY_TYPE
 var building_body_type_selection_draft := DEFAULT_BUILDING_BODY_TYPE
 var selected_glass_type := DEFAULT_GLASS_TYPE
@@ -250,7 +245,6 @@ func configure(
 	initial_ceiling_design: String = DEFAULT_CEILING_DESIGN,
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
-	initial_building_style: String = DEFAULT_BUILDING_STYLE,
 	initial_glass_type: String = DEFAULT_GLASS_TYPE,
 	initial_balcony_enabled: bool = false,
 	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY,
@@ -274,8 +268,6 @@ func configure(
 	door_type_selection_draft = selected_door_type
 	selected_door_design = DOOR_DESIGNS[DOOR_DESIGNS.find(initial_door_design)] if DOOR_DESIGNS.has(initial_door_design) else DEFAULT_DOOR_DESIGN
 	door_design_selection_draft = selected_door_design
-	selected_building_style = BUILDING_STYLES[BUILDING_STYLES.find(initial_building_style)] if BUILDING_STYLES.has(initial_building_style) else DEFAULT_BUILDING_STYLE
-	building_style_selection_draft = selected_building_style
 	selected_building_body_type = initial_building_body_type if BUILDING_BODY_TYPES.has(initial_building_body_type) else DEFAULT_BUILDING_BODY_TYPE
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
@@ -311,7 +303,6 @@ func _ready() -> void:
 	set_meta("floor_count_configuration_available", true)
 	set_meta("door_type_configuration_available", true)
 	set_meta("door_design_configuration_available", true)
-	set_meta("building_style_configuration_available", true)
 	set_meta("building_body_type_configuration_available", true)
 	set_meta("glass_type_configuration_available", true)
 	set_meta("balcony_configuration_available", true)
@@ -569,12 +560,6 @@ func _build_configuration_controls() -> void:
 	)
 	page_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
-
-	building_style_button = _create_configuration_button(
-		"BuildingStyleButton", _open_building_style_picker
-	)
-	page_grid.add_child(building_style_button)
-	configuration_buttons.append(building_style_button)
 
 	glass_type_button = _create_configuration_button(
 		"BuildingGlassTypeButton", _open_glass_type_picker
@@ -952,20 +937,6 @@ func _apply_building_body_type_selection() -> void:
 	_update_floor_count_display()
 
 
-func _open_building_style_picker() -> void:
-	building_style_selection_draft = selected_building_style
-	_open_building_choice_picker(
-		"BUILDING STYLE", "BuildingStylePickerContent", "BuildingStyleGrid",
-		[
-			{"name": "BuildingStyleOption_BlockAndWindows", "value": "Block & Windows", "label": "BLOCK & WINDOWS"},
-			{"name": "BuildingStyleOption_GlassHouse", "value": "Glass House", "label": "GLASS HOUSE"}
-		],
-		building_style_selection_draft,
-		"building_style_value",
-		Callable(self, "_on_building_style_option_pressed"),
-		Callable(self, "_apply_building_style_selection")
-	)
-
 
 func _open_glass_type_picker() -> void:
 	glass_type_selection_draft = selected_glass_type
@@ -1055,14 +1026,6 @@ func _open_building_choice_picker(
 	)
 
 
-func _on_building_style_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
-	building_style_selection_draft = value if BUILDING_STYLES.has(value) else DEFAULT_BUILDING_STYLE
-	current_value.text = "SELECTED: " + building_style_selection_draft.to_upper()
-	for child in option_grid.get_children():
-		var option_button := child as Button
-		if is_instance_valid(option_button):
-			_style_floor_option(option_button, str(option_button.get_meta("building_style_value", "")) == building_style_selection_draft)
-
 
 func _on_glass_type_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
 	glass_type_selection_draft = value if GLASS_TYPES.has(value) else DEFAULT_GLASS_TYPE
@@ -1072,10 +1035,6 @@ func _on_glass_type_option_pressed(value: String, current_value: Label, option_g
 		if is_instance_valid(option_button):
 			_style_floor_option(option_button, str(option_button.get_meta("glass_type_value", "")) == glass_type_selection_draft)
 
-
-func _apply_building_style_selection() -> void:
-	selected_building_style = building_style_selection_draft if BUILDING_STYLES.has(building_style_selection_draft) else DEFAULT_BUILDING_STYLE
-	_update_floor_count_display()
 
 
 func _apply_glass_type_selection() -> void:
@@ -1993,8 +1952,6 @@ func _update_floor_count_display() -> void:
 		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
-	if is_instance_valid(building_style_button):
-		building_style_button.text = "BUILDING STYLE\n%s" % selected_building_style.to_upper()
 	if is_instance_valid(building_body_type_button):
 		building_body_type_button.text = "BODY TYPE\n%s" % selected_building_body_type.to_upper()
 	if is_instance_valid(glass_type_button):
@@ -2009,7 +1966,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_door_design", selected_door_design)
-	set_meta("selected_building_style", selected_building_style)
 	set_meta("selected_building_body_type", selected_building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	set_meta("selected_glass_type", selected_glass_type)
@@ -2032,7 +1988,6 @@ func _on_create_building_pressed() -> void:
 		"rooms_per_floor": selected_rooms_per_floor,
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
-		"building_style": selected_building_style,
 		"building_body_type": selected_building_body_type,
 		"glass_type": selected_glass_type,
 		"balcony_enabled": selected_balcony_enabled,
