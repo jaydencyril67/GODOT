@@ -1165,6 +1165,9 @@ func _run_building_worksite_test() -> void:
 	if resized_mesh == null or resized_mesh_bounds.size.x < 59.9 or resized_mesh_bounds.size.z < 47.9 or resized_map_dimensions.y < 72.0:
 		_fail("The generated shell mesh and surrounding worksite ground must use the full 60 × 48 m footprint.")
 		return
+	if int(resized_building.get_meta("interior_partition_count", -1)) != int(factory.get("floor_count")) * 13:
+		_fail("Interior partition metadata must scale with the selected 13-room floor plan.")
+		return
 	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
 		_fail("Short facade piers and both passenger elevators must be rebuilt in alignment with the expanded footprint.")
 		return
