@@ -10,6 +10,9 @@ on:
       - "scripts/tests/security_building_construction_smoke.gd"
       - "scripts/world/test_factory.gd"
       - "scripts/world/test_factory_elevator_system.gd"
+      - "scripts/world/building_engine.gd"
+      - "scripts/world/building_worksite.gd"
+      - "scripts/tests/building_worksite_smoke.gd"
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
       - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
@@ -39,6 +42,24 @@ jobs:
       script_path: scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd
       pass_marker: "TEST_ELEVATOR_CABIN_OCCLUSION: PASS"
       log_name: test-factory-elevator-cabin-occlusion.log
+
+  test-factory-room-window-smoke:
+    name: Test Factory room capacity and per-room window ownership
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Test Factory room capacity and per-room window ownership
+      script_path: scripts/tests/test_factory_smoke.gd
+      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
+      log_name: test-factory-room-window-smoke.log
+
+  building-worksite-footprint-smoke:
+    name: Building Worksite footprint and room capacity rebuild
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Building Worksite footprint and room capacity rebuild
+      script_path: scripts/tests/building_worksite_smoke.gd
+      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+      log_name: building-worksite-footprint-smoke.log
 
   security-building-performance:
     name: Six security buildings and shared collision regression
