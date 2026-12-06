@@ -1150,6 +1150,11 @@ func _build_test_factory_building() -> void:
 	balcony_door_multimesh = null
 	balcony_door_interaction_area = null
 	balcony_data = _create_balcony_layout()
+	window_opening_count = floor_count * (rooms_per_floor + 8) + 1
+	for balcony in balcony_data:
+		if bool(balcony.get("is_main_lobby", false)):
+			window_opening_count -= 1
+	set_meta("window_opening_count", window_opening_count)
 	var building := Node3D.new()
 	building.name = "TestBuilding01"
 	building.set_meta("building_id", "test_building_01")
