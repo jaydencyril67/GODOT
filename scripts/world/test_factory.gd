@@ -356,6 +356,7 @@ var interaction_proximity_sensor: Area3D
 var world_interaction_manager: Node
 var world_interaction_button: Button
 var elevator_selection_overlay: PanelContainer
+var elevator_selection_overlay_parent: Control
 var elevator_selection_status_label: Label
 var active_elevator_selection_index := -1
 var elevator_selection_target_id := 0
@@ -5863,6 +5864,7 @@ func _build_interface() -> void:
 
 
 func _build_elevator_selection_overlay(root: Control) -> void:
+	elevator_selection_overlay_parent = root
 	elevator_selection_overlay = PanelContainer.new()
 	elevator_selection_overlay.name = "ElevatorFloorSelectionOverlay"
 	elevator_selection_overlay.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
@@ -6297,7 +6299,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_ceiling_design", ceiling_design)
 		return true
 
-	var floor_overlay_parent: Control
+	var floor_overlay_parent: Control = elevator_selection_overlay_parent
 	if is_instance_valid(elevator_selection_overlay):
 		floor_overlay_parent = elevator_selection_overlay.get_parent() as Control
 		elevator_selection_overlay.free()
