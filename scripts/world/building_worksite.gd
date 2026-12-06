@@ -884,7 +884,7 @@ func _open_building_depth_picker() -> void:
 	_open_numeric_picker(
 		"BuildingDepth", "BUILDING DEPTH",
 		roundi(building_depth_metres),
-		MAXI(MIN_BUILDING_DEPTH_METRES, BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
+		maxi(MIN_BUILDING_DEPTH_METRES, BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
 		MAX_BUILDING_DEPTH_METRES,
 		BUILDING_DIMENSION_STEP_METRES
 	)
