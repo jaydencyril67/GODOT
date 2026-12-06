@@ -1611,9 +1611,14 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_rail_height_metres", BALCONY_RAILING_HEIGHT)
 	building.set_meta("balcony_access_door_style", "paired_sliding_glass_access_doors")
 	if not balcony_data.is_empty():
-		for balcony_tool in [balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry, balcony_collision_geometry]:
-			balcony_tool.generate_normals()
-			balcony_tool.index()
+		balcony_deck_geometry.generate_normals()
+		balcony_deck_geometry.index()
+		balcony_metal_geometry.generate_normals()
+		balcony_metal_geometry.index()
+		balcony_glass_geometry.generate_normals()
+		balcony_glass_geometry.index()
+		balcony_collision_geometry.generate_normals()
+		balcony_collision_geometry.index()
 		balcony_deck_mesh = balcony_deck_geometry.commit()
 		balcony_metal_mesh = balcony_metal_geometry.commit()
 		balcony_glass_mesh = balcony_glass_geometry.commit()
@@ -4198,7 +4203,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 		var room_center_x := float(room_record["center_x"])
 		var matching_balcony: Dictionary = {}
 		for balcony in balcony_data:
-			if int(balcony.get("floor_index", -1)) == floor_index and str(balcony.get("elevation", "")) == elevation and is_equal_approx(float(balcony.get("room_center_x", 0.0)), room_center_x):
+			if int(balcony.get("floor_index", -1)) == floor_index and str(balcony.get("elevation", "")) == elevation and (is_equal_approx(float(balcony.get("room_center_x", 0.0)), room_center_x) or (bool(room_record.get("is_main_lobby", false)) and bool(balcony.get("is_main_lobby", false)))):
 				matching_balcony = balcony
 				break
 		if not matching_balcony.is_empty():
