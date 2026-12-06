@@ -49,8 +49,8 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	if not is_equal_approx(float(building_visual.get_meta("short_facade_elevator_clear_width_metres", 0.0)), EXPECTED_FACADE_SHAFT_CLEAR_WIDTH):
 		_fail("Both short elevations must reserve the full elevator-shaft facade clearance.")
 		return
-	if int(building_visual.get_meta("short_facade_elevator_floor_band_segment_count", -1)) != 36 or int(building_visual.get_meta("short_facade_elevator_crown_segment_count", -1)) != 4:
-		_fail("Short-elevation floor bands and roof crowns must be split into the expected shaft-clear segments.")
+	if int(building_visual.get_meta("short_facade_elevator_floor_band_segment_count", -1)) != 36 or int(building_visual.get_meta("short_facade_elevator_crown_segment_count", -1)) != 0:
+		_fail("Ten-floor buildings must retain shaft-clear floor bands but omit roof-crown geometry to stay roofless.")
 		return
 	if int(building_visual.get_meta("long_facade_floor_band_run_count", -1)) != 18:
 		_fail("The long elevations must retain all continuous graphite floor-band runs.")
