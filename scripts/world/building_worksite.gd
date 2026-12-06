@@ -1142,6 +1142,18 @@ func _open_building_shape_picker() -> void:
 			"value": shape_name,
 			"label": shape_name.to_upper()
 		})
+	_open_building_choice_picker(
+		"BUILDING SHAPE",
+		"BuildingShapePickerContent",
+		"BuildingShapeGrid",
+		choices,
+		building_shape_selection_draft,
+		"building_shape_value",
+		Callable(self, "_on_building_shape_option_pressed"),
+		Callable(self, "_apply_building_shape_selection")
+	)
+
+
 func _on_building_shape_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
 	building_shape_selection_draft = BuildingShapeProfiles.normalise(value)
 	current_value.text = "SELECTED: " + building_shape_selection_draft.to_upper()
