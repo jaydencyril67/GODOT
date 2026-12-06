@@ -4,6 +4,7 @@ extends Node3D
 const FLOOR_COUNT := 10
 const FLOOR_HEIGHT := 3.6
 const BUILDING_HALF_LENGTH := 24.0
+const MIN_BUILDING_WIDTH_METRES := 24.0
 const SHAFT_OFFSET := 1.65
 const SHAFT_DEPTH := 3.15
 const SHAFT_WIDTH := 4.05
@@ -56,8 +57,24 @@ var _glass_type := "Tinted"
 
 func initialize(player: CharacterBody3D, glass_type: String = "Tinted", building_width_metres: float = 48.0) -> void:
 	_player = player
-	_building_half_length = maxf(24.0, building_width_metres * 0.5)
+
+	# The lift is a child of the generated building. Prefer the live parent
+	# footprint over a caller-supplied/default width so every shaft, landing,
+	# hall station and cabin is anchored to the same current building edge.
+	var resolved_building_width := building_width_metres
+	var attached_building := get_parent() as Node3D
+	if is_instance_valid(attached_building):
+		var parent_footprint: Vector2 = attached_building.get_meta("footprint_metres", Vector2.ZERO)
+		if parent_footprint.x >= MIN_BUILDING_WIDTH_METRES:
+			resolved_building_width = parent_footprint.x
+	resolved_building_width = maxf(MIN_BUILDING_WIDTH_METRES, resolved_building_width)
+	_building_half_length = resolved_building_width * 0.5
 	_glass_type = "Transparent" if glass_type == "Transparent" else "Tinted"
+	set_meta("building_width_metres", resolved_building_width)
+	set_meta("building_half_length_metres", _building_half_length)
+	set_meta("building_edge_offset_metres", SHAFT_OFFSET)
+	set_meta("building_attachment_mode", "parented_to_building_local_footprint")
+	set_meta("attached_building_id", str(attached_building.get_meta("building_id", "")) if is_instance_valid(attached_building) else "")
 	_build_shafts()
 	_build_hall_call_stations()
 	_build_landing_doors()
