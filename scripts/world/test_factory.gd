@@ -6766,19 +6766,50 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	if requested_building_depth < 10.0 or requested_building_depth > 400.0 or not is_equal_approx(requested_building_depth, roundf(requested_building_depth)) or posmod(roundi(requested_building_depth), 2) != 0:
 		return _record_build_configuration_failure("footprint_validation", "Building depth must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_depth, requested_configuration)
 
+	var original_requested_width := requested_building_width
 	var original_requested_depth := requested_building_depth
-	requested_building_depth = maxf(
-		requested_building_depth,
-		float(get_minimum_vertical_access_depth_metres(requested_floor_count))
-	)
+	if requested_floor_count > 1:
+		requested_building_width = maxf(
+			requested_building_width,
+			float(BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count))
+		)
+		requested_building_depth = maxf(
+			requested_building_depth,
+			float(get_minimum_vertical_access_depth_metres(requested_floor_count))
+		)
 	while (
-		not can_support_vertical_access(requested_floor_count, requested_building_depth)
-		and requested_building_depth + 2.0 <= 400.0
+		not can_support_vertical_access(
+			requested_floor_count, requested_building_depth, requested_building_width
+		)
+		and (requested_building_width < 400.0 or requested_building_depth < 400.0)
 	):
-		requested_building_depth += 2.0
-	if not can_support_vertical_access(requested_floor_count, requested_building_depth):
-		return _record_build_configuration_failure("vertical_access_capacity", "No supported stairwell layout fits within the maximum building depth.", requested_configuration)
+		var can_expand_width := requested_building_width + 2.0 <= 400.0
+		var can_expand_depth := requested_building_depth + 2.0 <= 400.0
+		var width_candidate_supported := can_expand_width and can_support_vertical_access(
+			requested_floor_count, requested_building_depth, requested_building_width + 2.0
+		)
+		var depth_candidate_supported := can_expand_depth and can_support_vertical_access(
+			requested_floor_count, requested_building_depth + 2.0, requested_building_width
+		)
+		if width_candidate_supported:
+			requested_building_width += 2.0
+		elif depth_candidate_supported:
+			requested_building_depth += 2.0
+		else:
+			if can_expand_width:
+				requested_building_width += 2.0
+			if can_expand_depth:
+				requested_building_depth += 2.0
+	if not can_support_vertical_access(
+		requested_floor_count, requested_building_depth, requested_building_width
+	):
+		return _record_build_configuration_failure("vertical_access_capacity", "No supported stairwell layout fits within the maximum building footprint.", requested_configuration)
 	var automatic_adjustments: Array[String] = []
+	if not is_equal_approx(original_requested_width, requested_building_width):
+		automatic_adjustments.append(
+			"Building width automatically adjusted from %d m to %d m for %d-floor vertical access."
+			% [roundi(original_requested_width), roundi(requested_building_width), requested_floor_count]
+		)
 	if not is_equal_approx(original_requested_depth, requested_building_depth):
 		automatic_adjustments.append(
 			"Building depth automatically adjusted from %d m to %d m for %d-floor vertical access."
