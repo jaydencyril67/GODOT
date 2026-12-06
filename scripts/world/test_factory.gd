@@ -516,7 +516,11 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
-		var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
+	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
+	var calculated_room_depth := effective_depth * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
+	if calculated_room_depth <= 0.0:
+		return false
+	var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
 	if ground_front_count % 2 == 0:
 		ground_front_count -= 1
 	ground_front_count = clampi(ground_front_count, 1, requested_rooms_per_floor - 1)
