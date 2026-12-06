@@ -554,7 +554,8 @@ func _run_building_worksite_test() -> void:
 	var balcony_rail_glass := rebuilt_building.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
 	var balcony_doors := rebuilt_building.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var balcony_door_area := rebuilt_building.find_child("OpenableBalconyDoorInteractionArea", true, false) as Area3D
-	if balcony_decks == null or balcony_metalwork == null or balcony_rail_glass == null or balcony_doors == null or balcony_door_area == null:
+	var balcony_door_collision_body := rebuilt_building.find_child("BalconyDoorCollisionBody", true, false) as AnimatableBody3D
+	if balcony_decks == null or balcony_metalwork == null or balcony_rail_glass == null or balcony_doors == null or balcony_door_area == null or balcony_door_collision_body == null:
 		_fail("Generated balconies must include deck, metal support, glass railing, sliding access doors and a world interaction area.")
 		return
 	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1 or balcony_rail_glass.mesh == null or balcony_rail_glass.mesh.get_surface_count() != 1:
@@ -562,6 +563,14 @@ func _run_building_worksite_test() -> void:
 		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != 68 or balcony_door_area.get_child_count() != 34:
 		_fail("Every balcony must receive two sliding glass leaves and one distinct access interaction target.")
+		return
+	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != 68 or str(balcony_doors.get_meta("opening_style", "")) != "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf":
+		_fail("Balcony access doors must use a two-track bypass slider with an animated physics body for its moving glass leaf.")
+		return
+	var balcony_interaction_shape := balcony_door_area.get_child(0) as CollisionShape3D
+	var balcony_interaction_box := balcony_interaction_shape.shape as BoxShape3D if balcony_interaction_shape != null else null
+	if balcony_interaction_box == null or balcony_interaction_box.size.z < 1.5:
+		_fail("Balcony door interaction must be reachable from both the room interior and balcony exterior.")
 		return
 	var balcony_collision_shapes: Array = factory.get("balcony_door_collision_shapes")
 	if balcony_collision_shapes.size() != 68 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
@@ -577,8 +586,12 @@ func _run_building_worksite_test() -> void:
 		return
 	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
 	var expected_balcony_door_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
+	var expected_fixed_balcony_leaf_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 1, 1.0)
 	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_balcony_door_transform):
 		_fail("Balcony access-door collision must move with its animated glass panel.")
+		return
+	if not balcony_collision_shapes[1].transform.is_equal_approx(expected_fixed_balcony_leaf_transform):
+		_fail("The fixed glass leaf must remain in place while the bypass panel slides behind it on the second track.")
 		return
 	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
 	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
