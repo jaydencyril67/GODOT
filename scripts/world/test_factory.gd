@@ -515,6 +515,14 @@ func _get_minimum_room_width_for_layout(room_count: int, merge_lobby: bool, requ
 	return usable_width / float(room_count)
 
 
+func can_support_vertical_access(requested_floor_count: int, requested_depth: float = -1.0) -> bool:
+	if requested_floor_count <= 1:
+		return true
+	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
+	var stairwell_half_depth_required := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.125
+	return effective_depth * 0.5 + 0.001 >= stairwell_half_depth_required
+
+
 func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width: float = -1.0, requested_depth: float = -1.0) -> bool:
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
@@ -6287,6 +6295,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("footprint_validation", "Building width must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_width, requested_configuration)
 	if requested_building_depth < 10.0 or requested_building_depth > 400.0 or not is_equal_approx(requested_building_depth, roundf(requested_building_depth)) or posmod(roundi(requested_building_depth), 2) != 0:
 		return _record_build_configuration_failure("footprint_validation", "Building depth must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_depth, requested_configuration)
+	if not can_support_vertical_access(requested_floor_count, requested_building_depth):
+		return _record_build_configuration_failure("vertical_access_validation", "The current switchback stairwell needs at least 16 metres of building depth for two or more floors. A 10-metre-deep footprint remains available for a one-floor building, which has no stairs or elevator.", requested_configuration)
 	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
 		return _record_build_configuration_failure("building_shape_generation", "The selected shape is listed in the Worksite picker, but the live Test Factory generator currently builds Square footprints only. Shape-specific shell, room and circulation geometry remains a blocker.", requested_configuration)
 	if not can_support_rooms_per_floor(requested_rooms_per_floor, requested_building_width, requested_building_depth):
@@ -6422,8 +6432,24 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var rebuilt_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(rebuilt_building):
 		return _record_build_configuration_failure("procedural_generation", "The procedural Test Factory builder did not produce a replacement building.", requested_configuration)
+	var expected_room_owner_count := requested_floor_count * requested_rooms_per_floor
+	if not bool(rebuilt_building.get_meta("window_room_coverage_complete", false)) or int(rebuilt_building.get_meta("window_room_owner_count", -1)) != expected_room_owner_count:
+		return _record_build_configuration_failure(
+			"window_room_generation",
+			"The generated facade windows did not provide at least one correctly aligned window for every room. Expected %d room owners; generated %d." % [
+				expected_room_owner_count,
+				int(rebuilt_building.get_meta("window_room_owner_count", -1))
+			],
+			requested_configuration
+		)
+	var roof_should_exist := requested_floor_count <= 4
+	if bool(rebuilt_building.get_meta("roof_generated", false)) != roof_should_exist:
+		return _record_build_configuration_failure("roof_generation", "The generated roof does not match the agreed rule: roof for 1–4 floors, roofless from 5 floors upward.", requested_configuration)
 
 	_build_elevator_system()
+	var elevator_should_exist := requested_floor_count > 1
+	if elevator_should_exist != is_instance_valid(elevator_system):
+		return _record_build_configuration_failure("vertical_access_generation", "The elevator system does not match the agreed rule: no elevator for one floor, paired elevators for two or more floors.", requested_configuration)
 	if floor_count > 1 and is_instance_valid(floor_overlay_parent):
 		_build_elevator_selection_overlay(floor_overlay_parent)
 	if is_instance_valid(factory_details_label):
