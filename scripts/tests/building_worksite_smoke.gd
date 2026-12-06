@@ -1149,7 +1149,8 @@ func _run_building_worksite_test() -> void:
 	})
 	await process_frame
 	var resized_building := factory.find_child("TestBuilding01", true, false) as Node3D
-	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not (resized_building.get_meta("footprint_metres", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(60.0, 48.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+	var resized_footprint: Vector2 = resized_building.get_meta("footprint_metres", Vector2.ZERO) if resized_building != null else Vector2.ZERO
+	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not resized_footprint.is_equal_approx(Vector2(60.0, 48.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
 		_fail("Applying a 60 × 48 m footprint and thirteen rooms must rebuild the actual Test Factory shell and keep the minimum room size.")
 		return
 	var expected_resized_room_count := int(factory.get("floor_count")) * 13
