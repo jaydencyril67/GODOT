@@ -1174,6 +1174,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_level_count", _get_balcony_floor_indices().size())
 	building.set_meta("balcony_count", balcony_data.size())
 	building.set_meta("balcony_door_count", balcony_data.size())
+	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("balcony_engine_generated_from_floor_count", true)
 	building.set_meta("building_engine_building_style", building_style)
 	building.set_meta("building_engine_glass_type", glass_type)
