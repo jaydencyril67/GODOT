@@ -276,8 +276,10 @@ static func get_max_supported_rooms_per_floor(
 	var outline := get_outline(shape, width, depth)
 	if reserve_stairwell and not _rect_inside(outline, STAIR_CLEARANCE):
 		return 0
-	if find_elevator_core_center(outline, width, depth) == NO_CORE:
-		return 0
 	var front_capacity := _row_capacity(outline, CORRIDOR_HALF_WIDTH, false, minimum_room_width)
 	var rear_capacity := _row_capacity(outline, -CORRIDOR_HALF_WIDTH, reserve_stairwell, minimum_room_width)
+	if normalise(shape) == DEFAULT_SHAPE:
+		return clampi(front_capacity + rear_capacity, 0, 100)
+	if find_elevator_core_center(outline, width, depth) == NO_CORE:
+		return 0
 	return clampi(front_capacity + rear_capacity, 0, 100)
