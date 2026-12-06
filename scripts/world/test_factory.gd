@@ -2021,8 +2021,8 @@ func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
 func _append_pop_rotated_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, center: Vector3, angle: float = 0.0) -> void:
 	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.z <= 0.0:
 		return
-	var basis := Basis(Vector3.UP, angle).scaled(dimensions)
-	tool.append_from(unit_box, 0, Transform3D(basis, center))
+	var rotated_basis := Basis(Vector3.UP, angle).scaled(dimensions)
+	tool.append_from(unit_box, 0, Transform3D(rotated_basis, center))
 
 
 func _append_pop_line_segment(tool: SurfaceTool, unit_box: BoxMesh, start: Vector2, finish: Vector2, y: float, bar_width: float, bar_height: float) -> void:
