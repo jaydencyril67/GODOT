@@ -236,6 +236,12 @@ func configure(
 	building_width_metres = maxf(0.0, initial_building_width_metres)
 	building_depth_metres = maxf(0.0, initial_building_depth_metres)
 	var maximum_supported_rooms := _get_max_supported_rooms_per_floor()
+	set_meta("building_footprint_width_metres", building_width_metres)
+	set_meta("building_footprint_depth_metres", building_depth_metres)
+	set_meta("minimum_room_width_metres", MIN_ROOM_WIDTH_METRES)
+	set_meta("minimum_room_depth_metres", MIN_ROOM_DEPTH_METRES)
+	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
+	set_meta("maximum_supported_rooms_per_floor", maximum_supported_rooms)
 	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, maxi(2, maximum_supported_rooms))
 	rooms_selection_draft = selected_rooms_per_floor
 	selected_door_type = _normalise_door_type(initial_door_type)
