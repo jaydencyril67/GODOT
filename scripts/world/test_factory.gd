@@ -1628,7 +1628,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_railing_footplate_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_railing_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_railing_handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
-	building.set_meta("ceiling_edge_detail_level_count", floor_count)
+	building.set_meta("ceiling_edge_detail_level_count", 0)
+	building.set_meta("ceiling_pop_construction_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", floor_count > 1)
 	add_child(building)
 	if floor_count > 1:
@@ -2483,52 +2484,6 @@ func _append_partition_detail_run(
 				_append_box(tool, unit_box, Vector3(ROOM_DOOR_WIDTH + 0.15, 0.075, 0.045),
 					Vector3(center, floor_y + ROOM_DOOR_HEIGHT + 0.0375, frame_face))
 
-
-func _append_ceiling_edge_details(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
-	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
-	var detail_y := ceiling_y - 0.025
-	var long_length := building_size.x - 0.70
-	var short_length := building_size.y - 0.70
-	for side in [-1.0, 1.0]:
-		_append_box(tool, unit_box, Vector3(long_length, 0.06, 0.12),
-			Vector3(0.0, detail_y, side * (building_size.y * 0.5 - 0.28)))
-		_append_box(tool, unit_box, Vector3(0.12, 0.06, short_length),
-			Vector3(side * (building_size.x * 0.5 - 0.28), detail_y, 0.0))
-
-
-
-func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
-	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
-	var panel_detail_y := ceiling_y - 0.020
-	# Room ceiling trim follows each configured room centre, width and depth.
-	for is_front_row in [false, true]:
-		var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-		var room_panel_depth := maxf(0.6, room_depth - 1.8)
-		var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
-		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-			var room_x := float(room_record["center_x"])
-			var room_width := float(room_record["right_x"]) - float(room_record["left_x"])
-			var outer_trim_width := maxf(0.6, minf(6.55, room_width - 0.24))
-			var inner_trim_width := maxf(0.5, minf(6.25, room_width - 0.55))
-			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				outer_trim_width, room_panel_depth, panel_detail_y - 0.018, 0.036, 0.050)
-			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				inner_trim_width, maxf(0.4, room_panel_depth - 0.6), panel_detail_y - 0.058, 0.030, 0.034)
-			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				1.62, 0.59, ceiling_y - 0.030, 0.022, 0.026)
-
-	# The eight existing corridor diffusers receive matching recessed surrounds.
-	for corridor_index in range(8):
-		var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)
-		_append_ceiling_trim_frame(tool, unit_box, corridor_x, 0.0,
-			2.53, 0.46, ceiling_y - 0.030, 0.022, 0.026)
-
-	# Continuous inset reveals keep the corridor-to-room and wall-to-ceiling
-	# transitions visually aligned on every floor, including the top-floor roof.
-	for side in [-1.0, 1.0]:
-		_append_box(tool, unit_box, Vector3(building_size.x - 1.2, 0.018, 0.024),
-			Vector3(0.0, ceiling_y - 0.035, side * 1.42))
 
 
 func _get_pop_ceiling_design_profile(design_name: String) -> String:
