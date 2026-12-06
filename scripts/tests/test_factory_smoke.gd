@@ -1433,11 +1433,12 @@ func _run_test_factory_test() -> void:
 		_fail("Both lobby feature boards must be mounted on the inner side walls.")
 		return
 	var lobby_panel_x_positions: Array = room_identity_visual.get_meta("lobby_wall_panel_mount_x_positions", [])
-	if lobby_panel_x_positions.size() != 2 or not is_equal_approx(float(lobby_panel_x_positions[0]), -7.90) or not is_equal_approx(float(lobby_panel_x_positions[1]), 7.90) or not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), 8.8):
+	var expected_lobby_panel_half_width := (47.6 * 2.0 / 6.0) * 0.5 - 0.1
+	if lobby_panel_x_positions.size() != 2 or not is_equal_approx(float(lobby_panel_x_positions[0]), -expected_lobby_panel_half_width) or not is_equal_approx(float(lobby_panel_x_positions[1]), expected_lobby_panel_half_width) or not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), 8.8):
 		_fail("The two lobby boards must be seated against the left and right side partitions, away from the front entrance.")
 		return
 	var merged_neighbour_mounts: Array = room_identity_visual.get_meta("merged_lobby_neighbour_panel_mount_x_positions", [])
-	if merged_neighbour_mounts.size() != 2 or not is_equal_approx(float(merged_neighbour_mounts[0]), -8.085) or not is_equal_approx(float(merged_neighbour_mounts[1]), 8.085):
+	if merged_neighbour_mounts.size() != 2 or not is_equal_approx(float(merged_neighbour_mounts[0]), -(expected_lobby_panel_half_width + 0.185)) or not is_equal_approx(float(merged_neighbour_mounts[1]), expected_lobby_panel_half_width + 0.185):
 		_fail("The two rooms beside the merged lobby must mount their boards on the actual outer walls, not on the removed centre divider.")
 		return
 	var identity_builder_start := factory_source.find("func _build_room_identity_architecture(")
