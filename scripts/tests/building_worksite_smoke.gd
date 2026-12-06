@@ -151,6 +151,26 @@ func _run_building_worksite_test() -> void:
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
 		return
 
+	# Ten floors is the exact eligibility boundary: the skyscraper option is enabled here.
+	var body_boundary_modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
+	if body_boundary_modal == null:
+		body_boundary_modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	building_body_type_button.pressed.emit()
+	await process_frame
+	var ten_floor_body_grid := body_boundary_modal.find_child("BuildingBodyTypeGrid", true, false) as GridContainer if body_boundary_modal != null else null
+	var ten_floor_skyscraper_option := ten_floor_body_grid.find_child("BuildingBodyTypeOption_Skyscraper", true, false) as Button if ten_floor_body_grid != null else null
+	if ten_floor_skyscraper_option == null or ten_floor_skyscraper_option.disabled:
+		_fail("Skyscraper Body must become available at exactly ten floors.")
+		return
+	var ten_floor_conventional_option := ten_floor_body_grid.find_child("BuildingBodyTypeOption_Conventional", true, false) as Button
+	if ten_floor_conventional_option == null:
+		_fail("The Conventional Body option must remain available at the ten-floor threshold.")
+		return
+	ten_floor_conventional_option.pressed.emit()
+	await process_frame
+	body_boundary_modal.call("_confirm")
+	await process_frame
+
 	floor_button.pressed.emit()
 	await process_frame
 	var modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
