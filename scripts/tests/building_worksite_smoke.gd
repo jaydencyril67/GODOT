@@ -367,8 +367,8 @@ func _run_building_worksite_test() -> void:
 	if bool(first_option.get_meta("stairs_available", true)) or bool(first_option.get_meta("elevators_available", true)) or not bool(first_option.get_meta("automatic_roof_available", false)):
 		_fail("The one-floor option must show no stairs/elevators and an available automatic roof.")
 		return
-	if not bool(ten_floor_option.get_meta("stairs_available", false)) or not bool(ten_floor_option.get_meta("elevators_available", false)) or bool(ten_floor_option.get_meta("automatic_roof_available", true)) or not bool(ten_floor_option.get_meta("skyscraper_body_available", false)) or int(ten_floor_option.get_meta("minimum_required_building_width_metres", -1)) != 14 or int(ten_floor_option.get_meta("minimum_required_building_depth_metres", -1)) != 18:
-		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and the fixed 14 × 18 m minimum footprint.")
+	if not bool(ten_floor_option.get_meta("stairs_available", false)) or not bool(ten_floor_option.get_meta("elevators_available", false)) or bool(ten_floor_option.get_meta("automatic_roof_available", true)) or not bool(ten_floor_option.get_meta("skyscraper_body_available", false)) or int(ten_floor_option.get_meta("minimum_required_building_width_metres", -1)) != 14 or int(ten_floor_option.get_meta("minimum_required_building_depth_metres", -1)) != 22:
+		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and the expanded 14 × 22 m minimum footprint.")
 		return
 	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
 	if floor_availability_hint == null:
@@ -380,7 +380,7 @@ func _run_building_worksite_test() -> void:
 		return
 	selected_option.pressed.emit()
 	await process_frame
-	if not floor_availability_hint.text.contains("STAIRS + PAIRED ELEVATORS") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 18 M"):
+	if not floor_availability_hint.text.contains("STAIRS + PAIRED ELEVATORS") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 22 M"):
 		_fail("Selecting 17 floors must immediately preview the access systems, roof rule and required footprint depth.")
 		return
 	modal.call("_confirm")
