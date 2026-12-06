@@ -6350,7 +6350,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 
 	_build_elevator_system()
-	if is_instance_valid(floor_overlay_parent):
+	if floor_count > 1 and is_instance_valid(floor_overlay_parent):
 		_build_elevator_selection_overlay(floor_overlay_parent)
 	if is_instance_valid(factory_details_label):
 		factory_details_label.text = "WINDOWS: %d     ROOMS: %d     TEXTURES: 0" % [window_opening_count, total_room_count]
