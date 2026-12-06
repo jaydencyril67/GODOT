@@ -20,6 +20,31 @@ func _run_test_factory_test() -> void:
 
 
 	var elevator_system := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
+	var initial_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if initial_building == null:
+		_fail("The initial multi-floor Test Factory building must exist.")
+		return
+	var initial_stairwell_core := initial_building.find_child("StairwellRoomCore", true, false) as Node3D
+	if (
+		initial_stairwell_core == null
+		or not bool(initial_stairwell_core.get_meta("is_dedicated_stairwell", false))
+		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_width_metres", 0.0)), 5.4)
+		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_depth_metres", 0.0)), 3.4)
+		or not bool(initial_stairwell_core.get_meta("excluded_from_normal_room_count", false))
+		or int(initial_building.get_meta("stairwell_room_count", -1)) != 1
+	):
+		_fail("Every multi-floor building must reserve one fixed 5.4 × 3.4 m staircase room outside its normal room count.")
+		return
+	var initial_stairwell_bounds: Rect2 = initial_building.get_meta("stairwell_room_bounds_xz", Rect2())
+	for room_floor_index in range(10):
+		var rear_layout: Array = factory.call("_get_room_layout_for_floor", room_floor_index, false)
+		for rear_room in rear_layout:
+			if (
+				float(rear_room["left_x"]) < initial_stairwell_bounds.end.x - 0.01
+				and float(rear_room["right_x"]) > initial_stairwell_bounds.position.x + 0.01
+			):
+				_fail("Normal rear rooms must be distributed around, never inside, the fixed staircase room.")
+				return
 	if elevator_system == null:
 		_fail("Both corridor-end elevators must be installed in the Test Factory.")
 		return
@@ -456,7 +481,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 47.6 * 2.0 / 6.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 23:
 		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
 		return
 	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
@@ -603,7 +628,7 @@ func _run_test_factory_test() -> void:
 		return
 	for face_index in range(0, ceiling_faces.size(), 3):
 		var face_center := (ceiling_faces[face_index] + ceiling_faces[face_index + 1] + ceiling_faces[face_index + 2]) / 3.0
-		var inside_stair_opening := face_center.x > 16.8 and face_center.x < 22.2 and face_center.z > 4.775 and face_center.z < 7.975
+		var inside_stair_opening := stair_void_bounds.has_point(Vector2(face_center.x, face_center.z))
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Ceiling finish geometry must not cover the nine lower-floor stairwell openings.")
 			return
@@ -795,7 +820,7 @@ func _run_test_factory_test() -> void:
 		if nearest_ceiling_floor >= 0 and nearest_ceiling_floor < 10:
 			var expected_ceiling_band := float(nearest_ceiling_floor) * 3.6 + 3.376
 			var is_ceiling_detail := absf(face_center.y - expected_ceiling_band) < 0.06
-			var inside_stairwell_void := face_center.x > 16.8 and face_center.x < 22.2 and face_center.z > 4.775 and face_center.z < 7.975
+			var inside_stairwell_void := stair_void_bounds.has_point(Vector2(face_center.x, face_center.z))
 			if is_ceiling_detail and inside_stairwell_void:
 				_fail("Stage 5.5 ceiling panel and fixture-surround geometry must not bridge any stairwell opening.")
 				return
@@ -2183,13 +2208,14 @@ func _run_test_factory_test() -> void:
 			if absf(compact_vertex.x) > 5.001 or absf(compact_vertex.z) > 5.001:
 				_fail("Compact-building POP geometry must remain inside the 10 × 10 m shell: " + pop_design_name)
 				return
-	if minimum_single_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) != null or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0:
+	if minimum_single_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) != null or minimum_single_building.find_child("StairwellRoomCore", true, false) != null or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0:
 		_fail("The 10 × 10 m single-floor building must have its automatic roof and no stairs or elevator.")
 		return
 	if not is_equal_approx(float(minimum_single_building.get_meta("calculated_room_depth_metres", 0.0)), 3.2):
 		_fail("The minimum-depth rooms must derive their 3.2 m depth from the 10 m building depth and the corridor clearance.")
 
-	# Multi-floor minimum-width case: the unchanged stair layout requires a 16 m depth.
+	# Multi-floor minimum footprint: the requested 10 × 16 m shell must
+	# automatically expand to make room for the fixed independent stairwell.
 	var minimum_multi_floor_result := bool(factory.call("apply_building_configuration", {
 		"floor_count": 2,
 		"rooms_per_floor": 2,
@@ -2197,16 +2223,36 @@ func _run_test_factory_test() -> void:
 		"building_depth_metres": 16
 	}))
 	if not minimum_multi_floor_result:
-		_fail("A 10 × 16 m building must generate when the existing switchback stairwell has enough depth.")
+		_fail("A compact multi-floor request must automatically expand around the fixed staircase room.")
 		return
 	await process_frame
 	var minimum_multi_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var minimum_multi_elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
 	if minimum_multi_building == null or minimum_multi_elevator == null or not bool(minimum_multi_building.get_meta("window_room_coverage_complete", false)) or int(minimum_multi_building.get_meta("window_room_owner_count", -1)) != 4:
-		_fail("The 10 × 16 m two-floor building must rebuild all four rooms and create its paired elevator system.")
+		_fail("The automatically expanded two-floor building must rebuild all four normal rooms and create its paired elevator system.")
 		return
-	if not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 10.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 5.0):
-		_fail("Both elevators must follow the actual 10 m building width without the former 24 m clamp.")
+	var compact_stairwell_core := minimum_multi_building.find_child("StairwellRoomCore", true, false) as Node3D
+	var compact_stairwell_bounds: Rect2 = minimum_multi_building.get_meta("stairwell_room_bounds_xz", Rect2())
+	if (
+		compact_stairwell_core == null
+		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_width_metres", 0.0)), 5.4)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_depth_metres", 0.0)), 3.4)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).x), 14.0)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).y), 18.0)
+	):
+		_fail("The compact multi-floor build must retain the fixed stairwell dimensions and automatically grow to the 14 × 18 m minimum footprint.")
+		return
+	var compact_rear_layout: Array = factory.call("_get_room_layout_for_floor", 0, false)
+	for compact_rear_room in compact_rear_layout:
+		if (
+			float(compact_rear_room["left_x"]) < compact_stairwell_bounds.end.x - 0.01
+			and float(compact_rear_room["right_x"]) > compact_stairwell_bounds.position.x + 0.01
+		):
+			_fail("The compact rear-room plan must leave the full fixed stairwell footprint unoccupied.")
+			return
+		return
+	if not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 14.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 7.0):
+		_fail("Both elevators must follow the automatically expanded 14 m building width without the former 24 m clamp.")
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	for pop_design_name in all_pop_designs:
