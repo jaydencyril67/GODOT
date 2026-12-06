@@ -4701,7 +4701,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 			var front_door_width := _get_front_entry_door_width()
 			var side_offset := front_door_width * 0.5 + WINDOW_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
 			for side in [-1.0, 1.0]:
-				var candidate_center := room_center_x + side * side_offset
+				var candidate_center: float = room_center_x + float(side) * side_offset
 				if not _window_interval_fits_room(candidate_center, room_left, room_right):
 					continue
 				if not _window_intervals_are_clear(candidate_center, WINDOW_WIDTH, 0.0, front_door_width):
