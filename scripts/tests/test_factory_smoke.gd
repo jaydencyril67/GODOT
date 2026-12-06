@@ -878,7 +878,7 @@ func _run_test_factory_test() -> void:
 	if flight_a_rail_z_positions.size() != 2 or flight_b_rail_z_positions.size() != 2:
 		_fail("Each stair flight must have distinct inner and outer handrail positions.")
 		return
-	if not is_equal_approx(float(flight_a_rail_z_positions[0]), -4.810) or not is_equal_approx(float(flight_a_rail_z_positions[1]), -3.640) or not is_equal_approx(float(flight_b_rail_z_positions[0]), -3.160) or not is_equal_approx(float(flight_b_rail_z_positions[1]), -1.990):
+	if not is_equal_approx(float(flight_a_rail_z_positions[0]), -6.810) or not is_equal_approx(float(flight_a_rail_z_positions[1]), -5.640) or not is_equal_approx(float(flight_b_rail_z_positions[0]), -5.160) or not is_equal_approx(float(flight_b_rail_z_positions[1]), -3.990):
 		_fail("Handrails must be inset consistently so all support plates remain fully seated on their 1.35 m tread widths.")
 		return
 	if str(stair_railings.get_meta("alignment_profile", "")) != "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles":
