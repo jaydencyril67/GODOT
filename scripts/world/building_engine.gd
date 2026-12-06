@@ -64,6 +64,8 @@ func _normalise_paint_color(value: Variant) -> String:
 
 
 func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictionary:
+	if incoming.has("building_style"):
+		return {"ok": false, "error": "The retired Building Style field has been replaced by Building Body Type."}
 	if not is_instance_valid(preview_target):
 		return {"ok": false, "error": "The building preview target is unavailable."}
 	if not preview_target.has_method("apply_building_configuration"):
