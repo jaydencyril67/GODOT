@@ -10,7 +10,14 @@ const SHAPES := [
 const CORRIDOR_HALF_WIDTH := 1.6
 const ROOM_EDGE_MARGIN := 0.2
 const ROOM_WINDOW_BAY_CLEARANCE := 3.4
-const STAIR_CLEARANCE := Rect2(Vector2(-2.2, 4.775), Vector2(5.4, 4.025))
+const STAIR_ROOM_WIDTH_METRES := 5.4
+const STAIR_ROOM_DEPTH_METRES := 3.4
+const STAIR_ROOM_MIN_X := -STAIR_ROOM_WIDTH_METRES * 0.5
+const STAIR_ROOM_REAR_Z := -5.0
+const STAIR_CLEARANCE := Rect2(
+	Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
+	Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
+)
 const ELEVATOR_CORE_HALF_WIDTH := 4.0
 const ELEVATOR_SHAFT_OFFSET := 1.65
 const ELEVATOR_SHAFT_DEPTH := 3.15
@@ -209,13 +216,17 @@ static func get_front_edge_index(outline: PackedVector2Array) -> int:
 static func _row_capacity(outline: PackedVector2Array, partition_z: float, reserve_stair: bool, minimum_room_width: float) -> int:
 	var result := 0
 	for interval in get_horizontal_intervals(outline, partition_z):
-		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / minimum_room_width)
-		if slots <= 0:
+		if not reserve_stair:
+			result += maxi(0, floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / minimum_room_width))
 			continue
-		var stair_center_x := (STAIR_CLEARANCE.position.x + STAIR_CLEARANCE.end.x) * 0.5
-		if reserve_stair and interval.x <= stair_center_x and interval.y >= stair_center_x:
-			slots -= 1
-		result += maxi(0, slots)
+		# The stairwell consumes one fixed X interval. Count usable room bays
+		# on either side independently; never allow a bay to span through the core.
+		var left_finish := minf(interval.y, STAIR_CLEARANCE.position.x)
+		var left_width := maxf(0.0, left_finish - interval.x)
+		var right_start := maxf(interval.x, STAIR_CLEARANCE.end.x)
+		var right_width := maxf(0.0, interval.y - right_start)
+		result += maxi(0, floori((left_width - ROOM_EDGE_MARGIN * 2.0) / minimum_room_width))
+		result += maxi(0, floori((right_width - ROOM_EDGE_MARGIN * 2.0) / minimum_room_width))
 	return result
 
 
@@ -251,20 +262,22 @@ static func _rect_inside(outline: PackedVector2Array, rectangle: Rect2) -> bool:
 	return Geometry2D.is_point_in_polygon(rectangle.get_center(), outline)
 
 
+static func contains_rectangle(outline: PackedVector2Array, rectangle: Rect2) -> bool:
+	return _rect_inside(outline, rectangle)
+
+
 static func get_max_supported_rooms_per_floor(
 	shape: String,
 	width: float,
 	depth: float,
-	minimum_room_width: float = ROOM_WINDOW_BAY_CLEARANCE
+	minimum_room_width: float = ROOM_WINDOW_BAY_CLEARANCE,
+	reserve_stairwell: bool = true
 ) -> int:
-	if normalise(shape) == DEFAULT_SHAPE:
-		return 100
 	var outline := get_outline(shape, width, depth)
+	if reserve_stairwell and not _rect_inside(outline, STAIR_CLEARANCE):
+		return 0
 	if find_elevator_core_center(outline, width, depth) == NO_CORE:
 		return 0
-	return clampi(
-		_row_capacity(outline, CORRIDOR_HALF_WIDTH, true, minimum_room_width)
-		+ _row_capacity(outline, -CORRIDOR_HALF_WIDTH, false, minimum_room_width),
-		0,
-		100
-	)
+	var front_capacity := _row_capacity(outline, CORRIDOR_HALF_WIDTH, false, minimum_room_width)
+	var rear_capacity := _row_capacity(outline, -CORRIDOR_HALF_WIDTH, reserve_stairwell, minimum_room_width)
+	return clampi(front_capacity + rear_capacity, 0, 100)
