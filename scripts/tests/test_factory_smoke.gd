@@ -2250,7 +2250,6 @@ func _run_test_factory_test() -> void:
 		):
 			_fail("The compact rear-room plan must leave the full fixed stairwell footprint unoccupied.")
 			return
-		return
 	if not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 14.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 7.0):
 		_fail("Both elevators must follow the automatically expanded 14 m building width without the former 24 m clamp.")
 		return
