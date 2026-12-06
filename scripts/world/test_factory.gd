@@ -5018,7 +5018,7 @@ func _append_window_glazing(
 					Vector3(frame_normal_position, center_y,
 						center + side * (half_window_width - WINDOW_FRAME_WIDTH * 0.5)))
 				_append_box(frame_tool, unit_box,
-					Vector3(WINDOW_FRAME_DEPTH, WINDOW_FRAME_WIDTH, WINDOW_WIDTH),
+					Vector3(WINDOW_FRAME_DEPTH, WINDOW_FRAME_WIDTH, window_width),
 					Vector3(frame_normal_position,
 						center_y + side * (half_window_height - WINDOW_FRAME_WIDTH * 0.5),
 						center))
@@ -5310,7 +5310,6 @@ func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
 	var base_basis: Basis = record["base_basis"]
 	var pane_center: Vector3 = record["pane_center"]
 	var panel_width := float(record["sliding_panel_width"])
-	var mesh_width_scale := float(record.get("opening_width", WINDOW_WIDTH)) / WINDOW_WIDTH
 	var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
 	var fixed_panel_index := 1 - moving_panel_index
 	var fixed_center_sign := -0.5 if fixed_panel_index == 0 else 0.5
@@ -5591,7 +5590,8 @@ func _update_window_collision(window_index: int) -> void:
 	var glass_height := float(record["glass_height"])
 	if window_collision_exclusions.has(window_index):
 		# The fixed half remains solid while the sliding sash is retracted.
-		collision_box.size = Vector3(panel_width, glass_height, GLASS_PANE_DEPTH + 0.06)
+		var mesh_width_scale := float(record.get("opening_width", WINDOW_WIDTH)) / WINDOW_WIDTH
+		collision_box.size = Vector3(panel_width / maxf(mesh_width_scale, 0.001), glass_height, GLASS_PANE_DEPTH + 0.06)
 		collision_shape.transform = _get_fixed_window_panel_transform(window_index)
 	else:
 		# A single full-width box represents both aligned sashes while closed.
