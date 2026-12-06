@@ -5299,6 +5299,9 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
+	var heading := find_child("TestFactoryHeading", true, false) as Label
+	if is_instance_valid(heading):
+		heading.text = "TEST FACTORY  |  GLASS HOUSE" if building_style == "Glass House" else "TEST FACTORY  |  BLOCK & WINDOWS"
 	if is_instance_valid(player):
 		_update_camera()
 	return true
