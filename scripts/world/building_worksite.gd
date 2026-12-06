@@ -916,6 +916,7 @@ func _open_numeric_picker(
 	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
 	current_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
+	var dimension_hint: Label
 	if component_id == "BuildingRoomsPerFloor":
 		var capacity_hint := Label.new()
 		capacity_hint.name = "BuildingRoomsPerFloorCapacityHint"
@@ -930,7 +931,7 @@ func _open_numeric_picker(
 		capacity_hint.add_theme_color_override("font_color", TEXT_MUTED)
 		picker_content.add_child(capacity_hint)
 	elif component_id in ["BuildingWidth", "BuildingDepth"]:
-		var dimension_hint := Label.new()
+		dimension_hint = Label.new()
 		dimension_hint.name = component_id + "CapacityHint"
 		dimension_hint.text = "2 M INCREMENTS  •  ROOM CAPACITY: %d / 100  •  ROOM COUNT ADJUSTS AUTOMATICALLY" % _get_max_supported_rooms_per_floor()
 		dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
