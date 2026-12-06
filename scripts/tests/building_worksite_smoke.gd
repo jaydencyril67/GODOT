@@ -44,6 +44,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
 	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
+	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -59,8 +60,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_exterior_paint.get("ok", true)):
 		_fail("The Building Engine must reject malformed HEX paint colors.")
 		return
-	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)):
-		_fail("The Building Engine must reject unsupported floor designs and malformed floor colors.")
+	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
+		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
@@ -80,6 +81,7 @@ func _run_building_worksite_test() -> void:
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
+	var ceiling_design_button := worksite.find_child("BuildingCeilingDesignButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
@@ -87,15 +89,16 @@ func _run_building_worksite_test() -> void:
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
 	var floor_design_row := worksite.find_child("BuildingFloorDesignRow", true, false) as HBoxContainer
+	var ceiling_design_row := worksite.find_child("BuildingCeilingDesignRow", true, false) as HBoxContainer
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or floor_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or floor_design_row == null or paint_row == null:
+	if floor_button == null or rooms_button == null or door_type_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or floor_design_button.text != "SQUARE GRID" or paint_button.text != "PAINT":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or floor_design_button.text != "SQUARE GRID" or ceiling_design_button.text != "LAYERED RECTANGLE" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -104,7 +107,7 @@ func _run_building_worksite_test() -> void:
 	if create_button.get_index() <= back_button.get_index() or not bool(create_button.get_meta("creates_test_factory_preview", false)):
 		_fail("Create Building must be placed at the right side of the header and target the live preview.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)):
 		_fail("The Building Worksite must expose the validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -346,6 +349,44 @@ func _run_building_worksite_test() -> void:
 		_fail("Applying floor design and color must keep the Worksite open until Create Building is pressed.")
 		return
 
+	ceiling_design_button.pressed.emit()
+	await process_frame
+	var ceiling_design_content := modal.find_child("BuildingCeilingDesignPickerContent", true, false) as VBoxContainer
+	var ceiling_design_full_screen := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
+	var ceiling_design_grid := modal.find_child("BuildingCeilingDesignGrid", true, false) as GridContainer
+	var expected_ceiling_options := [
+		"BuildingCeilingDesignOption_LayeredRectangle", "BuildingCeilingDesignOption_CircularMedallion",
+		"BuildingCeilingDesignOption_WaveCove", "BuildingCeilingDesignOption_GeometricCoffers",
+		"BuildingCeilingDesignOption_FloatingTray", "BuildingCeilingDesignOption_ClassicOrnamental",
+		"BuildingCeilingDesignOption_LinearSlats", "BuildingCeilingDesignOption_DiamondGeometry",
+		"BuildingCeilingDesignOption_SteppedPerimeter", "BuildingCeilingDesignOption_ModernShadowReveal"
+	]
+	if ceiling_design_content == null or ceiling_design_full_screen == null or ceiling_design_grid == null or ceiling_design_grid.get_child_count() != 10 or not modal.visible:
+		_fail("The reusable alert must display all ten POP ceiling designs together.")
+		return
+	for option_name in expected_ceiling_options:
+		if ceiling_design_grid.find_child(option_name, true, false) == null:
+			_fail("The POP Ceiling catalogue is missing " + option_name)
+			return
+	var ornamental_option := ceiling_design_grid.find_child("BuildingCeilingDesignOption_ClassicOrnamental", true, false) as Button
+	if ornamental_option == null:
+		_fail("The Classic Ornamental POP ceiling option is missing.")
+		return
+	ornamental_option.pressed.emit()
+	await process_frame
+	var ceiling_design_current := ceiling_design_content.find_child("BuildingCeilingDesignCurrentValue", true, false) as Label
+	if ceiling_design_current == null or ceiling_design_current.text != "SELECTED: CLASSIC ORNAMENTAL":
+		_fail("Selecting a POP ceiling design must update the visible selected value.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if ceiling_design_button.text != "CLASSIC ORNAMENTAL" or str(worksite.get_meta("selected_ceiling_design", "")) != "Classic Ornamental":
+		_fail("Applying the POP ceiling design must save it into the Building Worksite configuration.")
+		return
+	if factory.find_child("BuildingWorksite", true, false) != worksite:
+		_fail("Applying a POP ceiling selection must keep the Worksite open until Create Building is pressed.")
+		return
+
 	create_button.pressed.emit()
 	await process_frame
 	await process_frame
@@ -409,6 +450,17 @@ func _run_building_worksite_test() -> void:
 		return
 	if str(rebuilt_building.get_meta("floor_design", "")) != "Brick Bond" or str(rebuilt_building.get_meta("floor_color", "")) != "#8FC6A4":
 		_fail("The rebuilt Test Factory must store the selected floor pattern and independent HEX color.")
+		return
+	if str(rebuilt_building.get_meta("ceiling_design", "")) != "Classic Ornamental" or str(rebuilt_building.get_meta("building_engine_ceiling_design", "")) != "Classic Ornamental":
+		_fail("The rebuilt Test Factory must retain the selected POP ceiling design.")
+		return
+	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
+	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 1 or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Classic Ornamental":
+		_fail("The Test Factory must render the selected POP ceiling design as one combined raised-geometry mesh.")
+		return
+	var pop_ceiling_material := pop_ceiling_visual.material_override as StandardMaterial3D
+	if pop_ceiling_material == null or not pop_ceiling_material.albedo_color.is_equal_approx(Color("#FFFEFA")):
+		_fail("Raised POP mouldings must use a clearly visible matte plaster finish.")
 		return
 	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
