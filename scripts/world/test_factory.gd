@@ -6091,10 +6091,24 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 		building_engine = BuildingEngineScript.new()
 	var result: Dictionary = building_engine.call("apply_configuration", self, requested_configuration)
 	if not bool(result.get("ok", false)):
-		if is_instance_valid(confirm_modal):
-			confirm_modal.call("show_notice", "BUILDING UPDATE FAILED", str(result.get("error", "The selected building configuration could not be applied.")))
-		if is_instance_valid(building_worksite):
-			building_worksite.call("set_creation_pending", false)
+		var error_message := str(result.get("error", "The selected building configuration could not be applied."))
+		var diagnostic_log := str(result.get("debug_log", ""))
+		if diagnostic_log.is_empty():
+			diagnostic_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\\nFailure: " + error_message
+			var target_failure := str(get_meta("last_build_configuration_failure", ""))
+			if not target_failure.is_empty():
+				diagnostic_log += "\\n\\nTEST FACTORY DIAGNOSTICS:\\n" + target_failure
+			var keys := requested_configuration.keys()
+			keys.sort()
+			for key in keys:
+				diagnostic_log += "\\nRequested %s: %s" % [str(key), str(requested_configuration[key])]
+		if is_instance_valid(building_worksite) and building_worksite.has_method("show_creation_failure"):
+			building_worksite.call("show_creation_failure", error_message, diagnostic_log)
+		else:
+			if is_instance_valid(confirm_modal):
+				confirm_modal.call("show_notice", "BUILDING UPDATE FAILED", error_message)
+			if is_instance_valid(building_worksite):
+				building_worksite.call("set_creation_pending", false)
 		return
 	_close_building_worksite()
 
