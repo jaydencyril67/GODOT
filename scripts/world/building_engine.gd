@@ -19,7 +19,7 @@ const MIN_MULTIFLOOR_VERTICAL_ACCESS_DEPTH_METRES := 22
 const MAX_BUILDING_DEPTH_METRES := 400
 const BUILDING_DIMENSION_STEP_METRES := 2
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
-const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
+const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const VALID_BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
@@ -373,7 +373,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if not VALID_DOOR_TYPES.has(requested_door_type):
 		return _failure_result("Choose Sliding or Push/Pull for the door opening type.", "configuration_validation", incoming, preview_target)
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):
-		return _failure_result("Choose Glass, Metal, Wooden, Composite or Frosted Glass for the door design.", "configuration_validation", incoming, preview_target)
+		return _failure_result("Choose Glass, Metal or Wood for the door system.", "configuration_validation", incoming, preview_target)
 	if not VALID_BUILDING_BODY_TYPES.has(requested_building_body_type):
 		return _failure_result("Choose Conventional Body or Skyscraper Body for the building body type.", "configuration_validation", incoming, preview_target)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
