@@ -1141,6 +1141,15 @@ func _build_test_factory_building() -> void:
 	window_collision_exclusions.clear()
 	window_progress.clear()
 	window_tweens.clear()
+	balcony_data.clear()
+	balcony_door_open_states.clear()
+	balcony_door_progress.clear()
+	balcony_door_tweens.clear()
+	balcony_door_collision_shapes.clear()
+	balcony_door_interaction_shapes.clear()
+	balcony_door_multimesh = null
+	balcony_door_interaction_area = null
+	balcony_data = _create_balcony_layout()
 	var building := Node3D.new()
 	building.name = "TestBuilding01"
 	building.set_meta("building_id", "test_building_01")
@@ -1154,6 +1163,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_door_design", door_design)
 	building.set_meta("building_style", building_style)
 	building.set_meta("glass_type", glass_type)
+	building.set_meta("balcony_enabled", balcony_enabled)
+	building.set_meta("balcony_density", balcony_density)
+	building.set_meta("balcony_floor_indices", _get_balcony_floor_indices())
+	building.set_meta("balcony_level_count", _get_balcony_floor_indices().size())
+	building.set_meta("balcony_count", balcony_data.size())
+	building.set_meta("balcony_door_count", balcony_data.size())
+	building.set_meta("balcony_engine_generated_from_floor_count", true)
 	building.set_meta("building_engine_building_style", building_style)
 	building.set_meta("building_engine_glass_type", glass_type)
 	building.set_meta("front_entry_door_type", room_door_type)
@@ -1415,6 +1431,14 @@ func _build_test_factory_building() -> void:
 	facade_secondary_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var facade_graphite_geometry := SurfaceTool.new()
 	facade_graphite_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var balcony_deck_geometry := SurfaceTool.new()
+	balcony_deck_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var balcony_metal_geometry := SurfaceTool.new()
+	balcony_metal_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var balcony_glass_geometry := SurfaceTool.new()
+	balcony_glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var balcony_collision_geometry := SurfaceTool.new()
+	balcony_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var interior_facade_cladding_panel_count := 0
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
@@ -1442,15 +1466,17 @@ func _build_test_factory_building() -> void:
 		# ground-floor lobby keeps its two balanced windows beside the entrance.
 		var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)
 		var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)
+		var rear_balcony_doors := _get_balcony_door_centers_for_floor(floor_index, false)
+		var front_balcony_doors := _get_balcony_door_centers_for_floor(floor_index, true)
 		var end_wall_windows: Array = WINDOW_SHORT_ELEVATION_CENTERS.duplicate()
 		end_wall_windows.erase(0.0)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		_append_opening_wall(geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
 			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows,
-			false, 0.0, WALL_HEIGHT, wall_base_y)
+			false, 0.0, WALL_HEIGHT, wall_base_y, false, rear_balcony_doors)
 		_append_opening_wall(geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
 			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
-			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y)
+			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y, false, front_balcony_doors)
 		_append_opening_wall(geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
 			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true)
@@ -1502,11 +1528,11 @@ func _build_test_factory_building() -> void:
 		# wall. Panels stop at each window and the entrance, so glazing stays clear.
 		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 			interior_wall_geometry, unit_box, 0, -BUILDING_SIZE.y * 0.5,
-			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows, false, 0.0, floor_y)
+			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, rear_windows, false, 0.0, floor_y, false, rear_balcony_doors)
 		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 			interior_wall_geometry, unit_box, 0, BUILDING_SIZE.y * 0.5,
 			-BUILDING_SIZE.x * 0.5, BUILDING_SIZE.x * 0.5, front_windows,
-			floor_index == 0, 0.0, floor_y)
+			floor_index == 0, 0.0, floor_y, false, front_balcony_doors)
 		interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 			interior_wall_geometry, unit_box, 1, -BUILDING_SIZE.x * 0.5,
 			-BUILDING_SIZE.y * 0.5, BUILDING_SIZE.y * 0.5,
@@ -1565,6 +1591,15 @@ func _build_test_factory_building() -> void:
 		unit_box
 	)
 	_append_stage_3_3_entrance_detail(facade_secondary_geometry, glass_geometry, unit_box)
+	_append_balcony_visuals(
+		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
+		balcony_collision_geometry, unit_box
+	)
+	building.set_meta("balcony_render_batch_count", 3 if not balcony_data.is_empty() else 0)
+	building.set_meta("balcony_door_opening_width_metres", BALCONY_DOOR_WIDTH)
+	building.set_meta("balcony_door_opening_height_metres", BALCONY_DOOR_HEIGHT)
+	building.set_meta("balcony_rail_height_metres", BALCONY_RAILING_HEIGHT)
+	building.set_meta("balcony_access_door_style", "paired_sliding_glass_access_doors")
 
 	geometry.generate_normals()
 	geometry.index()
