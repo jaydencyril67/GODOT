@@ -4622,6 +4622,97 @@ func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, loca
 	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
 
 
+func _append_balcony_visuals(
+	deck_tool: SurfaceTool,
+	metal_tool: SurfaceTool,
+	glass_tool: SurfaceTool,
+	collision_tool: SurfaceTool,
+	unit_box: BoxMesh
+) -> void:
+	for balcony in balcony_data:
+		var center_x := float(balcony.get("center_along_wall", 0.0))
+		var floor_y := float(balcony.get("floor_y", 0.0))
+		var wall_z := float(balcony.get("fixed_wall_position", BUILDING_SIZE.y * 0.5))
+		var outward := signf(wall_z)
+		var outer_z := wall_z + outward * (BALCONY_DEPTH - 0.08)
+		var deck_center_z := wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.015)
+		var slab := Vector3(BALCONY_WIDTH, BALCONY_SLAB_THICKNESS, BALCONY_DEPTH)
+		var deck_center := Vector3(center_x, floor_y - BALCONY_SLAB_THICKNESS * 0.5, deck_center_z)
+		_append_box(deck_tool, unit_box, slab, deck_center)
+		_append_box(collision_tool, unit_box, slab, deck_center)
+
+		# Finished outer fascia and two understated cantilever brackets.
+		var fascia := Vector3(BALCONY_WIDTH, 0.20, 0.11)
+		var fascia_center := Vector3(center_x, floor_y - 0.10, outer_z)
+		_append_box(deck_tool, unit_box, fascia, fascia_center)
+		_append_box(collision_tool, unit_box, fascia, fascia_center)
+		_append_box(deck_tool, unit_box, Vector3(BALCONY_WIDTH + 0.08, 0.035, 0.14),
+			Vector3(center_x, floor_y - BALCONY_SLAB_THICKNESS - 0.025, outer_z))
+		for bracket_side in [-1.0, 1.0]:
+			var bracket_x := center_x + bracket_side * (BALCONY_WIDTH * 0.32)
+			var bracket_center := Vector3(bracket_x, floor_y - 0.30, wall_z + outward * BALCONY_DEPTH * 0.46)
+			_append_box(metal_tool, unit_box, Vector3(0.12, 0.15, BALCONY_DEPTH * 0.76), bracket_center)
+
+		# Low-profile glass balustrade with a satin-metal base channel and cap rail.
+		var rail_center_y := floor_y + BALCONY_RAILING_HEIGHT
+		var glass_center_y := floor_y + BALCONY_GLASS_BOTTOM + BALCONY_GLASS_HEIGHT * 0.5
+		var outer_rail_z := outer_z
+		var front_panel_width := (BALCONY_WIDTH - 0.28) * 0.5
+		var front_panel_center_offset := (front_panel_width * 0.5) + 0.035
+		for panel_side in [-1.0, 1.0]:
+			var panel_center_x := center_x + panel_side * front_panel_center_offset
+			var front_glass := Vector3(front_panel_width, BALCONY_GLASS_HEIGHT, 0.045)
+			var front_glass_center := Vector3(panel_center_x, glass_center_y, outer_rail_z)
+			_append_box(glass_tool, unit_box, front_glass, front_glass_center)
+			_append_box(collision_tool, unit_box, front_glass, front_glass_center)
+			var side_glass := Vector3(0.045, BALCONY_GLASS_HEIGHT, BALCONY_DEPTH - 0.20)
+			var side_center := Vector3(
+				center_x + panel_side * (BALCONY_WIDTH * 0.5 - 0.045),
+				glass_center_y,
+				wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.04)
+			)
+			_append_box(glass_tool, unit_box, side_glass, side_center)
+			_append_box(collision_tool, unit_box, side_glass, side_center)
+
+		_append_box(metal_tool, unit_box, Vector3(BALCONY_WIDTH + 0.10, 0.075, 0.085),
+			Vector3(center_x, rail_center_y, outer_rail_z))
+		_append_box(metal_tool, unit_box, Vector3(BALCONY_WIDTH - 0.04, 0.055, 0.07),
+			Vector3(center_x, floor_y + BALCONY_GLASS_BOTTOM - 0.015, outer_rail_z))
+		_append_box(collision_tool, unit_box, Vector3(BALCONY_WIDTH + 0.10, 0.075, 0.085),
+			Vector3(center_x, rail_center_y, outer_rail_z))
+		for post_side in [-1.0, 0.0, 1.0]:
+			var post_center := Vector3(
+				center_x + post_side * (BALCONY_WIDTH * 0.5 - 0.04),
+				floor_y + BALCONY_RAILING_HEIGHT * 0.5,
+				outer_rail_z
+			)
+			if is_zero_approx(post_side):
+				post_center.x = center_x
+			var post_size := Vector3(BALCONY_RAIL_POST_WIDTH, BALCONY_RAILING_HEIGHT, BALCONY_RAIL_POST_WIDTH)
+			_append_box(metal_tool, unit_box, post_size, post_center)
+			_append_box(collision_tool, unit_box, post_size, post_center)
+		for side in [-1.0, 1.0]:
+			var side_x := center_x + side * (BALCONY_WIDTH * 0.5 - 0.045)
+			var side_rail := Vector3(0.075, 0.075, BALCONY_DEPTH - 0.12)
+			var side_rail_center := Vector3(
+				side_x,
+				rail_center_y,
+				wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.02)
+			)
+			_append_box(metal_tool, unit_box, side_rail, side_rail_center)
+			_append_box(collision_tool, unit_box, side_rail, side_rail_center)
+
+		# Door surround and flush threshold finish the access opening.
+		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + 0.055)
+		for jamb_side in [-1.0, 1.0]:
+			_append_box(metal_tool, unit_box, Vector3(0.075, BALCONY_DOOR_HEIGHT, 0.10),
+				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5, floor_y + BALCONY_DOOR_HEIGHT * 0.5, door_frame_z))
+		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.08, 0.075, 0.10),
+			Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT, door_frame_z))
+		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH, 0.035, 0.24),
+			Vector3(center_x, floor_y + 0.02, door_frame_z + outward * 0.035))
+
+
 func _append_axis_box(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, height: float, center_y: float, thickness: float,
