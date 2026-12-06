@@ -148,10 +148,12 @@ static func get_max_supported_rooms_per_floor(
 	if calculated_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
 		return 0
 	var normalized_shape := BuildingShapeProfiles.normalise(shape)
+	if has_stairwell and rear_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
+		return 0
 	if normalized_shape != DEFAULT_BUILDING_SHAPE:
 		return clampi(
 			BuildingShapeProfiles.get_max_supported_rooms_per_floor(
-				normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES
+				normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES, has_stairwell
 			),
 			0,
 			MAX_ROOMS_PER_FLOOR
