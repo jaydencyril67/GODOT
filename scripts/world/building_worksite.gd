@@ -1,5 +1,9 @@
 extends CanvasLayer
 
+const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
+const BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
+
 signal back_requested
 signal create_building_requested(configuration: Dictionary)
 
@@ -179,6 +183,7 @@ var floor_count_button: Button
 var rooms_per_floor_button: Button
 var building_width_button: Button
 var building_depth_button: Button
+var building_shape_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
 var glass_type_button: Button
@@ -230,6 +235,8 @@ var door_type_selection_draft := "Push/Pull"
 var selected_door_design := DEFAULT_DOOR_DESIGN
 var door_design_selection_draft := DEFAULT_DOOR_DESIGN
 var selected_building_body_type := DEFAULT_BUILDING_BODY_TYPE
+var selected_building_shape := DEFAULT_BUILDING_SHAPE
+var building_shape_selection_draft := DEFAULT_BUILDING_SHAPE
 var building_body_type_selection_draft := DEFAULT_BUILDING_BODY_TYPE
 var selected_glass_type := DEFAULT_GLASS_TYPE
 var glass_type_selection_draft := DEFAULT_GLASS_TYPE
@@ -257,9 +264,12 @@ func configure(
 	initial_glass_type: String = DEFAULT_GLASS_TYPE,
 	initial_balcony_enabled: bool = false,
 	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY,
-	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE
+	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE,
+	initial_building_shape: String = DEFAULT_BUILDING_SHAPE
 ) -> void:
 	confirm_modal = alert_modal
+	selected_building_shape = BuildingShapeProfiles.normalise(initial_building_shape)
+	building_shape_selection_draft = selected_building_shape
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
 	building_width_metres = clampf(roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
@@ -320,6 +330,7 @@ func _ready() -> void:
 	set_meta("door_type_configuration_available", true)
 	set_meta("door_design_configuration_available", true)
 	set_meta("building_body_type_configuration_available", true)
+	set_meta("building_shape_configuration_available", true)
 	set_meta("glass_type_configuration_available", true)
 	set_meta("balcony_configuration_available", true)
 	set_meta("paint_configuration_available", true)
@@ -381,6 +392,8 @@ func _minimum_room_row_width(room_count: int, merge_lobby: bool) -> float:
 func _can_support_room_count(room_count: int) -> bool:
 	if room_count < 2 or room_count > MAX_ROOMS_PER_FLOOR:
 		return false
+	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
+		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
 	var room_depth := building_depth_metres * 0.5 - 1.8
 	if room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
 		return false
@@ -401,6 +414,8 @@ func _can_support_room_count(room_count: int) -> bool:
 
 
 func _get_max_supported_rooms_per_floor() -> int:
+	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
+		return BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
 	var maximum_supported := 0
 	for candidate in range(2, MAX_ROOMS_PER_FLOOR + 1):
 		if _can_support_room_count(candidate):
@@ -547,13 +562,24 @@ func _build_configuration_controls() -> void:
 	configuration_buttons.clear()
 	var page_grid := GridContainer.new()
 	page_grid.name = "BuildingConfigurationPage_0"
-	page_grid.columns = 5 if not _is_narrow_layout() else 2
+	page_grid.columns = 3 if not _is_narrow_layout() else 2
 	page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
 	page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
 	component_page_grids.append(page_grid)
 	component_page_viewport.add_child(page_grid)
+
+	var second_page_grid := GridContainer.new()
+	second_page_grid.name = "BuildingConfigurationPage_1"
+	second_page_grid.columns = 3 if not _is_narrow_layout() else 2
+	second_page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	second_page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	second_page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+	second_page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+	second_page_grid.visible = false
+	component_page_grids.append(second_page_grid)
+	component_page_viewport.add_child(second_page_grid)
 
 	floor_count_button = _create_configuration_button(
 		"BuildingFloorCountButton", _open_floor_count_picker
@@ -585,40 +611,46 @@ func _build_configuration_controls() -> void:
 	page_grid.add_child(building_depth_button)
 	configuration_buttons.append(building_depth_button)
 
+	building_shape_button = _create_configuration_button(
+		"BuildingShapeButton", _open_building_shape_picker
+	)
+	page_grid.add_child(building_shape_button)
+	configuration_buttons.append(building_shape_button)
+
 	door_type_button = _create_configuration_button(
 		"BuildingDoorTypeButton", _open_door_type_picker
 	)
-	page_grid.add_child(door_type_button)
+	second_page_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
 
 	glass_type_button = _create_configuration_button(
 		"BuildingGlassTypeButton", _open_glass_type_picker
 	)
-	page_grid.add_child(glass_type_button)
+	second_page_grid.add_child(glass_type_button)
 	configuration_buttons.append(glass_type_button)
 
 	balcony_button = _create_configuration_button(
 		"BuildingBalconyButton", _open_balcony_picker
 	)
-	page_grid.add_child(balcony_button)
+	second_page_grid.add_child(balcony_button)
 	configuration_buttons.append(balcony_button)
 
 	floor_design_button = _create_configuration_button(
 		"BuildingFloorDesignButton", _open_floor_design_picker
 	)
-	page_grid.add_child(floor_design_button)
+	second_page_grid.add_child(floor_design_button)
 	configuration_buttons.append(floor_design_button)
 
 	ceiling_design_button = _create_configuration_button(
 		"BuildingCeilingDesignButton", _open_ceiling_design_picker
 	)
-	page_grid.add_child(ceiling_design_button)
+	second_page_grid.add_child(ceiling_design_button)
 	configuration_buttons.append(ceiling_design_button)
 
 	paint_button = _create_configuration_button(
 		"BuildingPaintButton", _open_paint_picker
 	)
-	page_grid.add_child(paint_button)
+	second_page_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
 	var roof_access_button := _create_configuration_button(
@@ -626,7 +658,7 @@ func _build_configuration_controls() -> void:
 	)
 	roof_access_button.text = "ROOF & ACCESS\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
-	page_grid.add_child(roof_access_button)
+	second_page_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
 	set_meta("automatic_roof_access_configuration_available", true)
 	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
@@ -731,17 +763,18 @@ func _build_configuration_page_navigation() -> void:
 	_show_configuration_page(0)
 
 
-func _show_configuration_page(_page_index: int) -> void:
+func _show_configuration_page(page_index: int) -> void:
 	if component_page_grids.is_empty():
 		return
-	component_page_index = 0
-	component_page_grids[0].visible = true
+	component_page_index = clampi(page_index, 0, component_page_grids.size() - 1)
+	for index in range(component_page_grids.size()):
+		component_page_grids[index].visible = index == component_page_index
 	if is_instance_valid(component_page_indicator):
-		component_page_indicator.text = "PAGE 1 / 1"
+		component_page_indicator.text = "PAGE %d / %d" % [component_page_index + 1, component_page_grids.size()]
 	if is_instance_valid(component_page_previous):
-		component_page_previous.disabled = true
+		component_page_previous.disabled = component_page_index <= 0
 	if is_instance_valid(component_page_next):
-		component_page_next.disabled = true
+		component_page_next.disabled = component_page_index >= component_page_grids.size() - 1
 
 func _show_previous_configuration_page() -> void:
 	_show_configuration_page(component_page_index - 1)
@@ -776,7 +809,7 @@ func _apply_shell_layout() -> void:
 	if is_instance_valid(component_page_viewport):
 		component_page_viewport.add_theme_constant_override("separation", 0)
 	for page_grid in component_page_grids:
-		page_grid.columns = 2 if narrow else 5
+		page_grid.columns = 2 if narrow else 3
 		page_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0 if narrow else 10.0)))
 		page_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0 if narrow else 10.0)))
 	for button in configuration_buttons:
@@ -1034,6 +1067,42 @@ func _apply_building_body_type_selection() -> void:
 
 
 
+
+func _open_building_shape_picker() -> void:
+	building_shape_selection_draft = selected_building_shape
+	var choices: Array = []
+	for shape_name in BUILDING_SHAPES:
+		choices.append({
+			"name": "BuildingShapeOption_" + shape_name.replace(" ", "").replace("-", ""),
+			"value": shape_name,
+			"label": shape_name.to_upper()
+		})
+	_open_building_choice_picker(
+		"BUILDING SHAPE", "BuildingShapePickerContent", "BuildingShapeGrid",
+		choices, building_shape_selection_draft, "building_shape_value",
+		Callable(self, "_on_building_shape_option_pressed"),
+		Callable(self, "_apply_building_shape_selection")
+	)
+
+
+func _on_building_shape_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
+	building_shape_selection_draft = BuildingShapeProfiles.normalise(value)
+	current_value.text = "SELECTED: " + building_shape_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("building_shape_value", "")) == building_shape_selection_draft)
+
+
+func _apply_building_shape_selection() -> void:
+	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
+	var maximum_supported := _get_max_supported_rooms_per_floor()
+	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
+		selected_rooms_per_floor = clampi(selected_rooms_per_floor, 2, maxi(2, maximum_supported))
+		rooms_selection_draft = selected_rooms_per_floor
+	_update_floor_count_display()
+
+
 func _open_glass_type_picker() -> void:
 	glass_type_selection_draft = selected_glass_type
 	_open_building_choice_picker(
@@ -1087,7 +1156,8 @@ func _open_building_choice_picker(
 
 	var option_grid := GridContainer.new()
 	option_grid.name = grid_name
-	option_grid.columns = 2
+	var is_shape_grid := grid_name == "BuildingShapeGrid"
+	option_grid.columns = (5 if not _is_narrow_layout() else 3) if is_shape_grid else 2
 	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
@@ -1102,7 +1172,7 @@ func _open_building_choice_picker(
 		option_button.disabled = bool(choice.get("disabled", false))
 		if option_button.disabled:
 			option_button.tooltip_text = str(choice.get("disabled_reason", "This option is not available for the selected floor count."))
-		option_button.custom_minimum_size = Vector2(_scaled(128.0), _scaled(82.0))
+		option_button.custom_minimum_size = Vector2(_scaled(104.0 if is_shape_grid else 128.0), _scaled(58.0 if is_shape_grid else 82.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		option_button.focus_mode = Control.FOCUS_NONE
@@ -2084,6 +2154,8 @@ func _update_floor_count_display() -> void:
 		building_width_button.text = "BUILDING WIDTH\n%d M" % roundi(building_width_metres)
 	if is_instance_valid(building_depth_button):
 		building_depth_button.text = "BUILDING DEPTH\n%d M" % roundi(building_depth_metres)
+	if is_instance_valid(building_shape_button):
+		building_shape_button.text = "BUILDING SHAPE\n%s" % selected_building_shape.to_upper()
 	if is_instance_valid(door_type_button):
 		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
 	if is_instance_valid(paint_button):
@@ -2093,7 +2165,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(glass_type_button):
 		glass_type_button.text = "GLASS TYPE\n%s" % selected_glass_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED")
+		balcony_button.text = "BALCONY\n%s" % ("NOT AVAILABLE FOR THIS SHAPE" if selected_balcony_enabled and selected_building_shape != DEFAULT_BUILDING_SHAPE else (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED"))
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
@@ -2105,6 +2177,7 @@ func _update_floor_count_display() -> void:
 	set_meta("maximum_supported_rooms_per_floor", _get_max_supported_rooms_per_floor())
 	set_meta("selected_building_width_metres", building_width_metres)
 	set_meta("selected_building_depth_metres", building_depth_metres)
+	set_meta("selected_building_shape", selected_building_shape)
 	set_meta("selected_maximum_supported_rooms_per_floor", _get_max_supported_rooms_per_floor())
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_door_design", selected_door_design)
@@ -2130,6 +2203,7 @@ func _on_create_building_pressed() -> void:
 		"rooms_per_floor": selected_rooms_per_floor,
 		"building_width_metres": roundi(building_width_metres),
 		"building_depth_metres": roundi(building_depth_metres),
+		"building_shape": selected_building_shape,
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,

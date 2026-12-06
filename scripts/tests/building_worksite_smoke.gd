@@ -109,6 +109,7 @@ func _run_building_worksite_test() -> void:
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var building_width_button := worksite.find_child("BuildingWidthButton", true, false) as Button
 	var building_depth_button := worksite.find_child("BuildingDepthButton", true, false) as Button
+	var building_shape_button := worksite.find_child("BuildingShapeButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var building_body_type_button := worksite.find_child("BuildingBodyTypeButton", true, false) as Button
 	var glass_type_button := worksite.find_child("BuildingGlassTypeButton", true, false) as Button
@@ -122,6 +123,7 @@ func _run_building_worksite_test() -> void:
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var first_page := worksite.find_child("BuildingConfigurationPage_0", true, false) as GridContainer
+	var second_page := worksite.find_child("BuildingConfigurationPage_1", true, false) as GridContainer
 	var page_previous := worksite.find_child("BuildingConfigurationPagePrevious", true, false) as Button
 	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
 	var page_indicator := worksite.find_child("BuildingConfigurationPageIndicator", true, false) as Label
@@ -130,7 +132,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or second_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -139,16 +141,16 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 12 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
-		_fail("All twelve building settings and automatic-system information must be visible together in one responsive component grid.")
+	if (first_page.columns != 2 and first_page.columns != 3) or first_page.get_child_count() != 6 or second_page.get_child_count() != 7:
+		_fail("The Worksite must expose six structural settings and seven secondary settings across two pages.")
 		return
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
-	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
-		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
+	if not first_page.visible or second_page.visible or page_indicator.text != "PAGE 1 / 2" or not page_previous.disabled or page_next.disabled:
+		_fail("The first Worksite page must display PAGE 1 / 2 with only the previous arrow disabled.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -163,9 +165,44 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingStyleButton", true, false) != null or worksite.find_child("BuildingStyleGrid", true, false) != null or worksite.has_meta("building_style_configuration_available"):
 		_fail("The obsolete Glass House / Block & Windows style selector must be completely removed; body type is the only structural choice.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("building_shape_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
 		return
+
+
+	building_shape_button.pressed.emit()
+	await process_frame
+	var shape_grid := worksite.find_child("BuildingShapeGrid", true, false) as GridContainer
+	if shape_grid == null or shape_grid.get_child_count() != 15:
+		_fail("The Building Worksite must display all fifteen structural shape choices.")
+		return
+	var star_option: Button
+	for child in shape_grid.get_children():
+		var option := child as Button
+		if option != null and str(option.get_meta("building_shape_value", "")) == "Star":
+			star_option = option
+			break
+	if star_option == null:
+		_fail("The structural shape catalogue must include Star.")
+		return
+	star_option.pressed.emit()
+	await process_frame
+	var shape_modal := root.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(shape_modal):
+		shape_modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if is_instance_valid(shape_modal):
+		shape_modal.call("_confirm")
+	await process_frame
+	if building_shape_button.text != "BUILDING SHAPE\nSTAR" or str(worksite.get_meta("selected_building_shape", "")) != "Star":
+		_fail("Applying Star must update the visible Worksite selection.")
+		return
+	page_next.pressed.emit()
+	await process_frame
+	if first_page.visible or not second_page.visible or page_indicator.text != "PAGE 2 / 2" or page_previous.disabled:
+		_fail("The Building Worksite must navigate to the second settings page.")
+		return
+	page_previous.pressed.emit()
+	await process_frame
 
 	roof_access_button.pressed.emit()
 	await process_frame
