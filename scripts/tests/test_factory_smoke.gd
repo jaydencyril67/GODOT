@@ -1367,8 +1367,8 @@ func _run_test_factory_test() -> void:
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
-	if building_mesh_instance_count != 10:
-		_fail("The building must retain its nine original combined mesh nodes plus one combined POP ceiling detail mesh.")
+	if building_mesh_instance_count != 8:
+		_fail("The building must retain eight combined mesh nodes, with POP construction and recessed diffusers merged into the existing ceiling mesh.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
