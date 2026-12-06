@@ -88,21 +88,23 @@ const STAIR_FLOOR_ROUGHNESS := 0.74
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
-const STAIR_ROOM_WIDTH_METRES := 5.4
-const STAIR_ROOM_DEPTH_METRES := 3.4
+const STAIR_ROOM_WIDTH_METRES := BuildingShapeProfiles.STAIR_ROOM_WIDTH_METRES
+const STAIR_ROOM_DEPTH_METRES := BuildingShapeProfiles.STAIR_ROOM_DEPTH_METRES
 const STAIR_OPENING_DEPTH_METRES := 3.2
 const STAIR_ROOM_MIN_X := -STAIR_ROOM_WIDTH_METRES * 0.5
 const STAIR_ROOM_MAX_X := STAIR_ROOM_WIDTH_METRES * 0.5
 const STAIR_ROOM_CORRIDOR_Z := -CORRIDOR_HALF_WIDTH
-const STAIR_ROOM_REAR_Z := STAIR_ROOM_CORRIDOR_Z - STAIR_ROOM_DEPTH_METRES
-const STAIR_OPENING_MAX_Z := STAIR_ROOM_CORRIDOR_Z - 0.2
-const STAIR_OPENING_MIN_Z := STAIR_OPENING_MAX_Z - STAIR_OPENING_DEPTH_METRES
-const STAIR_LANDING_LENGTH := 1.4
-const STAIR_TRANSFER_LANDING_LENGTH := 0.4
+const STAIR_ROOM_REAR_Z := BuildingShapeProfiles.STAIR_ROOM_REAR_Z
+const STAIR_ENTRANCE_CLEAR_DEPTH_METRES := STAIR_ROOM_DEPTH_METRES - STAIR_OPENING_DEPTH_METRES
+const STAIR_OPENING_MIN_Z := STAIR_ROOM_REAR_Z
+const STAIR_OPENING_MAX_Z := STAIR_OPENING_MIN_Z + STAIR_OPENING_DEPTH_METRES
+const STAIR_LANDING_LENGTH := 1.2
+const STAIR_TRANSFER_LANDING_LENGTH := STAIR_LANDING_LENGTH
+const STAIR_SIDE_CLEARANCE_METRES := 0.4
 const STAIR_LANE_A_Z := STAIR_OPENING_MIN_Z + 0.775
 const STAIR_LANE_B_Z := STAIR_OPENING_MIN_Z + 2.425
-const STAIR_START_X := STAIR_ROOM_MIN_X + STAIR_TRANSFER_LANDING_LENGTH
-const STAIR_END_X := STAIR_START_X + 3.6
+const STAIR_START_X := STAIR_ROOM_MIN_X + STAIR_SIDE_CLEARANCE_METRES + STAIR_TRANSFER_LANDING_LENGTH
+const STAIR_END_X := STAIR_START_X + float(STAIR_STEPS_PER_FLIGHT) * STAIR_TREAD_DEPTH
 const STAIR_TREAD_NOSING_DEPTH := 0.045
 const STAIR_TREAD_NOSING_HEIGHT := 0.018
 const STAIR_TREAD_NOSING_WIDTH := STAIR_FLIGHT_WIDTH - 0.10
@@ -1535,13 +1537,29 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stairwell_room_floor_count", floor_count if floor_count > 1 else 0)
 	building.set_meta("stairwell_room_access_opening_count", floor_count if floor_count > 1 else 0)
 	building.set_meta("stairwell_room_corridor_access", floor_count > 1)
-	building.set_meta("stairwell_room_layout_profile", "fixed_5_4m_by_3_4m_rear_central_vertical_core" if floor_count > 1 else "not_applicable_single_floor")
+	building.set_meta("stairwell_room_layout_profile", "expanded_6_8m_by_5_4m_rear_core_with_clear_front_access_lobby" if floor_count > 1 else "not_applicable_single_floor")
 	building.set_meta("stairwell_room_bounds_xz", Rect2(
 		Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
 		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
 	) if floor_count > 1 else Rect2())
 	building.set_meta("stairwell_room_wall_run_count", floor_count * 3 if floor_count > 1 else 0)
-	building.set_meta("stairwell_room_open_door_width_metres", ROOM_DOOR_WIDTH if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_room_open_door_width_metres", STAIR_ROOM_WIDTH_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_entry_clear_depth_metres", STAIR_ENTRANCE_CLEAR_DEPTH_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_entry_clear_zone_xz", Rect2(
+		Vector2(STAIR_ROOM_MIN_X, STAIR_OPENING_MAX_Z),
+		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ENTRANCE_CLEAR_DEPTH_METRES)
+	) if floor_count > 1 else Rect2())
+	building.set_meta("stairwell_upper_floor_exit_landing_count", floor_count - 1 if floor_count > 1 else 0)
+	building.set_meta("stairwell_upper_floor_exits_available", floor_count > 1)
+	building.set_meta("stair_exit_landing_depth_metres", STAIR_TRANSFER_LANDING_LENGTH if floor_count > 1 else 0.0)
+	building.set_meta("stair_landing_access_profile", "clear_front_lobby_with_aligned_1_2m_transfer_landings" if floor_count > 1 else "not_applicable_single_floor")
+	building.set_meta("stair_flight_start_x", STAIR_START_X if floor_count > 1 else 0.0)
+	building.set_meta("stair_flight_end_x", STAIR_END_X if floor_count > 1 else 0.0)
+	building.set_meta("stair_flight_side_clearance_metres", STAIR_SIDE_CLEARANCE_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stair_flight_width_metres", STAIR_FLIGHT_WIDTH if floor_count > 1 else 0.0)
+	building.set_meta("stair_landing_length_metres", STAIR_LANDING_LENGTH if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_entrance_flight_edge_clearance_metres",
+		STAIR_OPENING_MAX_Z - (STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5) if floor_count > 1 else 0.0)
 	building.set_meta("stair_connection_count", floor_count - 1)
 	building.set_meta("stair_flight_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
@@ -3274,7 +3292,7 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 	var slope_angle := atan(half_height / horizontal_run)
 	var ramp_length := horizontal_run / cos(slope_angle)
 	var ramp_thickness := 0.12
-	var ramp_width := STAIR_FLIGHT_WIDTH * 0.86
+	var ramp_width := STAIR_FLIGHT_WIDTH - 0.10
 	var center_x := (stair_start_x + stair_end_x) * 0.5
 
 	for flight_index in range(2):

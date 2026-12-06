@@ -13,7 +13,7 @@ class VerticalAccessAdjustmentTarget extends Node:
 		requested_width: float,
 		_requested_shape: String
 	) -> bool:
-		return requested_floor_count <= 1 or (requested_depth >= 18.0 and requested_width >= 14.0)
+		return requested_floor_count <= 1 or (requested_depth >= 22.0 and requested_width >= 14.0)
 
 	func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		applied_configuration = requested_configuration.duplicate(true)
@@ -99,19 +99,19 @@ func _run_building_worksite_test() -> void:
 		return
 	if (
 		not bool(factory.call("can_support_vertical_access", 1, 10.0))
-		or bool(factory.call("can_support_vertical_access", 2, 18.0, 12.0))
-		or not bool(factory.call("can_support_vertical_access", 2, 18.0, 14.0))
+		or bool(factory.call("can_support_vertical_access", 2, 22.0, 12.0))
+		or not bool(factory.call("can_support_vertical_access", 2, 22.0, 14.0))
 	):
-		_fail("The vertical-access geometry contract must omit the stairwell on one floor and require room for its fixed 5.4 × 3.4 m core on multi-floor buildings.")
+		_fail("The vertical-access geometry contract must omit the stairwell on one floor and require room for its expanded 6.8 × 5.4 m core on multi-floor buildings.")
 		return
 	if (
 		not bool(adjusted_multifloor_result.get("ok", false))
 		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 14
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 18
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 22
 		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 14
-		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 18
+		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 22
 	):
-		_fail("The Building Engine must automatically increase a 10 × 10 m request to the fixed multi-floor 14 × 18 m minimum footprint.")
+		_fail("The Building Engine must automatically increase a 10 × 10 m request to the expanded multi-floor 14 × 22 m minimum footprint.")
 		return
 	var adjusted_floor_functions: Dictionary = adjusted_multifloor_result.get("configuration", {}).get("floor_function_availability", {})
 	if not bool(adjusted_floor_functions.get("stairs", false)) or not bool(adjusted_floor_functions.get("elevators", false)) or bool(adjusted_floor_functions.get("roof", true)) or not bool(adjusted_floor_functions.get("skyscraper_body", false)):

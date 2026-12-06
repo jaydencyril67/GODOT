@@ -28,14 +28,35 @@ func _run_test_factory_test() -> void:
 	if (
 		initial_stairwell_core == null
 		or not bool(initial_stairwell_core.get_meta("is_dedicated_stairwell", false))
-		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_width_metres", 0.0)), 5.4)
-		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_depth_metres", 0.0)), 3.4)
+		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_width_metres", 0.0)), 6.8)
+		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_depth_metres", 0.0)), 5.4)
 		or not bool(initial_stairwell_core.get_meta("excluded_from_normal_room_count", false))
 		or int(initial_building.get_meta("stairwell_room_count", -1)) != 1
 	):
-		_fail("Every multi-floor building must reserve one fixed 5.4 × 3.4 m staircase room outside its normal room count.")
+		_fail("Every multi-floor building must reserve one fixed 6.8 × 5.4 m staircase room outside its normal room count.")
 		return
 	var initial_stairwell_bounds: Rect2 = initial_building.get_meta("stairwell_room_bounds_xz", Rect2())
+	var stairwell_entry_zone: Rect2 = initial_building.get_meta("stairwell_entry_clear_zone_xz", Rect2())
+	if (
+		not is_equal_approx(float(initial_building.get_meta("stairwell_entry_clear_depth_metres", 0.0)), 2.2)
+		or not is_equal_approx(stairwell_entry_zone.size.y, 2.2)
+		or not bool(initial_building.get_meta("stairwell_upper_floor_exits_available", false))
+		or int(initial_building.get_meta("stairwell_upper_floor_exit_landing_count", -1)) != 9
+		or not is_equal_approx(float(initial_building.get_meta("stair_exit_landing_depth_metres", 0.0)), 1.2)
+		or not is_equal_approx(float(initial_building.get_meta("stair_flight_start_x", 0.0)), -1.8)
+		or not is_equal_approx(float(initial_building.get_meta("stair_flight_end_x", 0.0)), 1.8)
+		or not is_equal_approx(float(initial_building.get_meta("stair_flight_side_clearance_metres", 0.0)), 0.4)
+		or not is_equal_approx(float(initial_building.get_meta("stairwell_entrance_flight_edge_clearance_metres", 0.0)), 0.1)
+	):
+		_fail("The stairs must have a clear 2.2 m entry lobby, centered flights with 0.4 m side clearance and a physical exit landing on every upper floor.")
+		return
+	for upper_floor_number in range(1, 10):
+		var upper_landing_name := "StairLandingCollision_Floor%02d_Upper" % upper_floor_number
+		var upper_landing := initial_building.find_child(upper_landing_name, true, false) as CollisionShape3D
+		var upper_landing_shape := upper_landing.shape as BoxShape3D if upper_landing != null else null
+		if upper_landing_shape == null or not is_equal_approx(upper_landing_shape.size.x, 1.2):
+			_fail("Every upper floor must have a matching, physically walkable 1.2 m stair-exit landing.")
+			return
 	for room_floor_index in range(10):
 		var rear_layout: Array = factory.call("_get_room_layout_for_floor", room_floor_index, false)
 		for rear_room in rear_layout:
@@ -2244,12 +2265,12 @@ func _run_test_factory_test() -> void:
 	var compact_stairwell_bounds: Rect2 = minimum_multi_building.get_meta("stairwell_room_bounds_xz", Rect2())
 	if (
 		compact_stairwell_core == null
-		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_width_metres", 0.0)), 5.4)
-		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_depth_metres", 0.0)), 3.4)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_width_metres", 0.0)), 6.8)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_depth_metres", 0.0)), 5.4)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).x), 14.0)
-		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).y), 18.0)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).y), 22.0)
 	):
-		_fail("The compact multi-floor build must retain the fixed stairwell dimensions and automatically grow to the 14 × 18 m minimum footprint.")
+		_fail("The compact multi-floor build must retain the expanded stairwell dimensions and automatically grow to the 14 × 22 m minimum footprint.")
 		return
 	var compact_rear_layout: Array = factory.call("_get_room_layout_for_floor", 0, false)
 	for compact_rear_room in compact_rear_layout:
