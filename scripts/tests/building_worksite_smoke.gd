@@ -346,15 +346,29 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var depth_grid := modal.find_child("BuildingDepthGrid", true, false) as GridContainer
 	var depth_scroll := modal.find_child("BuildingDepthScrollPanel", true, false) as ScrollContainer
-	if depth_grid == null or depth_grid.get_child_count() != 13 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 32 or int((depth_grid.get_child(12) as Button).get_meta("dimension_value_metres", -1)) != 80:
+	if depth_grid == null or depth_grid.get_child_count() != 13 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 32 or int((depth_grid.get_child(12) as Button).get_meta("dimension_value_metres", -1)) != 80 or int((depth_grid.get_child(4) as Button).get_meta("dimension_value_metres", -1)) != 48:
 		_fail("Building Depth must offer the supported 32 through 80 metre footprint range in 4 m increments.")
 		return
-	(depth_grid.get_child(0) as Button).pressed.emit()
+	(depth_grid.get_child(4) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 32.0):
-		_fail("Applying the depth control must retain the selected 32 m building depth.")
+	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 48.0) or building_depth_button.text != "BUILDING DEPTH\n48 M":
+		_fail("Applying the depth control must retain a selected 48 m building depth.")
+		return
+
+	building_width_button.pressed.emit()
+	await process_frame
+	var final_width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
+	if final_width_grid == null:
+		_fail("The width control must remain reusable after a depth change.")
+		return
+	(final_width_grid.get_child(3) as Button).pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+		_fail("The Worksite must keep its larger width and recalculated room capacity after changing depth.")
 		return
 
 	door_type_button.pressed.emit()
@@ -1130,16 +1144,27 @@ func _run_building_worksite_test() -> void:
 	var resized_configuration: Dictionary = resized_engine.apply_configuration(factory, {
 		"floor_count": int(factory.get("floor_count")),
 		"building_width_metres": 60,
-		"building_depth_metres": 32,
+		"building_depth_metres": 48,
 		"rooms_per_floor": 13
 	})
 	await process_frame
 	var resized_building := factory.find_child("TestBuilding01", true, false) as Node3D
-	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not (resized_building.get_meta("footprint_metres", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(60.0, 32.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
-		_fail("Applying a 60 × 32 m footprint and thirteen rooms must rebuild the actual Test Factory shell and keep the minimum room size.")
+	if not bool(resized_configuration.get("ok", false)) or resized_building == null or not (resized_building.get_meta("footprint_metres", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(60.0, 48.0)) or int(resized_building.get_meta("rooms_per_floor", -1)) != 13 or int(resized_building.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+		_fail("Applying a 60 × 48 m footprint and thirteen rooms must rebuild the actual Test Factory shell and keep the minimum room size.")
 		return
-	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != 65 or not is_equal_approx(float(resized_building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(resized_building.get_meta("minimum_room_depth_metres", 0.0)), 14.2):
+	var expected_resized_room_count := int(factory.get("floor_count")) * 13
+	var resized_mesh := resized_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var resized_mesh_bounds := resized_mesh.mesh.get_aabb() if resized_mesh != null and resized_mesh.mesh != null else AABB()
+	var resized_pier_z: Array = resized_building.get_meta("short_facade_pier_z_positions", [])
+	var resized_elevator := resized_building.find_child("TestFactoryElevatorSystem", true, false)
+	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != expected_resized_room_count or not is_equal_approx(float(resized_building.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(resized_building.get_meta("minimum_room_depth_metres", 0.0)), 14.2):
 		_fail("The resized 13-room building must retain one room-owned window per room and the shared minimum room dimensions.")
+		return
+	if resized_mesh == null or resized_mesh_bounds.size.x < 60.0 or resized_mesh_bounds.size.z < 48.0 or float(resized_building.get_meta("map_dimensions_metres", Vector2.ZERO).y) < 72.0:
+		_fail("The generated shell mesh and surrounding worksite ground must use the full 60 × 48 m footprint.")
+		return
+	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
+		_fail("Short facade piers and both passenger elevators must be rebuilt in alignment with the expanded footprint.")
 		return
 	factory.queue_free()
 	await process_frame
