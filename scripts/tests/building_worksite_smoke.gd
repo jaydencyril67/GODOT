@@ -140,7 +140,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
 	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 12 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
-		_fail("All eleven building settings must be visible together in one responsive component grid.")
+		_fail("All twelve building settings and automatic-system information must be visible together in one responsive component grid.")
 		return
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
@@ -148,7 +148,7 @@ func _run_building_worksite_test() -> void:
 	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
 		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -166,6 +166,15 @@ func _run_building_worksite_test() -> void:
 	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
 		return
+
+	roof_access_button.pressed.emit()
+	await process_frame
+	var roof_access_dialog := worksite.find_child("BuildingAutomaticRoofAccessInfo", true, false) as AcceptDialog
+	if roof_access_dialog == null or not roof_access_dialog.visible or not roof_access_dialog.dialog_text.contains("1–4 FLOORS") or not roof_access_dialog.dialog_text.contains("5+ FLOORS"):
+		_fail("The Worksite automatic roof/access information button must explain both roof eligibility ranges.")
+		return
+	roof_access_dialog.confirmed.emit()
+	await process_frame
 
 	# Ten floors is the exact eligibility boundary: the skyscraper option is enabled here.
 	var body_boundary_modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
