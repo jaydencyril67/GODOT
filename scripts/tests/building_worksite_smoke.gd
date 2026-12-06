@@ -105,6 +105,34 @@ func _run_building_worksite_test() -> void:
 	if worksite.layer <= 30:
 		_fail("The Building Worksite must render above the existing Test Factory controls.")
 		return
+
+	# Exercise the real Create callback failure path and the in-Worksite copy panel.
+	factory.call("_on_building_worksite_create_requested", {
+		"floor_count": 10,
+		"rooms_per_floor": 12,
+		"building_width_metres": 8,
+		"building_depth_metres": 32
+	})
+	await process_frame
+	var creation_debug_panel := worksite.find_child("BuildingCreationDebugPanel", true, false) as Control
+	var creation_debug_log_view := worksite.find_child("BuildingCreationDebugLog", true, false) as TextEdit
+	var creation_debug_copy_button := worksite.find_child("BuildingCreationDebugCopyButton", true, false) as Button
+	if creation_debug_panel == null or creation_debug_log_view == null or creation_debug_copy_button == null or not creation_debug_log_view.text.contains("footprint_validation") or not creation_debug_log_view.text.contains("10 and 400"):
+		_fail("A failed Create request must open the diagnostic panel with the stage, validation details and requested configuration.")
+		return
+	if bool(worksite.get_meta("creation_debug_panel_visible", false)) != true or bool(worksite.get_meta("creation_debug_copy_available", false)) != true:
+		_fail("The creation failure panel must expose its Copy Logs action and visible state.")
+		return
+	creation_debug_copy_button.pressed.emit()
+	await process_frame
+	if creation_debug_copy_button.text != "LOGS COPIED":
+		_fail("The diagnostic Copy Logs button must copy the full failure log and confirm the action.")
+		return
+	worksite.call("_close_creation_debug_panel")
+	await process_frame
+	if bool(worksite.get_meta("creation_debug_panel_visible", true)) or bool(worksite.get("creation_pending")):
+		_fail("Closing the diagnostic panel must leave the Worksite usable for another Create attempt.")
+		return
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var building_width_button := worksite.find_child("BuildingWidthButton", true, false) as Button
