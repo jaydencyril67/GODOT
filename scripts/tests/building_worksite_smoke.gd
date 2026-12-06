@@ -104,7 +104,6 @@ func _run_building_worksite_test() -> void:
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var first_page := worksite.find_child("BuildingConfigurationPage_0", true, false) as GridContainer
-	var second_page := worksite.find_child("BuildingConfigurationPage_1", true, false) as GridContainer
 	var page_previous := worksite.find_child("BuildingConfigurationPagePrevious", true, false) as Button
 	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
 	var page_indicator := worksite.find_child("BuildingConfigurationPageIndicator", true, false) as Label
@@ -112,20 +111,20 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or second_page == null or page_previous == null or page_next == null or page_indicator == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
-		_fail("The Worksite must expose the same framed header, component pages, centered pagination and bottom actions as the phone research scene.")
+	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
 		_fail("The Worksite header must keep the responsive back, centered title and right-side workspace status columns.")
 		return
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
-		_fail("The Worksite must use the paginated component-grid layout instead of the old stacked scrolling controls.")
+		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if (first_page.columns != 2 and first_page.columns != 5) or (second_page.columns != 2 and second_page.columns != 5) or first_page.get_child_count() != 5 or second_page.get_child_count() != 4:
-		_fail("Building settings must be arranged into two responsive pages of five and four component tiles.")
+	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 9 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
+		_fail("All nine building settings must be visible together in one responsive component grid.")
 		return
-	if not first_page.visible or second_page.visible or page_indicator.text != "PAGE 1 / 2" or not page_previous.disabled or page_next.disabled:
-		_fail("The Worksite must open on page 1 and expose working, correctly bounded component pagination.")
+	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
+		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
 		return
 	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_style_button.text != "BUILDING STYLE\nBLOCK & WINDOWS" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
@@ -141,17 +140,6 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
-		return
-
-	page_next.pressed.emit()
-	await process_frame
-	if not second_page.visible or first_page.visible or page_indicator.text != "PAGE 2 / 2" or page_previous.disabled or not page_next.disabled:
-		_fail("The Worksite's next-page control must reveal page 2 and disable at the final page.")
-		return
-	page_previous.pressed.emit()
-	await process_frame
-	if not first_page.visible or second_page.visible or page_indicator.text != "PAGE 1 / 2":
-		_fail("The Worksite's previous-page control must return to page 1.")
 		return
 
 	floor_button.pressed.emit()
