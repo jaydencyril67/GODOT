@@ -4,6 +4,17 @@ const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 
 
+class VerticalAccessAdjustmentTarget extends Node:
+	var applied_configuration: Dictionary = {}
+
+	func can_support_vertical_access(requested_floor_count: int, requested_depth: float) -> bool:
+		return requested_floor_count <= 1 or requested_depth >= 16.0
+
+	func apply_building_configuration(requested_configuration: Dictionary) -> bool:
+		applied_configuration = requested_configuration.duplicate(true)
+		return true
+
+
 func _initialize() -> void:
 	call_deferred("_run_building_worksite_test")
 
@@ -55,7 +66,11 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
 	var unsupported_shape: Dictionary = invalid_engine.apply_configuration(factory, {"building_shape": "Star"})
-	var invalid_multifloor_depth: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 2, "building_depth_metres": 10})
+	var vertical_access_target := VerticalAccessAdjustmentTarget.new()
+	var adjusted_multifloor_result: Dictionary = invalid_engine.apply_configuration(
+		vertical_access_target,
+		{"floor_count": 10, "rooms_per_floor": 2, "building_width_metres": 10, "building_depth_metres": 10}
+	)
 	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 8})
 	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 402})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
@@ -77,8 +92,19 @@ func _run_building_worksite_test() -> void:
 	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "building_shape_generation":
 		_fail("Unimplemented non-square shape selections must fail explicitly instead of silently producing a square building.")
 		return
-	if bool(invalid_multifloor_depth.get("ok", true)) or str(invalid_multifloor_depth.get("stage", "")) != "vertical_access_validation":
-		_fail("A multi-floor building that is too shallow for the existing stairwell must fail with a specific vertical-access diagnostic.")
+	if not bool(factory.call("can_support_vertical_access", 1, 10.0)) or bool(factory.call("can_support_vertical_access", 2, 10.0)) or not bool(factory.call("can_support_vertical_access", 2, 16.0)):
+		_fail("The vertical-access geometry contract must allow a 10 m one-floor building and require 16 m when two or more floors are selected.")
+		return
+	if not bool(adjusted_multifloor_result.get("ok", false)) or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 16 or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 16:
+		_fail("The Building Engine must automatically increase a 10 m footprint to 16 m when ten floors require stairs and elevators, instead of rejecting creation.")
+		return
+	var adjusted_floor_functions: Dictionary = adjusted_multifloor_result.get("configuration", {}).get("floor_function_availability", {})
+	if not bool(adjusted_floor_functions.get("stairs", false)) or not bool(adjusted_floor_functions.get("elevators", false)) or bool(adjusted_floor_functions.get("roof", true)) or not bool(adjusted_floor_functions.get("skyscraper_body", false)):
+		_fail("Ten floors must expose stairs and elevators, disable the automatic roof, and make Skyscraper Body available.")
+		return
+	var single_floor_functions := BuildingEngineScript.get_floor_function_availability(1)
+	if bool(single_floor_functions.get("stairs", true)) or bool(single_floor_functions.get("elevators", true)) or not bool(single_floor_functions.get("roof", false)):
+		_fail("One floor must remain a ground-only building without stairs/elevators and retain the automatic roof.")
 		return
 	if bool(invalid_width_too_small.get("ok", true)) or bool(invalid_depth_too_large.get("ok", true)):
 		_fail("The Building Engine must reject invalid building dimensions outside the supported 2 m footprint steps.")
