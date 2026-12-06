@@ -996,7 +996,7 @@ func _open_numeric_picker(
 		option_button.disabled = not room_size_supported
 		option_button.set_meta("room_size_supported", room_size_supported)
 		if not room_size_supported:
-			option_button.tooltip_text = "This building footprint cannot fit rooms at the minimum %.1f × %.1f m size." % [MIN_ROOM_WIDTH_METRES, MIN_ROOM_DEPTH_METRES]
+			option_button.tooltip_text = "This room count exceeds the room-owned window clearance available at the selected footprint."
 		option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
