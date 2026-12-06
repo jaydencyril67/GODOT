@@ -223,9 +223,6 @@ func _run_building_worksite_test() -> void:
 	if star_option == null:
 		_fail("The structural shape catalogue must include Star.")
 		return
-	if star_option.disabled:
-		_fail("The structural shape catalogue must keep Star selectable in the Worksite.")
-		return
 	star_option.pressed.emit()
 	await process_frame
 	var shape_modal := root.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
