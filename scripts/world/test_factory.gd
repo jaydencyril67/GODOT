@@ -600,6 +600,15 @@ func _ready() -> void:
 
 
 func _build_elevator_system() -> void:
+	var existing_elevator := find_child("TestFactoryElevatorSystem", true, false)
+	if is_instance_valid(existing_elevator):
+		existing_elevator.queue_free()
+	elevator_system = null
+	if floor_count <= 1:
+		set_meta("elevator_system_enabled", false)
+		set_meta("elevator_shaft_enabled", false)
+		set_meta("vertical_access_system", "none_single_floor")
+		return
 	var building := find_child("TestBuilding01", true, false) as Node3D
 	if building == null:
 		push_error("[TestFactory] Elevator installation requires the completed Test Building shell.")
@@ -609,6 +618,86 @@ func _build_elevator_system() -> void:
 	elevator_system.set("floor_count", floor_count)
 	building.add_child(elevator_system)
 	elevator_system.call("initialize", player, glass_type, building_size.x)
+	set_meta("elevator_system_enabled", true)
+	set_meta("elevator_shaft_enabled", true)
+	set_meta("vertical_access_system", "stairs_and_elevator")
+
+
+func _build_automatic_roof(building: Node3D) -> void:
+	if not is_instance_valid(building):
+		return
+	var roof_required := floor_count >= 1 and floor_count <= 4
+	building.set_meta("automatic_roof_required", roof_required)
+	building.set_meta("roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
+	if not roof_required:
+		building.set_meta("roof_generated", false)
+		building.set_meta("roof_profile", "open_skyscraper_top")
+		return
+	var roof_root := Node3D.new()
+	roof_root.name = "AutomaticHipRoof"
+	roof_root.position.y = building_total_height
+	roof_root.set_meta("automatically_generated", true)
+	roof_root.set_meta("roof_profile", "hip_roof")
+	roof_root.set_meta("roof_overhang_metres", 0.65)
+	roof_root.set_meta("roof_rise_metres", 2.8)
+	var half_width := building_size.x * 0.5 + 0.65
+	var half_depth := building_size.y * 0.5 + 0.65
+	var roof_rise := 2.8
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := Vector3(-half_width, 0.0, -half_depth)
+	var b := Vector3(half_width, 0.0, -half_depth)
+	var c := Vector3(half_width, 0.0, half_depth)
+	var d := Vector3(-half_width, 0.0, half_depth)
+	var ridge_start: Vector3
+	var ridge_end: Vector3
+	if building_size.x >= building_size.y:
+		ridge_start = Vector3(-half_width + half_depth, roof_rise, 0.0)
+		ridge_end = Vector3(half_width - half_depth, roof_rise, 0.0)
+	else:
+		ridge_start = Vector3(0.0, roof_rise, -half_depth + half_width)
+		ridge_end = Vector3(0.0, roof_rise, half_depth - half_width)
+	for triangle in [[a, b, ridge_end], [a, ridge_end, ridge_start], [d, ridge_start, ridge_end], [d, ridge_end, c], [a, d, ridge_start], [b, ridge_end, c]]:
+		for vertex in triangle:
+			surface.add_vertex(vertex)
+	surface.generate_normals()
+	surface.index()
+	var roof_mesh := surface.commit()
+	if roof_mesh == null or roof_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Automatic hip roof geometry could not be generated.")
+		roof_root.free()
+		return
+	var roof_visual := MeshInstance3D.new()
+	roof_visual.name = "AutomaticHipRoofMesh"
+	roof_visual.mesh = roof_mesh
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color("#34383B")
+	roof_material.roughness = 0.78
+	roof_material.metallic = 0.08
+	roof_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof_visual.material_override = roof_material
+	roof_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	roof_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	roof_visual.set_meta("finish_profile", "dark_charcoal_matte_roofing")
+	roof_root.add_child(roof_visual)
+	var fascia := MeshInstance3D.new()
+	fascia.name = "RoofFasciaAndEaves"
+	var fascia_mesh := BoxMesh.new()
+	fascia_mesh.size = Vector3(building_size.x + 1.3, 0.22, building_size.y + 1.3)
+	fascia.mesh = fascia_mesh
+	fascia.position.y = -0.10
+	var fascia_material := StandardMaterial3D.new()
+	fascia_material.albedo_color = Color("#252A2D")
+	fascia_material.roughness = 0.68
+	fascia.material_override = fascia_material
+	fascia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	roof_root.add_child(fascia)
+	building.add_child(roof_root)
+	roof_root.create_trimesh_collision()
+	building.set_meta("roof_generated", true)
+	building.set_meta("roof_profile", "hip_roof")
+	building.set_meta("roof_material_profile", "dark_charcoal_matte")
+	building.set_meta("roof_drainage_profile", "sloped_four_side_runoff_with_eaves")
 
 
 func _build_worksite_floor() -> void:
@@ -1438,7 +1527,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_detail_render_batch_count", 1)
 	building.set_meta("window_finish_render_batch_count", 1)
 	building.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
-	building.set_meta("stair_railing_render_batch_count", 1)
+	building.set_meta("stair_railing_render_batch_count", 1 if floor_count > 1 else 0)
 	building.set_meta("room_door_frame_count", total_room_door_count)
 	building.set_meta("stair_railing_flight_count", (floor_count - 1) * 2)
 	building.set_meta("stair_railing_handrail_run_count", (floor_count - 1) * 4)
@@ -1783,6 +1872,9 @@ func _build_test_factory_building() -> void:
 		return
 	ceiling_finish_mesh = _apply_building_space_planar_uvs(ceiling_finish_mesh)
 
+	if floor_count <= 1:
+		# Keep the combined shell surface valid without creating any visible stair geometry.
+		_append_box(stair_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
 	stair_geometry.generate_normals()
 	stair_geometry.index()
 	var stair_mesh := stair_geometry.commit()
@@ -1901,6 +1993,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
+	_build_automatic_roof(building)
 	if building_body_type == "Skyscraper Body":
 		var curtainwall_visual := MeshInstance3D.new()
 		curtainwall_visual.name = "TestBuildingCurtainWallGlass"
