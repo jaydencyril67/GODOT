@@ -107,11 +107,12 @@ func _run_building_worksite_test() -> void:
 	var page_previous := worksite.find_child("BuildingConfigurationPagePrevious", true, false) as Button
 	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
 	var page_indicator := worksite.find_child("BuildingConfigurationPageIndicator", true, false) as Label
+	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
 	var actions_row := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -122,6 +123,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 9 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
 		_fail("All nine building settings must be visible together in one responsive component grid.")
+		return
+	if component_heading.text != "SELECT COMPONENT":
+		_fail("The Worksite component heading must match the research scene heading.")
 		return
 	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
 		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
