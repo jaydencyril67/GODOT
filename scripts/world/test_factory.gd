@@ -4902,7 +4902,13 @@ func _build_openable_window_system(
 	building.set_meta("window_long_elevation_spacing_metres", average_long_window_spacing)
 	building.set_meta("window_long_elevation_spacing_profile", "one_window_per_room_layout_centre")
 	var short_window_centers := _get_short_elevation_window_centers()
-	building.set_meta("window_short_elevation_spacing_metres", float(short_window_centers[3]) - float(short_window_centers[2]))
+	var short_window_spacing := 0.0
+	if short_window_centers.size() >= 4:
+		short_window_spacing = float(short_window_centers[3]) - float(short_window_centers[2])
+	elif short_window_centers.size() >= 2:
+		short_window_spacing = float(short_window_centers[1]) - float(short_window_centers[0])
+	building.set_meta("window_short_elevation_spacing_metres", short_window_spacing)
+	building.set_meta("short_elevation_window_layout_mode", "paired_per_room_bay" if short_window_centers.size() >= 4 else "single_per_room_bay" if short_window_centers.size() >= 2 else "omitted_room_depth_below_window_clearance")
 	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
 	building.set_meta("window_slide_distance_metres", panel_width)
