@@ -88,10 +88,19 @@ const STAIR_FLOOR_ROUGHNESS := 0.74
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
-const STAIR_LANE_A_Z := 5.55
-const STAIR_LANE_B_Z := 7.20
-const STAIR_START_X := 17.2
-const STAIR_END_X := 20.8
+const STAIR_ROOM_WIDTH_METRES := 5.4
+const STAIR_ROOM_DEPTH_METRES := 3.4
+const STAIR_OPENING_DEPTH_METRES := 3.2
+const STAIR_ROOM_MIN_X := -STAIR_ROOM_WIDTH_METRES * 0.5
+const STAIR_ROOM_MAX_X := STAIR_ROOM_WIDTH_METRES * 0.5
+const STAIR_ROOM_CORRIDOR_Z := -CORRIDOR_HALF_WIDTH
+const STAIR_ROOM_REAR_Z := STAIR_ROOM_CORRIDOR_Z - STAIR_ROOM_DEPTH_METRES
+const STAIR_OPENING_MAX_Z := STAIR_ROOM_CORRIDOR_Z - 0.2
+const STAIR_OPENING_MIN_Z := STAIR_OPENING_MAX_Z - STAIR_OPENING_DEPTH_METRES
+const STAIR_LANE_A_Z := STAIR_OPENING_MIN_Z + 0.775
+const STAIR_LANE_B_Z := STAIR_OPENING_MIN_Z + 2.425
+const STAIR_START_X := STAIR_ROOM_MIN_X + STAIR_TRANSFER_LANDING_LENGTH
+const STAIR_END_X := STAIR_START_X + 3.6
 const STAIR_LANDING_LENGTH := 1.4
 const STAIR_TREAD_NOSING_DEPTH := 0.045
 const STAIR_TREAD_NOSING_HEIGHT := 0.018
@@ -105,10 +114,8 @@ const STAIR_RAIL_HANDRAIL_DEPTH := 0.075
 const STAIR_RAIL_CONNECTOR_HEIGHT := 0.11
 const STAIR_RAIL_CONNECTOR_DEPTH := 0.13
 const STAIR_TRANSFER_LANDING_LENGTH := 0.4
-const STAIR_OPENING_MIN_X := STAIR_START_X - STAIR_TRANSFER_LANDING_LENGTH
-const STAIR_OPENING_MAX_X := STAIR_END_X + STAIR_LANDING_LENGTH
-const STAIR_OPENING_MIN_Z := STAIR_LANE_A_Z - STAIR_FLIGHT_WIDTH * 0.5 - 0.10
-const STAIR_OPENING_MAX_Z := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.10
+const STAIR_OPENING_MIN_X := STAIR_ROOM_MIN_X
+const STAIR_OPENING_MAX_X := STAIR_ROOM_MAX_X
 const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
@@ -447,10 +454,10 @@ func _sync_footprint_derived_values() -> void:
 	building_size.y = clampf(roundf(building_size.y / 2.0) * 2.0, 10.0, 400.0)
 	map_size = Vector2(maxf(MAP_SIZE.x, building_size.x + 24.0), maxf(MAP_SIZE.y, building_size.y + 24.0))
 	map_half = map_size * 0.5
-	stair_start_x = building_size.x * 0.5 - 6.8
-	stair_end_x = stair_start_x + (STAIR_END_X - STAIR_START_X)
-	stair_opening_min_x = stair_start_x - STAIR_TRANSFER_LANDING_LENGTH
-	stair_opening_max_x = stair_end_x + STAIR_LANDING_LENGTH
+	stair_start_x = STAIR_START_X
+	stair_end_x = STAIR_END_X
+	stair_opening_min_x = STAIR_OPENING_MIN_X
+	stair_opening_max_x = STAIR_OPENING_MAX_X
 	set_meta("map_dimensions_metres", map_size)
 	set_meta("building_footprint_metres", building_size)
 	set_meta("building_footprint_width_metres", building_size.x)
@@ -528,25 +535,44 @@ func get_minimum_vertical_access_depth_metres(requested_floor_count: int) -> int
 	)
 
 
-func can_support_vertical_access(requested_floor_count: int, requested_depth: float = -1.0) -> bool:
+func can_support_vertical_access(
+	requested_floor_count: int,
+	requested_depth: float = -1.0,
+	requested_width: float = -1.0,
+	requested_shape: String = ""
+) -> bool:
 	if requested_floor_count <= 1:
 		return true
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
-	return effective_depth + 0.001 >= float(get_minimum_vertical_access_depth_metres(requested_floor_count))
+	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
+	var effective_shape := building_shape if requested_shape.is_empty() else requested_shape
+	if (
+		effective_width + 0.001 < BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
+		or effective_depth + 0.001 < float(get_minimum_vertical_access_depth_metres(requested_floor_count))
+	):
+		return false
+	var outline := BuildingShapeProfiles.get_outline(effective_shape, effective_width, effective_depth)
+	var stairwell_rect := Rect2(
+		Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
+		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
+	)
+	return BuildingShapeProfiles.contains_rectangle(outline, stairwell_rect)
 
 
 func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width: float = -1.0, requested_depth: float = -1.0) -> bool:
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.can_support_rooms_per_floor(
-		requested_rooms_per_floor, effective_width, effective_depth, building_shape
+		requested_rooms_per_floor, effective_width, effective_depth, building_shape, floor_count > 1
 	)
 
 
 func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_depth: float = -1.0) -> int:
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
-	return BuildingEngineScript.get_max_supported_rooms_per_floor(effective_width, effective_depth, building_shape)
+	return BuildingEngineScript.get_max_supported_rooms_per_floor(
+		effective_width, effective_depth, building_shape, floor_count > 1
+	)
 
 
 func _ready() -> void:
@@ -1506,6 +1532,21 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entrance_canopy_depth", 0.0)
 	building.set_meta("elevator_facade_door_opening_count", 2 if floor_count > 1 else 0)
 	building.set_meta("elevator_facade_openings_covered", floor_count <= 1)
+	building.set_meta("stairwell_room_enabled", floor_count > 1)
+	building.set_meta("stairwell_room_count", 1 if floor_count > 1 else 0)
+	building.set_meta("stairwell_room_width_metres", STAIR_ROOM_WIDTH_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_room_depth_metres", STAIR_ROOM_DEPTH_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_room_is_excluded_from_normal_room_count", true)
+	building.set_meta("stairwell_room_floor_count", floor_count if floor_count > 1 else 0)
+	building.set_meta("stairwell_room_access_opening_count", floor_count if floor_count > 1 else 0)
+	building.set_meta("stairwell_room_corridor_access", floor_count > 1)
+	building.set_meta("stairwell_room_layout_profile", "fixed_5_4m_by_3_4m_rear_central_vertical_core" if floor_count > 1 else "not_applicable_single_floor")
+	building.set_meta("stairwell_room_bounds_xz", Rect2(
+		Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
+		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
+	) if floor_count > 1 else Rect2())
+	building.set_meta("stairwell_room_wall_run_count", floor_count * 3 if floor_count > 1 else 0)
+	building.set_meta("stairwell_room_open_door_width_metres", ROOM_DOOR_WIDTH if floor_count > 1 else 0.0)
 	building.set_meta("stair_connection_count", floor_count - 1)
 	building.set_meta("stair_flight_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
@@ -1518,6 +1559,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
 	building.set_meta("stair_opening_dimensions_metres", Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
+	building.set_meta("stairwell_room_fixed_dimensions_metres", Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES))
 	building.set_meta("stair_opening_clearance_rect_xz", Rect2(
 		Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
 		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
@@ -1573,6 +1615,16 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_edge_detail_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", floor_count > 1)
 	add_child(building)
+	if floor_count > 1:
+		var stairwell_room_core := Node3D.new()
+		stairwell_room_core.name = "StairwellRoomCore"
+		stairwell_room_core.position = Vector3(0.0, 0.0, (STAIR_ROOM_REAR_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5)
+		stairwell_room_core.set_meta("is_dedicated_stairwell", true)
+		stairwell_room_core.set_meta("fixed_width_metres", STAIR_ROOM_WIDTH_METRES)
+		stairwell_room_core.set_meta("fixed_depth_metres", STAIR_ROOM_DEPTH_METRES)
+		stairwell_room_core.set_meta("excluded_from_normal_room_count", true)
+		stairwell_room_core.set_meta("floor_count", floor_count)
+		building.add_child(stairwell_room_core)
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
@@ -1632,16 +1684,16 @@ func _build_test_factory_building() -> void:
 		# Room zones and the central corridor remain one combined structural floor,
 		# but are grouped into separate material surfaces for their finishes.
 		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
 		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, floor_index > 0)
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
 		_append_floor_slab_band(corridor_floor_geometry, unit_box, floor_y,
 			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
 
 		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
 		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, floor_index > 0)
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
 		_append_floor_finish_band(corridor_floor_finish_geometry, stair_surface_plane, floor_y,
 			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
 
@@ -1715,14 +1767,18 @@ func _build_test_factory_building() -> void:
 		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
 		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
 		var rear_row_door_centers: Array[float] = []
+		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
 		for room_record in rear_row_layout:
 			rear_row_door_centers.append(float(room_record["center_x"]))
+		rear_row_partition_door_centers = rear_row_door_centers.duplicate()
+		if floor_count > 1:
+			rear_row_partition_door_centers.append(0.0)
 		for room_record in front_row_layout:
 			front_row_door_centers.append(float(room_record["center_x"]))
 		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, -1.6,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			rear_row_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
+			rear_row_partition_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
 			PARTITION_THICKNESS, partition_y)
 		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, 1.6,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
@@ -1751,7 +1807,7 @@ func _build_test_factory_building() -> void:
 		# Door casing, skirting and internal dividers match the generated room bays.
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, -1.6, -building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			rear_row_door_centers, true)
+			rear_row_partition_door_centers, true)
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, 1.6, -building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
 			front_row_door_centers, true)
@@ -1759,6 +1815,8 @@ func _build_test_factory_building() -> void:
 			floor_y, partition_y, rear_row_layout, -building_size.y * 0.5 + 0.2, -1.6)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, front_row_layout, 1.6, building_size.y * 0.5 - 0.2)
+		if floor_count > 1:
+			_append_stairwell_room_walls(interior_wall_geometry, unit_box, partition_y)
 		_append_ceiling_edge_details(interior_detail_geometry, unit_box, floor_y)
 		_append_stage_5_5_ceiling_details(interior_detail_geometry, unit_box, floor_index)
 
@@ -3991,7 +4049,63 @@ func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[D
 	else:
 		rear_count = ceili(float(rooms_per_floor) * 0.5)
 		front_count = rooms_per_floor - rear_count
+	if not is_front_row and floor_count > 1:
+		return _build_stairwell_reserved_room_row_layout(rear_count)
 	return _build_room_row_layout(front_count if is_front_row else rear_count, floor_index == 0 and is_front_row)
+
+
+func _build_stairwell_reserved_room_row_layout(room_count: int) -> Array[Dictionary]:
+	var layout: Array[Dictionary] = []
+	if room_count <= 0:
+		return layout
+	var left_edge := -building_size.x * 0.5 + 0.2
+	var right_edge := building_size.x * 0.5 - 0.2
+	var left_finish := STAIR_OPENING_MIN_X
+	var right_start := STAIR_OPENING_MAX_X
+	var left_width := maxf(0.0, left_finish - left_edge)
+	var right_width := maxf(0.0, right_edge - right_start)
+	var left_count := ceili(float(room_count) * 0.5)
+	var right_count := room_count - left_count
+	if left_count > 0 and left_width > 0.0:
+		var room_width := left_width / float(left_count)
+		for index in range(left_count):
+			var room_left := left_edge + float(index) * room_width
+			var room_right := room_left + room_width
+			layout.append({
+				"center_x": (room_left + room_right) * 0.5,
+				"left_x": room_left,
+				"right_x": room_right,
+				"column_index": layout.size(),
+				"is_main_lobby": false,
+				"is_stairwell_reserved_layout": true
+			})
+	if right_count > 0 and right_width > 0.0:
+		var room_width := right_width / float(right_count)
+		for index in range(right_count):
+			var room_left := right_start + float(index) * room_width
+			var room_right := room_left + room_width
+			layout.append({
+				"center_x": (room_left + room_right) * 0.5,
+				"left_x": room_left,
+				"right_x": room_right,
+				"column_index": layout.size(),
+				"is_main_lobby": false,
+				"is_stairwell_reserved_layout": true
+			})
+	return layout
+
+
+func _append_stairwell_room_walls(tool: SurfaceTool, unit_box: BoxMesh, vertical_offset: float) -> void:
+	var wall_center_y := PARTITION_HEIGHT * 0.5
+	_append_axis_box(tool, unit_box, 1, STAIR_OPENING_MIN_X,
+		STAIR_ROOM_REAR_Z, STAIR_ROOM_CORRIDOR_Z,
+		PARTITION_HEIGHT, wall_center_y, PARTITION_THICKNESS, vertical_offset)
+	_append_axis_box(tool, unit_box, 1, STAIR_OPENING_MAX_X,
+		STAIR_ROOM_REAR_Z, STAIR_ROOM_CORRIDOR_Z,
+		PARTITION_HEIGHT, wall_center_y, PARTITION_THICKNESS, vertical_offset)
+	_append_axis_box(tool, unit_box, 0, STAIR_ROOM_REAR_Z,
+		STAIR_OPENING_MIN_X, STAIR_OPENING_MAX_X,
+		PARTITION_HEIGHT, wall_center_y, PARTITION_THICKNESS, vertical_offset)
 
 
 func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Dictionary]:
@@ -4648,20 +4762,44 @@ func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -
 
 
 func _get_short_elevation_window_centers() -> Array:
-	var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-	if room_depth + 0.001 < WINDOW_WIDTH:
+	var half_depth := building_size.y * 0.5
+	if floor_count <= 1:
+		var room_depth := half_depth - CORRIDOR_HALF_WIDTH - 0.2
+		if room_depth + 0.001 < WINDOW_WIDTH:
+			return []
+		var first_window_center := CORRIDOR_HALF_WIDTH + WINDOW_WIDTH * 0.5
+		if room_depth < 13.4:
+			var single_center := (first_window_center + room_depth) * 0.5
+			return [-single_center, single_center]
+		var near_center := lerpf(first_window_center, room_depth, 0.33)
+		var far_center := lerpf(first_window_center, room_depth, 0.72)
+		if far_center - near_center < WINDOW_WIDTH:
+			far_center = near_center + WINDOW_WIDTH
+		return [-far_center, -near_center, near_center, far_center]
+
+	var outer_room_edge := half_depth - 0.2
+	var front_centers := _get_window_centers_for_room_depth_interval(
+		CORRIDOR_HALF_WIDTH + 0.2, outer_room_edge
+	)
+	var rear_centers := _get_window_centers_for_room_depth_interval(
+		absf(STAIR_ROOM_REAR_Z) + 0.2, outer_room_edge
+	)
+	var centers: Array[float] = []
+	for index in range(rear_centers.size() - 1, -1, -1):
+		centers.append(-float(rear_centers[index]))
+	for center in front_centers:
+		centers.append(float(center))
+	return centers
+
+
+func _get_window_centers_for_room_depth_interval(inner_edge: float, outer_edge: float) -> Array[float]:
+	var interval_depth := outer_edge - inner_edge
+	if interval_depth + 0.001 < WINDOW_WIDTH:
 		return []
-	var first_window_center := CORRIDOR_HALF_WIDTH + WINDOW_WIDTH * 0.5
-	if room_depth < 13.4:
-		# Compact footprints fit one end-wall window per front/rear room bay.
-		var single_center := (first_window_center + room_depth) * 0.5
-		return [-single_center, single_center]
-	# Larger room depths receive two non-overlapping windows in each room bay.
-	var near_center := lerpf(first_window_center, room_depth, 0.33)
-	var far_center := lerpf(first_window_center, room_depth, 0.72)
-	if far_center - near_center < WINDOW_WIDTH:
-		far_center = near_center + WINDOW_WIDTH
-	return [-far_center, -near_center, near_center, far_center]
+	var half_window := WINDOW_WIDTH * 0.5
+	if interval_depth < WINDOW_WIDTH * 2.0 + WINDOW_OPENING_CLEARANCE:
+		return [(inner_edge + outer_edge) * 0.5]
+	return [inner_edge + half_window + 0.12, outer_edge - half_window - 0.12]
 
 
 
@@ -4763,7 +4901,10 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 		return true
 	if axis == 1:
 		var half_depth := building_size.y * 0.5
-		var minimum_center := CORRIDOR_HALF_WIDTH + half_window_width
+		var inner_room_edge := CORRIDOR_HALF_WIDTH + 0.2
+		if floor_count > 1 and center < 0.0:
+			inner_room_edge = absf(STAIR_ROOM_REAR_Z) + 0.2
+		var minimum_center := inner_room_edge + half_window_width
 		var maximum_center := half_depth - 0.2 - half_window_width
 		if absf(center) < minimum_center - 0.001 or absf(center) > maximum_center + 0.001:
 			return false
