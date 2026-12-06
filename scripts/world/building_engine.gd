@@ -14,6 +14,11 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
+const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const VALID_CEILING_DESIGNS := [
+	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
+	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
+]
 const VALID_FLOOR_DESIGNS := [
 	"Square Grid",
 	"Seamless",
@@ -35,7 +40,8 @@ var configuration: Dictionary = {
 	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
 	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
 	"floor_design": DEFAULT_FLOOR_DESIGN,
-	"floor_color": DEFAULT_FLOOR_COLOR
+	"floor_color": DEFAULT_FLOOR_COLOR,
+	"ceiling_design": DEFAULT_CEILING_DESIGN
 }
 
 
@@ -66,6 +72,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_floor_color := _normalise_paint_color(
 		incoming.get("floor_color", configuration.get("floor_color", DEFAULT_FLOOR_COLOR))
 	)
+	var requested_ceiling_design := str(incoming.get("ceiling_design", configuration.get("ceiling_design", DEFAULT_CEILING_DESIGN)))
 
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
@@ -81,6 +88,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose one of the ten supported floor designs."}
 	if requested_floor_color.is_empty():
 		return {"ok": false, "error": "Choose a valid six-digit HEX floor color."}
+	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
+		return {"ok": false, "error": "Choose one of the ten supported POP ceiling designs."}
 
 	var requested_configuration := {
 		"floor_count": requested_floor_count,
@@ -90,7 +99,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"exterior_paint_color": requested_exterior_paint_color,
 		"interior_paint_color": requested_interior_paint_color,
 		"floor_design": requested_floor_design,
-		"floor_color": requested_floor_color
+		"floor_color": requested_floor_color,
+		"ceiling_design": requested_ceiling_design
 	}
 	var applied := bool(preview_target.call("apply_building_configuration", requested_configuration))
 	if not applied:
@@ -106,4 +116,5 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
 	preview_target.set_meta("building_engine_floor_color", requested_floor_color)
+	preview_target.set_meta("building_engine_ceiling_design", requested_ceiling_design)
 	return {"ok": true, "configuration": configuration.duplicate(true)}
