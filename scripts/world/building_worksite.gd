@@ -29,8 +29,7 @@ const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
 const GLASS_TYPES := ["Transparent", "Tinted"]
 const DEFAULT_GLASS_TYPE := "Tinted"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
-const MIN_ROOM_WIDTH_METRES := 6.8
-const MIN_ROOM_DEPTH_METRES := 14.2
+const MIN_ROOM_FACADE_CLEARANCE_METRES := 3.4
 const MAX_ROOMS_PER_FLOOR := 100
 const MIN_BUILDING_WIDTH_METRES := 10
 const MAX_BUILDING_WIDTH_METRES := 400
@@ -284,8 +283,8 @@ func configure(
 	set_meta("maximum_building_width_metres", MAX_BUILDING_WIDTH_METRES)
 	set_meta("minimum_building_depth_metres", MIN_BUILDING_DEPTH_METRES)
 	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
-	set_meta("minimum_room_width_metres", MIN_ROOM_WIDTH_METRES)
-	set_meta("minimum_room_depth_metres", MIN_ROOM_DEPTH_METRES)
+	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
+	set_meta("room_dimensions_auto_calculated", true)
 	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	set_meta("maximum_supported_rooms_per_floor", maximum_supported_rooms)
 	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, maxi(2, maximum_supported_rooms))
@@ -384,8 +383,10 @@ func _minimum_room_row_width(room_count: int, merge_lobby: bool) -> float:
 	if room_count <= 0 or usable_width <= 0.0:
 		return 0.0
 	if merge_lobby and room_count > 1:
-		var lobby_width := minf(16.0, usable_width * 0.5)
-		return minf(lobby_width, (usable_width - lobby_width) / float(room_count - 1))
+		# The entrance lobby occupies two calculated room bays; its width
+		# therefore scales with the footprint and the selected room count.
+		var standard_bay_width := usable_width / float(room_count + 1)
+		return standard_bay_width
 	return usable_width / float(room_count)
 
 
@@ -394,9 +395,6 @@ func _can_support_room_count(room_count: int) -> bool:
 		return false
 	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
 		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
-	var room_depth := building_depth_metres * 0.5 - 1.8
-	if room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
-		return false
 	var ground_front_count := floori(float(room_count) * 0.5)
 	if ground_front_count % 2 == 0:
 		ground_front_count -= 1
@@ -410,7 +408,7 @@ func _can_support_room_count(room_count: int) -> bool:
 	)
 	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_front_count, false))
 	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_rear_count, false))
-	return minimum_width + 0.001 >= MIN_ROOM_WIDTH_METRES
+	return minimum_width + 0.001 >= MIN_ROOM_FACADE_CLEARANCE_METRES
 
 
 func _get_max_supported_rooms_per_floor() -> int:
@@ -945,8 +943,8 @@ func _open_numeric_picker(
 	if component_id == "BuildingRoomsPerFloor":
 		var capacity_hint := Label.new()
 		capacity_hint.name = "BuildingRoomsPerFloorCapacityHint"
-		capacity_hint.text = "AVAILABLE AT THIS SIZE: %d / 100  •  MINIMUM ROOM: %.1f × %.1f M" % [
-			_get_max_supported_rooms_per_floor(), MIN_ROOM_WIDTH_METRES, MIN_ROOM_DEPTH_METRES
+		capacity_hint.text = "AVAILABLE AT THIS FOOTPRINT: %d / 100  •  ROOM WIDTH AND DEPTH AUTO-SCALED" % [
+			_get_max_supported_rooms_per_floor()
 		]
 		capacity_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		capacity_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -956,9 +954,7 @@ func _open_numeric_picker(
 	elif component_id in ["BuildingWidth", "BuildingDepth"]:
 		var dimension_hint := Label.new()
 		dimension_hint.name = component_id + "CapacityHint"
-		dimension_hint.text = "4 M INCREMENTS  •  ROOM MINIMUM %.1f × %.1f M  •  MAXIMUM 100 ROOMS / FLOOR" % [
-			MIN_ROOM_WIDTH_METRES, MIN_ROOM_DEPTH_METRES
-		]
+		dimension_hint.text = "2 M INCREMENTS  •  ROOM DIMENSIONS AUTO-SCALE WITH FOOTPRINT AND ROOM COUNT  •  MAXIMUM 100 ROOMS / FLOOR"
 		dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		dimension_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dimension_hint.add_theme_font_size_override("font_size", _scaled_font(12))
