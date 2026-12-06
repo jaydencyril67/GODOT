@@ -6769,7 +6769,15 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("last_build_configuration_automatic_adjustments", automatic_adjustments.duplicate())
 	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
 		return _record_build_configuration_failure("building_shape_generation", "The selected shape is listed in the Worksite picker, but the live Test Factory generator currently builds Square footprints only. Shape-specific shell, room and circulation geometry remains a blocker.", requested_configuration)
-	var maximum_supported_rooms := get_max_supported_rooms_per_floor(requested_building_width, requested_building_depth)
+	# Capacity depends on the configuration being requested, not the factory's
+	# previous floor count. In particular, a one-floor 10 × 10 m building has
+	# no stairwell reservation even when rebuilding from a multi-floor preview.
+	var maximum_supported_rooms := BuildingEngineScript.get_max_supported_rooms_per_floor(
+		requested_building_width,
+		requested_building_depth,
+		requested_building_shape,
+		requested_floor_count > 1
+	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
 	requested_rooms_per_floor = mini(requested_rooms_per_floor, maximum_supported_rooms)
