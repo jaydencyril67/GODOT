@@ -1989,7 +1989,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
-	set_meta("building_render_batch_count", 17)
+	set_meta("building_render_batch_count", 18 if building_style == "Glass House" else 17)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
