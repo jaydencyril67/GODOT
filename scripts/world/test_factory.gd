@@ -1853,6 +1853,8 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Structural slabs and patterned room/corridor top surfaces must form four grouped surfaces.")
 		return
 
+	if floor_count <= 1:
+		_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
 	stair_surface_geometry.generate_normals()
 	stair_surface_geometry.index()
 	var stair_surface_finish_mesh := stair_surface_geometry.commit()
