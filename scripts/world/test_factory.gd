@@ -4696,7 +4696,10 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	balcony_door_multimesh.set_meta("balcony_door_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("panel_leaf_count", leaf_count)
-	balcony_door_multimesh.set_meta("opening_style", "paired_horizontal_sliding_glass_panels")
+	balcony_door_multimesh.set_meta("opening_style", "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf")
+	balcony_door_multimesh.set_meta("moving_leaf_count", balcony_data.size())
+	balcony_door_multimesh.set_meta("fixed_leaf_count", balcony_data.size())
+	balcony_door_multimesh.set_meta("track_separation_metres", BALCONY_DOOR_TRACK_OFFSET * 2.0)
 	balcony_door_multimesh.set_meta("glass_type", glass_type)
 	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
@@ -4751,6 +4754,8 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	building.add_child(balcony_door_interaction_area)
 	building.set_meta("balcony_door_count", balcony_data.size())
 	building.set_meta("balcony_door_panel_leaf_count", leaf_count)
+	building.set_meta("balcony_door_moving_leaf_count", balcony_data.size())
+	building.set_meta("balcony_door_fixed_leaf_count", balcony_data.size())
 	building.set_meta("balcony_door_transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.set_meta("balcony_door_opening_system", "interactive_two_track_bypass_sliding_glass_door")
 	building.set_meta("balcony_door_collision_body", balcony_door_collision_body)
@@ -4954,14 +4959,20 @@ func _append_balcony_visuals(
 			_append_box(collision_tool, unit_box, side_rail, side_rail_center)
 
 		# Door surround and flush threshold finish the access opening.
-		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + 0.055)
+		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
 		for jamb_side in [-1.0, 1.0]:
 			_append_box(metal_tool, unit_box, Vector3(0.075, BALCONY_DOOR_HEIGHT, 0.10),
 				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5, floor_y + BALCONY_DOOR_HEIGHT * 0.5, door_frame_z))
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.08, 0.075, 0.10),
 			Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT, door_frame_z))
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH, 0.035, 0.24),
-			Vector3(center_x, floor_y + 0.02, door_frame_z + outward * 0.035))
+			Vector3(center_x, floor_y + 0.02, door_frame_z))
+		for track_side in [-1.0, 1.0]:
+			var track_z := door_frame_z + outward * track_side * BALCONY_DOOR_TRACK_OFFSET
+			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.026, 0.045),
+				Vector3(center_x, floor_y + 0.048, track_z))
+			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.035, 0.045),
+				Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT - 0.055, track_z))
 
 
 func _append_axis_box(
