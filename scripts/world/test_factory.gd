@@ -5750,9 +5750,10 @@ func _append_interior_facade_cladding(
 			"kind": "window"
 		})
 	if has_entry_door:
+		var entry_width := _get_front_entry_door_width()
 		openings.append({
-			"start": entry_door_center - DOOR_WIDTH * 0.5,
-			"finish": entry_door_center + DOOR_WIDTH * 0.5,
+			"start": entry_door_center - entry_width * 0.5,
+			"finish": entry_door_center + entry_width * 0.5,
 			"kind": "door"
 		})
 	if has_elevator_door:
