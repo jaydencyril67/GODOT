@@ -1379,6 +1379,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
 	building.set_meta("room_dimensions_auto_calculated", true)
 	building.set_meta("calculated_room_depth_metres", building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
+	building.set_meta("calculated_rear_room_depth_metres",
+		building_size.y * 0.5 - 0.2 - absf(STAIR_ROOM_REAR_Z) if floor_count > 1 else building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
 	var calculated_room_widths: Array[float] = []
 	for room_floor_index in range(floor_count):
 		for room_front_row in [false, true]:
@@ -1458,7 +1460,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
-	building.set_meta("floor_plan", "six_rooms_each_side_of_central_corridor")
+	building.set_meta("floor_plan", "front_room_row_and_rear_room_row_split_around_fixed_stairwell_core" if floor_count > 1 else "two_room_rows_around_central_corridor")
 	building.set_meta("architectural_stage", "5.5")
 	building.set_meta("stage_4_5_preserved", true)
 	building.set_meta("stage_4_6_preserved", true)
