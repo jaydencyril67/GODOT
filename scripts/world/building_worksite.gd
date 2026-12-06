@@ -28,6 +28,11 @@ const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Di
 const MIN_ROOM_WIDTH_METRES := 6.8
 const MIN_ROOM_DEPTH_METRES := 14.2
 const MAX_ROOMS_PER_FLOOR := 100
+const MIN_BUILDING_WIDTH_METRES := 48
+const MAX_BUILDING_WIDTH_METRES := 400
+const MIN_BUILDING_DEPTH_METRES := 32
+const MAX_BUILDING_DEPTH_METRES := 80
+const BUILDING_DIMENSION_STEP_METRES := 4
 
 
 class PaintColorSpectrum extends Control:
@@ -172,6 +177,8 @@ var worksite_status_caption: Label
 var worksite_status_value: Label
 var floor_count_button: Button
 var rooms_per_floor_button: Button
+var building_width_button: Button
+var building_depth_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
 var glass_type_button: Button
@@ -216,6 +223,8 @@ var selected_rooms_per_floor := 12
 var rooms_selection_draft := 12
 var building_width_metres := 48.0
 var building_depth_metres := 32.0
+var building_width_selection_draft := 48
+var building_depth_selection_draft := 32
 var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
 var selected_door_design := DEFAULT_DOOR_DESIGN
@@ -253,11 +262,18 @@ func configure(
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
-	building_width_metres = maxf(0.0, initial_building_width_metres)
-	building_depth_metres = maxf(0.0, initial_building_depth_metres)
+	building_width_metres = clampf(roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
+	building_depth_metres = clampf(roundf(initial_building_depth_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
+	building_width_selection_draft = roundi(building_width_metres)
+	building_depth_selection_draft = roundi(building_depth_metres)
 	var maximum_supported_rooms := _get_max_supported_rooms_per_floor()
 	set_meta("building_footprint_width_metres", building_width_metres)
 	set_meta("building_footprint_depth_metres", building_depth_metres)
+	set_meta("building_dimension_step_metres", BUILDING_DIMENSION_STEP_METRES)
+	set_meta("minimum_building_width_metres", MIN_BUILDING_WIDTH_METRES)
+	set_meta("maximum_building_width_metres", MAX_BUILDING_WIDTH_METRES)
+	set_meta("minimum_building_depth_metres", MIN_BUILDING_DEPTH_METRES)
+	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
 	set_meta("minimum_room_width_metres", MIN_ROOM_WIDTH_METRES)
 	set_meta("minimum_room_depth_metres", MIN_ROOM_DEPTH_METRES)
 	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
@@ -310,6 +326,8 @@ func _ready() -> void:
 	set_meta("floor_design_configuration_available", true)
 	set_meta("floor_color_configuration_available", true)
 	set_meta("ceiling_design_configuration_available", true)
+	set_meta("footprint_configuration_available", true)
+	set_meta("room_capacity_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
 	_build_shell()
 	_build_configuration_controls()
@@ -555,6 +573,18 @@ func _build_configuration_controls() -> void:
 	page_grid.add_child(rooms_per_floor_button)
 	configuration_buttons.append(rooms_per_floor_button)
 
+	building_width_button = _create_configuration_button(
+		"BuildingWidthButton", _open_building_width_picker
+	)
+	page_grid.add_child(building_width_button)
+	configuration_buttons.append(building_width_button)
+
+	building_depth_button = _create_configuration_button(
+		"BuildingDepthButton", _open_building_depth_picker
+	)
+	page_grid.add_child(building_depth_button)
+	configuration_buttons.append(building_depth_button)
+
 	door_type_button = _create_configuration_button(
 		"BuildingDoorTypeButton", _open_door_type_picker
 	)
@@ -794,12 +824,31 @@ func _open_rooms_per_floor_picker() -> void:
 		selected_rooms_per_floor, 2, MAX_ROOMS_PER_FLOOR)
 
 
+func _open_building_width_picker() -> void:
+	_open_numeric_picker(
+		"BuildingWidth", "BUILDING WIDTH",
+		roundi(building_width_metres),
+		MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES,
+		BUILDING_DIMENSION_STEP_METRES
+	)
+
+
+func _open_building_depth_picker() -> void:
+	_open_numeric_picker(
+		"BuildingDepth", "BUILDING DEPTH",
+		roundi(building_depth_metres),
+		MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES,
+		BUILDING_DIMENSION_STEP_METRES
+	)
+
+
 func _open_numeric_picker(
 	component_id: String,
 	prompt_title: String,
 	current_selection: int,
 	minimum_value: int,
-	maximum_value: int
+	maximum_value: int,
+	option_step: int = 1
 ) -> void:
 	if not is_instance_valid(confirm_modal):
 		var existing_modal := get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
@@ -808,10 +857,15 @@ func _open_numeric_picker(
 	if not is_instance_valid(confirm_modal):
 		return
 
-	if component_id == "BuildingFloorCount":
-		floor_selection_draft = current_selection
-	else:
-		rooms_selection_draft = current_selection
+	match component_id:
+		"BuildingFloorCount":
+			floor_selection_draft = current_selection
+		"BuildingRoomsPerFloor":
+			rooms_selection_draft = current_selection
+		"BuildingWidth":
+			building_width_selection_draft = current_selection
+		"BuildingDepth":
+			building_depth_selection_draft = current_selection
 
 	var picker_content := VBoxContainer.new()
 	picker_content.name = component_id + "PickerContent"
@@ -842,6 +896,17 @@ func _open_numeric_picker(
 		capacity_hint.add_theme_font_size_override("font_size", _scaled_font(12))
 		capacity_hint.add_theme_color_override("font_color", TEXT_MUTED)
 		picker_content.add_child(capacity_hint)
+	elif component_id in ["BuildingWidth", "BuildingDepth"]:
+		var dimension_hint := Label.new()
+		dimension_hint.name = component_id + "CapacityHint"
+		dimension_hint.text = "4 M INCREMENTS  •  ROOM MINIMUM %.1f × %.1f M  •  MAXIMUM 100 ROOMS / FLOOR" % [
+			MIN_ROOM_WIDTH_METRES, MIN_ROOM_DEPTH_METRES
+		]
+		dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dimension_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dimension_hint.add_theme_font_size_override("font_size", _scaled_font(12))
+		dimension_hint.add_theme_color_override("font_color", TEXT_MUTED)
+		picker_content.add_child(dimension_hint)
 
 	var option_grid := GridContainer.new()
 	option_grid.name = component_id + "Grid"
@@ -851,27 +916,29 @@ func _open_numeric_picker(
 	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
 	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-	if component_id == "BuildingRoomsPerFloor":
-		var rooms_scroll := ScrollContainer.new()
-		rooms_scroll.name = "BuildingRoomsPerFloorScrollPanel"
-		rooms_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rooms_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		rooms_scroll.custom_minimum_size = Vector2(0.0, _scaled(280.0))
-		rooms_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		picker_content.add_child(rooms_scroll)
-		rooms_scroll.add_child(option_grid)
+	if component_id in ["BuildingRoomsPerFloor", "BuildingWidth", "BuildingDepth"]:
+		var options_scroll := ScrollContainer.new()
+		options_scroll.name = component_id + "ScrollPanel"
+		options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		options_scroll.custom_minimum_size = Vector2(0.0, _scaled(280.0))
+		options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		picker_content.add_child(options_scroll)
+		options_scroll.add_child(option_grid)
 	else:
 		picker_content.add_child(option_grid)
 
-	for option_value in range(minimum_value, maximum_value + 1):
+	for option_value in range(minimum_value, maximum_value + 1, maxi(1, option_step)):
 		var option_button := Button.new()
 		option_button.name = component_id + "Option_%03d" % option_value
 		option_button.text = str(option_value)
 		option_button.set_meta("selection_value", option_value)
 		if component_id == "BuildingFloorCount":
 			option_button.set_meta("floor_value", option_value)
-		else:
+		elif component_id == "BuildingRoomsPerFloor":
 			option_button.set_meta("rooms_value", option_value)
+		else:
+			option_button.set_meta("dimension_value_metres", option_value)
 		var room_size_supported := component_id != "BuildingRoomsPerFloor" or _can_support_room_count(option_value)
 		option_button.disabled = not room_size_supported
 		option_button.set_meta("room_size_supported", room_size_supported)
@@ -891,8 +958,13 @@ func _open_numeric_picker(
 		option_grid.add_child(option_button)
 
 	var action := Callable(self, "_apply_floor_count_selection")
-	if component_id == "BuildingRoomsPerFloor":
-		action = Callable(self, "_apply_rooms_per_floor_selection")
+	match component_id:
+		"BuildingRoomsPerFloor":
+			action = Callable(self, "_apply_rooms_per_floor_selection")
+		"BuildingWidth":
+			action = Callable(self, "_apply_building_width_selection")
+		"BuildingDepth":
+			action = Callable(self, "_apply_building_depth_selection")
 	confirm_modal.call("show_fullscreen_custom_prompt", prompt_title,
 		picker_content, "APPLY", action)
 
@@ -1879,9 +1951,14 @@ func _apply_paint_selection() -> void:
 
 
 func _format_component_value(component_id: String, value: int) -> String:
-	if component_id == "BuildingFloorCount":
-		return _format_floor_count(value)
-	return _format_rooms_per_floor(value)
+	match component_id:
+		"BuildingFloorCount":
+			return _format_floor_count(value)
+		"BuildingRoomsPerFloor":
+			return _format_rooms_per_floor(value)
+		"BuildingWidth", "BuildingDepth":
+			return "%d M" % value
+	return str(value)
 
 
 func _style_floor_option(option_button: Button, selected: bool) -> void:
@@ -1909,12 +1986,19 @@ func _on_numeric_option_pressed(
 	option_grid: GridContainer,
 	component_id: String
 ) -> void:
-	if component_id == "BuildingFloorCount":
-		floor_selection_draft = clampi(option_value, 1, 30)
-		current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
-	else:
-		rooms_selection_draft = clampi(option_value, 2, 12)
-		current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
+	match component_id:
+		"BuildingFloorCount":
+			floor_selection_draft = clampi(option_value, 1, 30)
+			current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+		"BuildingRoomsPerFloor":
+			rooms_selection_draft = clampi(option_value, 2, MAX_ROOMS_PER_FLOOR)
+			current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
+		"BuildingWidth":
+			building_width_selection_draft = clampi(option_value, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
+			current_value.text = "SELECTED: %d M" % building_width_selection_draft
+		"BuildingDepth":
+			building_depth_selection_draft = clampi(option_value, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
+			current_value.text = "SELECTED: %d M" % building_depth_selection_draft
 	if is_instance_valid(option_grid):
 		for child in option_grid.get_children():
 			var option_button := child as Button
@@ -1940,6 +2024,30 @@ func _apply_rooms_per_floor_selection() -> void:
 	_update_floor_count_display()
 
 
+func _apply_building_width_selection() -> void:
+	building_width_metres = clampf(
+		float(building_width_selection_draft),
+		MIN_BUILDING_WIDTH_METRES,
+		MAX_BUILDING_WIDTH_METRES
+	)
+	var maximum_supported := _get_max_supported_rooms_per_floor()
+	selected_rooms_per_floor = mini(selected_rooms_per_floor, maximum_supported)
+	rooms_selection_draft = selected_rooms_per_floor
+	_update_floor_count_display()
+
+
+func _apply_building_depth_selection() -> void:
+	building_depth_metres = clampf(
+		float(building_depth_selection_draft),
+		MIN_BUILDING_DEPTH_METRES,
+		MAX_BUILDING_DEPTH_METRES
+	)
+	var maximum_supported := _get_max_supported_rooms_per_floor()
+	selected_rooms_per_floor = mini(selected_rooms_per_floor, maximum_supported)
+	rooms_selection_draft = selected_rooms_per_floor
+	_update_floor_count_display()
+
+
 func _update_floor_count_display() -> void:
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
@@ -1948,6 +2056,10 @@ func _update_floor_count_display() -> void:
 		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
+	if is_instance_valid(building_width_button):
+		building_width_button.text = "BUILDING WIDTH\n%d M" % roundi(building_width_metres)
+	if is_instance_valid(building_depth_button):
+		building_depth_button.text = "BUILDING DEPTH\n%d M" % roundi(building_depth_metres)
 	if is_instance_valid(door_type_button):
 		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
 	if is_instance_valid(paint_button):
@@ -1964,6 +2076,9 @@ func _update_floor_count_display() -> void:
 		ceiling_design_button.text = "CEILING DESIGN\n%s" % selected_ceiling_design.to_upper()
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
+	set_meta("selected_building_width_metres", building_width_metres)
+	set_meta("selected_building_depth_metres", building_depth_metres)
+	set_meta("selected_maximum_supported_rooms_per_floor", _get_max_supported_rooms_per_floor())
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_body_type", selected_building_body_type)
@@ -1986,6 +2101,8 @@ func _on_create_building_pressed() -> void:
 	create_building_requested.emit({
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
+		"building_width_metres": roundi(building_width_metres),
+		"building_depth_metres": roundi(building_depth_metres),
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
