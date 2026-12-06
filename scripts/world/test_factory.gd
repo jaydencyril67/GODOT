@@ -525,14 +525,7 @@ func _sync_floor_count_derived_values() -> void:
 
 
 func get_minimum_vertical_access_depth_metres(requested_floor_count: int) -> int:
-	if requested_floor_count <= 1:
-		return BuildingEngineScript.get_minimum_building_depth_for_floor_count(requested_floor_count)
-	var stairwell_half_depth_required := STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5 + 0.125
-	var geometry_required_depth := ceili((stairwell_half_depth_required * 2.0) / 2.0) * 2
-	return maxi(
-		BuildingEngineScript.get_minimum_building_depth_for_floor_count(requested_floor_count),
-		geometry_required_depth
-	)
+	return BuildingEngineScript.get_minimum_building_depth_for_floor_count(requested_floor_count)
 
 
 func can_support_vertical_access(
