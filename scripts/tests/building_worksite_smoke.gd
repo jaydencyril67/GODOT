@@ -38,7 +38,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_low: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 0})
 	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 31})
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
-	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
+	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
+	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
@@ -48,8 +49,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
-	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
-		_fail("The Building Engine must reject room counts outside the 2–12 range.")
+	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_rooms_too_dense.get("ok", true)):
+		_fail("The Building Engine must reject values outside 2–100 and reject counts that violate the minimum room footprint.")
 		return
 	if bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
@@ -160,19 +161,21 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var rooms_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	if rooms_full_screen_picker == null or rooms_grid == null or rooms_grid.get_child_count() != 11:
-		_fail("Rooms per Floor must open its own full-screen selector with eleven supported choices.")
-		return
-	if modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) != null:
-		_fail("Rooms per Floor must not use a scroll panel in the full-screen selector.")
+	var rooms_scroll := modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) as ScrollContainer
+	if rooms_full_screen_picker == null or rooms_grid == null or rooms_grid.get_child_count() != 99 or rooms_scroll == null:
+		_fail("Rooms per Floor must show every choice from 2 through 100 inside its scrollable full-screen selector.")
 		return
 	if rooms_grid.columns < 5 or rooms_grid.size.y <= 0.0:
 		_fail("Rooms per Floor must use the responsive full-screen selection grid.")
 		return
 	var first_room_option := rooms_grid.get_child(0) as Button
-	var last_room_option := rooms_grid.get_child(10) as Button
-	if first_room_option == null or last_room_option == null or int(first_room_option.get_meta("rooms_value", -1)) != 2 or int(last_room_option.get_meta("rooms_value", -1)) != 12:
-		_fail("Rooms per Floor must cover the inclusive range from two to twelve rooms.")
+	var last_room_option := rooms_grid.get_child(98) as Button
+	var unsupported_room_option := rooms_grid.get_child(11) as Button
+	if first_room_option == null or last_room_option == null or int(first_room_option.get_meta("rooms_value", -1)) != 2 or int(last_room_option.get_meta("rooms_value", -1)) != 100:
+		_fail("Rooms per Floor must cover the inclusive range from two to one hundred rooms.")
+		return
+	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 13 or not unsupported_room_option.disabled or int(rooms_grid.get_child(10).get_meta("rooms_value", -1)) != 12:
+		_fail("The current 48 × 32 m footprint must allow twelve rooms and disable thirteen or more until rooms can retain the minimum size.")
 		return
 	var selected_room_option := rooms_grid.get_child(6) as Button
 	if selected_room_option == null or selected_room_option.text != "8":
