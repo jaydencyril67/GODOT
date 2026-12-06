@@ -4609,7 +4609,7 @@ func _create_balcony_door_panel_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
-	var pane_color := Color(0.70, 0.84, 0.90, 0.34)
+	var pane_color := _get_building_glass_color()
 	var frame_color := Color("#AAB4B5")
 	var seal_color := Color("#37444A")
 	var hardware_color := Color("#303A3E")
@@ -4677,10 +4677,11 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 	door_material.vertex_color_use_as_albedo = true
 	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.18
-	door_material.metallic = 0.12
+	door_material.roughness = 0.12 if glass_type == "Transparent" else 0.24
+	door_material.metallic = 0.10
 	door_material.clearcoat_enabled = true
-	door_material.clearcoat = 0.20
+	door_material.clearcoat = 0.18
+	door_material.clearcoat_roughness = door_material.roughness
 	door_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	balcony_door_multimesh.material_override = door_material
 	balcony_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -4688,6 +4689,8 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 	balcony_door_multimesh.set_meta("balcony_door_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("panel_leaf_count", leaf_count)
 	balcony_door_multimesh.set_meta("opening_style", "paired_horizontal_sliding_glass_panels")
+	balcony_door_multimesh.set_meta("glass_type", glass_type)
+	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.add_child(balcony_door_multimesh)
 
