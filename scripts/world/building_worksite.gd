@@ -609,7 +609,10 @@ func _build_configuration_controls() -> void:
 	_update_floor_count_display()
 	_build_configuration_page_navigation()
 
-	actions_row = HBoxContainer.new() if not _is_narrow_layout() else VBoxContainer.new()
+	if _is_narrow_layout():
+		actions_row = VBoxContainer.new()
+	else:
+		actions_row = HBoxContainer.new()
 	actions_row.name = "BuildingWorksiteActions"
 	actions_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
