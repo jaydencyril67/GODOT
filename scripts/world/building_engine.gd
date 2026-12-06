@@ -6,7 +6,7 @@ extends RefCounted
 const MIN_FLOOR_COUNT := 1
 const MAX_FLOOR_COUNT := 30
 const MIN_ROOMS_PER_FLOOR := 2
-const MAX_ROOMS_PER_FLOOR := 12
+const MAX_ROOMS_PER_FLOOR := 100
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
@@ -77,7 +77,19 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
-		return {"ok": false, "error": "Choose between 2 and 12 rooms per floor."}
+		return {"ok": false, "error": "Choose between 2 and 100 rooms per floor."}
+	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
+	if preview_target.has_method("get_max_supported_rooms_per_floor"):
+		maximum_supported_rooms = clampi(
+			int(preview_target.call("get_max_supported_rooms_per_floor")),
+			MIN_ROOMS_PER_FLOOR,
+			MAX_ROOMS_PER_FLOOR
+		)
+	if requested_rooms_per_floor > maximum_supported_rooms:
+		return {
+			"ok": false,
+			"error": "This building footprint supports up to %d rooms per floor while preserving the 6.8 × 14.2 m minimum room size." % maximum_supported_rooms
+		}
 	if not VALID_DOOR_TYPES.has(requested_door_type):
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the door opening type."}
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):
@@ -110,6 +122,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_configuration", configuration.duplicate(true))
 	preview_target.set_meta("building_engine_floor_count", requested_floor_count)
 	preview_target.set_meta("building_engine_rooms_per_floor", requested_rooms_per_floor)
+	preview_target.set_meta("building_engine_maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
