@@ -510,7 +510,7 @@ func _build_configuration_controls() -> void:
 	heading.name = "BuildingConfigurationHeading"
 	heading.text = "SELECT BUILDING COMPONENT"
 	heading.custom_minimum_size.y = _scaled(58.0)
-	heading.add_theme_font_size_override("font_size", _scaled_font(26))
+	_apply_worksite_typography(heading, 26)
 	heading.add_theme_color_override("font_color", TEXT_MAIN)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	configuration_stack.add_child(heading)
@@ -524,70 +524,68 @@ func _build_configuration_controls() -> void:
 
 	component_page_grids.clear()
 	configuration_buttons.clear()
-	for page_index in range(2):
-		var page_grid := GridContainer.new()
-		page_grid.name = "BuildingConfigurationPage_%d" % page_index
-		page_grid.columns = 5 if not _is_narrow_layout() else 2
-		page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
-		page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-		page_grid.visible = page_index == 0
-		component_page_grids.append(page_grid)
-		component_page_viewport.add_child(page_grid)
+	var page_grid := GridContainer.new()
+	page_grid.name = "BuildingConfigurationPage_0"
+	page_grid.columns = 5 if not _is_narrow_layout() else 2
+	page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+	page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+	component_page_grids.append(page_grid)
+	component_page_viewport.add_child(page_grid)
 
 	floor_count_button = _create_configuration_button(
 		"BuildingFloorCountButton", _open_floor_count_picker
 	)
-	component_page_grids[0].add_child(floor_count_button)
+	page_grid.add_child(floor_count_button)
 	configuration_buttons.append(floor_count_button)
 
 	rooms_per_floor_button = _create_configuration_button(
 		"BuildingRoomsPerFloorButton", _open_rooms_per_floor_picker
 	)
-	component_page_grids[0].add_child(rooms_per_floor_button)
+	page_grid.add_child(rooms_per_floor_button)
 	configuration_buttons.append(rooms_per_floor_button)
 
 	door_type_button = _create_configuration_button(
 		"BuildingDoorTypeButton", _open_door_type_picker
 	)
-	component_page_grids[0].add_child(door_type_button)
+	page_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
 
 	building_style_button = _create_configuration_button(
 		"BuildingStyleButton", _open_building_style_picker
 	)
-	component_page_grids[0].add_child(building_style_button)
+	page_grid.add_child(building_style_button)
 	configuration_buttons.append(building_style_button)
 
 	glass_type_button = _create_configuration_button(
 		"BuildingGlassTypeButton", _open_glass_type_picker
 	)
-	component_page_grids[0].add_child(glass_type_button)
+	page_grid.add_child(glass_type_button)
 	configuration_buttons.append(glass_type_button)
 
 	balcony_button = _create_configuration_button(
 		"BuildingBalconyButton", _open_balcony_picker
 	)
-	component_page_grids[1].add_child(balcony_button)
+	page_grid.add_child(balcony_button)
 	configuration_buttons.append(balcony_button)
 
 	floor_design_button = _create_configuration_button(
 		"BuildingFloorDesignButton", _open_floor_design_picker
 	)
-	component_page_grids[1].add_child(floor_design_button)
+	page_grid.add_child(floor_design_button)
 	configuration_buttons.append(floor_design_button)
 
 	ceiling_design_button = _create_configuration_button(
 		"BuildingCeilingDesignButton", _open_ceiling_design_picker
 	)
-	component_page_grids[1].add_child(ceiling_design_button)
+	page_grid.add_child(ceiling_design_button)
 	configuration_buttons.append(ceiling_design_button)
 
 	paint_button = _create_configuration_button(
 		"BuildingPaintButton", _open_paint_picker
 	)
-	component_page_grids[1].add_child(paint_button)
+	page_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
 	_update_floor_count_display()
@@ -624,7 +622,6 @@ func _build_configuration_controls() -> void:
 		action_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions_row.add_child(action_spacer)
 		actions_row.add_child(create_building_button)
-
 
 func _create_configuration_button(button_name: String, open_picker: Callable) -> Button:
 	var button := _button("", false, Color("#49463F"))
@@ -677,16 +674,14 @@ func _build_configuration_page_navigation() -> void:
 func _show_configuration_page(page_index: int) -> void:
 	if component_page_grids.is_empty():
 		return
-	component_page_index = clampi(page_index, 0, component_page_grids.size() - 1)
-	for index in range(component_page_grids.size()):
-		component_page_grids[index].visible = index == component_page_index
+	component_page_index = 0
+	component_page_grids[0].visible = true
 	if is_instance_valid(component_page_indicator):
-		component_page_indicator.text = "PAGE %d / %d" % [component_page_index + 1, component_page_grids.size()]
+		component_page_indicator.text = "PAGE 1 / 1"
 	if is_instance_valid(component_page_previous):
-		component_page_previous.disabled = component_page_index <= 0
+		component_page_previous.disabled = true
 	if is_instance_valid(component_page_next):
-		component_page_next.disabled = component_page_index >= component_page_grids.size() - 1
-
+		component_page_next.disabled = true
 
 func _show_previous_configuration_page() -> void:
 	_show_configuration_page(component_page_index - 1)
@@ -711,11 +706,11 @@ func _apply_shell_layout() -> void:
 	if is_instance_valid(back_button):
 		back_button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 116.0), _scaled(46.0 if narrow else 48.0))
 	if is_instance_valid(title_label):
-		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
+		_apply_worksite_typography(title_label, 18 if narrow else 20)
 	if is_instance_valid(worksite_status_caption):
-		worksite_status_caption.add_theme_font_size_override("font_size", _scaled_font(10))
+		_apply_worksite_typography(worksite_status_caption, 10)
 	if is_instance_valid(worksite_status_value):
-		worksite_status_value.add_theme_font_size_override("font_size", _scaled_font(15 if narrow else 17))
+		_apply_worksite_typography(worksite_status_value, 15 if narrow else 17)
 	if is_instance_valid(configuration_stack):
 		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
 	if is_instance_valid(component_page_viewport):
@@ -727,14 +722,14 @@ func _apply_shell_layout() -> void:
 	for button in configuration_buttons:
 		if is_instance_valid(button):
 			button.custom_minimum_size = Vector2(_scaled(150.0 if narrow else 180.0), _scaled(58.0))
-			button.add_theme_font_size_override("font_size", _scaled_font(15 if narrow else 16))
+			_apply_worksite_typography(button, 15 if narrow else 18)
 	if is_instance_valid(component_page_previous):
 		component_page_previous.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
 	if is_instance_valid(component_page_next):
 		component_page_next.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
 	if is_instance_valid(component_page_indicator):
 		component_page_indicator.custom_minimum_size.x = _scaled(92.0)
-		component_page_indicator.add_theme_font_size_override("font_size", _scaled_font(12))
+		_apply_worksite_typography(component_page_indicator, 12)
 	if is_instance_valid(actions_row):
 		actions_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
 	if is_instance_valid(cancel_button):
@@ -751,11 +746,19 @@ func _on_viewport_size_changed() -> void:
 	_apply_shell_layout()
 
 
+func _apply_worksite_typography(control: Control, font_size: int) -> void:
+	var stix_font := FontVariation.new()
+	stix_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
+	stix_font.variation_embolden = 0.7
+	control.add_theme_font_override("font", stix_font)
+	control.add_theme_font_size_override("font_size", _scaled_font(font_size))
+
+
 func _button(value: String, primary: bool, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", _scaled_font(17))
+	_apply_worksite_typography(button, 17)
 	button.add_theme_color_override("font_color", TEXT_MAIN)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
 	var normal := StyleBoxFlat.new()
