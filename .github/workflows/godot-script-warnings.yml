@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: gdscript-warning-scan-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the full scan running while rapid fixes are pushed to main.
+  cancel-in-progress: false
 
 jobs:
   warning-scan:
