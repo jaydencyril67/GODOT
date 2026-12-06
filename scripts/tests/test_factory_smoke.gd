@@ -312,7 +312,7 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
-	if not factory_source.contains("WINDOW_OPENING_COUNT := FLOOR_COUNT * 20") or not factory_source.contains("WINDOW_LONG_ELEVATION_CENTERS := [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]") or not factory_source.contains("WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]") or not factory_source.contains("front_windows = WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("end_wall_windows.erase(0.0)") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true") != 2:
+	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("end_wall_windows.erase(0.0)") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
 		return
 	var elevator_script_file := FileAccess.open("res://scripts/world/test_factory_elevator_system.gd", FileAccess.READ)
@@ -693,7 +693,7 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
 		return
 	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 201 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 804 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
-		_fail("All 200 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
+		_fail("All 201 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
 		return
 	if factory_source.count("_append_window_glazing(stair_rail_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
@@ -1033,9 +1033,9 @@ func _run_test_factory_test() -> void:
 		_fail("All window openings must now have glazing.")
 		return
 	if int(building.get_meta("window_glass_pane_count", -1)) != 201:
-		_fail("Stage 3.2 must glaze all 200 room-owned window openings without glazing the main entrance.")
+		_fail("Stage 3.2 must glaze all 201 room-owned window openings without glazing the main entrance.")
 		return
-	if int(building.get_meta("window_frame_component_count", -1)) != 800:
+	if int(building.get_meta("window_frame_component_count", -1)) != 804:
 		_fail("Every window opening must have four integrated frame rails.")
 		return
 	var glazing_visual := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
@@ -1047,7 +1047,7 @@ func _run_test_factory_test() -> void:
 		_fail("The entrance glazing must use restrained blue-grey glass with low reflections.")
 		return
 	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
-		_fail("The fixed glazing mesh must contain 200 room-owned windows, two side lights and one transom.")
+		_fail("The fixed glazing mesh must contain 201 room-owned windows, two side lights and one transom.")
 		return
 	if int(glazing_visual.get_meta("window_pane_count", -1)) != 201 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3:
 		_fail("Window panes and the three fixed entrance panels must remain separately countable.")
@@ -1057,7 +1057,7 @@ func _run_test_factory_test() -> void:
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 402 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
-		_fail("All 200 facade windows must use one shared, single-surface operable-window MultiMesh.")
+		_fail("All 201 facade windows must use one shared, single-surface operable-window MultiMesh.")
 		return
 	if int(operable_windows.get_meta("window_count", -1)) != 201 or int(operable_windows.get_meta("panel_leaf_count", -1)) != 402 or int(operable_windows.get_meta("fixed_panel_count", -1)) != 201 or int(operable_windows.get_meta("sliding_panel_count", -1)) != 201 or str(operable_windows.get_meta("opening_style", "")) != "two_panel_horizontal_slider_one_fixed_one_movable":
 		_fail("Every opening must have two aligned glazed sliding panels: one fixed and one horizontally movable.")
@@ -1080,7 +1080,7 @@ func _run_test_factory_test() -> void:
 		_fail("Window tracks and frame seals must be merged into the existing interior-detail mesh.")
 		return
 	if int(building.get_meta("window_finish_render_batch_count", -1)) != 1 or int(window_finish_visual.get_meta("window_horizontal_track_run_count", -1)) != 402 or int(window_finish_visual.get_meta("window_vertical_seal_run_count", -1)) != 402 or int(window_finish_visual.get_meta("window_sill_drip_detail_count", -1)) != 201 or int(window_finish_visual.get_meta("window_finish_detail_component_count", -1)) != 1005:
-		_fail("Stage 4.6 must finish all 200 room-owned windows with paired tracks, side seals and sill edges in one shared detail batch.")
+		_fail("Stage 4.6 must finish all 201 room-owned windows with paired tracks, side seals and sill edges in one shared detail batch.")
 		return
 	if str(window_finish_visual.get_meta("window_finish_profile", "")) != "dual_channel_tracks_compression_seals_and_sill_drip_edge" or window_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or window_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or int(window_finish_visual.get_meta("texture_count", -1)) != 0:
 		_fail("Window finishing details must remain textureless, shadow-free and part of the low-cost interior detail surface.")
@@ -1090,7 +1090,7 @@ func _run_test_factory_test() -> void:
 		return
 	var window_catalogue: Array = factory.get("window_data")
 	if window_catalogue.size() != 201 or int(building.get_meta("window_openable_count", -1)) != 201:
-		_fail("The ten-floor window catalogue must contain exactly 200 uniquely positioned, room-owned opening panels.")
+		_fail("The ten-floor window catalogue must contain exactly 201 uniquely positioned, room-owned opening panels.")
 		return
 	var window_floor_counts: Dictionary = {}
 	var window_ids: Dictionary = {}
@@ -1154,7 +1154,7 @@ func _run_test_factory_test() -> void:
 			return
 		var frame_offset := absf(float(window_record["frame_normal_position"]) - float(window_record["glass_normal_position"]))
 		if not is_equal_approx(frame_offset, 0.095) or not is_equal_approx(float(window_record["glass_width"]), 3.0) or not is_equal_approx(float(window_record["glass_height"]), 2.0):
-			_fail("All 200 panes must fit the same 3.0 x 2.04 m inset within their matching perimeter frames.")
+			_fail("All 201 panes must fit the same 3.0 x 2.04 m inset within their matching perimeter frames.")
 			return
 		var elevation_key := "%d-%s" % [window_floor, window_elevation]
 		elevation_centres[elevation_key] = int(elevation_centres.get(elevation_key, 0)) + 1
@@ -1251,7 +1251,7 @@ func _run_test_factory_test() -> void:
 	var window_collision_shapes: Array = factory.get("window_collision_shapes")
 	var shared_building_collision := building.find_child("TestBuildingCollision", true, false) as StaticBody3D
 	if window_collision_shapes.size() != 201 or shared_building_collision == null:
-		_fail("All 200 operable windows must have an independently switchable collider on the existing building body.")
+		_fail("All 201 operable windows must have an independently switchable collider on the existing building body.")
 		return
 	for window_collision_shape in window_collision_shapes:
 		if not is_instance_valid(window_collision_shape) or not window_collision_shape is CollisionShape3D or not window_collision_shape.shape is BoxShape3D or window_collision_shape.get_parent() != shared_building_collision:
