@@ -4605,6 +4605,166 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 	return Transform3D(base_basis, closed_center + slide_offset)
 
 
+func _create_balcony_door_panel_mesh() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
+	var pane_color := Color(0.70, 0.84, 0.90, 0.34)
+	var frame_color := Color("#AAB4B5")
+	var seal_color := Color("#37444A")
+	var hardware_color := Color("#303A3E")
+	_append_colored_box(tool,
+		Vector3(leaf_width - 0.14, BALCONY_DOOR_HEIGHT - 0.14, 0.045),
+		Vector3.ZERO, pane_color)
+	for side in [-1.0, 1.0]:
+		_append_colored_box(tool, Vector3(0.07, BALCONY_DOOR_HEIGHT, 0.09),
+			Vector3(side * (leaf_width * 0.5 - 0.035), 0.0, 0.015), frame_color)
+		_append_colored_box(tool, Vector3(leaf_width, 0.07, 0.09),
+			Vector3(0.0, side * (BALCONY_DOOR_HEIGHT * 0.5 - 0.035), 0.015), frame_color)
+	_append_colored_box(tool, Vector3(0.024, BALCONY_DOOR_HEIGHT - 0.18, 0.03),
+		Vector3(0.0, 0.0, 0.045), seal_color)
+	_append_colored_box(tool, Vector3(0.035, 0.16, 0.035),
+		Vector3(leaf_width * 0.30, 0.0, 0.075), hardware_color)
+	_append_colored_box(tool, Vector3(0.09, 0.025, 0.04),
+		Vector3(leaf_width * 0.30, 0.055, 0.075), hardware_color)
+	tool.generate_normals()
+	tool.index()
+	return tool.commit()
+
+
+func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progress: float) -> Transform3D:
+	if balcony_index < 0 or balcony_index >= balcony_data.size():
+		return Transform3D.IDENTITY
+	var balcony: Dictionary = balcony_data[balcony_index]
+	var center_x := float(balcony.get("center_along_wall", 0.0))
+	var floor_y := float(balcony.get("floor_y", 0.0))
+	var wall_z := float(balcony.get("fixed_wall_position", BUILDING_SIZE.y * 0.5))
+	var outward := signf(wall_z)
+	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
+	var side := -1.0 if leaf_index == 0 else 1.0
+	var closed_x := center_x + side * leaf_width * 0.5
+	var slide_offset := side * BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0)
+	var panel_position := Vector3(
+		closed_x + slide_offset,
+		floor_y + BALCONY_DOOR_HEIGHT * 0.5,
+		wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
+	)
+	return Transform3D(Basis.IDENTITY, panel_position)
+
+
+func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) -> void:
+	if balcony_data.is_empty():
+		building.set_meta("balcony_door_count", 0)
+		return
+	var panel_mesh := _create_balcony_door_panel_mesh()
+	if panel_mesh == null or panel_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] The combined balcony sliding-door panel could not be generated.")
+		return
+	var leaf_count := balcony_data.size() * 2
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = panel_mesh
+	multimesh.instance_count = leaf_count
+	for balcony_index in range(balcony_data.size()):
+		multimesh.set_instance_transform(balcony_index * 2, _get_balcony_door_leaf_transform(balcony_index, 0, 0.0))
+		multimesh.set_instance_transform(balcony_index * 2 + 1, _get_balcony_door_leaf_transform(balcony_index, 1, 0.0))
+
+	balcony_door_multimesh = MultiMeshInstance3D.new()
+	balcony_door_multimesh.name = "TestBuildingBalconyDoors"
+	balcony_door_multimesh.multimesh = multimesh
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color.WHITE
+	door_material.vertex_color_use_as_albedo = true
+	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	door_material.roughness = 0.18
+	door_material.metallic = 0.12
+	door_material.clearcoat_enabled = true
+	door_material.clearcoat = 0.20
+	door_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	balcony_door_multimesh.material_override = door_material
+	balcony_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	balcony_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	balcony_door_multimesh.set_meta("balcony_door_count", balcony_data.size())
+	balcony_door_multimesh.set_meta("panel_leaf_count", leaf_count)
+	balcony_door_multimesh.set_meta("opening_style", "paired_horizontal_sliding_glass_panels")
+	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
+	building.add_child(balcony_door_multimesh)
+
+	balcony_door_interaction_area = Area3D.new()
+	balcony_door_interaction_area.name = "OpenableBalconyDoorInteractionArea"
+	balcony_door_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	balcony_door_interaction_area.collision_mask = 0
+	balcony_door_interaction_area.monitoring = false
+	balcony_door_interaction_area.monitorable = true
+	balcony_door_interaction_area.set_meta("interaction_type", "balcony_door")
+	for balcony_index in range(balcony_data.size()):
+		var record: Dictionary = balcony_data[balcony_index]
+		var leaf_width := BALCONY_DOOR_WIDTH * 0.5
+		for leaf_index in range(2):
+			var collision_shape := CollisionShape3D.new()
+			collision_shape.name = "BalconyDoorPanelCollision_%03d_%d" % [balcony_index, leaf_index]
+			var panel_shape := BoxShape3D.new()
+			panel_shape.size = Vector3(leaf_width * 0.94, BALCONY_DOOR_HEIGHT * 0.96, 0.14)
+			collision_shape.shape = panel_shape
+			collision_shape.transform = _get_balcony_door_leaf_transform(balcony_index, leaf_index, 0.0)
+			collision_body.add_child(collision_shape)
+			balcony_door_collision_shapes.append(collision_shape)
+
+		var interaction_shape := CollisionShape3D.new()
+		interaction_shape.name = "BalconyDoorInteractionShape_%03d" % balcony_index
+		var interaction_box := BoxShape3D.new()
+		interaction_box.size = Vector3(BALCONY_DOOR_WIDTH + 0.55, BALCONY_DOOR_HEIGHT + 0.30, 0.90)
+		interaction_shape.shape = interaction_box
+		var wall_z := float(record.get("fixed_wall_position", BUILDING_SIZE.y * 0.5))
+		var outward := signf(wall_z)
+		interaction_shape.transform = Transform3D(
+			Basis.IDENTITY,
+			Vector3(
+				float(record.get("center_along_wall", 0.0)),
+				float(record.get("floor_y", 0.0)) + BALCONY_DOOR_HEIGHT * 0.5,
+				wall_z + outward * (WALL_THICKNESS * 0.5 + 0.43)
+			)
+		)
+		interaction_shape.set_meta("interaction_index", balcony_index)
+		balcony_door_interaction_area.add_child(interaction_shape)
+		balcony_door_interaction_shapes.append(interaction_shape)
+	building.add_child(balcony_door_interaction_area)
+	building.set_meta("balcony_door_count", balcony_data.size())
+	building.set_meta("balcony_door_panel_leaf_count", leaf_count)
+	building.set_meta("balcony_door_transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
+	building.set_meta("balcony_door_opening_system", "interactive_paired_glass_sliding_panels")
+	building.set_meta("balcony_door_access_area_count", balcony_door_interaction_shapes.size())
+
+
+func _set_balcony_door_open(balcony_index: int, open: bool) -> void:
+	if balcony_index < 0 or balcony_index >= balcony_data.size() or balcony_door_multimesh == null:
+		return
+	if balcony_door_tweens.has(balcony_index):
+		var old_tween: Tween = balcony_door_tweens[balcony_index]
+		if is_instance_valid(old_tween) and old_tween.is_running():
+			old_tween.kill()
+	balcony_door_open_states[balcony_index] = open
+	var current := float(balcony_door_progress.get(balcony_index, 0.0))
+	var target := 1.0 if open else 0.0
+	var tween := create_tween()
+	balcony_door_tweens[balcony_index] = tween
+	tween.tween_method(Callable(self, "_set_balcony_door_visual_progress").bind(balcony_index),
+		current, target, BALCONY_DOOR_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _set_balcony_door_visual_progress(progress: float, balcony_index: int) -> void:
+	if balcony_index < 0 or balcony_index >= balcony_data.size() or balcony_door_multimesh == null:
+		return
+	balcony_door_progress[balcony_index] = progress
+	for leaf_index in range(2):
+		var transform := _get_balcony_door_leaf_transform(balcony_index, leaf_index, progress)
+		balcony_door_multimesh.multimesh.set_instance_transform(balcony_index * 2 + leaf_index, transform)
+		var collision_index := balcony_index * 2 + leaf_index
+		if collision_index < balcony_door_collision_shapes.size():
+			balcony_door_collision_shapes[collision_index].transform = transform
+
+
 func _set_window_open(window_index: int, open: bool) -> void:
 	if window_index < 0 or window_index >= window_data.size() or window_panel_multimesh == null:
 		return
