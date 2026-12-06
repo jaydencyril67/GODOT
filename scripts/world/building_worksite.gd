@@ -621,6 +621,17 @@ func _build_configuration_controls() -> void:
 	page_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
+	var roof_access_button := _create_configuration_button(
+		"BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info
+	)
+	roof_access_button.text = "ROOF & ACCESS\\nAUTOMATIC"
+	roof_access_button.set_meta("automatic_system_information_only", true)
+	page_grid.add_child(roof_access_button)
+	configuration_buttons.append(roof_access_button)
+	set_meta("automatic_roof_access_configuration_available", true)
+	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
+	set_meta("single_floor_vertical_access_policy", "no_stairs_no_elevator")
+
 	_update_floor_count_display()
 	_build_configuration_page_navigation()
 
@@ -658,6 +669,19 @@ func _build_configuration_controls() -> void:
 		action_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions_row.add_child(action_spacer)
 		actions_row.add_child(create_building_button)
+
+
+func _show_automatic_roof_access_info() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.name = "BuildingAutomaticRoofAccessInfo"
+	dialog.title = "AUTOMATIC BUILDING STRUCTURE"
+	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\\n5+ FLOORS: Roofless top, preserving the skyscraper profile\\n1 FLOOR: No staircase, elevator or elevator shaft\\n2+ FLOORS: Existing staircase and elevator systems remain enabled\\n\\nThese rules are automatic and cannot be changed from the Worksite."
+	dialog.ok_button_text = "UNDERSTOOD"
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(560, 340))
+
 
 func _create_configuration_button(button_name: String, open_picker: Callable) -> Button:
 	var button := _button("", false, Color("#49463F"))
