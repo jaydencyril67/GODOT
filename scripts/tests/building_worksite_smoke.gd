@@ -1044,13 +1044,13 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("ceiling_design", "")) != "Classic Ornamental" or str(rebuilt_building.get_meta("building_engine_ceiling_design", "")) != "Classic Ornamental":
 		_fail("The rebuilt Test Factory must retain the selected POP ceiling design.")
 		return
-	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
-	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 1 or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Classic Ornamental":
-		_fail("The Test Factory must render the selected POP ceiling design as one combined raised-geometry mesh.")
+	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
+	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 2 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Classic Ornamental" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
+		_fail("The selected POP design must rebuild the integrated architectural ceiling, not a separate decoration mesh.")
 		return
 	var pop_ceiling_material := pop_ceiling_visual.material_override as StandardMaterial3D
-	if pop_ceiling_material == null or not pop_ceiling_material.albedo_color.is_equal_approx(Color("#FFFEFA")):
-		_fail("Raised POP mouldings must use a clearly visible matte plaster finish.")
+	if pop_ceiling_material == null or not pop_ceiling_material.albedo_color.is_equal_approx(Color("#F4F1E9")):
+		_fail("Integrated POP mouldings must share the white matte gypsum ceiling finish.")
 		return
 	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
