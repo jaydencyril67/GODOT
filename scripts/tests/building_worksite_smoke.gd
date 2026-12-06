@@ -867,8 +867,22 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var tinted_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
 	var tinted_balcony_material := tinted_balcony_glass.material_override as StandardMaterial3D if tinted_balcony_glass != null else null
+	var tinted_balcony_doors := factory.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
+	var tinted_balcony_door_material := tinted_balcony_doors.material_override as StandardMaterial3D if tinted_balcony_doors != null else null
 	if not bool(balcony_enable_result.get("ok", false)) or tinted_balcony_glass == null or tinted_balcony_material == null or str(tinted_balcony_glass.get_meta("glass_type", "")) != "Tinted" or tinted_balcony_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not tinted_balcony_material.albedo_color.is_equal_approx(Color(0.38, 0.54, 0.66, 0.34)) or str(tinted_balcony_glass.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass":
 		_fail("Balcony safety-glass railings must use the selected Tinted glass profile when balconies are enabled.")
+		return
+	if tinted_balcony_doors == null or tinted_balcony_door_material == null or str(tinted_balcony_doors.get_meta("glass_type", "")) != "Tinted" or not tinted_balcony_door_material.vertex_color_use_as_albedo or not is_equal_approx(tinted_balcony_door_material.roughness, 0.24):
+		_fail("Balcony sliding glass doors must retain the selected Tinted glass material and vertex-color pane finish.")
+		return
+	var tinted_balcony_door_colors: PackedColorArray = tinted_balcony_doors.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var has_tinted_balcony_door_pane := false
+	for pane_vertex_color in tinted_balcony_door_colors:
+		if pane_vertex_color.is_equal_approx(Color(0.38, 0.54, 0.66, 0.34)):
+			has_tinted_balcony_door_pane = true
+			break
+	if not has_tinted_balcony_door_pane:
+		_fail("Balcony sliding-door pane vertices must carry the selected Tinted glass color.")
 		return
 
 	var transparent_balcony_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
@@ -877,8 +891,22 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var transparent_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
 	var transparent_balcony_material := transparent_balcony_glass.material_override as StandardMaterial3D if transparent_balcony_glass != null else null
+	var transparent_balcony_doors := factory.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
+	var transparent_balcony_door_material := transparent_balcony_doors.material_override as StandardMaterial3D if transparent_balcony_doors != null else null
 	if not bool(transparent_balcony_result.get("ok", false)) or transparent_balcony_glass == null or transparent_balcony_material == null or str(transparent_balcony_glass.get_meta("glass_type", "")) != "Transparent" or not transparent_balcony_material.albedo_color.is_equal_approx(Color(0.84, 0.93, 0.98, 0.13)) or str(transparent_balcony_glass.get_meta("glazing_material_profile", "")) != "low_reflection_clear_glass":
 		_fail("Balcony safety-glass railings must switch to the selected Transparent glass profile after a rebuild.")
+		return
+	if transparent_balcony_doors == null or transparent_balcony_door_material == null or str(transparent_balcony_doors.get_meta("glass_type", "")) != "Transparent" or not is_equal_approx(transparent_balcony_door_material.roughness, 0.12):
+		_fail("Balcony sliding glass doors must switch to the selected Transparent glass material after a rebuild.")
+		return
+	var transparent_balcony_door_colors: PackedColorArray = transparent_balcony_doors.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var has_transparent_balcony_door_pane := false
+	for pane_vertex_color in transparent_balcony_door_colors:
+		if pane_vertex_color.is_equal_approx(Color(0.84, 0.93, 0.98, 0.13)):
+			has_transparent_balcony_door_pane = true
+			break
+	if not has_transparent_balcony_door_pane:
+		_fail("Balcony sliding-door pane vertices must switch to the selected Transparent glass color.")
 		return
 
 	factory.queue_free()
