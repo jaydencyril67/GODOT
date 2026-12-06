@@ -495,8 +495,8 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("room_door_count", total_room_door_count)
 	set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
 	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
-	set_meta("minimum_room_width_metres", 6.8)
-	set_meta("minimum_room_depth_metres", 14.2)
+	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
+	set_meta("room_dimensions_auto_calculated", true)
 	set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 
 
@@ -506,9 +506,8 @@ func _get_minimum_room_width_for_layout(room_count: int, merge_lobby: bool, requ
 	if room_count <= 0 or usable_width <= 0.0:
 		return 0.0
 	if merge_lobby and room_count > 1:
-		var lobby_width := minf(16.0, usable_width * 0.5)
-		var flank_room_width := (usable_width - lobby_width) / float(room_count - 1)
-		return minf(lobby_width, flank_room_width)
+		var standard_bay_width := usable_width / float(room_count + 1)
+		return standard_bay_width
 	return usable_width / float(room_count)
 
 
@@ -517,9 +516,6 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 		return false
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
-	var room_depth := effective_depth * 0.5 - 1.8
-	if room_depth + 0.001 < 14.2:
-		return false
 	var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
 	if ground_front_count % 2 == 0:
 		ground_front_count -= 1
@@ -533,7 +529,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	)
 	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_front_count, false, effective_width))
 	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_rear_count, false, effective_width))
-	return minimum_width + 0.001 >= 6.8
+	return minimum_width + 0.001 >= 3.4
 
 
 func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_depth: float = -1.0) -> int:
@@ -2418,15 +2414,17 @@ func _append_stage_5_5_ceiling_details(tool: SurfaceTool, unit_box: BoxMesh, flo
 	# Room ceiling trim follows each configured room centre, width and depth.
 	for is_front_row in [false, true]:
 		var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-		var room_panel_depth := clampf(room_depth - 1.8, 11.8, 26.0)
+		var room_panel_depth := maxf(0.6, room_depth - 1.8)
 		var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 			var room_x := float(room_record["center_x"])
 			var room_width := float(room_record["right_x"]) - float(room_record["left_x"])
+			var outer_trim_width := maxf(0.6, minf(6.55, room_width - 0.24))
+			var inner_trim_width := maxf(0.5, minf(6.25, room_width - 0.55))
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				minf(6.55, room_width - 0.24), room_panel_depth, panel_detail_y - 0.018, 0.036, 0.050)
+				outer_trim_width, room_panel_depth, panel_detail_y - 0.018, 0.036, 0.050)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
-				minf(6.25, room_width - 0.55), room_panel_depth - 0.6, panel_detail_y - 0.058, 0.030, 0.034)
+				inner_trim_width, maxf(0.4, room_panel_depth - 0.6), panel_detail_y - 0.058, 0.030, 0.034)
 			_append_ceiling_trim_frame(tool, unit_box, room_x, room_z,
 				1.62, 0.59, ceiling_y - 0.030, 0.022, 0.026)
 
@@ -3828,8 +3826,11 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 			return layout
 		var flank_room_count := room_count - 1
 		var half_flank_count := floori(float(flank_room_count) / 2.0)
-		var lobby_width := minf(16.0, usable_width * 0.5)
-		var flank_width := (usable_width - lobby_width) / float(flank_room_count)
+		# A lobby uses two standard bays. Its size is derived from the
+		# available width and selected room count, never a fixed metre value.
+		var standard_bay_width := usable_width / float(room_count + 1)
+		var lobby_width := standard_bay_width * 2.0
+		var flank_width := standard_bay_width
 		for index in range(half_flank_count):
 			var room_left := left_edge + float(index) * flank_width
 			var room_right := room_left + flank_width
