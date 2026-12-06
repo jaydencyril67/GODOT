@@ -52,6 +52,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
 	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 28})
+	var unsupported_shape: Dictionary = invalid_engine.apply_configuration(factory, {"building_shape": "Star"})
+	var invalid_multifloor_depth: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 2, "building_depth_metres": 10})
 	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 8})
 	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 402})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
@@ -69,6 +71,12 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_rooms_too_dense.get("ok", true)):
 		_fail("The Building Engine must reject values outside 2–100 and reject counts that exceed the footprint's room-owned window clearance.")
+		return
+	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "building_shape_generation":
+		_fail("Unimplemented non-square shape selections must fail explicitly instead of silently producing a square building.")
+		return
+	if bool(invalid_multifloor_depth.get("ok", true)) or str(invalid_multifloor_depth.get("stage", "")) != "vertical_access_validation":
+		_fail("A multi-floor building that is too shallow for the existing stairwell must fail with a specific vertical-access diagnostic.")
 		return
 	if bool(invalid_width_too_small.get("ok", true)) or bool(invalid_depth_too_large.get("ok", true)):
 		_fail("The Building Engine must reject invalid building dimensions outside the supported 2 m footprint steps.")
