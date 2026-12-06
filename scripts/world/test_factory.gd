@@ -1824,7 +1824,7 @@ func _build_test_factory_building() -> void:
 	var secondary_concrete_material := _create_stage_5_2_secondary_concrete_material()
 	var graphite_facade_material := _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
 	if building_body_type == "Skyscraper Body":
-		graphite_facade_material.albedo_color = Color("#343B40")
+		graphite_facade_material.albedo_color = exterior_paint_color
 		graphite_facade_material.metallic = 0.48
 		graphite_facade_material.roughness = 0.34
 	var visual := MeshInstance3D.new()
