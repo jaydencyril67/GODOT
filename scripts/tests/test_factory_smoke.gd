@@ -847,8 +847,8 @@ func _run_test_factory_test() -> void:
 	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
 		_fail("The three-material exterior must remain one combined mesh with three grouped material surfaces.")
 		return
-	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_floor_bands_and_roof_crown"]:
-		_fail("The combined exterior must contain the three approved material surfaces in their intended roles.")
+	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]:
+		_fail("The conventional exterior must contain the three approved material surfaces, with no roof-crown role on the ten-floor roofless building.")
 		return
 	if str(building.get_meta("architectural_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.5":
 		_fail("The building must identify current Stage 5.5 while preserving Stages 5.1–5.4 and all completed Stage 4 architectural work.")
