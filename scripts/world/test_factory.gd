@@ -1259,7 +1259,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ground_front_window_centers_x", _get_room_window_centers_for_floor(0, true))
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
-	building.set_meta("interior_partition_count", floor_count * 12)
+	building.set_meta("interior_partition_count", floor_count * rooms_per_floor)
 	building.set_meta("has_roof", floor_count <= 4)
 	building.set_meta("roof_profile", "solid_conventional_roof_for_one_to_four_floors" if floor_count <= 4 else "roofless_open_top_for_five_or_more_floors")
 	building.set_meta("has_glass", true)
