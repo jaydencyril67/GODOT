@@ -158,33 +158,28 @@ var title_label: Label
 var create_building_button: Button
 var workspace: Control
 var configuration_stack: VBoxContainer
+var component_page_viewport: VBoxContainer
+var component_page_grids: Array[GridContainer] = []
+var component_page_indicator: Label
+var component_page_previous: Button
+var component_page_next: Button
+var component_page_index := 0
+var configuration_buttons: Array[Button] = []
+var actions_row: BoxContainer
+var cancel_button: Button
+var worksite_status_caption: Label
+var worksite_status_value: Label
 var floor_count_button: Button
-var floor_selection_row: HBoxContainer
-var floor_selection_title: Label
 var rooms_per_floor_button: Button
-var rooms_selection_row: HBoxContainer
-var rooms_selection_title: Label
 var door_type_button: Button
-var door_type_selection_row: HBoxContainer
-var door_type_selection_title: Label
 var building_style_button: Button
-var building_style_selection_row: HBoxContainer
-var building_style_selection_title: Label
 var glass_type_button: Button
-var glass_type_selection_row: HBoxContainer
-var glass_type_selection_title: Label
 var floor_design_button: Button
-var floor_design_selection_row: HBoxContainer
-var floor_design_selection_title: Label
 var floor_design_picker_content: VBoxContainer
 var floor_design_grid: GridContainer
 var floor_design_current_value: Label
 var balcony_button: Button
-var balcony_selection_row: HBoxContainer
-var balcony_selection_title: Label
 var ceiling_design_button: Button
-var ceiling_design_selection_row: HBoxContainer
-var ceiling_design_selection_title: Label
 var ceiling_design_picker_content: VBoxContainer
 var ceiling_design_grid: GridContainer
 var ceiling_design_current_value: Label
@@ -205,8 +200,6 @@ var floor_design_selection_draft := DEFAULT_FLOOR_DESIGN
 var selected_floor_color := DEFAULT_FLOOR_COLOR
 var floor_color_selection_draft := DEFAULT_FLOOR_COLOR
 var paint_button: Button
-var paint_selection_row: HBoxContainer
-var paint_selection_title: Label
 var confirm_modal: CanvasLayer
 var paint_picker_content: VBoxContainer
 var paint_color_spectrum: PaintColorSpectrum
@@ -462,14 +455,32 @@ func _build_shell() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_stack.add_child(title_label)
 
-	create_building_button = _button("CREATE BUILDING", true, ACCENT)
-	create_building_button.name = "CreateBuildingButton"
-	create_building_button.custom_minimum_size = Vector2(_scaled(170.0), _scaled(48.0))
-	create_building_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	create_building_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	create_building_button.set_meta("creates_test_factory_preview", true)
-	create_building_button.pressed.connect(_on_create_building_pressed)
-	top_bar.add_child(create_building_button)
+	var status_stack := VBoxContainer.new()
+	status_stack.name = "BuildingWorksiteStatusStack"
+	status_stack.custom_minimum_size.x = _scaled(190.0)
+	status_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	status_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	status_stack.add_theme_constant_override("separation", 1)
+	top_bar.add_child(status_stack)
+
+	worksite_status_caption = Label.new()
+	worksite_status_caption.name = "BuildingWorksiteStatusCaption"
+	worksite_status_caption.text = "WORKSPACE"
+	worksite_status_caption.add_theme_font_size_override("font_size", _scaled_font(10))
+	worksite_status_caption.add_theme_color_override("font_color", TEXT_MUTED)
+	worksite_status_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	worksite_status_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_stack.add_child(worksite_status_caption)
+
+	worksite_status_value = Label.new()
+	worksite_status_value.name = "BuildingWorksiteStatusValue"
+	worksite_status_value.text = "TEST FACTORY"
+	worksite_status_value.add_theme_font_size_override("font_size", _scaled_font(17))
+	worksite_status_value.add_theme_color_override("font_color", ACCENT)
+	worksite_status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	worksite_status_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_stack.add_child(worksite_status_value)
 
 	var separator := ColorRect.new()
 	separator.name = "BuildingWorksiteHeaderSeparator"
@@ -479,144 +490,210 @@ func _build_shell() -> void:
 	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page_root.add_child(separator)
 
-	workspace = Control.new()
-	workspace.name = "BuildingWorksiteWorkspace"
+	workspace = VBoxContainer.new()
+	workspace.name = "BuildingConfigurationControls"
 	workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	workspace.set_meta("configuration_controls_added", true)
 	page_root.add_child(workspace)
 
-
 func _build_configuration_controls() -> void:
-	var placement := ScrollContainer.new()
-	placement.name = "BuildingConfigurationControls"
-	placement.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	placement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	placement.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	placement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	placement.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	placement.set_meta("compact_component_stack", true)
-	placement.set_meta("vertical_scroll_when_needed", true)
-	workspace.add_child(placement)
+	configuration_stack = workspace as VBoxContainer
+	if not is_instance_valid(configuration_stack):
+		return
+	configuration_stack.name = "BuildingConfigurationControls"
+	configuration_stack.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	configuration_stack.set_meta("compact_component_grid", true)
+	configuration_stack.set_meta("vertical_scroll_when_needed", false)
 
-	var content_alignment := CenterContainer.new()
-	content_alignment.name = "BuildingConfigurationCenter"
-	content_alignment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_alignment.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	placement.add_child(content_alignment)
+	var heading := Label.new()
+	heading.name = "BuildingConfigurationHeading"
+	heading.text = "SELECT BUILDING COMPONENT"
+	heading.custom_minimum_size.y = _scaled(58.0)
+	heading.add_theme_font_size_override("font_size", _scaled_font(26))
+	heading.add_theme_color_override("font_color", TEXT_MAIN)
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	configuration_stack.add_child(heading)
 
-	configuration_stack = VBoxContainer.new()
-	configuration_stack.name = "BuildingConfigurationStack"
-	configuration_stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	configuration_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	configuration_stack.add_theme_constant_override("separation", roundi(_scaled(14.0)))
-	content_alignment.add_child(configuration_stack)
+	component_page_viewport = VBoxContainer.new()
+	component_page_viewport.name = "BuildingConfigurationPages"
+	component_page_viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	component_page_viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	component_page_viewport.add_theme_constant_override("separation", 0)
+	configuration_stack.add_child(component_page_viewport)
 
-	floor_selection_row = _create_configuration_row(
-		"BuildingFloorCountRow", "BuildingFloorCountTitle", "NUMBER OF FLOORS",
-		"BuildingFloorCountButton", "10 FLOORS", _open_floor_count_picker
+	component_page_grids.clear()
+	configuration_buttons.clear()
+	for page_index in range(2):
+		var page_grid := GridContainer.new()
+		page_grid.name = "BuildingConfigurationPage_%d" % page_index
+		page_grid.columns = 5 if not _is_narrow_layout() else 2
+		page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+		page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+		page_grid.visible = page_index == 0
+		component_page_grids.append(page_grid)
+		component_page_viewport.add_child(page_grid)
+
+	floor_count_button = _create_configuration_button(
+		"BuildingFloorCountButton", _open_floor_count_picker
 	)
-	configuration_stack.add_child(floor_selection_row)
-	floor_selection_title = floor_selection_row.get_node("BuildingFloorCountTitle") as Label
-	floor_count_button = floor_selection_row.get_node("BuildingFloorCountButton") as Button
+	component_page_grids[0].add_child(floor_count_button)
+	configuration_buttons.append(floor_count_button)
 
-	rooms_selection_row = _create_configuration_row(
-		"BuildingRoomsPerFloorRow", "BuildingRoomsPerFloorTitle", "ROOMS PER FLOOR",
-		"BuildingRoomsPerFloorButton", "12 ROOMS", _open_rooms_per_floor_picker
+	rooms_per_floor_button = _create_configuration_button(
+		"BuildingRoomsPerFloorButton", _open_rooms_per_floor_picker
 	)
-	configuration_stack.add_child(rooms_selection_row)
-	rooms_selection_title = rooms_selection_row.get_node("BuildingRoomsPerFloorTitle") as Label
-	rooms_per_floor_button = rooms_selection_row.get_node("BuildingRoomsPerFloorButton") as Button
+	component_page_grids[0].add_child(rooms_per_floor_button)
+	configuration_buttons.append(rooms_per_floor_button)
 
-	door_type_selection_row = _create_configuration_row(
-		"BuildingDoorTypeRow", "BuildingDoorTypeTitle", "DOORS",
-		"BuildingDoorTypeButton", "DOORS", _open_door_type_picker
+	door_type_button = _create_configuration_button(
+		"BuildingDoorTypeButton", _open_door_type_picker
 	)
-	configuration_stack.add_child(door_type_selection_row)
-	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
-	door_type_button = door_type_selection_row.get_node("BuildingDoorTypeButton") as Button
+	component_page_grids[0].add_child(door_type_button)
+	configuration_buttons.append(door_type_button)
 
-	building_style_selection_row = _create_configuration_row(
-		"BuildingStyleRow", "BuildingStyleTitle", "BUILDING STYLE",
-		"BuildingStyleButton", selected_building_style.to_upper(), _open_building_style_picker
+	building_style_button = _create_configuration_button(
+		"BuildingStyleButton", _open_building_style_picker
 	)
-	configuration_stack.add_child(building_style_selection_row)
-	building_style_selection_title = building_style_selection_row.get_node("BuildingStyleTitle") as Label
-	building_style_button = building_style_selection_row.get_node("BuildingStyleButton") as Button
+	component_page_grids[0].add_child(building_style_button)
+	configuration_buttons.append(building_style_button)
 
-	glass_type_selection_row = _create_configuration_row(
-		"BuildingGlassTypeRow", "BuildingGlassTypeTitle", "GLASS TYPE",
-		"BuildingGlassTypeButton", selected_glass_type.to_upper(), _open_glass_type_picker
+	glass_type_button = _create_configuration_button(
+		"BuildingGlassTypeButton", _open_glass_type_picker
 	)
-	configuration_stack.add_child(glass_type_selection_row)
-	glass_type_selection_title = glass_type_selection_row.get_node("BuildingGlassTypeTitle") as Label
-	glass_type_button = glass_type_selection_row.get_node("BuildingGlassTypeButton") as Button
+	component_page_grids[0].add_child(glass_type_button)
+	configuration_buttons.append(glass_type_button)
 
-	balcony_selection_row = _create_configuration_row(
-		"BuildingBalconyRow", "BuildingBalconyTitle", "BALCONY",
-		"BuildingBalconyButton", "DISABLED", _open_balcony_picker
+	balcony_button = _create_configuration_button(
+		"BuildingBalconyButton", _open_balcony_picker
 	)
-	configuration_stack.add_child(balcony_selection_row)
-	balcony_selection_title = balcony_selection_row.get_node("BuildingBalconyTitle") as Label
-	balcony_button = balcony_selection_row.get_node("BuildingBalconyButton") as Button
+	component_page_grids[1].add_child(balcony_button)
+	configuration_buttons.append(balcony_button)
 
-	floor_design_selection_row = _create_configuration_row(
-		"BuildingFloorDesignRow", "BuildingFloorDesignTitle", "FLOOR DESIGN",
-		"BuildingFloorDesignButton", selected_floor_design.to_upper(), _open_floor_design_picker
+	floor_design_button = _create_configuration_button(
+		"BuildingFloorDesignButton", _open_floor_design_picker
 	)
-	configuration_stack.add_child(floor_design_selection_row)
-	floor_design_selection_title = floor_design_selection_row.get_node("BuildingFloorDesignTitle") as Label
-	floor_design_button = floor_design_selection_row.get_node("BuildingFloorDesignButton") as Button
+	component_page_grids[1].add_child(floor_design_button)
+	configuration_buttons.append(floor_design_button)
 
-	ceiling_design_selection_row = _create_configuration_row(
-		"BuildingCeilingDesignRow", "BuildingCeilingDesignTitle", "CEILING DESIGN",
-		"BuildingCeilingDesignButton", selected_ceiling_design.to_upper(), _open_ceiling_design_picker
+	ceiling_design_button = _create_configuration_button(
+		"BuildingCeilingDesignButton", _open_ceiling_design_picker
 	)
-	configuration_stack.add_child(ceiling_design_selection_row)
-	ceiling_design_selection_title = ceiling_design_selection_row.get_node("BuildingCeilingDesignTitle") as Label
-	ceiling_design_button = ceiling_design_selection_row.get_node("BuildingCeilingDesignButton") as Button
+	component_page_grids[1].add_child(ceiling_design_button)
+	configuration_buttons.append(ceiling_design_button)
 
-	paint_selection_row = _create_configuration_row(
-		"BuildingPaintRow", "BuildingPaintTitle", "PAINT",
-		"BuildingPaintButton", "PAINT", _open_paint_picker
+	paint_button = _create_configuration_button(
+		"BuildingPaintButton", _open_paint_picker
 	)
-	configuration_stack.add_child(paint_selection_row)
-	paint_selection_title = paint_selection_row.get_node("BuildingPaintTitle") as Label
-	paint_button = paint_selection_row.get_node("BuildingPaintButton") as Button
+	component_page_grids[1].add_child(paint_button)
+	configuration_buttons.append(paint_button)
+
+	_update_floor_count_display()
+	_build_configuration_page_navigation()
+
+	actions_row = HBoxContainer.new() if not _is_narrow_layout() else VBoxContainer.new()
+	actions_row.name = "BuildingWorksiteActions"
+	actions_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	actions_row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+	configuration_stack.add_child(actions_row)
+
+	cancel_button = _button("CANCEL", false, TEXT_MUTED)
+	cancel_button.name = "BuildingWorksiteCancelButton"
+	cancel_button.custom_minimum_size = Vector2(_scaled(150.0), _scaled(54.0))
+	cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	cancel_button.pressed.connect(func(): back_requested.emit())
+
+	create_building_button = _button("CREATE BUILDING 〉", true, ACCENT)
+	create_building_button.name = "CreateBuildingButton"
+	create_building_button.custom_minimum_size = Vector2(_scaled(220.0), _scaled(54.0))
+	create_building_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	create_building_button.set_meta("creates_test_factory_preview", true)
+	create_building_button.pressed.connect(_on_create_building_pressed)
+
+	if _is_narrow_layout():
+		cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		create_building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions_row.add_child(cancel_button)
+		actions_row.add_child(create_building_button)
+	else:
+		actions_row.add_child(cancel_button)
+		var action_spacer := Control.new()
+		action_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions_row.add_child(action_spacer)
+		actions_row.add_child(create_building_button)
 
 
-func _create_configuration_row(
-	row_name: String,
-	title_name: String,
-	title_text: String,
-	button_name: String,
-	button_text: String,
-	open_picker: Callable
-) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = row_name
-	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	row.set_meta("single_setting_component", true)
+func _create_configuration_button(button_name: String, open_picker: Callable) -> Button:
+	var button := _button("", false, Color("#49463F"))
+	button.name = button_name
+	button.custom_minimum_size = Vector2(_scaled(180.0), _scaled(58.0))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	button.focus_mode = Control.FOCUS_NONE
+	button.clip_text = true
+	button.add_theme_font_size_override("font_size", _scaled_font(16))
+	button.set_meta("building_configuration_component", true)
+	button.pressed.connect(open_picker)
+	return button
 
-	var title := Label.new()
-	title.name = title_name
-	title.text = title_text
-	title.custom_minimum_size.x = _scaled(138.0)
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", _scaled_font(14))
-	title.add_theme_color_override("font_color", TEXT_MUTED)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(title)
 
-	var selector := _button(button_text, false, ACCENT)
-	selector.name = button_name
-	selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	selector.pressed.connect(open_picker)
-	row.add_child(selector)
-	return row
+func _build_configuration_page_navigation() -> void:
+	var navigation := HBoxContainer.new()
+	navigation.name = "BuildingConfigurationPageNavigation"
+	navigation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	navigation.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
+	navigation.add_theme_constant_override("separation", roundi(_scaled(14.0)))
+	configuration_stack.add_child(navigation)
 
+	component_page_previous = _button("‹", false, TEXT_MUTED)
+	component_page_previous.name = "BuildingConfigurationPagePrevious"
+	component_page_previous.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
+	component_page_previous.pressed.connect(_show_previous_configuration_page)
+	navigation.add_child(component_page_previous)
+
+	component_page_indicator = Label.new()
+	component_page_indicator.name = "BuildingConfigurationPageIndicator"
+	component_page_indicator.text = ""
+	component_page_indicator.custom_minimum_size.x = _scaled(92.0)
+	component_page_indicator.add_theme_font_size_override("font_size", _scaled_font(12))
+	component_page_indicator.add_theme_color_override("font_color", TEXT_MUTED)
+	component_page_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	component_page_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	navigation.add_child(component_page_indicator)
+
+	component_page_next = _button("›", false, TEXT_MUTED)
+	component_page_next.name = "BuildingConfigurationPageNext"
+	component_page_next.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
+	component_page_next.pressed.connect(_show_next_configuration_page)
+	navigation.add_child(component_page_next)
+
+	_show_configuration_page(0)
+
+
+func _show_configuration_page(page_index: int) -> void:
+	if component_page_grids.is_empty():
+		return
+	component_page_index = clampi(page_index, 0, component_page_grids.size() - 1)
+	for index in range(component_page_grids.size()):
+		component_page_grids[index].visible = index == component_page_index
+	if is_instance_valid(component_page_indicator):
+		component_page_indicator.text = "PAGE %d / %d" % [component_page_index + 1, component_page_grids.size()]
+	if is_instance_valid(component_page_previous):
+		component_page_previous.disabled = component_page_index <= 0
+	if is_instance_valid(component_page_next):
+		component_page_next.disabled = component_page_index >= component_page_grids.size() - 1
+
+
+func _show_previous_configuration_page() -> void:
+	_show_configuration_page(component_page_index - 1)
+
+
+func _show_next_configuration_page() -> void:
+	_show_configuration_page(component_page_index + 1)
 
 func _apply_shell_layout() -> void:
 	var narrow := _is_narrow_layout()
@@ -635,23 +712,39 @@ func _apply_shell_layout() -> void:
 		back_button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 116.0), _scaled(46.0 if narrow else 48.0))
 	if is_instance_valid(title_label):
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
-	if is_instance_valid(create_building_button):
-		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, building_style_button, glass_type_button, balcony_button, floor_design_button, ceiling_design_button, paint_button]:
-		if is_instance_valid(selector):
-			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, building_style_selection_row, glass_type_selection_row, balcony_selection_row, floor_design_selection_row, ceiling_design_selection_row, paint_selection_row]:
-		if is_instance_valid(row):
-			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, building_style_selection_title, glass_type_selection_title, balcony_selection_title, floor_design_selection_title, ceiling_design_selection_title, paint_selection_title]:
-		if is_instance_valid(label_control):
-			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
-			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
+	if is_instance_valid(worksite_status_caption):
+		worksite_status_caption.add_theme_font_size_override("font_size", _scaled_font(10))
+	if is_instance_valid(worksite_status_value):
+		worksite_status_value.add_theme_font_size_override("font_size", _scaled_font(15 if narrow else 17))
 	if is_instance_valid(configuration_stack):
-		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(12.0 if narrow else 14.0)))
+		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
+	if is_instance_valid(component_page_viewport):
+		component_page_viewport.add_theme_constant_override("separation", 0)
+	for page_grid in component_page_grids:
+		page_grid.columns = 2 if narrow else 5
+		page_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0 if narrow else 10.0)))
+		page_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0 if narrow else 10.0)))
+	for button in configuration_buttons:
+		if is_instance_valid(button):
+			button.custom_minimum_size = Vector2(_scaled(150.0 if narrow else 180.0), _scaled(58.0))
+			button.add_theme_font_size_override("font_size", _scaled_font(15 if narrow else 16))
+	if is_instance_valid(component_page_previous):
+		component_page_previous.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
+	if is_instance_valid(component_page_next):
+		component_page_next.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
+	if is_instance_valid(component_page_indicator):
+		component_page_indicator.custom_minimum_size.x = _scaled(92.0)
+		component_page_indicator.add_theme_font_size_override("font_size", _scaled_font(12))
+	if is_instance_valid(actions_row):
+		actions_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
+	if is_instance_valid(cancel_button):
+		cancel_button.custom_minimum_size = Vector2(_scaled(150.0), _scaled(54.0))
+		cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_BEGIN
+	if is_instance_valid(create_building_button):
+		create_building_button.custom_minimum_size = Vector2(_scaled(200.0 if narrow else 220.0), _scaled(54.0))
+		create_building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
 	if is_instance_valid(page_root):
 		page_root.add_theme_constant_override("separation", roundi(_scaled(10.0)))
-
 
 func _on_viewport_size_changed() -> void:
 	ui_scale = _calculate_ui_scale()
@@ -1805,23 +1898,23 @@ func _apply_rooms_per_floor_selection() -> void:
 
 func _update_floor_count_display() -> void:
 	if is_instance_valid(floor_count_button):
-		floor_count_button.text = _format_floor_count(selected_floor_count)
+		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
 	if is_instance_valid(rooms_per_floor_button):
-		rooms_per_floor_button.text = _format_rooms_per_floor(selected_rooms_per_floor)
+		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(door_type_button):
-		door_type_button.text = "DOORS"
+		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
 	if is_instance_valid(paint_button):
-		paint_button.text = "PAINT"
+		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
 	if is_instance_valid(building_style_button):
-		building_style_button.text = selected_building_style.to_upper()
+		building_style_button.text = "BUILDING STYLE\n%s" % selected_building_style.to_upper()
 	if is_instance_valid(glass_type_button):
-		glass_type_button.text = selected_glass_type.to_upper()
+		glass_type_button.text = "GLASS TYPE\n%s" % selected_glass_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = selected_balcony_density.to_upper() if selected_balcony_enabled else "DISABLED"
+		balcony_button.text = "BALCONY\n%s" % (selected_balcony_density.to_upper() if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
-		floor_design_button.text = selected_floor_design.to_upper()
+		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
-		ceiling_design_button.text = selected_ceiling_design.to_upper()
+		ceiling_design_button.text = "CEILING DESIGN\n%s" % selected_ceiling_design.to_upper()
 	set_meta("selected_floor_count", selected_floor_count)
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
@@ -1835,7 +1928,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_floor_design", selected_floor_design)
 	set_meta("selected_floor_color", selected_floor_color)
 	set_meta("selected_ceiling_design", selected_ceiling_design)
-
 
 func _on_create_building_pressed() -> void:
 	if creation_pending:
