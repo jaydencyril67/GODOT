@@ -470,7 +470,7 @@ func _sync_floor_count_derived_values() -> void:
 	if not BALCONY_DENSITIES.has(balcony_density):
 		balcony_density = DEFAULT_BALCONY_DENSITY
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
-	window_opening_count = floor_count * (rooms_per_floor + 8) + 1
+	window_opening_count = floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
 	total_room_count = floor_count * rooms_per_floor
 	total_room_door_count = total_room_count
 	set_meta("building_wall_height_metres", building_total_height)
@@ -1292,7 +1292,7 @@ func _build_test_factory_building() -> void:
 	balcony_door_multimesh = null
 	balcony_door_interaction_area = null
 	balcony_data = _create_balcony_layout()
-	window_opening_count = floor_count * (rooms_per_floor + 8) + 1
+	window_opening_count = floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
 	for balcony in balcony_data:
 		if bool(balcony.get("is_main_lobby", false)):
 			window_opening_count -= 1
@@ -3151,11 +3151,16 @@ func _get_long_facade_pier_x_centers() -> Array[float]:
 func _get_short_facade_pier_z_centers() -> Array[float]:
 	var half_depth := building_size.y * 0.5
 	var room_depth := half_depth - CORRIDOR_HALF_WIDTH - 0.2
-	var near_window_center := CORRIDOR_HALF_WIDTH + room_depth * 0.33
-	var far_window_center := CORRIDOR_HALF_WIDTH + room_depth * 0.72
+	var short_window_centers := _get_short_elevation_window_centers()
+	if short_window_centers.size() < 4:
+		# Compact end elevations omit decorative piers that would overlap
+		# the larger single-window room bays.
+		return []
+	var near_window_center := float(short_window_centers[1])
+	var far_window_center := float(short_window_centers[3])
 	var window_pair_midpoint := (near_window_center + far_window_center) * 0.5
 	var outer_pier_center := half_depth - 1.0
-	var inner_pier_center := CORRIDOR_HALF_WIDTH + 1.4
+	var inner_pier_center := CORRIDOR_HALF_WIDTH + maxf(0.5, room_depth * 0.10)
 	var centers: Array[float] = [
 		-outer_pier_center,
 		-window_pair_midpoint,
@@ -4483,8 +4488,18 @@ func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -
 
 func _get_short_elevation_window_centers() -> Array:
 	var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-	var near_center := CORRIDOR_HALF_WIDTH + room_depth * 0.33
-	var far_center := CORRIDOR_HALF_WIDTH + room_depth * 0.72
+	if room_depth + 0.001 < WINDOW_WIDTH:
+		return []
+	var first_window_center := CORRIDOR_HALF_WIDTH + WINDOW_WIDTH * 0.5
+	if room_depth < 11.5:
+		# Compact footprints fit one end-wall window per front/rear room bay.
+		var single_center := (first_window_center + room_depth) * 0.5
+		return [-single_center, single_center]
+	# Larger room depths receive two non-overlapping windows in each room bay.
+	var near_center := lerpf(first_window_center, room_depth, 0.33)
+	var far_center := lerpf(first_window_center, room_depth, 0.72)
+	if far_center - near_center < WINDOW_WIDTH:
+		far_center = near_center + WINDOW_WIDTH
 	return [-far_center, -near_center, near_center, far_center]
 
 
@@ -4502,7 +4517,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 			centers.append(room_center_x - float(matching_balcony.get("door_offset", 0.0)))
 		elif bool(room_record.get("is_main_lobby", false)):
 			var lobby_width := float(room_record["right_x"]) - float(room_record["left_x"])
-			var lobby_window_offset := minf(5.6, lobby_width * 0.35)
+			var lobby_window_offset := maxf(0.0, minf(5.6, lobby_width * 0.5 - WINDOW_WIDTH * 0.5 - 0.05))
 			centers.append(-lobby_window_offset)
 			centers.append(lobby_window_offset)
 		else:
@@ -4522,7 +4537,7 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 				return true
 		return false
 	if axis == 1:
-		return absf(center) > CORRIDOR_HALF_WIDTH + half_window_width + 0.01
+		return absf(center) >= CORRIDOR_HALF_WIDTH + half_window_width - 0.011
 	return false
 
 
