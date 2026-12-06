@@ -1248,6 +1248,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_deep_cantilever_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
+	building.set_meta("roof_slab_present", floor_count <= 4)
 	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
 	building.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	building.set_meta("texture_cache_profile", "four_shared_l8_mipmapped_textures_and_shared_material_variants")
@@ -1274,8 +1275,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
 	building.set_meta("exterior_facade_material_count", 3)
-	building.set_meta("facade_secondary_concrete_component_count", 10)
-	building.set_meta("facade_graphite_component_count", 64)
+	building.set_meta("facade_secondary_concrete_component_count", 10 if building_body_type == "Conventional Body" else 4)
+	building.set_meta("facade_graphite_component_count", 64 if building_body_type == "Conventional Body" else 28 + maxi(0, floor_count - 1) * 6)
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
 	building.set_meta("exterior_material_render_batch_count", 3)
@@ -1333,7 +1334,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", 24 if building_body_type == "Conventional Body" else 20)
-	building.set_meta("floor_band_count", (floor_count - 1) * 4)
+	building.set_meta("floor_band_count", (floor_count - 1) * (6 if building_body_type == "Skyscraper Body" else 4))
 	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
 	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
 	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count <= 4 else 0)
@@ -5879,8 +5880,11 @@ func _apply_building_paint_visuals(
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
 	var painted_surface_index := 2 if building_body_type == "Skyscraper Body" else 0
+	var existing_exterior_material := exterior_visual.get_surface_override_material(painted_surface_index) as StandardMaterial3D
 	var exterior_material: StandardMaterial3D
-	if building_body_type == "Skyscraper Body":
+	if existing_exterior_material != null:
+		exterior_material = existing_exterior_material.duplicate() as StandardMaterial3D
+	elif building_body_type == "Skyscraper Body":
 		exterior_material = _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
 	else:
 		exterior_material = _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
