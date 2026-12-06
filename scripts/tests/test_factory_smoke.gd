@@ -465,7 +465,8 @@ func _run_test_factory_test() -> void:
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 	var interior_ceilings := building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
-	if interior_floors == null or interior_walls == null or interior_ceilings == null:
+	var pop_ceiling_details := building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
+	if interior_floors == null or interior_walls == null or interior_ceilings == null or pop_ceiling_details == null:
 		_fail("Stage 4.1 must provide combined floor, interior partition and ceiling finish meshes.")
 		return
 	for surface_mesh in [interior_walls, interior_ceilings]:
@@ -477,6 +478,37 @@ func _run_test_factory_test() -> void:
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
+	if pop_ceiling_details.mesh == null or pop_ceiling_details.mesh.get_surface_count() != 1 or pop_ceiling_details.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or pop_ceiling_details.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("POP ceiling mouldings must render as one shadow-free combined detail mesh.")
+		return
+	if str(pop_ceiling_details.get_meta("ceiling_design", "")) != "Layered Rectangle" or str(building.get_meta("pop_ceiling_color", "")) != "#F4F1E9":
+		_fail("The Test Factory must start with its default layered POP design and warm off-white POP finish.")
+		return
+	var pop_finish_material := interior_ceilings.material_override as StandardMaterial3D
+	if pop_finish_material == null or not pop_finish_material.albedo_color.is_equal_approx(Color("#F4F1E9")):
+		_fail("The visible base ceiling must use the selected POP gypsum off-white finish.")
+		return
+	var all_pop_designs := [
+		"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
+		"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
+	]
+	var min_pop_vertices := 2147483647
+	var max_pop_vertices := 0
+	for pop_design_name in all_pop_designs:
+		var generated_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
+		if generated_pop_mesh == null or generated_pop_mesh.get_surface_count() != 1:
+			_fail("Each catalogue choice must generate a valid combined POP mesh: " + pop_design_name)
+			return
+		var pop_arrays: Array = generated_pop_mesh.surface_get_arrays(0)
+		var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
+		if pop_vertices.is_empty():
+			_fail("The POP profile must contain visible raised geometry: " + pop_design_name)
+			return
+		min_pop_vertices = mini(min_pop_vertices, pop_vertices.size())
+		max_pop_vertices = maxi(max_pop_vertices, pop_vertices.size())
+	if max_pop_vertices <= min_pop_vertices:
+		_fail("The ten POP ceiling choices must produce visibly different geometry profiles.")
+		return
 	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 5 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
@@ -634,8 +666,8 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
 		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
 		return
-	if str(building.get_meta("interior_ceiling_design_profile", "")) != "layered_rectangular_luxury_matte_stepped_gypsum":
-		_fail("The selected layered rectangular luxury ceiling profile must be active across the building.")
+	if str(building.get_meta("interior_ceiling_design_profile", "")) != "pop_layered_rectangle_raised_gypsum_moulding":
+		_fail("The default layered POP ceiling profile must be active across the building.")
 		return
 	if str(factory.get_meta("finish_detail_stage", "")) != "5.6" or str(building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(building.get_meta("stage_5_6_preserves_opening_and_hinge_logic", false)):
 		_fail("Stage 5.6 finishes must be recorded while preserving the Stage 5.5 ceiling and all door/window mechanisms.")
