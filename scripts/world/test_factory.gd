@@ -6353,8 +6353,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 		set_meta("building_engine_ceiling_design", ceiling_design)
 		set_meta("last_build_configuration_failure", "")
-	set_meta("last_build_configuration_failure_stage", "")
-	return true
+		set_meta("last_build_configuration_failure_stage", "")
+		return true
 
 	var floor_overlay_parent: Control = elevator_selection_overlay_parent
 	if is_instance_valid(elevator_selection_overlay):
