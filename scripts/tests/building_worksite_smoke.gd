@@ -192,7 +192,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if floor_button.text != "17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
+	if floor_button.text != "NUMBER OF FLOORS\\n17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
 		_fail("Applying a custom scroll-panel choice must update the Worksite's chosen floor count.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -230,7 +230,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if rooms_button.text != "8 ROOMS" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if rooms_button.text != "ROOMS PER FLOOR\\n8 ROOMS" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Applying Rooms per Floor must update the selected configuration without rebuilding early.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -272,7 +272,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if door_type_button.text != "DOORS" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wooden":
+	if door_type_button.text != "DOORS\\nSLIDING · WOODEN" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wooden":
 		_fail("Applying door type and design must save both selections in the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -298,7 +298,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if building_style_button.text != "GLASS HOUSE" or str(worksite.get_meta("selected_building_style", "")) != "Glass House":
+	if building_style_button.text != "BUILDING STYLE\\nGLASS HOUSE" or str(worksite.get_meta("selected_building_style", "")) != "Glass House":
 		_fail("Applying Building Style must save Glass House to the Worksite configuration.")
 		return
 
@@ -321,7 +321,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if glass_type_button.text != "TRANSPARENT" or str(worksite.get_meta("selected_glass_type", "")) != "Transparent":
+	if glass_type_button.text != "GLASS TYPE\\nTRANSPARENT" or str(worksite.get_meta("selected_glass_type", "")) != "Transparent":
 		_fail("Applying Glass Type must save Transparent to the Worksite configuration.")
 		return
 
@@ -436,7 +436,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_design_button.text != "BRICK BOND" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
+	if floor_design_button.text != "FLOOR DESIGN\\nBRICK BOND" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
 		_fail("Applying Floor Design must save the selected pattern and independent floor color into the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -474,7 +474,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if ceiling_design_button.text != "CLASSIC ORNAMENTAL" or str(worksite.get_meta("selected_ceiling_design", "")) != "Classic Ornamental":
+	if ceiling_design_button.text != "CEILING DESIGN\\nCLASSIC ORNAMENTAL" or str(worksite.get_meta("selected_ceiling_design", "")) != "Classic Ornamental":
 		_fail("Applying the POP ceiling design must save it into the Building Worksite configuration.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
