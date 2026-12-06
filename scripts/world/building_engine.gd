@@ -10,6 +10,10 @@ const MAX_ROOMS_PER_FLOOR := 100
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
+const VALID_BUILDING_STYLES := ["Block & Windows", "Glass House"]
+const DEFAULT_BUILDING_STYLE := "Block & Windows"
+const VALID_GLASS_TYPES := ["Transparent", "Tinted"]
+const DEFAULT_GLASS_TYPE := "Tinted"
 const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
@@ -37,6 +41,8 @@ var configuration: Dictionary = {
 	"rooms_per_floor": 12,
 	"door_type": "Push/Pull",
 	"door_design": DEFAULT_DOOR_DESIGN,
+	"building_style": DEFAULT_BUILDING_STYLE,
+	"glass_type": DEFAULT_GLASS_TYPE,
 	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
 	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
 	"floor_design": DEFAULT_FLOOR_DESIGN,
@@ -62,6 +68,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_door_type := str(incoming.get("door_type", configuration.get("door_type", "Push/Pull")))
 	var requested_door_design := str(incoming.get("door_design", configuration.get("door_design", DEFAULT_DOOR_DESIGN)))
+	var requested_building_style := str(incoming.get("building_style", configuration.get("building_style", DEFAULT_BUILDING_STYLE)))
+	var requested_glass_type := str(incoming.get("glass_type", configuration.get("glass_type", DEFAULT_GLASS_TYPE)))
 	var requested_exterior_paint_color := _normalise_paint_color(
 		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
 	)
@@ -94,6 +102,10 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the door opening type."}
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):
 		return {"ok": false, "error": "Choose Glass, Metal, Wooden, Composite or Frosted Glass for the door design."}
+	if not VALID_BUILDING_STYLES.has(requested_building_style):
+		return {"ok": false, "error": "Choose Block & Windows or Glass House for the building style."}
+	if not VALID_GLASS_TYPES.has(requested_glass_type):
+		return {"ok": false, "error": "Choose Transparent or Tinted for the building glass type."}
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
 		return {"ok": false, "error": "Choose valid six-digit HEX colors for both exterior and interior paint."}
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
@@ -108,6 +120,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"rooms_per_floor": requested_rooms_per_floor,
 		"door_type": requested_door_type,
 		"door_design": requested_door_design,
+		"building_style": requested_building_style,
+		"glass_type": requested_glass_type,
 		"exterior_paint_color": requested_exterior_paint_color,
 		"interior_paint_color": requested_interior_paint_color,
 		"floor_design": requested_floor_design,
@@ -125,6 +139,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
+	preview_target.set_meta("building_engine_building_style", requested_building_style)
+	preview_target.set_meta("building_engine_glass_type", requested_glass_type)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
