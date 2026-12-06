@@ -49,6 +49,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
 	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
+	var invalid_building_style: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Concrete Tower"})
+	var invalid_glass_type: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Opaque"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -67,6 +69,9 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
 		return
+	if bool(invalid_building_style.get("ok", true)) or bool(invalid_glass_type.get("ok", true)):
+		_fail("The Building Engine must reject unsupported building styles and glass types.")
+		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
 		return
@@ -84,6 +89,8 @@ func _run_building_worksite_test() -> void:
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
+	var building_style_button := worksite.find_child("BuildingStyleButton", true, false) as Button
+	var glass_type_button := worksite.find_child("BuildingGlassTypeButton", true, false) as Button
 	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
 	var ceiling_design_button := worksite.find_child("BuildingCeilingDesignButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
@@ -92,17 +99,19 @@ func _run_building_worksite_test() -> void:
 	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
+	var building_style_row := worksite.find_child("BuildingStyleRow", true, false) as HBoxContainer
+	var glass_type_row := worksite.find_child("BuildingGlassTypeRow", true, false) as HBoxContainer
 	var floor_design_row := worksite.find_child("BuildingFloorDesignRow", true, false) as HBoxContainer
 	var ceiling_design_row := worksite.find_child("BuildingCeilingDesignRow", true, false) as HBoxContainer
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
+	if floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or building_style_row == null or glass_type_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
+	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or building_style_row.get_child_count() != 2 or glass_type_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
 		return
-	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or floor_design_button.text != "SQUARE GRID" or ceiling_design_button.text != "LAYERED RECTANGLE" or paint_button.text != "PAINT":
+	if floor_button.text != "10 FLOORS" or rooms_button.text != "12 ROOMS" or door_type_button.text != "DOORS" or building_style_button.text != "BLOCK & WINDOWS" or glass_type_button.text != "TINTED" or floor_design_button.text != "SQUARE GRID" or ceiling_design_button.text != "LAYERED RECTANGLE" or paint_button.text != "PAINT":
 		_fail("The Worksite must display the Test Factory's current floor and room counts on entry.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -111,7 +120,7 @@ func _run_building_worksite_test() -> void:
 	if create_button.get_index() <= back_button.get_index() or not bool(create_button.get_meta("creates_test_factory_preview", false)):
 		_fail("Create Building must be placed at the right side of the header and target the live preview.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
 		_fail("The Building Worksite must expose the validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -238,6 +247,52 @@ func _run_building_worksite_test() -> void:
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying door settings must keep the Worksite open until Create Building is pressed.")
+		return
+
+	building_style_button.pressed.emit()
+	await process_frame
+	var building_style_content := modal.find_child("BuildingStylePickerContent", true, false) as VBoxContainer
+	var building_style_grid := modal.find_child("BuildingStyleGrid", true, false) as GridContainer
+	if building_style_content == null or building_style_grid == null or building_style_grid.get_child_count() != 2 or not modal.visible:
+		_fail("Building Style must open the reusable alert with both Block & Windows and Glass House options.")
+		return
+	var glass_house_option := building_style_grid.find_child("BuildingStyleOption_GlassHouse", true, false) as Button
+	if glass_house_option == null:
+		_fail("Building Style is missing its Glass House option.")
+		return
+	glass_house_option.pressed.emit()
+	await process_frame
+	var building_style_current := building_style_content.find_child("BuildingStylePickerCurrentValue", true, false) as Label
+	if building_style_current == null or building_style_current.text != "SELECTED: GLASS HOUSE":
+		_fail("Selecting Glass House must update the displayed building style choice.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if building_style_button.text != "GLASS HOUSE" or str(worksite.get_meta("selected_building_style", "")) != "Glass House":
+		_fail("Applying Building Style must save Glass House to the Worksite configuration.")
+		return
+
+	glass_type_button.pressed.emit()
+	await process_frame
+	var glass_type_content := modal.find_child("BuildingGlassTypePickerContent", true, false) as VBoxContainer
+	var glass_type_grid := modal.find_child("BuildingGlassTypeGrid", true, false) as GridContainer
+	if glass_type_content == null or glass_type_grid == null or glass_type_grid.get_child_count() != 2 or not modal.visible:
+		_fail("Glass Type must open the reusable alert with Transparent and Tinted options.")
+		return
+	var transparent_option := glass_type_grid.find_child("BuildingGlassTypeOption_Transparent", true, false) as Button
+	if transparent_option == null:
+		_fail("Glass Type is missing its Transparent option.")
+		return
+	transparent_option.pressed.emit()
+	await process_frame
+	var glass_type_current := glass_type_content.find_child("BuildingGlassTypePickerCurrentValue", true, false) as Label
+	if glass_type_current == null or glass_type_current.text != "SELECTED: TRANSPARENT":
+		_fail("Selecting Transparent must update the displayed glass type choice.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if glass_type_button.text != "TRANSPARENT" or str(worksite.get_meta("selected_glass_type", "")) != "Transparent":
+		_fail("Applying Glass Type must save Transparent to the Worksite configuration.")
 		return
 
 	paint_button.pressed.emit()
@@ -410,6 +465,20 @@ func _run_building_worksite_test() -> void:
 	var rebuilt_elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
 	if not is_instance_valid(rebuilt_building) or rebuilt_building == original_building:
 		_fail("The selected configuration must regenerate the existing Test Factory building.")
+		return
+	if str(rebuilt_building.get_meta("building_style", "")) != "Glass House" or str(rebuilt_building.get_meta("glass_type", "")) != "Transparent" or str(factory.get_meta("building_style", "")) != "Glass House" or str(factory.get_meta("glass_type", "")) != "Transparent":
+		_fail("The live Test Factory must retain the selected Glass House style and Transparent glass type.")
+		return
+	var glass_house_facade := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var glass_house_facade_material := glass_house_facade.get_surface_override_material(0) as StandardMaterial3D if glass_house_facade != null else null
+	var glass_house_glazing := rebuilt_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
+	var glass_house_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
+	var glass_house_shaft_glazing := rebuilt_building.find_child("ElevatorShaftLowReflectionGlazing", true, false) as MeshInstance3D
+	if glass_house_facade_material == null or glass_house_facade_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(glass_house_facade_material.albedo_color.a, 0.13):
+		_fail("Glass House must use the clear-glass material across its full exterior wall body.")
+		return
+	if glass_house_glazing == null or str(glass_house_glazing.get_meta("glass_type", "")) != "Transparent" or glass_house_windows == null or str(glass_house_windows.get_meta("glass_type", "")) != "Transparent" or glass_house_shaft_glazing == null or str(glass_house_shaft_glazing.get_meta("glass_type", "")) != "Transparent":
+		_fail("Transparent glass must be applied to fixed facade panes, operable windows and elevator shaft glazing.")
 		return
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
 		_fail("The replaced building and its old elevator must be removed cleanly.")
@@ -626,8 +695,8 @@ func _run_building_worksite_test() -> void:
 		return
 	var paint_only_exterior_material := paint_only_exterior.get_surface_override_material(0) as StandardMaterial3D
 	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
-	if paint_only_exterior_material == null or paint_only_interior_material == null or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
-		_fail("A paint-only edit must tint both existing wall materials without changing other building configuration.")
+	if paint_only_exterior_material == null or paint_only_interior_material == null or paint_only_exterior_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(paint_only_exterior_material.albedo_color.a, 0.13) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
+		_fail("A paint-only edit must preserve the Glass House facade glazing while recoloring the interior walls.")
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
 		_fail("Paint-only updates must persist the new normalized HEX colors on the existing building.")
@@ -658,6 +727,27 @@ func _run_building_worksite_test() -> void:
 		return
 	if floor_only_structure_material.albedo_texture != null or not floor_only_structure_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
 		_fail("Floor-only edits must recolor the plain structural slab faces without applying the pattern to them.")
+		return
+
+	var facade_switch_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"building_style": "Block & Windows",
+		"glass_type": "Tinted"
+	})
+	await process_frame
+	var block_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var block_facade := block_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if block_building != null else null
+	var block_facade_material := block_facade.get_surface_override_material(0) as StandardMaterial3D if block_facade != null else null
+	var tinted_windows := block_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D if block_building != null else null
+	var tinted_fixed_glazing := block_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D if block_building != null else null
+	var tinted_shaft_glazing := block_building.find_child("ElevatorShaftLowReflectionGlazing", true, false) as MeshInstance3D if block_building != null else null
+	if not bool(facade_switch_result.get("ok", false)) or block_building == floor_only_building or str(block_building.get_meta("building_style", "")) != "Block & Windows" or str(block_building.get_meta("glass_type", "")) != "Tinted":
+		_fail("Switching back to Block & Windows and Tinted glass must rebuild and persist both selections.")
+		return
+	if block_facade_material == null or block_facade_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not block_facade_material.albedo_color.is_equal_approx(Color("#B77C52")):
+		_fail("Block & Windows must restore the selected opaque exterior wall finish.")
+		return
+	if tinted_windows == null or str(tinted_windows.get_meta("glass_type", "")) != "Tinted" or tinted_fixed_glazing == null or str(tinted_fixed_glazing.get_meta("glass_type", "")) != "Tinted" or tinted_shaft_glazing == null or str(tinted_shaft_glazing.get_meta("glass_type", "")) != "Tinted":
+		_fail("Tinted glass must be propagated to operable windows, fixed glazing and elevator shafts.")
 		return
 
 	factory.queue_free()
