@@ -470,8 +470,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR
-8 ROOMS":
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS":
 		_fail("Applying the smaller footprint must automatically select eight rooms without a capacity error.")
 		return
 
