@@ -11,6 +11,8 @@ const WorldInteractionManagerScript = preload("res://scripts/world/world_interac
 const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
@@ -416,6 +418,7 @@ var stair_end_x := STAIR_END_X
 var stair_opening_min_x := STAIR_OPENING_MIN_X
 var stair_opening_max_x := STAIR_OPENING_MAX_X
 var floor_count := FLOOR_COUNT
+var building_shape := DEFAULT_BUILDING_SHAPE
 var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
 var door_design := "Metal"
@@ -6197,11 +6200,39 @@ func _apply_building_floor_visuals(
 	return true
 
 
+func _record_build_configuration_failure(stage: String, message: String, requested_configuration: Dictionary) -> bool:
+	var lines: Array[String] = [
+		"DIGITAL WORLD BUILDING CREATION DIAGNOSTICS",
+		"Stage: " + stage,
+		"Failure: " + message,
+		"Current footprint: %.1f m × %.1f m" % [building_size.x, building_size.y],
+		"Current floors: %d" % floor_count,
+		"Current rooms per floor: %d" % rooms_per_floor
+	]
+	var keys := requested_configuration.keys()
+	keys.sort()
+	for key in keys:
+		lines.append("Requested %s: %s" % [str(key), str(requested_configuration[key])])
+	set_meta("last_build_configuration_failure", "\n".join(lines))
+	set_meta("last_build_configuration_failure_stage", stage)
+	push_error("[TestFactory] " + stage + ": " + message)
+	return false
+
+
+func supports_building_shape(shape: String) -> bool:
+	# The Worksite shape catalogue/capacity preview is present, but this live
+	# Test Factory geometry generator currently builds the Square footprint only.
+	return BuildingShapeProfiles.normalise(shape) == DEFAULT_BUILDING_SHAPE
+
+
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
+	set_meta("last_build_configuration_failure", "")
+	set_meta("last_build_configuration_failure_stage", "")
 	var requested_floor_count := int(requested_configuration.get("floor_count", floor_count))
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
 	var requested_building_width := float(requested_configuration.get("building_width_metres", building_size.x))
 	var requested_building_depth := float(requested_configuration.get("building_depth_metres", building_size.y))
+	var requested_building_shape := str(requested_configuration.get("building_shape", building_shape))
 	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
 	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var requested_building_body_type := str(requested_configuration.get("building_body_type", building_body_type))
@@ -6220,43 +6251,42 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		"floor_color", "#" + floor_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
 	if requested_floor_count < 1 or requested_floor_count > 30:
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Floor count must be between 1 and 30.", requested_configuration)
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Rooms per floor must be between 2 and 100.", requested_configuration)
 	if requested_building_width < 10.0 or requested_building_width > 400.0 or not is_equal_approx(requested_building_width, roundf(requested_building_width)) or posmod(roundi(requested_building_width), 2) != 0:
-		push_error("[TestFactory] Building width must be between 10 and 400 metres in 2 metre increments. Received %.2f m." % requested_building_width)
-		return false
+		return _record_build_configuration_failure("footprint_validation", "Building width must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_width, requested_configuration)
 	if requested_building_depth < 10.0 or requested_building_depth > 400.0 or not is_equal_approx(requested_building_depth, roundf(requested_building_depth)) or posmod(roundi(requested_building_depth), 2) != 0:
-		push_error("[TestFactory] Building depth must be between 10 and 400 metres in 2 metre increments. Received %.2f m." % requested_building_depth)
-		return false
+		return _record_build_configuration_failure("footprint_validation", "Building depth must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_depth, requested_configuration)
+	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
+		return _record_build_configuration_failure("building_shape_generation", "The selected shape is listed in the Worksite picker, but the live Test Factory generator currently builds Square footprints only. Shape-specific shell, room and circulation geometry remains a blocker.", requested_configuration)
 	if not can_support_rooms_per_floor(requested_rooms_per_floor, requested_building_width, requested_building_depth):
-		push_error("[TestFactory] %d rooms per floor exceed the room-owned window clearance available in this footprint. This footprint supports at most %d rooms." % [
+		return _record_build_configuration_failure("room_capacity_validation", "%d rooms per floor exceed the room-owned window clearance available in this footprint. This footprint supports at most %d." % [
 			requested_rooms_per_floor,
 			get_max_supported_rooms_per_floor(requested_building_width, requested_building_depth)
-		])
-		return false
+		], requested_configuration)
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Door type must be Sliding or Push/Pull.", requested_configuration)
 	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(requested_door_design):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Door design is not supported.", requested_configuration)
 	if not GLASS_TYPES.has(requested_glass_type):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Glass type is not supported.", requested_configuration)
 	if not BUILDING_BODY_TYPES.has(requested_building_body_type):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Building body type is not supported.", requested_configuration)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		requested_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 	if not BALCONY_DENSITIES.has(requested_balcony_density):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Balcony density is not supported.", requested_configuration)
 	if exterior_hex.length() != 6 or not Color.html_is_valid(exterior_hex):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Exterior paint must be a valid six-digit HEX color.", requested_configuration)
 	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Interior paint must be a valid six-digit HEX color.", requested_configuration)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Floor design is not supported.", requested_configuration)
 	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Ceiling design is not supported.", requested_configuration)
 	if floor_hex.length() != 6 or not Color.html_is_valid(floor_hex):
-		return false
+		return _record_build_configuration_failure("configuration_validation", "Floor color must be a valid six-digit HEX color.", requested_configuration)
 
 	var next_exterior_color := Color.from_string("#" + exterior_hex, exterior_paint_color)
 	var next_interior_color := Color.from_string("#" + interior_hex, interior_paint_color)
@@ -6284,19 +6314,15 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var ceiling_visual_changed := ceiling_design != requested_ceiling_design
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(existing_building):
-		push_error("[TestFactory] Building configuration update requires the existing Test Factory building.")
-		return false
+		return _record_build_configuration_failure("preview_validation", "The existing Test Factory building node is missing.", requested_configuration)
 
 	if not structure_changed:
 		if paint_changed and not _apply_building_paint_visuals(existing_building, next_exterior_color, next_interior_color):
-			push_error("[TestFactory] Paint could not be applied to the existing exterior and interior wall surfaces.")
-			return false
+			return _record_build_configuration_failure("paint_update", "Paint could not be applied to the existing exterior and interior wall surfaces.", requested_configuration)
 		if floor_visual_changed and not _apply_building_floor_visuals(existing_building, requested_floor_design, next_floor_color):
-			push_error("[TestFactory] Floor design and color could not be applied to the existing floor surfaces.")
-			return false
+			return _record_build_configuration_failure("floor_visual_update", "Floor design and color could not be applied to the existing floor surfaces.", requested_configuration)
 		if ceiling_visual_changed and not _apply_building_ceiling_visuals(existing_building, requested_ceiling_design):
-			push_error("[TestFactory] The selected POP ceiling profile could not be applied to the live ceiling geometry.")
-			return false
+			return _record_build_configuration_failure("ceiling_visual_update", "The selected POP ceiling profile could not be applied to the live ceiling geometry.", requested_configuration)
 		exterior_paint_color = next_exterior_color
 		interior_paint_color = next_interior_color
 		floor_design = requested_floor_design
@@ -6312,7 +6338,9 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_floor_design", floor_design)
 		set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 		set_meta("building_engine_ceiling_design", ceiling_design)
-		return true
+		set_meta("last_build_configuration_failure", "")
+	set_meta("last_build_configuration_failure_stage", "")
+	return true
 
 	var floor_overlay_parent: Control = elevator_selection_overlay_parent
 	if is_instance_valid(elevator_selection_overlay):
@@ -6334,6 +6362,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	floor_count = requested_floor_count
 	rooms_per_floor = requested_rooms_per_floor
 	building_size = Vector2(requested_building_width, requested_building_depth)
+	building_shape = requested_building_shape
 	_sync_footprint_derived_values()
 	room_door_type = requested_door_type
 	door_design = requested_door_design
@@ -6363,8 +6392,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 
 	var rebuilt_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(rebuilt_building):
-		push_error("[TestFactory] The procedural Test Factory builder did not produce a replacement building.")
-		return false
+		return _record_build_configuration_failure("procedural_generation", "The procedural Test Factory builder did not produce a replacement building.", requested_configuration)
 
 	_build_elevator_system()
 	if floor_count > 1 and is_instance_valid(floor_overlay_parent):
@@ -6375,6 +6403,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 	set_meta("building_engine_building_width_metres", building_size.x)
 	set_meta("building_engine_building_depth_metres", building_size.y)
+	set_meta("building_engine_building_shape", building_shape)
 	set_meta("map_dimensions_metres", map_size)
 	set_meta("building_footprint_metres", building_size)
 	set_meta("building_engine_door_type", room_door_type)
@@ -6393,6 +6422,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		heading.text = "TEST FACTORY  |  %s" % body_label
 	if is_instance_valid(player):
 		_update_camera()
+	set_meta("last_build_configuration_failure", "")
+	set_meta("last_build_configuration_failure_stage", "")
 	return true
 
 func apply_building_floor_count(requested_floor_count: int) -> bool:
@@ -6443,7 +6474,8 @@ func _open_building_worksite() -> void:
 		glass_type,
 		balcony_enabled,
 		balcony_density,
-		building_body_type
+		building_body_type,
+		building_shape
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
