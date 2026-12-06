@@ -495,6 +495,64 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("building_style", "")) != "Glass House" or str(rebuilt_building.get_meta("glass_type", "")) != "Transparent" or str(factory.get_meta("building_style", "")) != "Glass House" or str(factory.get_meta("glass_type", "")) != "Transparent":
 		_fail("The live Test Factory must retain the selected Glass House style and Transparent glass type.")
 		return
+	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
+		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
+		return
+	if not bool(factory.get_meta("building_engine_balcony_enabled", false)) or str(factory.get_meta("building_engine_balcony_density", "")) != "High":
+		_fail("The Building Engine must persist balcony enablement and density on the live preview target.")
+		return
+	var balcony_floor_indices: Array = rebuilt_building.get_meta("balcony_floor_indices", [])
+	if balcony_floor_indices.size() != 17 or int(rebuilt_building.get_meta("balcony_level_count", -1)) != 17:
+		_fail("High density must select each of the seventeen available floors for balconies.")
+		return
+	var low_original_density := str(factory.get("balcony_density"))
+	factory.set("balcony_density", "Low")
+	var low_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
+	factory.set("balcony_density", "Medium")
+	var medium_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
+	factory.set("balcony_density", "High")
+	if low_balcony_levels.size() != 5 or medium_balcony_levels.size() != 9:
+		_fail("Low and Medium density must distribute balconies across 25% and 50% of the selected floors.")
+		return
+	factory.set("floor_count", 1)
+	factory.set("balcony_density", "Low")
+	var one_floor_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
+	factory.set("floor_count", 17)
+	factory.set("balcony_density", low_original_density)
+	if one_floor_balcony_levels.size() != 1 or int(one_floor_balcony_levels[0]) != 0:
+		_fail("Low density on a single-floor building must still select its only usable floor.")
+		return
+	var balcony_decks := rebuilt_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D
+	var balcony_metalwork := rebuilt_building.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D
+	var balcony_rail_glass := rebuilt_building.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
+	var balcony_doors := rebuilt_building.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
+	var balcony_door_area := rebuilt_building.find_child("OpenableBalconyDoorInteractionArea", true, false) as Area3D
+	if balcony_decks == null or balcony_metalwork == null or balcony_rail_glass == null or balcony_doors == null or balcony_door_area == null:
+		_fail("Generated balconies must include deck, metal support, glass railing, sliding access doors and a world interaction area.")
+		return
+	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1 or balcony_rail_glass.mesh == null or balcony_rail_glass.mesh.get_surface_count() != 1:
+		_fail("Balcony deck, railing and metalwork geometry must each stay in a single mobile-friendly render batch.")
+		return
+	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != 68 or balcony_door_area.get_child_count() != 34:
+		_fail("Every balcony must receive two sliding glass leaves and one distinct access interaction target.")
+		return
+	var balcony_collision_shapes: Array = factory.get("balcony_door_collision_shapes")
+	if balcony_collision_shapes.size() != 68 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
+		_fail("Balcony decks, guardrails and all moving access-door panels must be represented in collision.")
+		return
+	if int(rebuilt_building.get_meta("window_openable_count", -1)) != int(rebuilt_building.get_meta("window_opening_count", -2)):
+		_fail("Balcony access doors must preserve one real window for every room without leaving stale window counts.")
+		return
+	if not factory.call("_handle_world_component_interaction", balcony_door_area, 0) or not bool((factory.get("balcony_door_open_states") as Dictionary).get(0, false)):
+		_fail("Balcony door interaction must toggle the selected sliding glass access door open.")
+		return
+	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
+	var expected_balcony_door_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
+	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_balcony_door_transform):
+		_fail("Balcony access-door collision must move with its animated glass panel.")
+		return
+	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
+	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
 	var glass_house_facade := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var glass_house_facade_material := glass_house_facade.get_surface_override_material(0) as StandardMaterial3D if glass_house_facade != null else null
 	var glass_house_stair_material := glass_house_facade.get_surface_override_material(1) as StandardMaterial3D if glass_house_facade != null else null
