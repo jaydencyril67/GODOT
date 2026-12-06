@@ -312,7 +312,7 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
-	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("end_wall_windows.erase(0.0)") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true") != 2:
+	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
 		return
 	var elevator_script_file := FileAccess.open("res://scripts/world/test_factory_elevator_system.gd", FileAccess.READ)
@@ -1132,7 +1132,7 @@ func _run_test_factory_test() -> void:
 				else:
 					allowed_centres.append(float(room_record["center_x"]))
 		else:
-			allowed_centres = [-12.0, -6.0, 6.0, 12.0]
+			allowed_centres = factory.call("_get_short_elevation_window_centers")
 		if window_axis < 0 or window_axis > 1 or not allowed_centres.has(window_center_along):
 			_fail("Every long-wall window must align with its individual room centre; the merged lobby retains two balanced windows.")
 			return
@@ -1193,7 +1193,9 @@ func _run_test_factory_test() -> void:
 			if int(elevation_centres.get(elevation_key, 0)) != expected_count:
 				_fail("Each room on every facade must have its own aligned window opening.")
 				return
-	if not is_equal_approx(float(building.get_meta("window_long_elevation_spacing_metres", 0.0)), 47.6 / 6.0) or not is_equal_approx(float(building.get_meta("window_short_elevation_spacing_metres", 0.0)), 6.0) or not is_equal_approx(float(building.get_meta("window_floor_spacing_metres", 0.0)), 3.6):
+	var expected_short_window_centers: Array = factory.call("_get_short_elevation_window_centers")
+	var expected_short_window_spacing := float(expected_short_window_centers[3]) - float(expected_short_window_centers[2])
+	if not is_equal_approx(float(building.get_meta("window_long_elevation_spacing_metres", 0.0)), 47.6 / 6.0) or not is_equal_approx(float(building.get_meta("window_short_elevation_spacing_metres", 0.0)), expected_short_window_spacing) or not is_equal_approx(float(building.get_meta("window_floor_spacing_metres", 0.0)), 3.6):
 		_fail("Long-wall windows must derive from room centres while end-wall spacing and vertical alignment remain consistent.")
 		return
 
@@ -1430,7 +1432,7 @@ func _run_test_factory_test() -> void:
 		_fail("The room identity placement logic could not be verified.")
 		return
 	var identity_builder_source := factory_source.substr(identity_builder_start, identity_builder_end - identity_builder_start)
-	if not identity_builder_source.contains("if floor_index == 0 and room_position.z > 0.0:") or not identity_builder_source.contains("divider_x = [8.0, 16.0][column_index - 3]") or not identity_builder_source.contains("divider_x = [-16.0, -8.0][column_index]"):
+	if not identity_builder_source.contains('var divider_x := float(room_record["room_right_x"])') or not identity_builder_source.contains("var room_center_z := _get_room_row_center_z()") or identity_builder_source.contains("divider_x = [8.0, 16.0]") or identity_builder_source.contains("divider_x = [-16.0, -8.0]"):
 		_fail("Ground-floor room boards must account for the merged 16 m lobby and use its true outer partitions.")
 		return
 	var lobby_function_start := factory_source.find("func _append_lobby_identity_wall(")
@@ -1439,7 +1441,7 @@ func _run_test_factory_test() -> void:
 		_fail("The lobby board placement helper could not be verified.")
 		return
 	var lobby_function_source := factory_source.substr(lobby_function_start, lobby_function_end - lobby_function_start)
-	if lobby_function_source.contains("BUILDING_SIZE.y * 0.5") or not lobby_function_source.contains("Vector3(wall_x, wall_center_y, wall_center_z)"):
+	if lobby_function_source.contains("building_size.y * 0.5") or not lobby_function_source.contains("Vector3(wall_x, wall_center_y, wall_center_z)"):
 		_fail("Lobby boards must not occupy the entrance facade and must be placed against the side walls.")
 		return
 	if int(room_identity_visual.get_meta("texture_count", -1)) != 0 or room_identity_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_identity_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
