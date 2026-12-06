@@ -3363,6 +3363,11 @@ func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> S
 			if window_index < 0 or window_index >= window_data.size():
 				return ""
 			return "Close" if bool(window_open_states.get(window_index, false)) else "Open"
+		"balcony_door":
+			var balcony_door_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if balcony_door_index < 0 or balcony_door_index >= balcony_data.size():
+				return ""
+			return "Close" if bool(balcony_door_open_states.get(balcony_door_index, false)) else "Open"
 		"elevator_landing_door":
 			if not is_instance_valid(elevator_system):
 				return ""
@@ -3400,6 +3405,12 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 			if window_index < 0 or window_index >= window_data.size():
 				return false
 			_set_window_open(window_index, not bool(window_open_states.get(window_index, false)))
+			return true
+		"balcony_door":
+			var balcony_door_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if balcony_door_index < 0 or balcony_door_index >= balcony_data.size():
+				return false
+			_set_balcony_door_open(balcony_door_index, not bool(balcony_door_open_states.get(balcony_door_index, false)))
 			return true
 		"elevator_landing_door":
 			if is_instance_valid(elevator_system):
@@ -4637,7 +4648,8 @@ func _append_interior_facade_cladding(
 	has_entry_door: bool,
 	entry_door_center: float,
 	floor_y: float,
-	has_elevator_door: bool = false
+	has_elevator_door: bool = false,
+	balcony_door_centers: Array = []
 ) -> int:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -4658,6 +4670,13 @@ func _append_interior_facade_cladding(
 			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
 			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
 			"kind": "elevator"
+		})
+	for center_value in balcony_door_centers:
+		var center := float(center_value)
+		openings.append({
+			"start": center - BALCONY_DOOR_WIDTH * 0.5,
+			"finish": center + BALCONY_DOOR_WIDTH * 0.5,
+			"kind": "balcony_door"
 		})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
@@ -4699,6 +4718,13 @@ func _append_interior_facade_cladding(
 				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
 					elevator_header_height, elevator_header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
 				panel_count += 1
+		elif str(opening["kind"]) == "balcony_door":
+			var balcony_header_height := WALL_HEIGHT - BALCONY_DOOR_HEIGHT
+			if balcony_header_height > 0.0:
+				var balcony_header_center_y := BALCONY_DOOR_HEIGHT + balcony_header_height * 0.5
+				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+					balcony_header_height, balcony_header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+				panel_count += 1
 		else:
 			var header_height := WALL_HEIGHT - DOOR_HEIGHT
 			if header_height > 0.0:
@@ -4719,7 +4745,7 @@ func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
 	entry_door_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0,
-	has_elevator_door: bool = false
+	has_elevator_door: bool = false, balcony_door_centers: Array = []
 ) -> void:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -4729,6 +4755,9 @@ func _append_opening_wall(
 		openings.append({"start": entry_door_center - DOOR_WIDTH * 0.5, "finish": entry_door_center + DOOR_WIDTH * 0.5, "kind": "door"})
 	if has_elevator_door:
 		openings.append({"start": -ELEVATOR_DOOR_WIDTH * 0.5, "finish": ELEVATOR_DOOR_WIDTH * 0.5, "kind": "elevator"})
+	for center_value in balcony_door_centers:
+		var center := float(center_value)
+		openings.append({"start": center - BALCONY_DOOR_WIDTH * 0.5, "finish": center + BALCONY_DOOR_WIDTH * 0.5, "kind": "balcony_door"})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
 	)
@@ -4750,6 +4779,9 @@ func _append_opening_wall(
 		elif str(opening["kind"]) == "elevator":
 			header_height = wall_height - ELEVATOR_DOOR_HEIGHT
 			header_center_y = ELEVATOR_DOOR_HEIGHT + header_height * 0.5
+		elif str(opening["kind"]) == "balcony_door":
+			header_height = wall_height - BALCONY_DOOR_HEIGHT
+			header_center_y = BALCONY_DOOR_HEIGHT + header_height * 0.5
 		else:
 			header_height = wall_height - DOOR_HEIGHT
 			header_center_y = DOOR_HEIGHT + header_height * 0.5
