@@ -10,8 +10,6 @@ const MAX_ROOMS_PER_FLOOR := 100
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
-const VALID_BUILDING_STYLES := ["Block & Windows", "Glass House"]
-const DEFAULT_BUILDING_STYLE := "Block & Windows"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const VALID_BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
@@ -46,7 +44,6 @@ var configuration: Dictionary = {
 	"rooms_per_floor": 12,
 	"door_type": "Push/Pull",
 	"door_design": DEFAULT_DOOR_DESIGN,
-	"building_style": DEFAULT_BUILDING_STYLE,
 	"building_body_type": DEFAULT_BUILDING_BODY_TYPE,
 	"glass_type": DEFAULT_GLASS_TYPE,
 	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
@@ -76,7 +73,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_door_type := str(incoming.get("door_type", configuration.get("door_type", "Push/Pull")))
 	var requested_door_design := str(incoming.get("door_design", configuration.get("door_design", DEFAULT_DOOR_DESIGN)))
-	var requested_building_style := str(incoming.get("building_style", configuration.get("building_style", DEFAULT_BUILDING_STYLE)))
 	var requested_building_body_type := str(incoming.get("building_body_type", configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)))
 	var requested_glass_type := str(incoming.get("glass_type", configuration.get("glass_type", DEFAULT_GLASS_TYPE)))
 	var requested_balcony_enabled := bool(incoming.get("balcony_enabled", configuration.get("balcony_enabled", false)))
@@ -113,8 +109,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the door opening type."}
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):
 		return {"ok": false, "error": "Choose Glass, Metal, Wooden, Composite or Frosted Glass for the door design."}
-	if not VALID_BUILDING_STYLES.has(requested_building_style):
-		return {"ok": false, "error": "Choose Block & Windows or Glass House for the building style."}
 	if not VALID_BUILDING_BODY_TYPES.has(requested_building_body_type):
 		return {"ok": false, "error": "Choose Conventional Body or Skyscraper Body for the building body type."}
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
@@ -137,7 +131,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"rooms_per_floor": requested_rooms_per_floor,
 		"door_type": requested_door_type,
 		"door_design": requested_door_design,
-		"building_style": requested_building_style,
 		"building_body_type": requested_building_body_type,
 		"glass_type": requested_glass_type,
 		"balcony_enabled": requested_balcony_enabled,
@@ -159,7 +152,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
-	preview_target.set_meta("building_engine_building_style", requested_building_style)
 	preview_target.set_meta("building_engine_building_body_type", requested_building_body_type)
 	preview_target.set_meta("building_engine_glass_type", requested_glass_type)
 	preview_target.set_meta("building_engine_balcony_enabled", requested_balcony_enabled)
