@@ -474,7 +474,7 @@ func _sync_floor_count_derived_values() -> void:
 	if maximum_supported_rooms >= MIN_ROOMS_PER_FLOOR:
 		rooms_per_floor = mini(rooms_per_floor, maximum_supported_rooms)
 	room_door_type = "Sliding" if room_door_type == "Sliding" else "Push/Pull"
-	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(door_design):
+	if not ["Glass", "Metal", "Wood"].has(door_design):
 		door_design = "Metal"
 	if not BUILDING_BODY_TYPES.has(building_body_type) or (floor_count < MIN_SKYSCRAPER_FLOOR_COUNT and building_body_type == "Skyscraper Body"):
 		building_body_type = DEFAULT_BUILDING_BODY_TYPE
@@ -1488,7 +1488,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_fixture_render_batch_count", 1)
 	building.set_meta("dynamic_interior_light_count", 0)
 	building.set_meta("interior_light_shadow_count", 0)
-	var entrance_uses_glazing := door_design == "Glass" or door_design == "Frosted Glass"
+	var entrance_uses_glazing := door_design == "Glass"
 	building.set_meta("front_entry_glass_panel_count", 5 if entrance_uses_glazing else 3)
 	building.set_meta("front_entry_fixed_glass_panel_count", 3)
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
@@ -3642,7 +3642,7 @@ func _get_door_design_profile() -> Dictionary:
 				"surface_finish_profile": "satin_aluminium_frame_" + glass_type.to_lower() + "_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
-		"Wooden":
+		"Wood":
 			return {
 				"frame_color": Color("#563A29"),
 				"panel_color": Color("#875A38"),
@@ -3653,30 +3653,6 @@ func _get_door_design_profile() -> Dictionary:
 				"roughness": 0.76, "metallic": 0.08, "transparent": false,
 				"surface_finish_profile": "warm_satin_wood_panel_with_dark_bronze_hardware",
 				"hardware_profile": "dark_bronze_levers_and_recessed_backplates"
-			}
-		"Composite":
-			return {
-				"frame_color": Color("#27343A"),
-				"panel_color": Color("#46565D"),
-				"inset_color": Color("#35454C"),
-				"trim_color": Color("#829399"),
-				"hardware_color": Color("#202A2F"),
-				"entrance_panel_color": Color("#46565D"),
-				"roughness": 0.58, "metallic": 0.24, "transparent": false,
-				"surface_finish_profile": "matte_graphite_composite_panel_with_metal_details",
-				"hardware_profile": "graphite_stainless_levers_and_seated_backplates"
-			}
-		"Frosted Glass":
-			return {
-				"frame_color": Color("#A6B0B1"),
-				"panel_color": _get_building_glass_color(0.64 if glass_type == "Transparent" else 0.76),
-				"inset_color": _get_building_glass_color(0.48 if glass_type == "Transparent" else 0.62),
-				"trim_color": Color("#DCE3E4"),
-				"hardware_color": Color("#303C42"),
-				"entrance_panel_color": _get_building_glass_color(0.64 if glass_type == "Transparent" else 0.76),
-				"roughness": 0.68, "metallic": 0.12, "transparent": true,
-				"surface_finish_profile": "satin_aluminium_frame_frosted_" + glass_type.to_lower() + "_privacy_glass_dark_metal_pulls",
-				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		_:
 			return {
@@ -6827,7 +6803,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	requested_rooms_per_floor = mini(requested_rooms_per_floor, maximum_supported_rooms)
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
 		return _record_build_configuration_failure("configuration_validation", "Door type must be Sliding or Push/Pull.", requested_configuration)
-	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(requested_door_design):
+	if not ["Glass", "Metal", "Wood"].has(requested_door_design):
 		return _record_build_configuration_failure("configuration_validation", "Door design is not supported.", requested_configuration)
 	if not GLASS_TYPES.has(requested_glass_type):
 		return _record_build_configuration_failure("configuration_validation", "Glass type is not supported.", requested_configuration)
