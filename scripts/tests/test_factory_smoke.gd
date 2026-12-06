@@ -822,29 +822,7 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
 		return
-	var stage_5_5_detail_probe := SurfaceTool.new()
-	stage_5_5_detail_probe.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stage_5_5_unit_box := BoxMesh.new()
-	stage_5_5_unit_box.size = Vector3.ONE
-	for floor_index in range(10):
-		factory.call("_append_stage_5_5_ceiling_details", stage_5_5_detail_probe, stage_5_5_unit_box, floor_index)
-	stage_5_5_detail_probe.generate_normals()
-	stage_5_5_detail_probe.index()
-	var stage_5_5_detail_mesh := stage_5_5_detail_probe.commit()
-	if stage_5_5_detail_mesh == null or stage_5_5_detail_mesh.get_surface_count() != 1:
-		_fail("Stage 5.5 ceiling details must generate one combined probe surface.")
-		return
-	var stage_5_5_detail_faces := stage_5_5_detail_mesh.get_faces()
-	for face_index in range(0, stage_5_5_detail_faces.size(), 3):
-		var face_center := (stage_5_5_detail_faces[face_index] + stage_5_5_detail_faces[face_index + 1] + stage_5_5_detail_faces[face_index + 2]) / 3.0
-		var nearest_ceiling_floor := roundi((face_center.y - 3.376) / 3.6)
-		if nearest_ceiling_floor >= 0 and nearest_ceiling_floor < 10:
-			var expected_ceiling_band := float(nearest_ceiling_floor) * 3.6 + 3.376
-			var is_ceiling_detail := absf(face_center.y - expected_ceiling_band) < 0.06
-			var inside_stairwell_void := stair_void_bounds.has_point(Vector2(face_center.x, face_center.z))
-			if is_ceiling_detail and inside_stairwell_void:
-				_fail("Stage 5.5 ceiling panel and fixture-surround geometry must not bridge any stairwell opening.")
-				return
+	# The actual integrated POP mesh is checked below for room bounds and stairwell clearance.
 	for detail_mesh in [interior_details, stair_railings]:
 		if detail_mesh.mesh == null or detail_mesh.mesh.get_surface_count() != 1 or int(detail_mesh.get_meta("texture_count", -1)) != 0:
 			_fail("Stage 4.2 details must remain textureless single-surface combined meshes.")
@@ -852,8 +830,8 @@ func _run_test_factory_test() -> void:
 		if detail_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or detail_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Stage 4.2 details must not introduce shadow or GI rendering cost.")
 			return
-	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 10:
-		_fail("Every room opening must have a frame, and all ten levels must receive ceiling-edge detailing.")
+	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 0 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10:
+		_fail("Every room opening must have a frame, while ceiling-edge mouldings belong to the integrated POP mesh on every floor.")
 		return
 	if int(interior_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(interior_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
 		_fail("Stage 4.4 tread nosings and landing-edge accents must be included in the existing combined detail mesh.")
