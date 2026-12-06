@@ -636,13 +636,13 @@ func _build_automatic_roof(building: Node3D) -> void:
 	var roof_root := Node3D.new()
 	roof_root.name = "AutomaticHipRoof"
 	roof_root.position.y = building_total_height
+	var roof_rise := clampf(minf(building_size.x, building_size.y) * 0.18, 3.8, 5.5)
 	roof_root.set_meta("automatically_generated", true)
 	roof_root.set_meta("roof_profile", "hip_roof")
 	roof_root.set_meta("roof_overhang_metres", 0.65)
-	roof_root.set_meta("roof_rise_metres", 2.8)
+	roof_root.set_meta("roof_rise_metres", roof_rise)
 	var half_width := building_size.x * 0.5 + 0.65
 	var half_depth := building_size.y * 0.5 + 0.65
-	var roof_rise := 2.8
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var a := Vector3(-half_width, 0.0, -half_depth)
