@@ -5511,7 +5511,8 @@ func _build_interface() -> void:
 
 	var heading := Label.new()
 	heading.name = "TestFactoryHeading"
-	heading.text = "TEST FACTORY  |  GLASS HOUSE" if building_style == "Glass House" else "TEST FACTORY  |  BLOCK & WINDOWS"
+	var body_label := "SKYSCRAPER BODY" if building_body_type == "Skyscraper Body" else "CONVENTIONAL BODY"
+	heading.text = "TEST FACTORY  |  " + body_label
 	heading.position = Vector2(16.0, 68.0)
 	heading.add_theme_font_size_override("font_size", 13)
 	heading.add_theme_color_override("font_color", Color.WHITE)
@@ -5872,26 +5873,21 @@ func _apply_building_paint_visuals(
 	var interior_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
+	var painted_surface_index := 2 if building_body_type == "Skyscraper Body" else 0
 	var exterior_material: StandardMaterial3D
-	if building_style == "Glass House":
-		# Keep the curtain wall transparent while applying the selected exterior
-		# paint to the opaque structural stair/core surface behind the glazing.
-		exterior_material = _create_building_glass_material()
-		exterior_visual.set_surface_override_material(0, exterior_material)
-		var structural_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-		structural_material.albedo_color = next_exterior_color
-		exterior_visual.set_surface_override_material(1, structural_material)
+	if building_body_type == "Skyscraper Body":
+		exterior_material = _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
 	else:
 		exterior_material = _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-		exterior_material.albedo_color = next_exterior_color
-		exterior_visual.set_surface_override_material(0, exterior_material)
+	exterior_material.albedo_color = next_exterior_color
+	exterior_visual.set_surface_override_material(painted_surface_index, exterior_material)
 	var interior_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
 	interior_material.albedo_color = next_interior_color
 	interior_visual.material_override = interior_material
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
 	exterior_visual.set_meta("exterior_paint_color", exterior_hex)
-	exterior_visual.set_meta("painted_surface_index", 1 if building_style == "Glass House" else 0)
+	exterior_visual.set_meta("painted_surface_index", painted_surface_index)
 	interior_visual.set_meta("interior_paint_color", interior_hex)
 	building.set_meta("exterior_paint_color", exterior_hex)
 	building.set_meta("interior_paint_color", interior_hex)
