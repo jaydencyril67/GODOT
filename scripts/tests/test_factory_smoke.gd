@@ -431,6 +431,10 @@ func _run_test_factory_test() -> void:
 	if building == null or building_visual == null or building_collision == null or collision_shape == null:
 		_fail("The plain white building mesh or its shared static collision is missing.")
 		return
+	var pop_finish_visual := building.find_child("TestBuildingPopCeilingDetails", true, false) as MeshInstance3D
+	if pop_finish_visual == null or not bool(pop_finish_visual.get_meta("non_structural_finish_mesh", false)) or not bool(pop_finish_visual.get_meta("room_bounds_enforced", false)) or not bool(pop_finish_visual.get_meta("stairwell_void_clearance_enforced", false)):
+		_fail("POP ceiling choices must remain separate non-structural finish geometry constrained to room and stairwell bounds.")
+		return
 	var building_size: Vector2 = building.get_meta("footprint_metres")
 	if not building_size.is_equal_approx(Vector2(48.0, 32.0)):
 		_fail("The raw building footprint must remain 48 × 32 metres.")
