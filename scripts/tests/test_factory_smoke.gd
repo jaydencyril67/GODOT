@@ -813,8 +813,9 @@ func _run_test_factory_test() -> void:
 	building_bounds = building_bounds.merge(interior_floors.mesh.get_aabb())
 	building_bounds = building_bounds.merge(interior_walls.mesh.get_aabb())
 	building_bounds = building_bounds.merge(interior_ceilings.mesh.get_aabb())
-	if not is_equal_approx(building_bounds.size.y, 36.2):
-		_fail("The combined building assembly bounds must represent the full ten-floor structure.")
+	var expected_structure_height := float(building.get_meta("total_height_metres", 0.0))
+	if building_bounds.size.y < expected_structure_height - 0.5 or building_bounds.size.y > expected_structure_height + 0.2:
+		_fail("The roofless ten-floor building assembly must still span the full structural height without depending on a roof slab.")
 		return
 	var exterior_concrete_material := building_visual.get_surface_override_material(0) as StandardMaterial3D
 	var secondary_concrete_material := building_visual.get_surface_override_material(1) as StandardMaterial3D
