@@ -1091,32 +1091,16 @@ func _apply_building_body_type_selection() -> void:
 
 
 
+
 func _open_building_shape_picker() -> void:
-	# The live building generator currently emits a complete shell, room plan,
-	# floor plates and facade openings only for the square footprint. Keep the
-	# other catalogue profiles visible but unavailable until each has its own
-	# shape-aware structural and opening layout.
-	if BuildingShapeProfiles.normalise(selected_building_shape) != DEFAULT_BUILDING_SHAPE:
-		selected_building_shape = DEFAULT_BUILDING_SHAPE
-	building_shape_selection_draft = DEFAULT_BUILDING_SHAPE
+	building_shape_selection_draft = selected_building_shape
 	var choices: Array = []
 	for shape_name in BUILDING_SHAPES:
-		var shape_supported := BuildingShapeProfiles.normalise(shape_name) == DEFAULT_BUILDING_SHAPE
 		choices.append({
 			"name": "BuildingShapeOption_" + shape_name.replace(" ", "").replace("-", ""),
 			"value": shape_name,
-			"label": shape_name.to_upper(),
-			"disabled": not shape_supported,
-			"disabled_reason": "This outline is not available until its shell, rooms, floors and facade openings are generated for that shape."
+			"label": shape_name.to_upper()
 		})
-	_open_building_choice_picker(
-		"BUILDING SHAPE", "BuildingShapePickerContent", "BuildingShapeGrid",
-		choices, building_shape_selection_draft, "building_shape_value",
-		Callable(self, "_on_building_shape_option_pressed"),
-		Callable(self, "_apply_building_shape_selection")
-	)
-
-
 func _on_building_shape_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
 	building_shape_selection_draft = BuildingShapeProfiles.normalise(value)
 	current_value.text = "SELECTED: " + building_shape_selection_draft.to_upper()
@@ -1126,16 +1110,10 @@ func _on_building_shape_option_pressed(value: String, current_value: Label, opti
 			_style_floor_option(option_button, str(option_button.get_meta("building_shape_value", "")) == building_shape_selection_draft)
 
 
+
 func _apply_building_shape_selection() -> void:
-	var requested_shape := BuildingShapeProfiles.normalise(building_shape_selection_draft)
-	# A direct callback or stale saved choice must not bypass the disabled
-	# catalogue options and create a square shell with a non-square label.
-	selected_building_shape = DEFAULT_BUILDING_SHAPE if requested_shape != DEFAULT_BUILDING_SHAPE else requested_shape
-	building_shape_selection_draft = selected_building_shape
+	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
 	_reconcile_room_capacity()
-	_update_floor_count_display()
-
-
 func _open_glass_type_picker() -> void:
 	glass_type_selection_draft = selected_glass_type
 	_open_building_choice_picker(
