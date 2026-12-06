@@ -438,8 +438,8 @@ var selected_elevator_floor := -1
 
 
 func _sync_footprint_derived_values() -> void:
-	building_size.x = clampf(roundf(building_size.x / 4.0) * 4.0, 24.0, 400.0)
-	building_size.y = clampf(roundf(building_size.y / 4.0) * 4.0, 32.0, 80.0)
+	building_size.x = clampf(roundf(building_size.x / 2.0) * 2.0, 10.0, 400.0)
+	building_size.y = clampf(roundf(building_size.y / 2.0) * 2.0, 10.0, 400.0)
 	map_size = Vector2(maxf(MAP_SIZE.x, building_size.x + 24.0), maxf(MAP_SIZE.y, building_size.y + 24.0))
 	map_half = map_size * 0.5
 	stair_start_x = building_size.x * 0.5 - 6.8
@@ -1342,8 +1342,16 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_room_owner_count", 0)
 	building.set_meta("window_room_coverage_complete", false)
 	building.set_meta("window_room_minimum_windows_per_room", 0)
-	building.set_meta("minimum_room_width_metres", 6.8)
-	building.set_meta("minimum_room_depth_metres", 14.2)
+	building.set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
+	building.set_meta("room_dimensions_auto_calculated", true)
+	building.set_meta("calculated_room_depth_metres", building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
+	var calculated_room_widths: Array[float] = []
+	for room_floor_index in range(floor_count):
+		for room_front_row in [false, true]:
+			for calculated_room_record in _get_room_layout_for_floor(room_floor_index, room_front_row):
+				calculated_room_widths.append(float(calculated_room_record["right_x"]) - float(calculated_room_record["left_x"]))
+	building.set_meta("calculated_room_widths_metres", calculated_room_widths)
+	building.set_meta("calculated_room_width_count", calculated_room_widths.size())
 	building.set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	building.set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
@@ -6216,7 +6224,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	if requested_building_depth < 32.0 or requested_building_depth > 80.0 or not is_equal_approx(fposmod(requested_building_depth, 4.0), 0.0):
 		return false
 	if not can_support_rooms_per_floor(requested_rooms_per_floor, requested_building_width, requested_building_depth):
-		push_error("[TestFactory] %d rooms per floor would violate the 6.8 × 14.2 m minimum room size. This footprint supports at most %d rooms." % [
+		push_error("[TestFactory] %d rooms per floor exceed the room-owned window clearance available in this footprint. This footprint supports at most %d rooms." % [
 			requested_rooms_per_floor,
 			get_max_supported_rooms_per_floor(requested_building_width, requested_building_depth)
 		])
