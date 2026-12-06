@@ -679,7 +679,7 @@ func _show_automatic_roof_access_info() -> void:
 	dialog.ok_button_text = "UNDERSTOOD"
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
 	dialog.popup_centered(Vector2i(560, 340))
 
 
