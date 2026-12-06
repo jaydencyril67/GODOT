@@ -25,6 +25,8 @@ func _run_test_factory_test() -> void:
 		return
 	if int(elevator_system.get_meta("elevator_count", -1)) != 2 or int(elevator_system.get_meta("floor_count", -1)) != 10:
 		_fail("The Test Factory must have two lifts serving all ten floors.")
+	if int(factory.find_child("TestBuilding01", true, false).get_meta("elevator_facade_door_opening_count", -1)) != 2:
+		_fail("Multi-floor buildings must preserve both functional elevator landing openings.")
 		return
 	if int(elevator_system.get_meta("landing_count", -1)) != 20 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 40:
 		_fail("Each lift must have a separate landing door at every floor.")
@@ -964,10 +966,10 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
-	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 10 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
-		_fail("Stage 5.2 material groups must cover the structural piers, entrance surround, floor bands and roof crown.")
+	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 9 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
+		_fail("Stage 5.2 material groups must cover the structural piers, integrated entrance surround, floor bands and roof crown without a projecting canopy.")
 		return
-	if str(building.get_meta("exterior_facade_design_profile", "")) != "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_deep_cantilever_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
+	if str(building.get_meta("exterior_facade_design_profile", "")) != "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
 		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
@@ -1001,8 +1003,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("roof_crown_segment_count", -1)) != 0 or bool(building.get_meta("has_roof", true)) or bool(building.get_meta("roof_slab_present", true)):
 		_fail("Buildings with five or more floors must remain roofless, without a roof slab or crown geometry.")
 		return
-	if int(building.get_meta("entrance_portal_component_count", -1)) != 4:
-		_fail("The front entrance needs two jambs, a lintel and a deep canopy.")
+	if int(building.get_meta("entrance_portal_component_count", -1)) != 3:
+		_fail("The front entrance must retain two jambs and an integrated lintel without a projecting canopy.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_wall_z", -999.0)), 16.0):
 		_fail("The main entrance must face the player approach on the positive-Z front elevation.")
@@ -1010,8 +1012,8 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("front_entry_door_clear_width", 0.0)) < 7.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
 		_fail("The main entrance must be a wide, tall public entrance rather than a narrow service door.")
 		return
-	if float(building.get_meta("front_entrance_canopy_depth", 0.0)) < 4.5:
-		_fail("The main entrance needs a prominent front canopy.")
+	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0)):
+		_fail("The oversized projecting entrance canopy must be absent.")
 		return
 	if int(building.get_meta("stair_connection_count", -1)) != 9:
 		_fail("The building must connect all ten floors with nine stair connections.")
@@ -1317,8 +1319,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("front_entry_frame_component_count", -1)) != 16:
 		_fail("The main entrance frame, sliding-leaf rails and pull bars are incomplete.")
 		return
-	if str(building.get_meta("entry_canopy_finish_profile", "")) != "original_deep_cantilever_canopy_preserved":
-		_fail("Stage 3.3 must preserve the monumental Stage 3.1 canopy.")
+	if str(building.get_meta("entry_canopy_finish_profile", "")) != "no_projecting_entrance_canopy":
+		_fail("The entrance must keep its integrated frame without restoring a projecting canopy.")
 	if int(factory.get_meta("building_render_batch_count", -1)) != 17:
 		_fail("The building must use seventeen batches, including grouped facade, room/corridor floor, stair finish and window surfaces.")
 		return
@@ -2116,6 +2118,8 @@ func _run_test_factory_test() -> void:
 		return
 	if factory.find_child("TestFactoryElevatorSystem", true, false) != null or bool(factory.get_meta("elevator_system_enabled", true)) or bool(factory.get_meta("elevator_shaft_enabled", true)):
 		_fail("A one-floor building must not contain an elevator or elevator shaft.")
+	if int(one_floor_building.get_meta("elevator_facade_door_opening_count", -1)) != 0 or not bool(one_floor_building.get_meta("elevator_facade_openings_covered", false)):
+		_fail("A one-floor building must close both reserved elevator-door bays with continuous side-elevation wall geometry.")
 		return
 	if int(one_floor_building.get_meta("stair_railing_flight_count", -1)) != 0 or int(one_floor_building.get_meta("stair_railing_render_batch_count", -1)) != 0:
 		_fail("A one-floor building must not generate staircase flights or railings.")
