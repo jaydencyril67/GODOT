@@ -1012,7 +1012,7 @@ func _run_test_factory_test() -> void:
 	if float(building.get_meta("front_entry_door_clear_width", 0.0)) < 7.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
 		_fail("The main entrance must be a wide, tall public entrance rather than a narrow service door.")
 		return
-	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0)):
+	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0))):
 		_fail("The oversized projecting entrance canopy must be absent.")
 		return
 	if int(building.get_meta("stair_connection_count", -1)) != 9:
