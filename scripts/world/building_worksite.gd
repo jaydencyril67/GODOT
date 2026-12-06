@@ -11,6 +11,8 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const BALCONY_DENSITIES := ["Low", "Medium", "High"]
+const DEFAULT_BALCONY_DENSITY := "Medium"
 const VALID_CEILING_DESIGNS := [
 	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
 	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
@@ -177,6 +179,9 @@ var floor_design_selection_title: Label
 var floor_design_picker_content: VBoxContainer
 var floor_design_grid: GridContainer
 var floor_design_current_value: Label
+var balcony_button: Button
+var balcony_selection_row: HBoxContainer
+var balcony_selection_title: Label
 var ceiling_design_button: Button
 var ceiling_design_selection_row: HBoxContainer
 var ceiling_design_selection_title: Label
@@ -184,6 +189,9 @@ var ceiling_design_picker_content: VBoxContainer
 var ceiling_design_grid: GridContainer
 var ceiling_design_current_value: Label
 var selected_ceiling_design := DEFAULT_CEILING_DESIGN
+var selected_balcony_enabled := false
+var selected_balcony_density := DEFAULT_BALCONY_DENSITY
+var balcony_selection_draft := "Disabled"
 var ceiling_design_selection_draft := DEFAULT_CEILING_DESIGN
 var floor_color_spectrum: PaintColorSpectrum
 var floor_color_hue_bar: PaintHueBar
@@ -244,7 +252,9 @@ func configure(
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
 	initial_building_style: String = DEFAULT_BUILDING_STYLE,
-	initial_glass_type: String = DEFAULT_GLASS_TYPE
+	initial_glass_type: String = DEFAULT_GLASS_TYPE,
+	initial_balcony_enabled: bool = false,
+	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -268,6 +278,9 @@ func configure(
 	building_style_selection_draft = selected_building_style
 	selected_glass_type = GLASS_TYPES[GLASS_TYPES.find(initial_glass_type)] if GLASS_TYPES.has(initial_glass_type) else DEFAULT_GLASS_TYPE
 	glass_type_selection_draft = selected_glass_type
+	selected_balcony_enabled = initial_balcony_enabled
+	selected_balcony_density = initial_balcony_density if BALCONY_DENSITIES.has(initial_balcony_density) else DEFAULT_BALCONY_DENSITY
+	balcony_selection_draft = selected_balcony_density if selected_balcony_enabled else "Disabled"
 	selected_exterior_paint_color = _normalise_paint_hex(initial_exterior_paint_color, DEFAULT_EXTERIOR_PAINT_COLOR)
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
@@ -296,6 +309,7 @@ func _ready() -> void:
 	set_meta("door_design_configuration_available", true)
 	set_meta("building_style_configuration_available", true)
 	set_meta("glass_type_configuration_available", true)
+	set_meta("balcony_configuration_available", true)
 	set_meta("paint_configuration_available", true)
 	set_meta("floor_design_configuration_available", true)
 	set_meta("floor_color_configuration_available", true)
@@ -529,6 +543,14 @@ func _build_configuration_controls() -> void:
 	glass_type_selection_title = glass_type_selection_row.get_node("BuildingGlassTypeTitle") as Label
 	glass_type_button = glass_type_selection_row.get_node("BuildingGlassTypeButton") as Button
 
+	balcony_selection_row = _create_configuration_row(
+		"BuildingBalconyRow", "BuildingBalconyTitle", "BALCONY",
+		"BuildingBalconyButton", "DISABLED", _open_balcony_picker
+	)
+	configuration_stack.add_child(balcony_selection_row)
+	balcony_selection_title = balcony_selection_row.get_node("BuildingBalconyTitle") as Label
+	balcony_button = balcony_selection_row.get_node("BuildingBalconyButton") as Button
+
 	floor_design_selection_row = _create_configuration_row(
 		"BuildingFloorDesignRow", "BuildingFloorDesignTitle", "FLOOR DESIGN",
 		"BuildingFloorDesignButton", selected_floor_design.to_upper(), _open_floor_design_picker
@@ -606,13 +628,13 @@ func _apply_shell_layout() -> void:
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
 	if is_instance_valid(create_building_button):
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, building_style_button, glass_type_button, floor_design_button, ceiling_design_button, paint_button]:
+	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, building_style_button, glass_type_button, balcony_button, floor_design_button, ceiling_design_button, paint_button]:
 		if is_instance_valid(selector):
 			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, building_style_selection_row, glass_type_selection_row, floor_design_selection_row, ceiling_design_selection_row, paint_selection_row]:
+	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, building_style_selection_row, glass_type_selection_row, balcony_selection_row, floor_design_selection_row, ceiling_design_selection_row, paint_selection_row]:
 		if is_instance_valid(row):
 			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, building_style_selection_title, glass_type_selection_title, floor_design_selection_title, ceiling_design_selection_title, paint_selection_title]:
+	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, building_style_selection_title, glass_type_selection_title, balcony_selection_title, floor_design_selection_title, ceiling_design_selection_title, paint_selection_title]:
 		if is_instance_valid(label_control):
 			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
 			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
@@ -889,6 +911,41 @@ func _apply_building_style_selection() -> void:
 
 func _apply_glass_type_selection() -> void:
 	selected_glass_type = glass_type_selection_draft if GLASS_TYPES.has(glass_type_selection_draft) else DEFAULT_GLASS_TYPE
+	_update_floor_count_display()
+
+
+func _open_balcony_picker() -> void:
+	balcony_selection_draft = selected_balcony_density if selected_balcony_enabled else "Disabled"
+	_open_building_choice_picker(
+		"BALCONY", "BuildingBalconyPickerContent", "BuildingBalconyGrid",
+		[
+			{"name": "BuildingBalconyOption_Disabled", "value": "Disabled", "label": "DISABLED"},
+			{"name": "BuildingBalconyOption_Low", "value": "Low", "label": "LOW"},
+			{"name": "BuildingBalconyOption_Medium", "value": "Medium", "label": "MEDIUM"},
+			{"name": "BuildingBalconyOption_High", "value": "High", "label": "HIGH"}
+		],
+		balcony_selection_draft,
+		"balcony_value",
+		Callable(self, "_on_balcony_option_pressed"),
+		Callable(self, "_apply_balcony_selection")
+	)
+
+
+func _on_balcony_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
+	balcony_selection_draft = value if value == "Disabled" or BALCONY_DENSITIES.has(value) else "Disabled"
+	current_value.text = "SELECTED: " + balcony_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("balcony_value", "")) == balcony_selection_draft)
+
+
+func _apply_balcony_selection() -> void:
+	selected_balcony_enabled = balcony_selection_draft != "Disabled"
+	if selected_balcony_enabled and BALCONY_DENSITIES.has(balcony_selection_draft):
+		selected_balcony_density = balcony_selection_draft
+	else:
+		selected_balcony_density = DEFAULT_BALCONY_DENSITY
 	_update_floor_count_display()
 
 
@@ -1750,6 +1807,8 @@ func _update_floor_count_display() -> void:
 		building_style_button.text = selected_building_style.to_upper()
 	if is_instance_valid(glass_type_button):
 		glass_type_button.text = selected_glass_type.to_upper()
+	if is_instance_valid(balcony_button):
+		balcony_button.text = selected_balcony_density.to_upper() if selected_balcony_enabled else "DISABLED"
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
@@ -1760,6 +1819,8 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_style", selected_building_style)
 	set_meta("selected_glass_type", selected_glass_type)
+	set_meta("selected_balcony_enabled", selected_balcony_enabled)
+	set_meta("selected_balcony_density", selected_balcony_density)
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_floor_design", selected_floor_design)
@@ -1779,6 +1840,8 @@ func _on_create_building_pressed() -> void:
 		"door_design": selected_door_design,
 		"building_style": selected_building_style,
 		"glass_type": selected_glass_type,
+		"balcony_enabled": selected_balcony_enabled,
+		"balcony_density": selected_balcony_density,
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
 		"floor_design": selected_floor_design,
