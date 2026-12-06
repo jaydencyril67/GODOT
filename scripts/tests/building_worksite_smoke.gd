@@ -551,7 +551,9 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var skyscraper_body_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var skyscraper_glass_material := skyscraper_curtainwall.material_override as StandardMaterial3D if skyscraper_curtainwall != null else null
-	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 0.13):
+	var skyscraper_curtainwall_vertices: PackedVector3Array = skyscraper_curtainwall.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if skyscraper_curtainwall != null and skyscraper_curtainwall.mesh != null else PackedVector3Array()
+	var skyscraper_core_vertices: PackedVector3Array = skyscraper_body_visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if skyscraper_body_visual != null and skyscraper_body_visual.mesh != null else PackedVector3Array()
+	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 0.13):
 		_fail("Skyscraper Body must generate a separate one-batch Transparent glass curtain-wall envelope.")
 		return
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "stair_core_plus_true_glass_curtain_wall_and_high_rise_steel_frame":
@@ -927,6 +929,7 @@ func _run_building_worksite_test() -> void:
 	var conventional_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var conventional_facade := conventional_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if conventional_building != null else null
 	var conventional_facade_material := conventional_facade.get_surface_override_material(0) as StandardMaterial3D if conventional_facade != null else null
+	var conventional_shell_vertices: PackedVector3Array = conventional_facade.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if conventional_facade != null and conventional_facade.mesh != null else PackedVector3Array()
 	var tinted_windows := conventional_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D if conventional_building != null else null
 	var tinted_fixed_glazing := conventional_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D if conventional_building != null else null
 	var tinted_shaft_glazing := conventional_building.find_child("ElevatorShaftLowReflectionGlazing", true, false) as MeshInstance3D if conventional_building != null else null
@@ -935,6 +938,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if conventional_facade_material == null or conventional_facade_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not conventional_facade_material.albedo_color.is_equal_approx(Color("#B77C52")) or not bool(conventional_building.get_meta("conventional_shell_visual_enabled", false)) or conventional_building.find_child("TestBuildingCurtainWallGlass", true, false) != null:
 		_fail("Conventional Body must restore the opaque normal block-and-window shell and remove skyscraper curtain-wall geometry.")
+		return
+	if conventional_shell_vertices.size() <= skyscraper_core_vertices.size():
+		_fail("The Conventional Body must regenerate its solid perimeter wall geometry; it cannot reuse the reduced skyscraper stair-core-only body mesh.")
 		return
 	if tinted_windows == null or str(tinted_windows.get_meta("glass_type", "")) != "Tinted" or tinted_fixed_glazing == null or str(tinted_fixed_glazing.get_meta("glass_type", "")) != "Tinted" or tinted_shaft_glazing == null or str(tinted_shaft_glazing.get_meta("glass_type", "")) != "Tinted":
 		_fail("Tinted glass must be propagated to Conventional Body operable windows, fixed glazing and elevator shafts.")
