@@ -4968,7 +4968,7 @@ func _append_balcony_visuals(
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH, 0.035, 0.24),
 			Vector3(center_x, floor_y + 0.02, door_frame_z))
 		for track_side in [-1.0, 1.0]:
-			var track_z := door_frame_z + outward * track_side * BALCONY_DOOR_TRACK_OFFSET
+			var track_z: float = door_frame_z + outward * float(track_side) * BALCONY_DOOR_TRACK_OFFSET
 			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.026, 0.045),
 				Vector3(center_x, floor_y + 0.048, track_z))
 			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.035, 0.045),
