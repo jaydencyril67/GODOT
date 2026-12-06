@@ -156,7 +156,9 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"interior_paint_color": requested_interior_paint_color,
 		"floor_design": requested_floor_design,
 		"floor_color": requested_floor_color,
-		"ceiling_design": requested_ceiling_design
+		"ceiling_design": requested_ceiling_design,
+		"automatic_roof_policy": "hip_roof_1_to_4_floors_roofless_5_plus",
+		"single_floor_vertical_access": "no_stairs_no_elevator"
 	}
 	var applied := bool(preview_target.call("apply_building_configuration", requested_configuration))
 	if not applied:
@@ -180,4 +182,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
 	preview_target.set_meta("building_engine_floor_color", requested_floor_color)
 	preview_target.set_meta("building_engine_ceiling_design", requested_ceiling_design)
+	preview_target.set_meta("building_engine_automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
+	preview_target.set_meta("building_engine_single_floor_vertical_access", "no_stairs_no_elevator")
 	return {"ok": true, "configuration": configuration.duplicate(true)}
