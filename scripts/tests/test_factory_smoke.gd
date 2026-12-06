@@ -2056,6 +2056,15 @@ func _run_test_factory_test() -> void:
 	if two_floor_building == null or two_floor_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) == null:
 		_fail("A two-floor building must automatically have a roof, staircase and elevator.")
 		return
+	var four_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 4}))
+	if not four_floor_result:
+		_fail("The Test Factory must successfully rebuild at the four-floor roof eligibility limit.")
+		return
+	await process_frame
+	var four_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if four_floor_building == null or four_floor_building.find_child("AutomaticHipRoof", true, false) == null:
+		_fail("The four-floor upper boundary must still receive the automatic hip roof.")
+		return
 	var five_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 5}))
 	if not five_floor_result:
 		_fail("The Test Factory must successfully rebuild as a five-floor building.")
