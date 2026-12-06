@@ -29,6 +29,20 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
+const BALCONY_DENSITIES := ["Low", "Medium", "High"]
+const DEFAULT_BALCONY_DENSITY := "Medium"
+const BALCONY_WIDTH := 3.6
+const BALCONY_DEPTH := 1.85
+const BALCONY_SLAB_THICKNESS := 0.18
+const BALCONY_RAILING_HEIGHT := 1.08
+const BALCONY_GLASS_HEIGHT := 0.82
+const BALCONY_GLASS_BOTTOM := 0.18
+const BALCONY_DOOR_WIDTH := 2.8
+const BALCONY_DOOR_HEIGHT := 2.55
+const BALCONY_DOOR_SLIDE_DISTANCE := 1.15
+const BALCONY_DOOR_TRANSITION_SECONDS := 0.38
+const BALCONY_DOOR_ROOM_OFFSET := 1.55
+const BALCONY_RAIL_POST_WIDTH := 0.075
 const LONG_FACADE_PIER_X_CENTERS: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
 const LONG_FACADE_PIER_WIDTH := 0.64
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
@@ -378,6 +392,16 @@ var window_progress: Dictionary = {}
 var window_tweens: Dictionary = {}
 var window_moving_panel_indices: Dictionary = {}
 var window_slide_directions: Dictionary = {}
+var balcony_data: Array[Dictionary] = []
+var balcony_door_multimesh: MultiMeshInstance3D
+var balcony_door_collision_shapes: Array[CollisionShape3D] = []
+var balcony_door_interaction_shapes: Array[CollisionShape3D] = []
+var balcony_door_interaction_area: Area3D
+var balcony_door_open_states: Dictionary = {}
+var balcony_door_progress: Dictionary = {}
+var balcony_door_tweens: Dictionary = {}
+var balcony_enabled := false
+var balcony_density := DEFAULT_BALCONY_DENSITY
 var elevator_system: Node3D
 var building_worksite: CanvasLayer
 var floor_count := FLOOR_COUNT
@@ -413,6 +437,8 @@ func _sync_floor_count_derived_values() -> void:
 		building_style = DEFAULT_BUILDING_STYLE
 	if not GLASS_TYPES.has(glass_type):
 		glass_type = DEFAULT_GLASS_TYPE
+	if not BALCONY_DENSITIES.has(balcony_density):
+		balcony_density = DEFAULT_BALCONY_DENSITY
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = floor_count * (rooms_per_floor + 8) + 1
 	total_room_count = floor_count * rooms_per_floor
@@ -427,6 +453,10 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("glass_type", glass_type)
 	set_meta("building_engine_building_style", building_style)
 	set_meta("building_engine_glass_type", glass_type)
+	set_meta("balcony_enabled", balcony_enabled)
+	set_meta("balcony_density", balcony_density)
+	set_meta("building_engine_balcony_enabled", balcony_enabled)
+	set_meta("building_engine_balcony_density", balcony_density)
 	set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("floor_design", floor_design)
@@ -5176,6 +5206,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var requested_building_style := str(requested_configuration.get("building_style", building_style))
 	var requested_glass_type := str(requested_configuration.get("glass_type", glass_type))
+	var requested_balcony_enabled := bool(requested_configuration.get("balcony_enabled", balcony_enabled))
+	var requested_balcony_density := str(requested_configuration.get("balcony_density", balcony_density))
 	var exterior_hex := str(requested_configuration.get(
 		"exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
@@ -5200,6 +5232,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 	if not BUILDING_STYLES.has(requested_building_style) or not GLASS_TYPES.has(requested_glass_type):
 		return false
+	if not BALCONY_DENSITIES.has(requested_balcony_density):
+		return false
 	if exterior_hex.length() != 6 or not Color.html_is_valid(exterior_hex):
 		return false
 	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
@@ -5221,6 +5255,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		or requested_door_design != door_design
 		or requested_building_style != building_style
 		or requested_glass_type != glass_type
+		or requested_balcony_enabled != balcony_enabled
+		or requested_balcony_density != balcony_density
 	)
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
@@ -5286,6 +5322,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	door_design = requested_door_design
 	building_style = requested_building_style
 	glass_type = requested_glass_type
+	balcony_enabled = requested_balcony_enabled
+	balcony_density = requested_balcony_density
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
 	floor_design = requested_floor_design
@@ -5369,7 +5407,9 @@ func _open_building_worksite() -> void:
 		BUILDING_SIZE.x,
 		BUILDING_SIZE.y,
 		building_style,
-		glass_type
+		glass_type,
+		balcony_enabled,
+		balcony_density
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
