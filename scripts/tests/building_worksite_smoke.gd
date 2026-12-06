@@ -540,13 +540,14 @@ func _run_building_worksite_test() -> void:
 		return
 	var exterior_paint_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var interior_paint_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(0) as StandardMaterial3D if exterior_paint_visual != null else null
+	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(1) as StandardMaterial3D if exterior_paint_visual != null else null
+	var glass_house_paint_material := exterior_paint_visual.get_surface_override_material(0) as StandardMaterial3D if exterior_paint_visual != null else null
 	var interior_paint_material := interior_paint_visual.material_override as StandardMaterial3D if interior_paint_visual != null else null
-	if exterior_paint_material == null or interior_paint_material == null:
-		_fail("The Test Factory preview must expose distinct exterior and interior painted wall materials.")
+	if exterior_paint_material == null or glass_house_paint_material == null or interior_paint_material == null:
+		_fail("The Test Factory preview must expose separate Glass House glazing, painted structure and interior wall materials.")
 		return
-	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
-		_fail("The exterior and interior wall materials must display their separately selected paint colors.")
+	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or glass_house_paint_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(glass_house_paint_material.albedo_color.a, 0.13) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
+		_fail("Glass House must preserve transparent curtain-wall glazing while separately applying the selected exterior and interior paint colors.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The rebuilt building must retain normalized HEX metadata for both paint selections.")
