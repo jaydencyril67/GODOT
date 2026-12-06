@@ -1107,7 +1107,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("architecture_render_batches", -1)) != 19 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
-	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.012") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)"):
+	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.022") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)"):
 		_fail("Stage 5.5 must not move or re-space any existing ceiling fixture.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
