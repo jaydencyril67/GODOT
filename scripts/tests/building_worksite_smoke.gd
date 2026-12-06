@@ -1128,6 +1128,7 @@ func _run_building_worksite_test() -> void:
 
 	var resized_engine := BuildingEngineScript.new()
 	var resized_configuration: Dictionary = resized_engine.apply_configuration(factory, {
+		"floor_count": int(factory.get("floor_count")),
 		"building_width_metres": 60,
 		"building_depth_metres": 32,
 		"rooms_per_floor": 13
