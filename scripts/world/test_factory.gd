@@ -35,7 +35,7 @@ const LONG_FACADE_PIER_WIDTH := 0.64
 const WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 # CI verification rerun: keep the per-room facade ownership regression covered.
-const WINDOW_OPENING_COUNT := FLOOR_COUNT * 20
+const WINDOW_OPENING_COUNT := 201
 const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
 # Keep the two short-elevation graphite bands clear of the full lift shaft,
@@ -96,7 +96,7 @@ const PARTITION_HEIGHT := 3.0
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
 const MIN_ROOMS_PER_FLOOR := 2
-const MAX_ROOMS_PER_FLOOR := 12
+const MAX_ROOMS_PER_FLOOR := 100
 const WALK_SPEED_MAX := 2.5
 const RUN_SPEED_MAX := 5.5
 const WALK_ACCELERATION := 16.0
@@ -406,7 +406,7 @@ func _sync_floor_count_derived_values() -> void:
 	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(door_design):
 		door_design = "Metal"
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
-	window_opening_count = floor_count * 20
+	window_opening_count = floor_count * (rooms_per_floor + 8) + 1
 	total_room_count = floor_count * rooms_per_floor
 	total_room_door_count = total_room_count
 	set_meta("building_wall_height_metres", building_total_height)
@@ -425,6 +425,51 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("total_room_shells", total_room_count)
 	set_meta("room_door_count", total_room_door_count)
 	set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
+	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
+	set_meta("minimum_room_width_metres", 6.8)
+	set_meta("minimum_room_depth_metres", 14.2)
+	set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
+
+
+func _get_minimum_room_width_for_layout(room_count: int, merge_lobby: bool) -> float:
+	var usable_width := BUILDING_SIZE.x - 0.4
+	if room_count <= 0 or usable_width <= 0.0:
+		return 0.0
+	if merge_lobby and room_count > 1:
+		var lobby_width := minf(16.0, usable_width * 0.5)
+		var flank_room_width := (usable_width - lobby_width) / float(room_count - 1)
+		return minf(lobby_width, flank_room_width)
+	return usable_width / float(room_count)
+
+
+func can_support_rooms_per_floor(requested_rooms_per_floor: int) -> bool:
+	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
+		return false
+	var room_depth := BUILDING_SIZE.y * 0.5 - 1.8
+	if room_depth + 0.001 < 14.2:
+		return false
+	var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
+	if ground_front_count % 2 == 0:
+		ground_front_count -= 1
+	ground_front_count = clampi(ground_front_count, 1, requested_rooms_per_floor - 1)
+	var ground_rear_count := requested_rooms_per_floor - ground_front_count
+	var upper_front_count := floori(float(requested_rooms_per_floor) * 0.5)
+	var upper_rear_count := ceili(float(requested_rooms_per_floor) * 0.5)
+	var minimum_width := minf(
+		_get_minimum_room_width_for_layout(ground_front_count, true),
+		_get_minimum_room_width_for_layout(ground_rear_count, false)
+	)
+	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_front_count, false))
+	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_rear_count, false))
+	return minimum_width + 0.001 >= 6.8
+
+
+func get_max_supported_rooms_per_floor() -> int:
+	var maximum_supported := 0
+	for candidate in range(MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR + 1):
+		if can_support_rooms_per_floor(candidate):
+			maximum_supported = candidate
+	return maximum_supported
 
 
 func _ready() -> void:
@@ -1060,7 +1105,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("window_room_ownership_enforced", true)
-	building.set_meta("window_room_owner_count", total_room_count)
+	building.set_meta("window_room_owner_count", 0)
+	building.set_meta("window_room_coverage_complete", false)
+	building.set_meta("window_room_minimum_windows_per_room", 0)
+	building.set_meta("minimum_room_width_metres", 6.8)
+	building.set_meta("minimum_room_depth_metres", 14.2)
+	building.set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
+	building.set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
 	building.set_meta("long_facade_pier_x_positions", LONG_FACADE_PIER_X_CENTERS.duplicate())
 	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
@@ -1315,12 +1366,10 @@ func _build_test_factory_building() -> void:
 
 		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
 		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
-		var rear_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
-		var front_windows: Array = WINDOW_LONG_ELEVATION_CENTERS.duplicate()
-		if floor_index == 0:
-			# The merged ground-floor lobby owns two separate windows, one on each
-			# side of the centred entrance. Both remain fully inside its 16 m span.
-			front_windows = WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate()
+		# Generate one facade opening from each actual room bay. The merged
+		# ground-floor lobby keeps its two balanced windows beside the entrance.
+		var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)
+		var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)
 		var end_wall_windows: Array = WINDOW_SHORT_ELEVATION_CENTERS.duplicate()
 		end_wall_windows.erase(0.0)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
@@ -3856,21 +3905,31 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 		collision_shape.disabled = false
 
 
+func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) -> Array:
+	var centers: Array = []
+	for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
+		if bool(room_record.get("is_main_lobby", false)):
+			var lobby_width := float(room_record["right_x"]) - float(room_record["left_x"])
+			var lobby_window_offset := minf(5.6, lobby_width * 0.35)
+			centers.append(-lobby_window_offset)
+			centers.append(lobby_window_offset)
+		else:
+			centers.append(float(room_record["center_x"]))
+	return centers
+
+
 func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: String, center: float) -> bool:
 	var half_window_width := WINDOW_WIDTH * 0.5
 	if axis == 0:
-		# Long elevations must keep each opening within one 8 m room bay.
-		# The first-floor front lobby is the sole exception: its centre divider
-		# was deliberately removed, so the lobby has one continuous 16 m span.
-		var divider_positions: Array = [-16.0, -8.0, 0.0, 8.0, 16.0]
-		if floor_index == 0 and elevation == "front":
-			divider_positions.erase(0.0)
-		for divider_value in divider_positions:
-			if absf(center - float(divider_value)) <= half_window_width + 0.01:
-				return false
-		return true
+		var is_front_row := elevation == "front"
+		var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+		for room_record in row_layout:
+			var room_left := float(room_record["left_x"])
+			var room_right := float(room_record["right_x"])
+			if center - half_window_width >= room_left + 0.01 and center + half_window_width <= room_right - 0.01:
+				return true
+		return false
 	if axis == 1:
-		# End-wall rooms begin beyond the 1.6 m corridor edge on either side.
 		return absf(center) > CORRIDOR_HALF_WIDTH + half_window_width + 0.01
 	return false
 
@@ -4036,6 +4095,28 @@ func _build_openable_window_system(
 		push_error("[TestFactory] Expected exactly %d aligned window records; found %d." % [window_opening_count, window_data.size()])
 		return
 
+	var room_window_counts: Dictionary = {}
+	for window_record in window_data:
+		var owner_id := str(window_record.get("adjacent_room_id", ""))
+		if owner_id.is_empty():
+			push_error("[TestFactory] Every generated window must resolve to one individual room.")
+			return
+		room_window_counts[owner_id] = int(room_window_counts.get(owner_id, 0)) + 1
+	var rooms_without_windows: Array[String] = []
+	for room_record in room_door_data:
+		var room_id := str(room_record.get("room_id", ""))
+		if int(room_window_counts.get(room_id, 0)) < 1:
+			rooms_without_windows.append(room_id)
+	if not rooms_without_windows.is_empty() or room_window_counts.size() != room_door_data.size():
+		push_error("[TestFactory] Every room must own at least one window. Missing: %s" % str(rooms_without_windows))
+		return
+	building.set_meta("window_room_owner_count", room_window_counts.size())
+	building.set_meta("window_room_coverage_complete", true)
+	var minimum_windows_per_room := 1000000
+	for window_count_value in room_window_counts.values():
+		minimum_windows_per_room = mini(minimum_windows_per_room, int(window_count_value))
+	building.set_meta("window_room_minimum_windows_per_room", minimum_windows_per_room)
+
 	var glass_width := WINDOW_WIDTH - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var panel_width := glass_width * 0.5
@@ -4182,7 +4263,8 @@ func _build_openable_window_system(
 	building.set_meta("window_alignment_profile", "room_owned_facade_bays_with_central_end_bays_reserved_for_elevator_landings")
 	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
-	building.set_meta("window_long_elevation_spacing_metres", 8.0)
+	building.set_meta("window_long_elevation_spacing_metres", (BUILDING_SIZE.x - 0.4) / 6.0)
+	building.set_meta("window_long_elevation_spacing_profile", "one_window_per_room_layout_centre")
 	building.set_meta("window_short_elevation_spacing_metres", 6.0)
 	building.set_meta("window_floor_spacing_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("window_center_height_above_floor_metres", WINDOW_BOTTOM + WINDOW_HEIGHT * 0.5)
@@ -5044,6 +5126,9 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
+	if not can_support_rooms_per_floor(requested_rooms_per_floor):
+		push_error("[TestFactory] %d rooms per floor would violate the 6.8 × 14.2 m minimum room size. This footprint supports at most %d rooms." % [requested_rooms_per_floor, get_max_supported_rooms_per_floor()])
+		return false
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
 		return false
 	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(requested_door_design):
@@ -5206,7 +5291,9 @@ func _open_building_worksite() -> void:
 		floor_design,
 		"#" + floor_color.to_html(false).to_upper(),
 		door_design,
-		ceiling_design
+		ceiling_design,
+		BUILDING_SIZE.x,
+		BUILDING_SIZE.y
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
