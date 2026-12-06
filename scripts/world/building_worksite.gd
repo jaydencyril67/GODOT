@@ -245,6 +245,10 @@ var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var paint_draft_interior_color := DEFAULT_INTERIOR_PAINT_COLOR
 var ui_scale := 1.0
 var creation_pending := false
+var creation_debug_overlay: Control
+var creation_debug_log := ""
+var creation_debug_error := ""
+var creation_debug_copy_button: Button
 
 
 func configure(
@@ -2260,3 +2264,121 @@ func set_creation_pending(is_pending: bool) -> void:
 	creation_pending = is_pending
 	if is_instance_valid(create_building_button):
 		create_building_button.disabled = is_pending
+
+func show_creation_failure(error_message: String, diagnostic_log: String) -> void:
+	set_creation_pending(false)
+	creation_debug_error = error_message.strip_edges()
+	creation_debug_log = diagnostic_log.strip_edges()
+	if creation_debug_log.is_empty():
+		creation_debug_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\\nFailure: " + creation_debug_error
+	if is_instance_valid(creation_debug_overlay):
+		creation_debug_overlay.queue_free()
+	creation_debug_overlay = Control.new()
+	creation_debug_overlay.name = "BuildingCreationDebugPanel"
+	creation_debug_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	creation_debug_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	screen_root.add_child(creation_debug_overlay)
+
+	var shade := ColorRect.new()
+	shade.name = "BuildingCreationDebugShade"
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.015, 0.020, 0.025, 0.88)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	creation_debug_overlay.add_child(shade)
+
+	var panel := PanelContainer.new()
+	panel.name = "BuildingCreationDebugCard"
+	panel.anchor_left = 0.035
+	panel.anchor_top = 0.045
+	panel.anchor_right = 0.965
+	panel.anchor_bottom = 0.955
+	panel.offset_left = 0.0
+	panel.offset_top = 0.0
+	panel.offset_right = 0.0
+	panel.offset_bottom = 0.0
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#171B1E")
+	panel_style.border_color = Color("#A64B43")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(10)
+	panel_style.content_margin_left = _scaled(14.0)
+	panel_style.content_margin_right = _scaled(14.0)
+	panel_style.content_margin_top = _scaled(12.0)
+	panel_style.content_margin_bottom = _scaled(12.0)
+	panel.add_theme_stylebox_override("panel", panel_style)
+	creation_debug_overlay.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.name = "BuildingCreationDebugContent"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", roundi(_scaled(9.0)))
+	panel.add_child(content)
+
+	var heading := Label.new()
+	heading.name = "BuildingCreationDebugHeading"
+	heading.text = "BUILDING CREATION FAILED"
+	heading.add_theme_font_size_override("font_size", _scaled_font(20))
+	heading.add_theme_color_override("font_color", Color("#F08C80"))
+	content.add_child(heading)
+
+	var error_label := Label.new()
+	error_label.name = "BuildingCreationDebugError"
+	error_label.text = creation_debug_error
+	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	error_label.add_theme_font_size_override("font_size", _scaled_font(14))
+	error_label.add_theme_color_override("font_color", TEXT_MAIN)
+	content.add_child(error_label)
+
+	var log_view := TextEdit.new()
+	log_view.name = "BuildingCreationDebugLog"
+	log_view.text = creation_debug_log
+	log_view.editable = false
+	log_view.selecting_enabled = true
+	log_view.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	log_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_view.custom_minimum_size = Vector2(0.0, _scaled(135.0))
+	log_view.add_theme_color_override("background_color", Color("#0D1114"))
+	log_view.add_theme_color_override("font_color", Color("#D6DED9"))
+	log_view.add_theme_font_size_override("font_size", _scaled_font(12))
+	content.add_child(log_view)
+
+	var actions := HBoxContainer.new()
+	actions.name = "BuildingCreationDebugActions"
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_theme_constant_override("separation", roundi(_scaled(10.0)))
+	content.add_child(actions)
+
+	creation_debug_copy_button = _button("COPY LOGS", true, ACCENT)
+	creation_debug_copy_button.name = "BuildingCreationDebugCopyButton"
+	creation_debug_copy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	creation_debug_copy_button.pressed.connect(_copy_creation_debug_logs)
+	actions.add_child(creation_debug_copy_button)
+
+	var close_button := _button("CLOSE", false, TEXT_MUTED)
+	close_button.name = "BuildingCreationDebugCloseButton"
+	close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close_button.pressed.connect(_close_creation_debug_panel)
+	actions.add_child(close_button)
+
+	set_meta("creation_debug_panel_visible", true)
+	set_meta("creation_debug_copy_available", true)
+	set_meta("last_creation_debug_log", creation_debug_log)
+
+
+func _copy_creation_debug_logs() -> void:
+	if creation_debug_log.is_empty():
+		return
+	DisplayServer.clipboard_set(creation_debug_log)
+	if is_instance_valid(creation_debug_copy_button):
+		creation_debug_copy_button.text = "LOGS COPIED"
+
+
+func _close_creation_debug_panel() -> void:
+	if is_instance_valid(creation_debug_overlay):
+		creation_debug_overlay.queue_free()
+	creation_debug_overlay = null
+	creation_debug_copy_button = null
+	set_meta("creation_debug_panel_visible", false)
+
