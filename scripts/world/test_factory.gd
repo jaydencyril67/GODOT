@@ -437,7 +437,7 @@ var selected_elevator_floor := -1
 
 
 func _sync_footprint_derived_values() -> void:
-	building_size.x = clampf(roundf(building_size.x / 4.0) * 4.0, 48.0, 400.0)
+	building_size.x = clampf(roundf(building_size.x / 4.0) * 4.0, 24.0, 400.0)
 	building_size.y = clampf(roundf(building_size.y / 4.0) * 4.0, 32.0, 80.0)
 	map_size = Vector2(maxf(MAP_SIZE.x, building_size.x + 24.0), maxf(MAP_SIZE.y, building_size.y + 24.0))
 	map_half = map_size * 0.5
@@ -6096,7 +6096,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
-	if requested_building_width < 48.0 or requested_building_width > 400.0 or not is_equal_approx(fposmod(requested_building_width, 4.0), 0.0):
+	if requested_building_width < 24.0 or requested_building_width > 400.0 or not is_equal_approx(fposmod(requested_building_width, 4.0), 0.0):
 		return false
 	if requested_building_depth < 32.0 or requested_building_depth > 80.0 or not is_equal_approx(fposmod(requested_building_depth, 4.0), 0.0):
 		return false
