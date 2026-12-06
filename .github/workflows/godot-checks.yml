@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: godot-checks-${{ github.ref }}
+  group: godot-checks-${{ github.ref }}-full-validation
   # Let the full validation suite finish; a newer main push must not cancel it.
   cancel-in-progress: false
 
