@@ -4889,7 +4889,7 @@ func _append_balcony_visuals(
 		_append_box(deck_tool, unit_box, Vector3(BALCONY_WIDTH + 0.08, 0.035, 0.14),
 			Vector3(center_x, floor_y - BALCONY_SLAB_THICKNESS - 0.025, outer_z))
 		for bracket_side in [-1.0, 1.0]:
-			var bracket_x := center_x + bracket_side * (BALCONY_WIDTH * 0.32)
+			var bracket_x: float = center_x + float(bracket_side) * (BALCONY_WIDTH * 0.32)
 			var bracket_center := Vector3(bracket_x, floor_y - 0.30, wall_z + outward * BALCONY_DEPTH * 0.46)
 			_append_box(metal_tool, unit_box, Vector3(0.12, 0.15, BALCONY_DEPTH * 0.76), bracket_center)
 
@@ -4900,7 +4900,7 @@ func _append_balcony_visuals(
 		var front_panel_width := (BALCONY_WIDTH - 0.28) * 0.5
 		var front_panel_center_offset := (front_panel_width * 0.5) + 0.035
 		for panel_side in [-1.0, 1.0]:
-			var panel_center_x := center_x + panel_side * front_panel_center_offset
+			var panel_center_x: float = center_x + float(panel_side) * front_panel_center_offset
 			var front_glass := Vector3(front_panel_width, BALCONY_GLASS_HEIGHT, 0.045)
 			var front_glass_center := Vector3(panel_center_x, glass_center_y, outer_rail_z)
 			_append_box(glass_tool, unit_box, front_glass, front_glass_center)
@@ -4932,7 +4932,7 @@ func _append_balcony_visuals(
 			_append_box(metal_tool, unit_box, post_size, post_center)
 			_append_box(collision_tool, unit_box, post_size, post_center)
 		for side in [-1.0, 1.0]:
-			var side_x := center_x + side * (BALCONY_WIDTH * 0.5 - 0.045)
+			var side_x: float = center_x + float(side) * (BALCONY_WIDTH * 0.5 - 0.045)
 			var side_rail := Vector3(0.075, 0.075, BALCONY_DEPTH - 0.12)
 			var side_rail_center := Vector3(
 				side_x,
