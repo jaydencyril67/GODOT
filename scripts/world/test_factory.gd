@@ -1439,6 +1439,10 @@ func _build_test_factory_building() -> void:
 	balcony_glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var balcony_collision_geometry := SurfaceTool.new()
 	balcony_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var balcony_deck_mesh: ArrayMesh
+	var balcony_metal_mesh: ArrayMesh
+	var balcony_glass_mesh: ArrayMesh
+	var balcony_collision_mesh: ArrayMesh
 	var interior_facade_cladding_panel_count := 0
 
 	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
@@ -1600,6 +1604,17 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_door_opening_height_metres", BALCONY_DOOR_HEIGHT)
 	building.set_meta("balcony_rail_height_metres", BALCONY_RAILING_HEIGHT)
 	building.set_meta("balcony_access_door_style", "paired_sliding_glass_access_doors")
+	if not balcony_data.is_empty():
+		for balcony_tool in [balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry, balcony_collision_geometry]:
+			balcony_tool.generate_normals()
+			balcony_tool.index()
+		balcony_deck_mesh = balcony_deck_geometry.commit()
+		balcony_metal_mesh = balcony_metal_geometry.commit()
+		balcony_glass_mesh = balcony_glass_geometry.commit()
+		balcony_collision_mesh = balcony_collision_geometry.commit()
+		if balcony_deck_mesh == null or balcony_metal_mesh == null or balcony_glass_mesh == null or balcony_collision_mesh == null:
+			push_error("[TestFactory] One or more generated balcony mesh batches could not be committed.")
+			return
 
 	geometry.generate_normals()
 	geometry.index()
@@ -1793,6 +1808,56 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
+
+	if not balcony_data.is_empty():
+		var balcony_deck_visual := MeshInstance3D.new()
+		balcony_deck_visual.name = "TestBuildingBalconyDecks"
+		balcony_deck_visual.mesh = balcony_deck_mesh
+		var balcony_deck_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+		balcony_deck_material.albedo_color = exterior_paint_color
+		balcony_deck_visual.material_override = balcony_deck_material
+		balcony_deck_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		balcony_deck_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		balcony_deck_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_deck_visual.set_meta("finish_profile", "matching_exterior_concrete_with_finished_fascia_and_drip_edge")
+		balcony_deck_visual.set_meta("render_batch_count", 1)
+		building.add_child(balcony_deck_visual)
+
+		var balcony_metal_visual := MeshInstance3D.new()
+		balcony_metal_visual.name = "TestBuildingBalconyMetalwork"
+		balcony_metal_visual.mesh = balcony_metal_mesh
+		var balcony_metal_material := StandardMaterial3D.new()
+		balcony_metal_material.albedo_color = Color("#343C40")
+		balcony_metal_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		balcony_metal_material.metallic = 0.48
+		balcony_metal_material.roughness = 0.38
+		balcony_metal_visual.material_override = balcony_metal_material
+		balcony_metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		balcony_metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		balcony_metal_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_metal_visual.set_meta("finish_profile", "satin_graphite_aluminium_supports_cap_rails_and_door_frames")
+		balcony_metal_visual.set_meta("render_batch_count", 1)
+		building.add_child(balcony_metal_visual)
+
+		var balcony_glass_visual := MeshInstance3D.new()
+		balcony_glass_visual.name = "TestBuildingBalconyGlassRailings"
+		balcony_glass_visual.mesh = balcony_glass_mesh
+		var balcony_glass_material := StandardMaterial3D.new()
+		balcony_glass_material.albedo_color = Color(0.70, 0.84, 0.90, 0.36)
+		balcony_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		balcony_glass_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		balcony_glass_material.metallic = 0.06
+		balcony_glass_material.roughness = 0.16
+		balcony_glass_material.clearcoat_enabled = true
+		balcony_glass_material.clearcoat = 0.22
+		balcony_glass_visual.material_override = balcony_glass_material
+		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_glass_visual.set_meta("finish_profile", "low_iron_clear_safety_glass_with_soft_reflections")
+		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
+		balcony_glass_visual.set_meta("render_batch_count", 1)
+		building.add_child(balcony_glass_visual)
 
 	var floor_structure_material := _create_stage_5_3_floor_structure_material(floor_color)
 	var room_floor_material := _create_stage_5_3_floor_material(floor_color, ROOM_FLOOR_ROUGHNESS, floor_design)
@@ -2032,6 +2097,8 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
+	if balcony_collision_mesh != null:
+		collision_geometry.append_from(balcony_collision_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.generate_normals()
 	collision_geometry.index()
 	var collision_mesh := collision_geometry.commit()
@@ -2046,6 +2113,7 @@ func _build_test_factory_building() -> void:
 		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
 	_build_openable_window_system(building, collision_body, unit_box)
+	_build_balcony_door_system(building, collision_body)
 
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (floor_count - 1) * 2)
@@ -2054,6 +2122,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", true)
+	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
+	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
+	building.set_meta("balcony_door_interaction_shape_count", balcony_door_interaction_shapes.size())
 	set_meta("building_render_batch_count", 18 if building_style == "Glass House" else 17)
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
