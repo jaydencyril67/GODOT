@@ -124,6 +124,7 @@ const JUMP_VELOCITY := 4.8
 const LOOK_SENSITIVITY := 0.004675
 const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
+const ROOM_WINDOW_BAY_CLEARANCE_METRES := WINDOW_WIDTH + 0.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
@@ -515,8 +516,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
-	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
-	var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
+		var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
 	if ground_front_count % 2 == 0:
 		ground_front_count -= 1
 	ground_front_count = clampi(ground_front_count, 1, requested_rooms_per_floor - 1)
@@ -529,7 +529,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	)
 	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_front_count, false, effective_width))
 	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_rear_count, false, effective_width))
-	return minimum_width + 0.001 >= 3.4
+	return minimum_width + 0.001 >= ROOM_WINDOW_BAY_CLEARANCE_METRES
 
 
 func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_depth: float = -1.0) -> int:
