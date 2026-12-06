@@ -2093,6 +2093,50 @@ func _run_test_factory_test() -> void:
 		_fail("Buildings with five or more floors must retain the elevator system.")
 		return
 
+	# Minimum legal square footprint: 10 × 10 m, one floor, two automatically sized rooms.
+	var minimum_single_floor_result := bool(factory.call("apply_building_configuration", {
+		"floor_count": 1,
+		"rooms_per_floor": 2,
+		"building_width_metres": 10,
+		"building_depth_metres": 10
+	}))
+	if not minimum_single_floor_result:
+		_fail("The minimum legal 10 × 10 m square footprint must generate successfully as a one-floor building.")
+		return
+	await process_frame
+	var minimum_single_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if minimum_single_building == null or not is_equal_approx(float(minimum_single_building.get_meta("footprint_metres", Vector2.ZERO).x), 10.0) or not is_equal_approx(float(minimum_single_building.get_meta("footprint_metres", Vector2.ZERO).y), 10.0):
+		_fail("The rebuilt minimum square building must retain its exact 10 × 10 m footprint.")
+		return
+	if not bool(minimum_single_building.get_meta("window_room_coverage_complete", false)) or int(minimum_single_building.get_meta("window_room_owner_count", -1)) != 2 or int(minimum_single_building.get_meta("window_opening_count", -1)) != 7:
+		_fail("The 10 × 10 m building must scale its lobby and end-wall windows while giving both calculated rooms a window.")
+		return
+	if minimum_single_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) != null or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0:
+		_fail("The 10 × 10 m single-floor building must have its automatic roof and no stairs or elevator.")
+		return
+	if not is_equal_approx(float(minimum_single_building.get_meta("calculated_room_depth_metres", 0.0)), 3.2):
+		_fail("The minimum-depth rooms must derive their 3.2 m depth from the 10 m building depth and the corridor clearance.")
+
+	# Multi-floor minimum-width case: the unchanged stair layout requires a 16 m depth.
+	var minimum_multi_floor_result := bool(factory.call("apply_building_configuration", {
+		"floor_count": 2,
+		"rooms_per_floor": 2,
+		"building_width_metres": 10,
+		"building_depth_metres": 16
+	}))
+	if not minimum_multi_floor_result:
+		_fail("A 10 × 16 m building must generate when the existing switchback stairwell has enough depth.")
+		return
+	await process_frame
+	var minimum_multi_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var minimum_multi_elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
+	if minimum_multi_building == null or minimum_multi_elevator == null or not bool(minimum_multi_building.get_meta("window_room_coverage_complete", false)) or int(minimum_multi_building.get_meta("window_room_owner_count", -1)) != 4:
+		_fail("The 10 × 16 m two-floor building must rebuild all four rooms and create its paired elevator system.")
+		return
+	if not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 10.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 5.0):
+		_fail("Both elevators must follow the actual 10 m building width without the former 24 m clamp.")
+		return
+
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
 
