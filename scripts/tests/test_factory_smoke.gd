@@ -2053,8 +2053,8 @@ func _run_test_factory_test() -> void:
 		return
 	await process_frame
 	var two_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
-	if two_floor_building == null or two_floor_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) == null:
-		_fail("A two-floor building must automatically have a roof, staircase and elevator.")
+	if two_floor_building == null or two_floor_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) == null or factory.get("elevator_selection_overlay") == null:
+		_fail("A two-floor building must automatically have a roof, staircase, elevator and restored floor selector.")
 		return
 	var four_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 4}))
 	if not four_floor_result:
