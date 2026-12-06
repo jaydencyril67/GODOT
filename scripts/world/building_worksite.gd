@@ -395,6 +395,9 @@ func _can_support_room_count(room_count: int) -> bool:
 		return false
 	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
 		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
+	var calculated_room_depth := building_depth_metres * 0.5 - 1.8
+	if calculated_room_depth <= 0.0:
+		return false
 	var ground_front_count := floori(float(room_count) * 0.5)
 	if ground_front_count % 2 == 0:
 		ground_front_count -= 1
