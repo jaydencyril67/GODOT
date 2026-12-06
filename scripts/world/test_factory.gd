@@ -5272,13 +5272,19 @@ func _apply_building_paint_visuals(
 		return false
 	var exterior_material: StandardMaterial3D
 	if building_style == "Glass House":
+		# Keep the curtain wall transparent while applying the selected exterior
+		# paint to the opaque structural stair/core surface behind the glazing.
 		exterior_material = _create_building_glass_material()
+		exterior_visual.set_surface_override_material(0, exterior_material)
+		var structural_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+		structural_material.albedo_color = next_exterior_color
+		exterior_visual.set_surface_override_material(1, structural_material)
 	else:
 		exterior_material = _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
 		exterior_material.albedo_color = next_exterior_color
+		exterior_visual.set_surface_override_material(0, exterior_material)
 	var interior_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
 	interior_material.albedo_color = next_interior_color
-	exterior_visual.set_surface_override_material(0, exterior_material)
 	interior_visual.material_override = interior_material
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
