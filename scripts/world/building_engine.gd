@@ -68,6 +68,30 @@ var configuration: Dictionary = {
 }
 
 
+func _failure_result(message: String, stage: String, incoming: Dictionary, preview_target: Node = null) -> Dictionary:
+	var lines: Array[String] = [
+		"DIGITAL WORLD BUILDING CREATION DIAGNOSTICS",
+		"Stage: " + stage,
+		"Failure: " + message
+	]
+	var keys := incoming.keys()
+	keys.sort()
+	for key in keys:
+		lines.append("Requested %s: %s" % [str(key), str(incoming[key])])
+	if is_instance_valid(preview_target):
+		var target_failure := str(preview_target.get_meta("last_build_configuration_failure", ""))
+		if not target_failure.is_empty():
+			lines.append("")
+			lines.append("TEST FACTORY DIAGNOSTICS:")
+			lines.append(target_failure)
+	return {
+		"ok": false,
+		"error": message,
+		"stage": stage,
+		"debug_log": "\n".join(lines)
+	}
+
+
 func _normalise_paint_color(value: Variant) -> String:
 	var hex_value := str(value).strip_edges().trim_prefix("#")
 	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
@@ -77,11 +101,11 @@ func _normalise_paint_color(value: Variant) -> String:
 
 func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictionary:
 	if incoming.has("building_style"):
-		return {"ok": false, "error": "The retired Building Style field has been replaced by Building Body Type."}
+		return _failure_result("The retired Building Style field has been replaced by Building Body Type.", "configuration_validation", incoming)
 	if not is_instance_valid(preview_target):
-		return {"ok": false, "error": "The building preview target is unavailable."}
+		return _failure_result("The building preview target is unavailable.", "preview_target_validation", incoming, preview_target)
 	if not preview_target.has_method("apply_building_configuration"):
-		return {"ok": false, "error": "The preview target does not support complete building configuration updates."}
+		return _failure_result("The preview target does not support complete building configuration updates.", "preview_target_validation", incoming, preview_target)
 
 	var requested_building_shape := str(incoming.get("building_shape", configuration.get("building_shape", DEFAULT_BUILDING_SHAPE)))
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
@@ -107,15 +131,22 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_ceiling_design := str(incoming.get("ceiling_design", configuration.get("ceiling_design", DEFAULT_CEILING_DESIGN)))
 
 	if not VALID_BUILDING_SHAPES.has(requested_building_shape):
-		return {"ok": false, "error": "Choose one of the 15 supported building structural shapes."}
+		return _failure_result("Choose one of the 15 supported building structural shapes.", "configuration_validation", incoming, preview_target)
+	if preview_target.has_method("supports_building_shape") and not bool(preview_target.call("supports_building_shape", requested_building_shape)):
+		return _failure_result(
+			"The selected shape is listed in the Worksite picker, but this preview target does not yet generate shape-specific geometry.",
+			"building_shape_generation",
+			incoming,
+			preview_target
+		)
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
-		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
+		return _failure_result("Choose a floor count from 1 to 30.", "configuration_validation", incoming, preview_target)
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
-		return {"ok": false, "error": "Choose between 2 and 100 rooms per floor."}
+		return _failure_result("Choose between 2 and 100 rooms per floor.", "configuration_validation", incoming, preview_target)
 	if requested_building_width < MIN_BUILDING_WIDTH_METRES or requested_building_width > MAX_BUILDING_WIDTH_METRES or posmod(requested_building_width, BUILDING_DIMENSION_STEP_METRES) != 0:
-		return {"ok": false, "error": "Building width must be between 10 and 400 metres in 2 metre increments."}
+		return _failure_result("Building width must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
-		return {"ok": false, "error": "Building depth must be between 10 and 400 metres in 2 metre increments."}
+		return _failure_result("Building depth must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
 		maximum_supported_rooms = int(preview_target.call(
@@ -134,32 +165,34 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		)
 	maximum_supported_rooms = clampi(maximum_supported_rooms, 0, MAX_ROOMS_PER_FLOOR)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
-		return {"ok": false, "error": "This building footprint cannot fit the stairwell, paired elevator core and minimum room dimensions."}
+		return _failure_result("This building footprint cannot fit the selected room count and required vertical-access core.", "room_capacity_validation", incoming, preview_target)
 	if requested_rooms_per_floor > maximum_supported_rooms:
-		return {
-			"ok": false,
-			"error": "This building footprint supports up to %d rooms per floor while preserving the required room-owned window clearance." % maximum_supported_rooms
-		}
+		return _failure_result(
+			"This building footprint supports up to %d rooms per floor while preserving the required room-owned window clearance." % maximum_supported_rooms,
+			"room_capacity_validation",
+			incoming,
+			preview_target
+		)
 	if not VALID_DOOR_TYPES.has(requested_door_type):
-		return {"ok": false, "error": "Choose Sliding or Push/Pull for the door opening type."}
+		return _failure_result("Choose Sliding or Push/Pull for the door opening type.", "configuration_validation", incoming, preview_target)
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):
-		return {"ok": false, "error": "Choose Glass, Metal, Wooden, Composite or Frosted Glass for the door design."}
+		return _failure_result("Choose Glass, Metal, Wooden, Composite or Frosted Glass for the door design.", "configuration_validation", incoming, preview_target)
 	if not VALID_BUILDING_BODY_TYPES.has(requested_building_body_type):
-		return {"ok": false, "error": "Choose Conventional Body or Skyscraper Body for the building body type."}
+		return _failure_result("Choose Conventional Body or Skyscraper Body for the building body type.", "configuration_validation", incoming, preview_target)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		requested_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 	if not VALID_GLASS_TYPES.has(requested_glass_type):
-		return {"ok": false, "error": "Choose Transparent or Tinted for the building glass type."}
+		return _failure_result("Choose Transparent or Tinted for the building glass type.", "configuration_validation", incoming, preview_target)
 	if not VALID_BALCONY_DENSITIES.has(requested_balcony_density):
-		return {"ok": false, "error": "Choose Low, Medium or High for balcony density."}
+		return _failure_result("Choose Low, Medium or High for balcony density.", "configuration_validation", incoming, preview_target)
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
-		return {"ok": false, "error": "Choose valid six-digit HEX colors for both exterior and interior paint."}
+		return _failure_result("Choose valid six-digit HEX colors for both exterior and interior paint.", "configuration_validation", incoming, preview_target)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
-		return {"ok": false, "error": "Choose one of the ten supported floor designs."}
+		return _failure_result("Choose one of the ten supported floor designs.", "configuration_validation", incoming, preview_target)
 	if requested_floor_color.is_empty():
-		return {"ok": false, "error": "Choose a valid six-digit HEX floor color."}
+		return _failure_result("Choose a valid six-digit HEX floor color.", "configuration_validation", incoming, preview_target)
 	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
-		return {"ok": false, "error": "Choose one of the ten supported POP ceiling designs."}
+		return _failure_result("Choose one of the ten supported POP ceiling designs.", "configuration_validation", incoming, preview_target)
 
 	var requested_configuration := {
 		"building_shape": requested_building_shape,
@@ -183,7 +216,15 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	}
 	var applied := bool(preview_target.call("apply_building_configuration", requested_configuration))
 	if not applied:
-		return {"ok": false, "error": "The Test Factory could not rebuild with the selected building configuration."}
+		var target_message := str(preview_target.get_meta("last_build_configuration_failure", ""))
+		if target_message.is_empty():
+			target_message = "The Test Factory returned false without a recorded failure reason."
+		return _failure_result(
+			"The Test Factory could not rebuild with the selected building configuration. " + target_message,
+			"procedural_rebuild",
+			incoming,
+			preview_target
+		)
 
 	configuration = requested_configuration.duplicate(true)
 	preview_target.set_meta("building_engine_configuration", configuration.duplicate(true))
