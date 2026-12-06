@@ -2208,8 +2208,17 @@ func _run_test_factory_test() -> void:
 			if absf(compact_vertex.x) > 5.001 or absf(compact_vertex.z) > 5.001:
 				_fail("Compact-building POP geometry must remain inside the 10 × 10 m shell: " + pop_design_name)
 				return
-	if minimum_single_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) != null or minimum_single_building.find_child("StairwellRoomCore", true, false) != null or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0:
-		_fail("The 10 × 10 m single-floor building must have its automatic roof and no stairs or elevator.")
+	if (
+		minimum_single_building.find_child("AutomaticHipRoof", true, false) == null
+		or factory.find_child("TestFactoryElevatorSystem", true, false) != null
+		or minimum_single_building.find_child("StairwellRoomCore", true, false) != null
+		or bool(minimum_single_building.get_meta("stairwell_room_enabled", true))
+		or int(minimum_single_building.get_meta("stairwell_room_count", -1)) != 0
+		or not Vector2(minimum_single_building.get_meta("stairwell_room_fixed_dimensions_metres", Vector2.ONE)).is_zero_approx()
+		or not Rect2(minimum_single_building.get_meta("stair_opening_clearance_rect_xz", Rect2(Vector2.ONE, Vector2.ONE))).size.is_zero_approx()
+		or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0
+	):
+		_fail("The 10 × 10 m single-floor building must have its automatic roof and no staircase room, stair openings, stairs or elevator.")
 		return
 	if not is_equal_approx(float(minimum_single_building.get_meta("calculated_room_depth_metres", 0.0)), 3.2):
 		_fail("The minimum-depth rooms must derive their 3.2 m depth from the 10 m building depth and the corridor clearance.")
