@@ -6223,9 +6223,11 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return false
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return false
-	if requested_building_width < 24.0 or requested_building_width > 400.0 or not is_equal_approx(fposmod(requested_building_width, 4.0), 0.0):
+	if requested_building_width < 10.0 or requested_building_width > 400.0 or not is_equal_approx(requested_building_width, roundf(requested_building_width)) or posmod(roundi(requested_building_width), 2) != 0:
+		push_error("[TestFactory] Building width must be between 10 and 400 metres in 2 metre increments. Received %.2f m." % requested_building_width)
 		return false
-	if requested_building_depth < 32.0 or requested_building_depth > 80.0 or not is_equal_approx(fposmod(requested_building_depth, 4.0), 0.0):
+	if requested_building_depth < 10.0 or requested_building_depth > 400.0 or not is_equal_approx(requested_building_depth, roundf(requested_building_depth)) or posmod(roundi(requested_building_depth), 2) != 0:
+		push_error("[TestFactory] Building depth must be between 10 and 400 metres in 2 metre increments. Received %.2f m." % requested_building_depth)
 		return false
 	if not can_support_rooms_per_floor(requested_rooms_per_floor, requested_building_width, requested_building_depth):
 		push_error("[TestFactory] %d rooms per floor exceed the room-owned window clearance available in this footprint. This footprint supports at most %d rooms." % [
