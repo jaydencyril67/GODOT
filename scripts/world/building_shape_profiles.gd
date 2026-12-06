@@ -9,7 +9,7 @@ const SHAPES := [
 ]
 const CORRIDOR_HALF_WIDTH := 1.6
 const ROOM_EDGE_MARGIN := 0.2
-const MIN_ROOM_FACADE_CLEARANCE := 3.4
+const ROOM_WINDOW_BAY_CLEARANCE := 3.4
 const STAIR_CLEARANCE := Rect2(Vector2(-2.2, 4.775), Vector2(5.4, 4.025))
 const ELEVATOR_CORE_HALF_WIDTH := 4.0
 const ELEVATOR_SHAFT_OFFSET := 1.65
@@ -209,7 +209,7 @@ static func get_front_edge_index(outline: PackedVector2Array) -> int:
 static func _row_capacity(outline: PackedVector2Array, partition_z: float, reserve_stair: bool) -> int:
 	var result := 0
 	for interval in get_horizontal_intervals(outline, partition_z):
-		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / MIN_ROOM_FACADE_CLEARANCE)
+		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / ROOM_WINDOW_BAY_CLEARANCE)
 		if slots <= 0:
 			continue
 		var stair_center_x := (STAIR_CLEARANCE.position.x + STAIR_CLEARANCE.end.x) * 0.5
