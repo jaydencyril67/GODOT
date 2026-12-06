@@ -3993,16 +3993,105 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 		collision_shape.disabled = false
 
 
+func _get_balcony_floor_indices() -> Array[int]:
+	var floor_ratio := 0.5
+	match balcony_density:
+		"Low":
+			floor_ratio = 0.25
+		"Medium":
+			floor_ratio = 0.5
+		"High":
+			floor_ratio = 1.0
+	var active_floor_count := clampi(ceili(float(floor_count) * floor_ratio), 1, floor_count) if balcony_enabled else 0
+	var selected_floors: Array[int] = []
+	for sample_index in range(active_floor_count):
+		var floor_index := clampi(
+			floori((float(sample_index) + 0.5) * float(floor_count) / float(active_floor_count)),
+			0,
+			floor_count - 1
+		)
+		if not selected_floors.has(floor_index):
+			selected_floors.append(floor_index)
+	return selected_floors
+
+
+func _create_balcony_layout() -> Array[Dictionary]:
+	var layout: Array[Dictionary] = []
+	if not balcony_enabled:
+		return layout
+	for floor_index in _get_balcony_floor_indices():
+		for is_front_row in [true, false]:
+			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+			if row_layout.is_empty():
+				continue
+			var selected_room: Dictionary = {}
+			var is_main_lobby := false
+			if is_front_row and floor_index == 0:
+				for room_record in row_layout:
+					if bool(room_record.get("is_main_lobby", false)):
+						selected_room = room_record
+						is_main_lobby = true
+						break
+			if selected_room.is_empty():
+				var room_index := clampi(floori(float(row_layout.size()) * 0.5), 0, row_layout.size() - 1)
+				selected_room = row_layout[room_index]
+				if bool(selected_room.get("is_main_lobby", false)):
+					room_index = clampi(room_index + 1, 0, row_layout.size() - 1)
+					selected_room = row_layout[room_index]
+			var room_center_x := float(selected_room["center_x"])
+			var door_offset := BALCONY_DOOR_ROOM_OFFSET if floor_index % 2 == 0 else -BALCONY_DOOR_ROOM_OFFSET
+			if is_main_lobby:
+				var lobby_width := float(selected_room["right_x"]) - float(selected_room["left_x"])
+				door_offset = -minf(5.6, lobby_width * 0.35)
+				room_center_x = 0.0
+			var door_center_x := room_center_x + door_offset
+			var fixed_wall_position := BUILDING_SIZE.y * 0.5 if is_front_row else -BUILDING_SIZE.y * 0.5
+			var room_identity := _get_room_identity_profile(
+				floor_index, 1.6 if is_front_row else -1.6, room_center_x
+			)
+			layout.append({
+				"floor_index": floor_index,
+				"floor_y": float(floor_index) * FLOOR_TO_FLOOR_HEIGHT,
+				"elevation": "front" if is_front_row else "rear",
+				"is_front": is_front_row,
+				"fixed_wall_position": fixed_wall_position,
+				"room_center_x": room_center_x,
+				"door_offset": door_offset,
+				"center_along_wall": door_center_x,
+				"room_id": str(room_identity.get("room_id", "")),
+				"is_main_lobby": is_main_lobby
+			})
+	return layout
+
+
+func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -> Array:
+	var centers: Array = []
+	var elevation := "front" if is_front_row else "rear"
+	for balcony in balcony_data:
+		if int(balcony.get("floor_index", -1)) == floor_index and str(balcony.get("elevation", "")) == elevation:
+			centers.append(float(balcony.get("center_along_wall", 0.0)))
+	return centers
+
+
 func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) -> Array:
 	var centers: Array = []
+	var elevation := "front" if is_front_row else "rear"
 	for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-		if bool(room_record.get("is_main_lobby", false)):
+		var room_center_x := float(room_record["center_x"])
+		var matching_balcony: Dictionary = {}
+		for balcony in balcony_data:
+			if int(balcony.get("floor_index", -1)) == floor_index and str(balcony.get("elevation", "")) == elevation and is_equal_approx(float(balcony.get("room_center_x", 0.0)), room_center_x):
+				matching_balcony = balcony
+				break
+		if not matching_balcony.is_empty():
+			centers.append(room_center_x - float(matching_balcony.get("door_offset", 0.0)))
+		elif bool(room_record.get("is_main_lobby", false)):
 			var lobby_width := float(room_record["right_x"]) - float(room_record["left_x"])
 			var lobby_window_offset := minf(5.6, lobby_width * 0.35)
 			centers.append(-lobby_window_offset)
 			centers.append(lobby_window_offset)
 		else:
-			centers.append(float(room_record["center_x"]))
+			centers.append(room_center_x)
 	return centers
 
 
