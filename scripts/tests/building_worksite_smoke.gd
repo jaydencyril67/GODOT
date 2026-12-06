@@ -345,8 +345,19 @@ func _run_building_worksite_test() -> void:
 			return
 	var first_option := option_grid.get_child(0) as Button
 	var last_option := option_grid.get_child(29) as Button
-	if first_option == null or last_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 30:
+	var ten_floor_option := option_grid.get_child(9) as Button
+	if first_option == null or last_option == null or ten_floor_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 30:
 		_fail("The custom floor grid must cover the inclusive range 1 through 30.")
+		return
+	if bool(first_option.get_meta("stairs_available", true)) or bool(first_option.get_meta("elevators_available", true)) or not bool(first_option.get_meta("automatic_roof_available", false)):
+		_fail("The one-floor option must show no stairs/elevators and an available automatic roof.")
+		return
+	if not bool(ten_floor_option.get_meta("stairs_available", false)) or not bool(ten_floor_option.get_meta("elevators_available", false)) or bool(ten_floor_option.get_meta("automatic_roof_available", true)) or not bool(ten_floor_option.get_meta("skyscraper_body_available", false)) or int(ten_floor_option.get_meta("minimum_required_building_depth_metres", -1)) != 16:
+		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and a 16 m minimum depth.")
+		return
+	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
+	if floor_availability_hint == null:
+		_fail("The floor picker must explain its floor-dependent access, roof and body-type availability.")
 		return
 	var selected_option := option_grid.get_child(16) as Button
 	if selected_option == null or selected_option.text != "17":
@@ -354,6 +365,9 @@ func _run_building_worksite_test() -> void:
 		return
 	selected_option.pressed.emit()
 	await process_frame
+	if not floor_availability_hint.text.contains("STAIRS + PAIRED ELEVATORS") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM DEPTH: 16 M"):
+		_fail("Selecting 17 floors must immediately preview the access systems, roof rule and required footprint depth.")
+		return
 	modal.call("_confirm")
 	await process_frame
 	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
@@ -361,6 +375,23 @@ func _run_building_worksite_test() -> void:
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a floor choice should prepare the configuration without prematurely creating the building.")
+		return
+
+	# Simulate a saved/stale one-floor footprint at the 10 m minimum, then
+	# raise the floor count: the Worksite must self-correct depth and feature
+	# availability without rejecting the selection.
+	worksite.set("selected_floor_count", 1)
+	worksite.set("floor_selection_draft", 1)
+	worksite.set("building_depth_metres", 10.0)
+	worksite.set("building_depth_selection_draft", 10)
+	worksite.call("_apply_floor_count_selection")
+	if not is_equal_approx(float(worksite.get("building_depth_metres")), 10.0) or bool(worksite.get_meta("selected_stairs_available", true)) or bool(worksite.get_meta("selected_elevators_available", true)) or not bool(worksite.get_meta("selected_automatic_roof_available", false)):
+		_fail("A one-floor building must retain the 10 m depth option and make stairs/elevators unavailable.")
+		return
+	worksite.set("floor_selection_draft", 17)
+	worksite.call("_apply_floor_count_selection")
+	if not is_equal_approx(float(worksite.get("building_depth_metres")), 16.0) or building_depth_button.text != "BUILDING DEPTH\n16 M" or not bool(worksite.get_meta("selected_stairs_available", false)) or not bool(worksite.get_meta("selected_elevators_available", false)) or bool(worksite.get_meta("selected_automatic_roof_available", true)):
+		_fail("Increasing from one to seventeen floors must automatically increase depth to 16 m and enable the stair/elevator systems.")
 		return
 
 	building_body_type_button.pressed.emit()
@@ -526,8 +557,8 @@ func _run_building_worksite_test() -> void:
 	building_depth_button.pressed.emit()
 	await process_frame
 	var depth_slider := modal.find_child("BuildingDepthSlider", true, false) as HSlider
-	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 10.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
-		_fail("Building Depth must use its own horizontal slider with the same 10–400 m range and 2 m increments.")
+	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 16.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
+		_fail("A multi-floor building's depth slider must enforce its 16 m vertical-access minimum, while retaining the 400 m maximum and 2 m increments.")
 		return
 	depth_slider.value = 48.0
 	await process_frame
