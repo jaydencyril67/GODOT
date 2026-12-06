@@ -1201,6 +1201,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("footprint_metres", building_size)
 	building.set_meta("footprint_width_metres", building_size.x)
 	building.set_meta("footprint_depth_metres", building_size.y)
+	building.set_meta("map_dimensions_metres", map_size)
 	building.set_meta("floor_count", floor_count)
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("total_height_metres", building_total_height)
