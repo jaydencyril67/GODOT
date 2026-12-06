@@ -1247,7 +1247,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("exterior_facade_design_profile", "full_height_" + glass_type.to_lower() + "_glass_curtain_wall_with_high_rise_mullion_grid" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_deep_cantilever_canopy")
-	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown")
+	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
 	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
 	building.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	building.set_meta("texture_cache_profile", "four_shared_l8_mipmapped_textures_and_shared_material_variants")
@@ -1336,7 +1336,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("floor_band_count", (floor_count - 1) * 4)
 	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
 	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
-	building.set_meta("short_facade_elevator_crown_segment_count", 4)
+	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count <= 4 else 0)
 	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
 	building.set_meta("entrance_portal_component_count", 4)
@@ -1851,7 +1851,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "graphite_high_rise_mullions_transoms_and_megacolumns"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
-	visual.set_meta("short_facade_elevator_crown_segment_count", 4)
+	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count <= 4 else 0)
 	visual.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
@@ -2986,15 +2986,16 @@ func _append_stage_3_1_architectural_identity(
 				graphite_tool, unit_box, facade_x, band_y, 0.46, 0.20, 0.25
 			)
 
-	# The roof crown follows the same restrained graphite finish around all four sides.
-	var crown_y := building_total_height - 0.34
-	for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.20, BUILDING_SIZE.y * 0.5 + 0.20]:
-		_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
-			Vector3(0.0, crown_y, facade_z))
-	for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.20, BUILDING_SIZE.x * 0.5 + 0.20]:
-		_append_short_facade_band_with_elevator_clearance(
-			graphite_tool, unit_box, facade_x, crown_y, 0.64, 0.32, 0.36
-		)
+	# Only conventional one-to-four-floor buildings receive the restrained roof crown.
+	if floor_count <= 4:
+		var crown_y := building_total_height - 0.34
+		for facade_z in [-BUILDING_SIZE.y * 0.5 - 0.20, BUILDING_SIZE.y * 0.5 + 0.20]:
+			_append_box(graphite_tool, unit_box, Vector3(BUILDING_SIZE.x + 0.72, 0.32, 0.64),
+				Vector3(0.0, crown_y, facade_z))
+		for facade_x in [-BUILDING_SIZE.x * 0.5 - 0.20, BUILDING_SIZE.x * 0.5 + 0.20]:
+			_append_short_facade_band_with_elevator_clearance(
+				graphite_tool, unit_box, facade_x, crown_y, 0.64, 0.32, 0.36
+			)
 
 	# The monumental entry portal uses secondary concrete and keeps both moving door leaves separate.
 	var entry_z := BUILDING_SIZE.y * 0.5 + 0.34
