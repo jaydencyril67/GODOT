@@ -1031,6 +1031,26 @@ func _run_building_worksite_test() -> void:
 	factory.call("_close_building_worksite")
 	await process_frame
 
+	var four_floor_roof_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"floor_count": 4,
+		"building_body_type": "Conventional Body"
+	})
+	await process_frame
+	var four_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if not bool(four_floor_roof_result.get("ok", false)) or four_floor_building == null or not bool(four_floor_building.get_meta("has_roof", false)) or not bool(four_floor_building.get_meta("roof_slab_present", false)) or int(four_floor_building.get_meta("roof_crown_segment_count", -1)) != 4:
+		_fail("Conventional buildings from one through four floors must receive the roof slab and perimeter crown.")
+		return
+
+	var five_floor_roof_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"floor_count": 5,
+		"building_body_type": "Conventional Body"
+	})
+	await process_frame
+	var five_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if not bool(five_floor_roof_result.get("ok", false)) or five_floor_building == null or bool(five_floor_building.get_meta("has_roof", true)) or bool(five_floor_building.get_meta("roof_slab_present", true)) or int(five_floor_building.get_meta("roof_crown_segment_count", -1)) != 0:
+		_fail("Buildings with five or more floors must not receive a roof slab or perimeter crown.")
+		return
+
 	factory.queue_free()
 	await process_frame
 	await physics_frame
