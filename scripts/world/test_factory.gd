@@ -33,6 +33,12 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
+const CURTAINWALL_MODULE_WIDTH_METRES := 3.2
+const CURTAINWALL_MULLION_WIDTH_METRES := 0.075
+const CURTAINWALL_FRAME_DEPTH_METRES := 0.11
+const CURTAINWALL_TRANSOM_HEIGHT_METRES := 0.065
+const CURTAINWALL_SPANDREL_HEIGHT_METRES := 0.42
+const CURTAINWALL_GLASS_JOINT_GAP_METRES := 0.035
 const BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
 const BALCONY_WIDTH := 3.6
@@ -483,7 +489,7 @@ func _sync_floor_count_derived_values() -> void:
 	if not BALCONY_DENSITIES.has(balcony_density):
 		balcony_density = DEFAULT_BALCONY_DENSITY
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
-	window_opening_count = floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
+	window_opening_count = 0 if building_body_type == "Skyscraper Body" else floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
 	total_room_count = floor_count * rooms_per_floor
 	total_room_door_count = total_room_count
 	set_meta("building_wall_height_metres", building_total_height)
@@ -1277,6 +1283,36 @@ func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
 	return _stage_5_2_graphite_facade_material
 
 
+func _get_skyscraper_curtainwall_profile_name() -> String:
+	return "high_performance_clear_reflective_vision_glass" if glass_type == "Transparent" else "blue_grey_reflective_insulated_vision_glass"
+
+
+func _create_skyscraper_curtainwall_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.67, 0.79, 0.86, 0.30) if glass_type == "Transparent" else Color(0.32, 0.49, 0.61, 0.44)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.10 if glass_type == "Transparent" else 0.14
+	material.metallic = 0.38
+	material.clearcoat_enabled = true
+	material.clearcoat = 0.82
+	material.clearcoat_roughness = 0.08
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+
+func _create_skyscraper_spandrel_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#40535F")
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.metallic = 0.34
+	material.roughness = 0.26
+	material.clearcoat_enabled = true
+	material.clearcoat = 0.32
+	material.clearcoat_roughness = 0.20
+	return material
+
+
 func _get_building_glass_color(alpha_override: float = -1.0) -> Color:
 	var color := Color(0.84, 0.93, 0.98, 0.13) if glass_type == "Transparent" else Color(0.38, 0.54, 0.66, 0.34)
 	if alpha_override >= 0.0:
@@ -1304,6 +1340,10 @@ func _create_building_glass_material() -> StandardMaterial3D:
 
 func _build_test_factory_building() -> void:
 	window_data.clear()
+	window_panel_multimesh = null
+	window_interaction_area = null
+	window_collision_shapes.clear()
+	window_interaction_shapes.clear()
 	window_open_states.clear()
 	window_collision_exclusions.clear()
 	window_progress.clear()
@@ -1341,9 +1381,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("door_design", door_design)
 	building.set_meta("room_door_design", door_design)
 	building.set_meta("building_body_type", building_body_type)
-	building.set_meta("building_body_geometry_profile", "glass_curtain_wall_with_exterior_steel_mullions_transoms_and_megacolumns" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
+	building.set_meta("building_body_geometry_profile", "unitised_highrise_curtain_wall_with_floor_to_floor_vision_glass_spandrel_bands_and_integrated_aluminium_frame" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
 	building.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
+	building.set_meta("skyscraper_body_architecture_profile", "unitised_floor_to_floor_vision_glass_spandrel_and_integrated_mullion_system" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	building.set_meta("glass_type", glass_type)
 	building.set_meta("balcony_enabled", balcony_enabled)
@@ -1405,8 +1446,14 @@ func _build_test_factory_building() -> void:
 	building.set_meta("roof_profile", "solid_conventional_roof_for_one_to_four_floors" if floor_count <= 4 else "roofless_open_top_for_five_or_more_floors")
 	building.set_meta("has_glass", true)
 	building.set_meta("window_glass_pane_count", window_opening_count)
-	building.set_meta("window_frame_component_count", (window_opening_count) * 4)
-	building.set_meta("window_glass_profile", "shared_" + glass_type.to_lower() + "_alpha_glazing_without_textures")
+	building.set_meta("window_frame_component_count", window_opening_count * 4)
+	building.set_meta("curtainwall_module_width_metres", CURTAINWALL_MODULE_WIDTH_METRES if building_body_type == "Skyscraper Body" else 0.0)
+	building.set_meta("curtainwall_panel_count", floor_count * 2 * (ceili(building_size.x / CURTAINWALL_MODULE_WIDTH_METRES) + ceili(building_size.y / CURTAINWALL_MODULE_WIDTH_METRES)) if building_body_type == "Skyscraper Body" else 0)
+	building.set_meta("curtainwall_spandrel_panel_count", floor_count * 2 * (ceili(building_size.x / CURTAINWALL_MODULE_WIDTH_METRES) + ceili(building_size.y / CURTAINWALL_MODULE_WIDTH_METRES)) if building_body_type == "Skyscraper Body" else 0)
+	building.set_meta("curtainwall_vertical_mullion_run_count", 2 * (ceili(building_size.x / CURTAINWALL_MODULE_WIDTH_METRES) + 1) + 2 * (ceili(building_size.y / CURTAINWALL_MODULE_WIDTH_METRES) + 1) if building_body_type == "Skyscraper Body" else 0)
+	building.set_meta("curtainwall_uses_room_window_cutouts", false if building_body_type == "Skyscraper Body" else true)
+	building.set_meta("curtainwall_floor_to_floor_glazing", building_body_type == "Skyscraper Body")
+	building.set_meta("window_glass_profile", "none_unitised_curtainwall_vision_glazing" if building_body_type == "Skyscraper Body" else "shared_" + glass_type.to_lower() + "_alpha_glazing_without_textures")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("finish_detail_stage", "5.6")
@@ -1426,7 +1473,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_floor_count", floor_count)
 	building.set_meta("material_inspection_room_count", total_room_count)
 	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
-	building.set_meta("exterior_facade_design_profile", "full_height_" + glass_type.to_lower() + "_glass_curtain_wall_with_high_rise_mullion_grid" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
+	building.set_meta("exterior_facade_design_profile", "unitised_floor_to_floor_reflective_vision_glass_with_slab_edge_spandrels_and_integrated_aluminium_mullions" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
@@ -1681,6 +1728,8 @@ func _build_test_factory_building() -> void:
 	facade_graphite_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var skyscraper_curtainwall_geometry := SurfaceTool.new()
 	skyscraper_curtainwall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var skyscraper_spandrel_geometry := SurfaceTool.new()
+	skyscraper_spandrel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var balcony_deck_geometry := SurfaceTool.new()
 	balcony_deck_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var balcony_metal_geometry := SurfaceTool.new()
@@ -1726,24 +1775,24 @@ func _build_test_factory_building() -> void:
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		if building_body_type == "Skyscraper Body":
 			_append_skyscraper_curtainwall_elevation(
-				skyscraper_curtainwall_geometry, unit_box, 0, -building_size.y * 0.5,
-				-building_size.x * 0.5, building_size.x * 0.5, floor_y,
-				rear_windows, rear_balcony_doors, false, false
+				skyscraper_curtainwall_geometry, skyscraper_spandrel_geometry, unit_box,
+				0, -building_size.y * 0.5, -building_size.x * 0.5, building_size.x * 0.5,
+				floor_y, rear_balcony_doors, false, false
 			)
 			_append_skyscraper_curtainwall_elevation(
-				skyscraper_curtainwall_geometry, unit_box, 0, building_size.y * 0.5,
-				-building_size.x * 0.5, building_size.x * 0.5, floor_y,
-				front_windows, front_balcony_doors, floor_index == 0, false
+				skyscraper_curtainwall_geometry, skyscraper_spandrel_geometry, unit_box,
+				0, building_size.y * 0.5, -building_size.x * 0.5, building_size.x * 0.5,
+				floor_y, front_balcony_doors, floor_index == 0, false
 			)
 			_append_skyscraper_curtainwall_elevation(
-				skyscraper_curtainwall_geometry, unit_box, 1, -building_size.x * 0.5,
-				-building_size.y * 0.5, building_size.y * 0.5, floor_y,
-				end_wall_windows, [], false, true
+				skyscraper_curtainwall_geometry, skyscraper_spandrel_geometry, unit_box,
+				1, -building_size.x * 0.5, -building_size.y * 0.5, building_size.y * 0.5,
+				floor_y, [], false, true
 			)
 			_append_skyscraper_curtainwall_elevation(
-				skyscraper_curtainwall_geometry, unit_box, 1, building_size.x * 0.5,
-				-building_size.y * 0.5, building_size.y * 0.5, floor_y,
-				end_wall_windows, [], false, true
+				skyscraper_curtainwall_geometry, skyscraper_spandrel_geometry, unit_box,
+				1, building_size.x * 0.5, -building_size.y * 0.5, building_size.y * 0.5,
+				floor_y, [], false, true
 			)
 		_append_opening_wall(geometry, unit_box, 0, -building_size.y * 0.5,
 			-building_size.x * 0.5, building_size.x * 0.5, rear_windows,
@@ -1758,26 +1807,27 @@ func _build_test_factory_building() -> void:
 			-building_size.y * 0.5, building_size.y * 0.5,
 			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1)
 
-		# Stage 5.6 keeps all fixed window frames inside the existing combined metalwork batch.
-		_append_window_glazing(stair_rail_geometry, unit_box, 0,
-			-building_size.y * 0.5, rear_windows, floor_y)
-		_append_window_glazing(stair_rail_geometry, unit_box, 0,
-			building_size.y * 0.5, front_windows, floor_y)
-		_append_window_glazing(stair_rail_geometry, unit_box, 1,
-			-building_size.x * 0.5, end_wall_windows, floor_y)
-		_append_window_glazing(stair_rail_geometry, unit_box, 1,
-			building_size.x * 0.5, end_wall_windows, floor_y)
+		# Conventional bodies use room-owned sliding windows. A skyscraper uses
+		# uninterrupted unitised vision-glass modules instead of punched window bays.
+		if building_body_type == "Conventional Body":
+			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+				-building_size.y * 0.5, rear_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+				building_size.y * 0.5, front_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+				-building_size.x * 0.5, end_wall_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+				building_size.x * 0.5, end_wall_windows, floor_y)
 
-		# Stage 4.6: tracks, compression seals and sill edges join the existing
-		# interior-detail surface so the finish adds no render batch or physics body.
-		_append_window_finish_details(interior_detail_geometry, unit_box, 0,
-			-building_size.y * 0.5, rear_windows, floor_y)
-		_append_window_finish_details(interior_detail_geometry, unit_box, 0,
-			building_size.y * 0.5, front_windows, floor_y)
-		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
-			-building_size.x * 0.5, end_wall_windows, floor_y)
-		_append_window_finish_details(interior_detail_geometry, unit_box, 1,
-			building_size.x * 0.5, end_wall_windows, floor_y)
+			# Conventional-window tracks, seals and sill details remain unchanged.
+			_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+				-building_size.y * 0.5, rear_windows, floor_y)
+			_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+				building_size.y * 0.5, front_windows, floor_y)
+			_append_window_finish_details(interior_detail_geometry, unit_box, 1,
+				-building_size.x * 0.5, end_wall_windows, floor_y)
+			_append_window_finish_details(interior_detail_geometry, unit_box, 1,
+				building_size.x * 0.5, end_wall_windows, floor_y)
 
 		# Configure room bays while preserving the entrance-floor double-width lobby.
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
@@ -1908,12 +1958,19 @@ func _build_test_factory_building() -> void:
 		return
 
 	var skyscraper_curtainwall_mesh: ArrayMesh
+	var skyscraper_spandrel_mesh: ArrayMesh
 	if building_body_type == "Skyscraper Body":
 		skyscraper_curtainwall_geometry.generate_normals()
 		skyscraper_curtainwall_geometry.index()
 		skyscraper_curtainwall_mesh = skyscraper_curtainwall_geometry.commit()
 		if skyscraper_curtainwall_mesh == null or skyscraper_curtainwall_mesh.get_surface_count() != 1:
-			push_error("[TestFactory] The Skyscraper Body curtain-wall glass envelope could not be generated.")
+			push_error("[TestFactory] The Skyscraper Body unitised vision-glass envelope could not be generated.")
+			return
+		skyscraper_spandrel_geometry.generate_normals()
+		skyscraper_spandrel_geometry.index()
+		skyscraper_spandrel_mesh = skyscraper_spandrel_geometry.commit()
+		if skyscraper_spandrel_mesh == null or skyscraper_spandrel_mesh.get_surface_count() != 1:
+			push_error("[TestFactory] The Skyscraper Body slab-edge spandrel system could not be generated.")
 			return
 
 	room_floor_geometry.generate_normals()
@@ -2089,7 +2146,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", 3)
-	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_exterior_steel_mullion_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
+	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_integrated_anodised_aluminium_curtainwall_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
 	visual.set_meta("glass_type", glass_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
@@ -2098,13 +2155,16 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	visual.set_meta("painted_surface_index", 2 if building_body_type == "Skyscraper Body" else 0)
-	visual.set_meta("body_visual_profile", "stair_core_plus_true_glass_curtain_wall_and_high_rise_steel_frame" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
+	visual.set_meta("body_visual_profile", "stair_core_plus_unitised_floor_to_floor_vision_glass_spandrel_panels_and_integrated_aluminium_frame" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
 	visual.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
-	visual.set_meta("megacolumn_count", 4 if building_body_type == "Skyscraper Body" else 0)
-	visual.set_meta("secondary_structural_column_count", 16 if building_body_type == "Skyscraper Body" else 20)
-	visual.set_meta("vertical_structural_column_count", 20 if building_body_type == "Skyscraper Body" else 24)
+	visual.set_meta("megacolumn_count", 0)
+	visual.set_meta("secondary_structural_column_count", 0 if building_body_type == "Skyscraper Body" else 20)
+	visual.set_meta("vertical_structural_column_count", int(building.get_meta("curtainwall_vertical_mullion_run_count", 0)) if building_body_type == "Skyscraper Body" else 24)
+	visual.set_meta("curtainwall_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
+	visual.set_meta("curtainwall_spandrel_panel_count", int(building.get_meta("curtainwall_spandrel_panel_count", 0)))
+	visual.set_meta("curtainwall_integrated_mullions", building_body_type == "Skyscraper Body")
 	visual.set_meta("horizontal_floor_band_level_count", maxi(0, floor_count - 1))
-	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "graphite_high_rise_mullions_transoms_and_megacolumns"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
+	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "integrated_slim_anodised_aluminium_mullions_and_transoms"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
@@ -2117,21 +2177,39 @@ func _build_test_factory_building() -> void:
 		var curtainwall_visual := MeshInstance3D.new()
 		curtainwall_visual.name = "TestBuildingCurtainWallGlass"
 		curtainwall_visual.mesh = skyscraper_curtainwall_mesh
-		curtainwall_visual.material_override = _create_building_glass_material()
+		curtainwall_visual.material_override = _create_skyscraper_curtainwall_material()
 		curtainwall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		curtainwall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		curtainwall_visual.set_meta("body_type", building_body_type)
 		curtainwall_visual.set_meta("glass_type", glass_type)
-		curtainwall_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
-		curtainwall_visual.set_meta("facade_profile", "continuous_floor_to_floor_glass_curtain_wall_with_operable_window_bays")
+		curtainwall_visual.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name())
+		curtainwall_visual.set_meta("facade_profile", "unitised_floor_to_floor_vision_glass_with_integrated_slab_edge_spandrels")
 		curtainwall_visual.set_meta("render_batch_count", 1)
 		curtainwall_visual.set_meta("replaces_conventional_wall_shell_visual", true)
+		curtainwall_visual.set_meta("vision_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
+		curtainwall_visual.set_meta("operable_room_window_count", 0)
 		building.add_child(curtainwall_visual)
+
+		var spandrel_visual := MeshInstance3D.new()
+		spandrel_visual.name = "TestBuildingCurtainWallSpandrels"
+		spandrel_visual.mesh = skyscraper_spandrel_mesh
+		spandrel_visual.material_override = _create_skyscraper_spandrel_material()
+		spandrel_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spandrel_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		spandrel_visual.set_meta("profile", "opaque_reflective_slab_edge_spandrel_panels")
+		spandrel_visual.set_meta("panel_count", int(building.get_meta("curtainwall_spandrel_panel_count", 0)))
+		spandrel_visual.set_meta("render_batch_count", 1)
+		building.add_child(spandrel_visual)
+
 		building.set_meta("curtainwall_glass_render_batch_count", 1)
+		building.set_meta("curtainwall_spandrel_render_batch_count", 1)
 		building.set_meta("curtainwall_glass_collision_included", true)
+		building.set_meta("curtainwall_spandrel_collision_included", true)
 	else:
 		building.set_meta("curtainwall_glass_render_batch_count", 0)
+		building.set_meta("curtainwall_spandrel_render_batch_count", 0)
 		building.set_meta("curtainwall_glass_collision_included", false)
+		building.set_meta("curtainwall_spandrel_collision_included", false)
 
 	if not balcony_data.is_empty():
 		var balcony_deck_visual := MeshInstance3D.new()
@@ -2364,8 +2442,8 @@ func _build_test_factory_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", window_opening_count + 3)
-	glazing_visual.set_meta("window_pane_count", window_opening_count)
+	glazing_visual.set_meta("pane_count", window_data.size() + 3)
+	glazing_visual.set_meta("window_pane_count", window_data.size())
 	glazing_visual.set_meta("entrance_panel_count", 3)
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
@@ -2398,6 +2476,8 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
 	if skyscraper_curtainwall_mesh != null:
 		collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
+	if skyscraper_spandrel_mesh != null:
+		collision_geometry.append_from(skyscraper_spandrel_mesh, 0, Transform3D.IDENTITY)
 	if balcony_collision_mesh != null:
 		collision_geometry.append_from(balcony_collision_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.generate_normals()
@@ -2413,7 +2493,16 @@ func _build_test_factory_building() -> void:
 		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
 		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
-	_build_openable_window_system(building, collision_body, unit_box)
+	if building_body_type == "Conventional Body":
+		_build_openable_window_system(building, collision_body, unit_box)
+		building.set_meta("openable_window_system_enabled", true)
+	else:
+		window_data.clear()
+		window_panel_multimesh = null
+		window_interaction_area = null
+		window_collision_shapes.clear()
+		window_interaction_shapes.clear()
+		building.set_meta("openable_window_system_enabled", false)
 	_build_balcony_door_system(building)
 
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
@@ -2422,12 +2511,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
-	building.set_meta("window_glazing_collision_included", true)
+	building.set_meta("window_glazing_collision_included", building_body_type == "Conventional Body")
 	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
 	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
 	building.set_meta("balcony_door_interaction_shape_count", balcony_door_interaction_shapes.size())
 	var body_render_batch_base := 18 if not balcony_data.is_empty() else 17
-	set_meta("building_render_batch_count", body_render_batch_base + (1 if building_body_type == "Skyscraper Body" else 0))
+	set_meta("building_render_batch_count", body_render_batch_base + (2 if building_body_type == "Skyscraper Body" else 0))
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -4767,6 +4856,8 @@ func _get_front_entry_door_width() -> float:
 
 
 func _get_planned_window_opening_count() -> int:
+	if building_body_type == "Skyscraper Body":
+		return 0
 	var planned_count := 0
 	var short_elevation_count := _get_short_elevation_window_centers().size() * 2
 	for floor_index in range(floor_count):
@@ -5549,95 +5640,87 @@ func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, loca
 
 
 func _append_skyscraper_curtainwall_panel(
-	glass_tool: SurfaceTool,
+	tool: SurfaceTool,
 	unit_box: BoxMesh,
 	axis: int,
 	fixed_position: float,
 	start: float,
 	finish: float,
 	bottom_y: float,
-	top_y: float
+	top_y: float,
+	depth: float = 0.04,
+	normal_offset: float = 0.035
 ) -> void:
-	if finish - start <= 0.04 or top_y - bottom_y <= 0.04:
+	if finish - start <= 0.025 or top_y - bottom_y <= 0.025:
 		return
 	var centre_along := (start + finish) * 0.5
 	var centre_y := (bottom_y + top_y) * 0.5
-	var glass_plane := fixed_position + signf(fixed_position) * 0.018
+	var face_position := fixed_position + signf(fixed_position) * normal_offset
 	if axis == 0:
 		_append_box(
-			glass_tool,
-			unit_box,
-			Vector3(finish - start, top_y - bottom_y, 0.035),
-			Vector3(centre_along, centre_y, glass_plane)
+			tool, unit_box,
+			Vector3(finish - start, top_y - bottom_y, depth),
+			Vector3(centre_along, centre_y, face_position)
 		)
 	else:
 		_append_box(
-			glass_tool,
-			unit_box,
-			Vector3(0.035, top_y - bottom_y, finish - start),
-			Vector3(glass_plane, centre_y, centre_along)
+			tool, unit_box,
+			Vector3(depth, top_y - bottom_y, finish - start),
+			Vector3(face_position, centre_y, centre_along)
 		)
 
 
-func _append_skyscraper_curtainwall_elevation(
-	glass_tool: SurfaceTool,
+func _get_skyscraper_curtainwall_openings(
+	axis: int,
+	balcony_door_centres: Array,
+	has_entry_door: bool,
+	has_elevator_door: bool
+) -> Array[Dictionary]:
+	var openings: Array[Dictionary] = []
+	if axis == 0:
+		for centre_value in balcony_door_centres:
+			var centre := float(centre_value)
+			openings.append({
+				"start": centre - BALCONY_DOOR_WIDTH * 0.5,
+				"finish": centre + BALCONY_DOOR_WIDTH * 0.5,
+				"top": BALCONY_DOOR_HEIGHT,
+				"kind": "balcony_door"
+			})
+		if has_entry_door:
+			var entry_width := _get_front_entry_door_width()
+			openings.append({
+				"start": -entry_width * 0.5,
+				"finish": entry_width * 0.5,
+				"top": DOOR_HEIGHT,
+				"kind": "main_entry"
+			})
+	elif axis == 1 and has_elevator_door:
+		openings.append({
+			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
+			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
+			"top": ELEVATOR_DOOR_HEIGHT,
+			"kind": "elevator_landing"
+		})
+	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["start"]) < float(b["start"])
+	)
+	return openings
+
+
+func _append_skyscraper_curtainwall_span(
+	tool: SurfaceTool,
 	unit_box: BoxMesh,
 	axis: int,
 	fixed_position: float,
 	start: float,
 	finish: float,
+	bottom_y: float,
+	top_y: float,
 	floor_y: float,
-	window_centres: Array,
-	balcony_door_centres: Array,
-	has_entry_door: bool,
-	has_elevator_door: bool
+	openings: Array[Dictionary],
+	depth: float,
+	normal_offset: float
 ) -> void:
-	var openings: Array[Dictionary] = []
-	for centre_value in window_centres:
-		var centre := float(centre_value)
-		openings.append({
-			"start": centre - WINDOW_WIDTH * 0.5,
-			"finish": centre + WINDOW_WIDTH * 0.5,
-			"bottom": WINDOW_BOTTOM,
-			"top": WINDOW_BOTTOM + WINDOW_HEIGHT,
-			"kind": "window"
-		})
-	for centre_value in balcony_door_centres:
-		var centre := float(centre_value)
-		var overlaps_existing := false
-		for existing_opening in openings:
-			if centre + BALCONY_DOOR_WIDTH * 0.5 > float(existing_opening["start"]) and centre - BALCONY_DOOR_WIDTH * 0.5 < float(existing_opening["finish"]):
-				overlaps_existing = true
-				break
-		if not overlaps_existing:
-			openings.append({
-				"start": centre - BALCONY_DOOR_WIDTH * 0.5,
-				"finish": centre + BALCONY_DOOR_WIDTH * 0.5,
-				"bottom": 0.0,
-				"top": BALCONY_DOOR_HEIGHT,
-				"kind": "balcony_door"
-			})
-	if has_entry_door:
-		var entry_width := _get_front_entry_door_width()
-		openings.append({
-			"start": -entry_width * 0.5,
-			"finish": entry_width * 0.5,
-			"bottom": 0.0,
-			"top": DOOR_HEIGHT,
-			"kind": "entry"
-		})
-	if has_elevator_door:
-		openings.append({
-			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
-			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
-			"bottom": 0.0,
-			"top": ELEVATOR_DOOR_HEIGHT,
-			"kind": "elevator"
-		})
-	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return float(a["start"]) < float(b["start"])
-	)
-
 	var cursor := start
 	for opening in openings:
 		var opening_start := maxf(float(opening["start"]), start)
@@ -5645,97 +5728,150 @@ func _append_skyscraper_curtainwall_elevation(
 		if opening_finish <= opening_start or opening_finish <= cursor:
 			continue
 		opening_start = maxf(opening_start, cursor)
-		if opening_start > cursor:
+		if opening_start > cursor + 0.01:
 			_append_skyscraper_curtainwall_panel(
-				glass_tool, unit_box, axis, fixed_position, cursor, opening_start,
-				floor_y, floor_y + WALL_HEIGHT
+				tool, unit_box, axis, fixed_position, cursor, opening_start,
+				bottom_y, top_y, depth, normal_offset
 			)
-		var opening_bottom := clampf(float(opening["bottom"]), 0.0, WALL_HEIGHT)
-		var opening_top := clampf(float(opening["top"]), opening_bottom, WALL_HEIGHT)
-		if opening_bottom > 0.04:
+		var opening_top_y := maxf(bottom_y, floor_y + float(opening["top"]))
+		if opening_top_y < top_y - 0.01:
 			_append_skyscraper_curtainwall_panel(
-				glass_tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				floor_y, floor_y + opening_bottom
-			)
-		if opening_top < WALL_HEIGHT - 0.04:
-			_append_skyscraper_curtainwall_panel(
-				glass_tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				floor_y + opening_top, floor_y + WALL_HEIGHT
+				tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+				opening_top_y, top_y, depth, normal_offset
 			)
 		cursor = maxf(cursor, opening_finish)
-	if cursor < finish:
+	if cursor < finish - 0.01:
 		_append_skyscraper_curtainwall_panel(
-			glass_tool, unit_box, axis, fixed_position, cursor, finish,
-			floor_y, floor_y + WALL_HEIGHT
+			tool, unit_box, axis, fixed_position, cursor, finish,
+			bottom_y, top_y, depth, normal_offset
 		)
+
+
+func _append_skyscraper_curtainwall_elevation(
+	glass_tool: SurfaceTool,
+	spandrel_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	floor_y: float,
+	balcony_door_centres: Array,
+	has_entry_door: bool,
+	has_elevator_door: bool
+) -> void:
+	var openings := _get_skyscraper_curtainwall_openings(
+		axis, balcony_door_centres, has_entry_door, has_elevator_door
+	)
+	var module_count := maxi(1, ceili((finish - start) / CURTAINWALL_MODULE_WIDTH_METRES))
+	var module_pitch := (finish - start) / float(module_count)
+	var vision_bottom := floor_y + 0.055
+	var vision_top := floor_y + WALL_HEIGHT - CURTAINWALL_SPANDREL_HEIGHT_METRES
+	var spandrel_bottom := vision_top
+	var spandrel_top := floor_y + WALL_HEIGHT - 0.035
+	for module_index in range(module_count):
+		var module_start := start + float(module_index) * module_pitch
+		var module_finish := module_start + module_pitch
+		var panel_start := module_start + CURTAINWALL_MULLION_WIDTH_METRES * 0.55
+		var panel_finish := module_finish - CURTAINWALL_MULLION_WIDTH_METRES * 0.55
+		_append_skyscraper_curtainwall_span(
+			glass_tool, unit_box, axis, fixed_position, panel_start, panel_finish,
+			vision_bottom, vision_top, floor_y, openings, 0.04, 0.035
+		)
+		_append_skyscraper_curtainwall_span(
+			spandrel_tool, unit_box, axis, fixed_position, panel_start, panel_finish,
+			spandrel_bottom, spandrel_top, floor_y, openings, 0.06, -0.018
+		)
+
+
+func _append_skyscraper_curtainwall_frame_elevation(
+	frame_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	floor_y: float,
+	openings: Array[Dictionary]
+) -> void:
+	var module_count := maxi(1, ceili((finish - start) / CURTAINWALL_MODULE_WIDTH_METRES))
+	var module_pitch := (finish - start) / float(module_count)
+	var frame_position := fixed_position + signf(fixed_position) * 0.105
+	var mullion_depth := CURTAINWALL_FRAME_DEPTH_METRES
+	var mullion_top := WALL_HEIGHT - 0.035
+
+	# Continuous narrow vertical mullions divide the facade into tall glass modules.
+	# Members passing through a door opening stop at the door head, not across the door.
+	for boundary_index in range(module_count + 1):
+		var along_position := start + float(boundary_index) * module_pitch
+		var clear_to_height := 0.0
+		for opening in openings:
+			if along_position >= float(opening["start"]) - 0.015 and along_position <= float(opening["finish"]) + 0.015:
+				clear_to_height = maxf(clear_to_height, float(opening["top"]))
+		var vertical_bottom := maxf(0.055, clear_to_height)
+		if mullion_top > vertical_bottom + 0.04:
+			var vertical_height := mullion_top - vertical_bottom
+			var vertical_centre_y := floor_y + vertical_bottom + vertical_height * 0.5
+			if axis == 0:
+				_append_box(
+					frame_tool, unit_box,
+					Vector3(CURTAINWALL_MULLION_WIDTH_METRES, vertical_height, mullion_depth),
+					Vector3(along_position, vertical_centre_y, frame_position)
+				)
+			else:
+				_append_box(
+					frame_tool, unit_box,
+					Vector3(mullion_depth, vertical_height, CURTAINWALL_MULLION_WIDTH_METRES),
+					Vector3(frame_position, vertical_centre_y, along_position)
+				)
+
+	# Fine transoms define the slab-edge spandrel zone and the top of each module.
+	for module_index in range(module_count):
+		var module_start := start + float(module_index) * module_pitch
+		var module_finish := module_start + module_pitch
+		var segment_start := module_start + CURTAINWALL_MULLION_WIDTH_METRES * 0.5
+		var segment_finish := module_finish - CURTAINWALL_MULLION_WIDTH_METRES * 0.5
+		for transom_level in [WALL_HEIGHT - CURTAINWALL_SPANDREL_HEIGHT_METRES, WALL_HEIGHT - 0.045]:
+			var blocked_by_door := false
+			for opening in openings:
+				if float(opening["top"]) > float(transom_level) and float(opening["start"]) < segment_finish and float(opening["finish"]) > segment_start:
+					blocked_by_door = true
+					break
+			if blocked_by_door or segment_finish <= segment_start:
+				continue
+			var transom_y := floor_y + float(transom_level)
+			if axis == 0:
+				_append_box(
+					frame_tool, unit_box,
+					Vector3(segment_finish - segment_start, CURTAINWALL_TRANSOM_HEIGHT_METRES, mullion_depth),
+					Vector3((segment_start + segment_finish) * 0.5, transom_y, frame_position)
+				)
+			else:
+				_append_box(
+					frame_tool, unit_box,
+					Vector3(mullion_depth, CURTAINWALL_TRANSOM_HEIGHT_METRES, segment_finish - segment_start),
+					Vector3(frame_position, transom_y, (segment_start + segment_finish) * 0.5)
+				)
 
 
 func _append_skyscraper_structural_frame(frame_tool: SurfaceTool, unit_box: BoxMesh) -> void:
 	var half_width := building_size.x * 0.5
 	var half_depth := building_size.y * 0.5
-	var total_height := building_total_height
-	var pier_height := total_height
-	var pier_center_y := total_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
-	var long_facade_offsets := [-half_depth - 0.20, half_depth + 0.20]
-	var short_facade_offsets := [-half_width - 0.20, half_width + 0.20]
-
-	# Four oversized corner columns form the primary vertical load path.
-	for x_sign in [-1.0, 1.0]:
-		for z_sign in [-1.0, 1.0]:
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(0.86, pier_height, 0.86),
-				Vector3(x_sign * (half_width - 0.43), pier_center_y, z_sign * (half_depth - 0.43))
+	for floor_index in range(floor_count):
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		for facade_z in [-half_depth, half_depth]:
+			var is_front := facade_z > 0.0
+			var balcony_centres := _get_balcony_door_centers_for_floor(floor_index, is_front)
+			var openings := _get_skyscraper_curtainwall_openings(
+				0, balcony_centres, is_front and floor_index == 0, false
 			)
-
-	# Repeated long-elevation columns sit between the operable window bays.
-	for facade_z in long_facade_offsets:
-		for pier_x in _get_long_facade_pier_x_centers():
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(0.46, pier_height, 0.34),
-				Vector3(pier_x, pier_center_y, facade_z)
+			_append_skyscraper_curtainwall_frame_elevation(
+				frame_tool, unit_box, 0, facade_z, -half_width, half_width, floor_y, openings
 			)
-
-	# Short-elevation columns remain clear of the centred lift doors.
-	for facade_x in short_facade_offsets:
-		for pier_z in _get_short_facade_pier_z_centers():
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(0.34, pier_height, 0.46),
-				Vector3(facade_x, pier_center_y, pier_z)
-			)
-
-	# Horizontal transoms follow every floor datum. Lift-side bands are split
-	# so no member crosses the elevator landing door clear opening.
-	for floor_index in range(1, floor_count):
-		var band_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT - 0.08
-		for facade_z in long_facade_offsets:
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(building_size.x + 0.45, 0.22, 0.42),
-				Vector3(0.0, band_y, facade_z)
-			)
-		for facade_x in short_facade_offsets:
-			_append_short_facade_band_with_elevator_clearance(
-				frame_tool, unit_box, facade_x, band_y, 0.42, 0.22, 0.24
-			)
-
-	# The podium frame is stronger than the repeated upper-level curtain-wall grid.
-	var podium_y := 1.82
-	for facade_z in long_facade_offsets:
-		for side in [-1.0, 1.0]:
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(7.8, 0.46, 0.56),
-				Vector3(side * 14.8, podium_y, facade_z)
-			)
-	for facade_x in short_facade_offsets:
-		for side in [-1.0, 1.0]:
-			_append_box(
-				frame_tool, unit_box,
-				Vector3(0.56, 0.46, 5.4),
-				Vector3(facade_x, podium_y, side * 10.2)
+		for facade_x in [-half_width, half_width]:
+			var openings := _get_skyscraper_curtainwall_openings(1, [], false, true)
+			_append_skyscraper_curtainwall_frame_elevation(
+				frame_tool, unit_box, 1, facade_x, -half_depth, half_depth, floor_y, openings
 			)
 
 
