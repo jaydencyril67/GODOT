@@ -624,7 +624,7 @@ func _build_configuration_controls() -> void:
 	var roof_access_button := _create_configuration_button(
 		"BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info
 	)
-	roof_access_button.text = "ROOF & ACCESS\\nAUTOMATIC"
+	roof_access_button.text = "ROOF & ACCESS\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
 	page_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
@@ -675,7 +675,7 @@ func _show_automatic_roof_access_info() -> void:
 	var dialog := AcceptDialog.new()
 	dialog.name = "BuildingAutomaticRoofAccessInfo"
 	dialog.title = "AUTOMATIC BUILDING STRUCTURE"
-	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\\n5+ FLOORS: Roofless top, preserving the skyscraper profile\\n1 FLOOR: No staircase, elevator or elevator shaft\\n2+ FLOORS: Existing staircase and elevator systems remain enabled\\n\\nThese rules are automatic and cannot be changed from the Worksite."
+	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n1 FLOOR: No staircase, elevator or elevator shaft\n2+ FLOORS: Existing staircase and elevator systems remain enabled\n\nThese rules are automatic and cannot be changed from the Worksite."
 	dialog.ok_button_text = "UNDERSTOOD"
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
