@@ -2078,7 +2078,7 @@ func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: 
 				var previous := Vector2(center_x - half_w + 0.10, center_z + side * 1.15)
 				for step in range(1, 17):
 					var x := lerpf(-half_w + 0.10, half_w - 0.10, float(step) / 16.0)
-					var z := side * (1.15 + sin(float(step) / 16.0 * TAU * 1.5) * 0.32)
+					var z: float = side * (1.15 + sin(float(step) / 16.0 * TAU * 1.5) * 0.32)
 					var next := Vector2(center_x + x, center_z + z)
 					_append_pop_line_segment(tool, unit_box, previous, next, y - 0.025, 0.12, 0.08)
 					previous = next
@@ -2137,7 +2137,7 @@ func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_na
 				var previous := Vector2(-corridor_length * 0.5, side * 0.86)
 				for step in range(1, 33):
 					var x := lerpf(-corridor_length * 0.5, corridor_length * 0.5, float(step) / 32.0)
-					var z := side * (0.86 + sin(float(step) / 32.0 * TAU * 2.0) * 0.20)
+					var z: float = side * (0.86 + sin(float(step) / 32.0 * TAU * 2.0) * 0.20)
 					var next := Vector2(x, z)
 					_append_pop_line_segment(tool, unit_box, previous, next, y - 0.035, 0.12, 0.075)
 					previous = next
