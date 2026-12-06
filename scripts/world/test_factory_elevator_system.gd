@@ -37,6 +37,7 @@ const FLOOR_SELECTOR_ACTIVE_EMISSION := Color("#3EC39D")
 
 var floor_count := FLOOR_COUNT
 var _player: CharacterBody3D
+var _building_half_length := BUILDING_HALF_LENGTH
 var _states: Array[Dictionary] = []
 var _landing_door_body: AnimatableBody3D
 var _landing_door_shapes: Array[CollisionShape3D] = []
@@ -53,8 +54,9 @@ var _active_cabin := -1
 var _glass_type := "Tinted"
 
 
-func initialize(player: CharacterBody3D, glass_type: String = "Tinted") -> void:
+func initialize(player: CharacterBody3D, glass_type: String = "Tinted", building_width_metres: float = 48.0) -> void:
 	_player = player
+	_building_half_length = maxf(24.0, building_width_metres * 0.5)
 	_glass_type = "Transparent" if glass_type == "Transparent" else "Tinted"
 	_build_shafts()
 	_build_hall_call_stations()
@@ -120,7 +122,7 @@ func _build_shafts() -> void:
 
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
-		var center_x := side_sign * (BUILDING_HALF_LENGTH + SHAFT_OFFSET)
+		var center_x := side_sign * (_building_half_length + SHAFT_OFFSET)
 		var shaft_center_y := FLOOR_HEIGHT * (floor_count - 1) * 0.5
 		var shaft_height := FLOOR_HEIGHT * floor_count + 0.5
 		for z_offset in [-SHAFT_WIDTH * 0.5, SHAFT_WIDTH * 0.5]:
@@ -140,7 +142,7 @@ func _build_shafts() -> void:
 				Vector3(center_x + guide_x, shaft_center_y, -1.52))
 		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
-			var portal_x := side_sign * (BUILDING_HALF_LENGTH + 0.02)
+			var portal_x := side_sign * (_building_half_length + 0.02)
 			for jamb_side in [-1.0, 1.0]:
 				_append_box(frame_tool, unit_box, Vector3(0.12, DOOR_HEIGHT + 0.18, 0.12),
 					Vector3(portal_x, floor_y + (DOOR_HEIGHT + 0.18) * 0.5,
@@ -258,7 +260,7 @@ func _build_landing_doors() -> void:
 			var door_target := Area3D.new()
 			door_target.name = "ElevatorLandingDoorInteraction_%d_F%02d" % [elevator_index + 1, floor_index + 1]
 			door_target.position = Vector3(
-				side_sign * (BUILDING_HALF_LENGTH - 0.06),
+				side_sign * (_building_half_length - 0.06),
 				float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5,
 				0.0
 			)
@@ -281,7 +283,7 @@ func _build_landing_doors() -> void:
 
 func _build_cabin(elevator_index: int) -> void:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
-	var center_x := side_sign * (BUILDING_HALF_LENGTH + SHAFT_OFFSET)
+	var center_x := side_sign * (_building_half_length + SHAFT_OFFSET)
 	var car := AnimatableBody3D.new()
 	car.name = "ElevatorCabinBody_%s" % ("West" if side_sign < 0.0 else "East")
 	car.set_meta("front_portal_clear_opening_width_metres", DOOR_WIDTH)
@@ -711,7 +713,7 @@ func get_nearby_target(player_position: Vector3) -> Dictionary:
 	var floor_index := clampi(roundi(player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
 	for elevator_index in range(2):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
-		var door_point := Vector3(side_sign * BUILDING_HALF_LENGTH, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
+		var door_point := Vector3(side_sign * _building_half_length, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
 		var distance := player_position.distance_to(door_point)
 		if distance <= nearest_distance:
 			nearest_distance = distance
@@ -820,7 +822,7 @@ func _is_doorway_obstructed(elevator_index: int) -> bool:
 	var floor_y := float(state["current_floor"]) * FLOOR_HEIGHT
 	var player_position := _player.global_position
 	return (
-		absf(player_position.x - side_sign * BUILDING_HALF_LENGTH) < 0.88
+		absf(player_position.x - side_sign * _building_half_length) < 0.88
 		and absf(player_position.y - floor_y) < 2.30
 		and absf(player_position.z) < 0.94
 	)
@@ -845,7 +847,7 @@ func _landing_panel_transform(elevator_index: int, floor_index: int, leaf_index:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var panel_side := -1.0 if leaf_index == 0 else 1.0
 	var z_position := panel_side * (DOOR_PANEL_WIDTH * 0.5 + DOOR_PANEL_TRAVEL * progress)
-	var panel_origin := Vector3(side_sign * (BUILDING_HALF_LENGTH + 0.035),
+	var panel_origin := Vector3(side_sign * (_building_half_length + 0.035),
 		float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5, z_position)
 	return Transform3D(Basis.IDENTITY, panel_origin)
 
@@ -1005,7 +1007,7 @@ func _build_hall_call_stations() -> void:
 		var button_basis := Basis(Vector3.FORWARD, side_sign * PI * 0.5)
 		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
-			var call_x := side_sign * (BUILDING_HALF_LENGTH - 0.42)
+			var call_x := side_sign * (_building_half_length - 0.42)
 			var call_z := 1.26
 			var front_x := call_x - side_sign * 0.044
 			_append_box(metal_tool, unit_box, Vector3(0.075, 0.50, 0.30),
