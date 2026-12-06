@@ -33,6 +33,9 @@ func _run_building_worksite_test() -> void:
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
+	if bool(factory.get_meta("balcony_enabled", true)) or original_building.find_child("TestBuildingBalconyDecks", true, false) != null:
+		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
+		return
 	if not is_equal_approx(float(factory.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(factory.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
 		_fail("The fixed 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
 		return
@@ -543,7 +546,9 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("window_openable_count", -1)) != int(rebuilt_building.get_meta("window_opening_count", -2)):
 		_fail("Balcony access doors must preserve one real window for every room without leaving stale window counts.")
 		return
-	if not factory.call("_handle_world_component_interaction", balcony_door_area, 0) or not bool((factory.get("balcony_door_open_states") as Dictionary).get(0, false)):
+	var balcony_open_interaction_succeeded := bool(factory.call("_handle_world_component_interaction", balcony_door_area, 0))
+	var opened_balcony_door_states: Dictionary = factory.get("balcony_door_open_states")
+	if not balcony_open_interaction_succeeded or not bool(opened_balcony_door_states.get(0, false)):
 		_fail("Balcony door interaction must toggle the selected sliding glass access door open.")
 		return
 	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
