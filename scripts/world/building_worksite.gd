@@ -671,7 +671,7 @@ func _build_configuration_page_navigation() -> void:
 	_show_configuration_page(0)
 
 
-func _show_configuration_page(page_index: int) -> void:
+func _show_configuration_page(_page_index: int) -> void:
 	if component_page_grids.is_empty():
 		return
 	component_page_index = 0
