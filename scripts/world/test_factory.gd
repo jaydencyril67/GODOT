@@ -1350,7 +1350,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("long_facade_window_centers_x", _get_room_window_centers_for_floor(1, false))
 	building.set_meta("ground_front_window_centers_x", _get_room_window_centers_for_floor(0, true))
 	building.set_meta("front_entry_door_center_x", 0.0)
-	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
+	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
 	building.set_meta("interior_partition_count", floor_count * rooms_per_floor)
 	building.set_meta("has_roof", floor_count <= 4)
 	building.set_meta("roof_profile", "solid_conventional_roof_for_one_to_four_floors" if floor_count <= 4 else "roofless_open_top_for_five_or_more_floors")
@@ -1475,7 +1475,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
 	building.set_meta("entrance_portal_component_count", 4)
 	building.set_meta("front_entry_wall_z", building_size.y * 0.5)
-	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
+	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
 	building.set_meta("front_entrance_canopy_depth", 4.8)
 	building.set_meta("stair_connection_count", floor_count - 1)
@@ -4638,6 +4638,19 @@ func _get_short_elevation_window_centers() -> Array:
 
 
 
+func _get_front_entry_door_width() -> float:
+	var lobby_width := 0.0
+	for room_record in _get_room_layout_for_floor(0, true):
+		if bool(room_record.get("is_main_lobby", false)):
+			lobby_width = float(room_record.get("right_x", 0.0)) - float(room_record.get("left_x", 0.0))
+			break
+	if lobby_width <= 0.0:
+		lobby_width = building_size.x - 0.4
+	# Preserve the paired-leaf passage while keeping the complete opening
+	# inside its own lobby bay with a structural pier at both ends.
+	return minf(DOOR_WIDTH, maxf(4.8, lobby_width - 0.30))
+
+
 func _get_planned_window_opening_count() -> int:
 	var planned_count := 0
 	var short_elevation_count := _get_short_elevation_window_centers().size() * 2
@@ -4685,12 +4698,13 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 		if floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false)):
 			# The main entry owns the centre of the lobby facade. Place side
 			# windows only when a complete clear window bay remains on that side.
-			var side_offset := DOOR_WIDTH * 0.5 + WINDOW_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
+			var front_door_width := _get_front_entry_door_width()
+			var side_offset := front_door_width * 0.5 + WINDOW_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
 			for side in [-1.0, 1.0]:
 				var candidate_center := room_center_x + side * side_offset
 				if not _window_interval_fits_room(candidate_center, room_left, room_right):
 					continue
-				if not _window_intervals_are_clear(candidate_center, WINDOW_WIDTH, 0.0, DOOR_WIDTH):
+				if not _window_intervals_are_clear(candidate_center, WINDOW_WIDTH, 0.0, front_door_width):
 					continue
 				centers.append(candidate_center)
 		elif _window_interval_fits_room(room_center_x, room_left, room_right):
@@ -4714,7 +4728,7 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 		if owner_room.is_empty():
 			return false
 		if floor_index == 0 and is_front_row and bool(owner_room.get("is_main_lobby", false)):
-			if not _window_intervals_are_clear(center, WINDOW_WIDTH, 0.0, DOOR_WIDTH):
+			if not _window_intervals_are_clear(center, WINDOW_WIDTH, 0.0, _get_front_entry_door_width()):
 				return false
 		for balcony_center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
 			if not _window_intervals_are_clear(center, WINDOW_WIDTH, float(balcony_center_value), BALCONY_DOOR_WIDTH):
@@ -5479,9 +5493,10 @@ func _append_skyscraper_curtainwall_elevation(
 				"kind": "balcony_door"
 			})
 	if has_entry_door:
+		var entry_width := _get_front_entry_door_width()
 		openings.append({
-			"start": -DOOR_WIDTH * 0.5,
-			"finish": DOOR_WIDTH * 0.5,
+			"start": -entry_width * 0.5,
+			"finish": entry_width * 0.5,
 			"bottom": 0.0,
 			"top": DOOR_HEIGHT,
 			"kind": "entry"
@@ -5833,9 +5848,10 @@ func _append_opening_wall(
 			"priority": 3
 		})
 	if has_entry_door:
+		var entry_width := _get_front_entry_door_width()
 		openings.append({
-			"start": entry_door_center - DOOR_WIDTH * 0.5,
-			"finish": entry_door_center + DOOR_WIDTH * 0.5,
+			"start": entry_door_center - entry_width * 0.5,
+			"finish": entry_door_center + entry_width * 0.5,
 			"kind": "door",
 			"priority": 0
 		})
