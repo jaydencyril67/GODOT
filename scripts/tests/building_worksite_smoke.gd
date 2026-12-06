@@ -1004,7 +1004,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var rebuilt_room_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var rebuilt_entrance_system := rebuilt_building.find_child("EntranceDoorSystem", true, false) as Node3D
-	if str(factory.get_meta("door_design", "")) != "Wooden" or str(rebuilt_building.get_meta("door_design", "")) != "Wooden" or rebuilt_room_doors == null or str(rebuilt_room_doors.get_meta("door_design", "")) != "Wooden" or rebuilt_entrance_system == null or str(rebuilt_entrance_system.get_meta("door_design", "")) != "Wooden":
+	if str(factory.get_meta("door_design", "")) != "Wood" or str(rebuilt_building.get_meta("door_design", "")) != "Wood" or rebuilt_room_doors == null or str(rebuilt_room_doors.get_meta("door_design", "")) != "Wood" or rebuilt_entrance_system == null or str(rebuilt_entrance_system.get_meta("door_design", "")) != "Wood":
 		_fail("The selected Wood system must be applied to every room door and the main entrance door in the Test Factory.")
 		return
 	if str(rebuilt_entrance_system.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_system.get_meta("opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
@@ -1136,10 +1136,10 @@ func _run_building_worksite_test() -> void:
 		_fail("The entrance door system must remain installed during an interior door-type change.")
 		return
 	if str(rebuilt_entrance_system.get_meta("leaf_surface_finish_profile", "")) != "warm_satin_wood_panel_with_dark_bronze_hardware":
-		_fail("The main entrance must adopt the selected Wooden door finish along with the interior doors.")
+		_fail("The main entrance must adopt the selected Wood door finish along with the interior doors.")
 		return
 	var rebuilt_entrance_left := rebuilt_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
-	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x) or str(rebuilt_entrance_left.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_left.get_meta("door_design", "")) != "Wooden":
+	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x) or str(rebuilt_entrance_left.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_left.get_meta("door_design", "")) != "Wood":
 		_fail("The entrance leaves must retain their safe travel and adopt the selected type and design.")
 		return
 	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 3 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 51 or int(rebuilt_building.get_meta("room_door_count", -1)) != 51:
