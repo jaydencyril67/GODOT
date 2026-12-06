@@ -1405,7 +1405,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
 	building.set_meta("exterior_facade_design_profile", "full_height_" + glass_type.to_lower() + "_glass_curtain_wall_with_high_rise_mullion_grid" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
-	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_deep_cantilever_canopy")
+	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
 	building.set_meta("roof_slab_present", floor_count <= 4)
 	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
@@ -1434,7 +1434,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
 	building.set_meta("exterior_facade_material_count", 3)
-	building.set_meta("facade_secondary_concrete_component_count", 10 if building_body_type == "Conventional Body" else 4)
+	building.set_meta("facade_secondary_concrete_component_count", 9 if building_body_type == "Conventional Body" else 4)
 	building.set_meta("facade_graphite_component_count", 64 if building_body_type == "Conventional Body" else 28 + maxi(0, floor_count - 1) * 6)
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
@@ -1491,7 +1491,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_door_multimesh_instance_count", total_room_door_count * 2)
 	building.set_meta("room_door_leaf_count", total_room_door_count * 2)
 	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
-	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
+	building.set_meta("entry_canopy_finish_profile", "no_projecting_entrance_canopy")
 	building.set_meta("vertical_pier_count", _get_long_facade_pier_x_centers().size() * 2 + _get_short_facade_pier_z_centers().size() * 2)
 	building.set_meta("floor_band_count", (floor_count - 1) * (6 if building_body_type == "Skyscraper Body" else 4))
 	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
@@ -1499,11 +1499,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
 	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
-	building.set_meta("entrance_portal_component_count", 4)
+	building.set_meta("entrance_portal_component_count", 3)
 	building.set_meta("front_entry_wall_z", building_size.y * 0.5)
 	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
-	building.set_meta("front_entrance_canopy_depth", 4.8)
+	building.set_meta("front_entrance_canopy_depth", 0.0)
+	building.set_meta("elevator_facade_door_opening_count", 2 if floor_count > 1 else 0)
+	building.set_meta("elevator_facade_openings_covered", floor_count <= 1)
 	building.set_meta("stair_connection_count", floor_count - 1)
 	building.set_meta("stair_flight_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
@@ -1682,10 +1684,10 @@ func _build_test_factory_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y, false, front_balcony_doors)
 		_append_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1)
 		_append_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, true)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1)
 
 		# Stage 5.6 keeps all fixed window frames inside the existing combined metalwork batch.
 		_append_window_glazing(stair_rail_geometry, unit_box, 0,
@@ -3390,8 +3392,7 @@ func _append_stage_3_1_architectural_identity(
 			Vector3(jamb_x, 2.06 - FLOOR_BASE_EMBED_DEPTH, entry_z))
 	_append_box(secondary_tool, unit_box, Vector3(9.55, 0.72, 0.78),
 		Vector3(0.0, 4.00, entry_z))
-	_append_box(secondary_tool, unit_box, Vector3(10.0, 0.42, 4.80),
-		Vector3(0.0, 4.50, building_size.y * 0.5 + 2.40))
+	
 
 
 func _append_short_facade_band_with_elevator_clearance(
