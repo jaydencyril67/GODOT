@@ -898,8 +898,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 10 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
 		_fail("Stage 5.2 material groups must cover the structural piers, entrance surround, floor bands and roof crown.")
 		return
-	if str(building.get_meta("exterior_facade_design_profile", "")) != "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_deep_cantilever_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "restrained_graphite_perimeter_crown":
-		_fail("The approved warm-grey, graphite and blue-grey exterior design profile must be active.")
+	if str(building.get_meta("exterior_facade_design_profile", "")) != "light_warm_grey_panels_graphite_vertical_accents_blue_grey_glazing" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_deep_cantilever_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
+		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("The exterior must include 24 combined vertical structural piers.")
@@ -929,8 +929,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("floor_band_count", -1)) != 36:
 		_fail("The exterior must include nine levels of floor bands across four elevations.")
 		return
-	if int(building.get_meta("roof_crown_segment_count", -1)) != 4:
-		_fail("The roof crown must be integrated into the combined geometry.")
+	if int(building.get_meta("roof_crown_segment_count", -1)) != 0 or bool(building.get_meta("has_roof", true)) or bool(building.get_meta("roof_slab_present", true)):
+		_fail("Buildings with five or more floors must remain roofless, without a roof slab or crown geometry.")
 		return
 	if int(building.get_meta("entrance_portal_component_count", -1)) != 4:
 		_fail("The front entrance needs two jambs, a lintel and a deep canopy.")
