@@ -50,7 +50,7 @@ func _run_building_worksite_test() -> void:
 	if bool(factory.get_meta("balcony_enabled", true)) or original_building.find_child("TestBuildingBalconyDecks", true, false) != null:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
-	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 23:
 		_fail("The default 48 × 32 m Test Factory must calculate room dimensions from its footprint and selected room count, without fixed room-size limits.")
 		return
 	if int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) < 2 or int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) >= 12 or int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
@@ -419,7 +419,7 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	if not bool(worksite.get_meta("room_dimensions_auto_calculated", false)) or str(worksite.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
+	if not bool(worksite.get_meta("room_dimensions_auto_calculated", false)) or str(worksite.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 23:
 		_fail("The Worksite must expose automatic room sizing and calculate available room count from the actual building footprint.")
 		return
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
@@ -433,12 +433,12 @@ func _run_building_worksite_test() -> void:
 		return
 	var first_room_option := rooms_grid.get_child(0) as Button
 	var last_room_option := rooms_grid.get_child(98) as Button
-	var unsupported_room_option := rooms_grid.get_child(26) as Button
+	var unsupported_room_option := rooms_grid.get_child(22) as Button
 	if first_room_option == null or last_room_option == null or int(first_room_option.get_meta("rooms_value", -1)) != 2 or int(last_room_option.get_meta("rooms_value", -1)) != 100:
 		_fail("Rooms per Floor must cover the inclusive range from two to one hundred rooms.")
 		return
-	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 28 or not unsupported_room_option.disabled or int(rooms_grid.get_child(25).get_meta("rooms_value", -1)) != 27 or (rooms_grid.get_child(11) as Button).disabled:
-		_fail("The current 48 × 32 m footprint must enable room counts through 27 and disable 28 when the room-owned window clearance no longer fits.")
+	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 24 or not unsupported_room_option.disabled or int(rooms_grid.get_child(21).get_meta("rooms_value", -1)) != 23 or (rooms_grid.get_child(11) as Button).disabled:
+		_fail("The current 48 × 32 m footprint must enable room counts through 23 and disable 24 when the room-owned window clearance no longer fits.")
 		return
 	var selected_room_option := rooms_grid.get_child(6) as Button
 	if selected_room_option == null or selected_room_option.text != "8":
@@ -494,22 +494,22 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 23 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
 
 	rooms_button.pressed.emit()
 	await process_frame
 	var maximum_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var maximum_room_option := maximum_room_grid.get_child(25) as Button if maximum_room_grid != null else null
-	if maximum_room_option == null or int(maximum_room_option.get_meta("rooms_value", -1)) != 27 or maximum_room_option.disabled:
-		_fail("Room 27 must remain selectable when the footprint supports it.")
+	var maximum_room_option := maximum_room_grid.get_child(21) as Button if maximum_room_grid != null else null
+	if maximum_room_option == null or int(maximum_room_option.get_meta("rooms_value", -1)) != 23 or maximum_room_option.disabled:
+		_fail("Room 23 must remain selectable when the fixed staircase room is reserved.")
 		return
 	maximum_room_option.pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != 27:
+	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != 23:
 		_fail("Selecting the current maximum room count must update the Worksite selection.")
 		return
 
@@ -522,12 +522,12 @@ func _run_building_worksite_test() -> void:
 		return
 	shrink_width_slider.value = 18.0
 	await process_frame
-	if not shrink_width_hint.text.contains("8 / 100") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 8"):
+	if not shrink_width_hint.text.contains("3 / 100") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 3"):
 		_fail("Reducing the width slider to 18 m must instantly preview the eight-room capacity and adjusted room count.")
 		return
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS":
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 3 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 3 or rooms_button.text != "ROOMS PER FLOOR\n3 ROOMS":
 		_fail("Applying the smaller footprint must automatically select eight rooms without a capacity error.")
 		return
 
@@ -541,15 +541,15 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 23 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 3:
 		_fail("Expanding the footprint must restore the room options without increasing the user's reduced room-count selection.")
 		return
 	rooms_button.pressed.emit()
 	await process_frame
 	var restored_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var restored_room_27 := restored_room_grid.get_child(25) as Button if restored_room_grid != null else null
-	if restored_room_27 == null or restored_room_27.disabled:
-		_fail("Room 27 must become selectable again after the footprint grows.")
+	var restored_room_23 := restored_room_grid.get_child(21) as Button if restored_room_grid != null else null
+	if restored_room_23 == null or restored_room_23.disabled:
+		_fail("Room 23 must become selectable again after the footprint grows.")
 		return
 	modal.call("_confirm")
 	await process_frame
@@ -1404,8 +1404,8 @@ func _run_building_worksite_test() -> void:
 		_fail("The Test Factory must accept a compact footprint and rebuild its paired elevator system.")
 		return
 	var compact_effective_configuration: Dictionary = compact_configuration.get("configuration", {})
-	if int(compact_effective_configuration.get("rooms_per_floor", -1)) != 11 or int(factory.get("rooms_per_floor")) != 11 or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 11:
-		_fail("The Building Engine and Test Factory must automatically reduce an over-capacity 27-room request to eleven rooms at 24 × 32 m.")
+	if int(compact_effective_configuration.get("rooms_per_floor", -1)) != 7 or int(factory.get("rooms_per_floor")) != 7 or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 7:
+		_fail("The Building Engine and Test Factory must automatically reduce an over-capacity 27-room request to seven rooms at 24 × 32 m, reserving the fixed staircase room separately.")
 		return
 	var compact_west_cabin := compact_elevator.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
 	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
