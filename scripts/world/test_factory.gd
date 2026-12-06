@@ -3182,7 +3182,7 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 		# Compact end elevations omit decorative piers that would overlap
 		# the larger single-window room bays.
 		return []
-	var near_window_center := float(short_window_centers[1])
+	var near_window_center := float(short_window_centers[2])
 	var far_window_center := float(short_window_centers[3])
 	var window_pair_midpoint := (near_window_center + far_window_center) * 0.5
 	var outer_pier_center := half_depth - 1.0
