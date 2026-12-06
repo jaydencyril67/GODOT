@@ -1253,6 +1253,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
 	building.set_meta("long_facade_pier_x_positions", _get_long_facade_pier_x_centers())
 	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
+	building.set_meta("short_facade_pier_z_positions", _get_short_facade_pier_z_centers())
 	building.set_meta("long_facade_window_centers_x", _get_room_window_centers_for_floor(1, false))
 	building.set_meta("ground_front_window_centers_x", _get_room_window_centers_for_floor(0, true))
 	building.set_meta("front_entry_door_center_x", 0.0)
@@ -2514,8 +2515,7 @@ func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_na
 			for z in [-1.05, -0.72, -0.39, 0.39, 0.72, 1.05]:
 				_append_pop_rotated_box(tool, unit_box, Vector3(corridor_length, 0.085, 0.085), Vector3(0.0, y - 0.035, z))
 		"Diamond Geometry":
-			for index in range(7):
-				var x := lerpf(-18.0, 18.0, float(index) / 6.0)
+			for x in _get_corridor_detail_centers(7):
 				var diamond := PackedVector2Array([Vector2(0.0, -0.62), Vector2(0.82, 0.0), Vector2(0.0, 0.62), Vector2(-0.82, 0.0)])
 				_append_pop_closed_polygon(tool, unit_box, Vector2(x, 0.0), diamond, y - 0.025, 0.075, 0.06)
 		"Modern Shadow Reveal":
@@ -3030,11 +3030,22 @@ func _get_long_facade_pier_x_centers() -> Array[float]:
 
 
 func _get_short_facade_pier_z_centers() -> Array[float]:
-	if is_equal_approx(building_size.y, BUILDING_SIZE.y):
-		return [-15.0, -9.0, -3.0, 3.0, 9.0, 15.0]
 	var half_depth := building_size.y * 0.5
-	var inner_limit := half_depth - 1.0
-	return [-inner_limit, -inner_limit + 6.0, -3.0, 3.0, inner_limit - 6.0, inner_limit]
+	var room_depth := half_depth - CORRIDOR_HALF_WIDTH - 0.2
+	var near_window_center := CORRIDOR_HALF_WIDTH + room_depth * 0.33
+	var far_window_center := CORRIDOR_HALF_WIDTH + room_depth * 0.72
+	var window_pair_midpoint := (near_window_center + far_window_center) * 0.5
+	var outer_pier_center := half_depth - 1.0
+	var inner_pier_center := CORRIDOR_HALF_WIDTH + 1.4
+	var centers: Array[float] = [
+		-outer_pier_center,
+		-window_pair_midpoint,
+		-inner_pier_center,
+		inner_pier_center,
+		window_pair_midpoint,
+		outer_pier_center
+	]
+	return centers
 
 
 func _append_stage_3_1_architectural_identity(
