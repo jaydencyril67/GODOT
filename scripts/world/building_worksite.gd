@@ -22,7 +22,7 @@ const VALID_CEILING_DESIGNS := [
 	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
 	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
 ]
-const DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
+const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
