@@ -1051,6 +1051,21 @@ func _apply_balcony_selection() -> void:
 	_update_floor_count_display()
 
 
+func _get_selected_balcony_count_preview() -> int:
+	if not selected_balcony_enabled:
+		return 0
+	var floor_ratio := 0.5
+	match selected_balcony_density:
+		"Low":
+			floor_ratio = 0.25
+		"Medium":
+			floor_ratio = 0.5
+		"High":
+			floor_ratio = 1.0
+	var balcony_floor_count := clampi(ceili(float(selected_floor_count) * floor_ratio), 1, selected_floor_count)
+	return balcony_floor_count * 2
+
+
 func _open_door_type_picker() -> void:
 	if not is_instance_valid(confirm_modal):
 		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
@@ -1910,7 +1925,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(glass_type_button):
 		glass_type_button.text = "GLASS TYPE\n%s" % selected_glass_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (selected_balcony_density.to_upper() if selected_balcony_enabled else "DISABLED")
+		balcony_button.text = "BALCONY\n%s" % (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
@@ -1923,6 +1938,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_glass_type", selected_glass_type)
 	set_meta("selected_balcony_enabled", selected_balcony_enabled)
 	set_meta("selected_balcony_density", selected_balcony_density)
+	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_floor_design", selected_floor_design)
