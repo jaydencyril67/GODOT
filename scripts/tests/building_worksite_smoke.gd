@@ -101,6 +101,7 @@ func _run_building_worksite_test() -> void:
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
+	var configuration_scroll := worksite.find_child("BuildingConfigurationControls", true, false) as ScrollContainer
 	var floor_row := worksite.find_child("BuildingFloorCountRow", true, false) as HBoxContainer
 	var rooms_row := worksite.find_child("BuildingRoomsPerFloorRow", true, false) as HBoxContainer
 	var door_type_row := worksite.find_child("BuildingDoorTypeRow", true, false) as HBoxContainer
@@ -111,8 +112,11 @@ func _run_building_worksite_test() -> void:
 	var ceiling_design_row := worksite.find_child("BuildingCeilingDesignRow", true, false) as HBoxContainer
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var paint_row := worksite.find_child("BuildingPaintRow", true, false) as HBoxContainer
-	if floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or building_style_row == null or glass_type_row == null or balcony_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
+	if configuration_scroll == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or floor_row == null or rooms_row == null or door_type_row == null or building_style_row == null or glass_type_row == null or balcony_row == null or floor_design_row == null or ceiling_design_row == null or paint_row == null:
 		_fail("The Worksite must expose its research-style header and both compact configuration components.")
+		return
+	if configuration_scroll.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or configuration_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+		_fail("Worksite configuration must scroll vertically when its controls exceed the available phone-sized workspace.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or floor_row.get_child_count() != 2 or rooms_row.get_child_count() != 2 or door_type_row.get_child_count() != 2 or building_style_row.get_child_count() != 2 or glass_type_row.get_child_count() != 2 or balcony_row.get_child_count() != 2 or floor_design_row.get_child_count() != 2 or ceiling_design_row.get_child_count() != 2 or paint_row.get_child_count() != 2:
 		_fail("The Worksite header must remain responsive and each setting must use the same compact two-control row.")
