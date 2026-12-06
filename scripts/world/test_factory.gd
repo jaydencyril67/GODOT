@@ -3049,13 +3049,13 @@ func _get_door_design_profile() -> Dictionary:
 		"Frosted Glass":
 			return {
 				"frame_color": Color("#A6B0B1"),
-				"panel_color": Color(0.78, 0.84, 0.87, 0.64),
-				"inset_color": Color(0.68, 0.76, 0.80, 0.48),
+				"panel_color": _get_building_glass_color(0.64 if glass_type == "Transparent" else 0.76),
+				"inset_color": _get_building_glass_color(0.48 if glass_type == "Transparent" else 0.62),
 				"trim_color": Color("#DCE3E4"),
 				"hardware_color": Color("#303C42"),
-				"entrance_panel_color": Color(0.78, 0.84, 0.87, 0.64),
+				"entrance_panel_color": _get_building_glass_color(0.64 if glass_type == "Transparent" else 0.76),
 				"roughness": 0.68, "metallic": 0.12, "transparent": true,
-				"surface_finish_profile": "satin_aluminium_frame_frosted_privacy_glass_dark_metal_pulls",
+				"surface_finish_profile": "satin_aluminium_frame_frosted_" + glass_type.to_lower() + "_privacy_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		_:
