@@ -1250,7 +1250,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_floor_count", floor_count)
 	building.set_meta("material_inspection_room_count", total_room_count)
 	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
-	building.set_meta("exterior_facade_design_profile", "full_height_glass_curtain_wall_with_structural_graphite_accents" if building_style == "Glass House" else "light_warm_grey_panels_graphite_vertical_accents_" + glass_type.to_lower() + "_glazing")
+	building.set_meta("exterior_facade_design_profile", "full_height_glass_curtain_wall_with_structural_graphite_accents" if building_style == "Glass House" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_deep_cantilever_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown")
