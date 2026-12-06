@@ -52,8 +52,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
 	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 13})
-	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 20})
-	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 84})
+	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 8})
+	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 402})
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
@@ -71,7 +71,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The Building Engine must reject values outside 2–100 and reject counts that violate the minimum room footprint.")
 		return
 	if bool(invalid_width_too_small.get("ok", true)) or bool(invalid_depth_too_large.get("ok", true)):
-		_fail("The Building Engine must reject invalid building dimensions outside the supported 4 m footprint steps.")
+		_fail("The Building Engine must reject invalid building dimensions outside the supported 2 m footprint steps.")
 		return
 	if bool(invalid_door_type.get("ok", true)):
 		_fail("The Building Engine must reject Door Types other than Sliding and Push/Pull.")
@@ -366,14 +366,14 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var width_grid := modal.find_child("BuildingWidthGrid", true, false) as GridContainer
 	var width_scroll := modal.find_child("BuildingWidthScrollPanel", true, false) as ScrollContainer
-	if width_grid == null or width_grid.get_child_count() != 95 or width_scroll == null:
-		_fail("Building Width must offer every supported 4 m increment from 24 through 400 metres in a scrollable picker.")
+	if width_grid == null or width_grid.get_child_count() != 196 or width_scroll == null:
+		_fail("Building Width must offer every supported 2 m increment from 10 through 400 metres in a scrollable picker.")
 		return
 	var width_first := width_grid.get_child(0) as Button
-	var width_last := width_grid.get_child(94) as Button
-	var width_60 := width_grid.get_child(9) as Button
-	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 24 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
-		_fail("The width picker must include 24 m, 60 m and 400 m using 4 m increments.")
+	var width_last := width_grid.get_child(195) as Button
+	var width_60 := width_grid.get_child(25) as Button
+	if width_first == null or width_last == null or width_60 == null or int(width_first.get_meta("dimension_value_metres", -1)) != 10 or int(width_last.get_meta("dimension_value_metres", -1)) != 400 or int(width_60.get_meta("dimension_value_metres", -1)) != 60:
+		_fail("The width picker must include 10 m, 60 m and 400 m using 2 m increments.")
 		return
 	width_60.pressed.emit()
 	await process_frame
@@ -402,7 +402,7 @@ func _run_building_worksite_test() -> void:
 	if reset_width_grid == null:
 		_fail("The width selector must remain reusable after changing the building dimensions.")
 		return
-	(reset_width_grid.get_child(6) as Button).pressed.emit()
+	(reset_width_grid.get_child(19) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
@@ -414,10 +414,10 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var depth_grid := modal.find_child("BuildingDepthGrid", true, false) as GridContainer
 	var depth_scroll := modal.find_child("BuildingDepthScrollPanel", true, false) as ScrollContainer
-	if depth_grid == null or depth_grid.get_child_count() != 13 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 32 or int((depth_grid.get_child(12) as Button).get_meta("dimension_value_metres", -1)) != 80 or int((depth_grid.get_child(4) as Button).get_meta("dimension_value_metres", -1)) != 48:
-		_fail("Building Depth must offer the supported 32 through 80 metre footprint range in 4 m increments.")
+	if depth_grid == null or depth_grid.get_child_count() != 196 or depth_scroll == null or int((depth_grid.get_child(0) as Button).get_meta("dimension_value_metres", -1)) != 10 or int((depth_grid.get_child(195) as Button).get_meta("dimension_value_metres", -1)) != 400 or int((depth_grid.get_child(19) as Button).get_meta("dimension_value_metres", -1)) != 48:
+		_fail("Building Depth must offer the same 10 through 400 metre range as width, in 2 m increments.")
 		return
-	(depth_grid.get_child(4) as Button).pressed.emit()
+	(depth_grid.get_child(19) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
@@ -431,7 +431,7 @@ func _run_building_worksite_test() -> void:
 	if final_width_grid == null:
 		_fail("The width control must remain reusable after a depth change.")
 		return
-	(final_width_grid.get_child(9) as Button).pressed.emit()
+	(final_width_grid.get_child(25) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
