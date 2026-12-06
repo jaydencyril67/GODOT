@@ -407,13 +407,13 @@ func _run_building_worksite_test() -> void:
 	worksite.call("_apply_floor_count_selection")
 	if (
 		not is_equal_approx(float(worksite.get("building_width_metres")), 48.0)
-		or not is_equal_approx(float(worksite.get("building_depth_metres")), 18.0)
-		or building_depth_button.text != "BUILDING DEPTH\n18 M"
+		or not is_equal_approx(float(worksite.get("building_depth_metres")), 22.0)
+		or building_depth_button.text != "BUILDING DEPTH\n22 M"
 		or not bool(worksite.get_meta("selected_stairs_available", false))
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
 	):
-		_fail("Increasing from one to seventeen floors must automatically reserve the fixed stairwell and raise the building depth to 18 m.")
+		_fail("Increasing from one to seventeen floors must automatically reserve the expanded stairwell and raise the building depth to 22 m.")
 		return
 
 	building_body_type_button.pressed.emit()
@@ -579,8 +579,8 @@ func _run_building_worksite_test() -> void:
 	building_depth_button.pressed.emit()
 	await process_frame
 	var depth_slider := modal.find_child("BuildingDepthSlider", true, false) as HSlider
-	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 18.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
-		_fail("A multi-floor building's depth slider must enforce the 18 m stairwell-room minimum, while retaining the 400 m maximum and 2 m increments.")
+	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 22.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
+		_fail("A multi-floor building's depth slider must enforce the 22 m stairwell-room minimum, while retaining the 400 m maximum and 2 m increments.")
 		return
 	depth_slider.value = 48.0
 	await process_frame
