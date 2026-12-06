@@ -33,6 +33,9 @@ func _run_building_worksite_test() -> void:
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
+	if str(original_building.get_meta("building_body_type", "")) != "Conventional Body" or original_building.find_child("SkyscraperStructuralFrame", true, false) != null:
+		_fail("The default ten-floor Test Factory must begin with the Conventional Body and no skyscraper-only structure.")
+		return
 	if bool(factory.get_meta("balcony_enabled", true)) or original_building.find_child("TestBuildingBalconyDecks", true, false) != null:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
@@ -53,6 +56,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
 	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
 	var invalid_building_style: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Concrete Tower"})
+	var invalid_building_body_type: Dictionary = invalid_engine.apply_configuration(factory, {"building_body_type": "Concrete Tower"})
 	var invalid_glass_type: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Opaque"})
 	var invalid_balcony_density: Dictionary = invalid_engine.apply_configuration(factory, {"balcony_density": "Extreme"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
@@ -73,8 +77,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
 		return
-	if bool(invalid_building_style.get("ok", true)) or bool(invalid_glass_type.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
-		_fail("The Building Engine must reject unsupported building styles, glass types and balcony density values.")
+	if bool(invalid_building_style.get("ok", true)) or bool(invalid_building_body_type.get("ok", true)) or bool(invalid_glass_type.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
+		_fail("The Building Engine must reject unsupported building styles, body types, glass types and balcony density values.")
 		return
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("Invalid configuration inputs must not modify the Test Factory's current floors, rooms or door type.")
@@ -94,6 +98,7 @@ func _run_building_worksite_test() -> void:
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var building_style_button := worksite.find_child("BuildingStyleButton", true, false) as Button
+	var building_body_type_button := worksite.find_child("BuildingBodyTypeButton", true, false) as Button
 	var glass_type_button := worksite.find_child("BuildingGlassTypeButton", true, false) as Button
 	var balcony_button := worksite.find_child("BuildingBalconyButton", true, false) as Button
 	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
@@ -112,7 +117,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or door_type_button == null or building_style_button == null or building_body_type_button == null or glass_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -121,8 +126,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 9 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
-		_fail("All nine building settings must be visible together in one responsive component grid.")
+	if (first_page.columns != 2 and first_page.columns != 5) or first_page.get_child_count() != 10 or worksite.find_child("BuildingConfigurationPage_1", true, false) != null:
+		_fail("All ten building settings must be visible together in one responsive component grid.")
 		return
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
@@ -130,7 +135,7 @@ func _run_building_worksite_test() -> void:
 	if not first_page.visible or page_indicator.text != "PAGE 1 / 1" or not page_previous.disabled or not page_next.disabled:
 		_fail("The single worksite component page must display PAGE 1 / 1 with both page arrows disabled.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_style_button.text != "BUILDING STYLE\nBLOCK & WINDOWS" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or building_style_button.text != "BUILDING STYLE\nBLOCK & WINDOWS" or glass_type_button.text != "GLASS TYPE\nTINTED" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -142,7 +147,7 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingConfigurationScrollPanel", true, false) != null or worksite.find_child("BuildingConfigurationCenter", true, false) != null:
 		_fail("The old centered stacked configuration scroll panel must be removed.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("building_style_configuration_available", false)) or not bool(worksite.get_meta("glass_type_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated Building Engine configuration controls, including Paint.")
 		return
 
@@ -189,6 +194,29 @@ func _run_building_worksite_test() -> void:
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a floor choice should prepare the configuration without prematurely creating the building.")
+		return
+
+	building_body_type_button.pressed.emit()
+	await process_frame
+	var body_type_content := modal.find_child("BuildingBodyTypePickerContent", true, false) as VBoxContainer
+	var body_type_grid := modal.find_child("BuildingBodyTypeGrid", true, false) as GridContainer
+	if body_type_content == null or body_type_grid == null or body_type_grid.get_child_count() != 2 or not modal.visible:
+		_fail("Building Body Type must open the reusable picker with Conventional Body and Skyscraper Body.")
+		return
+	var skyscraper_body_option := body_type_grid.find_child("BuildingBodyTypeOption_Skyscraper", true, false) as Button
+	if skyscraper_body_option == null or skyscraper_body_option.disabled:
+		_fail("A seventeen-floor building must allow the Skyscraper Body option.")
+		return
+	skyscraper_body_option.pressed.emit()
+	await process_frame
+	var body_type_current := body_type_content.find_child("BuildingBodyTypePickerCurrentValue", true, false) as Label
+	if body_type_current == null or body_type_current.text != "SELECTED: SKYSCRAPER BODY":
+		_fail("Selecting Skyscraper Body must update the displayed body-type choice.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY" or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body":
+		_fail("Applying Skyscraper Body must persist the selection in the Worksite.")
 		return
 
 	rooms_button.pressed.emit()
@@ -513,6 +541,16 @@ func _run_building_worksite_test() -> void:
 		return
 	if str(rebuilt_building.get_meta("building_style", "")) != "Glass House" or str(rebuilt_building.get_meta("glass_type", "")) != "Transparent" or str(factory.get_meta("building_style", "")) != "Glass House" or str(factory.get_meta("glass_type", "")) != "Transparent":
 		_fail("The live Test Factory must retain the selected Glass House style and Transparent glass type.")
+		return
+	if str(rebuilt_building.get_meta("building_body_type", "")) != "Skyscraper Body" or str(factory.get_meta("building_body_type", "")) != "Skyscraper Body":
+		_fail("The live Test Factory must retain the selected Skyscraper Body independently of facade style and glass type.")
+		return
+	var skyscraper_frame := rebuilt_building.find_child("SkyscraperStructuralFrame", true, false) as MeshInstance3D
+	if skyscraper_frame == null or skyscraper_frame.mesh == null or skyscraper_frame.mesh.get_surface_count() != 1 or str(skyscraper_frame.get_meta("structural_profile", "")) != "four_megacolumns_perimeter_column_grid_and_continuous_floor_slab_bands":
+		_fail("Skyscraper Body must generate its own one-batch structural megacolumn and floor-band geometry.")
+		return
+	if int(skyscraper_frame.get_meta("megacolumn_count", -1)) != 4 or int(skyscraper_frame.get_meta("horizontal_floor_band_level_count", -1)) != 16 or not bool(skyscraper_frame.get_meta("collision_uses_existing_perimeter_shell", false)):
+		_fail("The Skyscraper Body structural frame must scale its columns and floor bands to the selected seventeen floors while retaining the existing perimeter collision.")
 		return
 	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
 		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
@@ -942,6 +980,33 @@ func _run_building_worksite_test() -> void:
 	if not has_transparent_balcony_door_pane:
 		_fail("Balcony sliding-door pane vertices must switch to the selected Transparent glass color.")
 		return
+
+	var below_threshold_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"floor_count": 9,
+		"building_body_type": "Skyscraper Body"
+	})
+	await process_frame
+	var conventional_fallback_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if not bool(below_threshold_result.get("ok", false)) or int(factory.get_meta("building_floor_count", -1)) != 9 or str(factory.get_meta("building_body_type", "")) != "Conventional Body" or conventional_fallback_building == null or str(conventional_fallback_building.get_meta("building_body_type", "")) != "Conventional Body" or conventional_fallback_building.find_child("SkyscraperStructuralFrame", true, false) != null:
+		_fail("Reducing a Skyscraper Body below ten floors must automatically rebuild it as a Conventional Body.")
+		return
+
+	factory.call("_open_building_worksite")
+	await process_frame
+	var low_floor_worksite := factory.find_child("BuildingWorksite", true, false) as CanvasLayer
+	var low_floor_body_button := low_floor_worksite.find_child("BuildingBodyTypeButton", true, false) as Button if low_floor_worksite != null else null
+	if low_floor_body_button == null or low_floor_body_button.text != "BODY TYPE\nCONVENTIONAL BODY":
+		_fail("A building below ten floors must display Conventional Body as its active body type.")
+		return
+	low_floor_body_button.pressed.emit()
+	await process_frame
+	var low_floor_body_grid := factory.find_child("BuildingBodyTypeGrid", true, false) as GridContainer
+	var disabled_skyscraper_option := low_floor_body_grid.find_child("BuildingBodyTypeOption_Skyscraper", true, false) as Button if low_floor_body_grid != null else null
+	if disabled_skyscraper_option == null or not disabled_skyscraper_option.disabled:
+		_fail("The Worksite must disable Skyscraper Body when the selected building has fewer than ten floors.")
+		return
+	factory.call("_close_building_worksite")
+	await process_frame
 
 	factory.queue_free()
 	await process_frame
