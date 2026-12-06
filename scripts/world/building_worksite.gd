@@ -1167,6 +1167,7 @@ func _on_building_shape_option_pressed(value: String, current_value: Label, opti
 func _apply_building_shape_selection() -> void:
 	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
 	_reconcile_room_capacity()
+	_update_floor_count_display()
 func _open_glass_type_picker() -> void:
 	glass_type_selection_draft = selected_glass_type
 	_open_building_choice_picker(
