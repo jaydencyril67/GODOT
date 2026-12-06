@@ -29,10 +29,8 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
-const WINDOW_LONG_ELEVATION_CENTERS := [-20.0, -12.0, -4.0, 4.0, 12.0, 20.0]
 const LONG_FACADE_PIER_X_CENTERS: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
 const LONG_FACADE_PIER_WIDTH := 0.64
-const WINDOW_GROUND_FRONT_ELEVATION_CENTERS := [-20.0, -12.0, -5.6, 5.6, 12.0, 20.0]
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 # CI verification rerun: keep the per-room facade ownership regression covered.
 const WINDOW_OPENING_COUNT := 201
@@ -1115,8 +1113,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
 	building.set_meta("long_facade_pier_x_positions", LONG_FACADE_PIER_X_CENTERS.duplicate())
 	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
-	building.set_meta("long_facade_window_centers_x", WINDOW_LONG_ELEVATION_CENTERS.duplicate())
-	building.set_meta("ground_front_window_centers_x", WINDOW_GROUND_FRONT_ELEVATION_CENTERS.duplicate())
+	building.set_meta("long_facade_window_centers_x", _get_room_window_centers_for_floor(1, false))
+	building.set_meta("ground_front_window_centers_x", _get_room_window_centers_for_floor(0, true))
 	building.set_meta("front_entry_door_center_x", 0.0)
 	building.set_meta("front_entry_door_clear_width", DOOR_WIDTH)
 	building.set_meta("interior_partition_count", floor_count * 12)
