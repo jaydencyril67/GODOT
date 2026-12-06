@@ -606,13 +606,13 @@ func _apply_shell_layout() -> void:
 		title_label.add_theme_font_size_override("font_size", _scaled_font(18 if narrow else 20))
 	if is_instance_valid(create_building_button):
 		create_building_button.custom_minimum_size = Vector2(_scaled(142.0 if narrow else 170.0), _scaled(46.0 if narrow else 48.0))
-	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, paint_button]:
+	for selector in [floor_count_button, rooms_per_floor_button, door_type_button, building_style_button, glass_type_button, paint_button]:
 		if is_instance_valid(selector):
 			selector.custom_minimum_size = Vector2(_scaled(132.0), _scaled(46.0))
-	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, paint_selection_row]:
+	for row in [floor_selection_row, rooms_selection_row, door_type_selection_row, building_style_selection_row, glass_type_selection_row, paint_selection_row]:
 		if is_instance_valid(row):
 			row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, paint_selection_title]:
+	for label_control in [floor_selection_title, rooms_selection_title, door_type_selection_title, building_style_selection_title, glass_type_selection_title, paint_selection_title]:
 		if is_instance_valid(label_control):
 			label_control.add_theme_font_size_override("font_size", _scaled_font(13 if narrow else 14))
 			label_control.custom_minimum_size.x = _scaled(126.0 if narrow else 138.0)
