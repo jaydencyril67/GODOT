@@ -524,6 +524,45 @@ func _run_test_factory_test() -> void:
 	if max_pop_vertices <= min_pop_vertices:
 		_fail("The ten POP ceiling choices must produce visibly different geometry profiles.")
 		return
+	var structural_shell_bounds_before_pop := building_visual.mesh.get_aabb()
+	var stair_void_bounds: Rect2 = building.get_meta("stair_opening_clearance_rect_xz", Rect2())
+	for pop_design_name in all_pop_designs:
+		var bounded_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
+		var bounded_pop_arrays: Array = bounded_pop_mesh.surface_get_arrays(0)
+		var bounded_pop_vertices: PackedVector3Array = bounded_pop_arrays[Mesh.ARRAY_VERTEX]
+		for pop_vertex in bounded_pop_vertices:
+			if absf(pop_vertex.x) > building_size.x * 0.5 + 0.001 or absf(pop_vertex.z) > building_size.y * 0.5 + 0.001:
+				_fail("POP detail must remain inside the actual building footprint for every design: " + pop_design_name)
+				return
+			var pop_floor_index := floori(pop_vertex.y / 3.6)
+			if pop_floor_index < 9 and (
+				pop_vertex.x > stair_void_bounds.position.x + 0.02
+				and pop_vertex.x < stair_void_bounds.end.x - 0.02
+				and pop_vertex.z > stair_void_bounds.position.y + 0.02
+				and pop_vertex.z < stair_void_bounds.end.y - 0.02
+			):
+				_fail("POP detail must not bridge any upper-floor stairwell opening: " + pop_design_name)
+				return
+	if not building_visual.mesh.get_aabb().is_equal_approx(structural_shell_bounds_before_pop):
+		_fail("Changing POP ceiling profiles must never change the building's structural shell bounds.")
+		return
+	var generated_window_records: Array = factory.get("window_data")
+	for window_index_a in range(generated_window_records.size()):
+		var window_a: Dictionary = generated_window_records[window_index_a]
+		if int(window_a.get("axis", -1)) == 0 and int(window_a.get("floor_index", -1)) == 0 and str(window_a.get("elevation", "")) == "front":
+			if absf(float(window_a.get("center_along_wall", 0.0))) < (3.2 + 7.2) * 0.5 + 0.12:
+				_fail("Ground-floor lobby windows must keep the full entry-door clearance.")
+				return
+		for window_index_b in range(window_index_a + 1, generated_window_records.size()):
+			var window_b: Dictionary = generated_window_records[window_index_b]
+			if (
+				int(window_a.get("floor_index", -1)) == int(window_b.get("floor_index", -1))
+				and int(window_a.get("axis", -1)) == int(window_b.get("axis", -1))
+				and is_equal_approx(float(window_a.get("fixed_wall_position", 0.0)), float(window_b.get("fixed_wall_position", 0.0)))
+				and absf(float(window_a.get("center_along_wall", 0.0)) - float(window_b.get("center_along_wall", 0.0))) < 3.23
+			):
+				_fail("Two windows must never overlap on the same wall and floor.")
+				return
 	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 5 or int(interior_floors.get_meta("texture_count", -1)) != 1 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
@@ -2108,9 +2147,19 @@ func _run_test_factory_test() -> void:
 	if minimum_single_building == null or not is_equal_approx(float(minimum_single_building.get_meta("footprint_metres", Vector2.ZERO).x), 10.0) or not is_equal_approx(float(minimum_single_building.get_meta("footprint_metres", Vector2.ZERO).y), 10.0):
 		_fail("The rebuilt minimum square building must retain its exact 10 × 10 m footprint.")
 		return
-	if not bool(minimum_single_building.get_meta("window_room_coverage_complete", false)) or int(minimum_single_building.get_meta("window_room_owner_count", -1)) != 2 or int(minimum_single_building.get_meta("window_opening_count", -1)) != 7:
-		_fail("The 10 × 10 m building must scale its lobby and end-wall windows while giving both calculated rooms a window.")
+	if not bool(minimum_single_building.get_meta("window_room_coverage_complete", false)) or int(minimum_single_building.get_meta("window_room_owner_count", -1)) != 2 or int(minimum_single_building.get_meta("window_opening_count", -1)) != 5:
+		_fail("The 10 × 10 m building must keep the entrance clear, omit lobby-side windows that cannot fit, and preserve valid room-owned end-wall glazing.")
 		return
+	for pop_design_name in all_pop_designs:
+		var compact_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
+		if compact_pop_mesh == null:
+			_fail("Every POP design must remain available on the minimum 10 × 10 m footprint: " + pop_design_name)
+			return
+		var compact_pop_vertices: PackedVector3Array = compact_pop_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for compact_vertex in compact_pop_vertices:
+			if absf(compact_vertex.x) > 5.001 or absf(compact_vertex.z) > 5.001:
+				_fail("Compact-building POP geometry must remain inside the 10 × 10 m shell: " + pop_design_name)
+				return
 	if minimum_single_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) != null or int(minimum_single_building.get_meta("stair_railing_flight_count", -1)) != 0:
 		_fail("The 10 × 10 m single-floor building must have its automatic roof and no stairs or elevator.")
 		return
@@ -2136,6 +2185,23 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 10.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 5.0):
 		_fail("Both elevators must follow the actual 10 m building width without the former 24 m clamp.")
 		return
+	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
+	for pop_design_name in all_pop_designs:
+		var compact_multi_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
+		if compact_multi_pop_mesh == null:
+			_fail("Every POP profile must remain valid for a compact two-floor building: " + pop_design_name)
+			return
+		var compact_multi_vertices: PackedVector3Array = compact_multi_pop_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for compact_multi_vertex in compact_multi_vertices:
+			var compact_floor_index := floori(compact_multi_vertex.y / 3.6)
+			if compact_floor_index < 1 and (
+				compact_multi_vertex.x > compact_stair_void.position.x + 0.02
+				and compact_multi_vertex.x < compact_stair_void.end.x - 0.02
+				and compact_multi_vertex.z > compact_stair_void.position.y + 0.02
+				and compact_multi_vertex.z < compact_stair_void.end.y - 0.02
+			):
+				_fail("Compact multi-floor POP details must preserve the stairwell void: " + pop_design_name)
+				return
 
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
