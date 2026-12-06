@@ -471,13 +471,20 @@ func _run_building_worksite_test() -> void:
 		return
 	var glass_house_facade := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var glass_house_facade_material := glass_house_facade.get_surface_override_material(0) as StandardMaterial3D if glass_house_facade != null else null
+	var glass_house_stair_material := glass_house_facade.get_surface_override_material(1) as StandardMaterial3D if glass_house_facade != null else null
 	var glass_house_glazing := rebuilt_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
 	var glass_house_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	var glass_house_shaft_glazing := rebuilt_building.find_child("ElevatorShaftLowReflectionGlazing", true, false) as MeshInstance3D
-	if glass_house_facade_material == null or glass_house_facade_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(glass_house_facade_material.albedo_color.a, 0.13):
+	if glass_house_facade == null or glass_house_facade.mesh == null or glass_house_facade.mesh.get_surface_count() != 4 or glass_house_facade_material == null or glass_house_facade_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(glass_house_facade_material.albedo_color.a, 0.13):
 		_fail("Glass House must use the clear-glass material across its full exterior wall body.")
 		return
-	if glass_house_glazing == null or str(glass_house_glazing.get_meta("glass_type", "")) != "Transparent" or glass_house_windows == null or str(glass_house_windows.get_meta("glass_type", "")) != "Transparent" or glass_house_shaft_glazing == null or str(glass_house_shaft_glazing.get_meta("glass_type", "")) != "Transparent":
+	if glass_house_stair_material == null or glass_house_stair_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("The staircase must remain opaque and readable behind the transparent Glass House facade.")
+		return
+	var fixed_glass_material := glass_house_glazing.material_override as StandardMaterial3D if glass_house_glazing != null else null
+	var shaft_glass_material := glass_house_shaft_glazing.material_override as StandardMaterial3D if glass_house_shaft_glazing != null else null
+	var operable_glass_material := glass_house_windows.material_override as StandardMaterial3D if glass_house_windows != null else null
+	if glass_house_glazing == null or str(glass_house_glazing.get_meta("glass_type", "")) != "Transparent" or fixed_glass_material == null or not is_equal_approx(fixed_glass_material.albedo_color.a, 0.13) or glass_house_windows == null or str(glass_house_windows.get_meta("glass_type", "")) != "Transparent" or operable_glass_material == null or not is_equal_approx(operable_glass_material.roughness, 0.12) or glass_house_shaft_glazing == null or str(glass_house_shaft_glazing.get_meta("glass_type", "")) != "Transparent" or shaft_glass_material == null or not is_equal_approx(shaft_glass_material.albedo_color.a, 0.13):
 		_fail("Transparent glass must be applied to fixed facade panes, operable windows and elevator shaft glazing.")
 		return
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
