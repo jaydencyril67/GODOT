@@ -488,20 +488,29 @@ func _build_shell() -> void:
 
 
 func _build_configuration_controls() -> void:
-	var placement := CenterContainer.new()
+	var placement := ScrollContainer.new()
 	placement.name = "BuildingConfigurationControls"
 	placement.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	placement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	placement.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	placement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	placement.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	placement.set_meta("compact_component_stack", true)
+	placement.set_meta("vertical_scroll_when_needed", true)
 	workspace.add_child(placement)
+
+	var content_alignment := CenterContainer.new()
+	content_alignment.name = "BuildingConfigurationCenter"
+	content_alignment.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_alignment.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	placement.add_child(content_alignment)
 
 	configuration_stack = VBoxContainer.new()
 	configuration_stack.name = "BuildingConfigurationStack"
 	configuration_stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	configuration_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	configuration_stack.add_theme_constant_override("separation", roundi(_scaled(14.0)))
-	placement.add_child(configuration_stack)
+	content_alignment.add_child(configuration_stack)
 
 	floor_selection_row = _create_configuration_row(
 		"BuildingFloorCountRow", "BuildingFloorCountTitle", "NUMBER OF FLOORS",
