@@ -2407,7 +2407,8 @@ func _append_pop_closed_polygon(tool: SurfaceTool, unit_box: BoxMesh, center: Ve
 func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: String, center_x: float, center_z: float, room_width: float, ceiling_y: float) -> void:
 	var y := ceiling_y - 0.046
 	var width := minf(6.55, room_width - 0.42)
-	var depth := 10.4
+	var room_depth := building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
+	var depth := clampf(room_depth - 3.8, 10.4, 26.0)
 	if width < 2.4:
 		return
 	var half_w := width * 0.5
@@ -2471,6 +2472,18 @@ func _append_pop_room_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: 
 					_append_pop_rotated_box(tool, unit_box, Vector3(0.56, 0.09, 0.12), Vector3(center_x + side * (half_w - 0.45), y - 0.12, center_z + end * (half_d - 0.45)))
 
 
+func _get_corridor_detail_centers(count: int) -> Array[float]:
+	var centers: Array[float] = []
+	var first_x := -building_size.x * 0.5 + 4.0
+	var last_x := building_size.x * 0.5 - 4.0
+	if count <= 0:
+		return centers
+	for index in range(count):
+		var fraction := 0.0 if count == 1 else float(index) / float(count - 1)
+		centers.append(lerpf(first_x, last_x, fraction))
+	return centers
+
+
 func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: String, ceiling_y: float) -> void:
 	var y := ceiling_y - 0.055
 	var corridor_length := building_size.x - 2.0
@@ -2480,8 +2493,7 @@ func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_na
 			if design_name != "Layered Rectangle":
 				_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length - 0.8, 2.30, y - 0.065, 0.05, 0.07)
 		"Circular Medallion", "Classic Ornamental":
-			for index in range(8):
-				var x := lerpf(-20.0, 20.0, float(index) / 7.0)
+			for x in _get_corridor_detail_centers(8):
 				_append_pop_ring(tool, unit_box, x, 0.0, 0.43, y - 0.02, 0.08, 0.055, 20)
 				if design_name == "Classic Ornamental":
 					_append_pop_ring(tool, unit_box, x, 0.0, 0.62, y - 0.06, 0.045, 0.04, 20)
@@ -2496,7 +2508,7 @@ func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_na
 					previous = next
 		"Geometric Coffers":
 			_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length, 2.78, y, 0.08, 0.11)
-			for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+			for x in _get_corridor_detail_centers(5):
 				_append_pop_rotated_box(tool, unit_box, Vector3(0.09, 0.075, 2.72), Vector3(x, y - 0.025, 0.0))
 		"Linear Slats":
 			for z in [-1.05, -0.72, -0.39, 0.39, 0.72, 1.05]:
@@ -4078,7 +4090,7 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls")
 	var lobby_panel_half_width := _get_main_lobby_width_metres() * 0.5 - 0.1
 	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-lobby_panel_half_width, lobby_panel_half_width])
-	identity_visual.set_meta("lobby_wall_panel_center_z", 8.8)
+	identity_visual.set_meta("lobby_wall_panel_center_z", _get_room_row_center_z())
 	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", [-(lobby_panel_half_width + 0.185), lobby_panel_half_width + 0.185])
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
@@ -4096,7 +4108,7 @@ func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: 
 	# Keep the entrance portal completely clear. The merged lobby's feature boards
 	# are mounted on the two solid side partitions, beyond the door approach.
 	var wall_center_y := floor_y + 1.72
-	var wall_center_z := 8.8
+	var wall_center_z := _get_room_row_center_z()
 	var lobby_half_width := _get_main_lobby_width_metres() * 0.5
 	for wall_side in [-1.0, 1.0]:
 		# Seat both identity boards against the actual generated lobby side walls.
@@ -4703,7 +4715,9 @@ func _build_openable_window_system(
 	building.set_meta("window_alignment_profile", "room_owned_facade_bays_with_central_end_bays_reserved_for_elevator_landings")
 	building.set_meta("window_operability_style", "two_panel_horizontal_slider_one_fixed_one_movable")
 	building.set_meta("window_opening_side_selection", "player_position_relative_to_window_center")
-	building.set_meta("window_long_elevation_spacing_metres", (building_size.x - 0.4) / 6.0)
+	var reference_window_row := _get_room_window_centers_for_floor(mini(1, floor_count - 1), false)
+	var average_long_window_spacing := (building_size.x - 0.4) / float(maxi(1, reference_window_row.size()))
+	building.set_meta("window_long_elevation_spacing_metres", average_long_window_spacing)
 	building.set_meta("window_long_elevation_spacing_profile", "one_window_per_room_layout_centre")
 	var short_window_centers := _get_short_elevation_window_centers()
 	building.set_meta("window_short_elevation_spacing_metres", float(short_window_centers[3]) - float(short_window_centers[2]))
