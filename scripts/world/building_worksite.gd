@@ -1127,7 +1127,11 @@ func _on_building_shape_option_pressed(value: String, current_value: Label, opti
 
 
 func _apply_building_shape_selection() -> void:
-	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
+	var requested_shape := BuildingShapeProfiles.normalise(building_shape_selection_draft)
+	# A direct callback or stale saved choice must not bypass the disabled
+	# catalogue options and create a square shell with a non-square label.
+	selected_building_shape = DEFAULT_BUILDING_SHAPE if requested_shape != DEFAULT_BUILDING_SHAPE else requested_shape
+	building_shape_selection_draft = selected_building_shape
 	_reconcile_room_capacity()
 	_update_floor_count_display()
 
