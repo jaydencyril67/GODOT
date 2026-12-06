@@ -4435,7 +4435,9 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	# Retain stable catalogue slots when the physical room count is reduced.
 	# Rear rooms occupy the first slots; the front row is right-aligned.
 	var front_room_count := _get_room_layout_for_floor(floor_index, true).size()
-	var catalogue_index := column_index + (8 - front_room_count if is_front_row else 0)
+	var rear_room_count := _get_room_layout_for_floor(floor_index, false).size()
+	var front_catalogue_offset := 8 - front_room_count if rooms_per_floor <= 8 else rear_room_count
+	var catalogue_index := column_index + (front_catalogue_offset if is_front_row else 0)
 	var floor_profile_index := posmod(floor_index, ROOM_FLOOR_NAMES.size())
 	var floor_roles: Array = ROOM_FUNCTIONS_BY_FLOOR[floor_profile_index]
 	var is_main_lobby := floor_index == 0 and bool(selected_layout.get("is_main_lobby", false))
