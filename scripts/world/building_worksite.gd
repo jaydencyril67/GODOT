@@ -2136,8 +2136,12 @@ func _on_numeric_option_pressed(
 		"BuildingFloorCount":
 			floor_selection_draft = clampi(option_value, 1, 30)
 			current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
-			var floor_hint_parent := option_grid.get_parent() if is_instance_valid(option_grid) else null
-			var floor_hint := floor_hint_parent.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label if is_instance_valid(floor_hint_parent) else null
+			var floor_hint_parent: Node = null
+			if is_instance_valid(option_grid):
+				floor_hint_parent = option_grid.get_parent()
+			var floor_hint: Label = null
+			if is_instance_valid(floor_hint_parent):
+				floor_hint = floor_hint_parent.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
 			if is_instance_valid(floor_hint):
 				floor_hint.text = _get_floor_availability_hint(floor_selection_draft)
 		"BuildingRoomsPerFloor":
