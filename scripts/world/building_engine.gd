@@ -11,11 +11,11 @@ const MIN_FLOOR_COUNT := 1
 const MAX_FLOOR_COUNT := 30
 const MIN_ROOMS_PER_FLOOR := 2
 const MAX_ROOMS_PER_FLOOR := 100
-const MIN_BUILDING_WIDTH_METRES := 24
+const MIN_BUILDING_WIDTH_METRES := 10
 const MAX_BUILDING_WIDTH_METRES := 400
-const MIN_BUILDING_DEPTH_METRES := 32
-const MAX_BUILDING_DEPTH_METRES := 80
-const BUILDING_DIMENSION_STEP_METRES := 4
+const MIN_BUILDING_DEPTH_METRES := 10
+const MAX_BUILDING_DEPTH_METRES := 400
+const BUILDING_DIMENSION_STEP_METRES := 2
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
 const VALID_DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
@@ -113,9 +113,9 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return {"ok": false, "error": "Choose between 2 and 100 rooms per floor."}
 	if requested_building_width < MIN_BUILDING_WIDTH_METRES or requested_building_width > MAX_BUILDING_WIDTH_METRES or posmod(requested_building_width, BUILDING_DIMENSION_STEP_METRES) != 0:
-		return {"ok": false, "error": "Building width must be between 24 and 400 metres in 4 metre increments."}
+		return {"ok": false, "error": "Building width must be between 10 and 400 metres in 2 metre increments."}
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
-		return {"ok": false, "error": "Building depth must be between 32 and 80 metres in 4 metre increments."}
+		return {"ok": false, "error": "Building depth must be between 10 and 400 metres in 2 metre increments."}
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
 		maximum_supported_rooms = int(preview_target.call(
