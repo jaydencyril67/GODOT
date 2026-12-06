@@ -29,7 +29,7 @@ const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
 const GLASS_TYPES := ["Transparent", "Tinted"]
 const DEFAULT_GLASS_TYPE := "Tinted"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
-const MIN_ROOM_FACADE_CLEARANCE_METRES := 3.4
+const ROOM_WINDOW_BAY_CLEARANCE_METRES := 3.4
 const MAX_ROOMS_PER_FLOOR := 100
 const MIN_BUILDING_WIDTH_METRES := 10
 const MAX_BUILDING_WIDTH_METRES := 400
@@ -408,7 +408,7 @@ func _can_support_room_count(room_count: int) -> bool:
 	)
 	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_front_count, false))
 	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_rear_count, false))
-	return minimum_width + 0.001 >= MIN_ROOM_FACADE_CLEARANCE_METRES
+	return minimum_width + 0.001 >= ROOM_WINDOW_BAY_CLEARANCE_METRES
 
 
 func _get_max_supported_rooms_per_floor() -> int:
