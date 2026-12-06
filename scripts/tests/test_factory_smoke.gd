@@ -2031,6 +2031,44 @@ func _run_test_factory_test() -> void:
 		_fail("First-person camera pitch control is not functioning.")
 		return
 
+	# Automatic roof and vertical-access eligibility boundaries.
+	var one_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 1}))
+	if not one_floor_result:
+		_fail("The Test Factory must successfully rebuild as a single-floor building.")
+		return
+	await process_frame
+	var one_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if one_floor_building == null or one_floor_building.find_child("AutomaticHipRoof", true, false) == null:
+		_fail("Every 1–4-floor building must automatically receive the generated hip roof.")
+		return
+	if factory.find_child("TestFactoryElevatorSystem", true, false) != null or bool(factory.get_meta("elevator_system_enabled", true)) or bool(factory.get_meta("elevator_shaft_enabled", true)):
+		_fail("A one-floor building must not contain an elevator or elevator shaft.")
+		return
+	if int(one_floor_building.get_meta("stair_railing_flight_count", -1)) != 0 or int(one_floor_building.get_meta("stair_railing_render_batch_count", -1)) != 0:
+		_fail("A one-floor building must not generate staircase flights or railings.")
+		return
+	var two_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 2}))
+	if not two_floor_result:
+		_fail("The Test Factory must successfully rebuild as a two-floor building.")
+		return
+	await process_frame
+	var two_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if two_floor_building == null or two_floor_building.find_child("AutomaticHipRoof", true, false) == null or factory.find_child("TestFactoryElevatorSystem", true, false) == null:
+		_fail("A two-floor building must automatically have a roof, staircase and elevator.")
+		return
+	var five_floor_result := bool(factory.call("apply_building_configuration", {"floor_count": 5}))
+	if not five_floor_result:
+		_fail("The Test Factory must successfully rebuild as a five-floor building.")
+		return
+	await process_frame
+	var five_floor_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if five_floor_building == null or five_floor_building.find_child("AutomaticHipRoof", true, false) != null or bool(five_floor_building.get_meta("roof_generated", true)):
+		_fail("Buildings with five or more floors must retain a roofless skyscraper-style top.")
+		return
+	if factory.find_child("TestFactoryElevatorSystem", true, false) == null:
+		_fail("Buildings with five or more floors must retain the elevator system.")
+		return
+
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
 
