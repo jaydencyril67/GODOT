@@ -363,7 +363,7 @@ func _run_building_worksite_test() -> void:
 	if final_width_grid == null:
 		_fail("The width control must remain reusable after a depth change.")
 		return
-	(final_width_grid.get_child(3) as Button).pressed.emit()
+	(final_width_grid.get_child(9) as Button).pressed.emit()
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
