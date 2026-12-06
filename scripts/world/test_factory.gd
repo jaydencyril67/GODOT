@@ -6109,14 +6109,14 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 		var error_message := str(result.get("error", "The selected building configuration could not be applied."))
 		var diagnostic_log := str(result.get("debug_log", ""))
 		if diagnostic_log.is_empty():
-			diagnostic_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\\nFailure: " + error_message
+			diagnostic_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\nFailure: " + error_message
 			var target_failure := str(get_meta("last_build_configuration_failure", ""))
 			if not target_failure.is_empty():
-				diagnostic_log += "\\n\\nTEST FACTORY DIAGNOSTICS:\\n" + target_failure
+				diagnostic_log += "\n\nTEST FACTORY DIAGNOSTICS:\n" + target_failure
 			var keys := requested_configuration.keys()
 			keys.sort()
 			for key in keys:
-				diagnostic_log += "\\nRequested %s: %s" % [str(key), str(requested_configuration[key])]
+				diagnostic_log += "\nRequested %s: %s" % [str(key), str(requested_configuration[key])]
 		if is_instance_valid(building_worksite) and building_worksite.has_method("show_creation_failure"):
 			building_worksite.call("show_creation_failure", error_message, diagnostic_log)
 		else:
