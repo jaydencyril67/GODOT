@@ -17,6 +17,10 @@ const VALID_CEILING_DESIGNS := [
 ]
 const DOOR_DESIGNS := ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"]
 const DEFAULT_DOOR_DESIGN := "Metal"
+const BUILDING_STYLES := ["Block & Windows", "Glass House"]
+const DEFAULT_BUILDING_STYLE := "Block & Windows"
+const GLASS_TYPES := ["Transparent", "Tinted"]
+const DEFAULT_GLASS_TYPE := "Tinted"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
 const MIN_ROOM_WIDTH_METRES := 6.8
 const MIN_ROOM_DEPTH_METRES := 14.2
@@ -161,6 +165,12 @@ var rooms_selection_title: Label
 var door_type_button: Button
 var door_type_selection_row: HBoxContainer
 var door_type_selection_title: Label
+var building_style_button: Button
+var building_style_selection_row: HBoxContainer
+var building_style_selection_title: Label
+var glass_type_button: Button
+var glass_type_selection_row: HBoxContainer
+var glass_type_selection_title: Label
 var floor_design_button: Button
 var floor_design_selection_row: HBoxContainer
 var floor_design_selection_title: Label
@@ -208,6 +218,10 @@ var selected_door_type := "Push/Pull"
 var door_type_selection_draft := "Push/Pull"
 var selected_door_design := DEFAULT_DOOR_DESIGN
 var door_design_selection_draft := DEFAULT_DOOR_DESIGN
+var selected_building_style := DEFAULT_BUILDING_STYLE
+var building_style_selection_draft := DEFAULT_BUILDING_STYLE
+var selected_glass_type := DEFAULT_GLASS_TYPE
+var glass_type_selection_draft := DEFAULT_GLASS_TYPE
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -228,7 +242,9 @@ func configure(
 	initial_door_design: String = DEFAULT_DOOR_DESIGN,
 	initial_ceiling_design: String = DEFAULT_CEILING_DESIGN,
 	initial_building_width_metres: float = 48.0,
-	initial_building_depth_metres: float = 32.0
+	initial_building_depth_metres: float = 32.0,
+	initial_building_style: String = DEFAULT_BUILDING_STYLE,
+	initial_glass_type: String = DEFAULT_GLASS_TYPE
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -248,6 +264,10 @@ func configure(
 	door_type_selection_draft = selected_door_type
 	selected_door_design = DOOR_DESIGNS[DOOR_DESIGNS.find(initial_door_design)] if DOOR_DESIGNS.has(initial_door_design) else DEFAULT_DOOR_DESIGN
 	door_design_selection_draft = selected_door_design
+	selected_building_style = BUILDING_STYLES[BUILDING_STYLES.find(initial_building_style)] if BUILDING_STYLES.has(initial_building_style) else DEFAULT_BUILDING_STYLE
+	building_style_selection_draft = selected_building_style
+	selected_glass_type = GLASS_TYPES[GLASS_TYPES.find(initial_glass_type)] if GLASS_TYPES.has(initial_glass_type) else DEFAULT_GLASS_TYPE
+	glass_type_selection_draft = selected_glass_type
 	selected_exterior_paint_color = _normalise_paint_hex(initial_exterior_paint_color, DEFAULT_EXTERIOR_PAINT_COLOR)
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
@@ -274,6 +294,8 @@ func _ready() -> void:
 	set_meta("floor_count_configuration_available", true)
 	set_meta("door_type_configuration_available", true)
 	set_meta("door_design_configuration_available", true)
+	set_meta("building_style_configuration_available", true)
+	set_meta("glass_type_configuration_available", true)
 	set_meta("paint_configuration_available", true)
 	set_meta("floor_design_configuration_available", true)
 	set_meta("floor_color_configuration_available", true)
@@ -490,6 +512,22 @@ func _build_configuration_controls() -> void:
 	configuration_stack.add_child(door_type_selection_row)
 	door_type_selection_title = door_type_selection_row.get_node("BuildingDoorTypeTitle") as Label
 	door_type_button = door_type_selection_row.get_node("BuildingDoorTypeButton") as Button
+
+	building_style_selection_row = _create_configuration_row(
+		"BuildingStyleRow", "BuildingStyleTitle", "BUILDING STYLE",
+		"BuildingStyleButton", selected_building_style.to_upper(), _open_building_style_picker
+	)
+	configuration_stack.add_child(building_style_selection_row)
+	building_style_selection_title = building_style_selection_row.get_node("BuildingStyleTitle") as Label
+	building_style_button = building_style_selection_row.get_node("BuildingStyleButton") as Button
+
+	glass_type_selection_row = _create_configuration_row(
+		"BuildingGlassTypeRow", "BuildingGlassTypeTitle", "GLASS TYPE",
+		"BuildingGlassTypeButton", selected_glass_type.to_upper(), _open_glass_type_picker
+	)
+	configuration_stack.add_child(glass_type_selection_row)
+	glass_type_selection_title = glass_type_selection_row.get_node("BuildingGlassTypeTitle") as Label
+	glass_type_button = glass_type_selection_row.get_node("BuildingGlassTypeButton") as Button
 
 	floor_design_selection_row = _create_configuration_row(
 		"BuildingFloorDesignRow", "BuildingFloorDesignTitle", "FLOOR DESIGN",
@@ -724,6 +762,134 @@ func _open_numeric_picker(
 		action = Callable(self, "_apply_rooms_per_floor_selection")
 	confirm_modal.call("show_fullscreen_custom_prompt", prompt_title,
 		picker_content, "APPLY", action)
+
+
+func _open_building_style_picker() -> void:
+	building_style_selection_draft = selected_building_style
+	_open_building_choice_picker(
+		"BUILDING STYLE", "BuildingStylePickerContent", "BuildingStyleGrid",
+		[
+			{"name": "BuildingStyleOption_BlockAndWindows", "value": "Block & Windows", "label": "BLOCK & WINDOWS"},
+			{"name": "BuildingStyleOption_GlassHouse", "value": "Glass House", "label": "GLASS HOUSE"}
+		],
+		building_style_selection_draft,
+		"building_style_value",
+		Callable(self, "_on_building_style_option_pressed"),
+		Callable(self, "_apply_building_style_selection")
+	)
+
+
+func _open_glass_type_picker() -> void:
+	glass_type_selection_draft = selected_glass_type
+	_open_building_choice_picker(
+		"GLASS TYPE", "BuildingGlassTypePickerContent", "BuildingGlassTypeGrid",
+		[
+			{"name": "BuildingGlassTypeOption_Transparent", "value": "Transparent", "label": "TRANSPARENT"},
+			{"name": "BuildingGlassTypeOption_Tinted", "value": "Tinted", "label": "TINTED"}
+		],
+		glass_type_selection_draft,
+		"glass_type_value",
+		Callable(self, "_on_glass_type_option_pressed"),
+		Callable(self, "_apply_glass_type_selection")
+	)
+
+
+func _open_building_choice_picker(
+	title_text: String,
+	content_name: String,
+	grid_name: String,
+	choices: Array,
+	selected_value: String,
+	selection_meta_key: String,
+	option_pressed: Callable,
+	apply_pressed: Callable
+) -> void:
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		return
+
+	var picker_content := VBoxContainer.new()
+	picker_content.name = content_name
+	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+
+	var heading := Label.new()
+	heading.text = title_text
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", _scaled_font(16))
+	heading.add_theme_color_override("font_color", TEXT_MUTED)
+	picker_content.add_child(heading)
+
+	var current_value := Label.new()
+	current_value.name = content_name.replace("Content", "CurrentValue")
+	current_value.text = "SELECTED: " + selected_value.to_upper()
+	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	current_value.add_theme_font_size_override("font_size", _scaled_font(17))
+	current_value.add_theme_color_override("font_color", TEXT_MAIN)
+	picker_content.add_child(current_value)
+
+	var option_grid := GridContainer.new()
+	option_grid.name = grid_name
+	option_grid.columns = 2
+	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
+	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(12.0)))
+	picker_content.add_child(option_grid)
+
+	for choice in choices:
+		var option_button := Button.new()
+		option_button.name = str(choice["name"])
+		option_button.text = str(choice["label"])
+		option_button.set_meta(selection_meta_key, str(choice["value"]))
+		option_button.custom_minimum_size = Vector2(_scaled(128.0), _scaled(82.0))
+		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.focus_mode = Control.FOCUS_NONE
+		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
+		option_button.add_theme_color_override("font_color", TEXT_MAIN)
+		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+		_style_floor_option(option_button, str(choice["value"]) == selected_value)
+		option_button.pressed.connect(option_pressed.bind(str(choice["value"]), current_value, option_grid))
+		option_grid.add_child(option_button)
+
+	confirm_modal.call(
+		"show_fullscreen_custom_prompt",
+		title_text,
+		picker_content,
+		"APPLY",
+		apply_pressed
+	)
+
+
+func _on_building_style_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
+	building_style_selection_draft = value if BUILDING_STYLES.has(value) else DEFAULT_BUILDING_STYLE
+	current_value.text = "SELECTED: " + building_style_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("building_style_value", "")) == building_style_selection_draft)
+
+
+func _on_glass_type_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
+	glass_type_selection_draft = value if GLASS_TYPES.has(value) else DEFAULT_GLASS_TYPE
+	current_value.text = "SELECTED: " + glass_type_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("glass_type_value", "")) == glass_type_selection_draft)
+
+
+func _apply_building_style_selection() -> void:
+	selected_building_style = building_style_selection_draft if BUILDING_STYLES.has(building_style_selection_draft) else DEFAULT_BUILDING_STYLE
+	_update_floor_count_display()
+
+
+func _apply_glass_type_selection() -> void:
+	selected_glass_type = glass_type_selection_draft if GLASS_TYPES.has(glass_type_selection_draft) else DEFAULT_GLASS_TYPE
+	_update_floor_count_display()
 
 
 func _open_door_type_picker() -> void:
@@ -1580,6 +1746,10 @@ func _update_floor_count_display() -> void:
 		door_type_button.text = "DOORS"
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT"
+	if is_instance_valid(building_style_button):
+		building_style_button.text = selected_building_style.to_upper()
+	if is_instance_valid(glass_type_button):
+		glass_type_button.text = selected_glass_type.to_upper()
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
@@ -1588,6 +1758,8 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_door_design", selected_door_design)
+	set_meta("selected_building_style", selected_building_style)
+	set_meta("selected_glass_type", selected_glass_type)
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_floor_design", selected_floor_design)
@@ -1605,6 +1777,8 @@ func _on_create_building_pressed() -> void:
 		"rooms_per_floor": selected_rooms_per_floor,
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
+		"building_style": selected_building_style,
+		"glass_type": selected_glass_type,
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
 		"floor_design": selected_floor_design,
