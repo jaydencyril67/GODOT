@@ -1227,6 +1227,10 @@ func _run_building_worksite_test() -> void:
 	var resized_pier_z: Array = resized_building.get_meta("short_facade_pier_z_positions", [])
 	var resized_elevator := resized_building.find_child("TestFactoryElevatorSystem", true, false)
 	var resized_map_dimensions: Vector2 = resized_building.get_meta("map_dimensions_metres", Vector2.ZERO)
+	var resized_room_widths: Array = resized_building.get_meta("calculated_room_widths_metres", [])
+	if resized_room_widths.size() != expected_resized_room_count or int(resized_building.get_meta("calculated_room_width_count", -1)) != expected_resized_room_count or not is_equal_approx(float(resized_building.get_meta("calculated_room_depth_metres", 0.0)), 22.2):
+		_fail("Changing the footprint to 60 × 48 m must recalculate every room width and the room depth from the new dimensions.")
+		return
 	if not bool(resized_building.get_meta("window_room_coverage_complete", false)) or int(resized_building.get_meta("window_room_owner_count", -1)) != expected_resized_room_count or not bool(resized_building.get_meta("room_dimensions_auto_calculated", false)):
 		_fail("The resized 13-room building must retain one room-owned window per room and automatically scaled room dimensions.")
 		return
