@@ -79,6 +79,11 @@ func _failure_result(message: String, stage: String, incoming: Dictionary, previ
 	for key in keys:
 		lines.append("Requested %s: %s" % [str(key), str(incoming[key])])
 	if is_instance_valid(preview_target):
+		var current_footprint: Variant = preview_target.get_meta("building_footprint_metres", Vector2.ZERO)
+		if current_footprint is Vector2:
+			lines.append("Current footprint: %.1f m × %.1f m" % [current_footprint.x, current_footprint.y])
+		lines.append("Current floors: %s" % str(preview_target.get_meta("building_floor_count", "unknown")))
+		lines.append("Current rooms per floor: %s" % str(preview_target.get_meta("rooms_per_floor", "unknown")))
 		var target_failure := str(preview_target.get_meta("last_build_configuration_failure", ""))
 		if not target_failure.is_empty():
 			lines.append("")
@@ -147,6 +152,13 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Building width must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
 		return _failure_result("Building depth must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
+	if preview_target.has_method("can_support_vertical_access") and not bool(preview_target.call("can_support_vertical_access", requested_floor_count, float(requested_building_depth))):
+		return _failure_result(
+			"The existing switchback stair layout requires at least 16 metres of depth for buildings with two or more floors. One-floor buildings can use the 10 metre minimum depth.",
+			"vertical_access_validation",
+			incoming,
+			preview_target
+		)
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
 		maximum_supported_rooms = int(preview_target.call(
