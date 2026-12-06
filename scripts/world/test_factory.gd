@@ -1553,12 +1553,15 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
-	building.set_meta("stair_opening_dimensions_metres", Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z))
-	building.set_meta("stairwell_room_fixed_dimensions_metres", Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES))
+	building.set_meta("stair_opening_dimensions_metres",
+		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
+		if floor_count > 1 else Vector2.ZERO)
+	building.set_meta("stairwell_room_fixed_dimensions_metres",
+		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES) if floor_count > 1 else Vector2.ZERO)
 	building.set_meta("stair_opening_clearance_rect_xz", Rect2(
 		Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
 		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
-	))
+	) if floor_count > 1 else Rect2())
 	building.set_meta("floor_surface_profile", "stage_5_3_selected_pattern_continuous_on_all_room_corridor_and_stair_walkable_tops_with_0_8m_base_tile_scale_and_9_4mm_grout")
 	building.set_meta("interior_surface_stage", "5.5")
 	building.set_meta("interior_surface_profile", "stage_5_5_microtextured_matte_ceiling_panels_recessed_fixture_surrounds_and_continuous_transitions")
