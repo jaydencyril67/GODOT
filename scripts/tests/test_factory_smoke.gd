@@ -1043,8 +1043,8 @@ func _run_test_factory_test() -> void:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
 	var fixed_glazing_material := glazing_visual.material_override as StandardMaterial3D
-	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color(0.57, 0.68, 0.75, 0.28) or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(fixed_glazing_material.roughness, 0.42) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.08) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "blue_grey_low_reflection_clearcoat_glass":
-		_fail("The entrance glazing must use restrained blue-grey glass with low reflections.")
+	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color(0.38, 0.54, 0.66, 0.34) or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(fixed_glazing_material.roughness, 0.24) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.18) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass":
+		_fail("The entrance glazing must use the selected tinted blue-grey glass with low reflections.")
 		return
 	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
 		_fail("The fixed glazing mesh must contain 201 room-owned windows, two side lights and one transom.")
@@ -1069,7 +1069,7 @@ func _run_test_factory_test() -> void:
 	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
 		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
 		return
-	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.42) or not is_equal_approx(operable_window_material.clearcoat, 0.08) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "blue_grey_low_reflection_clearcoat_glass" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "subtle_blue_grey_alpha_glass":
+	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.24) or not is_equal_approx(operable_window_material.clearcoat, 0.08) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "tinted_building_glass":
 		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and clear coated glazing.")
 		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
@@ -1201,7 +1201,7 @@ func _run_test_factory_test() -> void:
 	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or glazing_material.albedo_color.a <= 0.0 or glazing_material.albedo_color.a >= 1.0:
 		_fail("Window panes must remain lightly tinted and see-through.")
 		return
-	if not is_equal_approx(glazing_material.roughness, 0.42) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.08) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.42) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
+	if not is_equal_approx(glazing_material.roughness, 0.24) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.18) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.24) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
 		_fail("Fixed entrance glazing must retain high transparency with soft, low-gloss reflections.")
 		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
