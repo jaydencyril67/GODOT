@@ -487,6 +487,22 @@ func _run_building_worksite_test() -> void:
 	if glass_house_glazing == null or str(glass_house_glazing.get_meta("glass_type", "")) != "Transparent" or fixed_glass_material == null or not is_equal_approx(fixed_glass_material.albedo_color.a, 0.13) or glass_house_windows == null or str(glass_house_windows.get_meta("glass_type", "")) != "Transparent" or operable_glass_material == null or not is_equal_approx(operable_glass_material.roughness, 0.12) or glass_house_shaft_glazing == null or str(glass_house_shaft_glazing.get_meta("glass_type", "")) != "Transparent" or shaft_glass_material == null or not is_equal_approx(shaft_glass_material.albedo_color.a, 0.13):
 		_fail("Transparent glass must be applied to fixed facade panes, operable windows and elevator shaft glazing.")
 		return
+
+	var original_door_design := str(factory.get("door_design"))
+	factory.set("door_design", "Frosted Glass")
+	var transparent_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
+	var transparent_frosted_expected: Color = factory.call("_get_building_glass_color", 0.64)
+	if not transparent_frosted_profile.get("panel_color", Color.TRANSPARENT).is_equal_approx(transparent_frosted_expected) or str(transparent_frosted_profile.get("surface_finish_profile", "")).find("frosted_transparent") < 0:
+		_fail("Frosted entrance glass must retain its privacy finish while following the selected Transparent glass tint.")
+		return
+	factory.set("glass_type", "Tinted")
+	var tinted_frosted_profile: Dictionary = factory.call("_get_door_design_profile")
+	var tinted_frosted_expected: Color = factory.call("_get_building_glass_color", 0.76)
+	if not tinted_frosted_profile.get("panel_color", Color.TRANSPARENT).is_equal_approx(tinted_frosted_expected) or str(tinted_frosted_profile.get("surface_finish_profile", "")).find("frosted_tinted") < 0:
+		_fail("Frosted entrance glass must also follow the selected Tinted glass profile.")
+		return
+	factory.set("glass_type", "Transparent")
+	factory.set("door_design", original_door_design)
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
 		_fail("The replaced building and its old elevator must be removed cleanly.")
 		return
