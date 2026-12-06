@@ -299,7 +299,6 @@ func configure(
 	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("maximum_building_width_metres", MAX_BUILDING_WIDTH_METRES)
 	set_meta("minimum_building_depth_metres", MIN_BUILDING_DEPTH_METRES)
-	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
 	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
@@ -1025,9 +1024,10 @@ func _open_numeric_picker(
 				preview_width, preview_depth, selected_building_shape, selected_floor_count > 1
 			)
 			var preview_room_count := mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, preview_capacity))
+			var minimum_width := BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)
 			var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)
-			dimension_hint.text = "2 M INCREMENTS  •  FLOOR-COUNT MINIMUM: %d M  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
-				minimum_depth, preview_capacity, preview_room_count
+			dimension_hint.text = "2 M INCREMENTS  •  MINIMUM FOOTPRINT: %d M × %d M  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
+				minimum_width, minimum_depth, preview_capacity, preview_room_count
 			]
 		)
 		set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
@@ -2302,6 +2302,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_elevators_available", bool(selected_floor_features["elevators"]))
 	set_meta("selected_automatic_roof_available", bool(selected_floor_features["roof"]))
 	set_meta("selected_skyscraper_body_available", bool(selected_floor_features["skyscraper_body"]))
+	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("building_footprint_width_metres", building_width_metres)
