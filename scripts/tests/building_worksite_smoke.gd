@@ -45,13 +45,15 @@ func _run_building_worksite_test() -> void:
 	if int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) < 2 or int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) >= 12 or int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
 		_fail("The capacity calculator must support smaller buildings with fewer rooms, unlock more than twelve rooms at 60 m, and support one hundred at 348 × 32 m.")
 		return
+	if not is_equal_approx(BuildingEngineScript.MIN_ROOM_WIDTH_METRES, 3.4) or not is_equal_approx(BuildingEngineScript.MIN_ROOM_DEPTH_METRES, 3.2) or BuildingEngineScript.get_max_supported_rooms_per_floor(48.0, 8.0) != 0:
+		_fail("The shared capacity rule must enforce the minimum 3.4 m room width and 3.2 m room depth.")
+		return
 
 	var invalid_engine := BuildingEngineScript.new()
 	var invalid_low: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 0})
 	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 31})
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
-	var invalid_rooms_too_dense: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 28})
 	var unsupported_shape: Dictionary = invalid_engine.apply_configuration(factory, {"building_shape": "Star"})
 	var invalid_multifloor_depth: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 2, "building_depth_metres": 10})
 	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 8})
@@ -69,8 +71,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
-	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)) or bool(invalid_rooms_too_dense.get("ok", true)):
-		_fail("The Building Engine must reject values outside 2–100 and reject counts that exceed the footprint's room-owned window clearance.")
+	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
+		_fail("The Building Engine must reject values outside the supported 2–100 room-count range.")
 		return
 	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "building_shape_generation":
 		_fail("Unimplemented non-square shape selections must fail explicitly instead of silently producing a square building.")
@@ -438,6 +440,63 @@ func _run_building_worksite_test() -> void:
 	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
+
+	rooms_button.pressed.emit()
+	await process_frame
+	var maximum_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
+	var maximum_room_option := maximum_room_grid.get_child(25) as Button if maximum_room_grid != null else null
+	if maximum_room_option == null or int(maximum_room_option.get_meta("rooms_value", -1)) != 27 or maximum_room_option.disabled:
+		_fail("Room 27 must remain selectable when the footprint supports it.")
+		return
+	maximum_room_option.pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != 27:
+		_fail("Selecting the current maximum room count must update the Worksite selection.")
+		return
+
+	building_width_button.pressed.emit()
+	await process_frame
+	var shrink_width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
+	var shrink_width_hint := modal.find_child("BuildingWidthCapacityHint", true, false) as Label
+	if shrink_width_slider == null or shrink_width_hint == null:
+		_fail("The width picker must expose its live room-capacity preview.")
+		return
+	shrink_width_slider.value = 18.0
+	await process_frame
+	if not shrink_width_hint.text.contains("8 / 100") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 8"):
+		_fail("Reducing the width slider to 18 m must instantly preview the eight-room capacity and adjusted room count.")
+		return
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR
+8 ROOMS":
+		_fail("Applying the smaller footprint must automatically select eight rooms without a capacity error.")
+		return
+
+	building_width_button.pressed.emit()
+	await process_frame
+	var restore_width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
+	if restore_width_slider == null:
+		_fail("The width slider must remain reusable after automatic room-count reduction.")
+		return
+	restore_width_slider.value = 48.0
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+		_fail("Expanding the footprint must restore the room options without increasing the user's reduced room-count selection.")
+		return
+	rooms_button.pressed.emit()
+	await process_frame
+	var restored_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
+	var restored_room_27 := restored_room_grid.get_child(25) as Button if restored_room_grid != null else null
+	if restored_room_27 == null or restored_room_27.disabled:
+		_fail("Room 27 must become selectable again after the footprint grows.")
+		return
+	modal.call("_confirm")
+	await process_frame
 
 	building_depth_button.pressed.emit()
 	await process_frame
@@ -1272,14 +1331,14 @@ func _run_building_worksite_test() -> void:
 		_fail("Short facade piers and both passenger elevators must be rebuilt in alignment with the expanded footprint.")
 		return
 
-	# Regress the original failure: when the footprint shrinks below 48 m, the
-	# paired elevators must move inward with the new building edge, not remain
-	# at the original 24 m half-width.
+	# Regress the original failure and verify automatic room-count adaptation:
+	# a 24 m footprint is requested with 27 rooms, so the engine normalizes it
+	# to the maximum supported count before rebuilding.
 	var compact_configuration: Dictionary = resized_engine.apply_configuration(factory, {
 		"floor_count": int(factory.get("floor_count")),
 		"building_width_metres": 24,
 		"building_depth_metres": 32,
-		"rooms_per_floor": 2
+		"rooms_per_floor": 27
 	})
 	await process_frame
 	var compact_building := factory.find_child("TestBuilding01", true, false) as Node3D
@@ -1287,6 +1346,10 @@ func _run_building_worksite_test() -> void:
 	var compact_elevator := compact_building.find_child("TestFactoryElevatorSystem", true, false) as Node3D if compact_building != null else null
 	if not bool(compact_configuration.get("ok", false)) or compact_building == null or compact_elevator == null or not compact_footprint.is_equal_approx(Vector2(24.0, 32.0)):
 		_fail("The Test Factory must accept a compact footprint and rebuild its paired elevator system.")
+		return
+	var compact_effective_configuration: Dictionary = compact_configuration.get("configuration", {})
+	if int(compact_effective_configuration.get("rooms_per_floor", -1)) != 11 or int(factory.get("rooms_per_floor")) != 11 or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 11:
+		_fail("The Building Engine and Test Factory must automatically reduce an over-capacity 27-room request to eleven rooms at 24 × 32 m.")
 		return
 	var compact_west_cabin := compact_elevator.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
 	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D

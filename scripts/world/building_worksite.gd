@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
@@ -29,8 +30,8 @@ const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
 const GLASS_TYPES := ["Transparent", "Tinted"]
 const DEFAULT_GLASS_TYPE := "Tinted"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
-const ROOM_WINDOW_BAY_CLEARANCE_METRES := 3.4
-const MAX_ROOMS_PER_FLOOR := 100
+const MIN_ROOMS_PER_FLOOR := BuildingEngineScript.MIN_ROOMS_PER_FLOOR
+const MAX_ROOMS_PER_FLOOR := BuildingEngineScript.MAX_ROOMS_PER_FLOOR
 const MIN_BUILDING_WIDTH_METRES := 10
 const MAX_BUILDING_WIDTH_METRES := 400
 const MIN_BUILDING_DEPTH_METRES := 10
@@ -289,9 +290,11 @@ func configure(
 	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
 	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
 	set_meta("room_dimensions_auto_calculated", true)
+	set_meta("minimum_room_width_metres", BuildingEngineScript.MIN_ROOM_WIDTH_METRES)
+	set_meta("minimum_room_depth_metres", BuildingEngineScript.MIN_ROOM_DEPTH_METRES)
 	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	set_meta("maximum_supported_rooms_per_floor", maximum_supported_rooms)
-	selected_rooms_per_floor = clampi(initial_rooms_per_floor, 2, maxi(2, maximum_supported_rooms))
+	selected_rooms_per_floor = clampi(initial_rooms_per_floor, MIN_ROOMS_PER_FLOOR, maxi(MIN_ROOMS_PER_FLOOR, maximum_supported_rooms))
 	rooms_selection_draft = selected_rooms_per_floor
 	selected_door_type = _normalise_door_type(initial_door_type)
 	door_type_selection_draft = selected_door_type
@@ -382,50 +385,16 @@ func _normalise_door_type(value: String) -> String:
 	return "Sliding" if value == "Sliding" else "Push/Pull"
 
 
-func _minimum_room_row_width(room_count: int, merge_lobby: bool) -> float:
-	var usable_width := building_width_metres - 0.4
-	if room_count <= 0 or usable_width <= 0.0:
-		return 0.0
-	if merge_lobby and room_count > 1:
-		# The entrance lobby occupies two calculated room bays; its width
-		# therefore scales with the footprint and the selected room count.
-		var standard_bay_width := usable_width / float(room_count + 1)
-		return standard_bay_width
-	return usable_width / float(room_count)
-
-
 func _can_support_room_count(room_count: int) -> bool:
-	if room_count < 2 or room_count > MAX_ROOMS_PER_FLOOR:
-		return false
-	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
-		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
-	var calculated_room_depth := building_depth_metres * 0.5 - 1.8
-	if calculated_room_depth <= 0.0:
-		return false
-	var ground_front_count := floori(float(room_count) * 0.5)
-	if ground_front_count % 2 == 0:
-		ground_front_count -= 1
-	ground_front_count = clampi(ground_front_count, 1, room_count - 1)
-	var ground_rear_count := room_count - ground_front_count
-	var upper_front_count := floori(float(room_count) * 0.5)
-	var upper_rear_count := ceili(float(room_count) * 0.5)
-	var minimum_width := minf(
-		_minimum_room_row_width(ground_front_count, true),
-		_minimum_room_row_width(ground_rear_count, false)
+	return BuildingEngineScript.can_support_rooms_per_floor(
+		room_count, building_width_metres, building_depth_metres, selected_building_shape
 	)
-	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_front_count, false))
-	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_rear_count, false))
-	return minimum_width + 0.001 >= ROOM_WINDOW_BAY_CLEARANCE_METRES
 
 
 func _get_max_supported_rooms_per_floor() -> int:
-	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
-		return BuildingShapeProfiles.get_max_supported_rooms_per_floor(selected_building_shape, building_width_metres, building_depth_metres)
-	var maximum_supported := 0
-	for candidate in range(2, MAX_ROOMS_PER_FLOOR + 1):
-		if _can_support_room_count(candidate):
-			maximum_supported = candidate
-	return maximum_supported
+	return BuildingEngineScript.get_max_supported_rooms_per_floor(
+		building_width_metres, building_depth_metres, selected_building_shape
+	)
 
 
 func _build_shell() -> void:
@@ -883,7 +852,7 @@ func _open_floor_count_picker() -> void:
 
 func _open_rooms_per_floor_picker() -> void:
 	_open_numeric_picker("BuildingRoomsPerFloor", "ROOMS PER FLOOR",
-		selected_rooms_per_floor, 2, MAX_ROOMS_PER_FLOOR)
+		selected_rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
 
 
 func _open_building_width_picker() -> void:
@@ -950,8 +919,10 @@ func _open_numeric_picker(
 	if component_id == "BuildingRoomsPerFloor":
 		var capacity_hint := Label.new()
 		capacity_hint.name = "BuildingRoomsPerFloorCapacityHint"
-		capacity_hint.text = "AVAILABLE AT THIS FOOTPRINT: %d / 100  •  ROOM WIDTH AND DEPTH AUTO-SCALED" % [
-			_get_max_supported_rooms_per_floor()
+		capacity_hint.text = "ROOMS AVAILABLE AT THIS FOOTPRINT: %d / 100  •  MINIMUM ROOM SIZE: %.1f M × %.1f M" % [
+			_get_max_supported_rooms_per_floor(),
+			BuildingEngineScript.MIN_ROOM_WIDTH_METRES,
+			BuildingEngineScript.MIN_ROOM_DEPTH_METRES
 		]
 		capacity_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		capacity_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -961,7 +932,7 @@ func _open_numeric_picker(
 	elif component_id in ["BuildingWidth", "BuildingDepth"]:
 		var dimension_hint := Label.new()
 		dimension_hint.name = component_id + "CapacityHint"
-		dimension_hint.text = "2 M INCREMENTS  •  ROOM DIMENSIONS AUTO-SCALE WITH FOOTPRINT AND ROOM COUNT  •  MAXIMUM 100 ROOMS / FLOOR"
+		dimension_hint.text = "2 M INCREMENTS  •  ROOM CAPACITY: %d / 100  •  ROOM COUNT ADJUSTS AUTOMATICALLY" % _get_max_supported_rooms_per_floor()
 		dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		dimension_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dimension_hint.add_theme_font_size_override("font_size", _scaled_font(12))
@@ -1001,6 +972,15 @@ func _open_numeric_picker(
 					building_width_selection_draft = selected_metres
 				"BuildingDepth":
 					building_depth_selection_draft = selected_metres
+			var preview_width := float(building_width_selection_draft) if component_id == "BuildingWidth" else building_width_metres
+			var preview_depth := float(building_depth_selection_draft) if component_id == "BuildingDepth" else building_depth_metres
+			var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
+				preview_width, preview_depth, selected_building_shape
+			)
+			var preview_room_count := mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, preview_capacity))
+			dimension_hint.text = "2 M INCREMENTS  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
+				preview_capacity, preview_room_count
+			]
 		)
 		set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
 		set_meta(component_id.to_snake_case() + "_slider_maximum", maximum_value)
@@ -1042,7 +1022,7 @@ func _open_numeric_picker(
 			option_button.disabled = not room_size_supported
 			option_button.set_meta("room_size_supported", room_size_supported)
 			if not room_size_supported:
-				option_button.tooltip_text = "This room count exceeds the room-owned window clearance available at the selected footprint."
+				option_button.tooltip_text = "This room count is disabled because it would violate the minimum room dimensions at this footprint."
 			option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
 			option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1138,10 +1118,7 @@ func _on_building_shape_option_pressed(value: String, current_value: Label, opti
 
 func _apply_building_shape_selection() -> void:
 	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
-	var maximum_supported := _get_max_supported_rooms_per_floor()
-	if selected_building_shape != DEFAULT_BUILDING_SHAPE:
-		selected_rooms_per_floor = clampi(selected_rooms_per_floor, 2, maxi(2, maximum_supported))
-		rooms_selection_draft = selected_rooms_per_floor
+	_reconcile_room_capacity()
 	_update_floor_count_display()
 
 
@@ -2153,11 +2130,22 @@ func _apply_floor_count_selection() -> void:
 
 
 func _apply_rooms_per_floor_selection() -> void:
-	if not _can_support_room_count(rooms_selection_draft):
-		rooms_selection_draft = selected_rooms_per_floor
-		return
-	selected_rooms_per_floor = clampi(rooms_selection_draft, 2, MAX_ROOMS_PER_FLOOR)
+	var maximum_supported := _get_max_supported_rooms_per_floor()
+	selected_rooms_per_floor = clampi(
+		rooms_selection_draft, MIN_ROOMS_PER_FLOOR, maxi(MIN_ROOMS_PER_FLOOR, maximum_supported)
+	)
+	rooms_selection_draft = selected_rooms_per_floor
 	_update_floor_count_display()
+
+
+func _reconcile_room_capacity() -> void:
+	var maximum_supported := _get_max_supported_rooms_per_floor()
+	selected_rooms_per_floor = clampi(
+		mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, maximum_supported)),
+		MIN_ROOMS_PER_FLOOR,
+		MAX_ROOMS_PER_FLOOR
+	)
+	rooms_selection_draft = selected_rooms_per_floor
 
 
 func _apply_building_width_selection() -> void:
@@ -2166,9 +2154,7 @@ func _apply_building_width_selection() -> void:
 		MIN_BUILDING_WIDTH_METRES,
 		MAX_BUILDING_WIDTH_METRES
 	)
-	var maximum_supported := _get_max_supported_rooms_per_floor()
-	selected_rooms_per_floor = mini(selected_rooms_per_floor, maximum_supported)
-	rooms_selection_draft = selected_rooms_per_floor
+	_reconcile_room_capacity()
 	_update_floor_count_display()
 
 
@@ -2178,13 +2164,12 @@ func _apply_building_depth_selection() -> void:
 		MIN_BUILDING_DEPTH_METRES,
 		MAX_BUILDING_DEPTH_METRES
 	)
-	var maximum_supported := _get_max_supported_rooms_per_floor()
-	selected_rooms_per_floor = mini(selected_rooms_per_floor, maximum_supported)
-	rooms_selection_draft = selected_rooms_per_floor
+	_reconcile_room_capacity()
 	_update_floor_count_display()
 
 
 func _update_floor_count_display() -> void:
+	var maximum_supported_rooms := _get_max_supported_rooms_per_floor()
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
@@ -2216,11 +2201,13 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("building_footprint_width_metres", building_width_metres)
 	set_meta("building_footprint_depth_metres", building_depth_metres)
-	set_meta("maximum_supported_rooms_per_floor", _get_max_supported_rooms_per_floor())
+	set_meta("minimum_room_width_metres", BuildingEngineScript.MIN_ROOM_WIDTH_METRES)
+	set_meta("minimum_room_depth_metres", BuildingEngineScript.MIN_ROOM_DEPTH_METRES)
+	set_meta("maximum_supported_rooms_per_floor", maximum_supported_rooms)
 	set_meta("selected_building_width_metres", building_width_metres)
 	set_meta("selected_building_depth_metres", building_depth_metres)
 	set_meta("selected_building_shape", selected_building_shape)
-	set_meta("selected_maximum_supported_rooms_per_floor", _get_max_supported_rooms_per_floor())
+	set_meta("selected_maximum_supported_rooms_per_floor", maximum_supported_rooms)
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_body_type", selected_building_body_type)

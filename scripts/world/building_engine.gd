@@ -47,6 +47,80 @@ const VALID_FLOOR_DESIGNS := [
 	"Versailles Pattern",
 	"Hexagonal"
 ]
+const ROOM_EDGE_MARGIN_METRES := 0.2
+const CORRIDOR_HALF_WIDTH_METRES := 1.6
+const MIN_ROOM_WIDTH_METRES := 3.4
+const MIN_ROOM_DEPTH_METRES := 3.2
+
+
+static func _minimum_room_row_width(room_count: int, merge_lobby: bool, building_width: float) -> float:
+	var usable_width := building_width - ROOM_EDGE_MARGIN_METRES * 2.0
+	if room_count <= 0 or usable_width <= 0.0:
+		return 0.0
+	if merge_lobby and room_count > 1:
+		return usable_width / float(room_count + 1)
+	return usable_width / float(room_count)
+
+
+static func can_support_rooms_per_floor(
+	room_count: int,
+	building_width: float,
+	building_depth: float,
+	shape: String = DEFAULT_BUILDING_SHAPE
+) -> bool:
+	if room_count < MIN_ROOMS_PER_FLOOR or room_count > MAX_ROOMS_PER_FLOOR:
+		return false
+	if building_width <= 0.0 or building_depth <= 0.0:
+		return false
+	var calculated_room_depth := building_depth * 0.5 - CORRIDOR_HALF_WIDTH_METRES - ROOM_EDGE_MARGIN_METRES
+	if calculated_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
+		return false
+	var normalized_shape := BuildingShapeProfiles.normalise(shape)
+	if normalized_shape != DEFAULT_BUILDING_SHAPE:
+		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(
+			normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES
+		)
+	var ground_front_count := floori(float(room_count) * 0.5)
+	if ground_front_count % 2 == 0:
+		ground_front_count -= 1
+	ground_front_count = clampi(ground_front_count, 1, room_count - 1)
+	var ground_rear_count := room_count - ground_front_count
+	var upper_front_count := floori(float(room_count) * 0.5)
+	var upper_rear_count := ceili(float(room_count) * 0.5)
+	var minimum_width := minf(
+		_minimum_room_row_width(ground_front_count, true, building_width),
+		_minimum_room_row_width(ground_rear_count, false, building_width)
+	)
+	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_front_count, false, building_width))
+	minimum_width = minf(minimum_width, _minimum_room_row_width(upper_rear_count, false, building_width))
+	return minimum_width + 0.001 >= MIN_ROOM_WIDTH_METRES
+
+
+static func get_max_supported_rooms_per_floor(
+	building_width: float,
+	building_depth: float,
+	shape: String = DEFAULT_BUILDING_SHAPE
+) -> int:
+	if building_width <= 0.0 or building_depth <= 0.0:
+		return 0
+	var calculated_room_depth := building_depth * 0.5 - CORRIDOR_HALF_WIDTH_METRES - ROOM_EDGE_MARGIN_METRES
+	if calculated_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
+		return 0
+	var normalized_shape := BuildingShapeProfiles.normalise(shape)
+	if normalized_shape != DEFAULT_BUILDING_SHAPE:
+		return clampi(
+			BuildingShapeProfiles.get_max_supported_rooms_per_floor(
+				normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES
+			),
+			0,
+			MAX_ROOMS_PER_FLOOR
+		)
+	var maximum_supported := 0
+	for candidate in range(MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR + 1):
+		if can_support_rooms_per_floor(candidate, building_width, building_depth, normalized_shape):
+			maximum_supported = candidate
+	return maximum_supported
+
 
 var configuration: Dictionary = {
 	"building_shape": DEFAULT_BUILDING_SHAPE,
@@ -159,32 +233,19 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 			incoming,
 			preview_target
 		)
-	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
-	if preview_target.has_method("get_max_supported_rooms_per_floor"):
-		maximum_supported_rooms = int(preview_target.call(
-			"get_max_supported_rooms_per_floor",
-			float(requested_building_width),
-			float(requested_building_depth)
-		))
-	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
-		maximum_supported_rooms = mini(
-			maximum_supported_rooms,
-			int(BuildingShapeProfiles.get_max_supported_rooms_per_floor(
-				requested_building_shape,
-				float(requested_building_width),
-				float(requested_building_depth)
-			))
-		)
-	maximum_supported_rooms = clampi(maximum_supported_rooms, 0, MAX_ROOMS_PER_FLOOR)
+	var maximum_supported_rooms := get_max_supported_rooms_per_floor(
+		float(requested_building_width),
+		float(requested_building_depth),
+		requested_building_shape
+	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
-		return _failure_result("This building footprint cannot fit the selected room count and required vertical-access core.", "room_capacity_validation", incoming, preview_target)
-	if requested_rooms_per_floor > maximum_supported_rooms:
 		return _failure_result(
-			"This building footprint supports up to %d rooms per floor while preserving the required room-owned window clearance." % maximum_supported_rooms,
+			"This building footprint cannot accommodate the minimum room dimensions and required circulation space.",
 			"room_capacity_validation",
 			incoming,
 			preview_target
 		)
+	requested_rooms_per_floor = mini(requested_rooms_per_floor, maximum_supported_rooms)
 	if not VALID_DOOR_TYPES.has(requested_door_type):
 		return _failure_result("Choose Sliding or Push/Pull for the door opening type.", "configuration_validation", incoming, preview_target)
 	if not VALID_DOOR_DESIGNS.has(requested_door_design):

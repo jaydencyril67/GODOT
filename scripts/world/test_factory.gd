@@ -126,7 +126,6 @@ const JUMP_VELOCITY := 4.8
 const LOOK_SENSITIVITY := 0.004675
 const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
-const ROOM_WINDOW_BAY_CLEARANCE_METRES := WINDOW_WIDTH + 0.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
@@ -460,6 +459,9 @@ func _sync_floor_count_derived_values() -> void:
 	_sync_footprint_derived_values()
 	floor_count = clampi(floor_count, 1, 30)
 	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
+	var maximum_supported_rooms := get_max_supported_rooms_per_floor()
+	if maximum_supported_rooms >= MIN_ROOMS_PER_FLOOR:
+		rooms_per_floor = mini(rooms_per_floor, maximum_supported_rooms)
 	room_door_type = "Sliding" if room_door_type == "Sliding" else "Push/Pull"
 	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(door_design):
 		door_design = "Metal"
@@ -499,20 +501,11 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("room_door_count", total_room_door_count)
 	set_meta("ceiling_fixture_count", floor_count * (rooms_per_floor + 8))
 	set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
+	set_meta("minimum_room_width_metres", BuildingEngineScript.MIN_ROOM_WIDTH_METRES)
+	set_meta("minimum_room_depth_metres", BuildingEngineScript.MIN_ROOM_DEPTH_METRES)
 	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
 	set_meta("room_dimensions_auto_calculated", true)
 	set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
-
-
-func _get_minimum_room_width_for_layout(room_count: int, merge_lobby: bool, requested_width: float = -1.0) -> float:
-	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
-	var usable_width := effective_width - 0.4
-	if room_count <= 0 or usable_width <= 0.0:
-		return 0.0
-	if merge_lobby and room_count > 1:
-		var standard_bay_width := usable_width / float(room_count + 1)
-		return standard_bay_width
-	return usable_width / float(room_count)
 
 
 func can_support_vertical_access(requested_floor_count: int, requested_depth: float = -1.0) -> bool:
@@ -524,35 +517,17 @@ func can_support_vertical_access(requested_floor_count: int, requested_depth: fl
 
 
 func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width: float = -1.0, requested_depth: float = -1.0) -> bool:
-	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
-		return false
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
-	var calculated_room_depth := effective_depth * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-	if calculated_room_depth <= 0.0:
-		return false
-	var ground_front_count := floori(float(requested_rooms_per_floor) * 0.5)
-	if ground_front_count % 2 == 0:
-		ground_front_count -= 1
-	ground_front_count = clampi(ground_front_count, 1, requested_rooms_per_floor - 1)
-	var ground_rear_count := requested_rooms_per_floor - ground_front_count
-	var upper_front_count := floori(float(requested_rooms_per_floor) * 0.5)
-	var upper_rear_count := ceili(float(requested_rooms_per_floor) * 0.5)
-	var minimum_width := minf(
-		_get_minimum_room_width_for_layout(ground_front_count, true, effective_width),
-		_get_minimum_room_width_for_layout(ground_rear_count, false, effective_width)
+	return BuildingEngineScript.can_support_rooms_per_floor(
+		requested_rooms_per_floor, effective_width, effective_depth, building_shape
 	)
-	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_front_count, false, effective_width))
-	minimum_width = minf(minimum_width, _get_minimum_room_width_for_layout(upper_rear_count, false, effective_width))
-	return minimum_width + 0.001 >= ROOM_WINDOW_BAY_CLEARANCE_METRES
 
 
 func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_depth: float = -1.0) -> int:
-	var maximum_supported := 0
-	for candidate in range(MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR + 1):
-		if can_support_rooms_per_floor(candidate, requested_width, requested_depth):
-			maximum_supported = candidate
-	return maximum_supported
+	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
+	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
+	return BuildingEngineScript.get_max_supported_rooms_per_floor(effective_width, effective_depth, building_shape)
 
 
 func _ready() -> void:
@@ -6323,11 +6298,10 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("vertical_access_validation", "The current switchback stairwell needs at least 16 metres of building depth for two or more floors. A 10-metre-deep footprint remains available for a one-floor building, which has no stairs or elevator.", requested_configuration)
 	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
 		return _record_build_configuration_failure("building_shape_generation", "The selected shape is listed in the Worksite picker, but the live Test Factory generator currently builds Square footprints only. Shape-specific shell, room and circulation geometry remains a blocker.", requested_configuration)
-	if not can_support_rooms_per_floor(requested_rooms_per_floor, requested_building_width, requested_building_depth):
-		return _record_build_configuration_failure("room_capacity_validation", "%d rooms per floor exceed the room-owned window clearance available in this footprint. This footprint supports at most %d." % [
-			requested_rooms_per_floor,
-			get_max_supported_rooms_per_floor(requested_building_width, requested_building_depth)
-		], requested_configuration)
+	var maximum_supported_rooms := get_max_supported_rooms_per_floor(requested_building_width, requested_building_depth)
+	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
+		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
+	requested_rooms_per_floor = mini(requested_rooms_per_floor, maximum_supported_rooms)
 	if requested_door_type != "Sliding" and requested_door_type != "Push/Pull":
 		return _record_build_configuration_failure("configuration_validation", "Door type must be Sliding or Push/Pull.", requested_configuration)
 	if not ["Glass", "Metal", "Wooden", "Composite", "Frosted Glass"].has(requested_door_design):

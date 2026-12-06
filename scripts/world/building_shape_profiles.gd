@@ -206,10 +206,10 @@ static func get_front_edge_index(outline: PackedVector2Array) -> int:
 	return best_index
 
 
-static func _row_capacity(outline: PackedVector2Array, partition_z: float, reserve_stair: bool) -> int:
+static func _row_capacity(outline: PackedVector2Array, partition_z: float, reserve_stair: bool, minimum_room_width: float) -> int:
 	var result := 0
 	for interval in get_horizontal_intervals(outline, partition_z):
-		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / ROOM_WINDOW_BAY_CLEARANCE)
+		var slots := floori((interval.y - interval.x - ROOM_EDGE_MARGIN * 2.0) / minimum_room_width)
 		if slots <= 0:
 			continue
 		var stair_center_x := (STAIR_CLEARANCE.position.x + STAIR_CLEARANCE.end.x) * 0.5
@@ -251,10 +251,20 @@ static func _rect_inside(outline: PackedVector2Array, rectangle: Rect2) -> bool:
 	return Geometry2D.is_point_in_polygon(rectangle.get_center(), outline)
 
 
-static func get_max_supported_rooms_per_floor(shape: String, width: float, depth: float) -> int:
+static func get_max_supported_rooms_per_floor(
+	shape: String,
+	width: float,
+	depth: float,
+	minimum_room_width: float = ROOM_WINDOW_BAY_CLEARANCE
+) -> int:
 	if normalise(shape) == DEFAULT_SHAPE:
 		return 100
 	var outline := get_outline(shape, width, depth)
 	if find_elevator_core_center(outline, width, depth) == NO_CORE:
 		return 0
-	return clampi(_row_capacity(outline, CORRIDOR_HALF_WIDTH, true) + _row_capacity(outline, -CORRIDOR_HALF_WIDTH, false), 0, 100)
+	return clampi(
+		_row_capacity(outline, CORRIDOR_HALF_WIDTH, true, minimum_room_width)
+		+ _row_capacity(outline, -CORRIDOR_HALF_WIDTH, false, minimum_room_width),
+		0,
+		100
+	)
