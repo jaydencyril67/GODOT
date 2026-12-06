@@ -1,4 +1,8 @@
 extends RefCounted
+
+const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
+const VALID_BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
 ## Reusable building configuration engine.
 ## The Test Factory is the first live preview target. Building-specific targets
 ## receive one validated configuration and rebuild their generated structure.
@@ -45,6 +49,7 @@ const VALID_FLOOR_DESIGNS := [
 ]
 
 var configuration: Dictionary = {
+	"building_shape": DEFAULT_BUILDING_SHAPE,
 	"floor_count": 10,
 	"rooms_per_floor": 12,
 	"building_width_metres": 48,
@@ -78,6 +83,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if not preview_target.has_method("apply_building_configuration"):
 		return {"ok": false, "error": "The preview target does not support complete building configuration updates."}
 
+	var requested_building_shape := str(incoming.get("building_shape", configuration.get("building_shape", DEFAULT_BUILDING_SHAPE)))
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_building_width := int(incoming.get("building_width_metres", configuration.get("building_width_metres", MIN_BUILDING_WIDTH_METRES)))
@@ -100,6 +106,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	)
 	var requested_ceiling_design := str(incoming.get("ceiling_design", configuration.get("ceiling_design", DEFAULT_CEILING_DESIGN)))
 
+	if not VALID_BUILDING_SHAPES.has(requested_building_shape):
+		return {"ok": false, "error": "Choose one of the 15 supported building structural shapes."}
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return {"ok": false, "error": "Choose a floor count from 1 to 30."}
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
@@ -111,10 +119,12 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var maximum_supported_rooms := MAX_ROOMS_PER_FLOOR
 	if preview_target.has_method("get_max_supported_rooms_per_floor"):
 		maximum_supported_rooms = clampi(
-			int(preview_target.call("get_max_supported_rooms_per_floor", float(requested_building_width), float(requested_building_depth))),
+			int(preview_target.call("get_max_supported_rooms_per_floor", float(requested_building_width), float(requested_building_depth), requested_building_shape)),
 			MIN_ROOMS_PER_FLOOR,
 			MAX_ROOMS_PER_FLOOR
 		)
+	if requested_building_shape != DEFAULT_BUILDING_SHAPE and maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
+		return {"ok": false, "error": "This shape cannot fit the stairwell and paired elevator core at the selected dimensions."}
 	if requested_rooms_per_floor > maximum_supported_rooms:
 		return {
 			"ok": false,
@@ -142,6 +152,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose one of the ten supported POP ceiling designs."}
 
 	var requested_configuration := {
+		"building_shape": requested_building_shape,
 		"floor_count": requested_floor_count,
 		"rooms_per_floor": requested_rooms_per_floor,
 		"building_width_metres": requested_building_width,
@@ -166,6 +177,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 
 	configuration = requested_configuration.duplicate(true)
 	preview_target.set_meta("building_engine_configuration", configuration.duplicate(true))
+	preview_target.set_meta("building_engine_building_shape", requested_building_shape)
 	preview_target.set_meta("building_engine_floor_count", requested_floor_count)
 	preview_target.set_meta("building_engine_rooms_per_floor", requested_rooms_per_floor)
 	preview_target.set_meta("building_engine_building_width_metres", requested_building_width)
