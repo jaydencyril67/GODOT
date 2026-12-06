@@ -33,6 +33,9 @@ func _run_building_worksite_test() -> void:
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
+	if not is_equal_approx(float(factory.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(factory.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
+		_fail("The fixed 48 × 32 m Test Factory must preserve 6.8 × 14.2 m minimum rooms and allow no more than twelve rooms.")
+		return
 
 	var invalid_engine := BuildingEngineScript.new()
 	var invalid_low: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 0})
@@ -159,6 +162,9 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
+	if not is_equal_approx(float(worksite.get_meta("minimum_room_width_metres", 0.0)), 6.8) or not is_equal_approx(float(worksite.get_meta("minimum_room_depth_metres", 0.0)), 14.2) or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 12:
+		_fail("The Worksite must expose the shared room minimum and calculate capacity from its actual building footprint.")
+		return
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var rooms_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
 	var rooms_scroll := modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) as ScrollContainer
