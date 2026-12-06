@@ -964,54 +964,93 @@ func _open_numeric_picker(
 		dimension_hint.add_theme_color_override("font_color", TEXT_MUTED)
 		picker_content.add_child(dimension_hint)
 
-	var option_grid := GridContainer.new()
-	option_grid.name = component_id + "Grid"
-	var viewport_width := get_viewport().get_visible_rect().size.x
-	option_grid.columns = 6 if viewport_width >= 560.0 else 5
-	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
-	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-	if component_id in ["BuildingRoomsPerFloor", "BuildingWidth", "BuildingDepth"]:
-		var options_scroll := ScrollContainer.new()
-		options_scroll.name = component_id + "ScrollPanel"
-		options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		options_scroll.custom_minimum_size = Vector2(0.0, _scaled(280.0))
-		options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		picker_content.add_child(options_scroll)
-		options_scroll.add_child(option_grid)
+	if component_id in ["BuildingWidth", "BuildingDepth"]:
+		var dimension_slider := HSlider.new()
+		dimension_slider.name = component_id + "Slider"
+		dimension_slider.min_value = minimum_value
+		dimension_slider.max_value = maximum_value
+		dimension_slider.step = maxi(1, option_step)
+		dimension_slider.value = current_selection
+		dimension_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dimension_slider.custom_minimum_size = Vector2(0.0, _scaled(42.0))
+		dimension_slider.focus_mode = Control.FOCUS_NONE
+		picker_content.add_child(dimension_slider)
+		var slider_range := HBoxContainer.new()
+		slider_range.name = component_id + "SliderRange"
+		slider_range.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var minimum_label := Label.new()
+		minimum_label.text = "%d M" % minimum_value
+		minimum_label.add_theme_color_override("font_color", TEXT_MUTED)
+		var maximum_label := Label.new()
+		maximum_label.text = "%d M" % maximum_value
+		maximum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		maximum_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		maximum_label.add_theme_color_override("font_color", TEXT_MUTED)
+		slider_range.add_child(minimum_label)
+		slider_range.add_child(maximum_label)
+		picker_content.add_child(slider_range)
+		dimension_slider.value_changed.connect(func(value: float) -> void:
+			var selected_metres := int(roundf(value / float(maxi(1, option_step))) * maxi(1, option_step))
+			current_value.text = "SELECTED: %d M" % selected_metres
+			match component_id:
+				"BuildingWidth":
+					building_width_selection_draft = selected_metres
+				"BuildingDepth":
+					building_depth_selection_draft = selected_metres
+		)
+		set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
+		set_meta(component_id.to_snake_case() + "_slider_maximum", maximum_value)
+		set_meta(component_id.to_snake_case() + "_slider_step", maxi(1, option_step))
+		set_meta(component_id.to_snake_case() + "_slider_available", true)
 	else:
-		picker_content.add_child(option_grid)
-
-	for option_value in range(minimum_value, maximum_value + 1, maxi(1, option_step)):
-		var option_button := Button.new()
-		option_button.name = component_id + "Option_%03d" % option_value
-		option_button.text = str(option_value)
-		option_button.set_meta("selection_value", option_value)
-		if component_id == "BuildingFloorCount":
-			option_button.set_meta("floor_value", option_value)
-		elif component_id == "BuildingRoomsPerFloor":
-			option_button.set_meta("rooms_value", option_value)
+		var option_grid := GridContainer.new()
+		option_grid.name = component_id + "Grid"
+		var viewport_width := get_viewport().get_visible_rect().size.x
+		option_grid.columns = 6 if viewport_width >= 560.0 else 5
+		option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+		option_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+		if component_id == "BuildingRoomsPerFloor":
+			var options_scroll := ScrollContainer.new()
+			options_scroll.name = component_id + "ScrollPanel"
+			options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			options_scroll.custom_minimum_size = Vector2(0.0, _scaled(280.0))
+			options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			picker_content.add_child(options_scroll)
+			options_scroll.add_child(option_grid)
 		else:
-			option_button.set_meta("dimension_value_metres", option_value)
-		var room_size_supported := component_id != "BuildingRoomsPerFloor" or _can_support_room_count(option_value)
-		option_button.disabled = not room_size_supported
-		option_button.set_meta("room_size_supported", room_size_supported)
-		if not room_size_supported:
-			option_button.tooltip_text = "This room count exceeds the room-owned window clearance available at the selected footprint."
-		option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
-		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		option_button.focus_mode = Control.FOCUS_NONE
-		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
-		option_button.add_theme_color_override("font_color", TEXT_MAIN)
-		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
-		_style_floor_option(option_button, option_value == current_selection)
-		option_button.pressed.connect(_on_numeric_option_pressed.bind(
-			option_value, current_value, option_grid, component_id
-		))
-		option_grid.add_child(option_button)
+			picker_content.add_child(option_grid)
+
+		for option_value in range(minimum_value, maximum_value + 1, maxi(1, option_step)):
+			var option_button := Button.new()
+			option_button.name = component_id + "Option_%03d" % option_value
+			option_button.text = str(option_value)
+			option_button.set_meta("selection_value", option_value)
+			if component_id == "BuildingFloorCount":
+				option_button.set_meta("floor_value", option_value)
+			elif component_id == "BuildingRoomsPerFloor":
+				option_button.set_meta("rooms_value", option_value)
+			else:
+				option_button.set_meta("dimension_value_metres", option_value)
+			var room_size_supported := component_id != "BuildingRoomsPerFloor" or _can_support_room_count(option_value)
+			option_button.disabled = not room_size_supported
+			option_button.set_meta("room_size_supported", room_size_supported)
+			if not room_size_supported:
+				option_button.tooltip_text = "This room count exceeds the room-owned window clearance available at the selected footprint."
+			option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
+			option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			option_button.focus_mode = Control.FOCUS_NONE
+			option_button.add_theme_font_size_override("font_size", _scaled_font(14))
+			option_button.add_theme_color_override("font_color", TEXT_MAIN)
+			option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+			_style_floor_option(option_button, option_value == current_selection)
+			option_button.pressed.connect(_on_numeric_option_pressed.bind(
+				option_value, current_value, option_grid, component_id
+			))
+			option_grid.add_child(option_button)
 
 	var action := Callable(self, "_apply_floor_count_selection")
 	match component_id:
