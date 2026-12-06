@@ -1605,7 +1605,7 @@ func _build_test_factory_building() -> void:
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
 		balcony_collision_geometry, unit_box
 	)
-	building.set_meta("balcony_render_batch_count", 3 if not balcony_data.is_empty() else 0)
+	building.set_meta("balcony_render_batch_count", 4 if not balcony_data.is_empty() else 0)
 	building.set_meta("balcony_door_opening_width_metres", BALCONY_DOOR_WIDTH)
 	building.set_meta("balcony_door_opening_height_metres", BALCONY_DOOR_HEIGHT)
 	building.set_meta("balcony_rail_height_metres", BALCONY_RAILING_HEIGHT)
@@ -2126,7 +2126,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
 	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
 	building.set_meta("balcony_door_interaction_shape_count", balcony_door_interaction_shapes.size())
-	set_meta("building_render_batch_count", 18 if building_style == "Glass House" else 17)
+	set_meta("building_render_batch_count", (22 if building_style == "Glass House" else 21) if not balcony_data.is_empty() else (18 if building_style == "Glass House" else 17))
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
