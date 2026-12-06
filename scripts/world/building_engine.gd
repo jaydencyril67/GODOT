@@ -19,6 +19,8 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const VALID_BALCONY_DENSITIES := ["Low", "Medium", "High"]
+const DEFAULT_BALCONY_DENSITY := "Medium"
 const VALID_CEILING_DESIGNS := [
 	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
 	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
@@ -47,7 +49,9 @@ var configuration: Dictionary = {
 	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
 	"floor_design": DEFAULT_FLOOR_DESIGN,
 	"floor_color": DEFAULT_FLOOR_COLOR,
-	"ceiling_design": DEFAULT_CEILING_DESIGN
+	"ceiling_design": DEFAULT_CEILING_DESIGN,
+	"balcony_enabled": false,
+	"balcony_density": DEFAULT_BALCONY_DENSITY
 }
 
 
@@ -70,6 +74,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_door_design := str(incoming.get("door_design", configuration.get("door_design", DEFAULT_DOOR_DESIGN)))
 	var requested_building_style := str(incoming.get("building_style", configuration.get("building_style", DEFAULT_BUILDING_STYLE)))
 	var requested_glass_type := str(incoming.get("glass_type", configuration.get("glass_type", DEFAULT_GLASS_TYPE)))
+	var requested_balcony_enabled := bool(incoming.get("balcony_enabled", configuration.get("balcony_enabled", false)))
+	var requested_balcony_density := str(incoming.get("balcony_density", configuration.get("balcony_density", DEFAULT_BALCONY_DENSITY)))
 	var requested_exterior_paint_color := _normalise_paint_color(
 		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
 	)
@@ -106,6 +112,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return {"ok": false, "error": "Choose Block & Windows or Glass House for the building style."}
 	if not VALID_GLASS_TYPES.has(requested_glass_type):
 		return {"ok": false, "error": "Choose Transparent or Tinted for the building glass type."}
+	if not VALID_BALCONY_DENSITIES.has(requested_balcony_density):
+		return {"ok": false, "error": "Choose Low, Medium or High for balcony density."}
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
 		return {"ok": false, "error": "Choose valid six-digit HEX colors for both exterior and interior paint."}
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
@@ -122,6 +130,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"door_design": requested_door_design,
 		"building_style": requested_building_style,
 		"glass_type": requested_glass_type,
+		"balcony_enabled": requested_balcony_enabled,
+		"balcony_density": requested_balcony_density,
 		"exterior_paint_color": requested_exterior_paint_color,
 		"interior_paint_color": requested_interior_paint_color,
 		"floor_design": requested_floor_design,
@@ -141,6 +151,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
 	preview_target.set_meta("building_engine_building_style", requested_building_style)
 	preview_target.set_meta("building_engine_glass_type", requested_glass_type)
+	preview_target.set_meta("building_engine_balcony_enabled", requested_balcony_enabled)
+	preview_target.set_meta("building_engine_balcony_density", requested_balcony_density)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
