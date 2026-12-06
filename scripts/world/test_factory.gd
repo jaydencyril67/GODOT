@@ -1278,9 +1278,6 @@ func _build_test_factory_building() -> void:
 	balcony_door_interaction_area = null
 	balcony_data = _create_balcony_layout()
 	window_opening_count = _get_planned_window_opening_count()
-	for balcony in balcony_data:
-		if bool(balcony.get("is_main_lobby", false)):
-			window_opening_count -= 1
 	set_meta("window_opening_count", window_opening_count)
 	var building := Node3D.new()
 	building.name = "TestBuilding01"
