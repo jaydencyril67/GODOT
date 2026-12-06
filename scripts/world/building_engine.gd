@@ -138,7 +138,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_rooms_per_floor > maximum_supported_rooms:
 		return {
 			"ok": false,
-			"error": "This building footprint supports up to %d rooms per floor while preserving the 6.8 × 14.2 m minimum room size." % maximum_supported_rooms
+			"error": "This building footprint supports up to %d rooms per floor while preserving the required room-owned window clearance." % maximum_supported_rooms
 		}
 	if not VALID_DOOR_TYPES.has(requested_door_type):
 		return {"ok": false, "error": "Choose Sliding or Push/Pull for the door opening type."}
