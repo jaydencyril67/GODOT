@@ -39,7 +39,8 @@ const BALCONY_GLASS_HEIGHT := 0.82
 const BALCONY_GLASS_BOTTOM := 0.18
 const BALCONY_DOOR_WIDTH := 2.8
 const BALCONY_DOOR_HEIGHT := 2.55
-const BALCONY_DOOR_SLIDE_DISTANCE := 1.15
+const BALCONY_DOOR_SLIDE_DISTANCE := BALCONY_DOOR_WIDTH * 0.5
+const BALCONY_DOOR_TRACK_OFFSET := 0.065
 const BALCONY_DOOR_TRANSITION_SECONDS := 0.38
 const BALCONY_DOOR_ROOM_OFFSET := 1.55
 const BALCONY_RAIL_POST_WIDTH := 0.075
@@ -2119,7 +2120,7 @@ func _build_test_factory_building() -> void:
 		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
 	building.add_child(collision_body)
 	_build_openable_window_system(building, collision_body, unit_box)
-	_build_balcony_door_system(building, collision_body)
+	_build_balcony_door_system(building)
 
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (floor_count - 1) * 2)
@@ -4649,16 +4650,17 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
 	var side := -1.0 if leaf_index == 0 else 1.0
 	var closed_x := center_x + side * leaf_width * 0.5
-	var slide_offset := side * BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0)
+	var slide_offset := BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0) if leaf_index == 0 else 0.0
+	var track_offset := BALCONY_DOOR_TRACK_OFFSET if leaf_index == 0 else -BALCONY_DOOR_TRACK_OFFSET
 	var panel_position := Vector3(
 		closed_x + slide_offset,
 		floor_y + BALCONY_DOOR_HEIGHT * 0.5,
-		wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
+		wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075 + track_offset)
 	)
 	return Transform3D(Basis.IDENTITY, panel_position)
 
 
-func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) -> void:
+func _build_balcony_door_system(building: Node3D) -> void:
 	if balcony_data.is_empty():
 		building.set_meta("balcony_door_count", 0)
 		return
@@ -4700,6 +4702,14 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.add_child(balcony_door_multimesh)
 
+	var balcony_door_collision_body := AnimatableBody3D.new()
+	balcony_door_collision_body.name = "BalconyDoorCollisionBody"
+	balcony_door_collision_body.collision_layer = 1
+	balcony_door_collision_body.collision_mask = 1
+	balcony_door_collision_body.sync_to_physics = true
+	balcony_door_collision_body.set_meta("collision_policy", "animated_bypass_sliding_glass_leaves_follow_visible_panels")
+	building.add_child(balcony_door_collision_body)
+
 	balcony_door_interaction_area = Area3D.new()
 	balcony_door_interaction_area.name = "OpenableBalconyDoorInteractionArea"
 	balcony_door_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
@@ -4717,13 +4727,13 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 			panel_shape.size = Vector3(leaf_width * 0.94, BALCONY_DOOR_HEIGHT * 0.96, 0.14)
 			collision_shape.shape = panel_shape
 			collision_shape.transform = _get_balcony_door_leaf_transform(balcony_index, leaf_index, 0.0)
-			collision_body.add_child(collision_shape)
+			balcony_door_collision_body.add_child(collision_shape)
 			balcony_door_collision_shapes.append(collision_shape)
 
 		var interaction_shape := CollisionShape3D.new()
 		interaction_shape.name = "BalconyDoorInteractionShape_%03d" % balcony_index
 		var interaction_box := BoxShape3D.new()
-		interaction_box.size = Vector3(BALCONY_DOOR_WIDTH + 0.55, BALCONY_DOOR_HEIGHT + 0.30, 0.90)
+		interaction_box.size = Vector3(BALCONY_DOOR_WIDTH + 0.55, BALCONY_DOOR_HEIGHT + 0.30, 1.65)
 		interaction_shape.shape = interaction_box
 		var wall_z := float(record.get("fixed_wall_position", BUILDING_SIZE.y * 0.5))
 		var outward := signf(wall_z)
@@ -4732,7 +4742,7 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 			Vector3(
 				float(record.get("center_along_wall", 0.0)),
 				float(record.get("floor_y", 0.0)) + BALCONY_DOOR_HEIGHT * 0.5,
-				wall_z + outward * (WALL_THICKNESS * 0.5 + 0.43)
+				wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
 			)
 		)
 		interaction_shape.set_meta("interaction_index", balcony_index)
@@ -4742,7 +4752,8 @@ func _build_balcony_door_system(building: Node3D, collision_body: StaticBody3D) 
 	building.set_meta("balcony_door_count", balcony_data.size())
 	building.set_meta("balcony_door_panel_leaf_count", leaf_count)
 	building.set_meta("balcony_door_transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
-	building.set_meta("balcony_door_opening_system", "interactive_paired_glass_sliding_panels")
+	building.set_meta("balcony_door_opening_system", "interactive_two_track_bypass_sliding_glass_door")
+	building.set_meta("balcony_door_collision_body", balcony_door_collision_body)
 	building.set_meta("balcony_door_access_area_count", balcony_door_interaction_shapes.size())
 
 
