@@ -2270,7 +2270,7 @@ func show_creation_failure(error_message: String, diagnostic_log: String) -> voi
 	creation_debug_error = error_message.strip_edges()
 	creation_debug_log = diagnostic_log.strip_edges()
 	if creation_debug_log.is_empty():
-		creation_debug_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\\nFailure: " + creation_debug_error
+		creation_debug_log = "DIGITAL WORLD BUILDING CREATION DIAGNOSTICS\nFailure: " + creation_debug_error
 	if is_instance_valid(creation_debug_overlay):
 		creation_debug_overlay.queue_free()
 	creation_debug_overlay = Control.new()
