@@ -1842,19 +1842,14 @@ func _build_test_factory_building() -> void:
 		var balcony_glass_visual := MeshInstance3D.new()
 		balcony_glass_visual.name = "TestBuildingBalconyGlassRailings"
 		balcony_glass_visual.mesh = balcony_glass_mesh
-		var balcony_glass_material := StandardMaterial3D.new()
-		balcony_glass_material.albedo_color = Color(0.70, 0.84, 0.90, 0.36)
-		balcony_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		balcony_glass_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-		balcony_glass_material.metallic = 0.06
-		balcony_glass_material.roughness = 0.16
-		balcony_glass_material.clearcoat_enabled = true
-		balcony_glass_material.clearcoat = 0.22
+		var balcony_glass_material := _create_building_glass_material()
 		balcony_glass_visual.material_override = balcony_glass_material
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
-		balcony_glass_visual.set_meta("finish_profile", "low_iron_clear_safety_glass_with_soft_reflections")
+		balcony_glass_visual.set_meta("glass_type", glass_type)
+		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
+		balcony_glass_visual.set_meta("finish_profile", "low_iron_" + glass_type.to_lower() + "_safety_glass_with_soft_reflections")
 		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
