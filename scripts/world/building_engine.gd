@@ -14,6 +14,7 @@ const MAX_ROOMS_PER_FLOOR := 100
 const MIN_BUILDING_WIDTH_METRES := 10
 const MAX_BUILDING_WIDTH_METRES := 400
 const MIN_BUILDING_DEPTH_METRES := 10
+const MIN_MULTIFLOOR_VERTICAL_ACCESS_DEPTH_METRES := 16
 const MAX_BUILDING_DEPTH_METRES := 400
 const BUILDING_DIMENSION_STEP_METRES := 2
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
@@ -51,6 +52,20 @@ const ROOM_EDGE_MARGIN_METRES := 0.2
 const CORRIDOR_HALF_WIDTH_METRES := 1.6
 const MIN_ROOM_WIDTH_METRES := 3.4
 const MIN_ROOM_DEPTH_METRES := 3.2
+
+
+static func get_minimum_building_depth_for_floor_count(requested_floor_count: int) -> int:
+	return MIN_BUILDING_DEPTH_METRES if requested_floor_count <= 1 else MIN_MULTIFLOOR_VERTICAL_ACCESS_DEPTH_METRES
+
+
+static func get_floor_function_availability(requested_floor_count: int) -> Dictionary:
+	var safe_floor_count := clampi(requested_floor_count, MIN_FLOOR_COUNT, MAX_FLOOR_COUNT)
+	return {
+		"stairs": safe_floor_count > 1,
+		"elevators": safe_floor_count > 1,
+		"roof": safe_floor_count <= 4,
+		"skyscraper_body": safe_floor_count >= MIN_SKYSCRAPER_FLOOR_COUNT
+	}
 
 
 static func _minimum_room_row_width(room_count: int, merge_lobby: bool, building_width: float) -> float:
@@ -226,13 +241,37 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Building width must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
 		return _failure_result("Building depth must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
-	if preview_target.has_method("can_support_vertical_access") and not bool(preview_target.call("can_support_vertical_access", requested_floor_count, float(requested_building_depth))):
+
+	# Floor count owns the vertical-access requirement. Raise the footprint
+	# before room-capacity checks so stairs and paired elevators always fit.
+	var original_building_depth := requested_building_depth
+	requested_building_depth = maxi(
+		requested_building_depth,
+		get_minimum_building_depth_for_floor_count(requested_floor_count)
+	)
+	while (
+		preview_target.has_method("can_support_vertical_access")
+		and not bool(preview_target.call("can_support_vertical_access", requested_floor_count, float(requested_building_depth)))
+		and requested_building_depth + BUILDING_DIMENSION_STEP_METRES <= MAX_BUILDING_DEPTH_METRES
+	):
+		requested_building_depth += BUILDING_DIMENSION_STEP_METRES
+	if (
+		preview_target.has_method("can_support_vertical_access")
+		and not bool(preview_target.call("can_support_vertical_access", requested_floor_count, float(requested_building_depth)))
+	):
 		return _failure_result(
-			"The existing switchback stair layout requires at least 16 metres of depth for buildings with two or more floors. One-floor buildings can use the 10 metre minimum depth.",
-			"vertical_access_validation",
+			"No supported vertical-access layout fits within the maximum building depth.",
+			"vertical_access_capacity",
 			incoming,
 			preview_target
 		)
+	var automatic_adjustments: Array[String] = []
+	if requested_building_depth != original_building_depth:
+		automatic_adjustments.append(
+			"Building depth automatically adjusted from %d m to %d m for %d-floor vertical access."
+			% [original_building_depth, requested_building_depth, requested_floor_count]
+		)
+	var floor_function_availability := get_floor_function_availability(requested_floor_count)
 	var maximum_supported_rooms := get_max_supported_rooms_per_floor(
 		float(requested_building_width),
 		float(requested_building_depth),
@@ -284,6 +323,10 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"floor_design": requested_floor_design,
 		"floor_color": requested_floor_color,
 		"ceiling_design": requested_ceiling_design,
+		"floor_function_availability": floor_function_availability.duplicate(true),
+		"stairs_enabled": bool(floor_function_availability["stairs"]),
+		"elevators_enabled": bool(floor_function_availability["elevators"]),
+		"roof_enabled": bool(floor_function_availability["roof"]),
 		"automatic_roof_policy": "hip_roof_1_to_4_floors_roofless_5_plus",
 		"single_floor_vertical_access": "no_stairs_no_elevator"
 	}
@@ -321,4 +364,13 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_ceiling_design", requested_ceiling_design)
 	preview_target.set_meta("building_engine_automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
 	preview_target.set_meta("building_engine_single_floor_vertical_access", "no_stairs_no_elevator")
-	return {"ok": true, "configuration": configuration.duplicate(true)}
+	preview_target.set_meta("building_engine_automatic_adjustments", automatic_adjustments.duplicate())
+	preview_target.set_meta("building_engine_floor_function_availability", floor_function_availability.duplicate(true))
+	preview_target.set_meta("building_engine_stairs_enabled", bool(floor_function_availability["stairs"]))
+	preview_target.set_meta("building_engine_elevators_enabled", bool(floor_function_availability["elevators"]))
+	preview_target.set_meta("building_engine_roof_enabled", bool(floor_function_availability["roof"]))
+	return {
+		"ok": true,
+		"configuration": configuration.duplicate(true),
+		"automatic_adjustments": automatic_adjustments.duplicate()
+	}
