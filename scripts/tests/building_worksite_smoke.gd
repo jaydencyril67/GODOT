@@ -776,6 +776,27 @@ func _run_building_worksite_test() -> void:
 		_fail("Tinted glass must be propagated to operable windows, fixed glazing and elevator shafts.")
 		return
 
+	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"balcony_enabled": true,
+		"balcony_density": "Low"
+	})
+	await process_frame
+	var tinted_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
+	var tinted_balcony_material := tinted_balcony_glass.material_override as StandardMaterial3D if tinted_balcony_glass != null else null
+	if not bool(balcony_enable_result.get("ok", false)) or tinted_balcony_glass == null or tinted_balcony_material == null or str(tinted_balcony_glass.get_meta("glass_type", "")) != "Tinted" or tinted_balcony_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not tinted_balcony_material.albedo_color.is_equal_approx(Color(0.38, 0.54, 0.66, 0.34)) or str(tinted_balcony_glass.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass":
+		_fail("Balcony safety-glass railings must use the selected Tinted glass profile when balconies are enabled.")
+		return
+
+	var transparent_balcony_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
+		"glass_type": "Transparent"
+	})
+	await process_frame
+	var transparent_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
+	var transparent_balcony_material := transparent_balcony_glass.material_override as StandardMaterial3D if transparent_balcony_glass != null else null
+	if not bool(transparent_balcony_result.get("ok", false)) or transparent_balcony_glass == null or transparent_balcony_material == null or str(transparent_balcony_glass.get_meta("glass_type", "")) != "Transparent" or not transparent_balcony_material.albedo_color.is_equal_approx(Color(0.84, 0.93, 0.98, 0.13)) or str(transparent_balcony_glass.get_meta("glazing_material_profile", "")) != "low_reflection_clear_glass":
+		_fail("Balcony safety-glass railings must switch to the selected Transparent glass profile after a rebuild.")
+		return
+
 	factory.queue_free()
 	await process_frame
 	await physics_frame
