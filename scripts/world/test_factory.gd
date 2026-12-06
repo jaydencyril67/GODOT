@@ -1474,9 +1474,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("entry_canopy_finish_profile", "original_deep_cantilever_canopy_preserved")
 	building.set_meta("vertical_pier_count", _get_long_facade_pier_x_centers().size() * 2 + _get_short_facade_pier_z_centers().size() * 2)
 	building.set_meta("floor_band_count", (floor_count - 1) * (6 if building_body_type == "Skyscraper Body" else 4))
-	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
+	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
 	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
-	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count <= 4 else 0)
+	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
 	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
 	building.set_meta("entrance_portal_component_count", 4)
@@ -1997,9 +1997,9 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("vertical_structural_column_count", 20 if building_body_type == "Skyscraper Body" else 24)
 	visual.set_meta("horizontal_floor_band_level_count", maxi(0, floor_count - 1))
 	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "graphite_high_rise_mullions_transoms_and_megacolumns"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
-	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH)
+	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
-	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count <= 4 else 0)
+	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
 	visual.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	visual.set_meta("facade_band_profile", "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
@@ -3226,6 +3226,14 @@ func _append_short_facade_band_with_elevator_clearance(
 ) -> void:
 	var band_start_z := -building_size.y * 0.5 - end_extension
 	var band_finish_z := building_size.y * 0.5 + end_extension
+	if floor_count <= 1:
+		_append_box(
+			graphite_tool,
+			unit_box,
+			Vector3(band_depth, band_height, building_size.y + end_extension * 2.0),
+			Vector3(facade_x, center_y, 0.0)
+		)
+		return
 	var shaft_clear_half_width := ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH * 0.5
 	var segments: Array[Vector2] = [
 		Vector2(band_start_z, -shaft_clear_half_width),
