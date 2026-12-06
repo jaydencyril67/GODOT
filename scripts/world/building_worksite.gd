@@ -276,7 +276,14 @@ func configure(
 	building_shape_selection_draft = selected_building_shape
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
-	building_width_metres = clampf(roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
+	building_width_metres = clampf(
+		maxf(
+			roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES,
+			float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
+		),
+		MIN_BUILDING_WIDTH_METRES,
+		MAX_BUILDING_WIDTH_METRES
+	)
 	building_depth_metres = clampf(roundf(initial_building_depth_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
 	building_depth_metres = maxf(
 		building_depth_metres,
@@ -289,8 +296,10 @@ func configure(
 	set_meta("building_footprint_depth_metres", building_depth_metres)
 	set_meta("building_dimension_step_metres", BUILDING_DIMENSION_STEP_METRES)
 	set_meta("minimum_building_width_metres", MIN_BUILDING_WIDTH_METRES)
+	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("maximum_building_width_metres", MAX_BUILDING_WIDTH_METRES)
 	set_meta("minimum_building_depth_metres", MIN_BUILDING_DEPTH_METRES)
+	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("maximum_building_depth_metres", MAX_BUILDING_DEPTH_METRES)
 	set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
@@ -392,13 +401,15 @@ func _normalise_door_type(value: String) -> String:
 
 func _can_support_room_count(room_count: int) -> bool:
 	return BuildingEngineScript.can_support_rooms_per_floor(
-		room_count, building_width_metres, building_depth_metres, selected_building_shape
+		room_count, building_width_metres, building_depth_metres, selected_building_shape,
+		selected_floor_count > 1
 	)
 
 
 func _get_max_supported_rooms_per_floor() -> int:
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
-		building_width_metres, building_depth_metres, selected_building_shape
+		building_width_metres, building_depth_metres, selected_building_shape,
+		selected_floor_count > 1
 	)
 
 
@@ -407,9 +418,10 @@ func _get_floor_availability_hint(requested_floor_count: int) -> String:
 	var vertical_access_text := "STAIRS + PAIRED ELEVATORS AVAILABLE" if bool(features["stairs"]) else "NO STAIRS OR ELEVATORS REQUIRED"
 	var roof_text := "AUTOMATIC HIP ROOF" if bool(features["roof"]) else "ROOFLESS BUILDING"
 	var body_text := "SKYSCRAPER BODY OPTION AVAILABLE" if bool(features["skyscraper_body"]) else "CONVENTIONAL BODY AVAILABLE"
+	var minimum_width := BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
 	var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(requested_floor_count)
-	return "%s  •  %s  •  %s\nMINIMUM DEPTH: %d M — AUTOMATICALLY ADJUSTED WHEN REQUIRED" % [
-		vertical_access_text, roof_text, body_text, minimum_depth
+	return "%s  •  %s  •  %s\nMINIMUM FOOTPRINT: %d M × %d M — AUTOMATICALLY ADJUSTED WHEN REQUIRED" % [
+		vertical_access_text, roof_text, body_text, minimum_width, minimum_depth
 	]
 
 
@@ -875,7 +887,8 @@ func _open_building_width_picker() -> void:
 	_open_numeric_picker(
 		"BuildingWidth", "BUILDING WIDTH",
 		roundi(building_width_metres),
-		MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES,
+		maxi(MIN_BUILDING_WIDTH_METRES, BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)),
+		MAX_BUILDING_WIDTH_METRES,
 		BUILDING_DIMENSION_STEP_METRES
 	)
 
@@ -1009,7 +1022,7 @@ func _open_numeric_picker(
 					float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 				)
 			var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
-				preview_width, preview_depth, selected_building_shape
+				preview_width, preview_depth, selected_building_shape, selected_floor_count > 1
 			)
 			var preview_room_count := mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, preview_capacity))
 			var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)
@@ -2177,6 +2190,19 @@ func _on_numeric_option_pressed(
 
 func _apply_floor_count_selection() -> void:
 	selected_floor_count = clampi(floor_selection_draft, 1, 30)
+	var previous_width := building_width_metres
+	var required_width := float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
+	if building_width_metres < required_width:
+		building_width_metres = required_width
+		building_width_selection_draft = roundi(building_width_metres)
+		set_meta("last_floor_count_width_adjustment", {
+			"from_metres": previous_width,
+			"to_metres": building_width_metres,
+			"floor_count": selected_floor_count,
+			"reason": "fixed_stairwell_room_clearance"
+		})
+	else:
+		set_meta("last_floor_count_width_adjustment", {})
 	var previous_depth := building_depth_metres
 	var required_depth := float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	if building_depth_metres < required_depth:
@@ -2219,9 +2245,10 @@ func _reconcile_room_capacity() -> void:
 func _apply_building_width_selection() -> void:
 	building_width_metres = clampf(
 		float(building_width_selection_draft),
-		MIN_BUILDING_WIDTH_METRES,
+		maxf(MIN_BUILDING_WIDTH_METRES, float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))),
 		MAX_BUILDING_WIDTH_METRES
 	)
+	building_width_selection_draft = roundi(building_width_metres)
 	_reconcile_room_capacity()
 	_update_floor_count_display()
 
