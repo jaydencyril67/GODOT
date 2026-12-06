@@ -608,7 +608,7 @@ func _build_elevator_system() -> void:
 	elevator_system.name = "TestFactoryElevatorSystem"
 	elevator_system.set("floor_count", floor_count)
 	building.add_child(elevator_system)
-	elevator_system.call("initialize", player, glass_type)
+	elevator_system.call("initialize", player, glass_type, building_size.x)
 
 
 func _build_worksite_floor() -> void:
