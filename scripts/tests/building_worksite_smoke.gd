@@ -368,7 +368,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The one-floor option must show no stairs/elevators and an available automatic roof.")
 		return
 	if not bool(ten_floor_option.get_meta("stairs_available", false)) or not bool(ten_floor_option.get_meta("elevators_available", false)) or bool(ten_floor_option.get_meta("automatic_roof_available", true)) or not bool(ten_floor_option.get_meta("skyscraper_body_available", false)) or int(ten_floor_option.get_meta("minimum_required_building_width_metres", -1)) != 14 or int(ten_floor_option.get_meta("minimum_required_building_depth_metres", -1)) != 18:
-		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and a 16 m minimum depth.")
+		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and the fixed 14 × 18 m minimum footprint.")
 		return
 	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
 	if floor_availability_hint == null:
@@ -545,12 +545,12 @@ func _run_building_worksite_test() -> void:
 	shrink_width_slider.value = 18.0
 	await process_frame
 	if not shrink_width_hint.text.contains("3 / 100") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 3"):
-		_fail("Reducing the width slider to 18 m must instantly preview the eight-room capacity and adjusted room count.")
+		_fail("Reducing the width slider to 18 m must instantly preview the three-room capacity and adjusted room count.")
 		return
 	modal.call("_confirm")
 	await process_frame
 	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 3 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 3 or rooms_button.text != "ROOMS PER FLOOR\n3 ROOMS":
-		_fail("Applying the smaller footprint must automatically select eight rooms without a capacity error.")
+		_fail("Applying the smaller footprint must automatically reduce the ordinary room count to three around the fixed staircase room.")
 		return
 
 	building_width_button.pressed.emit()
@@ -996,8 +996,8 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("floor_count", -1)) != 17 or int(factory.get_meta("building_floor_count", -1)) != 17:
 		_fail("The rebuilt Test Factory must contain exactly 17 floors.")
 		return
-	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 8 or int(factory.get_meta("rooms_per_floor", -1)) != 8:
-		_fail("The rebuilt Test Factory must contain exactly eight rooms per floor.")
+	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 3 or int(factory.get_meta("rooms_per_floor", -1)) != 3:
+		_fail("The rebuilt Test Factory must retain three ordinary rooms per floor after the smaller footprint automatically reduced the room plan.")
 		return
 	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
@@ -1111,7 +1111,7 @@ func _run_building_worksite_test() -> void:
 		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
 		return
 	var sliding_tracks := rebuilt_building.find_child("AllRoomDoorSlidingTracks", true, false) as MeshInstance3D
-	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 136 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 272 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
+	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 51 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 102 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
 		_fail("Sliding room doors must share one low-cost render batch containing fixed upper and lower guide tracks.")
 		return
 	var closed_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
@@ -1142,14 +1142,14 @@ func _run_building_worksite_test() -> void:
 	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x) or str(rebuilt_entrance_left.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_left.get_meta("door_design", "")) != "Wooden":
 		_fail("The entrance leaves must retain their safe travel and adopt the selected type and design.")
 		return
-	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 8 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 136 or int(rebuilt_building.get_meta("room_door_count", -1)) != 136:
-		_fail("The Building Engine must rebuild all 136 rooms and room doors across 17 floors.")
+	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 3 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 51 or int(rebuilt_building.get_meta("room_door_count", -1)) != 51:
+		_fail("The Building Engine must rebuild all 51 ordinary rooms and room doors across 17 floors, keeping the dedicated stairwell separate.")
 		return
-	if rebuilt_room_doors == null or rebuilt_room_doors.multimesh == null or rebuilt_room_doors.multimesh.instance_count != 272:
-		_fail("The live room-count update must rebuild 272 door leaves for the 136 generated rooms.")
+	if rebuilt_room_doors == null or rebuilt_room_doors.multimesh == null or rebuilt_room_doors.multimesh.instance_count != 102:
+		_fail("The live room-count update must rebuild 102 door leaves for the 51 generated rooms.")
 		return
 	var room_catalogue: Array = rebuilt_building.get_meta("room_identity_catalogue", [])
-	if room_catalogue.size() != 136 or int(rebuilt_building.get_meta("room_identity_catalogue_count", -1)) != 136:
+	if room_catalogue.size() != 51 or int(rebuilt_building.get_meta("room_identity_catalogue_count", -1)) != 51:
 		_fail("Every generated room must receive a unique functional identity after rebuilding.")
 		return
 	if not is_equal_approx(float(rebuilt_building.get_meta("total_height_metres", 0.0)), 17.0 * 3.6):
@@ -1187,7 +1187,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, 17.85)
 	if int(repeated_ground_profile.get("room_number", -1)) != 8 or str(repeated_ground_profile.get("room_purpose", "")) != "Access Office":
-		_fail("Repeated higher floors must safely use the configured eight-room departmental catalogue.")
+		_fail("Repeated higher floors must safely use the configured three-room departmental catalogue while keeping the stairwell outside the room catalogue.")
 		return
 
 	var paint_only_engine := factory.get("building_engine") as RefCounted
