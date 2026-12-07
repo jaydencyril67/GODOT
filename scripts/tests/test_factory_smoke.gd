@@ -975,6 +975,7 @@ func _run_test_factory_test() -> void:
 		return
 	var interior_details := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
 	var stair_railings := building.find_child("TestBuildingStairRailings", true, false) as MeshInstance3D
+	var external_stair_details := building.find_child("ExternalStairStepAndPortalDetails", true, false) as MeshInstance3D
 	var window_frames := building.find_child("TestBuildingWindowFrames", true, false) as MeshInstance3D
 	var stair_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if stair_floors == null or stair_railings == null or window_frames == null:
@@ -988,7 +989,7 @@ func _run_test_factory_test() -> void:
 	if stair_rail_palette_material == null or stair_rail_palette_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_palette_material.roughness, 0.62) or not is_equal_approx(stair_rail_palette_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
 		_fail("The staircase railings must use restrained matte graphite metal.")
 		return
-	if interior_details == null or stair_railings == null:
+	if interior_details == null or stair_railings == null or external_stair_details == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
 		return
 	if int(window_frames.get_meta("window_frame_opening_count", -1)) != 181 or int(window_frames.get_meta("window_frame_component_count", -1)) != 724 or str(window_frames.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(window_frames.get_meta("finish_detail_stage", "")) != "5.6" or not bool(window_frames.get_meta("shared_metalwork_batch", false)):
@@ -1004,7 +1005,7 @@ func _run_test_factory_test() -> void:
 		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
 		return
 	# The actual integrated POP mesh is checked below for room bounds and stairwell clearance.
-	for detail_mesh in [interior_details, stair_railings]:
+	for detail_mesh in [interior_details, stair_railings, external_stair_details]:
 		if detail_mesh.mesh == null or detail_mesh.mesh.get_surface_count() != 1 or int(detail_mesh.get_meta("texture_count", -1)) != 0:
 			_fail("Stage 4.2 details must remain textureless single-surface combined meshes.")
 			return
@@ -1014,10 +1015,10 @@ func _run_test_factory_test() -> void:
 	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 0 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10:
 		_fail("Every room opening must have a frame, while ceiling-edge mouldings belong to the integrated POP mesh on every floor.")
 		return
-	if int(interior_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(interior_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
-		_fail("Stage 4.4 tread nosings and landing-edge accents must be included in the existing combined detail mesh.")
+	if int(external_stair_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(external_stair_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
+		_fail("Stage 4.4 tread nosings and landing-edge accents must use the separate combined external-stair detail mesh.")
 		return
-	if interior_details.mesh.get_surface_count() != 1 or int(interior_details.get_meta("texture_count", -1)) != 0:
+	if external_stair_details.mesh == null or external_stair_details.mesh.get_surface_count() != 1 or int(external_stair_details.get_meta("texture_count", -1)) != 0:
 		_fail("Stage 4.4 must not add a separate staircase mesh or texture.")
 		return
 	if int(stair_railings.get_meta("flight_count", -1)) != 18 or int(stair_railings.get_meta("handrail_run_count", -1)) != 36 or int(stair_railings.get_meta("vertical_post_count", -1)) != 432:
