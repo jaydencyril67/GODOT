@@ -73,7 +73,7 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
-	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0)),) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6), "Perimeter walls must meet the upper slab and each room doorway must retain a solid wall header."):
+	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6), "Perimeter walls must meet the upper slab and each room doorway must retain a solid wall header."):
 		return
 
 	var core_layout := BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)
