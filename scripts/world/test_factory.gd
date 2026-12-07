@@ -2099,9 +2099,9 @@ func _build_test_factory_building() -> void:
 	floor_underside_geometry.append_from(pop_ceiling_design_mesh, 0, Transform3D.IDENTITY)
 	floor_underside_geometry.generate_normals()
 	floor_underside_geometry.index()
-	var integrated_floor_underside_mesh := floor_underside_geometry.commit()
-	if integrated_floor_underside_mesh == null or integrated_floor_underside_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] POP floor-slab underside geometry could not be generated.")
+	var integrated_floor_underside_arrays: Array = floor_underside_geometry.commit_to_arrays()
+	if integrated_floor_underside_arrays.is_empty() or (integrated_floor_underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		push_error("[TestFactory] POP floor-slab underside arrays could not be generated.")
 		return
 
 	if floor_count <= 1:
@@ -2183,11 +2183,10 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Combined recessed ceiling diffuser mesh could not be generated.")
 		return
 	# The POP relief replaces the omitted bottom faces of the actual slab geometry.
-	# Both underside surfaces are added directly to the existing floor ArrayMesh;
-	# no ceiling node or detached POP mesh is created.
-	integrated_floor_underside_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_mesh.surface_get_arrays(0))
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_mesh.surface_get_arrays(1))
+	# Commit its arrays straight into the existing floor ArrayMesh. No temporary
+	# POP ArrayMesh, ceiling node or detached decorative mesh is created.
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
 	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
 	if combined_floor_mesh.get_surface_count() != 7:
 		push_error("[TestFactory] Structural plates, POP underside and recessed fixtures must share exactly seven surfaces.")
@@ -7121,7 +7120,7 @@ func _apply_building_paint_visuals(
 	return true
 
 
-func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
+func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
 	if not VALID_CEILING_DESIGNS.has(design_name):
 		return null
 	var underside_geometry := SurfaceTool.new()
@@ -7135,9 +7134,9 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 	underside_geometry.append_from(pop_geometry, 0, Transform3D.IDENTITY)
 	underside_geometry.generate_normals()
 	underside_geometry.index()
-	var combined_underside := underside_geometry.commit()
-	if combined_underside == null or combined_underside.get_surface_count() != 1:
-		return null
+	var underside_arrays: Array = underside_geometry.commit_to_arrays()
+	if underside_arrays.is_empty() or (underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		return []
 
 	var fixture_geometry := SurfaceTool.new()
 	fixture_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -7148,11 +7147,13 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 		_append_pop_cove_lights(fixture_geometry, unit_box, floor_index)
 	fixture_geometry.generate_normals()
 	fixture_geometry.index()
-	var fixture_mesh := fixture_geometry.commit()
-	if fixture_mesh == null or fixture_mesh.get_surface_count() != 1:
-		return null
-	combined_underside.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fixture_mesh.surface_get_arrays(0))
-	return _apply_building_space_planar_uvs(combined_underside)
+	var fixture_arrays: Array = fixture_geometry.commit_to_arrays()
+	if fixture_arrays.is_empty() or (fixture_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		return []
+	return [
+		_apply_building_space_planar_uvs_to_surface_arrays(underside_arrays),
+		_apply_building_space_planar_uvs_to_surface_arrays(fixture_arrays)
+	]
 
 
 func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: String) -> bool:
@@ -7161,8 +7162,8 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	var floor_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or floor_visual.mesh == null or floor_visual.mesh.get_surface_count() != 7:
 		return false
-	var replacement_ceiling := _build_combined_pop_ceiling_mesh(next_ceiling_design)
-	if replacement_ceiling == null or replacement_ceiling.get_surface_count() != 2:
+	var replacement_underside_surfaces: Array = _build_pop_floor_underside_surface_arrays(next_ceiling_design)
+	if replacement_underside_surfaces.size() != 2:
 		return false
 
 	var combined := ArrayMesh.new()
@@ -7170,8 +7171,8 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	for surface_index in range(5):
 		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, floor_visual.mesh.surface_get_arrays(surface_index))
 		preserved_materials.append(floor_visual.get_surface_override_material(surface_index))
-	for ceiling_surface_index in range(2):
-		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, replacement_ceiling.surface_get_arrays(ceiling_surface_index))
+	for underside_surface_arrays in replacement_underside_surfaces:
+		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, underside_surface_arrays)
 	combined = _apply_building_space_planar_uvs(combined)
 	if combined == null or combined.get_surface_count() != 7:
 		return false
