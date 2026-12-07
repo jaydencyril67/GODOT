@@ -27,8 +27,6 @@ const DEFAULT_DOOR_DESIGN := "Metal"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
-const GLASS_TYPES := ["Transparent", "Tinted"]
-const DEFAULT_GLASS_TYPE := "Tinted"
 const FLOOR_DESIGNS := ["Square Grid","Seamless","Straight Lay","Brick Bond","Diagonal Grid","Herringbone","Chevron","Basket Weave","Versailles Pattern","Hexagonal"]
 const MIN_ROOMS_PER_FLOOR := BuildingEngineScript.MIN_ROOMS_PER_FLOOR
 const MAX_ROOMS_PER_FLOOR := BuildingEngineScript.MAX_ROOMS_PER_FLOOR
@@ -186,7 +184,6 @@ var building_depth_button: Button
 var building_shape_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
-var glass_type_button: Button
 var floor_design_button: Button
 var floor_design_picker_content: VBoxContainer
 var floor_design_grid: GridContainer
@@ -238,8 +235,6 @@ var selected_building_body_type := DEFAULT_BUILDING_BODY_TYPE
 var selected_building_shape := DEFAULT_BUILDING_SHAPE
 var building_shape_selection_draft := DEFAULT_BUILDING_SHAPE
 var building_body_type_selection_draft := DEFAULT_BUILDING_BODY_TYPE
-var selected_glass_type := DEFAULT_GLASS_TYPE
-var glass_type_selection_draft := DEFAULT_GLASS_TYPE
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -265,7 +260,6 @@ func configure(
 	initial_ceiling_design: String = DEFAULT_CEILING_DESIGN,
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
-	initial_glass_type: String = DEFAULT_GLASS_TYPE,
 	initial_balcony_enabled: bool = false,
 	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY,
 	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE,
@@ -317,8 +311,6 @@ func configure(
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 	building_body_type_selection_draft = selected_building_body_type
-	selected_glass_type = GLASS_TYPES[GLASS_TYPES.find(initial_glass_type)] if GLASS_TYPES.has(initial_glass_type) else DEFAULT_GLASS_TYPE
-	glass_type_selection_draft = selected_glass_type
 	selected_balcony_enabled = initial_balcony_enabled
 	selected_balcony_density = initial_balcony_density if BALCONY_DENSITIES.has(initial_balcony_density) else DEFAULT_BALCONY_DENSITY
 	balcony_selection_draft = selected_balcony_density if selected_balcony_enabled else "Disabled"
@@ -350,7 +342,7 @@ func _ready() -> void:
 	set_meta("door_design_configuration_available", true)
 	set_meta("building_body_type_configuration_available", true)
 	set_meta("building_shape_configuration_available", true)
-	set_meta("glass_type_configuration_available", true)
+	set_meta("fixed_dark_reflective_glazing", true)
 	set_meta("balcony_configuration_available", true)
 	set_meta("paint_configuration_available", true)
 	set_meta("floor_design_configuration_available", true)
@@ -623,12 +615,6 @@ func _build_configuration_controls() -> void:
 	)
 	second_page_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
-
-	glass_type_button = _create_configuration_button(
-		"BuildingGlassTypeButton", _open_glass_type_picker
-	)
-	second_page_grid.add_child(glass_type_button)
-	configuration_buttons.append(glass_type_button)
 
 	balcony_button = _create_configuration_button(
 		"BuildingBalconyButton", _open_balcony_picker
@@ -1182,21 +1168,6 @@ func _apply_building_shape_selection() -> void:
 	selected_building_shape = BuildingShapeProfiles.normalise(building_shape_selection_draft)
 	_reconcile_room_capacity()
 	_update_floor_count_display()
-func _open_glass_type_picker() -> void:
-	glass_type_selection_draft = selected_glass_type
-	_open_building_choice_picker(
-		"GLASS TYPE", "BuildingGlassTypePickerContent", "BuildingGlassTypeGrid",
-		[
-			{"name": "BuildingGlassTypeOption_Transparent", "value": "Transparent", "label": "TRANSPARENT"},
-			{"name": "BuildingGlassTypeOption_Tinted", "value": "Tinted", "label": "TINTED"}
-		],
-		glass_type_selection_draft,
-		"glass_type_value",
-		Callable(self, "_on_glass_type_option_pressed"),
-		Callable(self, "_apply_glass_type_selection")
-	)
-
-
 func _open_building_choice_picker(
 	title_text: String,
 	content_name: String,
@@ -1270,21 +1241,6 @@ func _open_building_choice_picker(
 		apply_pressed
 	)
 
-
-
-func _on_glass_type_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
-	glass_type_selection_draft = value if GLASS_TYPES.has(value) else DEFAULT_GLASS_TYPE
-	current_value.text = "SELECTED: " + glass_type_selection_draft.to_upper()
-	for child in option_grid.get_children():
-		var option_button := child as Button
-		if is_instance_valid(option_button):
-			_style_floor_option(option_button, str(option_button.get_meta("glass_type_value", "")) == glass_type_selection_draft)
-
-
-
-func _apply_glass_type_selection() -> void:
-	selected_glass_type = glass_type_selection_draft if GLASS_TYPES.has(glass_type_selection_draft) else DEFAULT_GLASS_TYPE
-	_update_floor_count_display()
 
 
 func _open_balcony_picker() -> void:
@@ -2287,8 +2243,6 @@ func _update_floor_count_display() -> void:
 		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
 	if is_instance_valid(building_body_type_button):
 		building_body_type_button.text = "BODY TYPE\n%s" % selected_building_body_type.to_upper()
-	if is_instance_valid(glass_type_button):
-		glass_type_button.text = "GLASS TYPE\n%s" % selected_glass_type.to_upper()
 	if is_instance_valid(balcony_button):
 		balcony_button.text = "BALCONY\n%s" % ("NOT AVAILABLE FOR THIS SHAPE" if selected_balcony_enabled and selected_building_shape != DEFAULT_BUILDING_SHAPE else (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED"))
 	if is_instance_valid(floor_design_button):
@@ -2318,7 +2272,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_body_type", selected_building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
-	set_meta("selected_glass_type", selected_glass_type)
 	set_meta("selected_balcony_enabled", selected_balcony_enabled)
 	set_meta("selected_balcony_density", selected_balcony_density)
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
@@ -2342,7 +2295,6 @@ func _on_create_building_pressed() -> void:
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
-		"glass_type": selected_glass_type,
 		"balcony_enabled": selected_balcony_enabled,
 		"balcony_density": selected_balcony_density,
 		"exterior_paint_color": selected_exterior_paint_color,
