@@ -367,14 +367,15 @@ func _run_test_factory_test() -> void:
 		or factory_source.contains("func _build_combined_pop_ceiling_mesh(")
 		or factory_source.contains("PopCeilingBuilder.create_room_template(")
 		or factory_source.contains("PopCeilingBuilder.append_room_instance(")
-		or not factory_source.contains("func _append_integrated_pop_underside_backing(")
+		or factory_source.contains("func _append_integrated_pop_underside_backing(")
 		or not factory_source.contains("func _append_pop_ceiling_design_geometry(")
-		or not factory_source.contains("PopCeilingBuilder.append_room_profile_instance(")
+		or not factory_source.contains("PopCeilingBuilder.append_room_ceiling_surface(")
+		or not factory_source.contains("PopCeilingBuilder.append_corridor_ceiling_surface(")
 		or not factory_source.contains("var floor_underside_geometry := SurfaceTool.new()")
 		or not factory_source.contains("floor_underside_geometry.commit_to_arrays()")
 		or not factory_source.contains("combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)")
 	):
-		_fail("POP profiles must write directly into the existing floor underside SurfaceTool and become floor-mesh arrays; no room-template or detached POP mesh is accepted.")
+		_fail("POP geometry must form the height-deformed underside skin of the existing floor-slab mesh; a flat backing plane or detached ceiling mesh is forbidden.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
@@ -717,11 +718,22 @@ func _run_test_factory_test() -> void:
 	if (
 		not is_equal_approx(underside_max_y, 35.812)
 		or underside_max_y - underside_min_y < 0.20
-		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "direct_replacement_of_open_floor_slab_undersides"
-		or not is_equal_approx(float(interior_floors.get_meta("pop_backing_recess_metres", 0.0)), 0.012)
+		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "height_deformed_slab_underside_skin"
+		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
 		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
 	):
-		_fail("The POP must replace the structural slab undersides with measurable stepped relief inside the existing floor mesh; a flat overlay or detached ceiling is not accepted.")
+		_fail("The actual slab underside must have measurable stepped POP relief inside the existing floor mesh; a flat backing plane or detached ceiling is not accepted.")
+		return
+	var ceiling_normals: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_NORMAL]
+	if ceiling_normals.size() != ceiling_vertices.size():
+		_fail("The deformed underside mesh must have generated normals for every ceiling vertex.")
+		return
+	var downward_normal_count := 0
+	for ceiling_normal in ceiling_normals:
+		if ceiling_normal.y < -0.45:
+			downward_normal_count += 1
+	if downward_normal_count < int(ceiling_normals.size() * 0.70):
+		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab.")
 		return
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	for face_index in range(0, ceiling_face_index_count, 3):
