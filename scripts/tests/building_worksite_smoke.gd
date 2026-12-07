@@ -860,7 +860,7 @@ func _run_building_worksite_test() -> void:
 	var curtainwall_footprint: Vector2 = rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)
 	var expected_long_columns := maxi(1, roundi(curtainwall_footprint.x / 1.35))
 	var expected_short_columns := maxi(1, roundi(curtainwall_footprint.y / 1.35))
-	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.2 / 1.35))
+	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / 1.35))
 	var expected_vertical_mullion_runs := 2 * (expected_long_columns + 1) + 2 * (expected_short_columns + 1)
 	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or skyscraper_glass_material.albedo_color != Color("#102B49") or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 1.0) or not is_equal_approx(skyscraper_glass_material.metallic, 0.0) or not is_equal_approx(skyscraper_glass_material.roughness, 0.26):
 		_fail("Skyscraper Body curtain-wall modules must be fully opaque, dark reflective graphite-blue glass—not see-through.")
