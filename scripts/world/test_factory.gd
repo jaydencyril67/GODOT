@@ -5869,9 +5869,9 @@ func _append_skyscraper_structural_frame(frame_tool: SurfaceTool, unit_box: BoxM
 				frame_tool, unit_box, 0, facade_z, -half_width, half_width, floor_y, openings
 			)
 		for facade_x in [-half_width, half_width]:
-			var openings := _get_skyscraper_curtainwall_openings(1, [], false, true)
+			var end_wall_openings := _get_skyscraper_curtainwall_openings(1, [], false, true)
 			_append_skyscraper_curtainwall_frame_elevation(
-				frame_tool, unit_box, 1, facade_x, -half_depth, half_depth, floor_y, openings
+				frame_tool, unit_box, 1, facade_x, -half_depth, half_depth, floor_y, end_wall_openings
 			)
 
 
