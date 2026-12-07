@@ -1184,8 +1184,8 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("floor_count", -1)) != 17 or int(factory.get_meta("building_floor_count", -1)) != 17:
 		_fail("The rebuilt Test Factory must contain exactly 17 floors.")
 		return
-	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 3 or int(factory.get_meta("rooms_per_floor", -1)) != 3:
-		_fail("The rebuilt Test Factory must retain three ordinary rooms per floor after the smaller footprint automatically reduced the room plan. Actual: factory=%d, building=%d, capacity=%d, footprint=%s" % [int(factory.get_meta("rooms_per_floor", -1)), int(rebuilt_building.get_meta("rooms_per_floor", -1)), int(factory.get_meta("maximum_supported_rooms_per_floor", -1)), str(factory.get_meta("building_footprint_metres", Vector2.ZERO))])
+	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 8 or int(factory.get_meta("rooms_per_floor", -1)) != 8:
+		_fail("The rebuilt Test Factory must retain the selected eight-room plan across the restored 60 × 48 m footprint. Actual: factory=%d, building=%d, capacity=%d, footprint=%s" % [int(factory.get_meta("rooms_per_floor", -1)), int(rebuilt_building.get_meta("rooms_per_floor", -1)), int(factory.get_meta("maximum_supported_rooms_per_floor", -1)), str(factory.get_meta("building_footprint_metres", Vector2.ZERO))])
 		return
 	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
@@ -1322,11 +1322,11 @@ func _run_building_worksite_test() -> void:
 		_fail("Sliding room doors must use recessed flush pull pockets on both faces and must not retain hinged hardware.")
 		return
 	var sliding_opening_targets := rebuilt_building.find_child("RoomDoorOpeningInteractionTargets", true, false) as Area3D
-	if sliding_opening_targets == null or int(sliding_opening_targets.collision_layer) != 8 or int(sliding_opening_targets.collision_mask) != 0 or sliding_opening_targets.get_child_count() != 51 or str(sliding_opening_targets.get_meta("interaction_target_profile", "")) != "fixed_doorway_aperture_for_open_and_closed_states":
+	if sliding_opening_targets == null or int(sliding_opening_targets.collision_layer) != 8 or int(sliding_opening_targets.collision_mask) != 0 or sliding_opening_targets.get_child_count() != 136 or str(sliding_opening_targets.get_meta("interaction_target_profile", "")) != "fixed_doorway_aperture_for_open_and_closed_states":
 		_fail("Every sliding doorway must keep one fixed contextual target in the actual opening.")
 		return
 	var sliding_tracks := rebuilt_building.find_child("AllRoomDoorSlidingTracks", true, false) as MeshInstance3D
-	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 51 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 102 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
+	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 136 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 272 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
 		_fail("Sliding room doors must share one low-cost render batch containing fixed upper and lower guide tracks.")
 		return
 	var closed_left: Transform3D = factory.call("_get_room_door_leaf_transform", 0, 0, 0.0)
@@ -1385,14 +1385,14 @@ func _run_building_worksite_test() -> void:
 	if rebuilt_entrance_left == null or not is_equal_approx(float(rebuilt_entrance_left.get_meta("open_center_x", -2.0)), original_entrance_open_center_x) or str(rebuilt_entrance_left.get_meta("door_type", "")) != "Sliding" or str(rebuilt_entrance_left.get_meta("door_design", "")) != "Wood":
 		_fail("The entrance leaves must retain their safe travel and adopt the selected type and design.")
 		return
-	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 3 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 51 or int(rebuilt_building.get_meta("room_door_count", -1)) != 51:
-		_fail("The Building Engine must rebuild all 51 ordinary rooms and room doors across 17 floors, keeping the dedicated stairwell separate.")
+	if int(rebuilt_building.get_meta("first_floor_room_count", -1)) != 8 or int(rebuilt_building.get_meta("total_room_shells", -1)) != 136 or int(rebuilt_building.get_meta("room_door_count", -1)) != 136:
+		_fail("The Building Engine must rebuild all 136 ordinary rooms and room doors across 17 floors, keeping the external stair tower separate.")
 		return
-	if rebuilt_room_doors == null or rebuilt_room_doors.multimesh == null or rebuilt_room_doors.multimesh.instance_count != 102:
-		_fail("The live room-count update must rebuild 102 door leaves for the 51 generated rooms.")
+	if rebuilt_room_doors == null or rebuilt_room_doors.multimesh == null or rebuilt_room_doors.multimesh.instance_count != 272:
+		_fail("The live room-count update must rebuild 272 door leaves for the 136 generated rooms.")
 		return
 	var room_catalogue: Array = rebuilt_building.get_meta("room_identity_catalogue", [])
-	if room_catalogue.size() != 51 or int(rebuilt_building.get_meta("room_identity_catalogue_count", -1)) != 51:
+	if room_catalogue.size() != 136 or int(rebuilt_building.get_meta("room_identity_catalogue_count", -1)) != 136:
 		_fail("Every generated room must receive a unique functional identity after rebuilding.")
 		return
 	if not is_equal_approx(float(rebuilt_building.get_meta("total_height_metres", 0.0)), 17.0 * 3.6):
