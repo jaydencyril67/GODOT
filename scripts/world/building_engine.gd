@@ -229,6 +229,17 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if not preview_target.has_method("apply_building_configuration"):
 		return _failure_result("The preview target does not support complete building configuration updates.", "preview_target_validation", incoming, preview_target)
 
+	# Old saved careers may still submit the retired Glass Type field. Treat a
+	# legacy-only payload as a no-op instead of rebuilding the preview from defaults.
+	var legacy_only_payload := incoming.has("glass_type") and incoming.size() == 1
+	if legacy_only_payload:
+		return {
+			"ok": true,
+			"configuration": configuration.duplicate(true),
+			"automatic_adjustments": [],
+			"ignored_legacy_fields": ["glass_type"]
+		}
+
 	var requested_building_shape := str(incoming.get("building_shape", configuration.get("building_shape", DEFAULT_BUILDING_SHAPE)))
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
