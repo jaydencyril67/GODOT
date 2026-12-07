@@ -698,7 +698,6 @@ func _run_building_worksite_test() -> void:
 	if not bool(worksite.get_meta("selected_interior_paint_gradient_enabled", false)) or str(worksite.get_meta("selected_interior_paint_gradient_color", "")) != "#F27861" or int(worksite.get_meta("selected_interior_paint_gradient_direction", -1)) != 3:
 		_fail("Applying Paint must persist the interior gradient toggle, endpoint and radial direction.")
 		return
-		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
 		return
