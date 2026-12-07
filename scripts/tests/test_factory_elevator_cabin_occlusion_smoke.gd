@@ -14,7 +14,7 @@ const PORTAL_FRAME_DEPTH := 0.12
 const SIDE_RETURN_WIDTH := (CABIN_WIDTH - DOOR_WIDTH) * 0.5
 const SIDE_RETURN_CENTER_Z := DOOR_WIDTH * 0.5 + SIDE_RETURN_WIDTH * 0.5
 const HEADER_HEIGHT := CABIN_HEIGHT - DOOR_HEIGHT
-const EXPECTED_CABIN_NAMES := ["ElevatorCabinBody_West", "ElevatorCabinBody_East"]
+const EXPECTED_CABIN_NAMES := ["ElevatorCabinBody_East"]
 
 
 func _initialize() -> void:
@@ -31,8 +31,8 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	await process_frame
 
 	var elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
-	if elevator == null or int(elevator.get_meta("elevator_count", -1)) != 2:
-		_fail("Both independent passenger elevators must be installed.")
+	if elevator == null or int(elevator.get_meta("elevator_count", -1)) != 1:
+		_fail("The single east-side passenger elevator must be installed alongside the separate external staircase.")
 		return
 	var frame_visual := elevator.find_child("ElevatorShaftFramesAndLandingSurrounds", true, false) as MeshInstance3D
 	if frame_visual == null or int(frame_visual.get_meta("horizontal_floor_band_count", -1)) != 0 or not bool(frame_visual.get_meta("stacked_floor_plate_visuals_removed", false)):
@@ -146,13 +146,13 @@ func _run_elevator_cabin_occlusion_test() -> void:
 
 	# Exercise the real physics-driven travel loop and ensure the new opaque
 	# panels move with the cabin while retaining their fixed local alignment.
-	var west_car := cabin_bodies[0]
-	var initial_car_y := west_car.position.y
+	var passenger_car := cabin_bodies[0]
+	var initial_car_y := passenger_car.position.y
 	var initial_return_global_position := left_return_shapes[0].global_position
 	elevator.call("request_floor", 0, 1)
 	var moving_state: Dictionary = elevator.call("get_elevator_state", 0)
 	if not bool(moving_state.get("moving", false)):
-		_fail("The west cabin must still begin travel after its doors are interlocked closed.")
+		_fail("The east passenger cabin must begin travel after its doors are interlocked closed.")
 		return
 	for travel_frame in range(360):
 		await physics_frame
