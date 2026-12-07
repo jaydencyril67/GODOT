@@ -1333,20 +1333,13 @@ func _run_building_worksite_test() -> void:
 	if conventional_shell_vertices.size() <= skyscraper_core_vertices.size():
 		_fail("The Conventional Body must regenerate its solid perimeter wall geometry; it cannot reuse the reduced skyscraper stair-core-only body mesh.")
 		return
-	var dark_window_material := dark_windows.material_override as StandardMaterial3D if dark_windows != null else null
-	var dark_fixed_material := dark_fixed_glazing.material_override as StandardMaterial3D if dark_fixed_glazing != null else null
+	var dark_window_frame_material := dark_windows.material_override as StandardMaterial3D if dark_windows != null else null
+	var conventional_window_glass := conventional_building.find_child("TestBuildingOpenableWindowGlass", true, false) as MultiMeshInstance3D if conventional_building != null else null
+	var conventional_window_glass_material := conventional_window_glass.material_override as ShaderMaterial if conventional_window_glass != null else null
+	var dark_fixed_material := dark_fixed_glazing.material_override as ShaderMaterial if dark_fixed_glazing != null else null
 	var dark_shaft_material := dark_shaft_glazing.material_override as StandardMaterial3D if dark_shaft_glazing != null else null
-	if dark_windows == null or dark_window_material == null or dark_window_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not dark_window_material.vertex_color_use_as_albedo or not is_equal_approx(dark_window_material.roughness, 0.12) or not is_equal_approx(dark_window_material.metallic, 0.72) or dark_fixed_glazing == null or dark_fixed_material == null or dark_fixed_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_fixed_material.albedo_color != Color("#17232D") or dark_shaft_glazing == null or dark_shaft_material == null or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_shaft_material.albedo_color != Color("#17232D"):
-		_fail("Every Conventional Body window, entrance pane and elevator shaft pane must use opaque dark reflective glazing.")
-		return
-	var conventional_window_colors: PackedColorArray = dark_windows.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	var has_opaque_dark_window_pane := false
-	for pane_vertex_color in conventional_window_colors:
-		if _mesh_vertex_color_matches(pane_vertex_color, Color("#17232D")):
-			has_opaque_dark_window_pane = true
-			break
-	if not has_opaque_dark_window_pane:
-		_fail("Conventional operable window panes must be dark graphite-blue and fully opaque at the vertex-color level.")
+	if dark_windows == null or dark_window_frame_material == null or not dark_window_frame_material.vertex_color_use_as_albedo or not is_equal_approx(dark_window_frame_material.roughness, 0.42) or not is_equal_approx(dark_window_frame_material.metallic, 0.56) or conventional_window_glass == null or conventional_window_glass_material == null or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.06) or bool(conventional_window_glass_material.get_shader_parameter("module_grid_enabled")) or dark_fixed_glazing == null or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#102B49") or dark_shaft_glazing == null or dark_shaft_material == null or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_shaft_material.albedo_color != Color("#17232D"):
+		_fail("Conventional windows and fixed entrance panes must use the opaque navy skyscraper glass, while the lift shaft keeps its previous separate finish.")
 		return
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
@@ -1355,13 +1348,13 @@ func _run_building_worksite_test() -> void:
 	})
 	await process_frame
 	var dark_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
-	var dark_balcony_material := dark_balcony_glass.material_override as StandardMaterial3D if dark_balcony_glass != null else null
+	var dark_balcony_material := dark_balcony_glass.material_override as ShaderMaterial if dark_balcony_glass != null else null
 	var dark_balcony_doors := factory.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var dark_balcony_door_material := dark_balcony_doors.material_override as StandardMaterial3D if dark_balcony_doors != null else null
-	if not bool(balcony_enable_result.get("ok", false)) or dark_balcony_glass == null or dark_balcony_material == null or dark_balcony_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_balcony_material.albedo_color != Color("#17232D") or str(dark_balcony_glass.get_meta("glazing_material_profile", "")) != "opaque_dark_reflective_graphite_blue_glazing":
-		_fail("Balcony safety-glass railings must use opaque dark reflective glazing with no transparency.")
+	if not bool(balcony_enable_result.get("ok", false)) or dark_balcony_glass == null or dark_balcony_material == null or dark_balcony_material.shader == null or not dark_balcony_material.shader.code.contains("depth_draw_opaque") or dark_balcony_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_metallic")), 0.06) or bool(dark_balcony_material.get_shader_parameter("module_grid_enabled")) or str(dark_balcony_glass.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
+		_fail("Balcony balustrade and side glass must use the same opaque navy vision glass and reflection response as the skyscraper.")
 		return
-	if dark_balcony_doors == null or dark_balcony_door_material == null or dark_balcony_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not dark_balcony_door_material.vertex_color_use_as_albedo or not is_equal_approx(dark_balcony_door_material.roughness, 0.12) or not is_equal_approx(dark_balcony_door_material.metallic, 0.76):
+	if dark_balcony_doors == null or dark_balcony_door_material == null or dark_balcony_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not dark_balcony_door_material.vertex_color_use_as_albedo or not is_equal_approx(dark_balcony_door_material.roughness, 0.12) or not is_equal_approx(dark_balcony_door_material.metallic, 0.76) or not dark_balcony_door_material.clearcoat_enabled or not is_equal_approx(dark_balcony_door_material.clearcoat, 0.18):
 		_fail("Balcony sliding glass doors must use the same opaque dark reflective finish.")
 		return
 	var dark_balcony_door_colors: PackedColorArray = dark_balcony_doors.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
@@ -1376,10 +1369,10 @@ func _run_building_worksite_test() -> void:
 
 	var legacy_glass_type_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var legacy_glass_type_visual := legacy_glass_type_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D if legacy_glass_type_building != null else null
-	var legacy_glass_type_material := legacy_glass_type_visual.material_override as StandardMaterial3D if legacy_glass_type_visual != null else null
+	var legacy_glass_type_material := legacy_glass_type_visual.material_override as ShaderMaterial if legacy_glass_type_visual != null else null
 	var legacy_glass_type_ignored: Dictionary = paint_only_engine.call("apply_configuration", factory, {"glass_type": "Transparent"})
 	await process_frame
-	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_material == null or legacy_glass_type_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or legacy_glass_type_material.albedo_color != Color("#17232D"):
+	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_material == null or legacy_glass_type_material.get_shader_parameter("base_tint") != Color("#102B49") or not legacy_glass_type_material.shader.code.contains("depth_draw_opaque"):
 		_fail("Legacy Glass Type data must be ignored without rebuilding the current balcony-enabled building or recoloring its opaque dark reflective windows.")
 		return
 

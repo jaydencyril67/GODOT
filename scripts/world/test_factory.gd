@@ -412,6 +412,7 @@ var room_door_progress: Dictionary = {}
 var room_door_tweens: Dictionary = {}
 var window_data: Array[Dictionary] = []
 var window_panel_multimesh: MultiMeshInstance3D
+var window_glass_multimesh: MultiMeshInstance3D
 var window_panel_mesh: ArrayMesh
 var window_collision_shapes: Array[CollisionShape3D] = []
 var window_open_states: Dictionary = {}
@@ -1316,6 +1317,10 @@ func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
 	return SkyscraperFacadeBuilder.create_glass_material()
 
 
+func _create_conventional_vision_glass_material() -> ShaderMaterial:
+	return SkyscraperFacadeBuilder.create_vision_glass_material()
+
+
 func _get_building_glass_color() -> Color:
 	return DARK_REFLECTIVE_GLASS_COLOR
 
@@ -1341,6 +1346,7 @@ func _create_building_glass_material() -> StandardMaterial3D:
 func _build_test_factory_building() -> void:
 	window_data.clear()
 	window_panel_multimesh = null
+	window_glass_multimesh = null
 	window_interaction_area = null
 	window_collision_shapes.clear()
 	window_interaction_shapes.clear()
@@ -2247,13 +2253,15 @@ func _build_test_factory_building() -> void:
 		var balcony_glass_visual := MeshInstance3D.new()
 		balcony_glass_visual.name = "TestBuildingBalconyGlassRailings"
 		balcony_glass_visual.mesh = balcony_glass_mesh
-		var balcony_glass_material := _create_building_glass_material()
+		var balcony_glass_material := _create_conventional_vision_glass_material()
 		balcony_glass_visual.material_override = balcony_glass_material
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
-		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
-		balcony_glass_visual.set_meta("finish_profile", "dark_reflective_opaque_graphite_blue_safety_glass")
+		balcony_glass_visual.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
+		balcony_glass_visual.set_meta("finish_profile", "opaque_dark_navy_architectural_vision_glass_matched_to_skyscraper")
+		balcony_glass_visual.set_meta("glass_reflection_profile", "broad_controlled_fresnel_reflection_dielectric_finish")
+		balcony_glass_visual.set_meta("glass_transparency_enabled", false)
 		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
@@ -2436,7 +2444,7 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.set_meta("shared_metalwork_batch", true)
 	building.add_child(stair_rail_visual)
 
-	var glazing_material := _create_building_glass_material()
+	var glazing_material := _create_conventional_vision_glass_material()
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
@@ -2498,6 +2506,7 @@ func _build_test_factory_building() -> void:
 	else:
 		window_data.clear()
 		window_panel_multimesh = null
+	window_glass_multimesh = null
 		window_interaction_area = null
 		window_collision_shapes.clear()
 		window_interaction_shapes.clear()
@@ -5271,17 +5280,18 @@ func _build_openable_window_system(
 	var hardware_color := Color("#344148")
 	var seal_color := Color("#3D4B50")
 	var grip_color := Color("#1D282D")
-	var pane_color := _get_building_glass_color()
 	var panel_geometry := SurfaceTool.new()
 	panel_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# One reusable half-width sash mesh is instanced twice per window:
-	# a fixed left panel and a right panel that slides sideways over it.
+	# Glazing uses its own vision-glass batch. The reusable frame mesh below
+	# contains the satin-metal sash, weather seals, shoes and recessed pulls.
 	var pane_width := panel_width - sash_width * 2.0 - 0.035
 	var pane_height := glass_height - sash_width * 2.0 - 0.035
-	_append_colored_box(panel_geometry,
-		Vector3(pane_width, pane_height, GLASS_PANE_DEPTH * 0.86),
-		Vector3(0.0, 0.0, -0.014), pane_color)
+	var pane_geometry := SurfaceTool.new()
+	pane_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pane_box := BoxMesh.new()
+	pane_box.size = Vector3(pane_width, pane_height, GLASS_PANE_DEPTH * 0.86)
+	pane_geometry.append_from(pane_box, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.014)))
 	for side in [-1.0, 1.0]:
 		_append_colored_box(panel_geometry,
 			Vector3(sash_width, glass_height, 0.075),
@@ -5328,6 +5338,12 @@ func _build_openable_window_system(
 	if window_panel_mesh == null or window_panel_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined horizontal sliding-window sash mesh could not be generated.")
 		return
+	pane_geometry.generate_normals()
+	pane_geometry.index()
+	var window_pane_mesh := pane_geometry.commit()
+	if window_pane_mesh == null or window_pane_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Combined conventional vision-glass pane mesh could not be generated.")
+		return
 
 	var leaf_count := window_data.size() * 2
 	window_collision_shapes.clear()
@@ -5338,9 +5354,17 @@ func _build_openable_window_system(
 	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	window_multimesh.mesh = window_panel_mesh
 	window_multimesh.instance_count = leaf_count
+	var pane_multimesh := MultiMesh.new()
+	pane_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	pane_multimesh.mesh = window_pane_mesh
+	pane_multimesh.instance_count = leaf_count
 	for window_index in range(window_data.size()):
-		window_multimesh.set_instance_transform(window_index * 2, _get_fixed_window_panel_transform(window_index))
-		window_multimesh.set_instance_transform(window_index * 2 + 1, _get_window_panel_transform(window_index, 0.0))
+		var fixed_transform := _get_fixed_window_panel_transform(window_index)
+		var moving_transform := _get_window_panel_transform(window_index, 0.0)
+		window_multimesh.set_instance_transform(window_index * 2, fixed_transform)
+		window_multimesh.set_instance_transform(window_index * 2 + 1, moving_transform)
+		pane_multimesh.set_instance_transform(window_index * 2, fixed_transform)
+		pane_multimesh.set_instance_transform(window_index * 2 + 1, moving_transform)
 	window_panel_multimesh = MultiMeshInstance3D.new()
 	window_panel_multimesh.name = "TestBuildingOpenableWindows"
 	window_panel_multimesh.multimesh = window_multimesh
@@ -5349,11 +5373,11 @@ func _build_openable_window_system(
 	panel_material.vertex_color_use_as_albedo = true
 	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	panel_material.roughness = 0.12
-	panel_material.metallic = 0.72
+	panel_material.roughness = 0.42
+	panel_material.metallic = 0.56
 	panel_material.clearcoat_enabled = true
-	panel_material.clearcoat = 0.86
-	panel_material.clearcoat_roughness = 0.06
+	panel_material.clearcoat = 0.22
+	panel_material.clearcoat_roughness = 0.32
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -5368,10 +5392,28 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("sash_finish_profile", "four_rail_weather_seals_and_recessed_three_part_pull")
 	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
 	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
-	window_panel_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
-	window_panel_multimesh.set_meta("glazing_tint_profile", "dark_reflective_opaque_graphite_blue")
+	window_panel_multimesh.set_meta("mesh_role", "satin_anodized_aluminium_sash_frames_weather_seals_and_hardware_only")
+	window_panel_multimesh.set_meta("glazing_is_separate_mesh", true)
+	window_glass_multimesh = MultiMeshInstance3D.new()
+	window_glass_multimesh.name = "TestBuildingOpenableWindowGlass"
+	window_glass_multimesh.multimesh = pane_multimesh
+	window_glass_multimesh.material_override = _create_conventional_vision_glass_material()
+	window_glass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	window_glass_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	window_glass_multimesh.set_meta("window_count", window_data.size())
+	window_glass_multimesh.set_meta("panel_leaf_count", leaf_count)
+	window_glass_multimesh.set_meta("fixed_panel_count", window_data.size())
+	window_glass_multimesh.set_meta("sliding_panel_count", window_data.size())
+	window_glass_multimesh.set_meta("surface_count", window_pane_mesh.get_surface_count())
+	window_glass_multimesh.set_meta("texture_count", 0)
+	window_glass_multimesh.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
+	window_glass_multimesh.set_meta("glazing_tint_hex", "#102B49")
+	window_glass_multimesh.set_meta("glazing_reflection_profile", "broad_controlled_fresnel_reflection")
+	window_glass_multimesh.set_meta("glazing_grid_enabled", false)
+	window_glass_multimesh.set_meta("glazing_is_opaque", true)
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
+	building.add_child(window_glass_multimesh)
 	building.add_child(window_panel_multimesh)
 	window_interaction_area = Area3D.new()
 	window_interaction_area.name = "OpenableWindowInteractionArea"
@@ -5709,6 +5751,13 @@ func _set_window_visual_progress(progress: float, window_index: int) -> void:
 	window_panel_multimesh.multimesh.set_instance_transform(
 		window_index * 2 + moving_panel_index, _get_window_panel_transform(window_index, progress)
 	)
+	if window_glass_multimesh != null and window_glass_multimesh.multimesh != null:
+		window_glass_multimesh.multimesh.set_instance_transform(
+			window_index * 2 + fixed_panel_index, _get_fixed_window_panel_transform(window_index)
+		)
+		window_glass_multimesh.multimesh.set_instance_transform(
+			window_index * 2 + moving_panel_index, _get_window_panel_transform(window_index, progress)
+		)
 
 
 func _finish_window_close(window_index: int) -> void:

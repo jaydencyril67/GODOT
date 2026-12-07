@@ -34,6 +34,13 @@ static func create_glass_material() -> ShaderMaterial:
 	return material
 
 
+static func create_vision_glass_material() -> ShaderMaterial:
+	var material := create_glass_material()
+	material.set_shader_parameter("module_grid_enabled", false)
+	material.set_shader_parameter("panel_tint_variation", 0.0)
+	return material
+
+
 static func append_facade(
 	glass_tool: SurfaceTool,
 	frame_tool: SurfaceTool,

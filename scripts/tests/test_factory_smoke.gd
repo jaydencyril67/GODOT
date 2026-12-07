@@ -1138,8 +1138,8 @@ func _run_test_factory_test() -> void:
 	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
-	var fixed_glazing_material := glazing_visual.material_override as StandardMaterial3D
-	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color("#17232D") or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(fixed_glazing_material.albedo_color.a, 1.0) or not is_equal_approx(fixed_glazing_material.roughness, 0.12) or not is_equal_approx(fixed_glazing_material.metallic, 0.78) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.92) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_dark_reflective_graphite_blue_glazing":
+	var fixed_glazing_material := glazing_visual.material_override as ShaderMaterial
+	if fixed_glazing_material == null or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.06) or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
 		_fail("Every fixed facade window and entrance pane must use opaque dark reflective graphite-blue glazing, never transparent glass.")
 		return
 	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
@@ -1162,11 +1162,16 @@ func _run_test_factory_test() -> void:
 		_fail("The operable window batch must remain textureless and must not add shadow or GI cost.")
 		return
 	var operable_window_material := operable_windows.material_override as StandardMaterial3D
-	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(operable_window_material.roughness, 0.12) or not is_equal_approx(operable_window_material.metallic, 0.72) or operable_window_material.albedo_texture != null:
-		_fail("Window glass and sash hardware must share one opaque dark reflective vertex-coloured material surface.")
+	var operable_window_glass := building.find_child("TestBuildingOpenableWindowGlass", true, false) as MultiMeshInstance3D
+	var operable_window_glass_material := operable_window_glass.material_override as ShaderMaterial if operable_window_glass != null else null
+	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(operable_window_material.roughness, 0.42) or not is_equal_approx(operable_window_material.metallic, 0.56) or operable_window_material.albedo_texture != null:
+		_fail("Operable window sash frames must retain their separate satin-anodized aluminium and hardware finish.")
 		return
-	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.clearcoat, 0.86) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "opaque_dark_reflective_graphite_blue_glazing" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "dark_reflective_opaque_graphite_blue":
-		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and opaque reflective glazing.")
+	if operable_window_glass == null or operable_window_glass.multimesh == null or operable_window_glass.multimesh.instance_count != 402 or operable_window_glass.multimesh.mesh == null or operable_window_glass.multimesh.mesh.get_surface_count() != 1 or operable_window_glass_material == null or operable_window_glass_material.shader == null or not operable_window_glass_material.shader.code.contains("depth_draw_opaque") or operable_window_glass_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("surface_metallic")), 0.06) or bool(operable_window_glass_material.get_shader_parameter("module_grid_enabled")):
+		_fail("All 402 conventional window glass panes must match the skyscraper's opaque navy colour and controlled reflections, independently of their metal sashes.")
+		return
+	if str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_window_glass.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper" or not bool(operable_window_glass.get_meta("glazing_is_opaque", false)):
+		_fail("The updated glazing must not alter the independent aluminium sash design or transparency state.")
 		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
 		_fail("Every reusable sash must include four weather-seal runs and a recessed three-part handle.")
