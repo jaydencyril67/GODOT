@@ -13,6 +13,10 @@ uniform float specular_strength = 0.68;
 uniform float fresnel_strength = 0.16;
 uniform bool module_grid_enabled = true;
 uniform vec4 reflected_sky_tint : source_color = vec4(0.40, 0.52, 0.65, 1.0);
+// MultiMesh custom data is normalized to [0, 1]. Decode the facade-space
+// coordinates from these per-building ranges instead of storing raw metres.
+uniform float awning_uv_center_range = 48.0;
+uniform float awning_uv_height_range = 180.0;
 
 // MultiMesh awning panes carry their absolute facade UV origin and direction
 // as per-instance custom data, so they continue the exact same shader grid.
@@ -25,9 +29,12 @@ void vertex() {
 void fragment() {
 	vec2 glass_uv = UV;
 	if (abs(instance_glass_uv_transform.w) > 0.5) {
+		float center_along_wall = instance_glass_uv_transform.x * awning_uv_center_range - awning_uv_center_range * 0.5;
+		float top_y = instance_glass_uv_transform.y * awning_uv_height_range;
+		float uv_along_sign = mix(-1.0, 1.0, step(0.5, instance_glass_uv_transform.z));
 		glass_uv = vec2(
-			UV.x * instance_glass_uv_transform.z + instance_glass_uv_transform.x,
-			UV.y + instance_glass_uv_transform.y
+			UV.x * uv_along_sign + center_along_wall,
+			UV.y + top_y
 		);
 	}
 	vec3 glass_colour = base_tint.rgb;
