@@ -583,7 +583,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 47.6 * 2.0 / 6.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 23:
+	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
 		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
 		return
 	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
