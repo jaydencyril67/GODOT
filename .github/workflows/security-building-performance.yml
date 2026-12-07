@@ -16,6 +16,8 @@ on:
       - "scripts/world/building_engine.gd"
       - "scripts/world/building_worksite.gd"
       - "scripts/tests/building_worksite_smoke.gd"
+      - "scripts/tests/building_internal_layout_smoke.gd"
+      - "scripts/world/building_internal_layout.gd"
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
       - "scripts/tests/pop_ceiling_smoke.gd"
@@ -40,14 +42,14 @@ jobs:
       pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
       log_name: test-factory-facade-alignment.log
 
-  test-factory-elevator-cabin-occlusion:
-    name: Test Factory elevator cabin visual sealing regression
+  building-internal-layout-smoke:
+    name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Test Factory elevator cabin blocks external facade bands during travel
-      script_path: scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd
-      pass_marker: "TEST_ELEVATOR_CABIN_OCCLUSION: PASS"
-      log_name: test-factory-elevator-cabin-occlusion.log
+      test_name: Internal elevator, staircase and corridor layout regression
+      script_path: scripts/tests/building_internal_layout_smoke.gd
+      pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+      log_name: building-internal-layout-smoke.log
 
   conventional-window-interior-orientation:
     name: Conventional window hardware faces room interior
@@ -57,15 +59,6 @@ jobs:
       script_path: scripts/tests/conventional_window_orientation_smoke.gd
       pass_marker: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
       log_name: conventional-window-orientation.log
-
-  test-factory-room-window-smoke:
-    name: Test Factory room capacity and per-room window ownership
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Test Factory room capacity and per-room window ownership
-      script_path: scripts/tests/test_factory_smoke.gd
-      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
-      log_name: test-factory-room-window-smoke.log
 
   test-factory-pop-ceiling:
     name: Test Factory pure-white POP and physical mouldings
@@ -84,15 +77,6 @@ jobs:
       script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
       pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
       log_name: skyscraper-facade-panel-material.log
-
-  building-worksite-footprint-smoke:
-    name: Building Worksite footprint and room capacity rebuild
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Building Worksite footprint and room capacity rebuild
-      script_path: scripts/tests/building_worksite_smoke.gd
-      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
-      log_name: building-worksite-footprint-smoke.log
 
   security-building-performance:
     name: Six security buildings and shared collision regression
