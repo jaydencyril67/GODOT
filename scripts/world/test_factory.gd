@@ -1461,7 +1461,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_awning_window_count", skyscraper_awning_window_data.size())
 	building.set_meta("skyscraper_awning_window_room_ownership_enforced", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_awning_window_opening_style", "top_hung_outward_opening_awning")
-	building.set_meta("skyscraper_awning_window_exterior_signature_when_closed", "identical_to_continuous_curtainwall_glass")
+	building.set_meta("skyscraper_awning_window_exterior_signature_when_closed", "identical_to_full_size_curtainwall_grid_module")
+	building.set_meta("skyscraper_window_panel_role", "full_size_operable_curtainwall_grid_module")
+	building.set_meta("skyscraper_window_panels_match_grid_cell_dimensions", true)
+	building.set_meta("skyscraper_window_panels_replace_static_glass", true)
+	building.set_meta("skyscraper_window_static_glass_overlap_count", 0)
 	building.set_meta("skyscraper_awning_window_hardware_side", "interior_only")
 	building.set_meta("window_room_owner_count", 0)
 	building.set_meta("window_room_coverage_complete", false)
@@ -2259,8 +2263,9 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("replaces_conventional_wall_shell_visual", true)
 		curtainwall_visual.set_meta("vision_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
 		curtainwall_visual.set_meta("operable_room_window_count", skyscraper_awning_window_data.size())
-		curtainwall_visual.set_meta("operable_window_style", "top_hung_outward_opening_awning")
-		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "same_shader_same_uv_same_plane_no_visible_frame_or_hardware")
+		curtainwall_visual.set_meta("operable_window_style", "top_hung_outward_opening_full_size_curtainwall_grid_module")
+		curtainwall_visual.set_meta("operable_window_panel_role", "full_size_curtainwall_grid_module")
+		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "exact_module_extent_same_shader_same_uv_same_plane_no_separate_window_insert")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_difference", 0.0)
 		building.add_child(curtainwall_visual)
 
@@ -5773,33 +5778,39 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 	if building_body_type != "Skyscraper Body":
 		return records
 
+	# Operable windows are selected curtain-wall grid cells, not smaller panes
+	# placed inside larger fixed glass modules. Their dimensions and boundaries
+	# are derived from the exact grid used by SkyscraperFacadeBuilder.
 	var total_height := float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	var column_count := _get_skyscraper_curtainwall_column_count(building_size.x)
 	var column_width := building_size.x / float(column_count)
 	var row_count := maxi(1, roundi(total_height / CURTAINWALL_TILE_PITCH_METRES))
 	var row_height := total_height / float(row_count)
-	var selected_center_y: Array[float] = []
-	for floor_index in range(floor_count):
-		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		var best_center_y := -1.0
-		var best_distance := INF
-		for row_index in range(row_count):
-			var candidate_y := (float(row_index) + 0.5) * row_height
-			var candidate_bottom := candidate_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
-			var candidate_top := candidate_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
-			if candidate_bottom < floor_y + 0.22 or candidate_top > floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.22:
-				continue
-			var distance := absf(candidate_y - (floor_y + FLOOR_TO_FLOOR_HEIGHT * 0.55))
-			if distance < best_distance:
-				best_distance = distance
-				best_center_y = candidate_y
-		selected_center_y.append(best_center_y)
+	var selected_row_indices: Array[int] = []
 
 	for floor_index in range(floor_count):
-		var center_y := float(selected_center_y[floor_index])
-		if center_y < 0.0:
-			push_error("[TestFactory] No curtain-wall grid bay can contain an awning window on floor %d." % (floor_index + 1))
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var best_row_index := -1
+		var best_distance := INF
+		for row_index in range(row_count):
+			var row_bottom := float(row_index) * row_height
+			var row_top := row_bottom + row_height
+			if row_bottom < floor_y + 0.22 or row_top > floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.22:
+				continue
+			var candidate_center_y := (float(row_index) + 0.5) * row_height
+			var distance := absf(candidate_center_y - (floor_y + FLOOR_TO_FLOOR_HEIGHT * 0.55))
+			if distance < best_distance:
+				best_distance = distance
+				best_row_index = row_index
+		selected_row_indices.append(best_row_index)
+
+	for floor_index in range(floor_count):
+		var row_index := selected_row_indices[floor_index]
+		if row_index < 0:
+			push_error("[TestFactory] No complete curtain-wall grid module fits inside floor %d." % (floor_index + 1))
 			continue
+		var bottom_y := float(row_index) * row_height
+		var top_y := bottom_y + row_height
 		for is_front in [false, true]:
 			var elevation := "front" if is_front else "rear"
 			for room_record in _get_room_layout_for_floor(floor_index, is_front):
@@ -5813,19 +5824,19 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 				)
 				var room_id := str(room_identity.get("room_id", ""))
 				if room_id.is_empty():
-					push_error("[TestFactory] A skyscraper awning window bay could not resolve its owning room.")
+					push_error("[TestFactory] A skyscraper curtain-wall module could not resolve its owning room.")
 					continue
 
-				var valid_centers: Array[float] = []
+				var valid_column_indices: Array[int] = []
 				for column_index in range(column_count):
 					var candidate_center := -building_size.x * 0.5 + (float(column_index) + 0.5) * column_width
-					if candidate_center - SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 < room_left + 0.06:
-						continue
-					if candidate_center + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 > room_right - 0.06:
+					var module_left := candidate_center - column_width * 0.5
+					var module_right := candidate_center + column_width * 0.5
+					if module_left < room_left + 0.06 or module_right > room_right - 0.06:
 						continue
 					var blocked := false
 					if floor_index == 0 and is_front and bool(room_record.get("is_main_lobby", false)):
-						var entry_clearance := _get_front_entry_door_width() * 0.5 + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 + 0.12
+						var entry_clearance := _get_front_entry_door_width() * 0.5 + column_width * 0.5 + 0.12
 						if absf(candidate_center) < entry_clearance:
 							blocked = true
 					for balcony in balcony_data:
@@ -5833,24 +5844,25 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 							int(balcony.get("floor_index", -1)) == floor_index
 							and str(balcony.get("elevation", "")) == elevation
 							and absf(candidate_center - float(balcony.get("center_along_wall", 0.0)))
-								< (BALCONY_DOOR_WIDTH + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES) * 0.5 + 0.12
+								< (BALCONY_DOOR_WIDTH + column_width) * 0.5 + 0.12
 						):
 							blocked = true
 							break
 					if not blocked:
-						valid_centers.append(candidate_center)
+						valid_column_indices.append(column_index)
 
-				valid_centers.sort_custom(func(a: float, b: float) -> bool:
-					return absf(a - room_center) < absf(b - room_center)
+				valid_column_indices.sort_custom(func(a: int, b: int) -> bool:
+					var centre_a := -building_size.x * 0.5 + (float(a) + 0.5) * column_width
+					var centre_b := -building_size.x * 0.5 + (float(b) + 0.5) * column_width
+					return absf(centre_a - room_center) < absf(centre_b - room_center)
 				)
-				var actual_count := mini(desired_count, valid_centers.size())
+				var actual_count := mini(desired_count, valid_column_indices.size())
 				if actual_count < 1:
-					push_error("[TestFactory] Room %s has no clear curtain-wall grid cell for its required awning window." % room_id)
+					push_error("[TestFactory] Room %s has no complete clear curtain-wall grid module for its required operable window." % room_id)
 					continue
 				for panel_index in range(actual_count):
-					var center_along: float = valid_centers[panel_index]
-					var bottom_y := center_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
-					var top_y := center_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+					var column_index: int = valid_column_indices[panel_index]
+					var center_along := -building_size.x * 0.5 + (float(column_index) + 0.5) * column_width
 					var fixed_position := building_size.y * 0.5 if is_front else -building_size.y * 0.5
 					records.append({
 						"window_id": "F%02d-%s-%02d-%02d" % [floor_index + 1, elevation.to_upper(), int(room_identity.get("room_number", 0)), panel_index + 1],
@@ -5863,20 +5875,22 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 						"adjacent_room_id": room_id,
 						"room_center_x": room_center,
 						"room_width": room_width,
-						"width": SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES,
-						"height": SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES,
+						"width": column_width,
+						"height": row_height,
 						"bottom_y": bottom_y,
 						"top_y": top_y,
+						"curtainwall_column_index": column_index,
+						"curtainwall_row_index": row_index,
+						"panel_role": "full_size_operable_curtainwall_grid_module",
 						"uv_along_sign": 1.0 if is_front else -1.0,
 						"tangent_axis": Vector3.RIGHT if is_front else Vector3.LEFT,
 						"outward_normal": Vector3.BACK if is_front else Vector3.FORWARD
 					})
 	return records
 
-
-func _create_skyscraper_awning_window_pane_mesh() -> ArrayMesh:
-	var half_width := SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5
-	var height := SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES
+func _create_skyscraper_awning_window_pane_mesh(panel_width: float, panel_height: float) -> ArrayMesh:
+	var half_width := panel_width * 0.5
+	var height := panel_height
 	var points: Array[Vector3] = [
 		Vector3(-half_width, -height, 0.0),
 		Vector3(half_width, -height, 0.0),
@@ -5900,17 +5914,18 @@ func _create_skyscraper_awning_window_pane_mesh() -> ArrayMesh:
 	return mesh
 
 
-func _create_skyscraper_awning_window_handle_mesh() -> ArrayMesh:
+func _create_skyscraper_awning_window_handle_mesh(panel_width: float, panel_height: float) -> ArrayMesh:
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 	var handle_tool := SurfaceTool.new()
 	handle_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# All handle and hinge details sit behind the glass plane on the room side.
-	_append_box(handle_tool, unit_box, Vector3(0.11, 0.18, 0.025), Vector3(0.0, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.19, -0.052))
-	_append_box(handle_tool, unit_box, Vector3(0.026, 0.105, 0.045), Vector3(-0.018, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.19, -0.084))
-	_append_box(handle_tool, unit_box, Vector3(0.070, 0.022, 0.030), Vector3(0.014, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.142, -0.082))
+	# Hardware is mounted only on the room side; nothing frames or marks the exterior.
+	_append_box(handle_tool, unit_box, Vector3(0.11, 0.18, 0.025), Vector3(0.0, -panel_height + 0.19, -0.052))
+	_append_box(handle_tool, unit_box, Vector3(0.026, 0.105, 0.045), Vector3(-0.018, -panel_height + 0.19, -0.084))
+	_append_box(handle_tool, unit_box, Vector3(0.070, 0.022, 0.030), Vector3(0.014, -panel_height + 0.142, -0.082))
+	var hinge_offset := panel_width * 0.5 - 0.08
 	for hinge_side in [-1.0, 1.0]:
-		_append_box(handle_tool, unit_box, Vector3(0.10, 0.045, 0.030), Vector3(hinge_side * 0.34, -0.015, -0.052))
+		_append_box(handle_tool, unit_box, Vector3(0.10, 0.045, 0.030), Vector3(hinge_side * hinge_offset, -0.015, -0.052))
 	handle_tool.generate_normals()
 	handle_tool.index()
 	return handle_tool.commit()
@@ -5930,15 +5945,21 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	var window_container := Node3D.new()
 	window_container.name = "TestBuildingSkyscraperAwningWindowSystem"
 	window_container.set_meta("window_count", skyscraper_awning_window_data.size())
-	window_container.set_meta("opening_style", "top_hung_outward_opening_awning")
-	window_container.set_meta("closed_exterior_visibility", "zero_signature_same_shader_same_uv_same_plane")
+	window_container.set_meta("opening_style", "top_hung_outward_opening_full_size_curtainwall_module")
+	window_container.set_meta("panel_role", "operable_curtainwall_grid_module_not_inserted_window")
+	window_container.set_meta("closed_exterior_visibility", "exact_grid_cell_extent_same_shader_same_world_uv_same_plane")
+	window_container.set_meta("static_glass_replacement", true)
+	window_container.set_meta("secondary_window_insert_count", 0)
 	window_container.set_meta("exterior_frames_or_sashes", false)
 	window_container.set_meta("interior_handle_count", skyscraper_awning_window_data.size())
 	window_container.set_meta("interior_hardware_only", true)
 	building.add_child(window_container)
 
-	var pane_mesh := _create_skyscraper_awning_window_pane_mesh()
-	var handle_mesh := _create_skyscraper_awning_window_handle_mesh()
+	var first_panel_record: Dictionary = skyscraper_awning_window_data[0]
+	var module_width := float(first_panel_record.get("width", 0.0))
+	var module_height := float(first_panel_record.get("height", 0.0))
+	var pane_mesh := _create_skyscraper_awning_window_pane_mesh(module_width, module_height)
+	var handle_mesh := _create_skyscraper_awning_window_handle_mesh(module_width, module_height)
 	if pane_mesh == null or pane_mesh.get_surface_count() != 1 or handle_mesh == null or handle_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] The shared skyscraper awning glass or interior handle mesh could not be generated.")
 		return
@@ -5958,6 +5979,9 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.set_meta("same_curtainwall_material_resource", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("exterior_frames_or_sashes", false)
 	skyscraper_awning_window_glass_multimesh.set_meta("closed_exterior_signature", "none")
+	skyscraper_awning_window_glass_multimesh.set_meta("panel_role", "full_size_curtainwall_grid_module")
+	skyscraper_awning_window_glass_multimesh.set_meta("matches_static_grid_cell_dimensions", true)
+	skyscraper_awning_window_glass_multimesh.set_meta("replaces_static_facade_glass_in_same_cell", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("same_world_space_uv_grid", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("render_batch_count", 1)
 	window_container.add_child(skyscraper_awning_window_glass_multimesh)
@@ -6220,7 +6244,7 @@ func _get_skyscraper_full_height_openings(axis: int, is_front: bool) -> Array[Di
 					"finish": center_along + panel_width * 0.5,
 					"bottom": float(awning_record.get("bottom_y", floor_y)),
 					"top": float(awning_record.get("top_y", floor_y)),
-					"kind": "operable_awning_window"
+					"kind": "operable_curtainwall_grid_module"
 				})
 	return openings
 
