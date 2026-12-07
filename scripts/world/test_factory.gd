@@ -7884,7 +7884,7 @@ func _apply_building_paint_visuals(
 	else:
 		var solid_exterior_material := exterior_base_material.duplicate() as StandardMaterial3D
 		if building_body_type == "Skyscraper Body":
-			solid_exterior_material.albedo_color = Color("#0A1B2B")
+			solid_exterior_material.albedo_color = next_exterior_color
 			solid_exterior_material.metallic = 0.24
 			solid_exterior_material.roughness = 0.54
 		else:
