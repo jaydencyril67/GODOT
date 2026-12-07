@@ -8465,6 +8465,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var rebuilt_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(rebuilt_building):
 		return _record_build_configuration_failure("procedural_generation", "The procedural Test Factory builder did not produce a replacement building.", requested_configuration)
+	if not _apply_building_floor_visuals(rebuilt_building, requested_floor_design, next_floor_color):
+		return _record_build_configuration_failure("floor_finish_application", "The selected floor pattern and color could not be applied to all rebuilt walking surfaces.", requested_configuration)
 	var expected_room_owner_count := requested_floor_count * requested_rooms_per_floor
 	var room_facade_coverage_complete := bool(rebuilt_building.get_meta("window_room_coverage_complete", false))
 	var room_facade_owner_count := int(rebuilt_building.get_meta("window_room_owner_count", -1))
