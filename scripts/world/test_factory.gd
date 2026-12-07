@@ -4443,6 +4443,8 @@ func _build_room_door_system(building: Node3D) -> void:
 					"room_left_x": float(room_identity["left_x"]),
 					"room_right_x": float(room_identity["right_x"]),
 					"is_main_lobby": bool(room_identity["is_main_lobby"]),
+					"merged_bay_count": int(room_layout.get("merged_bay_count", 0)),
+					"standard_bay_width_metres": float(room_layout.get("standard_bay_width_metres", 0.0)),
 					"door_type": room_door_type
 				})
 				multimesh.set_instance_transform(door_index * 2, _get_room_door_leaf_transform(door_index, 0, 0.0))
@@ -4924,7 +4926,6 @@ func _get_room_identity_end_wall_layout(
 		free_segments.append(Vector2(cursor, interval_finish))
 
 	var inward_sign := -wall_side
-	var wall_face_x := outer_wall_x + inward_sign * WALL_THICKNESS * 0.5
 	var base_thickness := LOBBY_IDENTITY_PANEL_BASE_THICKNESS if is_lobby else ROOM_IDENTITY_PANEL_BASE_THICKNESS
 	var frame_depth := LOBBY_IDENTITY_PANEL_FRAME_THICKNESS if is_lobby else ROOM_IDENTITY_PANEL_FRAME_THICKNESS
 	var best_layout: Dictionary = {}
@@ -4940,7 +4941,7 @@ func _get_room_identity_end_wall_layout(
 			continue
 		var panel_center_z := (free_segment.x + free_segment.y) * 0.5
 		var candidate := _make_room_identity_panel_layout_on_x_wall(
-			room_record, wall_face_x, inward_sign, panel_width, panel_height,
+			room_record, outer_wall_x, inward_sign, panel_width, panel_height,
 			"window_free_exterior_end_wall_segment", WALL_THICKNESS,
 			panel_center_z, free_segment, base_thickness, frame_depth
 		)
