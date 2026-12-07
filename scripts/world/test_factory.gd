@@ -3635,31 +3635,66 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 
 
 func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
-	# The building's room and corridor floors remain continuous; the stair tower has its own collider.
 	var collision_count := 0
-	var half_z := building_size.y * 0.5
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		var room_band_depth := half_z - CORRIDOR_HALF_WIDTH
+		var core_exclusions: Array[Rect2] = []
+		if floor_index > 0:
+			core_exclusions = _get_internal_core_room_rectangles()
+		var branch_rectangles := _get_corridor_branch_rectangles()
+		var rear_exclusions: Array[Rect2] = core_exclusions.duplicate()
+		var front_exclusions: Array[Rect2] = []
+		for branch_rect in branch_rectangles:
+			if branch_rect.get_center().y < 0.0:
+				rear_exclusions.append(branch_rect)
+			else:
+				front_exclusions.append(branch_rect)
+		var rear_regions := _get_floor_rectangular_regions(
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, rear_exclusions
+		)
+		var front_regions := _get_floor_rectangular_regions(
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
+		)
+		var region_index := 0
+		for region in rear_regions:
+			if _add_floor_plate_collision_box(
+				collision_body, floor_index, region_index,
+				Vector3(region.position.x + region.size.x * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					region.position.y + region.size.y * 0.5),
+				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
+			):
+				collision_count += 1
+			region_index += 1
+		for region in front_regions:
+			if _add_floor_plate_collision_box(
+				collision_body, floor_index, region_index,
+				Vector3(region.position.x + region.size.x * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					region.position.y + region.size.y * 0.5),
+				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
+			):
+				collision_count += 1
+			region_index += 1
 		if _add_floor_plate_collision_box(
-			collision_body, floor_index, 0,
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, -(half_z + CORRIDOR_HALF_WIDTH) * 0.5),
-			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, room_band_depth)
-		):
-			collision_count += 1
-		if _add_floor_plate_collision_box(
-			collision_body, floor_index, 1,
+			collision_body, floor_index, region_index,
 			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0),
 			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, CORRIDOR_HALF_WIDTH * 2.0)
 		):
 			collision_count += 1
-		if _add_floor_plate_collision_box(
-			collision_body, floor_index, 2,
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (half_z + CORRIDOR_HALF_WIDTH) * 0.5),
-			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, room_band_depth)
-		):
-			collision_count += 1
+		region_index += 1
+		for branch_rect in branch_rectangles:
+			if _add_floor_plate_collision_box(
+				collision_body, floor_index, region_index,
+				Vector3(branch_rect.position.x + branch_rect.size.x * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					branch_rect.position.y + branch_rect.size.y * 0.5),
+				Vector3(branch_rect.size.x, FLOOR_SLAB_THICKNESS, branch_rect.size.y)
+			):
+				collision_count += 1
+			region_index += 1
 	return collision_count
+
 
 func _add_floor_plate_collision_box(
 	collision_body: StaticBody3D,
