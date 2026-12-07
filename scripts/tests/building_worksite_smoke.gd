@@ -231,7 +231,7 @@ func _run_building_worksite_test() -> void:
 	if not first_page.visible or second_page.visible or page_indicator.text != "PAGE 1 / 2" or not page_previous.disabled or page_next.disabled:
 		_fail("The first Worksite page must display PAGE 1 / 2 with only the previous arrow disabled.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nLAYERED RECTANGLE" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nDOUBLE-STEP COVE TRAY" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -751,32 +751,29 @@ func _run_building_worksite_test() -> void:
 	var ceiling_design_full_screen := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var ceiling_design_grid := modal.find_child("BuildingCeilingDesignGrid", true, false) as GridContainer
 	var expected_ceiling_options := [
-		"BuildingCeilingDesignOption_LayeredRectangle", "BuildingCeilingDesignOption_CircularMedallion",
-		"BuildingCeilingDesignOption_WaveCove", "BuildingCeilingDesignOption_GeometricCoffers",
-		"BuildingCeilingDesignOption_FloatingTray", "BuildingCeilingDesignOption_ClassicOrnamental",
-		"BuildingCeilingDesignOption_LinearSlats", "BuildingCeilingDesignOption_DiamondGeometry",
-		"BuildingCeilingDesignOption_SteppedPerimeter", "BuildingCeilingDesignOption_ModernShadowReveal"
+		"BuildingCeilingDesignOption_DoubleStepCoveTray", "BuildingCeilingDesignOption_ModernCofferedGrid",
+		"BuildingCeilingDesignOption_CircularMedallionFeature"
 	]
-	if ceiling_design_content == null or ceiling_design_full_screen == null or ceiling_design_grid == null or ceiling_design_grid.get_child_count() != 10 or not modal.visible:
-		_fail("The reusable alert must display all ten POP ceiling designs together.")
+	if ceiling_design_content == null or ceiling_design_full_screen == null or ceiling_design_grid == null or ceiling_design_grid.get_child_count() != 3 or not modal.visible:
+		_fail("The reusable alert must display exactly three POP ceiling designs together.")
 		return
 	for option_name in expected_ceiling_options:
 		if ceiling_design_grid.find_child(option_name, true, false) == null:
 			_fail("The POP Ceiling catalogue is missing " + option_name)
 			return
-	var ornamental_option := ceiling_design_grid.find_child("BuildingCeilingDesignOption_ClassicOrnamental", true, false) as Button
-	if ornamental_option == null:
-		_fail("The Classic Ornamental POP ceiling option is missing.")
+	var medallion_option := ceiling_design_grid.find_child("BuildingCeilingDesignOption_CircularMedallionFeature", true, false) as Button
+	if medallion_option == null:
+		_fail("The Circular Medallion Feature POP ceiling option is missing.")
 		return
-	ornamental_option.pressed.emit()
+	medallion_option.pressed.emit()
 	await process_frame
 	var ceiling_design_current := ceiling_design_content.find_child("BuildingCeilingDesignCurrentValue", true, false) as Label
-	if ceiling_design_current == null or ceiling_design_current.text != "SELECTED: CLASSIC ORNAMENTAL":
+	if ceiling_design_current == null or ceiling_design_current.text != "SELECTED: CIRCULAR MEDALLION FEATURE":
 		_fail("Selecting a POP ceiling design must update the visible selected value.")
 		return
 	modal.call("_confirm")
 	await process_frame
-	if ceiling_design_button.text != "CEILING DESIGN\nCLASSIC ORNAMENTAL" or str(worksite.get_meta("selected_ceiling_design", "")) != "Classic Ornamental":
+	if ceiling_design_button.text != "CEILING DESIGN\nCIRCULAR MEDALLION FEATURE" or str(worksite.get_meta("selected_ceiling_design", "")) != "Circular Medallion Feature":
 		_fail("Applying the POP ceiling design must save it into the Building Worksite configuration.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -1164,14 +1161,14 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("floor_design", "")) != "Brick Bond" or str(rebuilt_building.get_meta("floor_color", "")) != "#8FC6A4":
 		_fail("The rebuilt Test Factory must store the selected floor pattern and independent HEX color.")
 		return
-	if str(rebuilt_building.get_meta("ceiling_design", "")) != "Classic Ornamental" or str(rebuilt_building.get_meta("building_engine_ceiling_design", "")) != "Classic Ornamental":
+	if str(rebuilt_building.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or str(rebuilt_building.get_meta("building_engine_ceiling_design", "")) != "Circular Medallion Feature":
 		_fail("The rebuilt Test Factory must retain the selected POP ceiling design.")
 		return
-	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
-	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 2 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Classic Ornamental" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
+	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 7 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
 		_fail("The selected POP design must rebuild the integrated architectural ceiling, not a separate decoration mesh.")
 		return
-	var pop_ceiling_material := pop_ceiling_visual.material_override as StandardMaterial3D
+	var pop_ceiling_material := pop_ceiling_visual.get_surface_override_material(5) as StandardMaterial3D
 	if pop_ceiling_material == null or not pop_ceiling_material.albedo_color.is_equal_approx(Color("#F4F1E9")):
 		_fail("Integrated POP mouldings must share the white matte gypsum ceiling finish.")
 		return
@@ -1321,7 +1318,6 @@ func _run_building_worksite_test() -> void:
 		"TestBuildingMesh",
 		"TestBuildingInteriorFloors",
 		"TestBuildingInteriorWalls",
-		"TestBuildingInteriorCeilings",
 		"TestBuildingStairRailings",
 		"TestBuildingGlazing",
 		"AllRoomDoorsMultiMesh",
