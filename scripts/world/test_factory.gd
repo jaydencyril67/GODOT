@@ -2596,6 +2596,10 @@ func _build_test_factory_building() -> void:
 		external_stair_rails.name = "TestBuildingStairRailings"
 		external_stair_rails.mesh = external_stair_rail_mesh
 		external_stair_rails.material_override = stair_rail_material
+		external_stair_rails.set_meta("stair_rail_finish_profile", "matte_graphite_powder_coated_metal")
+		external_stair_rails.set_meta("stair_rail_color", "#343A3D")
+		external_stair_rails.set_meta("stair_rail_roughness", 0.62)
+		external_stair_rails.set_meta("stair_rail_metallic", 0.22)
 		external_stair_rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		external_stair_rails.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		external_stair_rails.set_meta("flight_count", (floor_count - 1) * 2)
