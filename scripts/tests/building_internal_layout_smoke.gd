@@ -59,6 +59,22 @@ func _run_internal_layout_smoke() -> void:
 		return
 	if not _check(factory.find_child("ElevatorShaftRoom_01", true, false) != null and factory.find_child("ElevatorShaftRoom_02", true, false) != null and factory.find_child("InternalStaircaseSystem_01", true, false) != null, "Each elevator shaft and the staircase must have a distinct internal room node."):
 		return
+	var elevator_root := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
+	var elevator_wall_panels := elevator_root.find_child("ElevatorShaftOpaqueWallPanels", true, false) as MeshInstance3D if elevator_root != null else null
+	var elevator_wall_material := elevator_wall_panels.material_override as StandardMaterial3D if elevator_wall_panels != null else null
+	if not _check(elevator_wall_panels != null and factory.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) == null and elevator_wall_material != null and elevator_wall_material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and elevator_wall_material.albedo_color == Color("#E5E1D8") and str(elevator_wall_panels.get_meta("shaft_wall_finish_profile", "")) == "matte_painted_interior_plaster", "Internal elevator shafts must use opaque painted wall panels instead of glass."):
+		return
+	var initial_stair_root := factory.find_child("InternalStaircaseSystem_01", true, false) as Node3D
+	var initial_stair_collision := initial_stair_root.find_child("InternalStairCollision", true, false) as StaticBody3D if initial_stair_root != null else null
+	var initial_stair_wall_collision_count := 0
+	if initial_stair_collision != null:
+		for collision_child in initial_stair_collision.get_children():
+			if collision_child is CollisionShape3D and str(collision_child.name).begins_with("StairwellRoomWallCollision_"):
+				initial_stair_wall_collision_count += 1
+	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
+		return
+	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0)),) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6), "Perimeter walls must meet the upper slab and each room doorway must retain a solid wall header."):
+		return
 
 	var core_layout := BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)
 	if not _check(core_layout.size() == 3 and str(core_layout[0]["kind"]) == "elevator" and str(core_layout[1]["kind"]) == "elevator" and str(core_layout[2]["kind"]) == "staircase", "The shared core planner must return two elevator shaft rooms and one staircase room."):
@@ -192,12 +208,16 @@ func _run_internal_layout_smoke() -> void:
 	var modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
 	if modal == null:
 		modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
-	var elevator_count_picker := modal.find_child("BuildingElevatorShaftCount", true, false) as SpinBox if modal != null else null
-	var stair_count_picker := modal.find_child("BuildingStaircaseRoomCount", true, false) as SpinBox if modal != null else null
-	if not _check(modal != null and elevator_count_picker != null and stair_count_picker != null and is_equal_approx(elevator_count_picker.max_value, 3.0) and is_equal_approx(stair_count_picker.max_value, 3.0), "Vertical Access must provide separate elevator and staircase counts capped at three."):
+	var elevator_count_picker := modal.find_child("BuildingElevatorShaftCount", true, false) as HSlider if modal != null else null
+	var stair_count_picker := modal.find_child("BuildingStaircaseRoomCount", true, false) as HSlider if modal != null else null
+	var elevator_count_value := modal.find_child("BuildingElevatorShaftCountValue", true, false) as Label if modal != null else null
+	var stair_count_value := modal.find_child("BuildingStaircaseRoomCountValue", true, false) as Label if modal != null else null
+	if not _check(modal != null and elevator_count_picker != null and stair_count_picker != null and is_equal_approx(elevator_count_picker.min_value, 1.0) and is_equal_approx(elevator_count_picker.max_value, 3.0) and is_equal_approx(elevator_count_picker.step, 1.0) and is_equal_approx(stair_count_picker.min_value, 1.0) and is_equal_approx(stair_count_picker.max_value, 3.0) and is_equal_approx(stair_count_picker.step, 1.0) and bool(elevator_count_picker.get_meta("custom_worksite_slider", false)) and bool(stair_count_picker.get_meta("custom_worksite_slider", false)) and elevator_count_value != null and stair_count_value != null, "Vertical Access must provide independent styled 1–3 elevator and staircase sliders with live count labels."):
 		return
 	elevator_count_picker.value = 3
 	stair_count_picker.value = 2
+	if not _check(elevator_count_value.text == "3 SHAFTS" and stair_count_value.text == "2 ROOMS", "Both vertical-access slider labels must update immediately as the sliders move."):
+		return
 	modal.call("_confirm")
 	await process_frame
 	if not _check(int(worksite.get_meta("selected_elevator_count", -1)) == 3 and int(worksite.get_meta("selected_staircase_count", -1)) == 2, "The Worksite must apply elevator and staircase counts independently."):
