@@ -1,0 +1,343 @@
+extends RefCounted
+## High-rise curtain-wall generator.
+## Builds one continuous opaque glazing envelope per elevation. Square module
+## rhythm is rendered in the glazing shader; mullions/transoms remain real,
+## flush aluminium geometry rather than thousands of raised glass boxes.
+
+const TILE_PITCH_METRES := 1.35
+const JOINT_WIDTH_METRES := 0.016
+const MULLION_WIDTH_METRES := 0.022
+const MAJOR_MULLION_WIDTH_METRES := 0.046
+const MAJOR_TRANSOM_WIDTH_METRES := 0.034
+const MAJOR_MEMBER_EVERY_MODULES := 4
+const FRAME_DEPTH_METRES := 0.040
+const GLAZING_DEPTH_METRES := 0.025
+const GLAZING_FACE_OFFSET_METRES := 0.035
+const BASE_RAIL_HEIGHT_METRES := 0.30
+const CROWN_RAIL_HEIGHT_METRES := 0.36
+const CORNER_CAP_WIDTH_METRES := 0.10
+const GLASS_SHADER: Shader = preload("res://shaders/skyscraper_curtainwall.gdshader")
+
+
+static func create_glass_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = GLASS_SHADER
+	material.set_shader_parameter("base_tint", Color("#102B49"))
+	material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
+	material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
+	material.set_shader_parameter("panel_tint_variation", 0.012)
+	material.set_shader_parameter("surface_roughness", 0.39)
+	material.set_shader_parameter("surface_metallic", 0.06)
+	material.set_shader_parameter("specular_strength", 0.68)
+	material.set_shader_parameter("fresnel_strength", 0.16)
+	material.set_shader_parameter("reflected_sky_tint", Color("#6685A5"))
+	return material
+
+
+static func append_facade(
+	glass_tool: SurfaceTool,
+	frame_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	building_size: Vector2,
+	total_height: float,
+	elevations: Array
+) -> void:
+	for elevation_value in elevations:
+		var elevation: Dictionary = elevation_value
+		_append_elevation(
+			glass_tool,
+			frame_tool,
+			unit_box,
+			int(elevation.get("axis", 0)),
+			float(elevation.get("fixed_position", 0.0)),
+			float(elevation.get("start", 0.0)),
+			float(elevation.get("finish", 0.0)),
+			total_height,
+			elevation.get("openings", [])
+		)
+	_append_corner_closures(frame_tool, unit_box, building_size, total_height)
+
+
+static func _append_elevation(
+	glass_tool: SurfaceTool,
+	frame_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	total_height: float,
+	openings: Array
+) -> void:
+	var facade_width := finish - start
+	if facade_width <= 0.1 or total_height <= 0.1:
+		return
+	_append_continuous_glazing(glass_tool, axis, fixed_position, start, finish, total_height, openings)
+
+	var column_count := maxi(1, roundi(facade_width / TILE_PITCH_METRES))
+	var row_count := maxi(1, roundi(total_height / TILE_PITCH_METRES))
+	var tile_width := facade_width / float(column_count)
+	var tile_height := total_height / float(row_count)
+	var frame_face_offset := GLAZING_FACE_OFFSET_METRES + (GLAZING_DEPTH_METRES - FRAME_DEPTH_METRES) * 0.5
+	var frame_position := fixed_position + signf(fixed_position) * frame_face_offset
+
+	# Vertical mullions run continuously, except at actual door openings.
+	for column_index in range(column_count + 1):
+		var along_position := start + float(column_index) * tile_width
+		var blocked_vertical: Array[Dictionary] = []
+		for opening in openings:
+			if along_position >= float(opening.get("start", start)) - JOINT_WIDTH_METRES and along_position <= float(opening.get("finish", finish)) + JOINT_WIDTH_METRES:
+				blocked_vertical.append({
+					"start": float(opening.get("bottom", 0.0)),
+					"finish": float(opening.get("top", 0.0))
+				})
+		var member_width := MULLION_WIDTH_METRES
+		if column_index == 0 or column_index == column_count or column_index % MAJOR_MEMBER_EVERY_MODULES == 0:
+			member_width = MAJOR_MULLION_WIDTH_METRES
+		for span in _frame_spans(0.0, total_height, blocked_vertical):
+			_append_vertical_member(
+				frame_tool, unit_box, axis, frame_position, along_position,
+				span.x, span.y, member_width, FRAME_DEPTH_METRES
+			)
+
+	# Fine transoms follow a square architectural module, never individual
+	# floor-slab positions. A slightly stronger member appears every fourth bay.
+	for row_index in range(row_count + 1):
+		var grid_y := float(row_index) * tile_height
+		var blocked_horizontal: Array[Dictionary] = []
+		for opening in openings:
+			if grid_y > float(opening.get("bottom", 0.0)) + 0.005 and grid_y < float(opening.get("top", 0.0)) - 0.005:
+				blocked_horizontal.append({
+					"start": float(opening.get("start", start)),
+					"finish": float(opening.get("finish", finish))
+				})
+		var transom_width := MULLION_WIDTH_METRES
+		if row_index == 0 or row_index == row_count or row_index % MAJOR_MEMBER_EVERY_MODULES == 0:
+			transom_width = MAJOR_TRANSOM_WIDTH_METRES
+		for span in _frame_spans(start, finish, blocked_horizontal):
+			_append_horizontal_member(
+				frame_tool, unit_box, axis, frame_position, grid_y,
+				span.x, span.y, transom_width, FRAME_DEPTH_METRES
+			)
+
+	# Real base and crown rails give the curtain wall a proper termination.
+	# They are segmented around the entrance, balcony sliders and lift doors.
+	_append_horizontal_band(
+		frame_tool, unit_box, axis, frame_position, start, finish,
+		BASE_RAIL_HEIGHT_METRES, openings
+	)
+	_append_horizontal_band(
+		frame_tool, unit_box, axis, frame_position, start, finish,
+		CROWN_RAIL_HEIGHT_METRES, openings, total_height - CROWN_RAIL_HEIGHT_METRES
+	)
+
+
+static func _append_continuous_glazing(
+	tool: SurfaceTool,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	total_height: float,
+	openings: Array
+) -> void:
+	var fragments: Array[Rect2] = [
+		Rect2(Vector2(start, 0.0), Vector2(finish - start, total_height))
+	]
+	for opening in openings:
+		var cut_left := clampf(float(opening.get("start", start)), start, finish)
+		var cut_right := clampf(float(opening.get("finish", finish)), start, finish)
+		var cut_bottom := clampf(float(opening.get("bottom", 0.0)), 0.0, total_height)
+		var cut_top := clampf(float(opening.get("top", total_height)), 0.0, total_height)
+		if cut_right - cut_left <= 0.005 or cut_top - cut_bottom <= 0.005:
+			continue
+		var next_fragments: Array[Rect2] = []
+		for fragment in fragments:
+			var left := fragment.position.x
+			var right := fragment.position.x + fragment.size.x
+			var lower := fragment.position.y
+			var upper := fragment.position.y + fragment.size.y
+			var overlap_left := maxf(left, cut_left)
+			var overlap_right := minf(right, cut_right)
+			var overlap_bottom := maxf(lower, cut_bottom)
+			var overlap_top := minf(upper, cut_top)
+			if overlap_right - overlap_left <= 0.005 or overlap_top - overlap_bottom <= 0.005:
+				next_fragments.append(fragment)
+				continue
+			if overlap_left > left + 0.005:
+				next_fragments.append(Rect2(Vector2(left, lower), Vector2(overlap_left - left, upper - lower)))
+			if overlap_right < right - 0.005:
+				next_fragments.append(Rect2(Vector2(overlap_right, lower), Vector2(right - overlap_right, upper - lower)))
+			if overlap_bottom > lower + 0.005:
+				next_fragments.append(Rect2(Vector2(overlap_left, lower), Vector2(overlap_right - overlap_left, overlap_bottom - lower)))
+			if overlap_top < upper - 0.005:
+				next_fragments.append(Rect2(Vector2(overlap_left, overlap_top), Vector2(overlap_right - overlap_left, upper - overlap_top)))
+		fragments = next_fragments
+		if fragments.is_empty():
+			return
+
+	for fragment in fragments:
+		if fragment.size.x < 0.05 or fragment.size.y < 0.05:
+			continue
+		_append_planar_quad(
+			tool, axis, fixed_position,
+			fragment.position.x, fragment.position.x + fragment.size.x,
+			fragment.position.y, fragment.position.y + fragment.size.y
+		)
+
+
+static func _append_planar_quad(
+	tool: SurfaceTool,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	bottom_y: float,
+	top_y: float
+) -> void:
+	var normal := Vector3(0.0, 0.0, signf(fixed_position)) if axis == 0 else Vector3(signf(fixed_position), 0.0, 0.0)
+	var points: Array[Vector3]
+	var uvs: Array[Vector2]
+	if axis == 0:
+		var face_z := fixed_position + signf(fixed_position) * GLAZING_FACE_OFFSET_METRES
+		points = [
+			Vector3(start, bottom_y, face_z),
+			Vector3(finish, bottom_y, face_z),
+			Vector3(finish, top_y, face_z),
+			Vector3(start, bottom_y, face_z),
+			Vector3(finish, top_y, face_z),
+			Vector3(start, top_y, face_z)
+		]
+		uvs = [
+			Vector2(start, bottom_y), Vector2(finish, bottom_y), Vector2(finish, top_y),
+			Vector2(start, bottom_y), Vector2(finish, top_y), Vector2(start, top_y)
+		]
+	else:
+		var face_x := fixed_position + signf(fixed_position) * GLAZING_FACE_OFFSET_METRES
+		points = [
+			Vector3(face_x, bottom_y, start),
+			Vector3(face_x, bottom_y, finish),
+			Vector3(face_x, top_y, finish),
+			Vector3(face_x, bottom_y, start),
+			Vector3(face_x, top_y, finish),
+			Vector3(face_x, top_y, start)
+		]
+		uvs = [
+			Vector2(start, bottom_y), Vector2(finish, bottom_y), Vector2(finish, top_y),
+			Vector2(start, bottom_y), Vector2(finish, top_y), Vector2(start, top_y)
+		]
+	for index in range(points.size()):
+		tool.set_normal(normal)
+		tool.set_uv(uvs[index])
+		tool.add_vertex(points[index])
+
+
+static func _append_vertical_member(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	frame_position: float,
+	along: float,
+	bottom: float,
+	top: float,
+	width: float,
+	depth: float
+) -> void:
+	if top - bottom <= 0.025:
+		return
+	var centre_y := (bottom + top) * 0.5
+	if axis == 0:
+		_append_box(tool, unit_box, Vector3(width, top - bottom, depth), Vector3(along, centre_y, frame_position))
+	else:
+		_append_box(tool, unit_box, Vector3(depth, top - bottom, width), Vector3(frame_position, centre_y, along))
+
+
+static func _append_horizontal_member(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	frame_position: float,
+	y: float,
+	start: float,
+	finish: float,
+	width: float,
+	depth: float
+) -> void:
+	if finish - start <= 0.025:
+		return
+	var centre_along := (start + finish) * 0.5
+	if axis == 0:
+		_append_box(tool, unit_box, Vector3(finish - start, width, depth), Vector3(centre_along, y, frame_position))
+	else:
+		_append_box(tool, unit_box, Vector3(depth, width, finish - start), Vector3(frame_position, y, centre_along))
+
+
+static func _append_horizontal_band(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	frame_position: float,
+	start: float,
+	finish: float,
+	height: float,
+	openings: Array,
+	bottom_y: float = 0.0
+) -> void:
+	var blocked: Array[Dictionary] = []
+	var band_top := bottom_y + height
+	for opening in openings:
+		if float(opening.get("bottom", 0.0)) < band_top and float(opening.get("top", 0.0)) > bottom_y:
+			blocked.append({
+				"start": float(opening.get("start", start)),
+				"finish": float(opening.get("finish", finish))
+			})
+	for span in _frame_spans(start, finish, blocked):
+		_append_horizontal_member(
+			tool, unit_box, axis, frame_position,
+			bottom_y + height * 0.5, span.x, span.y, height, FRAME_DEPTH_METRES
+		)
+
+
+static func _append_corner_closures(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	building_size: Vector2,
+	total_height: float
+) -> void:
+	var half_width := building_size.x * 0.5
+	var half_depth := building_size.y * 0.5
+	var frame_face_offset := GLAZING_FACE_OFFSET_METRES + (GLAZING_DEPTH_METRES - FRAME_DEPTH_METRES) * 0.5
+	var corner_offset := frame_face_offset + (FRAME_DEPTH_METRES - CORNER_CAP_WIDTH_METRES) * 0.5
+	for x_sign in [-1.0, 1.0]:
+		for z_sign in [-1.0, 1.0]:
+			_append_box(
+				tool, unit_box,
+				Vector3(CORNER_CAP_WIDTH_METRES, total_height, CORNER_CAP_WIDTH_METRES),
+				Vector3(
+					x_sign * (half_width + corner_offset),
+					total_height * 0.5,
+					z_sign * (half_depth + corner_offset)
+				)
+			)
+
+
+static func _frame_spans(start: float, finish: float, blocked: Array) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	var sorted_blocked := blocked.duplicate()
+	sorted_blocked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("start", start)) < float(b.get("start", start))
+	)
+	var cursor := start
+	for item in sorted_blocked:
+		var blocked_start := clampf(float(item.get("start", start)), start, finish)
+		var blocked_finish := clampf(float(item.get("finish", finish)), start, finish)
+		if blocked_start > cursor + 0.025:
+			spans.append(Vector2(cursor, blocked_start))
+		cursor = maxf(cursor, blocked_finish)
+	if cursor < finish - 0.025:
+		spans.append(Vector2(cursor, finish))
+	return spans
+
+
+static func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, position: Vector3) -> void:
+	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), position))
