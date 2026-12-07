@@ -1065,8 +1065,11 @@ func _run_building_worksite_test() -> void:
 	var first_awning_record: Dictionary = awning_records[0]
 	var awning_pane_mesh := awning_multimesh.mesh as ArrayMesh
 	var awning_pane_arrays: Array = awning_pane_mesh.surface_get_arrays(0) if awning_pane_mesh != null and awning_pane_mesh.get_surface_count() > 0 else []
+	var awning_pane_vertices: PackedVector3Array = awning_pane_arrays[Mesh.ARRAY_VERTEX] if awning_pane_arrays.size() > Mesh.ARRAY_VERTEX and awning_pane_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array else PackedVector3Array()
 	var awning_pane_uv2: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV2] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV2 and awning_pane_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
-	var awning_uv2_markers_valid := awning_pane_uv2.size() == 6
+	# SurfaceTool.index() merges identical pane vertices, so validate that UV2
+	# remains paired with every indexed vertex rather than assuming six entries.
+	var awning_uv2_markers_valid := not awning_pane_vertices.is_empty() and awning_pane_uv2.size() == awning_pane_vertices.size()
 	for marker in awning_pane_uv2:
 		awning_uv2_markers_valid = awning_uv2_markers_valid and is_equal_approx(marker.x, 1.0)
 	if not awning_uv2_markers_valid or curtainwall_material == null or not curtainwall_material.shader.code.contains("UV2") or not curtainwall_material.shader.code.contains("world_vertex_coords") or not curtainwall_material.shader.code.contains("VERTEX.xy - awning_uv_origin"):
