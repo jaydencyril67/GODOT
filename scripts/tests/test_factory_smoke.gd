@@ -867,8 +867,8 @@ func _run_test_factory_test() -> void:
 	if floor_tile_image == null or floor_tile_image.get_width() != 256 or floor_tile_image.get_height() != 256 or floor_tile_image.get_format() != Image.FORMAT_L8 or floor_tile_image.get_mipmap_count() <= 0:
 		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
 		return
-	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or int(interior_floors.get_meta("structural_surface_count", -1)) != 2 or interior_floors.get_meta("pattern_surface_indices") != [2, 3, 4] or not bool(interior_floors.get_meta("floor_pattern_repeat_enabled", false)) or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
-		_fail("Room and corridor floors must cover all floor zones with 0.8 m square tiles and subtle grout.")
+	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or int(interior_floors.get_meta("structural_surface_count", -1)) != 2 or interior_floors.get_meta("pattern_surface_indices") != [2, 3] or not bool(interior_floors.get_meta("floor_pattern_repeat_enabled", false)) or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
+		_fail("Room and corridor floors must cover their interior zones with 0.8 m square tiles and subtle grout; the external stair finish stays separate.")
 		return
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
@@ -876,7 +876,7 @@ func _run_test_factory_test() -> void:
 	if factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.84) != room_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.72) != corridor_floor_material or factory.call("_create_stage_5_3_floor_material", Color("#C9C6BD"), 0.82) != stair_floor_material:
 		_fail("Stage 5.7 must reuse the cached room, corridor and stair finish material resources.")
 		return
-	for surface_index in [2, 3, 4]:
+	for surface_index in [2, 3]:
 		var floor_arrays: Array = interior_floors.mesh.surface_get_arrays(surface_index)
 		var floor_vertices: PackedVector3Array = floor_arrays[Mesh.ARRAY_VERTEX]
 		var floor_normals: PackedVector3Array = floor_arrays[Mesh.ARRAY_NORMAL]
