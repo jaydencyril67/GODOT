@@ -1093,14 +1093,36 @@ func _run_building_worksite_test() -> void:
 		return
 	var awning_pane_arrays: Array = awning_pane_mesh.surface_get_arrays(0) if awning_pane_mesh != null and awning_pane_mesh.get_surface_count() > 0 else []
 	var awning_pane_vertices: PackedVector3Array = awning_pane_arrays[Mesh.ARRAY_VERTEX] if awning_pane_arrays.size() > Mesh.ARRAY_VERTEX and awning_pane_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array else PackedVector3Array()
-	var awning_pane_uv2: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV2] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV2 and awning_pane_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
-	# SurfaceTool.index() merges identical pane vertices, so validate that UV2
-	# remains paired with every indexed vertex rather than assuming six entries.
-	var awning_uv2_markers_valid := not awning_pane_vertices.is_empty() and awning_pane_uv2.size() == awning_pane_vertices.size()
-	for marker in awning_pane_uv2:
-		awning_uv2_markers_valid = awning_uv2_markers_valid and is_equal_approx(marker.x, 1.0)
-	if not awning_uv2_markers_valid or curtainwall_material == null or not curtainwall_material.shader.code.contains("UV2") or not curtainwall_material.shader.code.contains("world_vertex_coords") or not curtainwall_material.shader.code.contains("VERTEX.xy - awning_uv_origin"):
-		_fail("Movable glass panels must derive exact absolute curtain-wall UVs from their transformed vertices, without per-instance custom-data buffers.")
+	var awning_pane_uvs: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV and awning_pane_arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+	var uv_center_range := float(curtainwall_material.get_shader_parameter("awning_uv_center_range")) if curtainwall_material != null else 0.0
+	var uv_height_range := float(curtainwall_material.get_shader_parameter("awning_uv_height_range")) if curtainwall_material != null else 0.0
+	var expected_instance_uv := Color(
+		clampf(0.5 + float(first_awning_record.get("center_along_wall", 0.0)) / (2.0 * maxf(uv_center_range, 0.001)), 0.0, 1.0),
+		clampf(float(first_awning_record.get("top_y", 0.0)) / maxf(uv_height_range, 0.001), 0.0, 1.0),
+		1.0 if float(first_awning_record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
+		1.0
+	)
+	var actual_instance_uv := awning_multimesh.get_instance_custom_data(0) if awning_multimesh != null and awning_multimesh.use_custom_data else Color.TRANSPARENT
+	var instance_uv_is_exact := (
+		absf(actual_instance_uv.r - expected_instance_uv.r) <= 0.0001
+		and absf(actual_instance_uv.g - expected_instance_uv.g) <= 0.0001
+		and absf(actual_instance_uv.b - expected_instance_uv.b) <= 0.0001
+		and absf(actual_instance_uv.a - expected_instance_uv.a) <= 0.0001
+	)
+	var pane_uvs_are_module_local := not awning_pane_uvs.is_empty() and awning_pane_uvs.size() == awning_pane_vertices.size()
+	if pane_uvs_are_module_local:
+		var min_u := INF
+		var max_u := -INF
+		var min_v := INF
+		var max_v := -INF
+		for pane_uv in awning_pane_uvs:
+			min_u = minf(min_u, pane_uv.x)
+			max_u = maxf(max_u, pane_uv.x)
+			min_v = minf(min_v, pane_uv.y)
+			max_v = maxf(max_v, pane_uv.y)
+		pane_uvs_are_module_local = is_equal_approx(min_u, -expected_module_width * 0.5) and is_equal_approx(max_u, expected_module_width * 0.5) and is_equal_approx(min_v, -expected_module_height) and is_equal_approx(max_v, 0.0)
+	if not pane_uvs_are_module_local or not instance_uv_is_exact or curtainwall_material == null or not curtainwall_material.shader.code.contains("INSTANCE_CUSTOM") or not curtainwall_material.shader.code.contains("awning_uv_center_range") or not curtainwall_material.shader.code.contains("awning_uv_height_range") or not bool(skyscraper_awning_windows.get_meta("uses_per_instance_facade_uv_data", false)):
+		_fail("Movable glass panels must sample the exact same building-local facade UVs as neighboring static glass, using explicit per-instance module offsets and U direction.")
 		return
 	if awning_interaction_area == null or str(awning_interaction_area.get_meta("interaction_type", "")) != "skyscraper_awning_window" or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
 		_fail("An approaching player must receive the contextual Open action on a skyscraper awning window.")
