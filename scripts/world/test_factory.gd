@@ -1865,7 +1865,7 @@ func _build_test_factory_building() -> void:
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_frame_geometry := SurfaceTool.new()
-	stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glass_geometry := SurfaceTool.new()
 	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_geometry := SurfaceTool.new()
@@ -1941,11 +1941,11 @@ func _build_test_factory_building() -> void:
 			# Glazing itself is owned only by TestBuildingOpenableWindowGlass.
 			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
-			_append_window_frame_and_record(stair_rail_geometry, unit_box, 0,
+			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
-			_append_window_frame_and_record(stair_rail_geometry, unit_box, 1,
+			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
 				-building_size.x * 0.5, end_wall_windows, floor_y)
-			_append_window_frame_and_record(stair_rail_geometry, unit_box, 1,
+			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
 				building_size.x * 0.5, end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
