@@ -1978,24 +1978,41 @@ func _build_test_factory_building() -> void:
 	var balcony_collision_mesh: ArrayMesh
 	var interior_facade_cladding_panel_count := 0
 
-	# Repeated floor plates. Upper plates have a real stairwell void, not a solid cap.
+	# Upper floor plates are cut around every lift shaft and protected stairwell.
+	# Corridor branches become walkable finished floor regions, not visual-only lines.
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		# Room zones and the central corridor remain one combined structural floor,
-		# but are grouped into separate material surfaces for their finishes.
-		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
-		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
-		_append_floor_slab_band(corridor_floor_geometry, open_bottom_slab_mesh, floor_y,
-			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
+		var corridor_branches := _get_corridor_branch_rectangles()
+		var rear_exclusions: Array[Rect2] = []
+		var front_exclusions: Array[Rect2] = []
+		if floor_index > 0:
+			rear_exclusions.append_array(_get_internal_core_room_rectangles())
+		for branch_rect in corridor_branches:
+			if branch_rect.get_center().y < 0.0:
+				rear_exclusions.append(branch_rect)
+			else:
+				front_exclusions.append(branch_rect)
+		var rear_floor_regions := _get_floor_rectangular_regions(
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, rear_exclusions
+		)
+		var front_floor_regions := _get_floor_rectangular_regions(
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
+		)
+		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, rear_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
+		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, front_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
+		_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y,
+			[Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))],
+			false, open_bottom_slab_mesh, stair_surface_plane)
+		for branch_rect in corridor_branches:
+			_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y, [branch_rect], false, open_bottom_slab_mesh, stair_surface_plane)
 
-		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
-		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
-		_append_floor_finish_band(corridor_floor_finish_geometry, stair_surface_plane, floor_y,
-			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
+		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, rear_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
+		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, front_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
+		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
+			[Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))],
+			true, open_bottom_slab_mesh, stair_surface_plane)
+		for branch_rect in corridor_branches:
+			_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y, [branch_rect], true, open_bottom_slab_mesh, stair_surface_plane)
 
 		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
 		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
