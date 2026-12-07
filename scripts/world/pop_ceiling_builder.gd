@@ -4,7 +4,8 @@ extends RefCounted
 ## not a flat backing plane with mouldings placed over it.
 
 const SURFACE_INSET_METRES := 0.012
-const MAX_GRID_SPACING_METRES := 0.22
+## Slightly coarser tessellation keeps the full ten-floor POP skin within a mobile-friendly mesh budget.
+const MAX_GRID_SPACING_METRES := 0.25
 const ROOM_DESIGNS := [
 	"Double-Step Cove Tray",
 	"Modern Coffered Grid",
