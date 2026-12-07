@@ -29,6 +29,11 @@ func _apply_configuration(
 	return result
 
 
+func _get_array_property(target: Object, property_name: String) -> Array:
+	var value: Variant = target.get(property_name)
+	return value if value is Array else []
+
+
 func _run_internal_layout_smoke() -> void:
 	print("BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: START")
 	var factory := TestFactoryScene.instantiate() as Node3D
@@ -126,7 +131,7 @@ func _run_internal_layout_smoke() -> void:
 	elevators_only["elevators_enabled"] = true
 	elevators_only["elevator_count"] = 1
 	var elevators_only_result: Dictionary = await _apply_configuration(engine, factory, elevators_only)
-	if not _check(bool(elevators_only_result.get("ok", false)) and (factory.get("elevator_systems") as Array).size() == 1 and (factory.get("internal_stair_systems") as Array).is_empty(), "A building must work with one elevator and no staircase when elevators remain enabled."):
+	if not _check(bool(elevators_only_result.get("ok", false)) and _get_array_property(factory, "elevator_systems").size() == 1 and _get_array_property(factory, "internal_stair_systems").is_empty(), "A building must work with one elevator and no staircase when elevators remain enabled."):
 		return
 
 	var stairs_only := common_settings.duplicate(true)
@@ -135,7 +140,7 @@ func _run_internal_layout_smoke() -> void:
 	stairs_only["elevators_enabled"] = false
 	stairs_only["elevator_count"] = 0
 	var stairs_only_result: Dictionary = await _apply_configuration(engine, factory, stairs_only)
-	if not _check(bool(stairs_only_result.get("ok", false)) and (factory.get("elevator_systems") as Array).is_empty() and (factory.get("internal_stair_systems") as Array).size() == 3, "A building must work with three internal staircase rooms and no elevators when stairs remain enabled."):
+	if not _check(bool(stairs_only_result.get("ok", false)) and _get_array_property(factory, "elevator_systems").is_empty() and _get_array_property(factory, "internal_stair_systems").size() == 3, "A building must work with three internal staircase rooms and no elevators when stairs remain enabled."):
 		return
 
 	var max_core_settings := common_settings.duplicate(true)
