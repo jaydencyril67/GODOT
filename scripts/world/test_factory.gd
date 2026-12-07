@@ -69,7 +69,7 @@ const LONG_FACADE_PIER_X_CENTERS: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0,
 const LONG_FACADE_PIER_WIDTH := 0.64
 const WINDOW_SHORT_ELEVATION_CENTERS := [-12.0, -6.0, 0.0, 6.0, 12.0]
 # CI verification rerun: keep the per-room facade ownership regression covered.
-const WINDOW_OPENING_COUNT := 201
+const WINDOW_OPENING_COUNT := 181
 const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
 # Keep the two short-elevation graphite bands clear of the full lift shaft,
