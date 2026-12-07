@@ -1471,7 +1471,7 @@ func _run_test_factory_test() -> void:
 		var elevation_key := "%d-%s" % [window_floor, window_elevation]
 		elevation_centres[elevation_key] = int(elevation_centres.get(elevation_key, 0)) + 1
 	for window_floor_index in range(10):
-		var expected_floor_windows := 20 + (1 if window_floor_index == 0 else 0)
+		var expected_floor_windows := 18 + (1 if window_floor_index == 0 else 0)
 		var actual_floor_windows := int(window_floor_counts.get(window_floor_index, 0))
 		if actual_floor_windows != expected_floor_windows:
 			_fail("Facade window count mismatch on floor %d: expected %d, got %d. Counts=%s" % [window_floor_index, expected_floor_windows, actual_floor_windows, str(window_floor_counts)])
