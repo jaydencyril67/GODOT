@@ -433,14 +433,14 @@ func _normalise_door_type(value: String) -> String:
 func _can_support_room_count(room_count: int) -> bool:
 	return BuildingEngineScript.can_support_rooms_per_floor(
 		room_count, building_width_metres, building_depth_metres, selected_building_shape,
-		selected_floor_count > 1
+		false
 	)
 
 
 func _get_max_supported_rooms_per_floor() -> int:
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
 		building_width_metres, building_depth_metres, selected_building_shape,
-		selected_floor_count > 1
+		false
 	)
 
 
