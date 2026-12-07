@@ -1934,7 +1934,46 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_railing_handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 	building.set_meta("ceiling_edge_detail_level_count", 0)
 	building.set_meta("ceiling_pop_construction_level_count", floor_count)
-	building.set_meta("stair_railing_collision_included", floor_count > 1)
+	building.set_meta("stair_railing_collision_included", floor_count > 1 and stairs_enabled)
+	var internal_core_layout_for_metadata := BuildingInternalLayoutScript.get_core_room_layout(
+		building_size.x, elevator_count, staircase_count
+	)
+	var internal_stair_bounds: Array[Rect2] = []
+	var internal_elevator_bounds: Array[Rect2] = []
+	for core_record in internal_core_layout_for_metadata:
+		if str(core_record["kind"]) == "staircase":
+			internal_stair_bounds.append(core_record["bounds_xz"])
+		else:
+			internal_elevator_bounds.append(core_record["bounds_xz"])
+	building.set_meta("floor_plan", "user_rooms_and_%s_internal_core_corridor_network" % corridor_layout.to_lower().replace("-", "_"))
+	building.set_meta("corridor_layout", corridor_layout)
+	building.set_meta("corridor_branch_count", _get_corridor_branch_rectangles().size())
+	building.set_meta("corridor_layout_system_enabled", true)
+	building.set_meta("corridor_center_spine_width_metres", CORRIDOR_HALF_WIDTH * 2.0)
+	building.set_meta("internal_staircase_enabled", floor_count > 1 and stairs_enabled)
+	building.set_meta("internal_stairwell_room_count", internal_stair_bounds.size())
+	building.set_meta("internal_stairwell_room_bounds_xz", internal_stair_bounds)
+	building.set_meta("stairwell_room_count", internal_stair_bounds.size())
+	building.set_meta("stairwell_room_enabled", not internal_stair_bounds.is_empty())
+	building.set_meta("stairwell_room_attached_externally", false)
+	building.set_meta("stairwell_room_attachment_side", "inside_rear_core" if not internal_stair_bounds.is_empty() else "not_applicable")
+	building.set_meta("stairwell_room_layout_profile", "enclosed_internal_switchback_stairwell_rooms" if not internal_stair_bounds.is_empty() else "not_applicable_single_floor_or_disabled")
+	building.set_meta("stairwell_room_bounds_xz", internal_stair_bounds[0] if not internal_stair_bounds.is_empty() else Rect2())
+	building.set_meta("internal_elevator_enabled", floor_count > 1 and elevators_enabled)
+	building.set_meta("internal_elevator_shaft_room_count", internal_elevator_bounds.size())
+	building.set_meta("elevator_shaft_room_count", internal_elevator_bounds.size())
+	building.set_meta("elevator_shaft_room_bounds_xz", internal_elevator_bounds)
+	building.set_meta("elevator_facade_door_opening_count", 0)
+	building.set_meta("staircase_facade_door_opening_count", 0)
+	building.set_meta("external_staircase_enabled", false)
+	building.set_meta("external_staircase_is_separate_structure", false)
+	building.set_meta("external_staircase_removed", true)
+	building.set_meta("elevator_attachment_side", "inside_rear_core" if not internal_elevator_bounds.is_empty() else "not_applicable")
+	building.set_meta("external_staircase_attachment_side", "not_applicable")
+	building.set_meta("regular_room_count_per_floor", rooms_per_floor)
+	building.set_meta("total_internal_room_count_per_floor", rooms_per_floor + internal_stair_bounds.size() + internal_elevator_bounds.size())
+	building.set_meta("internal_core_room_count_per_floor", internal_stair_bounds.size() + internal_elevator_bounds.size())
+	building.set_meta("internal_core_rooms_excluded_from_user_room_count", true)
 	add_child(building)
 	var internal_stair_root: Node3D
 	var internal_stair_room_records: Array[Dictionary] = []
