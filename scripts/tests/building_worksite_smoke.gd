@@ -1199,6 +1199,10 @@ func _run_building_worksite_test() -> void:
 	print("SLIDING_CUSTOM_DEBUG: record_type=" + sliding_room_type + " factory_type=" + str(factory.get("room_door_type")) + " use_custom_data=" + str(sliding_doors.multimesh.use_custom_data) + " custom_data=" + str(concealed_instance_data) + " shader_material=" + str(sliding_door_material != null) + " shader_has_instance_custom=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("INSTANCE_CUSTOM.a")) + " shader_has_alpha=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("ALPHA = COLOR.a * instance_visibility")))
 	var factory_sliding_door_node := factory.get("room_door_multimesh") as MultiMeshInstance3D
 	print("SLIDING_NODE_ID_DEBUG: target_node=" + str(sliding_doors.get_instance_id()) + " factory_node=" + str(factory_sliding_door_node.get_instance_id() if factory_sliding_door_node != null else -1) + " target_multimesh=" + str(sliding_doors.multimesh.get_instance_id()) + " factory_multimesh=" + str(factory_sliding_door_node.multimesh.get_instance_id() if factory_sliding_door_node != null else -1))
+	var sliding_direct_write := Color(0.7, 0.4, 0.2, 0.3)
+	sliding_doors.multimesh.set_instance_custom_data(0, sliding_direct_write)
+	var sliding_direct_readback := sliding_doors.multimesh.get_instance_custom_data(0)
+	print("SLIDING_DIRECT_CUSTOM_DATA_DEBUG: instance_count=" + str(sliding_doors.multimesh.instance_count) + " direct_write=" + str(sliding_direct_write) + " direct_readback=" + str(sliding_direct_readback))
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
