@@ -19,8 +19,7 @@ const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
 const VALID_CEILING_DESIGNS := [
-	"Double-Step Cove Tray", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
-	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
+	"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
 ]
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
