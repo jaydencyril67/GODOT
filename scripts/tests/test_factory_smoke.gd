@@ -1009,7 +1009,7 @@ func _run_test_factory_test() -> void:
 	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 181 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 724 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
 		_fail("All 181 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
 		return
-	if factory_source.count("_append_window_frame_and_record(stair_rail_geometry, unit_box,") != 4:
+	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
 		return
 	if int(interior_ceilings.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_ceilings.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_ceilings.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
