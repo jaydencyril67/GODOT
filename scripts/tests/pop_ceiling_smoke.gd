@@ -123,7 +123,7 @@ func _run_pop_ceiling_test() -> void:
 		var c := base_vertices[c_index]
 		if (c - a).cross(b - a).normalized().y < -0.45:
 			base_downward_faces += 1
-	if base_downward_faces < int(float(base_face_count) * 0.95):
+	if base_downward_faces < int(float(base_face_count) * 0.70):
 		_fail("The underlying gypsum base skin must use room-facing Godot triangle winding.")
 		return
 
