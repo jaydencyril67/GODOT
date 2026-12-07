@@ -1,0 +1,215 @@
+extends SceneTree
+
+const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run_internal_layout_smoke")
+
+
+func _check(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("[BUILDING_INTERNAL_LAYOUT_SMOKE_TEST] " + message)
+	quit(1)
+	return false
+
+
+func _apply_configuration(
+	engine: RefCounted,
+	factory: Node,
+	settings: Dictionary
+) -> Dictionary:
+	var result: Dictionary = engine.call("apply_configuration", factory, settings)
+	await process_frame
+	await physics_frame
+	await process_frame
+	return result
+
+
+func _run_internal_layout_smoke() -> void:
+	print("BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: START")
+	var factory := TestFactoryScene.instantiate() as Node3D
+	if not _check(factory != null, "The Test Factory scene must instantiate."):
+		return
+	root.add_child(factory)
+	await process_frame
+	await physics_frame
+	await process_frame
+
+	var building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if not _check(building != null, "The default Test Factory building must exist."):
+		return
+	var elevator_systems: Array = factory.get("elevator_systems")
+	var stair_systems: Array = factory.get("internal_stair_systems")
+	if not _check(elevator_systems.size() == 2 and stair_systems.size() == 1, "The default multi-floor building must contain two individual internal elevator systems and one internal staircase room."):
+		return
+	if not _check(int(factory.get_meta("regular_room_count_per_floor", -1)) == 12 and int(factory.get_meta("internal_elevator_shaft_room_count", -1)) == 2 and int(factory.get_meta("internal_staircase_room_count", -1)) == 1 and int(factory.get_meta("total_internal_room_count_per_floor", -1)) == 15, "Core rooms must be additional to the twelve user-selected rooms."):
+		return
+	if not _check(int(building.get_meta("regular_room_count_per_floor", -1)) == 12 and int(building.get_meta("internal_core_room_count_per_floor", -1)) == 3 and int(building.get_meta("total_internal_room_count_per_floor", -1)) == 15, "The generated floor plan must report regular and core room counts separately."):
+		return
+	if not _check(not bool(building.get_meta("stairwell_room_attached_externally", true)) and not bool(building.get_meta("external_staircase_enabled", true)) and bool(building.get_meta("internal_core_rooms_excluded_from_user_room_count", false)), "The staircase and elevator shafts must be internal and excluded from the user room count."):
+		return
+	if not _check(factory.find_child("ElevatorShaftRoom_01", true, false) != null and factory.find_child("ElevatorShaftRoom_02", true, false) != null and factory.find_child("InternalStaircaseSystem_01", true, false) != null, "Each elevator shaft and the staircase must have a distinct internal room node."):
+		return
+
+	var core_layout := BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)
+	if not _check(core_layout.size() == 3 and str(core_layout[0]["kind"]) == "elevator" and str(core_layout[1]["kind"]) == "elevator" and str(core_layout[2]["kind"]) == "staircase", "The shared core planner must return two elevator shaft rooms and one staircase room."):
+		return
+	var corridor_expectations := {
+		"Straight": 0,
+		"L-shaped": 1,
+		"T-shaped": 1,
+		"Cross-shaped": 2
+	}
+	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
+		var branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0, true)
+		var capacity := BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(48.0, 32.0, 2, 1, layout_name)
+		if not _check(branch_rectangles.size() == int(corridor_expectations[layout_name]), "%s corridor must generate the expected branch count." % layout_name):
+			return
+		if not _check(capacity >= 7, "%s corridor must retain capacity for seven regular rooms." % layout_name):
+			return
+
+	var engine := BuildingEngineScript.new()
+	var common_settings := {
+		"floor_count": 10,
+		"rooms_per_floor": 7,
+		"building_width_metres": 48,
+		"building_depth_metres": 32,
+		"building_shape": "Square",
+		"stairs_enabled": true,
+		"elevators_enabled": true,
+		"staircase_count": 1,
+		"elevator_count": 2,
+		"corridor_layout": "Straight"
+	}
+	var both_disabled := common_settings.duplicate(true)
+	both_disabled["stairs_enabled"] = false
+	both_disabled["elevators_enabled"] = false
+	both_disabled["staircase_count"] = 0
+	both_disabled["elevator_count"] = 0
+	var invalid_both_disabled: Dictionary = engine.call("apply_configuration", factory, both_disabled)
+	if not _check(not bool(invalid_both_disabled.get("ok", true)) and str(invalid_both_disabled.get("stage", "")) == "vertical_access_validation", "A multi-floor building must reject disabling both elevators and stairs."):
+		return
+
+	var seven_room_configuration: Dictionary = await _apply_configuration(engine, factory, common_settings)
+	if not _check(bool(seven_room_configuration.get("ok", false)), "The 7-room + 2 elevator + 1 staircase configuration must build successfully. Failure: %s" % str(seven_room_configuration.get("message", ""))):
+		return
+	building = factory.find_child("TestBuilding01", true, false) as Node3D
+	elevator_systems = factory.get("elevator_systems")
+	stair_systems = factory.get("internal_stair_systems")
+	if not _check(elevator_systems.size() == 2 and stair_systems.size() == 1 and int(factory.get("rooms_per_floor")) == 7 and int(factory.get("total_room_count")) == 70, "Seven user rooms per floor must remain seventy ordinary rooms across ten floors."):
+		return
+	if not _check(int(building.get_meta("total_room_shells", -1)) == 70 and int(building.get_meta("room_door_count", -1)) == 70 and int(building.get_meta("total_internal_room_count_per_floor", -1)) == 10, "The two lifts and one staircase must not add room shells or ordinary room doors."):
+		return
+	if not _check(int(building.get_meta("internal_core_room_count_per_floor", -1)) == 3 and int(building.get_meta("regular_room_count_per_floor", -1)) == 7, "The 7 + 2 + 1 plan must expose seven regular rooms and three additional core rooms."):
+		return
+
+	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
+		var layout_settings := common_settings.duplicate(true)
+		layout_settings["corridor_layout"] = layout_name
+		var layout_result: Dictionary = await _apply_configuration(engine, factory, layout_settings)
+		if not _check(bool(layout_result.get("ok", false)), "%s corridor layout must build. Failure: %s" % [layout_name, str(layout_result.get("message", ""))]):
+			return
+		building = factory.find_child("TestBuilding01", true, false) as Node3D
+		var expected_branches := int(corridor_expectations[layout_name])
+		if not _check(str(building.get_meta("corridor_layout", "")) == layout_name and int(building.get_meta("corridor_branch_count", -1)) == expected_branches, "%s corridor metadata must match its generated floor plan." % layout_name):
+			return
+		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
+			return
+
+	var elevators_only := common_settings.duplicate(true)
+	elevators_only["stairs_enabled"] = false
+	elevators_only["staircase_count"] = 0
+	elevators_only["elevators_enabled"] = true
+	elevators_only["elevator_count"] = 1
+	var elevators_only_result: Dictionary = await _apply_configuration(engine, factory, elevators_only)
+	if not _check(bool(elevators_only_result.get("ok", false)) and (factory.get("elevator_systems") as Array).size() == 1 and (factory.get("internal_stair_systems") as Array).is_empty(), "A building must work with one elevator and no staircase when elevators remain enabled."):
+		return
+
+	var stairs_only := common_settings.duplicate(true)
+	stairs_only["stairs_enabled"] = true
+	stairs_only["staircase_count"] = 3
+	stairs_only["elevators_enabled"] = false
+	stairs_only["elevator_count"] = 0
+	var stairs_only_result: Dictionary = await _apply_configuration(engine, factory, stairs_only)
+	if not _check(bool(stairs_only_result.get("ok", false)) and (factory.get("elevator_systems") as Array).is_empty() and (factory.get("internal_stair_systems") as Array).size() == 3, "A building must work with three internal staircase rooms and no elevators when stairs remain enabled."):
+		return
+
+	var max_core_settings := common_settings.duplicate(true)
+	max_core_settings["staircase_count"] = 3
+	max_core_settings["elevator_count"] = 3
+	var max_core_result: Dictionary = await _apply_configuration(engine, factory, max_core_settings)
+	if not _check(bool(max_core_result.get("ok", false)) and (factory.get("elevator_systems") as Array).size() == 3 and (factory.get("internal_stair_systems") as Array).size() == 3, "Both core types must support up to three separate rooms each."):
+		return
+	building = factory.find_child("TestBuilding01", true, false) as Node3D
+	if not _check(int(building.get_meta("internal_core_room_count_per_floor", -1)) == 6 and int(building.get_meta("total_internal_room_count_per_floor", -1)) == 13, "Three elevator shafts and three staircase rooms must remain additional to seven regular rooms."):
+		return
+
+	var single_floor_settings := common_settings.duplicate(true)
+	single_floor_settings["floor_count"] = 1
+	single_floor_settings["stairs_enabled"] = true
+	single_floor_settings["elevators_enabled"] = true
+	single_floor_settings["staircase_count"] = 3
+	single_floor_settings["elevator_count"] = 3
+	var single_floor_result: Dictionary = await _apply_configuration(engine, factory, single_floor_settings)
+	if not _check(bool(single_floor_result.get("ok", false)) and (factory.get("elevator_systems") as Array).is_empty() and (factory.get("internal_stair_systems") as Array).is_empty(), "A single-floor building must omit both vertical-access systems and their core rooms."):
+		return
+
+	var restored_result: Dictionary = await _apply_configuration(engine, factory, common_settings)
+	if not _check(bool(restored_result.get("ok", false)), "The multi-floor building must be rebuildable after a single-floor configuration."):
+		return
+
+	var navigation_button := factory.find_child("TestFactoryBuildingWorksiteButton", true, false) as Button
+	if not _check(navigation_button != null, "The Test Factory Worksite navigation button must exist."):
+		return
+	navigation_button.pressed.emit()
+	await process_frame
+	var worksite := factory.find_child("BuildingWorksite", true, false) as CanvasLayer
+	if not _check(worksite != null, "The Building Worksite must open from the Test Factory."):
+		return
+	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
+	if not _check(page_next != null, "The Worksite must expose its second configuration page."):
+		return
+	page_next.pressed.emit()
+	await process_frame
+	var vertical_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
+	var corridor_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
+	if not _check(vertical_button != null and corridor_button != null, "The Worksite must expose independent Vertical Access and Corridor Layout controls."):
+		return
+	if not _check(vertical_button.text.contains("VERTICAL ACCESS") and corridor_button.text.contains("CORRIDOR LAYOUT"), "Both new Worksite tiles must show their selected configuration."):
+		return
+
+	vertical_button.pressed.emit()
+	await process_frame
+	var modal := root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	var elevator_count_picker := modal.find_child("BuildingElevatorShaftCount", true, false) as SpinBox if modal != null else null
+	var stair_count_picker := modal.find_child("BuildingStaircaseRoomCount", true, false) as SpinBox if modal != null else null
+	if not _check(modal != null and elevator_count_picker != null and stair_count_picker != null and is_equal_approx(elevator_count_picker.max_value, 3.0) and is_equal_approx(stair_count_picker.max_value, 3.0), "Vertical Access must provide separate elevator and staircase counts capped at three."):
+		return
+	elevator_count_picker.value = 3
+	stair_count_picker.value = 2
+	modal.call("_confirm")
+	await process_frame
+	if not _check(int(worksite.get_meta("selected_elevator_count", -1)) == 3 and int(worksite.get_meta("selected_staircase_count", -1)) == 2, "The Worksite must apply elevator and staircase counts independently."):
+		return
+
+	corridor_button.pressed.emit()
+	await process_frame
+	var cross_option := modal.find_child("BuildingCorridorLayoutOption_Crossshaped", true, false) as Button
+	if not _check(cross_option != null, "The corridor picker must include the Cross-shaped layout."):
+		return
+	cross_option.pressed.emit()
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if not _check(str(worksite.get_meta("selected_corridor_layout", "")) == "Cross-shaped", "The Worksite must apply the selected corridor topology."):
+		return
+
+	factory.queue_free()
+	await process_frame
+	await physics_frame
+	print("BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS")
+	quit(0)
