@@ -170,6 +170,9 @@ const ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES := 0.002
 const LOBBY_IDENTITY_PANEL_BASE_THICKNESS := 0.065
 const LOBBY_IDENTITY_PANEL_FRAME_THICKNESS := 0.045
 const LOBBY_IDENTITY_PANEL_DETAIL_THICKNESS := 0.022
+const ROOM_IDENTITY_WINDOW_CLEARANCE_METRES := 0.18
+const ROOM_IDENTITY_MINIMUM_WALL_SPAN_METRES := 0.72
+
 
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
@@ -4282,7 +4285,7 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 	var usable_width := right_edge - left_edge
 	if merge_lobby:
 		if room_count == 1:
-			layout.append({"center_x": 0.0, "left_x": left_edge, "right_x": right_edge, "column_index": 0, "is_main_lobby": true})
+			layout.append({"center_x": 0.0, "left_x": left_edge, "right_x": right_edge, "column_index": 0, "is_main_lobby": true, "merged_bay_count": 2, "standard_bay_width_metres": usable_width * 0.5})
 			return layout
 		var flank_room_count := room_count - 1
 		var half_flank_count := floori(float(flank_room_count) / 2.0)
@@ -4297,7 +4300,7 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
 		var lobby_left := (left_edge + right_edge - lobby_width) * 0.5
 		var lobby_right := lobby_left + lobby_width
-		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true})
+		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true, "merged_bay_count": 2, "standard_bay_width_metres": standard_bay_width})
 		for index in range(half_flank_count):
 			var room_left := lobby_right + float(index) * flank_width
 			var room_right := room_left + flank_width
@@ -4722,6 +4725,236 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	}
 
 
+func _get_room_identity_panel_dimensions(
+	room_width: float,
+	room_depth: float,
+	is_lobby: bool = false
+) -> Dictionary:
+	if room_width <= 0.5 or room_depth <= 0.5:
+		return {}
+	var maximum_width := 4.80 if is_lobby else 2.28
+	var width_factor := 0.60 if is_lobby else 0.58
+	var panel_width := minf(maximum_width, minf(room_width * width_factor, room_depth * 0.58))
+	var maximum_height := 2.10 if is_lobby else 1.40
+	var height_factor := 0.44 if is_lobby else 0.62
+	var panel_height := minf(maximum_height, minf(PARTITION_HEIGHT * (0.70 if is_lobby else 0.48), panel_width * height_factor))
+	if panel_width <= 0.5 or panel_height <= 0.4:
+		return {}
+	return {
+		"panel_width_metres": panel_width,
+		"panel_height_metres": panel_height
+	}
+
+
+func _room_identity_panel_clear_of_windows(panel_layout: Dictionary) -> bool:
+	if panel_layout.is_empty():
+		return false
+	var floor_index := int(panel_layout.get("floor_index", -1))
+	var panel_center_x := float(panel_layout.get("panel_center_x", 0.0))
+	var panel_center_y := float(panel_layout.get("panel_center_y", 0.0))
+	var panel_center_z := float(panel_layout.get("panel_center_z", 0.0))
+	var panel_width := float(panel_layout.get("panel_width_metres", 0.0))
+	var panel_height := float(panel_layout.get("panel_height_metres", 0.0))
+	var inward_sign := float(panel_layout.get("inward_sign", 0.0))
+	var base_thickness := float(panel_layout.get("base_thickness_metres", ROOM_IDENTITY_PANEL_BASE_THICKNESS))
+	var frame_depth := float(panel_layout.get("frame_depth_metres", ROOM_IDENTITY_PANEL_FRAME_THICKNESS))
+	var mount_embed := ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	if floor_index < 0 or inward_sign == 0.0 or panel_width <= 0.0 or panel_height <= 0.0:
+		return false
+
+	# Test the complete board and trim against actual generated window openings.
+	var panel_back_x := panel_center_x - inward_sign * base_thickness * 0.5
+	var panel_outer_x := panel_center_x + inward_sign * (base_thickness * 0.5 + frame_depth - mount_embed)
+	var panel_min_x := minf(panel_back_x, panel_outer_x) - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+	var panel_max_x := maxf(panel_back_x, panel_outer_x) + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+	var panel_min_y := panel_center_y - panel_height * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+	var panel_max_y := panel_center_y + panel_height * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+	var panel_min_z := panel_center_z - panel_width * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+	var panel_max_z := panel_center_z + panel_width * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+
+	for window_record in window_data:
+		if int(window_record.get("floor_index", -1)) != floor_index:
+			continue
+		var opening_width := float(window_record.get("opening_width", WINDOW_WIDTH))
+		var window_center := float(window_record.get("center_along_wall", 0.0))
+		var fixed_wall_position := float(window_record.get("fixed_wall_position", 0.0))
+		var window_axis := int(window_record.get("axis", -1))
+		var window_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var window_min_x: float
+		var window_max_x: float
+		var window_min_z: float
+		var window_max_z: float
+		if window_axis == 0:
+			window_min_x = window_center - opening_width * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_max_x = window_center + opening_width * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_min_z = fixed_wall_position - WALL_THICKNESS * 0.5 - WINDOW_FRAME_DEPTH * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_max_z = fixed_wall_position + WALL_THICKNESS * 0.5 + WINDOW_FRAME_DEPTH * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+		elif window_axis == 1:
+			window_min_x = fixed_wall_position - WALL_THICKNESS * 0.5 - WINDOW_FRAME_DEPTH * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_max_x = fixed_wall_position + WALL_THICKNESS * 0.5 + WINDOW_FRAME_DEPTH * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_min_z = window_center - opening_width * 0.5 - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+			window_max_z = window_center + opening_width * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+		else:
+			continue
+
+		var window_min_y := window_floor_y + WINDOW_BOTTOM - ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+		var window_max_y := window_floor_y + WINDOW_BOTTOM + WINDOW_HEIGHT + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+		var overlaps_x := panel_min_x < window_max_x and panel_max_x > window_min_x
+		var overlaps_y := panel_min_y < window_max_y and panel_max_y > window_min_y
+		var overlaps_z := panel_min_z < window_max_z and panel_max_z > window_min_z
+		if overlaps_x and overlaps_y and overlaps_z:
+			return false
+
+	return true
+
+
+func _make_room_identity_panel_layout_on_x_wall(
+	room_record: Dictionary,
+	wall_plane_x: float,
+	inward_sign: float,
+	panel_width: float,
+	panel_height: float,
+	mount_surface_type: String,
+	wall_thickness: float,
+	panel_center_z: float,
+	window_free_interval: Vector2 = Vector2.ZERO,
+	base_thickness: float = ROOM_IDENTITY_PANEL_BASE_THICKNESS,
+	frame_depth: float = ROOM_IDENTITY_PANEL_FRAME_THICKNESS
+) -> Dictionary:
+	if panel_width <= 0.5 or panel_height <= 0.4 or inward_sign == 0.0:
+		return {}
+	var room_position: Vector3 = room_record.get("position", Vector3.ZERO)
+	var wall_face_x := wall_plane_x + inward_sign * wall_thickness * 0.5
+	var panel_center_x := wall_face_x + inward_sign * (base_thickness * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES)
+	var panel_back_face_x := panel_center_x - inward_sign * base_thickness * 0.5
+	var panel_front_face_x := panel_center_x + inward_sign * base_thickness * 0.5
+	var layout := {
+		"room_id": str(room_record.get("room_id", "")),
+		"floor_index": int(room_record.get("floor_index", -1)),
+		"room_left_x": float(room_record.get("room_left_x", 0.0)),
+		"room_right_x": float(room_record.get("room_right_x", 0.0)),
+		"room_width_metres": maxf(0.0, float(room_record.get("room_right_x", 0.0)) - float(room_record.get("room_left_x", 0.0))),
+		"room_depth_metres": maxf(0.0, building_size.y * 0.5 - 0.2 - CORRIDOR_HALF_WIDTH),
+		"panel_width_metres": panel_width,
+		"panel_height_metres": panel_height,
+		"panel_center_x": panel_center_x,
+		"panel_center_y": float(room_position.y) + 1.65,
+		"panel_center_z": panel_center_z,
+		"panel_back_face_x": panel_back_face_x,
+		"panel_front_face_x": panel_front_face_x,
+		"wall_face_x": wall_face_x,
+		"wall_plane_x": wall_plane_x,
+		"panel_min_z": panel_center_z - panel_width * 0.5,
+		"panel_max_z": panel_center_z + panel_width * 0.5,
+		"room_depth_clearance_metres": maxf(0.0, (building_size.y * 0.5 - 0.2 - CORRIDOR_HALF_WIDTH - panel_width) * 0.5),
+		"mount_gap_metres": absf(panel_back_face_x - wall_face_x),
+		"mount_embed_metres": ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES,
+		"inward_sign": inward_sign,
+		"base_thickness_metres": base_thickness,
+		"frame_depth_metres": frame_depth,
+		"mount_surface_type": mount_surface_type,
+		"wall_support_verified": true,
+		"window_clearance_margin_metres": ROOM_IDENTITY_WINDOW_CLEARANCE_METRES,
+		"window_free_wall_interval": window_free_interval,
+		"uses_internal_partition_wall": mount_surface_type == "shared_internal_partition",
+		"uses_perimeter_window_wall": mount_surface_type == "window_free_exterior_end_wall_segment",
+		"sits_on_window_opening": false,
+		"is_front_row": room_position.z > 0.0
+	}
+	layout["window_clearance_verified"] = _room_identity_panel_clear_of_windows(layout)
+	if not bool(layout["window_clearance_verified"]):
+		return {}
+	return layout
+
+
+func _get_room_identity_end_wall_layout(
+	room_record: Dictionary,
+	wall_side: float,
+	maximum_panel_width: float,
+	maximum_panel_height: float,
+	is_lobby: bool = false
+) -> Dictionary:
+	# Use an end wall only when a continuous, measured solid segment exists.
+	if building_body_type != "Conventional Body" or absf(wall_side) < 0.5:
+		return {}
+	var half_width := building_size.x * 0.5
+	var outer_wall_x := wall_side * half_width
+	var room_left_x := float(room_record.get("room_left_x", 0.0))
+	var room_right_x := float(room_record.get("room_right_x", 0.0))
+	if wall_side < 0.0 and room_left_x > -half_width + 0.22:
+		return {}
+	if wall_side > 0.0 and room_right_x < half_width - 0.22:
+		return {}
+
+	var room_position: Vector3 = room_record.get("position", Vector3.ZERO)
+	var floor_index := int(room_record.get("floor_index", -1))
+	var is_front_row := room_position.z > 0.0
+	var half_depth := building_size.y * 0.5
+	var outer_edge := half_depth - 0.2
+	var inner_edge := CORRIDOR_HALF_WIDTH + 0.2
+	if floor_count > 1 and not is_front_row:
+		inner_edge = absf(STAIR_ROOM_REAR_Z) + 0.2
+	var interval_start := inner_edge if is_front_row else -outer_edge
+	var interval_finish := outer_edge if is_front_row else -inner_edge
+	if interval_finish - interval_start < ROOM_IDENTITY_MINIMUM_WALL_SPAN_METRES:
+		return {}
+
+	var blocked_intervals: Array[Vector2] = []
+	for window_record in window_data:
+		if (
+			int(window_record.get("floor_index", -1)) != floor_index
+			or int(window_record.get("axis", -1)) != 1
+			or absf(float(window_record.get("fixed_wall_position", 0.0)) - outer_wall_x) > 0.02
+		):
+			continue
+		var half_opening := float(window_record.get("opening_width", WINDOW_WIDTH)) * 0.5 + ROOM_IDENTITY_WINDOW_CLEARANCE_METRES
+		var opening_center := float(window_record.get("center_along_wall", 0.0))
+		blocked_intervals.append(Vector2(opening_center - half_opening, opening_center + half_opening))
+	blocked_intervals.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+
+	var free_segments: Array[Vector2] = []
+	var cursor := interval_start
+	for blocked_interval in blocked_intervals:
+		var blocked_start := clampf(blocked_interval.x, interval_start, interval_finish)
+		var blocked_finish := clampf(blocked_interval.y, interval_start, interval_finish)
+		if blocked_start > cursor:
+			free_segments.append(Vector2(cursor, blocked_start))
+		cursor = maxf(cursor, blocked_finish)
+	if cursor < interval_finish:
+		free_segments.append(Vector2(cursor, interval_finish))
+
+	var inward_sign := -wall_side
+	var wall_face_x := outer_wall_x + inward_sign * WALL_THICKNESS * 0.5
+	var base_thickness := LOBBY_IDENTITY_PANEL_BASE_THICKNESS if is_lobby else ROOM_IDENTITY_PANEL_BASE_THICKNESS
+	var frame_depth := LOBBY_IDENTITY_PANEL_FRAME_THICKNESS if is_lobby else ROOM_IDENTITY_PANEL_FRAME_THICKNESS
+	var best_layout: Dictionary = {}
+	var best_panel_width := 0.0
+	for free_segment in free_segments:
+		var free_span := free_segment.y - free_segment.x
+		if free_span < ROOM_IDENTITY_MINIMUM_WALL_SPAN_METRES:
+			continue
+		var room_depth := maxf(0.0, interval_finish - interval_start)
+		var panel_width := minf(maximum_panel_width, minf(free_span * 0.78, room_depth * 0.58))
+		var panel_height := minf(maximum_panel_height, minf(PARTITION_HEIGHT * (0.70 if is_lobby else 0.62), panel_width * (0.44 if is_lobby else 0.62)))
+		if panel_width <= 0.5 or panel_height <= 0.4:
+			continue
+		var panel_center_z := (free_segment.x + free_segment.y) * 0.5
+		var candidate := _make_room_identity_panel_layout_on_x_wall(
+			room_record, wall_face_x, inward_sign, panel_width, panel_height,
+			"window_free_exterior_end_wall_segment", WALL_THICKNESS,
+			panel_center_z, free_segment, base_thickness, frame_depth
+		)
+		if candidate.is_empty():
+			continue
+		candidate["wall_support_profile"] = "verified_exterior_end_wall_between_actual_window_openings"
+		candidate["wall_free_segment_width_metres"] = free_span
+		candidate["adjacent_window_count"] = blocked_intervals.size()
+		if panel_width > best_panel_width:
+			best_panel_width = panel_width
+			best_layout = candidate
+	return best_layout
+
+
 func _get_room_identity_panel_layout(room_record: Dictionary) -> Dictionary:
 	var room_position: Vector3 = room_record.get("position", Vector3.ZERO)
 	var room_left_x := float(room_record.get("room_left_x", 0.0))
@@ -4729,104 +4962,119 @@ func _get_room_identity_panel_layout(room_record: Dictionary) -> Dictionary:
 	var room_width := maxf(0.0, room_right_x - room_left_x)
 	var row_outer_wall_z := building_size.y * 0.5 - 0.2
 	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
-	if room_width <= 0.5 or room_depth <= 0.5:
+	var floor_index := int(room_record.get("floor_index", -1))
+	var is_front_row := room_position.z > 0.0
+	var panel_dimensions := _get_room_identity_panel_dimensions(room_width, room_depth, false)
+	if panel_dimensions.is_empty():
 		return {}
+	var panel_width := float(panel_dimensions["panel_width_metres"])
+	var panel_height := float(panel_dimensions["panel_height_metres"])
+	var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+	var candidates: Array[Dictionary] = []
 
-	# A room board is limited by both dimensions of its actual room bay.
-	# It stays on an internal divider, so it never occupies the window wall.
-	var panel_width_z := minf(2.28, minf(room_width * 0.58, room_depth * 0.58))
-	var panel_height := minf(1.40, minf(PARTITION_HEIGHT * 0.48, panel_width_z * 0.62))
-	if panel_width_z <= 0.5 or panel_height <= 0.4:
-		return {}
+	# Only use a divider confirmed by an adjacent room, or a real stairwell side.
+	for other_room in row_layout:
+		var same_room := (
+			is_equal_approx(float(other_room.get("left_x", 0.0)), room_left_x)
+			and is_equal_approx(float(other_room.get("right_x", 0.0)), room_right_x)
+		)
+		if same_room:
+			continue
+		if is_equal_approx(float(other_room.get("right_x", 0.0)), room_left_x):
+			candidates.append({"wall_x": room_left_x, "inward_sign": 1.0, "preferred": room_position.x > 0.0})
+		if is_equal_approx(float(other_room.get("left_x", 0.0)), room_right_x):
+			candidates.append({"wall_x": room_right_x, "inward_sign": -1.0, "preferred": room_position.x <= 0.0})
 
-	var inward_sign := -1.0 if room_position.x <= 0.0 else 1.0
-	var divider_x := room_right_x if inward_sign < 0.0 else room_left_x
-	var wall_face_x := divider_x + inward_sign * PARTITION_THICKNESS * 0.5
-	var panel_center_x := wall_face_x + inward_sign * (
-		ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	if floor_index > 0 and not is_front_row:
+		if is_equal_approx(room_right_x, STAIR_OPENING_MIN_X):
+			candidates.append({"wall_x": STAIR_OPENING_MIN_X, "inward_sign": -1.0, "preferred": room_position.x <= 0.0})
+		if is_equal_approx(room_left_x, STAIR_OPENING_MAX_X):
+			candidates.append({"wall_x": STAIR_OPENING_MAX_X, "inward_sign": 1.0, "preferred": room_position.x > 0.0})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return bool(a.get("preferred", false)) and not bool(b.get("preferred", false)))
+
+	var panel_center_z := ((CORRIDOR_HALF_WIDTH + row_outer_wall_z) * 0.5) * (1.0 if is_front_row else -1.0)
+	for candidate_record in candidates:
+		var candidate_layout := _make_room_identity_panel_layout_on_x_wall(
+			room_record, float(candidate_record["wall_x"]), float(candidate_record["inward_sign"]),
+			panel_width, panel_height, "shared_internal_partition", PARTITION_THICKNESS,
+			panel_center_z
+		)
+		if not candidate_layout.is_empty():
+			candidate_layout["wall_support_profile"] = "shared_room_divider_or_dedicated_stairwell_side_wall"
+			return candidate_layout
+
+	# A single-room row has no divider. It may use an end wall only if a clear
+	# solid span is left between that room's generated end-wall windows.
+	for wall_side in [-1.0, 1.0]:
+		var end_wall_layout := _get_room_identity_end_wall_layout(
+			room_record, float(wall_side), panel_width, panel_height, false
+		)
+		if not end_wall_layout.is_empty():
+			return end_wall_layout
+	return {}
+
+
+func _get_lobby_identity_panel_layout(
+	wall_side: float,
+	_floor_y: float,
+	lobby_record: Dictionary
+) -> Dictionary:
+	var lobby_width := maxf(0.0,
+		float(lobby_record.get("room_right_x", 0.0)) - float(lobby_record.get("room_left_x", 0.0))
 	)
-	var panel_back_face_x := panel_center_x - inward_sign * ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5
-	var panel_front_face_x := panel_center_x + inward_sign * ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5
-	var row_inner_wall_z := CORRIDOR_HALF_WIDTH
-	var room_center_z := (
-		(row_inner_wall_z + row_outer_wall_z) * 0.5
-	) * (1.0 if room_position.z > 0.0 else -1.0)
-	var panel_center_y := float(room_position.y) + 1.65
-	var room_depth_clearance := maxf(0.0, (room_depth - panel_width_z) * 0.5)
-
-	return {
-		"room_id": str(room_record.get("room_id", "")),
-		"floor_index": int(room_record.get("floor_index", -1)),
-		"room_left_x": room_left_x,
-		"room_right_x": room_right_x,
-		"room_width_metres": room_width,
-		"room_depth_metres": room_depth,
-		"panel_width_metres": panel_width_z,
-		"panel_height_metres": panel_height,
-		"panel_center_x": panel_center_x,
-		"panel_center_y": panel_center_y,
-		"panel_center_z": room_center_z,
-		"panel_back_face_x": panel_back_face_x,
-		"panel_front_face_x": panel_front_face_x,
-		"wall_face_x": wall_face_x,
-		"panel_min_z": room_center_z - panel_width_z * 0.5,
-		"panel_max_z": room_center_z + panel_width_z * 0.5,
-		"room_depth_clearance_metres": room_depth_clearance,
-		"mount_gap_metres": absf(panel_back_face_x - wall_face_x),
-		"mount_embed_metres": ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES,
-		"inward_sign": inward_sign,
-		"uses_internal_partition_wall": true,
-		"uses_perimeter_window_wall": false,
-		"window_opening_overlap": false,
-		"is_front_row": room_position.z > 0.0
-	}
-
-
-func _get_lobby_identity_panel_layout(wall_side: float, floor_y: float) -> Dictionary:
-	var lobby_width := _get_main_lobby_width_metres()
 	var row_outer_wall_z := building_size.y * 0.5 - 0.2
 	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
-	if lobby_width <= 0.5 or room_depth <= 0.5:
+	var dimensions := _get_room_identity_panel_dimensions(lobby_width, room_depth, true)
+	if dimensions.is_empty() or absf(wall_side) < 0.5:
 		return {}
 
-	# The lobby pair uses the same fit rule, with a larger upper size limit.
-	var panel_width_z := minf(4.80, minf(room_depth * 0.58, lobby_width * 0.60))
-	var panel_height := minf(2.10, minf(PARTITION_HEIGHT * 0.70, panel_width_z * 0.44))
-	if panel_width_z <= 0.5 or panel_height <= 0.4:
-		return {}
-
+	var row_layout := _get_room_layout_for_floor(0, true)
+	var lobby_left_x := float(lobby_record.get("room_left_x", 0.0))
+	var lobby_right_x := float(lobby_record.get("room_right_x", 0.0))
+	var divider_x := lobby_left_x if wall_side < 0.0 else lobby_right_x
 	var inward_sign := -wall_side
-	var wall_plane_x := wall_side * lobby_width * 0.5
-	var wall_face_x := wall_plane_x + inward_sign * PARTITION_THICKNESS * 0.5
-	var panel_center_x := wall_face_x + inward_sign * (
-		LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
-	)
-	var panel_back_face_x := panel_center_x - inward_sign * LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5
-	var panel_front_face_x := panel_center_x + inward_sign * LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5
-	var panel_center_z := (CORRIDOR_HALF_WIDTH + row_outer_wall_z) * 0.5
-	var panel_center_y := floor_y + 1.72
+	var has_shared_partition := false
+	for other_room in row_layout:
+		var is_lobby := (
+			is_equal_approx(float(other_room.get("left_x", 0.0)), lobby_left_x)
+			and is_equal_approx(float(other_room.get("right_x", 0.0)), lobby_right_x)
+		)
+		if is_lobby:
+			continue
+		if (
+			(wall_side < 0.0 and is_equal_approx(float(other_room.get("right_x", 0.0)), divider_x))
+			or (wall_side > 0.0 and is_equal_approx(float(other_room.get("left_x", 0.0)), divider_x))
+		):
+			has_shared_partition = true
+			break
 
-	return {
-		"wall_side": wall_side,
-		"inward_sign": inward_sign,
-		"wall_plane_x": wall_plane_x,
-		"wall_face_x": wall_face_x,
-		"panel_center_x": panel_center_x,
-		"panel_center_y": panel_center_y,
-		"panel_center_z": panel_center_z,
-		"panel_width_metres": panel_width_z,
-		"panel_height_metres": panel_height,
-		"panel_back_face_x": panel_back_face_x,
-		"panel_front_face_x": panel_front_face_x,
-		"room_width_metres": lobby_width,
-		"room_depth_metres": room_depth,
-		"room_depth_clearance_metres": maxf(0.0, (room_depth - panel_width_z) * 0.5),
-		"mount_gap_metres": absf(panel_back_face_x - wall_face_x),
-		"mount_embed_metres": ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES,
-		"uses_internal_partition_wall": true,
-		"uses_perimeter_window_wall": false,
-		"window_opening_overlap": false
-	}
+	var panel_width := float(dimensions["panel_width_metres"])
+	var panel_height := float(dimensions["panel_height_metres"])
+	var panel_center_z := (CORRIDOR_HALF_WIDTH + row_outer_wall_z) * 0.5
+	if has_shared_partition:
+		var internal_layout := _make_room_identity_panel_layout_on_x_wall(
+			lobby_record, divider_x, inward_sign, panel_width, panel_height,
+			"shared_internal_partition", PARTITION_THICKNESS, panel_center_z,
+			Vector2.ZERO, LOBBY_IDENTITY_PANEL_BASE_THICKNESS, LOBBY_IDENTITY_PANEL_FRAME_THICKNESS
+		)
+		if not internal_layout.is_empty():
+			internal_layout["wall_support_profile"] = "verified_lobby_boundary_shared_with_adjacent_room"
+			internal_layout["merged_lobby_bay_count"] = int(lobby_record.get("merged_bay_count", 2))
+			internal_layout["lobby_standard_bay_width_metres"] = float(lobby_record.get("standard_bay_width_metres", lobby_width * 0.5))
+			internal_layout["merged_lobby_width_metres"] = lobby_width
+			return internal_layout
+
+	# An outer lobby boundary is not an imaginary partition. Find a real solid
+	# end-wall interval between window records before allowing a board there.
+	var end_wall_layout := _get_room_identity_end_wall_layout(
+		lobby_record, wall_side, panel_width, panel_height, true
+	)
+	if end_wall_layout.is_empty():
+		return {}
+	end_wall_layout["merged_lobby_bay_count"] = int(lobby_record.get("merged_bay_count", 2))
+	end_wall_layout["lobby_standard_bay_width_metres"] = float(lobby_record.get("standard_bay_width_metres", lobby_width * 0.5))
+	end_wall_layout["merged_lobby_width_metres"] = lobby_width
+	return end_wall_layout
 
 
 func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> void:
@@ -4839,14 +5087,10 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 		var room_position: Vector3 = room_record["position"]
 		var floor_y := float(room_position.y)
 		if bool(room_record["is_main_lobby"]):
-			lobby_panel_layouts.append_array(_append_lobby_identity_wall(identity_geometry, unit_box, floor_y))
+			lobby_panel_layouts.append_array(_append_lobby_identity_wall(identity_geometry, unit_box, floor_y, room_record))
 			continue
 
 		var floor_index := int(room_record["floor_index"])
-		var row_layout := _get_room_layout_for_floor(floor_index, room_position.z > 0.0)
-		if row_layout.size() <= 1:
-			continue
-
 		var panel_layout := _get_room_identity_panel_layout(room_record)
 		if panel_layout.is_empty():
 			continue
@@ -4896,12 +5140,17 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	identity_visual.set_meta("room_panel_count", room_panel_layouts.size())
 	identity_visual.set_meta("room_panel_layouts", room_panel_layouts.duplicate(true))
+	identity_visual.set_meta("room_identity_board_window_clearance_verified", room_panel_layouts.all(func(layout: Dictionary) -> bool: return bool(layout.get("window_clearance_verified", false))) and lobby_panel_layouts.all(func(layout: Dictionary) -> bool: return bool(layout.get("window_clearance_verified", false))))
 	identity_visual.set_meta("lobby_feature_wall_count", 1 if not lobby_panel_layouts.is_empty() else 0)
 	identity_visual.set_meta("lobby_wall_panel_count", lobby_panel_layouts.size())
 	identity_visual.set_meta("lobby_wall_panel_layouts", lobby_panel_layouts.duplicate(true))
-	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls_with_dynamic_room_fit")
+	identity_visual.set_meta("lobby_wall_panel_mount_profile", "two_bay_lobby_boards_on_verified_window_clear_solid_wall_spans")
 	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", lobby_panel_x_positions)
 	identity_visual.set_meta("lobby_wall_panel_center_z", float(lobby_panel_layouts[0]["panel_center_z"]) if not lobby_panel_layouts.is_empty() else 0.0)
+	identity_visual.set_meta("lobby_merged_bay_count", 2)
+	identity_visual.set_meta("lobby_merged_width_metres", _get_main_lobby_width_metres())
+	identity_visual.set_meta("lobby_standard_bay_width_metres", _get_main_lobby_width_metres() * 0.5)
+	identity_visual.set_meta("room_identity_window_clearance_profile", "actual_window_data_aabb_intersection_with_0_18m_safety_margin")
 	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", merged_lobby_neighbour_mounts)
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
@@ -4920,13 +5169,14 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 func _append_lobby_identity_wall(
 	tool: SurfaceTool,
 	unit_box: BoxMesh,
-	floor_y: float
+	floor_y: float,
+	lobby_record: Dictionary
 ) -> Array[Dictionary]:
 	var panel_layouts: Array[Dictionary] = []
 	# Keep both lobby boards on their solid side partitions, well clear of the
 	# entrance portal and the front/rear window walls.
 	for wall_side in [-1.0, 1.0]:
-		var layout := _get_lobby_identity_panel_layout(float(wall_side), floor_y)
+		var layout := _get_lobby_identity_panel_layout(float(wall_side), floor_y, lobby_record)
 		if layout.is_empty():
 			continue
 		panel_layouts.append(layout)
