@@ -5850,16 +5850,15 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	# resource. Per-instance custom UV offsets preserve the original facade grid.
 	var glass_multimesh := MultiMesh.new()
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	glass_multimesh.mesh = pane_mesh
-	glass_multimesh.instance_count = skyscraper_awning_window_data.size()
-	# Enable after sizing so the custom-data buffer is allocated for every pane.
 	glass_multimesh.use_custom_data = true
+	glass_multimesh.mesh = pane_mesh
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
 	skyscraper_awning_window_glass_multimesh.name = "TestBuildingSkyscraperAwningWindows"
 	skyscraper_awning_window_glass_multimesh.multimesh = glass_multimesh
-	# Re-enable on the resource as exposed by the instance; the node assignment
-	# can reset MultiMesh feature flags on some renderer/resource paths.
+	# Set the instance count only after enabling custom data on the assigned
+	# resource, so Godot allocates the custom-data buffer for every pane.
 	skyscraper_awning_window_glass_multimesh.multimesh.use_custom_data = true
+	skyscraper_awning_window_glass_multimesh.multimesh.instance_count = skyscraper_awning_window_data.size()
 	glass_multimesh = skyscraper_awning_window_glass_multimesh.multimesh
 	skyscraper_awning_window_glass_multimesh.material_override = curtainwall_material
 	skyscraper_awning_window_glass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -5870,10 +5869,6 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.set_meta("same_world_space_uv_grid", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("render_batch_count", 1)
 	window_container.add_child(skyscraper_awning_window_glass_multimesh)
-	# Reapply after the building has entered the scene tree. Godot may rebuild
-	# the RenderingServer MultiMesh buffer during attachment; deferred writes
-	# ensure the normalized per-instance UV payload survives that transition.
-	call_deferred("_refresh_skyscraper_awning_window_custom_data")
 
 	var hardware_multimesh := MultiMesh.new()
 	hardware_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -6026,25 +6021,6 @@ func _update_skyscraper_awning_window_collision(window_index: int) -> void:
 				Basis.IDENTITY, Vector3(0.0, -height * 0.5, -SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES)
 			)
 
-
-
-func _refresh_skyscraper_awning_window_custom_data() -> void:
-	var multimesh := skyscraper_awning_window_glass_multimesh.multimesh if is_instance_valid(skyscraper_awning_window_glass_multimesh) else null
-	if multimesh == null:
-		return
-	# Scene attachment can reset this flag on the renderer-owned resource.
-	# Re-enable it here, then repopulate every instance after attachment.
-	multimesh.use_custom_data = true
-	var center_range := maxf(building_size.x, 1.0)
-	var height_range := maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0)
-	for window_index in range(mini(multimesh.instance_count, skyscraper_awning_window_data.size())):
-		var record: Dictionary = skyscraper_awning_window_data[window_index]
-		multimesh.set_instance_custom_data(window_index, Color(
-			clampf(float(record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0),
-			clampf(float(record.get("top_y", 0.0)) / height_range, 0.0, 1.0),
-			1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
-			1.0
-		))
 
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
