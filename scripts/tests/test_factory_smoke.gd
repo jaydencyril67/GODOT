@@ -2742,20 +2742,24 @@ func _surface_has_downward_horizontal_faces(mesh: ArrayMesh, surface_index: int)
 
 func _has_complete_planar_uvs(mesh: ArrayMesh) -> bool:
 	if mesh == null or mesh.get_surface_count() == 0:
+		print("UV_DIAGNOSTIC: mesh is null or has no surfaces")
 		return false
 	for surface_index in range(mesh.get_surface_count()):
 		var arrays: Array = mesh.surface_get_arrays(surface_index)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var uv_coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 		if vertices.is_empty() or uv_coordinates.size() != vertices.size():
+			print("UV_DIAGNOSTIC: surface=%d vertices=%d uvs=%d" % [surface_index, vertices.size(), uv_coordinates.size()])
 			return false
 		var has_uv_variation := false
 		for uv in uv_coordinates:
 			if not is_finite(uv.x) or not is_finite(uv.y):
+				print("UV_DIAGNOSTIC: surface=%d contains non-finite UV" % surface_index)
 				return false
 			if absf(uv.x) > 0.001 or absf(uv.y) > 0.001:
 				has_uv_variation = true
 		if not has_uv_variation:
+			print("UV_DIAGNOSTIC: surface=%d has only zero UVs (vertices=%d)" % [surface_index, vertices.size()])
 			return false
 	return true
 
