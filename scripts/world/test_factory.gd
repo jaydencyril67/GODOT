@@ -7893,7 +7893,7 @@ func _copy_pop_debug_log() -> void:
 	var report := _get_pop_debug_report()
 	DisplayServer.clipboard_set(report)
 	if is_instance_valid(pop_debug_output):
-		pop_debug_output.text = report + "\\n\\n[Copied to clipboard]"
+		pop_debug_output.text = report + "\n\n[Copied to clipboard]"
 
 
 func _get_pop_debug_report() -> String:
