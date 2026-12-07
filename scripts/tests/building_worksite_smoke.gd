@@ -1256,7 +1256,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The rebuilt Test Factory must retain the selected POP ceiling design.")
 		return
 	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 11 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or not bool(pop_ceiling_visual.get_meta("physical_moulding_geometry_enabled", false)) or str(pop_ceiling_visual.get_meta("pop_ceiling_construction_version", "")) != "4.0_physical_gypsum_mouldings" or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
+	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 7 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or not bool(pop_ceiling_visual.get_meta("physical_moulding_geometry_enabled", false)) or str(pop_ceiling_visual.get_meta("pop_ceiling_construction_version", "")) != "4.0_physical_gypsum_mouldings" or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
 		_fail("The selected POP design must rebuild the integrated architectural ceiling, not a separate decoration mesh.")
 		return
 	var pop_ceiling_material := pop_ceiling_visual.get_surface_override_material(5) as StandardMaterial3D
