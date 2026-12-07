@@ -1056,14 +1056,41 @@ func _run_building_worksite_test() -> void:
 	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
 		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material.")
 		return
-	if not bool(rebuilt_building.get_meta("skyscraper_awning_window_room_coverage_complete", false)) or awning_minimum_per_room < 1 or awning_maximum_per_room > 3 or awning_room_counts.size() != int(rebuilt_building.get_meta("total_room_shells", -1)) or awning_records.size() != awning_transforms.size() or awning_records.size() != awning_collision_shapes.size() or awning_records.size() != awning_interaction_shapes.size():
+	if not bool(rebuilt_building.get_meta("skyscraper_awning_window_room_coverage_complete", false)) or awning_minimum_per_room < 1 or awning_maximum_per_room > 3 or awning_room_counts.size() != int(rebuilt_building.get_meta("total_room_shells", -1)) or awning_records.size() != awning_transforms.size() or awning_records.size() != awning_collision_shapes.size() or awning_records.size() != awning_interaction_shapes.size() or not bool(skyscraper_awning_windows.get_meta("matches_static_grid_cell_dimensions", false)) or not bool(skyscraper_awning_windows.get_meta("replaces_static_facade_glass_in_same_cell", false)):
 		_fail("Every skyscraper room must own between one and three operable awning panels, each with moving physical collision and an interaction target.")
 		return
 	if float(rebuilt_building.get_meta("window_closed_exterior_visual_difference", -1.0)) != 0.0 or not bool(rebuilt_building.get_meta("window_interior_hardware_only", false)) or int(rebuilt_building.get_meta("window_interior_handle_count", 0)) != awning_records.size() or not bool(skyscraper_awning_hardware.get_meta("mounting_side", "") == "interior_only"):
 		_fail("Closed awning windows must have zero exterior signature and keep all handles and hinge hardware on the room side.")
 		return
 	var first_awning_record: Dictionary = awning_records[0]
+	var expected_module_width := curtainwall_footprint.x / float(expected_long_columns)
+	var expected_module_height := float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / float(expected_tile_rows)
+	var first_module_column := int(first_awning_record.get("curtainwall_column_index", -1))
+	var first_module_row := int(first_awning_record.get("curtainwall_row_index", -1))
+	var first_module_left := -curtainwall_footprint.x * 0.5 + float(first_module_column) * expected_module_width
+	var first_module_bottom := float(first_module_row) * expected_module_height
+	var first_module_center := first_module_left + expected_module_width * 0.5
+	var first_module_top := first_module_bottom + expected_module_height
+	var first_module_plane := float(first_awning_record.get("fixed_plane_position", 0.0))
+	if str(first_awning_record.get("panel_role", "")) != "full_size_operable_curtainwall_grid_module" or first_module_column < 0 or first_module_row < 0 or not is_equal_approx(float(first_awning_record.get("width", 0.0)), expected_module_width) or not is_equal_approx(float(first_awning_record.get("height", 0.0)), expected_module_height) or not is_equal_approx(float(first_awning_record.get("center_along_wall", 0.0)), first_module_center) or not is_equal_approx(float(first_awning_record.get("bottom_y", 0.0)), first_module_bottom) or not is_equal_approx(float(first_awning_record.get("top_y", 0.0)), first_module_top):
+		_fail("Each skyscraper window must be the complete existing curtain-wall grid module, with exact module-aligned dimensions and boundaries—not a smaller pane inserted inside it.")
+		return
+	if str(rebuilt_building.get_meta("skyscraper_window_panel_role", "")) != "full_size_operable_curtainwall_grid_module" or not bool(rebuilt_building.get_meta("skyscraper_window_panels_match_grid_cell_dimensions", false)) or not bool(rebuilt_building.get_meta("skyscraper_window_panels_replace_static_glass", false)) or int(rebuilt_building.get_meta("skyscraper_window_static_glass_overlap_count", -1)) != 0:
+		_fail("The operable facade modules must replace the static glass cells instead of being layered over them.")
+		return
 	var awning_pane_mesh := awning_multimesh.mesh as ArrayMesh
+	var first_module_static_glass_overlap := false
+	for vertex in skyscraper_curtainwall_vertices:
+		if absf(vertex.z - first_module_plane) <= 0.002 and vertex.x > first_module_left + 0.02 and vertex.x < first_module_left + expected_module_width - 0.02 and vertex.y > first_module_bottom + 0.02 and vertex.y < first_module_top - 0.02:
+			first_module_static_glass_overlap = true
+			break
+	if first_module_static_glass_overlap:
+		_fail("A static curtain-wall glass surface still exists underneath the closed operable module.")
+		return
+	var first_module_mesh_bounds := awning_pane_mesh.get_aabb() if awning_pane_mesh != null else AABB()
+	if awning_pane_mesh == null or not is_equal_approx(first_module_mesh_bounds.size.x, expected_module_width) or not is_equal_approx(first_module_mesh_bounds.size.y, expected_module_height):
+		_fail("The moving glass mesh must occupy the full curtain-wall grid cell without a smaller inset border.")
+		return
 	var awning_pane_arrays: Array = awning_pane_mesh.surface_get_arrays(0) if awning_pane_mesh != null and awning_pane_mesh.get_surface_count() > 0 else []
 	var awning_pane_vertices: PackedVector3Array = awning_pane_arrays[Mesh.ARRAY_VERTEX] if awning_pane_arrays.size() > Mesh.ARRAY_VERTEX and awning_pane_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array else PackedVector3Array()
 	var awning_pane_uv2: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV2] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV2 and awning_pane_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
