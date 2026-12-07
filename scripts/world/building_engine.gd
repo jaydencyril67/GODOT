@@ -477,7 +477,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
 	preview_target.set_meta("building_engine_building_body_type", requested_building_body_type)
-	preview_target.set_meta("building_engine_glazing_profile", "opaque_dark_reflective_graphite_blue_glass")
+	preview_target.set_meta("building_engine_glazing_profile", "opaque_reflective_blue_skyscraper_curtainwall_glass" if requested_building_body_type == "Skyscraper Body" else "opaque_dark_reflective_graphite_blue_glass")
 	preview_target.set_meta("building_engine_balcony_enabled", requested_balcony_enabled)
 	preview_target.set_meta("building_engine_balcony_density", requested_balcony_density)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
