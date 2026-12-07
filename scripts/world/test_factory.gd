@@ -41,6 +41,8 @@ const SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES := 1.05
 const SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE := 0.383972
 const SKYSCRAPER_AWNING_WINDOW_TRANSITION_SECONDS := 0.42
 const SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES := 0.065
+const SKYSCRAPER_AWNING_UV_CENTER_RANGE_METRES := 64.0
+const SKYSCRAPER_AWNING_UV_HEIGHT_RANGE_METRES := 256.0
 const CURTAINWALL_TILE_PITCH_METRES := SkyscraperFacadeBuilder.TILE_PITCH_METRES
 const CURTAINWALL_TILE_GAP_METRES := SkyscraperFacadeBuilder.JOINT_WIDTH_METRES
 const CURTAINWALL_MULLION_WIDTH_METRES := SkyscraperFacadeBuilder.MULLION_WIDTH_METRES
@@ -1332,7 +1334,8 @@ func _get_skyscraper_curtainwall_profile_name() -> String:
 
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
 	var material := SkyscraperFacadeBuilder.create_glass_material()
-	material.set_shader_parameter("awning_uv_origin", Vector2(global_position.x, global_position.y))
+	material.set_shader_parameter("awning_uv_center_range", SKYSCRAPER_AWNING_UV_CENTER_RANGE_METRES)
+	material.set_shader_parameter("awning_uv_height_range", SKYSCRAPER_AWNING_UV_HEIGHT_RANGE_METRES)
 	return material
 
 
@@ -5967,6 +5970,7 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	# Absolute facade UVs are reconstructed from transformed vertex positions.
 	var glass_multimesh := MultiMesh.new()
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	glass_multimesh.use_custom_data = true
 	glass_multimesh.mesh = pane_mesh
 	glass_multimesh.instance_count = skyscraper_awning_window_data.size()
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
@@ -5982,6 +5986,7 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.set_meta("matches_static_grid_cell_dimensions", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("replaces_static_facade_glass_in_same_cell", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("same_world_space_uv_grid", true)
+	skyscraper_awning_window_glass_multimesh.set_meta("uses_per_instance_facade_uv_data", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("render_batch_count", 1)
 	window_container.add_child(skyscraper_awning_window_glass_multimesh)
 
@@ -6036,6 +6041,18 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 		skyscraper_awning_window_base_transforms.append(base_transform)
 		skyscraper_awning_window_transforms.append(base_transform)
 		glass_multimesh.set_instance_transform(window_index, base_transform)
+		# Color channels are normalized MultiMesh custom data: R = module centre
+		# along the facade, G = module top height, B = facade U direction, A = pane tag.
+		var facade_u_center := float(record.get("center_along_wall", 0.0))
+		var facade_top_y := float(record.get("top_y", 0.0))
+		var facade_u_direction := float(record.get("uv_along_sign", 1.0))
+		var instance_facade_uv := Color(
+			clampf(0.5 + facade_u_center / (2.0 * SKYSCRAPER_AWNING_UV_CENTER_RANGE_METRES), 0.0, 1.0),
+			clampf(facade_top_y / SKYSCRAPER_AWNING_UV_HEIGHT_RANGE_METRES, 0.0, 1.0),
+			1.0 if facade_u_direction > 0.0 else 0.0,
+			1.0
+		)
+		glass_multimesh.set_instance_custom_data(window_index, instance_facade_uv)
 
 		hardware_multimesh.set_instance_transform(window_index, base_transform)
 
