@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const VALID_BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
 ## Reusable building configuration engine.
@@ -16,6 +17,7 @@ const MAX_BUILDING_WIDTH_METRES := 400
 const MIN_BUILDING_DEPTH_METRES := 10
 const MIN_MULTIFLOOR_VERTICAL_ACCESS_WIDTH_METRES := MIN_BUILDING_WIDTH_METRES
 const MIN_MULTIFLOOR_VERTICAL_ACCESS_DEPTH_METRES := MIN_BUILDING_DEPTH_METRES
+const MAX_VERTICAL_ACCESS_CORES := 3
 const MAX_BUILDING_DEPTH_METRES := 400
 const BUILDING_DIMENSION_STEP_METRES := 2
 const VALID_DOOR_TYPES := ["Sliding", "Push/Pull"]
@@ -187,7 +189,12 @@ var configuration: Dictionary = {
 	"floor_color": DEFAULT_FLOOR_COLOR,
 	"ceiling_design": DEFAULT_CEILING_DESIGN,
 	"balcony_enabled": false,
-	"balcony_density": DEFAULT_BALCONY_DENSITY
+	"balcony_density": DEFAULT_BALCONY_DENSITY,
+	"stairs_enabled": true,
+	"elevators_enabled": true,
+	"staircase_count": 1,
+	"elevator_count": 2,
+	"corridor_layout": "Straight"
 }
 
 
@@ -256,6 +263,13 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_building_body_type := str(incoming.get("building_body_type", configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)))
 	var requested_balcony_enabled := bool(incoming.get("balcony_enabled", configuration.get("balcony_enabled", false)))
 	var requested_balcony_density := str(incoming.get("balcony_density", configuration.get("balcony_density", DEFAULT_BALCONY_DENSITY)))
+	var requested_stairs_enabled := bool(incoming.get("stairs_enabled", configuration.get("stairs_enabled", true)))
+	var requested_elevators_enabled := bool(incoming.get("elevators_enabled", configuration.get("elevators_enabled", true)))
+	var requested_staircase_count := int(incoming.get("staircase_count", configuration.get("staircase_count", 1)))
+	var requested_elevator_count := int(incoming.get("elevator_count", configuration.get("elevator_count", 2)))
+	var requested_corridor_layout := BuildingInternalLayoutScript.normalise_corridor_layout(
+		incoming.get("corridor_layout", configuration.get("corridor_layout", "Straight"))
+	)
 	var requested_exterior_paint_color := _normalise_paint_color(
 		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
 	)
@@ -435,6 +449,11 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"building_body_type": requested_building_body_type,
 		"balcony_enabled": requested_balcony_enabled,
 		"balcony_density": requested_balcony_density,
+		"stairs_enabled": requested_stairs_enabled,
+		"elevators_enabled": requested_elevators_enabled,
+		"staircase_count": requested_staircase_count,
+		"elevator_count": requested_elevator_count,
+		"corridor_layout": requested_corridor_layout,
 		"exterior_paint_color": requested_exterior_paint_color,
 		"interior_paint_color": requested_interior_paint_color,
 		"exterior_paint_gradient_enabled": requested_exterior_gradient_enabled,
@@ -447,8 +466,11 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"floor_color": requested_floor_color,
 		"ceiling_design": requested_ceiling_design,
 		"floor_function_availability": floor_function_availability.duplicate(true),
-		"stairs_enabled": bool(floor_function_availability["stairs"]),
-		"elevators_enabled": bool(floor_function_availability["elevators"]),
+		"stairs_enabled": requested_stairs_enabled,
+		"elevators_enabled": requested_elevators_enabled,
+		"staircase_count": requested_staircase_count,
+		"elevator_count": requested_elevator_count,
+		"corridor_layout": requested_corridor_layout,
 		"roof_enabled": bool(floor_function_availability["roof"]),
 		"automatic_roof_policy": "hip_roof_1_to_4_floors_roofless_5_plus",
 		"single_floor_vertical_access": "no_stairs_no_elevator"
@@ -495,8 +517,11 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_single_floor_vertical_access", "no_stairs_no_elevator")
 	preview_target.set_meta("building_engine_automatic_adjustments", automatic_adjustments.duplicate())
 	preview_target.set_meta("building_engine_floor_function_availability", floor_function_availability.duplicate(true))
-	preview_target.set_meta("building_engine_stairs_enabled", bool(floor_function_availability["stairs"]))
-	preview_target.set_meta("building_engine_elevators_enabled", bool(floor_function_availability["elevators"]))
+	preview_target.set_meta("building_engine_stairs_enabled", requested_stairs_enabled)
+	preview_target.set_meta("building_engine_elevators_enabled", requested_elevators_enabled)
+	preview_target.set_meta("building_engine_staircase_count", requested_staircase_count)
+	preview_target.set_meta("building_engine_elevator_count", requested_elevator_count)
+	preview_target.set_meta("building_engine_corridor_layout", requested_corridor_layout)
 	preview_target.set_meta("building_engine_roof_enabled", bool(floor_function_availability["roof"]))
 	return {
 		"ok": true,
