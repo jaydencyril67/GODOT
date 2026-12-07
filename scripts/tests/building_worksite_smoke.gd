@@ -1635,7 +1635,7 @@ func _run_building_worksite_test() -> void:
 		_fail("Interior partition metadata must scale with the selected 13-room floor plan.")
 		return
 	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
-		_fail("Short facade piers and both passenger elevators must be rebuilt in alignment with the expanded footprint.")
+		_fail("Short facade piers and the single passenger elevator must be rebuilt in alignment with the expanded footprint.")
 		return
 
 	# Regress the original failure and verify automatic room-count adaptation:
@@ -1652,20 +1652,19 @@ func _run_building_worksite_test() -> void:
 	var compact_footprint: Vector2 = compact_building.get_meta("footprint_metres", Vector2.ZERO) if compact_building != null else Vector2.ZERO
 	var compact_elevator := compact_building.find_child("TestFactoryElevatorSystem", true, false) as Node3D if compact_building != null else null
 	if not bool(compact_configuration.get("ok", false)) or compact_building == null or compact_elevator == null or not compact_footprint.is_equal_approx(Vector2(24.0, 32.0)):
-		_fail("The Test Factory must accept a compact footprint and rebuild its paired elevator system.")
+		_fail("The Test Factory must accept a compact footprint and rebuild its single elevator system.")
 		return
 	var compact_effective_configuration: Dictionary = compact_configuration.get("configuration", {})
 	if int(compact_effective_configuration.get("rooms_per_floor", -1)) != 7 or int(factory.get("rooms_per_floor")) != 7 or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 7:
 		_fail("The Building Engine and Test Factory must automatically reduce an over-capacity 27-room request to seven rooms at 24 × 32 m, reserving the fixed staircase room separately.")
 		return
-	var compact_west_cabin := compact_elevator.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
 	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
 	var expected_compact_cabin_offset := 24.0 * 0.5 + 1.65
 	if compact_elevator.get_parent() != compact_building or not is_equal_approx(float(compact_elevator.get("_building_half_length")), 12.0) or not is_equal_approx(float(compact_elevator.get_meta("building_width_metres", 0.0)), 24.0):
 		_fail("The elevator assembly must remain parented to the rebuilt building and derive its half-width from the live 24 m footprint.")
 		return
-	if compact_west_cabin == null or compact_east_cabin == null or not is_equal_approx(compact_west_cabin.position.x, -expected_compact_cabin_offset) or not is_equal_approx(compact_east_cabin.position.x, expected_compact_cabin_offset):
-		_fail("Both passenger cabins must move to the compact building's side edges instead of remaining at their original 48 m-wide positions.")
+	if compact_east_cabin == null or compact_elevator.find_child("ElevatorCabinBody_West", true, false) != null or not is_equal_approx(compact_east_cabin.position.x, expected_compact_cabin_offset):
+		_fail("The single east-side passenger cabin must move to the compact building edge while the west side remains reserved for the external staircase.")
 		return
 	factory.queue_free()
 	await process_frame
