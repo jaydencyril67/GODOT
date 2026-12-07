@@ -1,5 +1,5 @@
 extends Node3D
-## Paired, physics-synchronised passenger lifts for the Test Factory.
+## Single, physics-synchronised passenger lift for the Test Factory.
 
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
 
