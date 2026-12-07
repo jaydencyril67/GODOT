@@ -5869,6 +5869,8 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.set_meta("same_world_space_uv_grid", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("render_batch_count", 1)
 	window_container.add_child(skyscraper_awning_window_glass_multimesh)
+	# Refresh instance payload once the MultiMesh has entered the scene tree.
+	call_deferred("_refresh_skyscraper_awning_window_custom_data")
 
 	var hardware_multimesh := MultiMesh.new()
 	hardware_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -6021,6 +6023,22 @@ func _update_skyscraper_awning_window_collision(window_index: int) -> void:
 				Basis.IDENTITY, Vector3(0.0, -height * 0.5, -SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES)
 			)
 
+
+
+func _refresh_skyscraper_awning_window_custom_data() -> void:
+	var multimesh := skyscraper_awning_window_glass_multimesh.multimesh if is_instance_valid(skyscraper_awning_window_glass_multimesh) else null
+	if multimesh == null or not multimesh.use_custom_data:
+		return
+	var center_range := maxf(building_size.x, 1.0)
+	var height_range := maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0)
+	for window_index in range(mini(multimesh.instance_count, skyscraper_awning_window_data.size())):
+		var record: Dictionary = skyscraper_awning_window_data[window_index]
+		multimesh.set_instance_custom_data(window_index, Color(
+			clampf(float(record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0),
+			clampf(float(record.get("top_y", 0.0)) / height_range, 0.0, 1.0),
+			1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
+			1.0
+		))
 
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
