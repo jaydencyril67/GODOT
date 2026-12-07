@@ -610,7 +610,7 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
-		effective_width, effective_depth, building_shape, floor_count > 1
+		effective_width, effective_depth, building_shape, false
 	)
 
 
@@ -2529,9 +2529,9 @@ func _build_test_factory_building() -> void:
 	interior_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_detail_visual.set_meta("room_door_frame_count", total_room_door_count)
 	interior_detail_visual.set_meta("ceiling_edge_detail_level_count", 0)
-	interior_detail_visual.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	interior_detail_visual.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
-	interior_detail_visual.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
+	interior_detail_visual.set_meta("stair_tread_nosing_count", 0)
+	interior_detail_visual.set_meta("stair_landing_edge_detail_count", 0)
+	interior_detail_visual.set_meta("stair_finish_profile", "stair_edge_details_are_built_in_the_external_stair_module")
 	interior_detail_visual.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
 	interior_detail_visual.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
 	interior_detail_visual.set_meta("window_sill_drip_detail_count", window_data.size())
@@ -2602,6 +2602,9 @@ func _build_test_factory_building() -> void:
 		external_stair_details.material_override = interior_detail_material
 		external_stair_details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		external_stair_details.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		external_stair_details.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_details.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
+		external_stair_details.set_meta("finish_profile", "low_profile_satin_nosings_on_all_external_treads_and_landing_transitions")
 		external_stair_root.add_child(external_stair_details)
 		var external_stair_collision_body := StaticBody3D.new()
 		external_stair_collision_body.name = "ExternalStairCollision"
