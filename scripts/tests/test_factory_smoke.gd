@@ -1269,8 +1269,8 @@ func _run_test_factory_test() -> void:
 	if int(glazing_visual.get_meta("pane_count", -1)) != 3:
 		_fail("The static glazing mesh must contain only the two entrance side lights and one transom.")
 		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3 or not bool(glazing_visual.get_meta("legacy_window_panes_removed", false)):
-		_fail("The static glazing mesh must contain no conventional window panes; the three fixed entrance panels must remain.")
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3 or str(glazing_visual.get_meta("static_glazing_role", "")) != "entrance_side_lights_and_transom_only":
+		_fail("The static glazing mesh must contain only the three entrance panels; conventional window glass belongs to the operable-window system.")
 		return
 	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 3:
 		_fail("Only the three fixed entrance side-light and transom panels may remain in the static glazing surface.")
