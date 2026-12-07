@@ -1330,7 +1330,10 @@ func _get_skyscraper_curtainwall_profile_name() -> String:
 
 
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
-	return SkyscraperFacadeBuilder.create_glass_material()
+	var material := SkyscraperFacadeBuilder.create_glass_material()
+	material.set_shader_parameter("awning_uv_center_range", maxf(building_size.x, 1.0))
+	material.set_shader_parameter("awning_uv_height_range", maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0))
+	return material
 
 
 func _create_conventional_vision_glass_material() -> ShaderMaterial:
@@ -5917,9 +5920,9 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 		glass_multimesh.set_instance_custom_data(
 			window_index,
 			Color(
-				float(record.get("center_along_wall", 0.0)),
-				float(record.get("top_y", 0.0)),
-				float(record.get("uv_along_sign", 1.0)),
+				clampf(float(record.get("center_along_wall", 0.0)) / maxf(building_size.x, 1.0) + 0.5, 0.0, 1.0),
+				clampf(float(record.get("top_y", 0.0)) / maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0), 0.0, 1.0),
+				1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
 				1.0
 			)
 		)
