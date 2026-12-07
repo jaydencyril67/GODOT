@@ -2744,7 +2744,8 @@ func _build_test_factory_building() -> void:
 		exterior_paint_gradient_direction,
 		interior_paint_gradient_enabled,
 		interior_paint_gradient_color,
-		interior_paint_gradient_direction
+		interior_paint_gradient_direction,
+		true
 	):
 		push_error("[TestFactory] Building paint materials could not be applied after geometry generation.")
 		return
@@ -7947,7 +7948,8 @@ func _apply_building_paint_visuals(
 	next_exterior_gradient_direction: int = 0,
 	next_interior_gradient_enabled: bool = false,
 	next_interior_gradient_color: Color = Color("#536DFE"),
-	next_interior_gradient_direction: int = 0
+	next_interior_gradient_direction: int = 0,
+	preserve_default_skyscraper_graphite: bool = false
 ) -> bool:
 	if not is_instance_valid(building):
 		return false
@@ -7965,7 +7967,11 @@ func _apply_building_paint_visuals(
 	# Graphite is the default structural finish. Once the player applies paint,
 	# the selected solid color or gradient updates the structural frame while
 	# the separate opaque vision-glass material remains unchanged.
-	var applied_exterior_base_color := next_exterior_color
+	var applied_exterior_base_color := (
+		Color("#0A1B2B")
+		if preserve_default_skyscraper_graphite and active_building_body_type == "Skyscraper Body" and not next_exterior_gradient_enabled
+		else next_exterior_color
+	)
 	var exterior_material: Material
 	if next_exterior_gradient_enabled:
 		exterior_material = _create_building_gradient_material(
