@@ -2268,7 +2268,7 @@ func _set_active_paint_draft_color(color: Color) -> void:
 		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
 	if is_instance_valid(paint_hue_bar):
 		paint_hue_bar.set_hue(color.h)
-	if is_instance_valid(paint_gradient_preview_swatch):
+	if is_instance_valid(paint_preview_gradient_swatch):
 		_refresh_paint_picker_controls()
 
 
