@@ -7962,14 +7962,10 @@ func _apply_building_paint_visuals(
 		if active_building_body_type == "Skyscraper Body"
 		else _create_stage_5_1_exterior_concrete_material()
 	)
-	# Keep the unpainted skyscraper structure on its approved graphite finish.
-	# When a gradient is explicitly selected, tint the structural facade with the
-	# chosen exterior colours while leaving the shared vision-glass panels intact.
-	var applied_exterior_base_color := (
-		next_exterior_color
-		if active_building_body_type != "Skyscraper Body" or next_exterior_gradient_enabled
-		else Color("#0A1B2B")
-	)
+	# Graphite is the default structural finish. Once the player applies paint,
+	# the selected solid color or gradient updates the structural frame while
+	# the separate opaque vision-glass material remains unchanged.
+	var applied_exterior_base_color := next_exterior_color
 	var exterior_material: Material
 	if next_exterior_gradient_enabled:
 		exterior_material = _create_building_gradient_material(
