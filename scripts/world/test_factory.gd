@@ -2551,6 +2551,9 @@ func _build_test_factory_building() -> void:
 		return
 	collision.shape = collision_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
+	var floor_plate_collision_count := _add_floor_plate_collisions(collision_body)
+	collision_body.set_meta("walkable_floor_plate_collision_count", floor_plate_collision_count)
+	building.set_meta("floor_plate_collision_shape_count", floor_plate_collision_count)
 	for floor_index in range(floor_count - 1):
 		var stair_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
@@ -3156,6 +3159,106 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 		Vector3(STAIR_TRANSFER_LANDING_LENGTH, 0.18, stair_landing_width),
 		Vector3(stair_start_x - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
 			floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09, stair_z_center))
+
+
+func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
+	# Keep walkable floors on simple convex box shapes. The visual slab is an
+	# intentionally open-bottom mesh so the POP finish owns its underside;
+	# relying on that open render mesh as the only floor collider is fragile.
+	# These boxes share the existing StaticBody3D and preserve the stairwell void.
+	var collision_count := 0
+	var half_x := building_size.x * 0.5
+	var half_z := building_size.y * 0.5
+	for floor_index in range(floor_count):
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var rear_start_z := -half_z
+		var rear_finish_z := -CORRIDOR_HALF_WIDTH
+		var opening_start_z := maxf(rear_start_z, STAIR_OPENING_MIN_Z)
+		var opening_finish_z := minf(rear_finish_z, STAIR_OPENING_MAX_Z)
+		var region_index := 0
+		if floor_index == 0 or opening_finish_z <= opening_start_z:
+			if _add_floor_plate_collision_box(
+				collision_body, floor_index, region_index,
+				Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
+				Vector3(building_size.x, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
+			):
+				collision_count += 1
+			region_index += 1
+		else:
+			var left_width := stair_opening_min_x + half_x
+			var right_width := half_x - stair_opening_max_x
+			var opening_width := stair_opening_max_x - stair_opening_min_x
+			var lower_depth := opening_start_z - rear_start_z
+			var upper_depth := rear_finish_z - opening_finish_z
+			if left_width > 0.0:
+				if _add_floor_plate_collision_box(
+					collision_body, floor_index, region_index,
+					Vector3(-half_x + left_width * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
+					Vector3(left_width, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
+				):
+					collision_count += 1
+				region_index += 1
+			if right_width > 0.0:
+				if _add_floor_plate_collision_box(
+					collision_body, floor_index, region_index,
+					Vector3(stair_opening_max_x + right_width * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
+					Vector3(right_width, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
+				):
+					collision_count += 1
+				region_index += 1
+			if lower_depth > 0.0:
+				if _add_floor_plate_collision_box(
+					collision_body, floor_index, region_index,
+					Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, rear_start_z + lower_depth * 0.5),
+					Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth)
+				):
+					collision_count += 1
+				region_index += 1
+			if upper_depth > 0.0:
+				if _add_floor_plate_collision_box(
+					collision_body, floor_index, region_index,
+					Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, opening_finish_z + upper_depth * 0.5),
+					Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth)
+				):
+					collision_count += 1
+				region_index += 1
+
+		# The corridor and front room band remain continuous on every floor.
+		if _add_floor_plate_collision_box(
+			collision_body, floor_index, region_index,
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0),
+			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, CORRIDOR_HALF_WIDTH * 2.0)
+		):
+			collision_count += 1
+		region_index += 1
+		var front_start_z := CORRIDOR_HALF_WIDTH
+		var front_finish_z := half_z
+		if _add_floor_plate_collision_box(
+			collision_body, floor_index, region_index,
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (front_start_z + front_finish_z) * 0.5),
+			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, front_finish_z - front_start_z)
+		):
+			collision_count += 1
+	return collision_count
+
+
+func _add_floor_plate_collision_box(
+	collision_body: StaticBody3D,
+	floor_index: int,
+	region_index: int,
+	center: Vector3,
+	dimensions: Vector3
+) -> bool:
+	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.z <= 0.0:
+		return false
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.name = "FloorPlateCollision_Floor%02d_Region%02d" % [floor_index + 1, region_index + 1]
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	collision_shape.shape = box
+	collision_shape.position = center
+	collision_body.add_child(collision_shape)
+	return true
 
 
 func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
