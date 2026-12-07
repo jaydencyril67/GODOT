@@ -1356,7 +1356,7 @@ func _get_skyscraper_curtainwall_profile_name() -> String:
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
 	# Fixed curtain-wall panels and operable window panels share this exact
 	# opaque vision-glass resource. Matching the same tint, roughness, metallic
-	# response, specular level and reflected-sky Fresnel keeps closed windows
+	# response, specular level and zero-clearcoat finish keep closed windows
 	# visually indistinguishable from every surrounding facade panel.
 	# The same cached graphite resource is also used by conventional windows,
 	# elevator glazing, balcony guards and balcony sliding-door panes.
@@ -2296,7 +2296,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("single_combined_textured_mesh", true)
 	visual.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	visual.set_meta("painted_surface_index", 2 if building_body_type == "Skyscraper Body" else 0)
-	visual.set_meta("body_visual_profile", "structural_stair_core_plus_continuous_planar_dark_navy_curtainwall_with_integrated_graphite_mullions" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
+	visual.set_meta("body_visual_profile", "structural_stair_core_plus_continuous_planar_anodised_graphite_curtainwall_with_integrated_graphite_mullions" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
 	visual.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	visual.set_meta("megacolumn_count", 0)
 	visual.set_meta("secondary_structural_column_count", 0 if building_body_type == "Skyscraper Body" else 20)
@@ -2308,7 +2308,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("curtainwall_individual_glass_box_count", 0)
 	visual.set_meta("curtainwall_surface_roughness", float(building.get_meta("curtainwall_surface_roughness", 0.0)))
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
-	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_dark_navy_glass_with_shader_square_grid_integrated_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
+	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_anodised_graphite_glass_with_shader_square_grid_integrated_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
 	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2 * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
