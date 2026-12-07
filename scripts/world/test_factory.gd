@@ -6867,7 +6867,7 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	balcony_door_multimesh.set_meta("glass_surface_index", 0)
 	balcony_door_multimesh.set_meta("frame_surface_index", 1)
-	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_elevator_and_balcony", true)
+	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_and_balcony", true)
 	balcony_door_multimesh.set_meta("glazing_material_shared_across_all_building_glass", true)
 	balcony_door_multimesh.set_meta("glass_tint_hex", "#4F91B2")
 	balcony_door_multimesh.set_meta("glazing_surface_metallic", 0.16)
