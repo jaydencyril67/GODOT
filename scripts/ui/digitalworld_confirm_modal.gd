@@ -130,51 +130,214 @@ func show_fullscreen_custom_prompt(
 	_full_screen_prompt.z_index = 10
 	_root.add_child(_full_screen_prompt)
 
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compact := viewport_size.x < 620.0 or viewport_size.y < 560.0
+	var panel_width := minf(760.0, maxf(280.0, viewport_size.x - 36.0))
+
+	var center := CenterContainer.new()
+	center.name = "SelectionPromptCenter"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_STOP
+	_full_screen_prompt.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.name = "SelectionPromptPanel"
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	panel.custom_minimum_size = Vector2(panel_width, 0.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#171C20")
+	panel_style.border_color = Color("#5B4932")
+	panel_style.set_border_width_all(1)
+	panel_style.border_width_top = 3
+	panel_style.set_corner_radius_all(20)
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
+	panel_style.shadow_size = 24
+	panel_style.shadow_offset = Vector2(0.0, 9.0)
+	panel_style.anti_aliasing = true
+	panel_style.content_margin_left = 0.0
+	panel_style.content_margin_right = 0.0
+	panel_style.content_margin_top = 0.0
+	panel_style.content_margin_bottom = 0.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	_full_screen_prompt.add_child(margin)
+	margin.name = "SelectionPromptPadding"
+	margin.add_theme_constant_override("margin_left", 18 if compact else 24)
+	margin.add_theme_constant_override("margin_right", 18 if compact else 24)
+	margin.add_theme_constant_override("margin_top", 16 if compact else 22)
+	margin.add_theme_constant_override("margin_bottom", 16 if compact else 22)
+	panel.add_child(margin)
 
 	var layout := VBoxContainer.new()
+	layout.name = "SelectionPromptLayout"
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_theme_constant_override("separation", 10)
+	layout.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	layout.add_theme_constant_override("separation", 12 if compact else 16)
 	margin.add_child(layout)
 
+	var accent := ColorRect.new()
+	accent.name = "SelectionPromptAccent"
+	accent.color = Color("#D2A15C")
+	accent.custom_minimum_size = Vector2(72.0, 3.0)
+	accent.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(accent)
+
 	var header := HBoxContainer.new()
+	header.name = "SelectionPromptHeader"
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_theme_constant_override("separation", 10)
+	header.custom_minimum_size.y = 44.0
+	header.add_theme_constant_override("separation", 12)
 	layout.add_child(header)
 
-	var heading := _make_label(title_text.to_upper(), 23, Color("#EEE9DF"))
+	var heading := _make_label(title_text.to_upper(), 24 if compact else 27, Color("#EEE9DF"))
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#F1E9DB"))
+	heading.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.45))
+	heading.add_theme_constant_override("shadow_offset_y", 1)
+	var heading_font := FontVariation.new()
+	heading_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
+	heading_font.variation_embolden = 0.65
+	heading.add_theme_font_override("font", heading_font)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(heading)
 
 	var close_button := Button.new()
+	close_button.name = "SelectionPromptCloseButton"
 	close_button.text = "CLOSE  ×"
-	close_button.custom_minimum_size = Vector2(104, 44)
+	close_button.custom_minimum_size = Vector2(104.0, 42.0 if compact else 46.0)
 	_style_button(close_button, false)
+	close_button.add_theme_font_size_override("font_size", 14)
 	close_button.pressed.connect(_cancel)
 	header.add_child(close_button)
 
+	var content_surface := PanelContainer.new()
+	content_surface.name = "SelectionPromptContentSurface"
+	content_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_surface.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var content_style := StyleBoxFlat.new()
+	content_style.bg_color = Color("#20262A")
+	content_style.border_color = Color("#394146")
+	content_style.set_border_width_all(1)
+	content_style.set_corner_radius_all(14)
+	content_style.anti_aliasing = true
+	content_style.content_margin_left = 0.0
+	content_style.content_margin_right = 0.0
+	content_style.content_margin_top = 0.0
+	content_style.content_margin_bottom = 0.0
+	content_surface.add_theme_stylebox_override("panel", content_style)
+	layout.add_child(content_surface)
+
+	var content_padding := MarginContainer.new()
+	content_padding.name = "SelectionPromptContentPadding"
+	content_padding.add_theme_constant_override("margin_left", 16 if compact else 20)
+	content_padding.add_theme_constant_override("margin_right", 16 if compact else 20)
+	content_padding.add_theme_constant_override("margin_top", 14 if compact else 18)
+	content_padding.add_theme_constant_override("margin_bottom", 14 if compact else 18)
+	content_surface.add_child(content_padding)
+
 	if is_instance_valid(_custom_content):
 		_custom_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_custom_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		layout.add_child(_custom_content)
+		_custom_content.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		content_padding.add_child(_custom_content)
+		_style_fullscreen_custom_content(_custom_content)
 
 	var apply_button := Button.new()
+	apply_button.name = "SelectionPromptApplyButton"
 	apply_button.text = action_text.to_upper()
-	apply_button.custom_minimum_size = Vector2(0, 52)
+	apply_button.custom_minimum_size = Vector2(0.0, 48.0 if compact else 54.0)
 	apply_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_button(apply_button, true)
+	apply_button.add_theme_font_size_override("font_size", 17 if compact else 18)
 	apply_button.pressed.connect(_confirm)
 	layout.add_child(apply_button)
 
 	_open_overlay()
+
+
+func _style_fullscreen_custom_content(content_root: Control) -> void:
+	var modal_font := FontVariation.new()
+	modal_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
+	modal_font.variation_embolden = 0.45
+	_style_fullscreen_prompt_node(content_root, modal_font)
+
+
+func _style_fullscreen_prompt_node(node: Node, modal_font: Font) -> void:
+	if node is HSlider:
+		_style_fullscreen_prompt_slider(node as HSlider)
+	elif node is Label:
+		var label := node as Label
+		label.add_theme_font_override("font", modal_font)
+		if label.name.ends_with("PickerCurrentValue") or label.name.ends_with("CurrentValue"):
+			label.add_theme_color_override("font_color", Color("#F0C98F"))
+			label.add_theme_font_size_override("font_size", 25)
+			label.custom_minimum_size.y = maxf(label.custom_minimum_size.y, 44.0)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		elif label.name.to_lower().contains("hint"):
+			label.add_theme_color_override("font_color", Color("#B9C1C4"))
+			label.add_theme_font_size_override("font_size", 13)
+			label.custom_minimum_size.y = maxf(label.custom_minimum_size.y, 42.0)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		elif label.get_parent() is HBoxContainer and str(label.get_parent().name).ends_with("SliderRange"):
+			label.add_theme_color_override("font_color", Color("#9EA8AD"))
+			label.add_theme_font_size_override("font_size", 13)
+			label.custom_minimum_size.y = maxf(label.custom_minimum_size.y, 22.0)
+	for child in node.get_children():
+		_style_fullscreen_prompt_node(child, modal_font)
+
+
+func _style_fullscreen_prompt_slider(slider: HSlider) -> void:
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size.y = maxf(slider.custom_minimum_size.y, 58.0)
+	slider.set_meta("alert_modal_slider_styled", true)
+
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#11171A")
+	track.border_color = Color("#424B50")
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(9)
+	track.content_margin_top = 8.0
+	track.content_margin_bottom = 8.0
+	track.anti_aliasing = true
+	slider.add_theme_stylebox_override("slider", track)
+
+	var filled_track := StyleBoxFlat.new()
+	filled_track.bg_color = Color("#A87535")
+	filled_track.set_corner_radius_all(9)
+	filled_track.content_margin_top = 8.0
+	filled_track.content_margin_bottom = 8.0
+	filled_track.anti_aliasing = true
+	slider.add_theme_stylebox_override("grabber_area", filled_track)
+
+	var highlighted_track := filled_track.duplicate() as StyleBoxFlat
+	highlighted_track.bg_color = Color("#D2A15C")
+	slider.add_theme_stylebox_override("grabber_area_highlight", highlighted_track)
+	slider.add_theme_icon_override("grabber", _make_prompt_slider_grabber(false))
+	slider.add_theme_icon_override("grabber_highlight", _make_prompt_slider_grabber(true))
+
+
+func _make_prompt_slider_grabber(highlighted: bool) -> Texture2D:
+	var image := Image.create(40, 40, false, Image.FORMAT_RGBA8)
+	var center := Vector2(19.5, 19.5)
+	for y in range(40):
+		for x in range(40):
+			var distance := Vector2(float(x), float(y)).distance_to(center)
+			if distance <= 18.0:
+				var color := Color("#101619")
+				if distance <= 15.0:
+					color = Color("#D2A15C") if highlighted else Color("#B77D38")
+				if distance <= 11.5:
+					color = Color("#F0C98F") if highlighted else Color("#E2B46F")
+				if distance <= 5.0:
+					color = Color("#FFF0D4")
+				image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
 
 
 func show_custom_picker(options: Array, title_text: String, selected_value: String, on_selected: Callable) -> void:
