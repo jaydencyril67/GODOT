@@ -363,14 +363,18 @@ func _run_test_factory_test() -> void:
 	if (
 		factory_source.contains("var ceiling_finish_geometry")
 		or factory_source.contains("func _append_ceiling_finish(")
-		or factory_source.contains("var integrated_floor_underside_mesh")
+		or factory_source.contains("func _build_pop_ceiling_design_mesh(")
 		or factory_source.contains("func _build_combined_pop_ceiling_mesh(")
+		or factory_source.contains("PopCeilingBuilder.create_room_template(")
+		or factory_source.contains("PopCeilingBuilder.append_room_instance(")
 		or not factory_source.contains("func _append_integrated_pop_underside_backing(")
+		or not factory_source.contains("func _append_pop_ceiling_design_geometry(")
+		or not factory_source.contains("PopCeilingBuilder.append_room_profile_instance(")
 		or not factory_source.contains("var floor_underside_geometry := SurfaceTool.new()")
 		or not factory_source.contains("floor_underside_geometry.commit_to_arrays()")
 		or not factory_source.contains("combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)")
 	):
-		_fail("POP construction must replace the original floor-slab undersides as raw geometry arrays on the existing floor mesh; no temporary or detached POP mesh is accepted.")
+		_fail("POP profiles must write directly into the existing floor underside SurfaceTool and become floor-mesh arrays; no room-template or detached POP mesh is accepted.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
@@ -619,11 +623,14 @@ func _run_test_factory_test() -> void:
 	var min_pop_vertices := 2147483647
 	var max_pop_vertices := 0
 	for pop_design_name in all_pop_designs:
-		var generated_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
-		if generated_pop_mesh == null or generated_pop_mesh.get_surface_count() != 1:
-			_fail("Each catalogue choice must generate a valid combined POP mesh: " + pop_design_name)
+		var generated_pop_tool := SurfaceTool.new()
+		generated_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not bool(factory.call("_append_pop_ceiling_design_geometry", generated_pop_tool, pop_design_name)):
+			_fail("The selected POP catalogue design could not write into the floor geometry: " + pop_design_name)
 			return
-		var pop_arrays: Array = generated_pop_mesh.surface_get_arrays(0)
+		generated_pop_tool.generate_normals()
+		generated_pop_tool.index()
+		var pop_arrays: Array = generated_pop_tool.commit_to_arrays()
 		var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
 		if pop_vertices.is_empty():
 			_fail("The POP profile must contain visible raised geometry: " + pop_design_name)
@@ -636,8 +643,14 @@ func _run_test_factory_test() -> void:
 	var structural_shell_bounds_before_pop := building_visual.mesh.get_aabb()
 	var stair_void_bounds: Rect2 = building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	for pop_design_name in all_pop_designs:
-		var bounded_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
-		var bounded_pop_arrays: Array = bounded_pop_mesh.surface_get_arrays(0)
+		var bounded_pop_tool := SurfaceTool.new()
+		bounded_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not bool(factory.call("_append_pop_ceiling_design_geometry", bounded_pop_tool, pop_design_name)):
+			_fail("A POP design could not be written for bounds verification: " + pop_design_name)
+			return
+		bounded_pop_tool.generate_normals()
+		bounded_pop_tool.index()
+		var bounded_pop_arrays: Array = bounded_pop_tool.commit_to_arrays()
 		var bounded_pop_vertices: PackedVector3Array = bounded_pop_arrays[Mesh.ARRAY_VERTEX]
 		for pop_vertex in bounded_pop_vertices:
 			if absf(pop_vertex.x) > building_size.x * 0.5 + 0.001 or absf(pop_vertex.z) > building_size.y * 0.5 + 0.001:
