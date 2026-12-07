@@ -1301,15 +1301,15 @@ func _run_test_factory_test() -> void:
 		_fail("Long-wall windows must derive from room centres while end-wall spacing and vertical alignment remain consistent.")
 		return
 
-	var glazing_material := glazing_visual.material_override as StandardMaterial3D
-	if glazing_material == null or glazing_material.albedo_texture != null:
-		_fail("Window glazing must use one shared material without textures.")
+	var glazing_material := glazing_visual.material_override as ShaderMaterial
+	if glazing_material == null or glazing_material.shader == null or not glazing_material.shader.code.contains("depth_draw_opaque"):
+		_fail("Window glazing must use one shared opaque shader material without textures.")
 		return
-	if glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or glazing_material.albedo_color != Color("#17232D") or not is_equal_approx(glazing_material.albedo_color.a, 1.0) or not is_equal_approx(glazing_material.metallic, 0.78):
-		_fail("Every fixed window pane must be opaque dark reflective graphite-blue glass; see-through glazing is not allowed.")
+	if glazing_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_metallic")), 0.06) or bool(glazing_material.get_shader_parameter("module_grid_enabled")):
+		_fail("Fixed facade windows and entrance panes must use the opaque navy vision-glass finish without the curtain-wall module grid.")
 		return
-	if not is_equal_approx(glazing_material.roughness, 0.12) or not glazing_material.clearcoat_enabled or not is_equal_approx(glazing_material.clearcoat, 0.92) or not is_equal_approx(glazing_material.clearcoat_roughness, 0.06) or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
-		_fail("Fixed entrance glazing must retain its hard dark-reflective finish without transparency.")
+	if not is_equal_approx(float(glazing_material.get_shader_parameter("specular_strength")), 0.68) or not is_equal_approx(float(glazing_material.get_shader_parameter("fresnel_strength")), 0.16) or glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#6685A5") or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper" or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
+		_fail("Fixed glazing must retain the matched broad reflections and controlled Fresnel response.")
 		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
