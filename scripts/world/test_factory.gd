@@ -38,7 +38,6 @@ const CURTAINWALL_MULLION_WIDTH_METRES := 0.075
 const CURTAINWALL_FRAME_DEPTH_METRES := 0.11
 const CURTAINWALL_TRANSOM_HEIGHT_METRES := 0.065
 const CURTAINWALL_SPANDREL_HEIGHT_METRES := 0.42
-const CURTAINWALL_GLASS_JOINT_GAP_METRES := 0.035
 const BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
 const BALCONY_WIDTH := 3.6
@@ -1281,6 +1280,18 @@ func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
 	material.metallic = 0.0
 	_stage_5_2_graphite_facade_material = material
 	return _stage_5_2_graphite_facade_material
+
+
+func _get_skyscraper_curtainwall_panel_count() -> int:
+	var long_module_count := ceili(building_size.x / CURTAINWALL_MODULE_WIDTH_METRES)
+	var short_module_count := ceili(building_size.y / CURTAINWALL_MODULE_WIDTH_METRES)
+	return floor_count * 2 * (long_module_count + short_module_count)
+
+
+func _get_factory_facade_component_label() -> String:
+	if building_body_type == "Skyscraper Body":
+		return "GLASS MODULES: %d" % _get_skyscraper_curtainwall_panel_count()
+	return "WINDOWS: %d" % window_opening_count
 
 
 func _get_skyscraper_curtainwall_profile_name() -> String:
@@ -6331,7 +6342,7 @@ func _build_interface() -> void:
 
 	factory_details_label = Label.new()
 	factory_details_label.name = "TestFactoryDetails"
-	factory_details_label.text = "WINDOWS: %d     TEXTURES: 0     FURNITURE: 0" % window_opening_count
+	factory_details_label.text = "%s     TEXTURES: 0     FURNITURE: 0" % _get_factory_facade_component_label()
 	factory_details_label.position = Vector2(17.0, 91.0)
 	factory_details_label.add_theme_font_size_override("font_size", 10)
 	factory_details_label.add_theme_color_override("font_color", Color("#D4D4D4"))
@@ -7102,7 +7113,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	if floor_count > 1 and is_instance_valid(floor_overlay_parent):
 		_build_elevator_selection_overlay(floor_overlay_parent)
 	if is_instance_valid(factory_details_label):
-		factory_details_label.text = "WINDOWS: %d     ROOMS: %d     TEXTURES: 0" % [window_opening_count, total_room_count]
+		factory_details_label.text = "%s     ROOMS: %d     TEXTURES: 0" % [_get_factory_facade_component_label(), total_room_count]
 	set_meta("building_engine_floor_count", floor_count)
 	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 	set_meta("building_engine_building_width_metres", building_size.x)
