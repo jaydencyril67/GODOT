@@ -3842,7 +3842,7 @@ func _get_door_design_profile() -> Dictionary:
 				"hardware_color": Color("#303C42"),
 				"entrance_panel_color": _get_building_glass_color(),
 				"roughness": 0.12, "metallic": 0.76, "transparent": false,
-				"surface_finish_profile": "satin_aluminium_frame_dark_reflective_opaque_glass_dark_metal_pulls",
+				"surface_finish_profile": "satin_aluminium_frame_blue_reflective_opaque_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		"Wood":
