@@ -130,13 +130,13 @@ static func _append_deformed_rect_surface(
 			var b := Vector3(center.x + x1, base_y + _get_surface_offset(design_name, local_b, width, depth, medallion_centres), center.y + z0)
 			var c := Vector3(center.x + x1, base_y + _get_surface_offset(design_name, local_c, width, depth, medallion_centres), center.y + z1)
 			var d := Vector3(center.x + x0, base_y + _get_surface_offset(design_name, local_d, width, depth, medallion_centres), center.y + z1)
-			# Clockwise from above: the visible ceiling normals point down into the room.
+			# Reverse the top-face winding so the underside normals point down into the room.
 			tool.add_vertex(a)
+			tool.add_vertex(c)
 			tool.add_vertex(b)
-			tool.add_vertex(c)
 			tool.add_vertex(a)
-			tool.add_vertex(c)
 			tool.add_vertex(d)
+			tool.add_vertex(c)
 
 
 static func _get_surface_offset(
