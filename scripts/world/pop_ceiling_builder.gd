@@ -115,7 +115,7 @@ static func _append_deformed_rect_surface(
 	var rows := clampi(ceili(depth / MAX_GRID_SPACING_METRES), 8, 64)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
-	var base_y := ceiling_y + SURFACE_INSET_METRES
+	var base_y := ceiling_y - SURFACE_INSET_METRES
 
 	for column in range(columns):
 		var x0 := -half_width + width * float(column) / float(columns)
