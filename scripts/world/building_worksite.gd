@@ -1138,7 +1138,7 @@ func _on_numeric_slider_changed(
 			float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 		)
 		var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
-			preview_width, preview_depth, selected_building_shape, selected_floor_count > 1
+			preview_width, preview_depth, selected_building_shape, false
 		)
 		var rooms_after_apply := mini(
 			selected_rooms_per_floor,
