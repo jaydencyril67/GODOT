@@ -1121,7 +1121,7 @@ func _build_hall_call_stations() -> void:
 	indicator_visual.material_override = indicator_material
 	indicator_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	indicator_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	indicator_visual.set_meta("direction_arrow_count", floor_count * 4)
+	indicator_visual.set_meta("direction_arrow_count", floor_count * 2)
 	indicator_visual.set_meta("arrow_profile", "emissive_up_and_down_triangles_on_hall_call_buttons")
 	add_child(indicator_visual)
 
