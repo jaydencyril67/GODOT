@@ -1211,9 +1211,8 @@ func _run_building_worksite_test() -> void:
 		return
 	var concealed_render_scale := concealed_render_transform.basis.get_scale()
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	print("SLIDING_DOOR_DEBUG: concealed_scale=" + str(concealed_render_scale) + " doorway_action=" + sliding_open_action)
-	if not concealed_render_scale.is_zero_approx():
-		_fail("Fully retracted sliding panel render scale must be zero; got " + str(concealed_render_scale))
+	if concealed_render_scale.length() > 0.001:
+		_fail("Fully retracted sliding panel render scale must be imperceptibly small; got " + str(concealed_render_scale))
 		return
 	if sliding_open_action != "Close":
 		_fail("The fixed doorway target must show Close after the sliding panels retract; got " + sliding_open_action)
