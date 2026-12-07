@@ -2088,6 +2088,9 @@ func _build_test_factory_building() -> void:
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		var corridor_branches := _get_corridor_branch_rectangles()
+		var corridor_spine_regions: Array[Rect2] = [
+			Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))
+		]
 		var rear_exclusions: Array[Rect2] = []
 		var front_exclusions: Array[Rect2] = []
 		if floor_index > 0:
@@ -2106,7 +2109,7 @@ func _build_test_factory_building() -> void:
 		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, rear_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, front_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y,
-			[Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))],
+			corridor_spine_regions,
 			false, open_bottom_slab_mesh, stair_surface_plane)
 		for branch_rect in corridor_branches:
 			_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y, [branch_rect], false, open_bottom_slab_mesh, stair_surface_plane)
@@ -2114,7 +2117,7 @@ func _build_test_factory_building() -> void:
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, rear_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, front_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
-			[Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))],
+			corridor_spine_regions,
 			true, open_bottom_slab_mesh, stair_surface_plane)
 		for branch_rect in corridor_branches:
 			_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y, [branch_rect], true, open_bottom_slab_mesh, stair_surface_plane)
