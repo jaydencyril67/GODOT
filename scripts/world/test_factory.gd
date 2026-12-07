@@ -7849,7 +7849,7 @@ void fragment() {
 	material.set_shader_parameter("building_height", building_total_height)
 	material.set_shader_parameter("surface_roughness", base_material.roughness)
 	material.set_shader_parameter("surface_metallic", base_material.metallic)
-	material.set_shader_parameter("surface_specular", base_material.specular)
+	material.set_shader_parameter("surface_specular", 0.5)
 	return material
 
 
