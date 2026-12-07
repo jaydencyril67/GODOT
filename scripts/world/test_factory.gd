@@ -145,6 +145,22 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_SLIDING_DOOR_CONCEAL_PROGRESS := 0.985
+const ROOM_SLIDING_DOOR_SHADER_CODE := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque;
+uniform float door_roughness = 0.48;
+uniform float door_metallic = 0.42;
+varying float instance_visibility;
+void vertex() {
+	instance_visibility = INSTANCE_CUSTOM.a;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ALPHA = COLOR.a * instance_visibility;
+	ROUGHNESS = door_roughness;
+	METALLIC = door_metallic;
+}
+"""
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
@@ -4244,13 +4260,19 @@ func _build_room_door_system(building: Node3D) -> void:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
 		return
 	var is_sliding_door := room_door_type == "Sliding"
-	var door_material := _create_door_surface_material()
+	var door_material: Material = _create_door_surface_material()
 	if is_sliding_door:
-		# Instance alpha conceals fully retracted leaves without adding render batches.
-		door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var sliding_profile := _get_door_design_profile()
+		var sliding_shader := Shader.new()
+		sliding_shader.code = ROOM_SLIDING_DOOR_SHADER_CODE
+		var sliding_shader_material := ShaderMaterial.new()
+		sliding_shader_material.shader = sliding_shader
+		sliding_shader_material.set_shader_parameter("door_roughness", float(sliding_profile["roughness"]))
+		sliding_shader_material.set_shader_parameter("door_metallic", float(sliding_profile["metallic"]))
+		door_material = sliding_shader_material
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = is_sliding_door
+	multimesh.use_custom_data = is_sliding_door
 	multimesh.mesh = door_mesh
 	multimesh.instance_count = total_room_door_count * 2
 	room_door_multimesh = MultiMeshInstance3D.new()
@@ -4279,8 +4301,8 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("hardware_finish_profile", str(_get_door_design_profile()["hardware_profile"]) if not is_sliding_door else "dark_metal_sliding_guides_and_recessed_flush_pull_handles")
 	room_door_multimesh.set_meta("handle_profile", handle_profile)
 	room_door_multimesh.set_meta("recessed_pull_pocket_count_per_leaf", 2 if is_sliding_door else 0)
-	room_door_multimesh.set_meta("sliding_retracted_panel_visibility", "concealed_by_instance_alpha_inside_adjacent_partition_wall")
-	room_door_multimesh.set_meta("per_instance_visibility_profile", "instance_color_alpha_conceals_retracted_sliding_leaf" if is_sliding_door else "normal_opaque_leaf")
+	room_door_multimesh.set_meta("sliding_retracted_panel_visibility", "concealed_by_instance_custom_alpha_inside_adjacent_partition_wall")
+	room_door_multimesh.set_meta("per_instance_visibility_profile", "instance_custom_alpha_shader_conceals_retracted_sliding_leaf" if is_sliding_door else "normal_opaque_leaf")
 	room_door_multimesh.set_meta("sliding_conceal_progress", ROOM_SLIDING_DOOR_CONCEAL_PROGRESS)
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
@@ -4326,8 +4348,8 @@ func _build_room_door_system(building: Node3D) -> void:
 				multimesh.set_instance_transform(door_index * 2, _get_room_door_leaf_transform(door_index, 0, 0.0))
 				multimesh.set_instance_transform(door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, 0.0))
 				if is_sliding_door:
-					multimesh.set_instance_color(door_index * 2, Color.WHITE)
-					multimesh.set_instance_color(door_index * 2 + 1, Color.WHITE)
+					multimesh.set_instance_custom_data(door_index * 2, Color(1.0, 1.0, 1.0, 1.0))
+					multimesh.set_instance_custom_data(door_index * 2 + 1, Color(1.0, 1.0, 1.0, 1.0))
 				room_door_progress[door_index] = 0.0
 				for leaf_index in range(2):
 					var door_collision := CollisionShape3D.new()
@@ -4785,9 +4807,10 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 	# value that may have changed since the current building was constructed.
 	var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
 	if is_sliding_door:
-		var leaf_visibility_color := Color(1.0, 1.0, 1.0, 0.0) if progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS else Color.WHITE
-		room_door_multimesh.multimesh.set_instance_color(door_index * 2, leaf_visibility_color)
-		room_door_multimesh.multimesh.set_instance_color(door_index * 2 + 1, leaf_visibility_color)
+		var leaf_visibility_alpha := 0.0 if progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS else 1.0
+		var leaf_visibility_data := Color(1.0, 1.0, 1.0, leaf_visibility_alpha)
+		room_door_multimesh.multimesh.set_instance_custom_data(door_index * 2, leaf_visibility_data)
+		room_door_multimesh.multimesh.set_instance_custom_data(door_index * 2 + 1, leaf_visibility_data)
 	_update_room_door_collision(door_index, progress)
 
 
