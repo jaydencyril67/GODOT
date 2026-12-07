@@ -2099,8 +2099,14 @@ func _run_test_factory_test() -> void:
 	factory.call("_update_camera")
 	await physics_frame
 	interaction_manager.call("refresh_target")
-	if not interaction_button.visible or interaction_button.text != "Close" or interaction_manager.call("get_current_target") != left_door:
-		_fail("An open entrance door must expose the short Close action when the player looks at its actual leaf.")
+	var open_leaf_target := interaction_manager.call("get_current_target") as Node
+	var open_leaf_target_ancestor := open_leaf_target
+	while open_leaf_target_ancestor != null and open_leaf_target_ancestor != left_door:
+		open_leaf_target_ancestor = open_leaf_target_ancestor.get_parent()
+	var target_belongs_to_primary_leaf := open_leaf_target_ancestor == left_door
+	if not interaction_button.visible or interaction_button.text != "Close" or not target_belongs_to_primary_leaf:
+		var open_leaf_target_name := str(open_leaf_target.name) if open_leaf_target != null else "none"
+		_fail("The open entrance must expose Close on its leaf or one of its own handles (visible=%s, action=%s, target=%s)." % [str(interaction_button.visible), interaction_button.text, open_leaf_target_name])
 		return
 	interaction_button.pressed.emit()
 	if bool(factory.get("entrance_door_open")):
