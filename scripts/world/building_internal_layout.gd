@@ -190,7 +190,7 @@ static func get_max_supported_rooms_per_floor(
 		return 0
 	var front_segments := get_room_row_segments(
 		building_width_metres, building_depth_metres, elevator_count, staircase_count,
-		corridor_layout, true, false
+		corridor_layout, true, true
 	)
 	var rear_segments := get_room_row_segments(
 		building_width_metres, building_depth_metres, elevator_count, staircase_count,
