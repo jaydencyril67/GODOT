@@ -36,8 +36,13 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	var building_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var graphite_facade_material := building_visual.get_surface_override_material(2) as StandardMaterial3D if building_visual != null else null
 	var blue_skyscraper_material := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
-	if facade_material == null or facade_material != blue_skyscraper_material:
-		_fail("The skyscraper curtain wall must use its dedicated shared blue architectural-glass material.")
+	if (
+		facade_material == null
+		or facade_material != blue_skyscraper_material
+		or SkyscraperFacadeBuilderScript.create_vision_glass_material() != blue_skyscraper_material
+		or SkyscraperFacadeBuilderScript.create_glass_material() != blue_skyscraper_material
+	):
+		_fail("The curtain wall, conventional vision-glass entry point and compatibility glass entry point must all resolve to one shared blue architectural-glass resource.")
 		return
 	if operable_panels.material_override != facade_material:
 		_fail("Operable window panels must use the exact same material resource as the surrounding fixed facade panels.")
