@@ -5712,34 +5712,34 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 				valid_centers.sort_custom(func(a: float, b: float) -> bool:
 					return absf(a - room_center) < absf(b - room_center)
 				)
-			var actual_count := mini(desired_count, valid_centers.size())
-			if actual_count < 1:
-				push_error("[TestFactory] Room %s has no clear curtain-wall grid cell for its required awning window." % room_id)
-				continue
-			for panel_index in range(actual_count):
-				var center_along := valid_centers[panel_index]
-				var bottom_y := center_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
-				var top_y := center_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
-				var fixed_position := building_size.y * 0.5 if is_front else -building_size.y * 0.5
-				records.append({
-					"window_id": "F%02d-%s-%02d-%02d" % [floor_index + 1, elevation.to_upper(), int(room_identity.get("room_number", 0)), panel_index + 1],
-					"floor_index": floor_index,
-					"elevation": elevation,
-					"axis": 0,
-					"fixed_wall_position": fixed_position,
-					"fixed_plane_position": fixed_position + signf(fixed_position) * CURTAINWALL_GLAZING_FACE_OFFSET_METRES,
-				"center_along_wall": center_along,
-				"adjacent_room_id": room_id,
-				"room_center_x": room_center,
-				"room_width": room_width,
-				"width": SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES,
-				"height": SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES,
-				"bottom_y": bottom_y,
-				"top_y": top_y,
-				"uv_along_sign": 1.0 if is_front else -1.0,
-				"tangent_axis": Vector3.RIGHT if is_front else Vector3.LEFT,
-				"outward_normal": Vector3.BACK if is_front else Vector3.FORWARD
-				})
+				var actual_count := mini(desired_count, valid_centers.size())
+				if actual_count < 1:
+					push_error("[TestFactory] Room %s has no clear curtain-wall grid cell for its required awning window." % room_id)
+					continue
+				for panel_index in range(actual_count):
+					var center_along: float = valid_centers[panel_index]
+					var bottom_y := center_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+					var top_y := center_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+					var fixed_position := building_size.y * 0.5 if is_front else -building_size.y * 0.5
+					records.append({
+						"window_id": "F%02d-%s-%02d-%02d" % [floor_index + 1, elevation.to_upper(), int(room_identity.get("room_number", 0)), panel_index + 1],
+						"floor_index": floor_index,
+						"elevation": elevation,
+						"axis": 0,
+						"fixed_wall_position": fixed_position,
+						"fixed_plane_position": fixed_position + signf(fixed_position) * CURTAINWALL_GLAZING_FACE_OFFSET_METRES,
+						"center_along_wall": center_along,
+						"adjacent_room_id": room_id,
+						"room_center_x": room_center,
+						"room_width": room_width,
+						"width": SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES,
+						"height": SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES,
+						"bottom_y": bottom_y,
+						"top_y": top_y,
+						"uv_along_sign": 1.0 if is_front else -1.0,
+						"tangent_axis": Vector3.RIGHT if is_front else Vector3.LEFT,
+						"outward_normal": Vector3.BACK if is_front else Vector3.FORWARD
+					})
 	return records
 
 
