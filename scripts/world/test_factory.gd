@@ -1771,6 +1771,10 @@ func _build_test_factory_building() -> void:
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
+	var open_bottom_slab_mesh := _create_open_bottom_slab_mesh()
+	if open_bottom_slab_mesh == null:
+		push_error("[TestFactory] Open-bottom floor slab mesh could not be generated.")
+		return
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var room_floor_geometry := SurfaceTool.new()
@@ -1826,11 +1830,11 @@ func _build_test_factory_building() -> void:
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		# Room zones and the central corridor remain one combined structural floor,
 		# but are grouped into separate material surfaces for their finishes.
-		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
+		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
 			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
 		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
-		_append_floor_slab_band(corridor_floor_geometry, unit_box, floor_y,
+		_append_floor_slab_band(corridor_floor_geometry, open_bottom_slab_mesh, floor_y,
 			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
 
 		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
@@ -1958,7 +1962,7 @@ func _build_test_factory_building() -> void:
 	# Stage 4.1: one combined matte ceiling-finish surface spans all ten floors.
 	# The first nine ceilings preserve the stairwell void; the top floor has a full roof underside.
 	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 		_append_ceiling_finish(ceiling_finish_geometry, ceiling_y, floor_index < floor_count - 1)
 
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
@@ -2179,7 +2183,14 @@ func _build_test_factory_building() -> void:
 	# Recessed diffuser geometry is a second material surface on the same ceiling
 	# MeshInstance3D, not a separate object attached beneath the ceiling.
 	ceiling_finish_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
-	ceiling_finish_mesh = _apply_building_space_planar_uvs(ceiling_finish_mesh)
+	# Merge the ceiling skin, mouldings and diffusers into the same ArrayMesh as
+	# the structural floor slabs. The slab underside itself has been removed.
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_finish_mesh.surface_get_arrays(0))
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_finish_mesh.surface_get_arrays(1))
+	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
+	if combined_floor_mesh.get_surface_count() != 7:
+		push_error("[TestFactory] Structural plates, POP underside and recessed fixtures must share exactly seven surfaces.")
+		return
 
 	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
 	exterior_concrete_material.albedo_color = exterior_paint_color
@@ -2324,6 +2335,8 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_surface_override_material(2, room_floor_material)
 	interior_floor_visual.set_surface_override_material(3, corridor_floor_material)
 	interior_floor_visual.set_surface_override_material(4, stair_surface_finish_material)
+	interior_floor_visual.set_surface_override_material(5, _create_stage_5_5_interior_ceiling_material())
+	interior_floor_visual.set_surface_override_material(6, _create_ceiling_fixture_material())
 	interior_floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_floor_visual.set_meta("floor_plate_count", floor_count)
@@ -2361,6 +2374,40 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("stair_finish_profile", "selected_floor_design_and_color_on_all_tread_and_landing_top_surfaces")
 	interior_floor_visual.set_meta("floor_finish_profile", "selected_floor_design_on_every_walkable_room_corridor_and_stair_top_surface_with_0_8m_base_tile_scale")
 	building.add_child(interior_floor_visual)
+	interior_floor_visual.set_meta("ceiling_floor_count", floor_count)
+	interior_floor_visual.set_meta("ceiling_region_count", (floor_count - 1) * 4 + 1)
+	interior_floor_visual.set_meta("ceiling_texture_count", 1)
+	interior_floor_visual.set_meta("finish_stage", "5.5")
+	interior_floor_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
+	interior_floor_visual.set_meta("finish_profile", "smooth_matte_pop_gypsum_plaster_integrated_into_floor_slab_underside")
+	interior_floor_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
+	interior_floor_visual.set_meta("ceiling_design", ceiling_design)
+	interior_floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
+	interior_floor_visual.set_meta("pop_ceiling_construction_version", "3.0_integrated_slab_underside")
+	interior_floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	interior_floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
+	interior_floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
+	interior_floor_visual.set_meta("pop_geometry_integrated", true)
+	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
+	interior_floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
+	interior_floor_visual.set_meta("ceiling_underside_replaced", true)
+	interior_floor_visual.set_meta("room_bounds_enforced", true)
+	interior_floor_visual.set_meta("stairwell_void_clearance_enforced", true)
+	interior_floor_visual.set_meta("render_batch_count", 1)
+	interior_floor_visual.set_meta("pop_gypsum_finish", true)
+	interior_floor_visual.set_meta("fixture_material_surface_index", 6)
+	interior_floor_visual.set_meta("fixture_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("room_fixture_count", floor_count * rooms_per_floor)
+	interior_floor_visual.set_meta("corridor_fixture_count", floor_count * 8)
+	interior_floor_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
+	interior_floor_visual.set_meta("ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
+	interior_floor_visual.set_meta("ceiling_detail_finish_stage", "5.5")
+	interior_floor_visual.set_meta("ceiling_surface_index", 5)
+	interior_floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
 
 	var interior_wall_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
 	interior_wall_material.albedo_color = interior_paint_color
@@ -2382,50 +2429,6 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	interior_wall_visual.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.add_child(interior_wall_visual)
-
-	var interior_ceiling_material := _create_stage_5_5_interior_ceiling_material()
-
-	var interior_ceiling_visual := MeshInstance3D.new()
-	interior_ceiling_visual.name = "TestBuildingInteriorCeilings"
-	interior_ceiling_visual.mesh = ceiling_finish_mesh
-	interior_ceiling_visual.material_override = interior_ceiling_material
-	interior_ceiling_visual.set_surface_override_material(1, _create_ceiling_fixture_material())
-	interior_ceiling_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	interior_ceiling_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	interior_ceiling_visual.set_meta("ceiling_floor_count", floor_count)
-	interior_ceiling_visual.set_meta("ceiling_region_count", (floor_count - 1) * 4 + 1)
-	interior_ceiling_visual.set_meta("surface_count", ceiling_finish_mesh.get_surface_count())
-	interior_ceiling_visual.set_meta("texture_count", 1)
-	interior_ceiling_visual.set_meta("finish_stage", "5.5")
-	interior_ceiling_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
-	interior_ceiling_visual.set_meta("finish_profile", "smooth_matte_pop_gypsum_plaster")
-	interior_ceiling_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
-	interior_ceiling_visual.set_meta("ceiling_design", ceiling_design)
-	interior_ceiling_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
-	interior_ceiling_visual.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
-	interior_ceiling_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
-	interior_ceiling_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	interior_ceiling_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
-	interior_ceiling_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
-	interior_ceiling_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	interior_ceiling_visual.set_meta("pop_geometry_integrated", true)
-	interior_ceiling_visual.set_meta("architectural_ceiling_mesh", true)
-	interior_ceiling_visual.set_meta("geometry_scope", "multi_tier_gypsum_bulkheads_recessed_trays_shadow_reveals_and_indirect_cove_leds_clipped_to_room_bounds_and_stairwell_voids")
-	interior_ceiling_visual.set_meta("room_bounds_enforced", true)
-	interior_ceiling_visual.set_meta("stairwell_void_clearance_enforced", true)
-	interior_ceiling_visual.set_meta("render_batch_count", 1)
-	interior_ceiling_visual.set_meta("pop_gypsum_finish", true)
-	interior_ceiling_visual.set_meta("fixture_material_surface_index", 1)
-	interior_ceiling_visual.set_meta("fixture_count", floor_count * (rooms_per_floor + 8))
-	interior_ceiling_visual.set_meta("room_fixture_count", floor_count * rooms_per_floor)
-	interior_ceiling_visual.set_meta("corridor_fixture_count", floor_count * 8)
-	interior_ceiling_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
-	interior_ceiling_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
-	interior_ceiling_visual.set_meta("ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
-	interior_ceiling_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
-	interior_ceiling_visual.set_meta("ceiling_detail_finish_stage", "5.5")
-	interior_ceiling_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
-	building.add_child(interior_ceiling_visual)
 
 	var interior_detail_material := StandardMaterial3D.new()
 	interior_detail_material.albedo_color = Color("#B7C0BF")
@@ -2666,12 +2669,12 @@ func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
 	if room_template == null or room_template.get_surface_count() != 1:
 		return null
 	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 		for is_front_row in [false, true]:
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
 				PopCeilingBuilder.append_room_instance(geometry, room_template, room_bounds, ceiling_y, design_name)
-		PopCeilingBuilder.append_corridor_profile(geometry, unit_box, design_name, building_size.x - 2.0, 2.78, ceiling_y, _get_corridor_detail_centers(8))
+		PopCeilingBuilder.append_corridor_profile(geometry, design_name, building_size.x - 2.0, 2.78, ceiling_y, _get_corridor_detail_centers(8))
 	geometry.generate_normals()
 	geometry.index()
 	return geometry.commit()
@@ -3009,7 +3012,7 @@ func _append_floor_finish_band(
 
 func _append_floor_slab_band(
 	tool: SurfaceTool,
-	unit_box: BoxMesh,
+	open_bottom_slab_mesh: ArrayMesh,
 	floor_y: float,
 	start_z: float,
 	finish_z: float,
@@ -3023,7 +3026,7 @@ func _append_floor_slab_band(
 	var opening_start_z := maxf(start_z, STAIR_OPENING_MIN_Z)
 	var opening_finish_z := minf(finish_z, STAIR_OPENING_MAX_Z)
 	if not cut_stair_opening or opening_finish_z <= opening_start_z:
-		_append_box(tool, unit_box, Vector3(building_size.x, FLOOR_SLAB_THICKNESS, band_depth),
+		_append_mesh_scaled(tool, open_bottom_slab_mesh, Vector3(building_size.x, FLOOR_SLAB_THICKNESS, band_depth),
 			Vector3(0.0, slab_center_y, start_z + band_depth * 0.5))
 		return
 
@@ -3034,17 +3037,17 @@ func _append_floor_slab_band(
 	var lower_depth := opening_start_z - start_z
 	var upper_depth := finish_z - opening_finish_z
 	if left_width > 0.0:
-		_append_box(tool, unit_box, Vector3(left_width, FLOOR_SLAB_THICKNESS, band_depth),
+		_append_mesh_scaled(tool, open_bottom_slab_mesh, Vector3(left_width, FLOOR_SLAB_THICKNESS, band_depth),
 			Vector3(-half_x + left_width * 0.5, slab_center_y, start_z + band_depth * 0.5))
 	if right_width > 0.0:
-		_append_box(tool, unit_box, Vector3(right_width, FLOOR_SLAB_THICKNESS, band_depth),
+		_append_mesh_scaled(tool, open_bottom_slab_mesh, Vector3(right_width, FLOOR_SLAB_THICKNESS, band_depth),
 			Vector3(stair_opening_max_x + right_width * 0.5, slab_center_y, start_z + band_depth * 0.5))
 	if lower_depth > 0.0:
-		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth),
+		_append_mesh_scaled(tool, open_bottom_slab_mesh, Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth),
 			Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5,
 				slab_center_y, start_z + lower_depth * 0.5))
 	if upper_depth > 0.0:
-		_append_box(tool, unit_box, Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth),
+		_append_mesh_scaled(tool, open_bottom_slab_mesh, Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth),
 			Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5,
 				slab_center_y, opening_finish_z + upper_depth * 0.5))
 
@@ -3093,7 +3096,7 @@ func _get_room_row_center_z() -> float:
 
 
 func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
-	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 	for is_front_row in [false, true]:
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 			var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
@@ -5633,6 +5636,36 @@ func _update_window_collision(window_index: int) -> void:
 		collision_shape.transform = Transform3D(base_basis, pane_center)
 
 
+func _create_open_bottom_slab_mesh() -> ArrayMesh:
+	var geometry := SurfaceTool.new()
+	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Five structural faces only. The underside is omitted so POP gypsum becomes
+	# the actual visible bottom skin of the slab instead of a layer below it.
+	_append_surface_quad(geometry, Vector3(-0.5, 0.5, -0.5), Vector3(-0.5, 0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(0.5, 0.5, -0.5))
+	_append_surface_quad(geometry, Vector3(-0.5, -0.5, 0.5), Vector3(0.5, -0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(-0.5, 0.5, 0.5))
+	_append_surface_quad(geometry, Vector3(0.5, -0.5, -0.5), Vector3(-0.5, -0.5, -0.5), Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, -0.5))
+	_append_surface_quad(geometry, Vector3(0.5, -0.5, 0.5), Vector3(0.5, -0.5, -0.5), Vector3(0.5, 0.5, -0.5), Vector3(0.5, 0.5, 0.5))
+	_append_surface_quad(geometry, Vector3(-0.5, -0.5, -0.5), Vector3(-0.5, -0.5, 0.5), Vector3(-0.5, 0.5, 0.5), Vector3(-0.5, 0.5, -0.5))
+	geometry.generate_normals()
+	geometry.index()
+	return geometry.commit()
+
+
+func _append_surface_quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	tool.add_vertex(a)
+	tool.add_vertex(b)
+	tool.add_vertex(c)
+	tool.add_vertex(a)
+	tool.add_vertex(c)
+	tool.add_vertex(d)
+
+
+func _append_mesh_scaled(tool: SurfaceTool, source_mesh: Mesh, dimensions: Vector3, local_position: Vector3) -> void:
+	if source_mesh == null or dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.z <= 0.0:
+		return
+	tool.append_from(source_mesh, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
+
+
 func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, local_position: Vector3) -> void:
 	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
 
@@ -6989,7 +7022,7 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 	var ceiling_geometry := SurfaceTool.new()
 	ceiling_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 		_append_ceiling_finish(ceiling_geometry, ceiling_y, floor_index < floor_count - 1)
 	var pop_geometry := _build_pop_ceiling_design_mesh(design_name)
 	if pop_geometry == null or pop_geometry.get_surface_count() != 1:
@@ -7020,38 +7053,54 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: String) -> bool:
 	if not is_instance_valid(building) or not VALID_CEILING_DESIGNS.has(next_ceiling_design):
 		return false
-	var ceiling_visual := building.find_child("TestBuildingInteriorCeilings", true, false) as MeshInstance3D
-	if ceiling_visual == null:
+	var floor_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	if floor_visual == null or floor_visual.mesh == null or floor_visual.mesh.get_surface_count() != 7:
 		return false
-	var next_mesh := _build_combined_pop_ceiling_mesh(next_ceiling_design)
-	if next_mesh == null or next_mesh.get_surface_count() != 2:
+	var replacement_ceiling := _build_combined_pop_ceiling_mesh(next_ceiling_design)
+	if replacement_ceiling == null or replacement_ceiling.get_surface_count() != 2:
 		return false
-	ceiling_visual.mesh = next_mesh
-	ceiling_visual.material_override = _create_stage_5_5_interior_ceiling_material().duplicate() as StandardMaterial3D
-	ceiling_visual.set_surface_override_material(1, _create_ceiling_fixture_material())
-	ceiling_visual.set_meta("finish_profile", "integrated_matte_pop_gypsum_architecture")
-	ceiling_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
-	ceiling_visual.set_meta("surface_count", next_mesh.get_surface_count())
-	ceiling_visual.set_meta("ceiling_design", next_ceiling_design)
-	ceiling_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
-	ceiling_visual.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
-	ceiling_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
-	ceiling_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	ceiling_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
-	ceiling_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
-	ceiling_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	ceiling_visual.set_meta("pop_geometry_integrated", true)
-	ceiling_visual.set_meta("architectural_ceiling_mesh", true)
-	ceiling_visual.set_meta("geometry_scope", "multi_tier_gypsum_bulkheads_recessed_trays_shadow_reveals_and_indirect_cove_leds_clipped_to_room_bounds_and_stairwell_voids")
-	ceiling_visual.set_meta("room_bounds_enforced", true)
-	ceiling_visual.set_meta("stairwell_void_clearance_enforced", true)
-	ceiling_visual.set_meta("render_batch_count", 1)
-	ceiling_visual.set_meta("pop_gypsum_finish", true)
+
+	var combined := ArrayMesh.new()
+	var preserved_materials: Array[Material] = []
+	for surface_index in range(5):
+		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, floor_visual.mesh.surface_get_arrays(surface_index))
+		preserved_materials.append(floor_visual.get_surface_override_material(surface_index))
+	for ceiling_surface_index in range(2):
+		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, replacement_ceiling.surface_get_arrays(ceiling_surface_index))
+	combined = _apply_building_space_planar_uvs(combined)
+	if combined == null or combined.get_surface_count() != 7:
+		return false
+
+	floor_visual.mesh = combined
+	for surface_index in range(5):
+		floor_visual.set_surface_override_material(surface_index, preserved_materials[surface_index])
+	floor_visual.set_surface_override_material(5, _create_stage_5_5_interior_ceiling_material().duplicate() as StandardMaterial3D)
+	floor_visual.set_surface_override_material(6, _create_ceiling_fixture_material())
+	floor_visual.set_meta("surface_count", 7)
+	floor_visual.set_meta("finish_profile", "smooth_matte_pop_gypsum_plaster_integrated_into_floor_slab_underside")
+	floor_visual.set_meta("ceiling_design", next_ceiling_design)
+	floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
+	floor_visual.set_meta("pop_ceiling_construction_version", "3.0_integrated_slab_underside")
+	floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
+	floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
+	floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
+	floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
+	floor_visual.set_meta("pop_geometry_integrated", true)
+	floor_visual.set_meta("architectural_ceiling_mesh", true)
+	floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
+	floor_visual.set_meta("ceiling_underside_replaced", true)
+	floor_visual.set_meta("room_bounds_enforced", true)
+	floor_visual.set_meta("stairwell_void_clearance_enforced", true)
+	floor_visual.set_meta("render_batch_count", 1)
+	floor_visual.set_meta("pop_gypsum_finish", true)
+	floor_visual.set_meta("fixture_material_surface_index", 6)
+	floor_visual.set_meta("ceiling_surface_index", 5)
+	floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
 	building.set_meta("ceiling_design", next_ceiling_design)
 	building.set_meta("building_engine_ceiling_design", next_ceiling_design)
 	building.set_meta("interior_ceiling_design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
 	return true
-
 
 func _apply_building_floor_visuals(
 	building: Node3D,
