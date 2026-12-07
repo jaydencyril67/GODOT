@@ -7676,6 +7676,34 @@ func _append_opening_wall(
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
 			wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
+func _append_partition_with_full_height_openings(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	openings: Array[Vector2],
+	wall_height: float,
+	thickness: float,
+	vertical_offset: float = 0.0
+) -> void:
+	var sorted_openings := openings.duplicate()
+	sorted_openings.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var cursor := start
+	for opening in sorted_openings:
+		var opening_start := clampf(opening.x, start, finish)
+		var opening_finish := clampf(opening.y, start, finish)
+		if opening_finish <= opening_start or opening_finish <= cursor:
+			continue
+		if opening_start > cursor:
+			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
+				wall_height, wall_height * 0.5, thickness, vertical_offset)
+		cursor = maxf(cursor, opening_finish)
+	if cursor < finish:
+		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
+			wall_height, wall_height * 0.5, thickness, vertical_offset)
+
 func _append_partition_with_doors(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, door_centers: Array, door_width: float,
