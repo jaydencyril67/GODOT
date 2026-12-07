@@ -1139,8 +1139,8 @@ func _run_test_factory_test() -> void:
 		_fail("All window panes must share one combined glazing mesh surface.")
 		return
 	var fixed_glazing_material := glazing_visual.material_override as StandardMaterial3D
-	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color(0.38, 0.54, 0.66, 0.34) or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(fixed_glazing_material.roughness, 0.24) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.18) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass":
-		_fail("The entrance glazing must use the selected tinted blue-grey glass with low reflections.")
+	if fixed_glazing_material == null or fixed_glazing_material.albedo_color != Color("#17232D") or fixed_glazing_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(fixed_glazing_material.albedo_color.a, 1.0) or not is_equal_approx(fixed_glazing_material.roughness, 0.12) or not is_equal_approx(fixed_glazing_material.metallic, 0.78) or not is_equal_approx(fixed_glazing_material.clearcoat, 0.92) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_dark_reflective_graphite_blue_glazing":
+		_fail("Every fixed facade window and entrance pane must use opaque dark reflective graphite-blue glazing, never transparent glass.")
 		return
 	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
 		_fail("The fixed glazing mesh must contain 201 room-owned windows, two side lights and one transom.")
@@ -1162,11 +1162,11 @@ func _run_test_factory_test() -> void:
 		_fail("The operable window batch must remain textureless and must not add shadow or GI cost.")
 		return
 	var operable_window_material := operable_windows.material_override as StandardMaterial3D
-	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or operable_window_material.albedo_texture != null:
-		_fail("Window glass and sash hardware must share one transparent vertex-coloured material surface.")
+	if operable_window_material == null or not operable_window_material.vertex_color_use_as_albedo or operable_window_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(operable_window_material.roughness, 0.12) or not is_equal_approx(operable_window_material.metallic, 0.72) or operable_window_material.albedo_texture != null:
+		_fail("Window glass and sash hardware must share one opaque dark reflective vertex-coloured material surface.")
 		return
-	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.roughness, 0.24) or not is_equal_approx(operable_window_material.clearcoat, 0.08) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "low_reflection_tinted_blue_grey_glass" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "tinted_building_glass":
-		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and clear coated glazing.")
+	if not operable_window_material.clearcoat_enabled or not is_equal_approx(operable_window_material.clearcoat, 0.86) or str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_windows.get_meta("glazing_material_profile", "")) != "opaque_dark_reflective_graphite_blue_glazing" or str(operable_windows.get_meta("glazing_tint_profile", "")) != "dark_reflective_opaque_graphite_blue":
+		_fail("Operable window sashes must combine satin aluminium, dark metal pulls and opaque reflective glazing.")
 		return
 	if str(operable_windows.get_meta("sash_finish_profile", "")) != "four_rail_weather_seals_and_recessed_three_part_pull" or int(operable_windows.get_meta("sash_weather_seal_run_count", -1)) != 4 or int(operable_windows.get_meta("sash_handle_component_count", -1)) != 3:
 		_fail("Every reusable sash must include four weather-seal runs and a recessed three-part handle.")
