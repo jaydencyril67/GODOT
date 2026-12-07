@@ -7935,7 +7935,7 @@ func _get_pop_debug_report() -> String:
 						max_profile_y = maxf(max_profile_y, floor_local_y)
 					lines.append("POP world Y range: %.4f to %.4f m" % [min_y, max_y])
 					lines.append("Per-floor profile range: %.4f to %.4f m | variation: %.4f m" % [min_profile_y, max_profile_y, max_profile_y - min_profile_y])
-					var triangle_count := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+					var triangle_count := floori(float(indices.size()) / 3.0) if not indices.is_empty() else floori(float(vertices.size()) / 3.0)
 					var downward := 0
 					var upward := 0
 					for tri in range(triangle_count):
