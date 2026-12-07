@@ -14,11 +14,26 @@ uniform float fresnel_strength = 0.16;
 uniform bool module_grid_enabled = true;
 uniform vec4 reflected_sky_tint : source_color = vec4(0.40, 0.52, 0.65, 1.0);
 
+// MultiMesh awning panes carry their absolute facade UV origin and direction
+// as per-instance custom data, so they continue the exact same shader grid.
+varying vec4 instance_glass_uv_transform;
+
+void vertex() {
+	instance_glass_uv_transform = INSTANCE_CUSTOM;
+}
+
 void fragment() {
+	vec2 glass_uv = UV;
+	if (abs(instance_glass_uv_transform.w) > 0.5) {
+		glass_uv = vec2(
+			UV.x * instance_glass_uv_transform.z + instance_glass_uv_transform.x,
+			UV.y + instance_glass_uv_transform.y
+		);
+	}
 	vec3 glass_colour = base_tint.rgb;
 	if (module_grid_enabled) {
 		vec2 safe_pitch = vec2(max(grid_pitch_metres, 0.1));
-		vec2 cell_coordinate = UV / safe_pitch;
+		vec2 cell_coordinate = glass_uv / safe_pitch;
 		vec2 cell_fraction = fract(cell_coordinate);
 		vec2 distance_to_joint = min(cell_fraction, vec2(1.0) - cell_fraction) * safe_pitch;
 		float edge_distance = min(distance_to_joint.x, distance_to_joint.y);
