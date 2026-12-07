@@ -25,18 +25,33 @@ func _run_test_factory_test() -> void:
 	if initial_building == null:
 		_fail("The initial multi-floor Test Factory building must exist.")
 		return
+	var external_stair_root := initial_building.find_child("ExternalStaircaseSystem", true, false) as Node3D
 	var initial_stairwell_core := initial_building.find_child("StairwellRoomCore", true, false) as Node3D
 	if (
-		initial_stairwell_core == null
+		external_stair_root == null
+		or initial_stairwell_core == null
+		or initial_stairwell_core.get_parent() != external_stair_root
+		or not bool(external_stair_root.get_meta("external_attached_structure", false))
+		or str(external_stair_root.get_meta("attachment_side", "")) != "west"
+		or int(external_stair_root.get_meta("building_connection_count", -1)) != 10
+		or int(external_stair_root.get_meta("staircase_flight_count", -1)) != 18
+		or int(external_stair_root.get_meta("staircase_tread_count", -1)) != 216
+		or not bool(external_stair_root.get_meta("walkable_collision_enabled", false))
 		or not bool(initial_stairwell_core.get_meta("is_dedicated_stairwell", false))
-		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_width_metres", 0.0)), 6.8)
-		or not is_equal_approx(float(initial_stairwell_core.get_meta("fixed_depth_metres", 0.0)), 5.4)
+		or not bool(initial_stairwell_core.get_meta("attached_externally", false))
 		or not bool(initial_stairwell_core.get_meta("excluded_from_normal_room_count", false))
 		or int(initial_building.get_meta("stairwell_room_count", -1)) != 1
+		or not bool(initial_building.get_meta("stairwell_room_attached_externally", false))
+		or str(initial_building.get_meta("stairwell_room_attachment_side", "")) != "west"
+		or str(initial_building.get_meta("external_staircase_attachment_side", "")) != "west"
+		or int(initial_building.get_meta("internal_stairwell_room_count", -1)) != 0
 	):
-		_fail("Every multi-floor building must reserve one fixed 6.8 × 5.4 m staircase room outside its normal room count.")
+		_fail("Every multi-floor building must attach a dedicated walkable staircase tower outside the west facade, without consuming an interior room.")
 		return
 	var initial_stairwell_bounds: Rect2 = initial_building.get_meta("stairwell_room_bounds_xz", Rect2())
+	if initial_stairwell_bounds.end.x > -float(initial_building.get_meta("footprint_metres", Vector2.ZERO).x) * 0.5 + 0.01:
+		_fail("The external stair tower bounds must remain outside the west facade.")
+		return
 	var stairwell_entry_zone: Rect2 = initial_building.get_meta("stairwell_entry_clear_zone_xz", Rect2())
 	if (
 		not is_equal_approx(float(initial_building.get_meta("stairwell_entry_clear_depth_metres", 0.0)), 2.2)
@@ -49,14 +64,14 @@ func _run_test_factory_test() -> void:
 		or not is_equal_approx(float(initial_building.get_meta("stair_flight_side_clearance_metres", 0.0)), 0.4)
 		or not is_equal_approx(float(initial_building.get_meta("stairwell_entrance_flight_edge_clearance_metres", 0.0)), 0.1)
 	):
-		_fail("The stairs must have a clear 2.2 m entry lobby, centered flights with 0.4 m side clearance and a physical exit landing on every upper floor.")
+		_fail("The external stairs must have a clear 2.2 m entry lobby, centered flights with 0.4 m side clearance and a physical exit landing on every upper floor.")
 		return
 	for upper_floor_number in range(1, 10):
 		var upper_landing_name := "StairLandingCollision_Floor%02d_Upper" % upper_floor_number
-		var upper_landing := initial_building.find_child(upper_landing_name, true, false) as CollisionShape3D
+		var upper_landing := external_stair_root.find_child(upper_landing_name, true, false) as CollisionShape3D
 		var upper_landing_shape := upper_landing.shape as BoxShape3D if upper_landing != null else null
 		if upper_landing_shape == null or not is_equal_approx(upper_landing_shape.size.x, 1.2):
-			_fail("Every upper floor must have a matching, physically walkable 1.2 m stair-exit landing.")
+			_fail("Every upper floor must have a matching, physically walkable 1.2 m external stair-exit landing.")
 			return
 	for room_floor_index in range(10):
 		var rear_layout: Array = factory.call("_get_room_layout_for_floor", room_floor_index, false)
@@ -65,25 +80,25 @@ func _run_test_factory_test() -> void:
 				float(rear_room["left_x"]) < initial_stairwell_bounds.end.x - 0.01
 				and float(rear_room["right_x"]) > initial_stairwell_bounds.position.x + 0.01
 			):
-				_fail("Normal rear rooms must be distributed around, never inside, the fixed staircase room.")
+				_fail("Normal rear rooms must remain inside the building shell, separate from the outside staircase.")
 				return
 	if elevator_system == null:
-		_fail("Both corridor-end elevators must be installed in the Test Factory.")
+		_fail("One east-side elevator and the separate west-side staircase must be installed in the Test Factory.")
 		return
-	if int(elevator_system.get_meta("elevator_count", -1)) != 2 or int(elevator_system.get_meta("floor_count", -1)) != 10:
-		_fail("The Test Factory must have two lifts serving all ten floors.")
-	if int(factory.find_child("TestBuilding01", true, false).get_meta("elevator_facade_door_opening_count", -1)) != 2:
-		_fail("Multi-floor buildings must preserve both functional elevator landing openings.")
+	if int(elevator_system.get_meta("elevator_count", -1)) != 1 or int(elevator_system.get_meta("floor_count", -1)) != 10:
+		_fail("The Test Factory must have one lift serving all ten floors.")
+	if int(factory.find_child("TestBuilding01", true, false).get_meta("elevator_facade_door_opening_count", -1)) != 1:
+		_fail("Multi-floor buildings must preserve one east-side elevator opening and one west-side stair entrance.")
 		return
-	if int(elevator_system.get_meta("landing_count", -1)) != 20 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 40:
+	if int(elevator_system.get_meta("landing_count", -1)) != 10 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 20:
 		_fail("Each lift must have a separate landing door at every floor.")
 		return
-	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 44 or int(elevator_system.get_meta("render_batch_count", -1)) != 18 or int(elevator_system.get_meta("texture_count", -1)) != 0:
-		_fail("The paired lifts must retain forty-four moving door leaves in eighteen textureless render batches.")
+	if int(elevator_system.get_meta("door_leaf_count_total", -1)) != 22 or int(elevator_system.get_meta("render_batch_count", -1)) != 18 or int(elevator_system.get_meta("texture_count", -1)) != 0:
+		_fail("The single lift must retain twenty-two moving door leaves in eighteen textureless render batches.")
 		return
 	var hall_call_indicators := elevator_system.find_child("ElevatorHallCallStationIndicators", true, false) as MeshInstance3D
-	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 20 or int(elevator_system.get_meta("hall_call_button_count", -1)) != 40 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or hall_call_indicators == null or int(hall_call_indicators.get_meta("direction_arrow_count", -1)) != 40:
-		_fail("Every elevator landing must have detailed metal hall-call hardware, illuminated displays and forty real clickable direction buttons.")
+	if int(elevator_system.get_meta("hall_call_station_count", -1)) != 10 or int(elevator_system.get_meta("hall_call_button_count", -1)) != 20 or elevator_system.find_child("ElevatorHallCallStationMetal", true, false) == null or elevator_system.find_child("ElevatorHallCallStationDisplays", true, false) == null or hall_call_indicators == null or int(hall_call_indicators.get_meta("direction_arrow_count", -1)) != 20:
+		_fail("The single elevator must have detailed hall-call hardware, illuminated displays and twenty real clickable direction buttons across its ten floors.")
 		return
 	if not is_equal_approx(float(elevator_system.get_meta("clear_door_opening_width_metres", -1.0)), 1.7):
 		_fail("The two sliding door leaves must create a 1.7 metre clear passenger opening.")
@@ -104,7 +119,7 @@ func _run_test_factory_test() -> void:
 	if landing_door_target == null or int(landing_door_target.collision_layer) != 8 or str(landing_door_target.get_meta("interaction_type", "")) != "elevator_landing_door" or not (landing_door_target.find_child("ElevatorLandingDoorInteractionHitShape", true, false) is CollisionShape3D):
 		_fail("The actual landing-door face must have a dedicated camera-aimed interaction hit target.")
 		return
-	if int(elevator_system.get_meta("landing_door_interaction_target_count", -1)) != 20:
+	if int(elevator_system.get_meta("landing_door_interaction_target_count", -1)) != 10:
 		_fail("Each of the twenty landing doors must have its own interaction target.")
 		return
 	if str(factory.call("_get_world_interaction_action", landing_door_target, 0)) != "Call":
@@ -117,13 +132,13 @@ func _run_test_factory_test() -> void:
 			if landing_child.disabled:
 				_fail("A lift landing door must never lose its physical collision.")
 				return
-	if landing_shape_count != 40:
-		_fail("All forty landing-door leaves must have matching physical colliders.")
+	if landing_shape_count != 20:
+		_fail("All twenty landing-door leaves must have matching physical colliders.")
 		return
-	for car_name in ["ElevatorCabinBody_West", "ElevatorCabinBody_East"]:
+	for car_name in ["ElevatorCabinBody_East"]:
 		var cabin_body := elevator_system.find_child(car_name, true, false) as AnimatableBody3D
 		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)) or (int(cabin_body.collision_layer) & 8) != 0:
-			_fail("Both passenger cabins must be physics-synchronised moving platforms; the lift door surfaces must not be clickable interaction targets.")
+			_fail("The single passenger cabin must be a physics-synchronised moving platform; the lift door surfaces must not be clickable interaction targets.")
 			return
 		var cabin_shell_visual := cabin_body.find_child("ElevatorCabinInterior", true, false) as MeshInstance3D
 		var cabin_detail_visual := cabin_body.find_child("ElevatorCabinInteriorFinishDetails", true, false) as MeshInstance3D
@@ -188,8 +203,8 @@ func _run_test_factory_test() -> void:
 		if cabin_leaf_count != 2:
 			_fail("Each elevator cabin must have two physically collidable sliding door leaves.")
 			return
-	if int(elevator_system.get_meta("floor_selector_panel_count", -1)) != 2 or int(elevator_system.get_meta("floor_selector_button_count", -1)) != 20 or not bool(elevator_system.get_meta("floor_selector_world_space", false)):
-		_fail("Both elevator cabins must use physical world-space destination panels rather than floating screen controls.")
+	if int(elevator_system.get_meta("floor_selector_panel_count", -1)) != 1 or int(elevator_system.get_meta("floor_selector_button_count", -1)) != 10 or not bool(elevator_system.get_meta("floor_selector_world_space", false)):
+		_fail("The passenger cabin must use a physical world-space destination panel rather than floating screen controls.")
 		return
 	if int(elevator_system.get_meta("door_handle_interaction_count", -1)) != 0 or str(elevator_system.get_meta("landing_interaction_mode", "")) != "camera_aimed_landing_door_surface" or str(elevator_system.get_meta("cabin_interaction_mode", "")) != "gaze_activated_full_floor_selection_overlay":
 		_fail("Elevators must use the landing-door surface outside and a complete gaze-activated floor chooser inside.")
@@ -197,13 +212,13 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(elevator_system.get_meta("floor_selector_physical_scale", -1.0)), 0.75) or not bool(elevator_system.get_meta("floor_selector_live_floor_display", false)) or bool(elevator_system.get_meta("floor_selector_highlights_destination", true)):
 		_fail("The physical floor selector must be slightly smaller and highlight the live current floor instead of the requested destination.")
 		return
-	var west_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
-	var west_selector_target := west_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D if west_selector != null else null
-	if west_selector_target == null:
-		_fail("The west cabin must have one full-panel gaze target.")
+	var elevator_selector := elevator_system.find_child("ElevatorDestinationPanel3D", true, false) as Node3D
+	var elevator_selector_target := elevator_selector.find_child("ElevatorDestinationPanelInteractionTarget", true, false) as Area3D if elevator_selector != null else null
+	if elevator_selector_target == null:
+		_fail("The elevator cabin must have one full-panel gaze target.")
 		return
 	var panel_interaction_manager := factory.find_child("WorldInteractionManager", true, false) as Node
-	panel_interaction_manager.call("_set_target", west_selector_target, 0, "", 1.2)
+	panel_interaction_manager.call("_set_target", elevator_selector_target, 0, "", 1.2)
 	factory.call("_process", 0.0)
 	var floor_selection_overlay := factory.find_child("ElevatorFloorSelectionOverlay", true, false) as PanelContainer
 	var floor_choice := floor_selection_overlay.find_child("ElevatorFloorChoice_02", true, false) as Button if floor_selection_overlay != null else null
@@ -215,7 +230,7 @@ func _run_test_factory_test() -> void:
 		return
 	floor_choice.pressed.emit()
 	elevator_system.call("_update_floor_selector")
-	if not _selector_matches_live_floor(west_selector, 0):
+	if not _selector_matches_live_floor(elevator_selector, 0):
 		_fail("Requesting floor 02 must leave Ground highlighted until the passenger car physically moves away from Ground.")
 		return
 	if floor_selection_overlay.visible:
@@ -225,8 +240,8 @@ func _run_test_factory_test() -> void:
 	if int(selected_lift_state.get("target_floor", -1)) != 1 or not bool(selected_lift_state.get("moving", false)):
 		_fail("Selecting floor 02 from the full interaction panel must dispatch the passenger lift to that floor.")
 		return
-	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_2_F03_UP", true, false) as Area3D
-	if hall_call_button == null or int(hall_call_button.collision_layer) != 0 or hall_call_button.monitorable or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 1 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
+	var hall_call_button := elevator_system.find_child("ElevatorHallCallButton_1_F03_UP", true, false) as Area3D
+	if hall_call_button == null or int(hall_call_button.collision_layer) != 0 or hall_call_button.monitorable or str(hall_call_button.get_meta("interaction_type", "")) != "elevator_hall_call" or int(hall_call_button.get_meta("elevator_index", -1)) != 0 or int(hall_call_button.get_meta("floor_index", -1)) != 2:
 		_fail("Hall-call hardware must remain visible as elevator detail but must no longer be the exterior interaction target.")
 		return
 	if not str(factory.call("_get_world_interaction_action", hall_call_button, 0)).is_empty():
@@ -234,8 +249,8 @@ func _run_test_factory_test() -> void:
 		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
-	if nearby_west.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0 or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 1:
-		_fail("The west and east corridor ends must resolve to their own separate elevator call points.")
+	if not nearby_west.is_empty() or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 0:
+		_fail("Only the east corridor end must resolve to the single elevator call point; the west end is reserved for the staircase.")
 		return
 	print("TFSMOKE_STAGE: ELEVATOR_STRUCTURE_CHECKED")
 	elevator_system.call("request_floor", 0, 1)
@@ -243,15 +258,14 @@ func _run_test_factory_test() -> void:
 		await physics_frame
 	print("TFSMOKE_STAGE: ELEVATOR_TRAVEL_FINISHED")
 	var first_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
-	var second_lift_state: Dictionary = elevator_system.call("get_elevator_state", 1)
-	if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
+		if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
 		_fail("A requested lift must travel to the selected floor, stop precisely and open its landing and cabin doors.")
 		return
 	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.6) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
 		_fail("The passenger car must settle exactly on the selected floor before the doors finish opening.")
 		return
 	elevator_system.call("_update_floor_selector")
-	if not _selector_matches_live_floor(west_selector, 1):
+	if not _selector_matches_live_floor(elevator_selector, 1):
 		_fail("After arriving at floor 02, only the physical floor 02 button must glow green.")
 		return
 	# Exercise the live indicator through several intermediate floors in both
@@ -266,8 +280,8 @@ func _run_test_factory_test() -> void:
 		var up_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 		if bool(up_state.get("moving", false)):
 			up_trip_started = true
-			var up_live_floor := int(west_selector.get_meta("live_display_floor_index", -1))
-			if up_live_floor != int(up_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(west_selector, up_live_floor):
+			var up_live_floor := int(elevator_selector.get_meta("live_display_floor_index", -1))
+			if up_live_floor != int(up_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(elevator_selector, up_live_floor):
 				_fail("During upward travel, the green 3D selector button must follow the live car floor rather than the destination.")
 				return
 			observed_up_floors[up_live_floor] = true
@@ -285,8 +299,8 @@ func _run_test_factory_test() -> void:
 		var down_state: Dictionary = elevator_system.call("get_elevator_state", 0)
 		if bool(down_state.get("moving", false)):
 			down_trip_started = true
-			var down_live_floor := int(west_selector.get_meta("live_display_floor_index", -1))
-			if down_live_floor != int(down_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(west_selector, down_live_floor):
+			var down_live_floor := int(elevator_selector.get_meta("live_display_floor_index", -1))
+			if down_live_floor != int(down_state.get("live_display_floor", -2)) or not _selector_matches_live_floor(elevator_selector, down_live_floor):
 				_fail("During downward travel, the green 3D selector button must follow the live car floor rather than the destination.")
 				return
 			observed_down_floors[down_live_floor] = true
@@ -309,9 +323,9 @@ func _run_test_factory_test() -> void:
 		return
 	var open_landing_left := landing_door_body.find_child("LandingDoorLeaf_1_F02_1", true, false) as CollisionShape3D
 	var open_landing_right := landing_door_body.find_child("LandingDoorLeaf_1_F02_2", true, false) as CollisionShape3D
-	var west_car := elevator_system.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
-	var open_cabin_left := west_car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D
-	var open_cabin_right := west_car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D
+	var east_car := elevator_system.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
+	var open_cabin_left := east_car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D
+	var open_cabin_right := east_car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D
 	if open_landing_left == null or open_landing_right == null or open_cabin_left == null or open_cabin_right == null:
 		_fail("Both landing and cabin sliding door leaves must have live colliders.")
 		return
@@ -322,15 +336,12 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(open_landing_left.position.z, -1.30) or not is_equal_approx(open_landing_right.position.z, 1.30) or not is_equal_approx(open_cabin_left.position.z, -1.30) or not is_equal_approx(open_cabin_right.position.z, 1.30):
 		_fail("The two landing and cabin door sets must slide apart to create the same clear opening.")
 		return
-	if int(second_lift_state.get("current_floor", -1)) != 0 or bool(second_lift_state.get("moving", true)):
-		_fail("Operating one lift must not move or alter the second independent lift.")
-		return
-	var lift_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+		var lift_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	if lift_test_player == null:
 		_fail("The lift safety sensor needs the active player body.")
 		return
 	var saved_player_position := lift_test_player.global_position
-	lift_test_player.global_position = Vector3(-24.0, 3.6, 0.0)
+	lift_test_player.global_position = Vector3(24.0, 3.6, 0.0)
 	elevator_system.call("request_floor", 0, 2)
 	elevator_system.call("_update_elevator", 0, 1.0 / 60.0)
 	var obstruction_state: Dictionary = elevator_system.call("get_elevator_state", 0)
