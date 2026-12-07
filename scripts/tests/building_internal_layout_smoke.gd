@@ -73,7 +73,33 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
-	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6), "Perimeter walls must meet the upper slab and each room doorway must retain a solid wall header."):
+	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and room doorways must retain solid wall headers."):
+		return
+
+	var door_header_tool := SurfaceTool.new()
+	door_header_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	var header_door_openings: Array[Vector2] = [Vector2(-1.1, 1.1)]
+	var no_passage_openings: Array[Vector2] = []
+	factory.call("_append_partition_with_door_and_passage_openings", door_header_tool, unit_box, 0, 0.0, -2.0, 2.0, header_door_openings, no_passage_openings, 3.0, 2.4, 0.18)
+	door_header_tool.generate_normals()
+	door_header_tool.index()
+	var generated_door_header_mesh := door_header_tool.commit()
+	var generated_door_header_triangles := 0
+	if generated_door_header_mesh != null and generated_door_header_mesh.get_surface_count() > 0:
+		var header_arrays := generated_door_header_mesh.surface_get_arrays(0)
+		var header_vertices: PackedVector3Array = header_arrays[Mesh.ARRAY_VERTEX]
+		var header_indices: PackedInt32Array = header_arrays[Mesh.ARRAY_INDEX]
+		for triangle_index in range(0, header_indices.size(), 3):
+			var triangle_center := (
+				header_vertices[header_indices[triangle_index]]
+				+ header_vertices[header_indices[triangle_index + 1]]
+				+ header_vertices[header_indices[triangle_index + 2]]
+			) / 3.0
+			if absf(triangle_center.x) <= 1.1 and triangle_center.y >= 2.4 and triangle_center.y <= 3.0:
+				generated_door_header_triangles += 1
+	if not _check(generated_door_header_triangles > 0, "Door openings must generate wall geometry above the door leaf instead of a full-height hole."):
 		return
 
 	var core_layout := BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)
