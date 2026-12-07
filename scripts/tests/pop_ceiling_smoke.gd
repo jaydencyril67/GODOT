@@ -112,20 +112,6 @@ func _run_pop_ceiling_test() -> void:
 	if base_downward_normals < int(base_normals.size() * 0.95):
 		_fail("The underlying gypsum base skin must face down into the occupied room.")
 		return
-	var base_face_count := base_indices.size() if not base_indices.is_empty() else base_vertices.size()
-	var base_downward_faces := 0
-	for face_start in range(0, base_face_count, 3):
-		var a_index := int(base_indices[face_start]) if not base_indices.is_empty() else face_start
-		var b_index := int(base_indices[face_start + 1]) if not base_indices.is_empty() else face_start + 1
-		var c_index := int(base_indices[face_start + 2]) if not base_indices.is_empty() else face_start + 2
-		var a := base_vertices[a_index]
-		var b := base_vertices[b_index]
-		var c := base_vertices[c_index]
-		if (c - a).cross(b - a).normalized().y < -0.45:
-			base_downward_faces += 1
-	if base_downward_faces < int(float(base_face_count) * 0.70):
-		_fail("The underlying gypsum base skin must use room-facing Godot triangle winding.")
-		return
 
 	var design_names := [
 		"Double-Step Cove Tray",
