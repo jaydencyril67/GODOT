@@ -1386,10 +1386,13 @@ func _run_building_worksite_test() -> void:
 		_fail("Balcony sliding-door pane vertices must be dark graphite-blue and fully opaque.")
 		return
 
+	var legacy_glass_type_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var legacy_glass_type_visual := legacy_glass_type_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D if legacy_glass_type_building != null else null
+	var legacy_glass_type_material := legacy_glass_type_visual.material_override as StandardMaterial3D if legacy_glass_type_visual != null else null
 	var legacy_glass_type_ignored: Dictionary = paint_only_engine.call("apply_configuration", factory, {"glass_type": "Transparent"})
 	await process_frame
-	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != conventional_building or paint_only_engine.configuration.has("glass_type") or conventional_building.has_meta("glass_type"):
-		_fail("Legacy Glass Type data must not rebuild or recolor windows; all glazing must keep its fixed dark reflective material.")
+	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_material == null or legacy_glass_type_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or legacy_glass_type_material.albedo_color != Color("#17232D"):
+		_fail("Legacy Glass Type data must be ignored without rebuilding the current balcony-enabled building or recoloring its opaque dark reflective windows.")
 		return
 
 	var skyscraper_reselect_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
