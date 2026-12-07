@@ -41,6 +41,7 @@ const FLOOR_SELECTOR_ACTIVE_EMISSION := Color("#3EC39D")
 var floor_count := FLOOR_COUNT
 var _player: CharacterBody3D
 var _building_half_length := BUILDING_HALF_LENGTH
+var _internal_core_mode := false
 var _states: Array[Dictionary] = []
 var _landing_door_body: AnimatableBody3D
 var _landing_door_shapes: Array[CollisionShape3D] = []
@@ -56,8 +57,9 @@ var _floor_button_materials: Array[StandardMaterial3D] = []
 var _active_cabin := -1
 
 
-func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) -> void:
+func initialize(player: CharacterBody3D, building_width_metres: float = 48.0, internal_core: bool = false) -> void:
 	_player = player
+	_internal_core_mode = internal_core
 
 	# The lift is a child of the generated building. Prefer the live parent
 	# footprint over a caller-supplied/default width so every shaft, landing,
@@ -69,11 +71,13 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 		if parent_footprint.x >= MIN_BUILDING_WIDTH_METRES:
 			resolved_building_width = parent_footprint.x
 	resolved_building_width = maxf(MIN_BUILDING_WIDTH_METRES, resolved_building_width)
-	_building_half_length = resolved_building_width * 0.5
+	_building_half_length = 0.0 if _internal_core_mode else resolved_building_width * 0.5
 	set_meta("building_width_metres", resolved_building_width)
+	set_meta("internal_core_room", _internal_core_mode)
+	set_meta("shaft_mounting_mode", "internal_vertical_core" if _internal_core_mode else "external_facade_attachment")
 	set_meta("building_half_length_metres", _building_half_length)
 	set_meta("building_edge_offset_metres", SHAFT_OFFSET)
-	set_meta("building_attachment_mode", "parented_to_building_local_footprint")
+	set_meta("building_attachment_mode", "internal_shaft_room" if _internal_core_mode else "parented_to_building_local_footprint")
 	set_meta("attached_building_id", str(attached_building.get_meta("building_id", "")) if is_instance_valid(attached_building) else "")
 	_build_shafts()
 	_build_hall_call_stations()
@@ -728,11 +732,12 @@ func request_floor(elevator_index: int, requested_floor: int, from_inside_cabin:
 func get_nearby_target(player_position: Vector3) -> Dictionary:
 	var nearest: Dictionary = {}
 	var nearest_distance := INTERACTION_RADIUS
-	var floor_index := clampi(roundi(player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
+	var local_player_position := to_local(player_position) if _internal_core_mode else player_position
+	var floor_index := clampi(roundi(local_player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
 	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var door_point := Vector3(side_sign * _building_half_length, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
-		var distance := player_position.distance_to(door_point)
+		var distance := local_player_position.distance_to(door_point)
 		if distance <= nearest_distance:
 			nearest_distance = distance
 			nearest = {
@@ -838,7 +843,7 @@ func _is_doorway_obstructed(elevator_index: int) -> bool:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var state: Dictionary = _states[elevator_index]
 	var floor_y := float(state["current_floor"]) * FLOOR_HEIGHT
-	var player_position := _player.global_position
+	var player_position := to_local(_player.global_position) if _internal_core_mode else _player.global_position
 	return (
 		absf(player_position.x - side_sign * _building_half_length) < 0.88
 		and absf(player_position.y - floor_y) < 2.30
