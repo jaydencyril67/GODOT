@@ -377,6 +377,22 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("POP geometry must form the height-deformed underside skin of the existing floor-slab mesh; a flat backing plane or detached ceiling mesh is forbidden.")
 		return
+	var pop_builder_file := FileAccess.open("res://scripts/world/pop_ceiling_builder.gd", FileAccess.READ)
+	if pop_builder_file == null:
+		_fail("The procedural POP geometry builder could not be inspected.")
+		return
+	var pop_builder_source := pop_builder_file.get_as_text()
+	pop_builder_file.close()
+	if (
+		not pop_builder_source.contains("func _append_room_design_mouldings(")
+		or not pop_builder_source.contains("func _append_double_step_mouldings(")
+		or not pop_builder_source.contains("func _append_coffered_mouldings(")
+		or not pop_builder_source.contains("func _append_medallion_mouldings(")
+		or not pop_builder_source.contains("func _append_medallion_moulding(")
+		or not pop_builder_source.contains("_append_room_design_mouldings(tool, design_name, target_bounds, center, ceiling_y, medallion_centres)")
+	):
+		_fail("All three POP ceiling designs must generate physical gypsum cornices, coffer ribs/panel frames and concentric medallion mouldings.")
+		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
 		return
@@ -611,14 +627,14 @@ func _run_test_factory_test() -> void:
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("ceiling_texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if interior_ceilings.mesh.get_surface_count() != 7 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or not bool(interior_ceilings.get_meta("ceiling_underside_replaced", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "3.0_integrated_slab_underside" or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
+	if interior_ceilings.mesh.get_surface_count() != 7 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or not bool(interior_ceilings.get_meta("ceiling_underside_replaced", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "4.0_physical_gypsum_mouldings" or not bool(interior_ceilings.get_meta("physical_moulding_geometry_enabled", false)) or int(interior_ceilings.get_meta("physical_moulding_zone_count", 0)) <= 0 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
 		_fail("Gypsum, stepped POP mouldings and recessed diffusers must be part of one shadow-free architectural ceiling mesh.")
 		return
-	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Double-Step Cove Tray" or str(building.get_meta("pop_ceiling_color", "")) != "#F4F1E9":
+	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Double-Step Cove Tray" or str(building.get_meta("pop_ceiling_color", "")) != "#FFFFFF":
 		_fail("The Test Factory must start with its default integrated layered POP design and warm off-white plaster finish.")
 		return
 	var pop_finish_material := interior_ceilings.get_surface_override_material(5) as StandardMaterial3D
-	if pop_finish_material == null or not pop_finish_material.albedo_color.is_equal_approx(Color("#F4F1E9")):
+	if pop_finish_material == null or not pop_finish_material.albedo_color.is_equal_approx(Color("#FFFFFF")):
 		_fail("The visible base ceiling must use the selected POP gypsum off-white finish.")
 		return
 	var all_pop_designs := [
@@ -882,7 +898,7 @@ func _run_test_factory_test() -> void:
 	if cladding_panel_count != 684 or perimeter_wall_run_count != 40:
 		_fail("Warm plaster cladding coverage mismatch: expected 684 panels over 40 runs, got %d panels over %d runs (factory floors=%d)." % [cladding_panel_count, perimeter_wall_run_count, int(factory.get("floor_count"))])
 		return
-	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#F4F1E9") or not is_equal_approx(interior_ceiling_material.roughness, 0.88):
+	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#FFFFFF") or not is_equal_approx(interior_ceiling_material.roughness, 0.94):
 		_fail("Stage 5.5 ceilings must use the shared premium matte mineral finish.")
 		return
 	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
