@@ -767,6 +767,7 @@ func _run_test_factory_test() -> void:
 	for ceiling_normal in ceiling_normals:
 		if ceiling_normal.y < -0.45:
 			downward_normal_count += 1
+	print("POP_NORMAL_DIAGNOSTICS: downward=%d total=%d ratio=%.4f" % [downward_normal_count, ceiling_normals.size(), float(downward_normal_count) / maxf(1.0, float(ceiling_normals.size()))])
 	if downward_normal_count < int(ceiling_normals.size() * 0.70):
 		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab.")
 		return
@@ -789,6 +790,7 @@ func _run_test_factory_test() -> void:
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Slab-integrated POP finish must not bridge the nine lower-floor stairwell openings.")
 			return
+	print("POP_FACE_DIAGNOSTICS: downward=%d total=%d ratio=%.4f" % [downward_triangle_count, ceiling_triangle_count, float(downward_triangle_count) / maxf(1.0, float(ceiling_triangle_count))])
 	if downward_triangle_count < int(float(ceiling_triangle_count) * 0.70):
 		_fail("At least 70% of POP triangles must face down into the rooms using Godot's clockwise front-face convention.")
 		return
