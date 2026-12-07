@@ -13,21 +13,23 @@ uniform float specular_strength = 0.68;
 uniform float fresnel_strength = 0.16;
 uniform bool module_grid_enabled = true;
 uniform vec4 reflected_sky_tint : source_color = vec4(0.40, 0.52, 0.65, 1.0);
-uniform vec2 awning_uv_origin = vec2(0.0);
-// MultiMesh custom data is normalized to [0, 1]. Decode the facade-space
-// coordinates from these per-building ranges instead of storing raw metres.
-uniform float awning_uv_center_range = 48.0;
-uniform float awning_uv_height_range = 180.0;
+// MultiMesh custom data is normalized to [0, 1]. The pane's local UVs are
+// translated into the same building-local facade coordinates used by static glass.
+uniform float awning_uv_center_range = 64.0;
+uniform float awning_uv_height_range = 256.0;
 
-// Awning panes are tagged in UV2. Their world-space vertex coordinates
-// recover the exact facade UV position from each MultiMesh instance transform,
-// avoiding lossy or renderer-dependent per-instance custom-data channels.
 varying vec2 awning_facade_uv;
 varying float is_awning_pane;
 
 void vertex() {
-	is_awning_pane = step(0.5, UV2.x);
-	awning_facade_uv = VERTEX.xy - awning_uv_origin;
+	float facade_u_direction = mix(-1.0, 1.0, step(0.5, INSTANCE_CUSTOM.z));
+	float facade_u_center = (INSTANCE_CUSTOM.x - 0.5) * 2.0 * awning_uv_center_range;
+	float facade_top_y = INSTANCE_CUSTOM.y * awning_uv_height_range;
+	awning_facade_uv = vec2(
+		facade_u_center + UV.x * facade_u_direction,
+		facade_top_y + UV.y
+	);
+	is_awning_pane = step(0.5, INSTANCE_CUSTOM.a);
 }
 
 void fragment() {
