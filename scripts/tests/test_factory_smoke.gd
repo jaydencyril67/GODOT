@@ -541,13 +541,13 @@ func _run_test_factory_test() -> void:
 
 	# The ceiling rebuild deliberately removes the slab underside from the render
 	# mesh. Prove that the separate walkable floor supports remain in physics.
-	var expected_floor_collision_count := 3 + 9 * 6
+	var expected_floor_collision_count := 3 + 9 * 3
 	var actual_floor_collision_count := 0
 	for collision_child in building_collision.get_children():
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor"):
 			actual_floor_collision_count += 1
 	if actual_floor_collision_count != expected_floor_collision_count:
-		_fail("The integrated POP floor system must retain 57 dedicated walkable slab collision regions; found %d." % actual_floor_collision_count)
+		_fail("The integrated POP floor system must retain 30 dedicated walkable slab collision regions with external stairs; found %d." % actual_floor_collision_count)
 		return
 	if int(building.get_meta("floor_plate_collision_shape_count", -1)) != expected_floor_collision_count:
 		_fail("The building must report the same verified walkable floor collider count as its shared physics body.")
