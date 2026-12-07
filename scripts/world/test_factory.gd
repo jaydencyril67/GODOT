@@ -5852,14 +5852,13 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	glass_multimesh.use_custom_data = true
 	glass_multimesh.mesh = pane_mesh
+	# Allocate all instance channels on the resource before assigning it to the
+	# renderer node. Assigning an unallocated MultiMesh first can leave its
+	# custom-data channel at the default value after the node is attached.
+	glass_multimesh.instance_count = skyscraper_awning_window_data.size()
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
 	skyscraper_awning_window_glass_multimesh.name = "TestBuildingSkyscraperAwningWindows"
 	skyscraper_awning_window_glass_multimesh.multimesh = glass_multimesh
-	# Set the instance count only after enabling custom data on the assigned
-	# resource, so Godot allocates the custom-data buffer for every pane.
-	skyscraper_awning_window_glass_multimesh.multimesh.use_custom_data = true
-	skyscraper_awning_window_glass_multimesh.multimesh.instance_count = skyscraper_awning_window_data.size()
-	glass_multimesh = skyscraper_awning_window_glass_multimesh.multimesh
 	skyscraper_awning_window_glass_multimesh.material_override = curtainwall_material
 	skyscraper_awning_window_glass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skyscraper_awning_window_glass_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
