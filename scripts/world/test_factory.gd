@@ -1350,7 +1350,7 @@ func _get_factory_facade_component_label() -> String:
 
 
 func _get_skyscraper_curtainwall_profile_name() -> String:
-	return "opaque_dark_navy_shared_facade_panel_finish_with_broad_controlled_reflections_no_visible_window_grid"
+	return "opaque_anodised_graphite_shared_vision_glass_no_visible_window_grid"
 
 
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
@@ -1358,7 +1358,9 @@ func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
 	# opaque vision-glass resource. Matching the same tint, roughness, metallic
 	# response, specular level and reflected-sky Fresnel keeps closed windows
 	# visually indistinguishable from every surrounding facade panel.
-	# The shared material disables per-cell grid lines and panel tint variation.
+	# The same cached graphite resource is also used by conventional windows,
+	# elevator glazing, balcony guards and balcony sliding-door panes.
+	# It disables per-cell grid lines and panel tint variation.
 	return _create_conventional_vision_glass_material()
 
 
@@ -1371,7 +1373,7 @@ func _get_building_glass_color() -> Color:
 
 
 func _get_building_glass_profile_name() -> String:
-	return "opaque_dark_navy_vision_glass_matched_to_skyscraper"
+	return "opaque_anodised_graphite_shared_vision_glass"
 
 
 func _create_building_glass_material() -> ShaderMaterial:
@@ -1555,7 +1557,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("curtainwall_surface_roughness", 0.54 if building_body_type == "Skyscraper Body" else 0.0)
 	building.set_meta("curtainwall_surface_metallic", 0.24 if building_body_type == "Skyscraper Body" else 0.0)
 	building.set_meta("curtainwall_major_mullion_spacing_modules", SkyscraperFacadeBuilder.MAJOR_MEMBER_EVERY_MODULES if building_body_type == "Skyscraper Body" else 0)
-	building.set_meta("window_glass_profile", "opaque_dark_navy_planar_glazing_with_broad_controlled_reflections")
+	building.set_meta("window_glass_profile", "opaque_anodised_graphite_shared_vision_glass")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("finish_detail_stage", "5.6")
@@ -1573,8 +1575,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_elevation_count", 4)
 	building.set_meta("material_inspection_floor_count", floor_count)
 	building.set_meta("material_inspection_room_count", total_room_count)
-	building.set_meta("reflection_finish_profile", "opaque_dark_navy_vision_glass_satin_anodised_aluminium_and_integrated_graphite_mullions" if building_body_type == "Skyscraper Body" else "soft_satin_low_gloss_glass_and_metal")
-	building.set_meta("exterior_facade_design_profile", "continuous_opaque_dark_navy_glass_envelope_with_fine_square_shader_grid_slim_integrated_mullions_and_finished_base_crown" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_dark_reflective_opaque_glazing")
+	building.set_meta("reflection_finish_profile", "anodised_graphite_shared_vision_glass_satin_aluminium_and_graphite_mullions" if building_body_type == "Skyscraper Body" else "soft_satin_low_gloss_glass_and_metal")
+	building.set_meta("exterior_facade_design_profile", "continuous_opaque_anodised_graphite_glass_envelope_with_integrated_mullions_and_finished_base_crown" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_dark_reflective_opaque_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
@@ -2324,7 +2326,7 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		curtainwall_visual.set_meta("body_type", building_body_type)
 		curtainwall_visual.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name())
-		curtainwall_visual.set_meta("facade_profile", "continuous_planar_opaque_dark_navy_shared_facade_panel_finish_with_flush_integrated_graphite_mullions")
+		curtainwall_visual.set_meta("facade_profile", "continuous_planar_opaque_anodised_graphite_shared_glazing_with_flush_integrated_graphite_mullions")
 		curtainwall_visual.set_meta("geometry_generation_mode", "continuous_planar_quad_envelope")
 		curtainwall_visual.set_meta("individual_raised_glass_box_count", 0)
 		curtainwall_visual.set_meta("physical_elevation_plane_count", 4)
@@ -2333,6 +2335,9 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("glazing_surface_metallic", 0.24)
 		curtainwall_visual.set_meta("glazing_surface_base_tint", "#0A1B2B")
 		curtainwall_visual.set_meta("glazing_surface_reflected_sky_tint", "#0A1B2B")
+		curtainwall_visual.set_meta("glazing_surface_specular", 0.5)
+		curtainwall_visual.set_meta("glazing_surface_clearcoat", 0.0)
+		curtainwall_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
 		curtainwall_visual.set_meta("glazing_module_grid_enabled", false)
 		curtainwall_visual.set_meta("window_panels_use_same_facade_panel_material", true)
 		curtainwall_visual.set_meta("window_panels_have_distinct_exterior_finish", false)
@@ -2395,10 +2400,15 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
-		balcony_glass_visual.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
-		balcony_glass_visual.set_meta("finish_profile", "opaque_dark_navy_architectural_vision_glass_matched_to_skyscraper")
-		balcony_glass_visual.set_meta("glass_reflection_profile", "broad_controlled_fresnel_reflection_dielectric_finish")
+		balcony_glass_visual.set_meta("glazing_material_profile", "opaque_anodised_graphite_shared_vision_glass")
+		balcony_glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
+		balcony_glass_visual.set_meta("finish_profile", "opaque_anodised_graphite_shared_vision_glass")
+		balcony_glass_visual.set_meta("glass_reflection_profile", "shared_anodised_graphite_pbr_glazing_finish")
 		balcony_glass_visual.set_meta("glass_transparency_enabled", false)
+		balcony_glass_visual.set_meta("glazing_surface_metallic", 0.24)
+		balcony_glass_visual.set_meta("glazing_surface_roughness", 0.54)
+		balcony_glass_visual.set_meta("glazing_surface_specular", 0.5)
+		balcony_glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
 		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
@@ -2658,8 +2668,9 @@ func _build_test_factory_building() -> void:
 	glazing_visual.set_meta("texture_count", 0)
 	glazing_visual.set_meta("glazing_tint_profile", "dark_reflective_opaque_graphite_blue")
 	glazing_visual.set_meta("finish_detail_stage", "5.6")
-	var glazing_material_profile := "opaque_dark_navy_vision_glass_matched_to_skyscraper"
+	var glazing_material_profile := "opaque_anodised_graphite_shared_vision_glass"
 	glazing_visual.set_meta("glazing_material_profile", glazing_material_profile)
+	glazing_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
 	building.add_child(glazing_visual)
 
 	_build_entrance_door_system(building)
@@ -6049,9 +6060,14 @@ func _build_openable_window_system(
 	window_glass_multimesh.set_meta("sliding_panel_count", window_data.size())
 	window_glass_multimesh.set_meta("surface_count", window_pane_mesh.get_surface_count())
 	window_glass_multimesh.set_meta("texture_count", 0)
-	window_glass_multimesh.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
+	window_glass_multimesh.set_meta("glazing_material_profile", "opaque_anodised_graphite_shared_vision_glass")
+	window_glass_multimesh.set_meta("glazing_material_shared_across_all_building_glass", true)
 	window_glass_multimesh.set_meta("glazing_tint_hex", "#0A1B2B")
-	window_glass_multimesh.set_meta("glazing_reflection_profile", "broad_controlled_fresnel_reflection")
+	window_glass_multimesh.set_meta("glazing_surface_metallic", 0.24)
+	window_glass_multimesh.set_meta("glazing_surface_roughness", 0.54)
+	window_glass_multimesh.set_meta("glazing_surface_specular", 0.5)
+	window_glass_multimesh.set_meta("glazing_surface_clearcoat", 0.0)
+	window_glass_multimesh.set_meta("glazing_reflection_profile", "shared_anodised_graphite_pbr_reflection")
 	window_glass_multimesh.set_meta("glazing_grid_enabled", false)
 	window_glass_multimesh.set_meta("glazing_is_opaque", true)
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
@@ -6268,8 +6284,13 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("glass_surface_index", 0)
 	balcony_door_multimesh.set_meta("frame_surface_index", 1)
 	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_elevator_and_skyscraper", true)
+	balcony_door_multimesh.set_meta("glazing_material_shared_across_all_building_glass", true)
 	balcony_door_multimesh.set_meta("glass_tint_hex", "#0A1B2B")
-	balcony_door_multimesh.set_meta("glass_reflection_profile", "shared_skyscraper_controlled_fresnel_opaque_vision_glass")
+	balcony_door_multimesh.set_meta("glazing_surface_metallic", 0.24)
+	balcony_door_multimesh.set_meta("glazing_surface_roughness", 0.54)
+	balcony_door_multimesh.set_meta("glazing_surface_specular", 0.5)
+	balcony_door_multimesh.set_meta("glazing_surface_clearcoat", 0.0)
+	balcony_door_multimesh.set_meta("glass_reflection_profile", "shared_anodised_graphite_opaque_vision_glass")
 	balcony_door_multimesh.set_meta("frame_finish_profile", "satin_anodized_aluminium_low_reflection")
 	balcony_door_multimesh.set_meta("frame_roughness", 0.58)
 	balcony_door_multimesh.set_meta("frame_metallic", 0.22)
