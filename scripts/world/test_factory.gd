@@ -2671,6 +2671,11 @@ func _build_test_factory_building() -> void:
 	var glazing_material_profile := "opaque_anodised_graphite_shared_vision_glass"
 	glazing_visual.set_meta("glazing_material_profile", glazing_material_profile)
 	glazing_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
+	glazing_visual.set_meta("glazing_surface_base_tint", "#0A1B2B")
+	glazing_visual.set_meta("glazing_surface_metallic", 0.24)
+	glazing_visual.set_meta("glazing_surface_roughness", 0.54)
+	glazing_visual.set_meta("glazing_surface_specular", 0.5)
+	glazing_visual.set_meta("glazing_surface_clearcoat", 0.0)
 	building.add_child(glazing_visual)
 
 	_build_entrance_door_system(building)
