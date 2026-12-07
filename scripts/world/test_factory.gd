@@ -4241,8 +4241,9 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	door_material.clearcoat = 0.12
 	door_material.clearcoat_roughness = 0.34
 	var leaf_mesh := _create_entrance_door_leaf_mesh(leaf_width, 2.50)
-	if leaf_mesh == null or leaf_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Animated entrance door leaf mesh could not be generated.")
+	var expected_leaf_surface_count := 2 if door_design == "Glass" else 1
+	if leaf_mesh == null or leaf_mesh.get_surface_count() != expected_leaf_surface_count:
+		push_error("[TestFactory] Animated entrance door leaf mesh could not be generated with its expected material surfaces.")
 		return
 
 	for leaf_index in range(2):
@@ -4292,6 +4293,10 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.mesh = leaf_mesh
 		door_visual.position.x = leaf_panel_offset_x
 		door_visual.material_override = door_material
+		if door_design == "Glass":
+			door_visual.set_surface_override_material(1, _create_conventional_vision_glass_material())
+			door_visual.set_meta("glass_surface_index", 1)
+			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", true)
 		door_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
@@ -4401,6 +4406,9 @@ func _create_entrance_door_leaf_mesh(
 ) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glass_tool := SurfaceTool.new()
+	if door_design == "Glass":
+		glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var frame_depth := 0.12
 	var rail_width := 0.07
 	var half_width := leaf_width * 0.5
@@ -4416,7 +4424,8 @@ func _create_entrance_door_leaf_mesh(
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(leaf_width, rail_width, frame_depth),
 			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), frame_color)
-	_append_colored_box(tool,
+	var entrance_panel_tool := glass_tool if door_design == "Glass" else tool
+	_append_colored_box(entrance_panel_tool,
 		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
 		Vector3(0.0, center_y, 0.0), panel_color)
 
@@ -4431,6 +4440,13 @@ func _create_entrance_door_leaf_mesh(
 
 	tool.generate_normals()
 	tool.index()
+	if door_design == "Glass":
+		glass_tool.generate_normals()
+		glass_tool.index()
+		var glass_door_mesh := ArrayMesh.new()
+		tool.commit(glass_door_mesh)
+		glass_tool.commit(glass_door_mesh)
+		return glass_door_mesh
 	return tool.commit()
 
 
@@ -5003,11 +5019,15 @@ func _build_room_door_system(building: Node3D) -> void:
 	opening_target_area.set_meta("interaction_target_profile", "fixed_doorway_aperture_for_open_and_closed_states")
 	opening_target_area.set_meta("interaction_index_count", total_room_door_count)
 	var door_mesh := _create_room_door_leaf_mesh()
-	if door_mesh == null or door_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
+	var expected_room_door_surface_count := 2 if door_design == "Glass" else 1
+	if door_mesh == null or door_mesh.get_surface_count() != expected_room_door_surface_count:
+		push_error("[TestFactory] Combined room door leaf mesh could not be generated with its expected material surfaces.")
 		return
 	var is_sliding_door := room_door_type == "Sliding"
 	var door_material := _create_door_surface_material()
+	if door_design == "Glass":
+		door_mesh.surface_set_material(0, door_material)
+		door_mesh.surface_set_material(1, _create_conventional_vision_glass_material())
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -5015,12 +5035,15 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh = MultiMeshInstance3D.new()
 	room_door_multimesh.name = "AllRoomDoorsMultiMesh"
 	room_door_multimesh.multimesh = multimesh
-	room_door_multimesh.material_override = door_material
+	if door_design != "Glass":
+		room_door_multimesh.material_override = door_material
 	room_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	room_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	room_door_multimesh.set_meta("door_count", total_room_door_count)
 	room_door_multimesh.set_meta("leaf_count", multimesh.instance_count)
 	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
+	room_door_multimesh.set_meta("glass_surface_index", 1 if door_design == "Glass" else -1)
+	room_door_multimesh.set_meta("glass_surface_material_shared_with_skyscraper", door_design == "Glass")
 	room_door_multimesh.set_meta("texture_count", 0)
 	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
 	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
@@ -5183,8 +5206,12 @@ func _build_room_sliding_track_system(building: Node3D) -> void:
 
 func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
+	var glass_tool := SurfaceTool.new()
+	var is_glass_door := door_design == "Glass"
 	var is_sliding_door := room_door_type == "Sliding"
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if is_glass_door:
+		glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var leaf_width := ROOM_DOOR_WIDTH * 0.5
 	var half_width := leaf_width * 0.5
 	var center_y := ROOM_DOOR_HEIGHT * 0.5
@@ -5194,7 +5221,8 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var inset_color: Color = profile["inset_color"]
 	var trim_color: Color = profile["trim_color"]
 	var hardware_color: Color = profile["hardware_color"]
-	_append_colored_box(tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
+	var base_panel_tool := glass_tool if is_glass_door else tool
+	_append_colored_box(base_panel_tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
 		Vector3(0.0, center_y, 0.0), panel_color)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(0.08, ROOM_DOOR_HEIGHT, 0.17),
@@ -5224,26 +5252,28 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 				var layer_depth := float(face_layer["depth"])
 				var layer_z := float(face_layer["z"])
 				var layer_color: Color = face_layer["color"]
+				var layer_tool := glass_tool if is_glass_door and layer_color.is_equal_approx(panel_color) else tool
 				var left_width := pocket_left + layer_half_width
 				var right_width := layer_half_width - pocket_right
 				var bottom_height := pocket_bottom - layer_bottom
 				var top_height := layer_top - pocket_top
 				if left_width > 0.001:
-					_append_colored_box(tool, Vector3(left_width, pocket_top - pocket_bottom, layer_depth),
+					_append_colored_box(layer_tool, Vector3(left_width, pocket_top - pocket_bottom, layer_depth),
 						Vector3((-layer_half_width + pocket_left) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
 				if right_width > 0.001:
-					_append_colored_box(tool, Vector3(right_width, pocket_top - pocket_bottom, layer_depth),
+					_append_colored_box(layer_tool, Vector3(right_width, pocket_top - pocket_bottom, layer_depth),
 						Vector3((pocket_right + layer_half_width) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
 				if bottom_height > 0.001:
-					_append_colored_box(tool, Vector3(float(face_layer["width"]), bottom_height, layer_depth),
+					_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), bottom_height, layer_depth),
 						Vector3(0.0, (layer_bottom + pocket_bottom) * 0.5, layer_z), layer_color)
 				if top_height > 0.001:
-					_append_colored_box(tool, Vector3(float(face_layer["width"]), top_height, layer_depth),
+					_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), top_height, layer_depth),
 						Vector3(0.0, (pocket_top + layer_top) * 0.5, layer_z), layer_color)
 		else:
 			_append_colored_box(tool, Vector3(leaf_width - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
 				Vector3(0.0, center_y, face_z), inset_color)
-			_append_colored_box(tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
+			var hinged_panel_tool := glass_tool if is_glass_door else tool
+			_append_colored_box(hinged_panel_tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
 				Vector3(0.0, center_y, face_side * 0.099), panel_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
 			Vector3(0.0, center_y + 0.55, face_side * 0.111), trim_color)
@@ -5278,6 +5308,13 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 				Vector3(handle_x - 0.08, handle_y, face_side * 0.142), frame_color)
 	tool.generate_normals()
 	tool.index()
+	if is_glass_door:
+		glass_tool.generate_normals()
+		glass_tool.index()
+		var glass_room_door_mesh := ArrayMesh.new()
+		tool.commit(glass_room_door_mesh)
+		glass_tool.commit(glass_room_door_mesh)
+		return glass_room_door_mesh
 	return tool.commit()
 
 
