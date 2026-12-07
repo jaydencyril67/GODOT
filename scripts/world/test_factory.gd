@@ -5016,6 +5016,9 @@ func _get_lobby_identity_panel_layout(
 	var lobby_width := maxf(0.0,
 		float(lobby_record.get("room_right_x", 0.0)) - float(lobby_record.get("room_left_x", 0.0))
 	)
+	# Preserve the merged two-bay identity explicitly through either wall-mount path.
+	var merged_bay_count := merged_bay_count
+	var standard_bay_width := float(lobby_record.get("standard_bay_width_metres", lobby_width / maxf(1.0, float(merged_bay_count))))
 	var row_outer_wall_z := building_size.y * 0.5 - 0.2
 	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
 	var dimensions := _get_room_identity_panel_dimensions(lobby_width, room_depth, true)
@@ -5053,8 +5056,8 @@ func _get_lobby_identity_panel_layout(
 		)
 		if not internal_layout.is_empty():
 			internal_layout["wall_support_profile"] = "verified_lobby_boundary_shared_with_adjacent_room"
-			internal_layout["merged_lobby_bay_count"] = int(lobby_record.get("merged_bay_count", 2))
-			internal_layout["lobby_standard_bay_width_metres"] = float(lobby_record.get("standard_bay_width_metres", lobby_width * 0.5))
+			internal_layout["merged_lobby_bay_count"] = merged_bay_count
+			internal_layout["lobby_standard_bay_width_metres"] = standard_bay_width
 			internal_layout["merged_lobby_width_metres"] = lobby_width
 			return internal_layout
 
@@ -5065,8 +5068,8 @@ func _get_lobby_identity_panel_layout(
 	)
 	if end_wall_layout.is_empty():
 		return {}
-	end_wall_layout["merged_lobby_bay_count"] = int(lobby_record.get("merged_bay_count", 2))
-	end_wall_layout["lobby_standard_bay_width_metres"] = float(lobby_record.get("standard_bay_width_metres", lobby_width * 0.5))
+	end_wall_layout["merged_lobby_bay_count"] = merged_bay_count
+	end_wall_layout["lobby_standard_bay_width_metres"] = standard_bay_width
 	end_wall_layout["merged_lobby_width_metres"] = lobby_width
 	return end_wall_layout
 
