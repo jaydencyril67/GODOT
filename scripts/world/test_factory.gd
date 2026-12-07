@@ -1902,6 +1902,17 @@ func _build_test_factory_building() -> void:
 		# Conventional bodies use room-owned sliding windows. A skyscraper uses
 		# uninterrupted unitised vision-glass modules instead of punched window bays.
 		if building_body_type == "Conventional Body":
+			# Build the aluminium opening frames and authoritative window records.
+			# Glazing itself is owned only by TestBuildingOpenableWindowGlass.
+			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+				-building_size.y * 0.5, rear_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+				building_size.y * 0.5, front_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+				-building_size.x * 0.5, end_wall_windows, floor_y)
+			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+				building_size.x * 0.5, end_wall_windows, floor_y)
+
 			# Conventional-window tracks, seals and sill details remain unchanged.
 			_append_window_finish_details(interior_detail_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
@@ -2534,7 +2545,7 @@ func _build_test_factory_building() -> void:
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	glazing_visual.set_meta("pane_count", 3)
 	glazing_visual.set_meta("window_pane_count", 0)
-	glazing_visual.set_meta("legacy_window_panes_removed", true)
+	glazing_visual.set_meta("static_glazing_role", "entrance_side_lights_and_transom_only")
 	glazing_visual.set_meta("entrance_panel_count", 3)
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
