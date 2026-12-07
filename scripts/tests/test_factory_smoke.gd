@@ -1648,7 +1648,7 @@ func _run_test_factory_test() -> void:
 	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
 		_fail("Opening a room door must animate both physical door leaves without disabling their colliders.")
 		return
-	if str(factory.call("_get_world_interaction_action", room_collision_body, 0)) != "Close":
+	if str(factory.call("_get_world_interaction_action", room_opening_targets, 0)) != "Close":
 		_fail("An open room door must show the short Close action.")
 		return
 	factory.call("_set_room_door_visual_progress", 1.0, 0)
@@ -1658,13 +1658,13 @@ func _run_test_factory_test() -> void:
 		if not room_collision_shapes[leaf_index].transform.is_equal_approx(expected_collider_transform):
 			_fail("Each room-door physics collider must follow its matching visible leaf throughout the swing.")
 			return
-	if not bool(factory.call("_handle_world_component_interaction", room_collision_body, 0)):
+	if not bool(factory.call("_handle_world_component_interaction", room_opening_targets, 0)):
 		_fail("Tapping the same open door leaf must close that door again.")
 		return
 	if bool(factory.get("room_door_open_states").get(0, true)):
 		_fail("The same room door must close when its contextual action is activated again.")
 		return
-	if str(factory.call("_get_world_interaction_action", room_collision_body, 0)) != "Open":
+	if str(factory.call("_get_world_interaction_action", room_opening_targets, 0)) != "Open":
 		_fail("A closed room door must show the short Open action.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
