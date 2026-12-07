@@ -17,7 +17,6 @@ uniform vec4 reflected_sky_tint : source_color = vec4(0.039216, 0.105882, 0.1686
 // individual MultiMesh transform, so the facade-local module origin and horizontal
 // direction are recovered at full transform precision on the Compatibility renderer.
 varying vec2 awning_facade_uv;
-varying vec3 awning_world_normal;
 varying float is_awning_pane;
 
 void vertex() {
@@ -27,10 +26,6 @@ void vertex() {
 		pane_origin_in_building.x + UV.x * facade_u_direction,
 		pane_origin_in_building.y + UV.y
 	);
-	// MultiMesh panes have per-instance rotations. Use that instance's outward
-	// world normal for reflection so every replacement module shades like the
-	// fixed facade instead of inheriting the MultiMesh node's unrotated normal.
-	awning_world_normal = normalize(INSTANCE_MODEL_MATRIX[2].xyz);
 	is_awning_pane = step(0.5, UV2.x);
 }
 
@@ -59,12 +54,9 @@ void fragment() {
 		glass_colour = mix(glass_colour, vec3(0.006, 0.014, 0.026), joint_mask * 0.72);
 	}
 
+	// NORMAL already includes the per-instance transform for MultiMesh panes.
+	// Using the built-in normal keeps this shader compatible with every renderer.
 	vec3 reflection_normal = normalize(NORMAL);
-	if (is_awning_pane > 0.5) {
-		// NORMAL and VIEW are view-space in the fragment stage; transform the
-		// per-instance world normal before evaluating the shared Fresnel response.
-		reflection_normal = normalize(mat3(VIEW_MATRIX) * awning_world_normal);
-	}
 	float facing = clamp(abs(dot(reflection_normal, normalize(VIEW))), 0.0, 1.0);
 	float grazing_reflection = pow(1.0 - facing, 3.2);
 	glass_colour = mix(glass_colour, reflected_sky_tint.rgb, grazing_reflection * fresnel_strength);
