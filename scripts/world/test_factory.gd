@@ -2613,7 +2613,13 @@ func _build_test_factory_building() -> void:
 		external_stair_rails.set_meta("handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 		external_stair_rails.set_meta("support_pitch_metres", STAIR_TREAD_DEPTH)
 		external_stair_rails.set_meta("handrail_height_above_tread_metres", STAIR_RAIL_HEIGHT)
-		external_stair_rails.set_meta("alignment_profile", "tread_seated_posts_with_slope_aligned_handrails")
+		var rail_half_span := STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET
+		external_stair_rails.set_meta("support_footplates_rest_on_tread_surfaces", true)
+		external_stair_rails.set_meta("every_upright_has_a_handrail_saddle_connection", true)
+		external_stair_rails.set_meta("handrail_sections_follow_step_rise_and_tread_pitch", true)
+		external_stair_rails.set_meta("flight_a_rail_z_positions", [STAIR_LANE_A_Z - rail_half_span, STAIR_LANE_A_Z + rail_half_span])
+		external_stair_rails.set_meta("flight_b_rail_z_positions", [STAIR_LANE_B_Z - rail_half_span, STAIR_LANE_B_Z + rail_half_span])
+		external_stair_rails.set_meta("alignment_profile", "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles")
 		external_stair_root.add_child(external_stair_rails)
 		var external_stair_details := MeshInstance3D.new()
 		external_stair_details.name = "ExternalStairStepAndPortalDetails"
