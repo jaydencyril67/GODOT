@@ -5250,6 +5250,10 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 				selected_layout = room_record
 				column_index = int(room_record["column_index"])
 				break
+		# A cross-shaped corridor occupies the centre of the entrance elevation
+		# and deliberately has no merged lobby room to own the doorway.
+		if column_index < 0:
+			return {}
 	# Other window centres follow the facade rhythm. Resolve their physical bay.
 	if column_index < 0:
 		for room_record in row_layout:
