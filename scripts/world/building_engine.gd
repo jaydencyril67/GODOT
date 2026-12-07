@@ -97,61 +97,39 @@ static func can_support_rooms_per_floor(
 	building_width: float,
 	building_depth: float,
 	shape: String = DEFAULT_BUILDING_SHAPE,
-	has_stairwell: bool = false
+	has_stairwell: bool = false,
+	elevator_count: int = 0,
+	staircase_count: int = -1,
+	corridor_layout: String = "Straight"
 ) -> bool:
 	if room_count < MIN_ROOMS_PER_FLOOR or room_count > MAX_ROOMS_PER_FLOOR:
 		return false
 	if building_width <= 0.0 or building_depth <= 0.0:
 		return false
-	var calculated_room_depth := building_depth * 0.5 - CORRIDOR_HALF_WIDTH_METRES - ROOM_EDGE_MARGIN_METRES
-	if calculated_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
-		return false
-	var rear_room_depth := calculated_room_depth
-	if has_stairwell:
-		rear_room_depth = building_depth * 0.5 - ROOM_EDGE_MARGIN_METRES - absf(BuildingShapeProfiles.STAIR_ROOM_REAR_Z)
-		if rear_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
-			return false
+	var resolved_staircase_count := staircase_count if staircase_count >= 0 else (1 if has_stairwell else 0)
 	var normalized_shape := BuildingShapeProfiles.normalise(shape)
 	if normalized_shape != DEFAULT_BUILDING_SHAPE:
 		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(
 			normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES, has_stairwell
 		)
-	var ground_front_count := floori(float(room_count) * 0.5)
-	if ground_front_count % 2 == 0:
-		ground_front_count -= 1
-	ground_front_count = clampi(ground_front_count, 1, room_count - 1)
-	var ground_rear_count := room_count - ground_front_count
-	var upper_front_count := floori(float(room_count) * 0.5)
-	var upper_rear_count := ceili(float(room_count) * 0.5)
-	var minimum_width := minf(
-		_minimum_room_row_width(ground_front_count, true, building_width),
-		_minimum_room_row_width(upper_front_count, false, building_width)
+	return room_count <= BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
+		building_width, building_depth, elevator_count, resolved_staircase_count,
+		corridor_layout, MIN_ROOM_WIDTH_METRES
 	)
-	if has_stairwell:
-		minimum_width = minf(minimum_width, _minimum_stair_reserved_room_row_width(ground_rear_count, building_width))
-		minimum_width = minf(minimum_width, _minimum_stair_reserved_room_row_width(upper_rear_count, building_width))
-	else:
-		minimum_width = minf(minimum_width, _minimum_room_row_width(ground_rear_count, false, building_width))
-		minimum_width = minf(minimum_width, _minimum_room_row_width(upper_rear_count, false, building_width))
-	return minimum_width + 0.001 >= MIN_ROOM_WIDTH_METRES
 
 
 static func get_max_supported_rooms_per_floor(
 	building_width: float,
 	building_depth: float,
 	shape: String = DEFAULT_BUILDING_SHAPE,
-	has_stairwell: bool = false
+	has_stairwell: bool = false,
+	elevator_count: int = 0,
+	staircase_count: int = -1,
+	corridor_layout: String = "Straight"
 ) -> int:
 	if building_width <= 0.0 or building_depth <= 0.0:
 		return 0
-	var calculated_room_depth := building_depth * 0.5 - CORRIDOR_HALF_WIDTH_METRES - ROOM_EDGE_MARGIN_METRES
-	if calculated_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
-		return 0
-	var rear_room_depth := calculated_room_depth
-	if has_stairwell:
-		rear_room_depth = building_depth * 0.5 - ROOM_EDGE_MARGIN_METRES - absf(BuildingShapeProfiles.STAIR_ROOM_REAR_Z)
-		if rear_room_depth + 0.001 < MIN_ROOM_DEPTH_METRES:
-			return 0
+	var resolved_staircase_count := staircase_count if staircase_count >= 0 else (1 if has_stairwell else 0)
 	var normalized_shape := BuildingShapeProfiles.normalise(shape)
 	if normalized_shape != DEFAULT_BUILDING_SHAPE:
 		return clampi(
@@ -161,11 +139,10 @@ static func get_max_supported_rooms_per_floor(
 			0,
 			MAX_ROOMS_PER_FLOOR
 		)
-	var maximum_supported := 0
-	for candidate in range(MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR + 1):
-		if can_support_rooms_per_floor(candidate, building_width, building_depth, normalized_shape, has_stairwell):
-			maximum_supported = candidate
-	return maximum_supported
+	return BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
+		building_width, building_depth, elevator_count, resolved_staircase_count,
+		corridor_layout, MIN_ROOM_WIDTH_METRES
+	)
 
 
 var configuration: Dictionary = {
@@ -318,67 +295,83 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
 		return _failure_result("Building depth must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 
-	# Floor count controls whether external vertical access is required.
-	# The separate stair tower and lift attach outside the building footprint,
-	# so room capacity is calculated without an interior stairwell reservation.
+	if (requested_floor_count <= 1):
+		requested_stairs_enabled = false
+		requested_elevators_enabled = false
+		requested_staircase_count = 0
+		requested_elevator_count = 0
+	else:
+		if not requested_stairs_enabled and not requested_elevators_enabled:
+			return _failure_result(
+				"A building with two or more floors must keep at least one vertical-access system enabled.",
+				"vertical_access_validation", incoming, preview_target
+			)
+		if requested_stairs_enabled and (requested_staircase_count < 1 or requested_staircase_count > MAX_VERTICAL_ACCESS_CORES):
+			return _failure_result("Choose between 1 and 3 internal staircase rooms, or disable stairs.", "vertical_access_validation", incoming, preview_target)
+		if requested_elevators_enabled and (requested_elevator_count < 1 or requested_elevator_count > MAX_VERTICAL_ACCESS_CORES):
+			return _failure_result("Choose between 1 and 3 internal elevator shafts, or disable elevators.", "vertical_access_validation", incoming, preview_target)
+		if not requested_stairs_enabled:
+			requested_staircase_count = 0
+		if not requested_elevators_enabled:
+			requested_elevator_count = 0
+
 	var original_building_width := requested_building_width
 	var original_building_depth := requested_building_depth
+	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		requested_elevator_count, requested_staircase_count, requested_corridor_layout
+	)
+	var required_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
+		requested_staircase_count, requested_elevator_count
+	)
 	requested_building_width = maxi(
 		requested_building_width,
-		get_minimum_building_width_for_floor_count(requested_floor_count)
+		ceili(required_width / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
 	)
 	requested_building_depth = maxi(
 		requested_building_depth,
-		get_minimum_building_depth_for_floor_count(requested_floor_count)
+		ceili(required_depth / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
 	)
-	while (
-		preview_target.has_method("can_support_vertical_access")
-		and not bool(preview_target.call(
-			"can_support_vertical_access",
-			requested_floor_count,
-			float(requested_building_depth),
-			float(requested_building_width),
-			requested_building_shape
+	var can_support_requested_access := true
+	if preview_target.has_method("can_support_vertical_access"):
+		can_support_requested_access = bool(preview_target.call(
+			"can_support_vertical_access", requested_floor_count, float(requested_building_depth),
+			float(requested_building_width), requested_building_shape, requested_elevator_count,
+			requested_staircase_count, requested_corridor_layout
 		))
-		and (requested_building_width < MAX_BUILDING_WIDTH_METRES or requested_building_depth < MAX_BUILDING_DEPTH_METRES)
+	while not can_support_requested_access and (
+		requested_building_width < MAX_BUILDING_WIDTH_METRES
+		or requested_building_depth < MAX_BUILDING_DEPTH_METRES
 	):
 		if requested_building_width < MAX_BUILDING_WIDTH_METRES:
 			requested_building_width += BUILDING_DIMENSION_STEP_METRES
 		if requested_building_depth < MAX_BUILDING_DEPTH_METRES:
 			requested_building_depth += BUILDING_DIMENSION_STEP_METRES
-	if (
-		preview_target.has_method("can_support_vertical_access")
-		and not bool(preview_target.call(
-			"can_support_vertical_access",
-			requested_floor_count,
-			float(requested_building_depth),
-			float(requested_building_width),
-			requested_building_shape
+		can_support_requested_access = bool(preview_target.call(
+			"can_support_vertical_access", requested_floor_count, float(requested_building_depth),
+			float(requested_building_width), requested_building_shape, requested_elevator_count,
+			requested_staircase_count, requested_corridor_layout
 		))
-	):
+	if not can_support_requested_access:
 		return _failure_result(
-			"The external stair tower and passenger lift do not fit within the selected building footprint.",
-			"vertical_access_capacity",
-			incoming,
-			preview_target
+			"The selected internal elevator and staircase rooms do not fit within the building footprint.",
+			"vertical_access_capacity", incoming, preview_target
 		)
+
 	var automatic_adjustments: Array[String] = []
 	if requested_building_width != original_building_width:
 		automatic_adjustments.append(
-			"Building width automatically adjusted from %d m to %d m for external vertical-access clearance."
+			"Building width automatically adjusted from %d m to %d m for the selected internal core and corridor layout."
 			% [original_building_width, requested_building_width]
 		)
 	if requested_building_depth != original_building_depth:
 		automatic_adjustments.append(
-			"Building depth automatically adjusted from %d m to %d m for external vertical-access clearance and room depth."
+			"Building depth automatically adjusted from %d m to %d m for the selected internal access rooms."
 			% [original_building_depth, requested_building_depth]
 		)
 	var floor_function_availability := get_floor_function_availability(requested_floor_count)
 	var maximum_supported_rooms := get_max_supported_rooms_per_floor(
-		float(requested_building_width),
-		float(requested_building_depth),
-		requested_building_shape,
-		false
+		float(requested_building_width), float(requested_building_depth), requested_building_shape,
+		false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	)
 	while maximum_supported_rooms < MIN_ROOMS_PER_FLOOR and (
 		requested_building_width < MAX_BUILDING_WIDTH_METRES
@@ -389,10 +382,8 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		if requested_building_depth < MAX_BUILDING_DEPTH_METRES:
 			requested_building_depth += BUILDING_DIMENSION_STEP_METRES
 		maximum_supported_rooms = get_max_supported_rooms_per_floor(
-			float(requested_building_width),
-			float(requested_building_depth),
-			requested_building_shape,
-			false
+			float(requested_building_width), float(requested_building_depth), requested_building_shape,
+			false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _failure_result(
