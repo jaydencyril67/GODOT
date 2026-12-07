@@ -1870,31 +1870,48 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_pop_construction_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", floor_count > 1)
 	add_child(building)
-	var external_stair_root: Node3D
-	if floor_count > 1:
-		external_stair_root = Node3D.new()
-		external_stair_root.name = "ExternalStaircaseSystem"
-		external_stair_root.position = Vector3(-building_size.x * 0.5 - STAIR_ROOM_CORRIDOR_Z, 0.0, 0.0)
-		external_stair_root.rotation.y = PI * 0.5
-		external_stair_root.set_meta("external_attached_structure", true)
-		external_stair_root.set_meta("attachment_side", "west")
-		external_stair_root.set_meta("connected_floor_count", floor_count)
-		external_stair_root.set_meta("staircase_flight_count", (floor_count - 1) * 2)
-		external_stair_root.set_meta("staircase_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-		external_stair_root.set_meta("staircase_landing_count", (floor_count - 1) * 2)
-		external_stair_root.set_meta("building_connection_count", floor_count)
-		building.add_child(external_stair_root)
-		var stairwell_room_core := Node3D.new()
-		stairwell_room_core.name = "StairwellRoomCore"
-		stairwell_room_core.position = Vector3(0.0, 0.0, (STAIR_ROOM_REAR_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5)
-		stairwell_room_core.set_meta("is_dedicated_stairwell", true)
-		stairwell_room_core.set_meta("fixed_width_metres", STAIR_ROOM_WIDTH_METRES)
-		stairwell_room_core.set_meta("fixed_depth_metres", STAIR_ROOM_DEPTH_METRES)
-		stairwell_room_core.set_meta("excluded_from_normal_room_count", true)
-		stairwell_room_core.set_meta("attached_externally", true)
-		stairwell_room_core.set_meta("attachment_side", "west")
-		stairwell_room_core.set_meta("floor_count", floor_count)
-		external_stair_root.add_child(stairwell_room_core)
+	var internal_stair_root: Node3D
+	var internal_stair_room_records: Array[Dictionary] = []
+	if floor_count > 1 and stairs_enabled and staircase_count > 0:
+		var generated_core_layout := BuildingInternalLayoutScript.get_core_room_layout(
+			building_size.x, elevator_count, staircase_count
+		)
+		for core_record in generated_core_layout:
+			if str(core_record["kind"]) == "staircase":
+				internal_stair_room_records.append(core_record)
+		if not internal_stair_room_records.is_empty():
+			internal_stair_root = Node3D.new()
+			internal_stair_root.name = "InternalStaircaseSystem_01"
+			internal_stair_root.position = Vector3(float(internal_stair_room_records[0]["center_x"]), 0.0, 0.0)
+			internal_stair_root.set_meta("is_internal_vertical_access", true)
+			internal_stair_root.set_meta("external_attached_structure", false)
+			internal_stair_root.set_meta("is_internal_staircase_room", true)
+			internal_stair_root.set_meta("excluded_from_normal_room_count", true)
+			internal_stair_root.set_meta("attachment_side", "inside_rear_core")
+			internal_stair_root.set_meta("connected_floor_count", floor_count)
+			internal_stair_root.set_meta("staircase_flight_count", (floor_count - 1) * 2)
+			internal_stair_root.set_meta("staircase_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+			internal_stair_root.set_meta("staircase_landing_count", (floor_count - 1) * 2)
+			internal_stair_root.set_meta("building_connection_count", floor_count)
+			internal_stair_root.set_meta("stairwell_room_width_metres", STAIR_ROOM_WIDTH_METRES)
+			internal_stair_root.set_meta("stairwell_room_depth_metres", STAIR_ROOM_DEPTH_METRES)
+			internal_stair_root.set_meta("core_room_layout_record", internal_stair_room_records[0].duplicate(true))
+			building.add_child(internal_stair_root)
+			internal_stair_systems.clear()
+			internal_stair_systems.append(internal_stair_root)
+			var stairwell_room_core := Node3D.new()
+			stairwell_room_core.name = "StairwellRoomCore"
+			stairwell_room_core.position = Vector3(0.0, 0.0, (STAIR_ROOM_REAR_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5)
+			stairwell_room_core.set_meta("is_dedicated_stairwell", true)
+			stairwell_room_core.set_meta("fixed_width_metres", STAIR_ROOM_WIDTH_METRES)
+			stairwell_room_core.set_meta("fixed_depth_metres", STAIR_ROOM_DEPTH_METRES)
+			stairwell_room_core.set_meta("excluded_from_normal_room_count", true)
+			stairwell_room_core.set_meta("attached_externally", false)
+			stairwell_room_core.set_meta("attachment_side", "inside_rear_core")
+			stairwell_room_core.set_meta("floor_count", floor_count)
+			internal_stair_root.add_child(stairwell_room_core)
+	else:
+		internal_stair_systems.clear()
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
@@ -2629,7 +2646,7 @@ func _build_test_factory_building() -> void:
 	stair_rail_material.roughness = 0.62
 	stair_rail_material.metallic = 0.22
 
-	if floor_count > 1 and is_instance_valid(external_stair_root):
+	if floor_count > 1 and stairs_enabled and is_instance_valid(internal_stair_root):
 		external_stair_geometry.generate_normals()
 		external_stair_geometry.index()
 		var external_stair_mesh := external_stair_geometry.commit()
@@ -2646,14 +2663,14 @@ func _build_test_factory_building() -> void:
 			push_error("[TestFactory] External staircase meshes could not be generated.")
 			return
 		var external_stair_structure := MeshInstance3D.new()
-		external_stair_structure.name = "ExternalStairStructure"
+		external_stair_structure.name = "InternalStairStructure"
 		external_stair_structure.mesh = external_stair_mesh
 		external_stair_structure.material_override = exterior_concrete_material
 		external_stair_structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		external_stair_structure.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		external_stair_root.add_child(external_stair_structure)
+		internal_stair_root.add_child(external_stair_structure)
 		var external_stair_finish := MeshInstance3D.new()
-		external_stair_finish.name = "ExternalStairWalkableFinishes"
+		external_stair_finish.name = "InternalStairWalkableFinishes"
 		external_stair_finish.mesh = external_stair_surface_mesh
 		external_stair_finish.material_override = stair_surface_finish_material
 		external_stair_finish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2661,7 +2678,7 @@ func _build_test_factory_building() -> void:
 		external_stair_finish.set_meta("tread_surface_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 		external_stair_finish.set_meta("landing_surface_count", (floor_count - 1) * 2 + floor_count)
 		external_stair_finish.set_meta("floor_design", floor_design)
-		external_stair_root.add_child(external_stair_finish)
+		internal_stair_root.add_child(external_stair_finish)
 		var external_stair_rails := MeshInstance3D.new()
 		external_stair_rails.name = "TestBuildingStairRailings"
 		external_stair_rails.mesh = external_stair_rail_mesh
@@ -2690,7 +2707,7 @@ func _build_test_factory_building() -> void:
 		external_stair_rails.set_meta("flight_a_rail_z_positions", [STAIR_LANE_A_Z - rail_half_span, STAIR_LANE_A_Z + rail_half_span])
 		external_stair_rails.set_meta("flight_b_rail_z_positions", [STAIR_LANE_B_Z - rail_half_span, STAIR_LANE_B_Z + rail_half_span])
 		external_stair_rails.set_meta("alignment_profile", "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles")
-		external_stair_root.add_child(external_stair_rails)
+		internal_stair_root.add_child(external_stair_rails)
 		var external_stair_details := MeshInstance3D.new()
 		external_stair_details.name = "ExternalStairStepAndPortalDetails"
 		external_stair_details.mesh = external_stair_detail_mesh
@@ -2703,9 +2720,9 @@ func _build_test_factory_building() -> void:
 		external_stair_details.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 		external_stair_details.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
 		external_stair_details.set_meta("finish_profile", "low_profile_satin_nosings_on_all_external_treads_and_landing_transitions")
-		external_stair_root.add_child(external_stair_details)
+		internal_stair_root.add_child(external_stair_details)
 		var external_stair_collision_body := StaticBody3D.new()
-		external_stair_collision_body.name = "ExternalStairCollision"
+		external_stair_collision_body.name = "InternalStairCollision"
 		external_stair_collision_body.collision_layer = 1
 		external_stair_collision_body.collision_mask = 1
 		# Do not create a trimesh collider from the solid stair-step mesh.
@@ -2715,10 +2732,19 @@ func _build_test_factory_building() -> void:
 			var external_floor_y := float(external_floor_index) * FLOOR_TO_FLOOR_HEIGHT
 			_add_stair_ramp_collision(external_stair_collision_body, external_floor_index, external_floor_y)
 			_add_stair_landing_collision(external_stair_collision_body, external_floor_index, external_floor_y)
-		external_stair_root.add_child(external_stair_collision_body)
-		external_stair_root.set_meta("walkable_collision_enabled", true)
-		external_stair_root.set_meta("render_batch_count", 4)
-		external_stair_root.set_meta("texture_count", 0)
+		internal_stair_root.add_child(external_stair_collision_body)
+		internal_stair_root.set_meta("walkable_collision_enabled", true)
+		internal_stair_root.set_meta("render_batch_count", 4)
+		internal_stair_root.set_meta("is_internal_staircase_room", true)
+		for additional_stair_index in range(1, internal_stair_room_records.size()):
+			var additional_stair_root := internal_stair_root.duplicate() as Node3D
+			additional_stair_root.name = "InternalStaircaseSystem_%02d" % (additional_stair_index + 1)
+			additional_stair_root.position = Vector3(float(internal_stair_room_records[additional_stair_index]["center_x"]), 0.0, 0.0)
+			additional_stair_root.set_meta("core_room_layout_record", internal_stair_room_records[additional_stair_index].duplicate(true))
+			building.add_child(additional_stair_root)
+			internal_stair_systems.append(additional_stair_root)
+		external_stair_system = internal_stair_root
+		internal_stair_root.set_meta("texture_count", 0)
 
 	if building_body_type == "Conventional Body":
 		var window_frame_visual := MeshInstance3D.new()
