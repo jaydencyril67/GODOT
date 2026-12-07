@@ -5932,6 +5932,8 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 				1.0
 			)
 		)
+		if window_index == 0:
+			print("[AWNING_UV_DEBUG] pre-tree custom=%s data=%s record=%s" % [str(glass_multimesh.use_custom_data), str(glass_multimesh.get_instance_custom_data(0)), str(record)])
 		hardware_multimesh.set_instance_transform(window_index, base_transform)
 
 		var collision_box := BoxShape3D.new()
@@ -6039,6 +6041,8 @@ func _refresh_skyscraper_awning_window_custom_data() -> void:
 			1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
 			1.0
 		))
+		if window_index == 0:
+			print("[AWNING_UV_DEBUG] deferred custom=%s data=%s record=%s" % [str(multimesh.use_custom_data), str(multimesh.get_instance_custom_data(0)), str(record)])
 
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
