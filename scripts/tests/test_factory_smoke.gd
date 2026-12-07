@@ -258,7 +258,7 @@ func _run_test_factory_test() -> void:
 		await physics_frame
 	print("TFSMOKE_STAGE: ELEVATOR_TRAVEL_FINISHED")
 	var first_lift_state: Dictionary = elevator_system.call("get_elevator_state", 0)
-		if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
+	if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
 		_fail("A requested lift must travel to the selected floor, stop precisely and open its landing and cabin doors.")
 		return
 	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.6) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
