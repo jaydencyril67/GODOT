@@ -457,11 +457,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"floor_color": requested_floor_color,
 		"ceiling_design": requested_ceiling_design,
 		"floor_function_availability": floor_function_availability.duplicate(true),
-		"stairs_enabled": requested_stairs_enabled,
-		"elevators_enabled": requested_elevators_enabled,
-		"staircase_count": requested_staircase_count,
-		"elevator_count": requested_elevator_count,
-		"corridor_layout": requested_corridor_layout,
 		"roof_enabled": bool(floor_function_availability["roof"]),
 		"automatic_roof_policy": "hip_roof_1_to_4_floors_roofless_5_plus",
 		"single_floor_vertical_access": "no_stairs_no_elevator"
