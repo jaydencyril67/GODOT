@@ -2223,7 +2223,7 @@ func _refresh_paint_picker_controls() -> void:
 	if is_instance_valid(paint_gradient_column):
 		paint_gradient_column.modulate = Color(1.0, 1.0, 1.0, 1.0) if gradient_enabled else Color(1.0, 1.0, 1.0, 0.42)
 	if is_instance_valid(paint_gradient_toggle):
-		paint_gradient_toggle.button_pressed = gradient_enabled
+		paint_gradient_toggle.set_pressed_no_signal(gradient_enabled)
 		_style_floor_option(paint_gradient_toggle, gradient_enabled)
 	if is_instance_valid(paint_gradient_direction_selector):
 		paint_gradient_direction_selector.select(clampi(_active_paint_gradient_direction(), 0, 3))
