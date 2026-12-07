@@ -710,9 +710,16 @@ func _run_test_factory_test() -> void:
 	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", -1)) != 500:
 		_fail("The combined ceiling finish must cover all ten floors and preserve the nine stairwell cut-outs.")
 		return
-	var ceiling_surface_arrays: Array = interior_ceilings.mesh.surface_get_arrays(5)
+	var actual_pop_surface_index := int(interior_floors.get_meta("ceiling_surface_index", -1))
+	if actual_pop_surface_index != 5 or actual_pop_surface_index >= interior_floors.mesh.get_surface_count():
+		_fail("The POP ceiling surface must be explicitly identified by metadata as surface index 5.")
+		return
+	var ceiling_surface_arrays: Array = interior_ceilings.mesh.surface_get_arrays(actual_pop_surface_index)
 	var ceiling_vertices: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_VERTEX]
 	var ceiling_indices: PackedInt32Array = ceiling_surface_arrays[Mesh.ARRAY_INDEX]
+	if ceiling_vertices.size() > 280000 or ceiling_indices.size() > 1600000:
+		_fail("The ten-floor POP surface exceeded its mobile geometry budget of 280,000 vertices and 1,600,000 indices.")
+		return
 	if ceiling_vertices.is_empty():
 		_fail("The slab-integrated ceiling surface must contain real POP finish geometry.")
 		return
@@ -742,15 +749,31 @@ func _run_test_factory_test() -> void:
 		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab.")
 		return
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
+	var ceiling_triangle_count := floori(float(ceiling_face_index_count) / 3.0)
+	var downward_triangle_count := 0
 	for face_index in range(0, ceiling_face_index_count, 3):
 		var index_a := int(ceiling_indices[face_index]) if not ceiling_indices.is_empty() else face_index
 		var index_b := int(ceiling_indices[face_index + 1]) if not ceiling_indices.is_empty() else face_index + 1
 		var index_c := int(ceiling_indices[face_index + 2]) if not ceiling_indices.is_empty() else face_index + 2
-		var face_center := (ceiling_vertices[index_a] + ceiling_vertices[index_b] + ceiling_vertices[index_c]) / 3.0
+		var face_a := ceiling_vertices[index_a]
+		var face_b := ceiling_vertices[index_b]
+		var face_c := ceiling_vertices[index_c]
+		# Godot uses clockwise front-face winding, so this order matches its generated normals.
+		var godot_face_normal := (face_c - face_a).cross(face_b - face_a).normalized()
+		if godot_face_normal.y < -0.45:
+			downward_triangle_count += 1
+		var face_center := (face_a + face_b + face_c) / 3.0
 		var inside_stair_opening := stair_void_bounds.has_point(Vector2(face_center.x, face_center.z))
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Slab-integrated POP finish must not bridge the nine lower-floor stairwell openings.")
 			return
+	if downward_triangle_count < int(float(ceiling_triangle_count) * 0.70):
+		_fail("At least 70% of POP triangles must face down into the rooms using Godot's clockwise front-face convention.")
+		return
+	var pop_diagnostic_report := str(factory.call("_get_pop_debug_report"))
+	if not pop_diagnostic_report.contains("POP surface index: 5") or not pop_diagnostic_report.contains("Triangle orientation (Godot clockwise front-face convention)") or not pop_diagnostic_report.contains("POP geometry workload"):
+		_fail("The live POP diagnostic report must expose the verified surface index, engine-facing orientation and geometry budget.")
+		return
 	if str(interior_floors.get_meta("floor_design", "")) != "Square Grid" or str(interior_floors.get_meta("floor_color", "")) != "#C9C6BD":
 		_fail("The Test Factory must start with the Building Engine's default Square Grid design and neutral floor color.")
 		return
