@@ -1201,8 +1201,9 @@ func _run_building_worksite_test() -> void:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	if concealed_depth_scale > 0.8 or concealed_depth_scale < 0.6 or not is_equal_approx(sliding_wall_pocket_scale, 0.72) or str(sliding_doors.get_meta("sliding_retracted_panel_visibility", "")) != "occluded_inside_adjacent_partition_wall_at_full_retraction":
-		_fail("Fully retracted sliding panels must fit inside the 0.18 m wall partition so only the opaque wall remains visible.")
+	var sliding_visibility_profile := str(sliding_doors.get_meta("sliding_retracted_panel_visibility", ""))
+	if concealed_depth_scale > 0.8 or concealed_depth_scale < 0.6 or not is_equal_approx(sliding_wall_pocket_scale, 0.72) or sliding_visibility_profile != "occluded_inside_adjacent_partition_wall_at_full_retraction":
+		_fail("Fully retracted sliding panels must fit inside the 0.18 m wall partition so only the opaque wall remains visible. depth_scale=%.4f pocket_scale=%.4f profile=%s" % [concealed_depth_scale, sliding_wall_pocket_scale, sliding_visibility_profile])
 		return
 	if sliding_open_action != "Close":
 		_fail("The fixed doorway target must show Close after the sliding panels retract; got " + sliding_open_action)
