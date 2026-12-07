@@ -2091,12 +2091,9 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
-	var pop_ceiling_design_mesh := _build_pop_ceiling_design_mesh(ceiling_design)
-	if pop_ceiling_design_mesh == null or pop_ceiling_design_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] The selected architectural POP ceiling profile could not be generated.")
+	if not _append_pop_ceiling_design_geometry(floor_underside_geometry, ceiling_design):
+		push_error("[TestFactory] The selected POP profile could not be written directly into the floor-slab underside.")
 		return
-	# Gypsum base, stepped POP construction and moulded room profiles share one mesh.
-	floor_underside_geometry.append_from(pop_ceiling_design_mesh, 0, Transform3D.IDENTITY)
 	floor_underside_geometry.generate_normals()
 	floor_underside_geometry.index()
 	var integrated_floor_underside_arrays: Array = floor_underside_geometry.commit_to_arrays()
@@ -2663,27 +2660,18 @@ func _create_ceiling_fixture_material() -> StandardMaterial3D:
 
 
 
-func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
+func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: String) -> bool:
 	if not VALID_CEILING_DESIGNS.has(design_name):
-		return null
-	var geometry := SurfaceTool.new()
-	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var unit_box := BoxMesh.new()
-	unit_box.size = Vector3.ONE
-	var room_detail_depth := maxf(0.6, minf(26.0, building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2 - POP_ROOM_DETAIL_EDGE_CLEARANCE * 2.0))
-	var room_template := PopCeilingBuilder.create_room_template(design_name, 6.97, room_detail_depth)
-	if room_template == null or room_template.get_surface_count() != 1:
-		return null
+		return false
 	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+		# POP profile top edges meet the backing skin inset into this same slab.
+		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS + POP_UNDERSIDE_BACKING_RECESS_METRES
 		for is_front_row in [false, true]:
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
-				PopCeilingBuilder.append_room_instance(geometry, room_template, room_bounds, ceiling_y, design_name)
+				PopCeilingBuilder.append_room_profile_instance(geometry, design_name, room_bounds, ceiling_y)
 		PopCeilingBuilder.append_corridor_profile(geometry, design_name, building_size.x - 2.0, 2.78, ceiling_y, _get_corridor_detail_centers(8))
-	geometry.generate_normals()
-	geometry.index()
-	return geometry.commit()
+	return true
 
 
 func _get_room_pop_detail_bounds(
@@ -7128,10 +7116,8 @@ func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
 	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 		_append_integrated_pop_underside_backing(underside_geometry, ceiling_y, floor_index < floor_count - 1)
-	var pop_geometry := _build_pop_ceiling_design_mesh(design_name)
-	if pop_geometry == null or pop_geometry.get_surface_count() != 1:
+	if not _append_pop_ceiling_design_geometry(underside_geometry, design_name):
 		return []
-	underside_geometry.append_from(pop_geometry, 0, Transform3D.IDENTITY)
 	underside_geometry.generate_normals()
 	underside_geometry.index()
 	var underside_arrays: Array = underside_geometry.commit_to_arrays()
