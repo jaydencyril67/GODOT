@@ -1,6 +1,8 @@
 extends Node3D
 ## Paired, physics-synchronised passenger lifts for the Test Factory.
 
+const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
+
 const FLOOR_COUNT := 10
 const FLOOR_HEIGHT := 3.6
 const BUILDING_HALF_LENGTH := 24.0
@@ -120,7 +122,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	set_meta("travel_acceleration_metres_per_second_squared", TRAVEL_ACCELERATION)
 	set_meta("travel_curve_profile", "quintic_low_jerk_acceleration_and_deceleration")
 	set_meta("texture_count", 0)
-	set_meta("shaft_glazing_profile", "opaque_dark_reflective_graphite_blue_glass")
+	set_meta("shaft_glazing_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
 
 
 func _build_shafts() -> void:
@@ -209,19 +211,14 @@ func _build_shafts() -> void:
 	var glass_mesh := glass_tool.commit()
 	if glass_mesh != null:
 		var glass_visual := MeshInstance3D.new()
-		glass_visual.name = "ElevatorShaftLowReflectionGlazing"
+		glass_visual.name = "ElevatorShaftSkyscraperMatchedGlazing"
 		glass_visual.mesh = glass_mesh
-		var glass_material := StandardMaterial3D.new()
-		glass_material.albedo_color = Color("#17232D")
-		glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		glass_material.roughness = 0.12
-		glass_material.metallic = 0.78
-		glass_material.clearcoat_enabled = true
-		glass_material.clearcoat = 0.92
-		glass_material.clearcoat_roughness = 0.06
-		glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# Reuse the Skyscraper Body's opaque navy vision-glass shader and exact
+		# reflection response. The shaft uses the same finish without the facade
+		# module grid, so its broad glazed faces remain visually continuous.
+		var glass_material: ShaderMaterial = SkyscraperFacadeBuilderScript.create_vision_glass_material()
 		glass_visual.material_override = glass_material
-		glass_visual.set_meta("glazing_material_profile", "opaque_dark_reflective_graphite_blue_glazing")
+		glass_visual.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
 		glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(glass_visual)
