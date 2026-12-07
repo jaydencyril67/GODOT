@@ -9120,7 +9120,12 @@ func _open_building_worksite() -> void:
 		exterior_paint_gradient_direction,
 		interior_paint_gradient_enabled,
 		"#" + interior_paint_gradient_color.to_html(false).to_upper(),
-		interior_paint_gradient_direction
+		interior_paint_gradient_direction,
+		stairs_enabled,
+		elevators_enabled,
+		staircase_count,
+		elevator_count,
+		corridor_layout
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
