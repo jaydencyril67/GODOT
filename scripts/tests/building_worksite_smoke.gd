@@ -965,22 +965,71 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("window_openable_count", -1)) != int(rebuilt_building.get_meta("window_opening_count", -2)):
 		_fail("Balcony access doors must preserve one real window for every room without leaving stale window counts.")
 		return
+	var balcony_player := factory.get("player") as CharacterBody3D
+	var balcony_records: Array = factory.get("balcony_data")
+	if balcony_player == null or balcony_records.is_empty():
+		_fail("Balcony side-selection testing requires the live player and generated balcony records.")
+		return
+	var first_balcony: Dictionary = balcony_records[0]
+	var balcony_center_x := float(first_balcony.get("center_along_wall", 0.0))
+	var balcony_floor_y := float(first_balcony.get("floor_y", 0.0))
+	var balcony_wall_z := float(first_balcony.get("fixed_wall_position", 0.0))
+	var balcony_outward := signf(balcony_wall_z)
+	var original_balcony_player_position := balcony_player.global_position
+	balcony_player.global_position = balcony_doors.to_global(Vector3(
+		balcony_center_x - 2.0, balcony_floor_y, balcony_wall_z + balcony_outward * 1.5
+	))
 	var balcony_open_interaction_succeeded := bool(factory.call("_handle_world_component_interaction", balcony_door_area, 0))
 	var opened_balcony_door_states: Dictionary = factory.get("balcony_door_open_states")
-	if not balcony_open_interaction_succeeded or not bool(opened_balcony_door_states.get(0, false)):
-		_fail("Balcony door interaction must toggle the selected sliding glass access door open.")
+	var balcony_moving_panel_indices: Dictionary = factory.get("balcony_door_moving_panel_indices")
+	var balcony_slide_directions: Dictionary = factory.get("balcony_door_slide_directions")
+	if (
+		not balcony_open_interaction_succeeded
+		or not bool(opened_balcony_door_states.get(0, false))
+		or int(balcony_moving_panel_indices.get(0, -1)) != 0
+		or float(balcony_slide_directions.get(0, 0.0)) <= 0.0
+	):
+		_fail("Opening from the left side must slide the player's nearest balcony-door leaf to the right, across the fixed leaf.")
 		return
 	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
 	var expected_balcony_door_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
 	var expected_fixed_balcony_leaf_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 1, 1.0)
+	if expected_balcony_door_transform.origin.x <= balcony_center_x - 0.1:
+		_fail("The left-side approach must move its selected glass leaf rightward across the opening.")
+		return
 	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_balcony_door_transform):
-		_fail("Balcony access-door collision must move with its animated glass panel.")
+		_fail("Balcony access-door collision must move with the selected animated glass panel.")
 		return
 	if not balcony_collision_shapes[1].transform.is_equal_approx(expected_fixed_balcony_leaf_transform):
-		_fail("The fixed glass leaf must remain in place while the bypass panel slides behind it on the second track.")
+		_fail("The non-selected balcony glass leaf must remain fixed on its original track.")
 		return
 	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
 	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
+	balcony_player.global_position = balcony_doors.to_global(Vector3(
+		balcony_center_x + 2.0, balcony_floor_y, balcony_wall_z + balcony_outward * 1.5
+	))
+	var right_side_open_succeeded := bool(factory.call("_handle_world_component_interaction", balcony_door_area, 0))
+	balcony_moving_panel_indices = factory.get("balcony_door_moving_panel_indices")
+	balcony_slide_directions = factory.get("balcony_door_slide_directions")
+	if (
+		not right_side_open_succeeded
+		or int(balcony_moving_panel_indices.get(0, -1)) != 1
+		or float(balcony_slide_directions.get(0, 0.0)) >= 0.0
+	):
+		_fail("Opening from the right side must select the right glass leaf and slide it leftward across the fixed leaf.")
+		return
+	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
+	var expected_fixed_left_balcony_leaf: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
+	var expected_moving_right_balcony_leaf: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 1, 1.0)
+	if expected_moving_right_balcony_leaf.origin.x >= balcony_center_x + 0.1:
+		_fail("The right-side approach must move its selected glass leaf leftward across the opening.")
+		return
+	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_fixed_left_balcony_leaf) or not balcony_collision_shapes[1].transform.is_equal_approx(expected_moving_right_balcony_leaf):
+		_fail("Both balcony-door collision panels must follow the correct moving/fixed roles from a right-side approach.")
+		return
+	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
+	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
+	balcony_player.global_position = original_balcony_player_position
 	var skyscraper_glazing := rebuilt_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
 	var skyscraper_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	var skyscraper_shaft_glazing := rebuilt_building.find_child("ElevatorShaftLowReflectionGlazing", true, false) as MeshInstance3D
