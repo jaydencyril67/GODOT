@@ -126,8 +126,9 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0, in
 	set_meta("travel_acceleration_metres_per_second_squared", TRAVEL_ACCELERATION)
 	set_meta("travel_curve_profile", "quintic_low_jerk_acceleration_and_deceleration")
 	set_meta("texture_count", 0)
-	set_meta("shaft_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
-	set_meta("shaft_glazing_material_shared_across_all_building_glass", true)
+	set_meta("shaft_wall_finish_profile", "matte_painted_interior_plaster")
+	set_meta("shaft_wall_panel_count", 3)
+	set_meta("shaft_glazing_removed_for_internal_core", true)
 
 
 func _build_shafts() -> void:
@@ -135,8 +136,8 @@ func _build_shafts() -> void:
 	unit_box.size = Vector3.ONE
 	var frame_tool := SurfaceTool.new()
 	frame_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glass_tool := SurfaceTool.new()
-	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wall_tool := SurfaceTool.new()
+	wall_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var shaft_collision := StaticBody3D.new()
 	shaft_collision.name = "ElevatorShaftCollision"
 	shaft_collision.collision_layer = 1
@@ -173,13 +174,14 @@ func _build_shafts() -> void:
 				Vector3(portal_x, floor_y + DOOR_HEIGHT + 0.065, 0.0))
 
 
-		#Dark reflective opaque shaft faces are decorative only; the matching physics walls
-		# below provide solid containment around the moving car.
-		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
+		# The elevator core is enclosed by opaque interior wall panels. The landing
+		# remains open at the corridor-facing side; matching physics walls provide
+		# solid containment around the moving car.
+		_append_box(wall_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
 			Vector3(center_x, shaft_center_y, -SHAFT_WIDTH * 0.5 + 0.02))
-		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
+		_append_box(wall_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
 			Vector3(center_x, shaft_center_y, SHAFT_WIDTH * 0.5 - 0.02))
-		_append_box(glass_tool, unit_box, Vector3(0.045, FLOOR_HEIGHT * floor_count, SHAFT_WIDTH - 0.16),
+		_append_box(wall_tool, unit_box, Vector3(0.045, FLOOR_HEIGHT * floor_count, SHAFT_WIDTH - 0.16),
 			Vector3(center_x + side_sign * (SHAFT_DEPTH * 0.5 - 0.02), shaft_center_y, 0.0))
 
 		for z_side in [-1.0, 1.0]:
@@ -211,28 +213,27 @@ func _build_shafts() -> void:
 		frame_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(frame_visual)
 
-	glass_tool.generate_normals()
-	glass_tool.index()
-	var glass_mesh := glass_tool.commit()
-	if glass_mesh != null:
-		var glass_visual := MeshInstance3D.new()
-		glass_visual.name = "ElevatorShaftSkyscraperMatchedGlazing"
-		glass_visual.mesh = glass_mesh
-		# Use the exact same blue-glass resource as conventional windows,
-		# balcony glass, balcony sliders and the skyscraper curtain wall.
-		# All fixed and operable building glazing now shares one material.
-		var glass_material: ShaderMaterial = SkyscraperFacadeBuilderScript.create_vision_glass_material()
-		glass_visual.material_override = glass_material
-		glass_visual.set_meta("glazing_material_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
-		glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
-		glass_visual.set_meta("glazing_surface_base_tint", "#4F91B2")
-		glass_visual.set_meta("glazing_surface_metallic", 0.16)
-		glass_visual.set_meta("glazing_surface_roughness", 0.22)
-		glass_visual.set_meta("glazing_surface_specular", 0.72)
-		glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
-		glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		add_child(glass_visual)
+	wall_tool.generate_normals()
+	wall_tool.index()
+	var wall_mesh := wall_tool.commit()
+	if wall_mesh != null:
+		var wall_visual := MeshInstance3D.new()
+		wall_visual.name = "ElevatorShaftOpaqueWallPanels"
+		wall_visual.mesh = wall_mesh
+		var wall_material := StandardMaterial3D.new()
+		wall_material.albedo_color = Color("#E5E1D8")
+		wall_material.roughness = 0.84
+		wall_material.metallic = 0.0
+		wall_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		wall_visual.material_override = wall_material
+		wall_visual.set_meta("shaft_wall_finish_profile", "matte_painted_interior_plaster")
+		wall_visual.set_meta("shaft_wall_color", "#E5E1D8")
+		wall_visual.set_meta("shaft_wall_panel_count", 3)
+		wall_visual.set_meta("opaque_interior_wall_surface", true)
+		wall_visual.set_meta("glazing_replaced", true)
+		wall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		add_child(wall_visual)
 	add_child(shaft_collision)
 
 
