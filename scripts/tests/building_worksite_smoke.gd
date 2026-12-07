@@ -858,11 +858,11 @@ func _run_building_worksite_test() -> void:
 	if not bool(rebuilt_building.get_meta("skyscraper_curtain_wall_enabled", false)) or bool(rebuilt_building.get_meta("conventional_shell_visual_enabled", true)):
 		_fail("The selected skyscraper body must keep its architecture profile exclusive from the Conventional Body shell.")
 		return
-	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", true)) or bool(rebuilt_building.get_meta("curtainwall_uses_floor_aligned_panels", true)) or not bool(rebuilt_building.get_meta("curtainwall_square_grid_enabled", false)) or bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", true)) or bool(rebuilt_building.get_meta("openable_window_system_enabled", true)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
-		_fail("Skyscraper Body must use a floor-independent small-square glass grid across one continuous facade, not floor-height panels or punched room windows.")
+	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or not bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", false)) or bool(rebuilt_building.get_meta("curtainwall_uses_floor_aligned_panels", true)) or not bool(rebuilt_building.get_meta("curtainwall_square_grid_enabled", false)) or bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", true)) or not bool(rebuilt_building.get_meta("openable_window_system_enabled", false)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
+		_fail("Skyscraper Body must preserve its continuous small-square curtain-wall system while using the new flush awning cut-outs, not conventional sliding windows.")
 		return
 	if not bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false)) or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0)) or str(rebuilt_building.get_meta("room_vision_glass_coverage_profile", "")) != "continuous_opaque_dark_blue_planar_glass_with_shader_grid_across_every_exterior_room_bay":
-		_fail("Every skyscraper room must receive continuous exterior vision-glass coverage without reverting to an individual window per room.")
+		_fail("Every skyscraper room must retain the continuous navy glass skin and its original square-grid reflection response around the flush operable panes.")
 		return
 	var facade_diagnostics_label := factory.find_child("TestFactoryDetails", true, false) as Label
 	var expected_glass_module_count := int(rebuilt_building.get_meta("curtainwall_panel_count", 0))
