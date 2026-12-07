@@ -40,8 +40,13 @@ func _run_facade_alignment_test() -> void:
 	var actual_pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
 	var actual_window_width := float(building.get_meta("window_opening_width_metres", 0.0))
 	var entrance_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
+	print("FACADE_ALIGNMENT_PROFILE piers=%s standard_windows=%s ground_windows=%s" % [
+		str(actual_pier_positions), str(window_centers), str(ground_window_centers)
+	])
 	if actual_pier_positions.size() != EXPECTED_LONG_PIER_X.size() or window_centers.is_empty() or ground_window_centers.is_empty():
-		_fail("The facade alignment profile is incomplete.")
+		_fail("The facade alignment profile is incomplete. Piers=%d, standard windows=%d, ground windows=%d." % [
+			actual_pier_positions.size(), window_centers.size(), ground_window_centers.size()
+		])
 		return
 	if not is_equal_approx(actual_pier_width, LONG_PIER_WIDTH) or not is_equal_approx(actual_window_width, WINDOW_WIDTH):
 		_fail("The facade pier and window opening widths do not match the approved profile.")
