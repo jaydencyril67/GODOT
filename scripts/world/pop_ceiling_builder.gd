@@ -3,7 +3,6 @@ extends RefCounted
 ## All mouldings are generated as continuous bevelled profile loops rather than
 ## stacks of cuboid trim bars. Geometry is batched into the building's slab mesh.
 
-const MIN_PROFILE_CLEARANCE := 0.28
 const GYPSUM_SURFACE_REVEAL := 0.0
 const COVE_LIGHT_INSET := 0.38
 const ROOM_DESIGNS := [
@@ -22,31 +21,12 @@ static func get_profile_name(design_name: String) -> String:
 			return "real_world_pop_gypsum_circular_medallion_concentric_beaded_moulding"
 	return ""
 
-static func create_room_template(design_name: String, requested_width: float, requested_depth: float) -> ArrayMesh:
-	if not ROOM_DESIGNS.has(design_name) or requested_width <= 1.0 or requested_depth <= 1.0:
-		return null
-	var geometry := SurfaceTool.new()
-	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_room_profile(geometry, design_name, requested_width, requested_depth)
-	geometry.generate_normals()
-	geometry.index()
-	return geometry.commit()
+static func append_room_profile_instance(tool: SurfaceTool, design_name: String, target_bounds: Rect2, ceiling_y: float) -> void:
+	if not ROOM_DESIGNS.has(design_name) or target_bounds.size.x <= 0.6 or target_bounds.size.y <= 0.6:
+		return
+	var center := target_bounds.position + target_bounds.size * 0.5
+	_append_room_profile(tool, design_name, target_bounds.size.x, target_bounds.size.y, center, ceiling_y)
 
-static func append_room_instance(tool: SurfaceTool, template: ArrayMesh, target_bounds: Rect2, ceiling_y: float, _design_name: String) -> void:
-	if template == null or target_bounds.size.x <= 0.6 or target_bounds.size.y <= 0.6:
-		return
-	var source := template.get_aabb()
-	if source.size.x <= 0.001 or source.size.z <= 0.001:
-		return
-	var scale_x := target_bounds.size.x / source.size.x
-	var scale_z := target_bounds.size.y / source.size.z
-	var source_center_x := source.position.x + source.size.x * 0.5
-	var source_center_z := source.position.z + source.size.z * 0.5
-	var target_center_x := target_bounds.position.x + target_bounds.size.x * 0.5
-	var target_center_z := target_bounds.position.y + target_bounds.size.y * 0.5
-	var basis := Basis.IDENTITY.scaled(Vector3(scale_x, 1.0, scale_z))
-	var origin := Vector3(target_center_x - source_center_x * scale_x, ceiling_y, target_center_z - source_center_z * scale_z)
-	tool.append_from(template, 0, Transform3D(basis, origin))
 
 static func append_corridor_profile(tool: SurfaceTool, design_name: String, corridor_length: float, corridor_width: float, ceiling_y: float, fixture_centres: Array) -> void:
 	if not ROOM_DESIGNS.has(design_name):
@@ -102,51 +82,59 @@ static func append_corridor_cove_lights(tool: SurfaceTool, _box: BoxMesh, corrid
 	_append_led_channel(tool, Vector3(0.0, y, offset), length, true)
 	return 2
 
-static func _append_room_profile(tool: SurfaceTool, design_name: String, requested_width: float, requested_depth: float) -> void:
-	var width := minf(10.0, requested_width - MIN_PROFILE_CLEARANCE * 2.0)
-	var depth := clampf(requested_depth - MIN_PROFILE_CLEARANCE * 2.0, 0.8, 25.4)
+static func _append_room_profile(
+	tool: SurfaceTool,
+	design_name: String,
+	requested_width: float,
+	requested_depth: float,
+	center: Vector2,
+	ceiling_y: float
+) -> void:
+	var width := requested_width
+	var depth := requested_depth
 	if width < 2.2 or depth < 0.8:
 		return
-	var top := -GYPSUM_SURFACE_REVEAL
+	var top := ceiling_y - GYPSUM_SURFACE_REVEAL
 	match design_name:
 		"Double-Step Cove Tray":
-			# A true two-level tray: broad perimeter bulkhead, a second bevelled
-			# drop, then a crisp recessed centre with a narrow shadow reveal.
-			_append_profiled_frame(tool, Vector2.ZERO, width, depth, top, 0.48, 0.25, 0.07, 0.20)
-			_append_profiled_frame(tool, Vector2.ZERO, width - 0.78, depth - 0.78, top - 0.085, 0.30, 0.19, 0.055, 0.15)
-			_append_profiled_frame(tool, Vector2.ZERO, width - 1.42, depth - 1.42, top - 0.16, 0.085, 0.105, 0.026, 0.09)
-			_append_recessed_panel(tool, width - 1.60, depth - 1.60, top - 0.235)
+			# The broad perimeter bulkhead, second bevelled drop and recessed
+			# centre are written straight into the owning floor-underside tool.
+			_append_profiled_frame(tool, center, width, depth, top, 0.48, 0.25, 0.07, 0.20)
+			_append_profiled_frame(tool, center, width - 0.78, depth - 0.78, top - 0.085, 0.30, 0.19, 0.055, 0.15)
+			_append_profiled_frame(tool, center, width - 1.42, depth - 1.42, top - 0.16, 0.085, 0.105, 0.026, 0.09)
+			_append_recessed_panel_at(tool, center, width - 1.60, depth - 1.60, top - 0.235)
 		"Modern Coffered Grid":
 			# Six recessed coffers, each with a bevelled perimeter and a fine
 			# inner bead. The outer cornice continues around the room as one run.
-			_append_profiled_frame(tool, Vector2.ZERO, width, depth, top, 0.34, 0.20, 0.06, 0.16)
+			_append_profiled_frame(tool, center, width, depth, top, 0.34, 0.20, 0.06, 0.16)
 			var columns := 2
 			var rows := 3 if depth > 5.2 else 2
 			var cell_width := (width - 0.60) / float(columns)
 			var cell_depth := (depth - 0.60) / float(rows)
 			for column in range(columns):
 				for row in range(rows):
-					var center := Vector2(
+					var cell_center := center + Vector2(
 						-width * 0.5 + 0.30 + cell_width * (float(column) + 0.5),
 						-depth * 0.5 + 0.30 + cell_depth * (float(row) + 0.5)
 					)
-					_append_profiled_frame(tool, center, cell_width - 0.10, cell_depth - 0.10, top - 0.035, 0.20, 0.13, 0.040, 0.10)
-					_append_profiled_frame(tool, center, cell_width - 0.30, cell_depth - 0.30, top - 0.135, 0.050, 0.065, 0.018, 0.045)
-					_append_recessed_panel_at(tool, center, cell_width - 0.38, cell_depth - 0.38, top - 0.205)
+					_append_profiled_frame(tool, cell_center, cell_width - 0.10, cell_depth - 0.10, top - 0.035, 0.20, 0.13, 0.040, 0.10)
+					_append_profiled_frame(tool, cell_center, cell_width - 0.30, cell_depth - 0.30, top - 0.135, 0.050, 0.065, 0.018, 0.045)
+					_append_recessed_panel_at(tool, cell_center, cell_width - 0.38, cell_depth - 0.38, top - 0.205)
 		"Circular Medallion Feature":
 			# Restrained perimeter cornice with a layered circular plaster
 			# medallion centred over the principal ceiling light.
-			_append_profiled_frame(tool, Vector2.ZERO, width, depth, top, 0.34, 0.19, 0.055, 0.16)
+			_append_profiled_frame(tool, center, width, depth, top, 0.34, 0.19, 0.055, 0.16)
 			var radius := minf(1.52, minf(width * 0.29, depth * 0.18))
-			_append_beaded_ring(tool, Vector2.ZERO, radius, top - 0.005, 0.105, 0.075, 64)
-			_append_beaded_ring(tool, Vector2.ZERO, radius * 0.82, top - 0.055, 0.060, 0.055, 56)
-			_append_beaded_ring(tool, Vector2.ZERO, radius * 0.56, top - 0.035, 0.042, 0.042, 48)
-			_append_medallion_disc(tool, radius * 0.42, top - 0.11)
+			_append_beaded_ring(tool, center, radius, top - 0.005, 0.105, 0.075, 64)
+			_append_beaded_ring(tool, center, radius * 0.82, top - 0.055, 0.060, 0.055, 56)
+			_append_beaded_ring(tool, center, radius * 0.56, top - 0.035, 0.042, 0.042, 48)
+			_append_medallion_disc(tool, center, radius * 0.42, top - 0.11)
 			for index in range(12):
 				var angle := TAU * float(index) / 12.0
 				var inner := radius * 0.58
 				var outer := radius * 0.92
-				_append_radial_moulding(tool, Vector2(cos(angle), sin(angle)), inner, outer, top - 0.09, 0.055, 0.045)
+				_append_radial_moulding(tool, center, Vector2(cos(angle), sin(angle)), inner, outer, top - 0.09, 0.055, 0.045)
+
 
 static func _append_profiled_frame(tool: SurfaceTool, center: Vector2, width: float, depth: float, top: float, rail_width: float, height: float, bevel: float, corner_radius: float) -> void:
 	if width <= rail_width * 2.0 + 0.12 or depth <= rail_width * 2.0 + 0.12 or height <= 0.0:
@@ -222,7 +210,7 @@ static func _torus_point(center: Vector2, radius: float, bead_width: float, bead
 	var y := top - bead_height * 0.5 + sin(section) * bead_height * 0.5
 	return Vector3(center.x + cos(around) * radial, y, center.y + sin(around) * radial)
 
-static func _append_medallion_disc(tool: SurfaceTool, radius: float, top: float) -> void:
+static func _append_medallion_disc(tool: SurfaceTool, center: Vector2, radius: float, top: float) -> void:
 	if radius <= 0.10:
 		return
 	var disc := CylinderMesh.new()
@@ -231,22 +219,19 @@ static func _append_medallion_disc(tool: SurfaceTool, radius: float, top: float)
 	disc.height = 0.035
 	disc.radial_segments = 48
 	disc.rings = 1
-	tool.append_from(disc, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, top - 0.0175, 0.0)))
+	tool.append_from(disc, 0, Transform3D(Basis.IDENTITY, Vector3(center.x, top - 0.0175, center.y)))
 
-static func _append_radial_moulding(tool: SurfaceTool, axis: Vector2, inner_radius: float, outer_radius: float, top: float, width: float, height: float) -> void:
+static func _append_radial_moulding(tool: SurfaceTool, center: Vector2, axis: Vector2, inner_radius: float, outer_radius: float, top: float, width: float, height: float) -> void:
 	var direction := axis.normalized()
-	var start := direction * inner_radius
-	var finish := direction * outer_radius
+	var start := center + direction * inner_radius
+	var finish := center + direction * outer_radius
 	var length := (finish - start).length()
 	var angle := atan2(-direction.y, direction.x)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var basis := Basis(Vector3.UP, angle).scaled(Vector3(length, height, width))
-	var center := (start + finish) * 0.5
-	tool.append_from(box, 0, Transform3D(basis, Vector3(center.x, top - height * 0.5, center.y)))
-
-static func _append_recessed_panel(tool: SurfaceTool, width: float, depth: float, y: float) -> void:
-	_append_recessed_panel_at(tool, Vector2.ZERO, width, depth, y)
+	var segment_center := (start + finish) * 0.5
+	tool.append_from(box, 0, Transform3D(basis, Vector3(segment_center.x, top - height * 0.5, segment_center.y)))
 
 static func _append_recessed_panel_at(tool: SurfaceTool, center: Vector2, width: float, depth: float, y: float) -> void:
 	if width <= 0.2 or depth <= 0.2:
