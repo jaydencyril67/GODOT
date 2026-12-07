@@ -47,6 +47,7 @@ func _run_building_worksite_test() -> void:
 	var original_entrance_left := original_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var original_entrance_open_center_x := float(original_entrance_left.get_meta("open_center_x", -1.0)) if original_entrance_left != null else -1.0
 	print("WORKSITE_INVALID_CONFIG_STATE: meta_floor=" + str(factory.get_meta("building_floor_count", -1)) + " meta_rooms=" + str(factory.get_meta("rooms_per_floor", -1)) + " meta_door=" + str(factory.get_meta("room_door_type", "")) + " node_floor=" + str(factory.get("floor_count")) + " node_rooms=" + str(factory.get("rooms_per_floor")) + " node_door=" + str(factory.get("room_door_type")))
+	print("WORKSITE_INVALID_CONFIG_COMPARISONS: floor=" + str(int(factory.get_meta("building_floor_count", -1)) != 10) + " rooms=" + str(int(factory.get_meta("rooms_per_floor", -1)) != 12) + " door=" + str(str(factory.get_meta("room_door_type", "")) != "Push/Pull") + " door_bytes=" + str(str(factory.get_meta("room_door_type", "")).to_utf8_buffer().hex_encode()))
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
