@@ -31,6 +31,9 @@ static func create_glass_material() -> ShaderMaterial:
 	material.set_shader_parameter("specular_strength", 0.68)
 	material.set_shader_parameter("fresnel_strength", 0.16)
 	material.set_shader_parameter("reflected_sky_tint", Color("#6685A5"))
+	# Store the enabled state explicitly: ShaderMaterial.get_shader_parameter()
+	# returns null for shader defaults that were never assigned on the resource.
+	material.set_shader_parameter("module_grid_enabled", true)
 	return material
 
 
