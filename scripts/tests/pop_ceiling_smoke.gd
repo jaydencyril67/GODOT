@@ -101,7 +101,7 @@ func _run_pop_ceiling_test() -> void:
 	var base_arrays: Array = base_tool.commit_to_arrays()
 	var base_vertices: PackedVector3Array = base_arrays[Mesh.ARRAY_VERTEX]
 	var base_normals: PackedVector3Array = base_arrays[Mesh.ARRAY_NORMAL]
-	var base_indices: PackedInt32Array = base_arrays[Mesh.ARRAY_INDEX]
+	var _base_indices: PackedInt32Array = base_arrays[Mesh.ARRAY_INDEX]
 	if base_vertices.is_empty() or base_normals.size() != base_vertices.size():
 		_fail("A standalone POP gypsum base skin could not be generated.")
 		return
