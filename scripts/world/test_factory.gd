@@ -165,7 +165,7 @@ const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
 const DEFAULT_POP_CEILING_COLOR := Color("#F4F1E9")
-const DARK_REFLECTIVE_GLASS_COLOR := Color("#17232D")
+const DARK_REFLECTIVE_GLASS_COLOR := Color("#102B49")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
@@ -1344,21 +1344,13 @@ func _get_building_glass_color() -> Color:
 
 
 func _get_building_glass_profile_name() -> String:
-	return "opaque_dark_reflective_graphite_blue_glazing"
+	return "opaque_dark_navy_vision_glass_matched_to_skyscraper"
 
 
-func _create_building_glass_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = DARK_REFLECTIVE_GLASS_COLOR
-	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = 0.12
-	material.metallic = 0.78
-	material.clearcoat_enabled = true
-	material.clearcoat = 0.92
-	material.clearcoat_roughness = 0.06
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+func _create_building_glass_material() -> ShaderMaterial:
+	# Keep this compatibility helper routed through the one shared architectural
+	# glazing resource. Never create a separate high-metallic glass material.
+	return _create_conventional_vision_glass_material()
 
 
 func _build_test_factory_building() -> void:
@@ -5454,30 +5446,58 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 
 
 func _create_balcony_door_panel_mesh() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Keep glass and aluminium as separate mesh surfaces so the glass can use
+	# the exact shared skyscraper shader while the frame keeps a satin finish.
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
-	var pane_color := _get_building_glass_color()
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+
+	var glass_tool := SurfaceTool.new()
+	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_append_box(
+		glass_tool,
+		unit_box,
+		Vector3(leaf_width - 0.14, BALCONY_DOOR_HEIGHT - 0.14, 0.045),
+		Vector3.ZERO
+	)
+	glass_tool.generate_normals()
+	glass_tool.index()
+	glass_tool.set_material(_create_conventional_vision_glass_material())
+
+	var panel_mesh := ArrayMesh.new()
+	glass_tool.commit(panel_mesh)
+
+	var frame_tool := SurfaceTool.new()
+	frame_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var frame_color := Color("#AAB4B5")
 	var seal_color := Color("#37444A")
 	var hardware_color := Color("#303A3E")
-	_append_colored_box(tool,
-		Vector3(leaf_width - 0.14, BALCONY_DOOR_HEIGHT - 0.14, 0.045),
-		Vector3.ZERO, pane_color)
 	for side in [-1.0, 1.0]:
-		_append_colored_box(tool, Vector3(0.07, BALCONY_DOOR_HEIGHT, 0.09),
+		_append_colored_box(frame_tool, Vector3(0.07, BALCONY_DOOR_HEIGHT, 0.09),
 			Vector3(side * (leaf_width * 0.5 - 0.035), 0.0, 0.015), frame_color)
-		_append_colored_box(tool, Vector3(leaf_width, 0.07, 0.09),
+		_append_colored_box(frame_tool, Vector3(leaf_width, 0.07, 0.09),
 			Vector3(0.0, side * (BALCONY_DOOR_HEIGHT * 0.5 - 0.035), 0.015), frame_color)
-	_append_colored_box(tool, Vector3(0.024, BALCONY_DOOR_HEIGHT - 0.18, 0.03),
+	_append_colored_box(frame_tool, Vector3(0.024, BALCONY_DOOR_HEIGHT - 0.18, 0.03),
 		Vector3(0.0, 0.0, 0.045), seal_color)
-	_append_colored_box(tool, Vector3(0.035, 0.16, 0.035),
+	_append_colored_box(frame_tool, Vector3(0.035, 0.16, 0.035),
 		Vector3(leaf_width * 0.30, 0.0, 0.075), hardware_color)
-	_append_colored_box(tool, Vector3(0.09, 0.025, 0.04),
+	_append_colored_box(frame_tool, Vector3(0.09, 0.025, 0.04),
 		Vector3(leaf_width * 0.30, 0.055, 0.075), hardware_color)
-	tool.generate_normals()
-	tool.index()
-	return tool.commit()
+	frame_tool.generate_normals()
+	frame_tool.index()
+
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = Color.WHITE
+	frame_material.vertex_color_use_as_albedo = true
+	frame_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	frame_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	frame_material.roughness = 0.58
+	frame_material.metallic = 0.22
+	frame_material.clearcoat_enabled = false
+	frame_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	frame_tool.set_material(frame_material)
+	frame_tool.commit(panel_mesh)
+	return panel_mesh
 
 
 func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progress: float) -> Transform3D:
@@ -5512,8 +5532,8 @@ func _build_balcony_door_system(building: Node3D) -> void:
 		building.set_meta("balcony_door_count", 0)
 		return
 	var panel_mesh := _create_balcony_door_panel_mesh()
-	if panel_mesh == null or panel_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] The combined balcony sliding-door panel could not be generated.")
+	if panel_mesh == null or panel_mesh.get_surface_count() != 2:
+		push_error("[TestFactory] The balcony sliding-door panel must contain separate shared-glass and satin-frame surfaces.")
 		return
 	var leaf_count := balcony_data.size() * 2
 	var multimesh := MultiMesh.new()
@@ -5527,18 +5547,6 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh = MultiMeshInstance3D.new()
 	balcony_door_multimesh.name = "TestBuildingBalconyDoors"
 	balcony_door_multimesh.multimesh = multimesh
-	var door_material := StandardMaterial3D.new()
-	door_material.albedo_color = Color.WHITE
-	door_material.vertex_color_use_as_albedo = true
-	door_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.12
-	door_material.metallic = 0.76
-	door_material.clearcoat_enabled = true
-	door_material.clearcoat = 0.18
-	door_material.clearcoat_roughness = door_material.roughness
-	door_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	balcony_door_multimesh.material_override = door_material
 	balcony_door_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	balcony_door_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	balcony_door_multimesh.set_meta("balcony_door_count", balcony_data.size())
@@ -5550,6 +5558,14 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("fixed_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("track_separation_metres", BALCONY_DOOR_TRACK_OFFSET * 2.0)
 	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
+	balcony_door_multimesh.set_meta("glass_surface_index", 0)
+	balcony_door_multimesh.set_meta("frame_surface_index", 1)
+	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_elevator_and_skyscraper", true)
+	balcony_door_multimesh.set_meta("glass_tint_hex", "#102B49")
+	balcony_door_multimesh.set_meta("glass_reflection_profile", "shared_skyscraper_controlled_fresnel_opaque_vision_glass")
+	balcony_door_multimesh.set_meta("frame_finish_profile", "satin_anodized_aluminium_low_reflection")
+	balcony_door_multimesh.set_meta("frame_roughness", 0.58)
+	balcony_door_multimesh.set_meta("frame_metallic", 0.22)
 	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.add_child(balcony_door_multimesh)
 
