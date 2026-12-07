@@ -747,6 +747,7 @@ func _run_test_factory_test() -> void:
 	for underside_vertex in ceiling_vertices:
 		underside_min_y = minf(underside_min_y, underside_vertex.y)
 		underside_max_y = maxf(underside_max_y, underside_vertex.y)
+	print("POP_UNDERSIDE_DIAGNOSTICS: vertices=%d min_y=%.5f max_y=%.5f mode=%s inset=%.5f separate=%d" % [ceiling_vertices.size(), underside_min_y, underside_max_y, str(interior_floors.get_meta("pop_geometry_mode", "")), float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), int(interior_floors.get_meta("separate_ceiling_mesh_count", -1))])
 	if (
 		not is_equal_approx(underside_max_y, 35.788)
 		or underside_max_y - underside_min_y < 0.20
