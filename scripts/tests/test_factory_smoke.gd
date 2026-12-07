@@ -1472,8 +1472,9 @@ func _run_test_factory_test() -> void:
 		elevation_centres[elevation_key] = int(elevation_centres.get(elevation_key, 0)) + 1
 	for window_floor_index in range(10):
 		var expected_floor_windows := 20 + (1 if window_floor_index == 0 else 0)
-		if int(window_floor_counts.get(window_floor_index, 0)) != expected_floor_windows:
-			_fail("Every room must have one facade window; the merged ground-floor lobby keeps its additional balanced opening.")
+		var actual_floor_windows := int(window_floor_counts.get(window_floor_index, 0))
+		if actual_floor_windows != expected_floor_windows:
+			_fail("Facade window count mismatch on floor %d: expected %d, got %d. Counts=%s" % [window_floor_index, expected_floor_windows, actual_floor_windows, str(window_floor_counts)])
 			return
 	if room_window_owner_counts.size() != 120:
 		_fail("All 120 individual rooms must own at least one of the 181 facade windows.")
