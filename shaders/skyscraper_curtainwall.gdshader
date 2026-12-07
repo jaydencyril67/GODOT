@@ -13,25 +13,20 @@ uniform float specular_strength = 0.68;
 uniform float fresnel_strength = 0.16;
 uniform bool module_grid_enabled = true;
 uniform vec4 reflected_sky_tint : source_color = vec4(0.40, 0.52, 0.65, 1.0);
-// MultiMesh custom data is packed into base-256 integer chunks. Each chunk is
-// below 2048, so it remains exactly representable in the Compatibility renderer's
-// 16-bit custom-data storage. Reconstruct millimetre facade coordinates here.
+// Each moving pane carries module-local UVs. MODEL_MATRIX contains its
+// individual MultiMesh transform, so the facade-local module origin and horizontal
+// direction are recovered at full transform precision on the Compatibility renderer.
 varying vec2 awning_facade_uv;
 varying float is_awning_pane;
 
 void vertex() {
-	float encoded_facade_u_mm = INSTANCE_CUSTOM.r * 256.0 + INSTANCE_CUSTOM.g;
-	float encoded_facade_top_mm = INSTANCE_CUSTOM.b * 256.0 + INSTANCE_CUSTOM.a;
-	float is_rear_elevation = step(256000.0, encoded_facade_u_mm);
-	float facade_u_offset_mm = mix(128000.0, 384000.0, is_rear_elevation);
-	float facade_u_direction = mix(1.0, -1.0, is_rear_elevation);
-	float facade_u_center = (encoded_facade_u_mm - facade_u_offset_mm) * 0.001;
-	float facade_top_y = encoded_facade_top_mm * 0.001;
+	vec3 pane_origin_in_building = MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD;
+	float facade_u_direction = sign(MODEL_MATRIX[0].x);
 	awning_facade_uv = vec2(
-		facade_u_center + UV.x * facade_u_direction,
-		facade_top_y + UV.y
+		pane_origin_in_building.x + UV.x * facade_u_direction,
+		pane_origin_in_building.y + UV.y
 	);
-	is_awning_pane = step(0.5, INSTANCE_CUSTOM.r);
+	is_awning_pane = step(0.5, UV2.x);
 }
 
 void fragment() {
