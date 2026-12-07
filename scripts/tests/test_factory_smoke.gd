@@ -1366,6 +1366,12 @@ func _run_test_factory_test() -> void:
 		if window_elevation != expected_facade:
 			_fail("Window records must resolve to the correct building elevation.")
 			return
+		var wall_normal := signf(float(window_record["fixed_wall_position"]))
+		var expected_interior_normal := Vector3(0.0, 0.0, -wall_normal) if window_axis == 0 else Vector3(-wall_normal, 0.0, 0.0)
+		var window_basis: Basis = window_record["base_basis"]
+		if window_basis.z.normalized().dot(expected_interior_normal) < 0.999:
+			_fail("%s must mount its sash handle toward the room interior on every elevation." % window_id)
+			return
 		var half_opening_width := float(building.get_meta("window_opening_width_metres", 0.0)) * 0.5
 		if window_axis == 0:
 			var room_layout_for_clearance: Array = factory.call("_get_room_layout_for_floor", window_floor, window_elevation == "front")
