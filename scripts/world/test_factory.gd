@@ -169,10 +169,9 @@ const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
-const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const VALID_CEILING_DESIGNS := [
-	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
-	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
+	"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
 ]
 const VALID_FLOOR_DESIGNS := [
 	"Square Grid",
@@ -1832,7 +1831,7 @@ func _build_test_factory_building() -> void:
 		# but are grouped into separate material surfaces for their finishes.
 		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
 			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
-		_append_floor_slab_band(room_floor_geometry, unit_box, floor_y,
+		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
 		_append_floor_slab_band(corridor_floor_geometry, open_bottom_slab_mesh, floor_y,
 			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
