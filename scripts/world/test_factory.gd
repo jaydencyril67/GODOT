@@ -3418,7 +3418,7 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 
 
 func _append_stage_3_1_architectural_identity(
-	secondary_tool: SurfaceTool,
+	_secondary_tool: SurfaceTool,
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
