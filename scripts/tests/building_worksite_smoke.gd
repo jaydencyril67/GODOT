@@ -46,8 +46,6 @@ func _run_building_worksite_test() -> void:
 		return
 	var original_entrance_left := original_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var original_entrance_open_center_x := float(original_entrance_left.get_meta("open_center_x", -1.0)) if original_entrance_left != null else -1.0
-	print("WORKSITE_INVALID_CONFIG_STATE: meta_floor=" + str(factory.get_meta("building_floor_count", -1)) + " meta_rooms=" + str(factory.get_meta("rooms_per_floor", -1)) + " meta_door=" + str(factory.get_meta("room_door_type", "")) + " node_floor=" + str(factory.get("floor_count")) + " node_rooms=" + str(factory.get("rooms_per_floor")) + " node_door=" + str(factory.get("room_door_type")))
-	print("WORKSITE_INVALID_CONFIG_COMPARISONS: floor=" + str(int(factory.get_meta("building_floor_count", -1)) != 10) + " rooms=" + str(int(factory.get_meta("rooms_per_floor", -1)) != 12) + " door=" + str(str(factory.get_meta("room_door_type", "")) != "Push/Pull") + " door_bytes=" + str(str(factory.get_meta("room_door_type", "")).to_utf8_buffer().hex_encode()))
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
 		return
@@ -1191,7 +1189,6 @@ func _run_building_worksite_test() -> void:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	print("SLIDING_VISIBILITY_DEBUG: use_colors=" + str(sliding_doors.multimesh.use_colors) + " instance_color=" + str(concealed_instance_color) + " alpha=" + str(concealed_instance_color.a) + " material_null=" + str(sliding_door_material == null) + " transparency=" + str(sliding_door_material.transparency if sliding_door_material != null else -1) + " expected_transparency=" + str(BaseMaterial3D.TRANSPARENCY_ALPHA))
 	if not sliding_doors.multimesh.use_colors or not is_zero_approx(concealed_instance_color.a) or sliding_door_material == null or sliding_door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 		_fail("Fully retracted sliding panels must be hidden through transparent per-instance colour while staying in the shared MultiMesh.")
 		return
