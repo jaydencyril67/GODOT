@@ -861,7 +861,7 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_spandrel_material := skyscraper_spandrels.material_override as StandardMaterial3D if skyscraper_spandrels != null else null
 	var curtainwall_footprint: Vector2 = rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)
 	var expected_vertical_mullion_runs := 2 * (ceili(curtainwall_footprint.x / 3.2) + 1) + 2 * (ceili(curtainwall_footprint.y / 3.2) + 1)
-	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or skyscraper_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 1.0) or not is_equal_approx(skyscraper_glass_material.metallic, 0.84) or not is_equal_approx(skyscraper_glass_material.roughness, 0.10):
+	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or skyscraper_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 1.0) or not is_equal_approx(skyscraper_glass_material.metallic, 0.68) or not is_equal_approx(skyscraper_glass_material.roughness, 0.18):
 		_fail("Skyscraper Body curtain-wall modules must be fully opaque, dark reflective graphite-blue glass—not see-through.")
 		return
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "stair_core_plus_unitised_floor_to_floor_vision_glass_spandrel_panels_and_integrated_aluminium_frame":
@@ -870,8 +870,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(skyscraper_curtainwall.get_meta("replaces_conventional_wall_shell_visual", false)) or int(skyscraper_curtainwall.get_meta("render_batch_count", -1)) != 1 or rebuilt_building.find_child("SkyscraperStructuralFrame", true, false) != null:
 		_fail("Skyscraper Body must use its integrated mullion/transom curtain-wall system, not a separate decorative cage.")
 		return
-	if skyscraper_spandrels == null or skyscraper_spandrels.mesh == null or skyscraper_spandrels.mesh.get_surface_count() != 1 or skyscraper_spandrel_material == null or int(skyscraper_spandrels.get_meta("render_batch_count", -1)) != 1 or int(skyscraper_spandrels.get_meta("panel_count", 0)) <= 0:
-		_fail("Every curtain-wall floor must receive a separate opaque slab-edge spandrel panel system.")
+	if skyscraper_spandrels == null or skyscraper_spandrels.mesh == null or skyscraper_spandrels.mesh.get_surface_count() != 1 or skyscraper_spandrel_material == null or skyscraper_spandrel_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or skyscraper_spandrel_material.albedo_color != Color("#1A2730") or int(skyscraper_spandrels.get_meta("render_batch_count", -1)) != 1 or int(skyscraper_spandrels.get_meta("panel_count", 0)) <= 0:
+		_fail("Every curtain-wall floor must receive a fully opaque dark graphite slab-edge spandrel panel system.")
 		return
 	if not bool(rebuilt_building.get_meta("skyscraper_curtain_wall_enabled", false)) or bool(rebuilt_building.get_meta("conventional_shell_visual_enabled", true)):
 		_fail("The selected skyscraper body must keep its architecture profile exclusive from the Conventional Body shell.")
@@ -889,6 +889,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if int(skyscraper_body_visual.get_meta("vertical_structural_column_count", -1)) != expected_vertical_mullion_runs or int(skyscraper_body_visual.get_meta("horizontal_floor_band_level_count", -1)) != 16 or int(skyscraper_body_visual.get_meta("megacolumn_count", -1)) != 0 or int(skyscraper_body_visual.get_meta("secondary_structural_column_count", -1)) != 0:
 		_fail("The skyscraper body must use a footprint-derived slim mullion grid and floor transoms instead of oversized exposed megacolumns.")
+		return
+	if not bool(rebuilt_building.get_meta("skyscraper_base_finish_complete", false)) or not bool(rebuilt_building.get_meta("skyscraper_roofline_crown_complete", false)) or int(rebuilt_building.get_meta("skyscraper_corner_cap_count", 0)) != 4 or str(rebuilt_building.get_meta("skyscraper_facade_frame_profile", "")) != "flush_slim_satin_graphite_mullions_with_integrated_base_crown_and_corner_caps" or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_mullion_width_metres", 0.0)), 0.055):
+		_fail("The skyscraper facade must have slim flush graphite framing, a finished base and crown, and four clean continuous corners.")
 		return
 	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
 		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
@@ -1082,8 +1085,8 @@ func _run_building_worksite_test() -> void:
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
 		_fail("The Test Factory must expose separate skyscraper frame paint, curtain-wall glazing and interior wall materials.")
 		return
-	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or painted_curtainwall_material.albedo_color != Color("#17232D") or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 1.0) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
-		_fail("Skyscraper Body must preserve its transparent curtain wall while separately applying exterior frame and interior paint colors.")
+	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6").darkened(0.48)) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or painted_curtainwall_material.albedo_color != Color("#17232D") or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 1.0) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
+		_fail("Skyscraper Body must keep the exterior glazing opaque and dark while applying the selected paint as a restrained graphite-frame tint and preserving interior paint.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The rebuilt building must retain normalized HEX metadata for both paint selections.")
