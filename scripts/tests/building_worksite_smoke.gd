@@ -1001,7 +1001,6 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	var skyscraper_awning_windows := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindows", true, false) as MultiMeshInstance3D
 	var skyscraper_awning_hardware := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindowInteriorHardware", true, false) as MultiMeshInstance3D
-	var skyscraper_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var skyscraper_shaft_glazing := rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) as MeshInstance3D
 	var fixed_glass_material := skyscraper_glazing.material_override as ShaderMaterial if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as ShaderMaterial if skyscraper_shaft_glazing != null else null
