@@ -945,9 +945,37 @@ func _apply_building_space_planar_uvs(source_mesh: ArrayMesh) -> ArrayMesh:
 		var surface_arrays: Array = source_mesh.surface_get_arrays(surface_index)
 		var vertices: PackedVector3Array = surface_arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = surface_arrays[Mesh.ARRAY_NORMAL]
-		if vertices.is_empty() or normals.size() != vertices.size():
-			push_error("[TestFactory] Stage 5.7 could not map a surface with incomplete vertex normals.")
+		if vertices.is_empty():
+			push_error("[TestFactory] Stage 5.7 could not map an empty mesh surface.")
 			return source_mesh
+		# Some combined surfaces (notably appended POP/fixture arrays) arrive
+		# without normals even though their triangle data is valid. Generate
+		# per-vertex normals here instead of abandoning UV mapping for the
+		# entire mesh.
+		if normals.size() != vertices.size():
+			normals.resize(vertices.size())
+			for vertex_index in range(normals.size()):
+				normals[vertex_index] = Vector3.ZERO
+			var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
+			var triangle_count := int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
+			for triangle_index in range(triangle_count):
+				var index_a := int(indices[triangle_index * 3]) if not indices.is_empty() else triangle_index * 3
+				var index_b := int(indices[triangle_index * 3 + 1]) if not indices.is_empty() else triangle_index * 3 + 1
+				var index_c := int(indices[triangle_index * 3 + 2]) if not indices.is_empty() else triangle_index * 3 + 2
+				if index_a >= vertices.size() or index_b >= vertices.size() or index_c >= vertices.size():
+					continue
+				var face_normal := (vertices[index_b] - vertices[index_a]).cross(vertices[index_c] - vertices[index_a]).normalized()
+				if face_normal.length_squared() <= 0.000001:
+					continue
+				normals[index_a] += face_normal
+				normals[index_b] += face_normal
+				normals[index_c] += face_normal
+			for vertex_index in range(normals.size()):
+				if normals[vertex_index].length_squared() <= 0.000001:
+					normals[vertex_index] = Vector3.UP
+				else:
+					normals[vertex_index] = normals[vertex_index].normalized()
+			surface_arrays[Mesh.ARRAY_NORMAL] = normals
 		var uv_coordinates := PackedVector2Array()
 		uv_coordinates.resize(vertices.size())
 		for vertex_index in range(vertices.size()):
