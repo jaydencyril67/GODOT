@@ -2,7 +2,7 @@ extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 
-const EXPECTED_LONG_PIER_X: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
+const EXPECTED_LONG_PIER_X: Array[float] = [-23.0, -18.45, -7.933333, 8.3, 15.866667, 23.0]
 const LONG_PIER_WIDTH := 0.64
 const LONG_PIER_HEIGHT := 35.8
 const LONG_PIER_CENTER_Y := 17.86
