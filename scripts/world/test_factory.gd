@@ -6030,8 +6030,11 @@ func _update_skyscraper_awning_window_collision(window_index: int) -> void:
 
 func _refresh_skyscraper_awning_window_custom_data() -> void:
 	var multimesh := skyscraper_awning_window_glass_multimesh.multimesh if is_instance_valid(skyscraper_awning_window_glass_multimesh) else null
-	if multimesh == null or not multimesh.use_custom_data:
+	if multimesh == null:
 		return
+	# Scene attachment can reset this flag on the renderer-owned resource.
+	# Re-enable it here, then repopulate every instance after attachment.
+	multimesh.use_custom_data = true
 	var center_range := maxf(building_size.x, 1.0)
 	var height_range := maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0)
 	for window_index in range(mini(multimesh.instance_count, skyscraper_awning_window_data.size())):
