@@ -14,7 +14,7 @@ class VerticalAccessAdjustmentTarget extends Node:
 		requested_width: float,
 		_requested_shape: String
 	) -> bool:
-		return requested_floor_count <= 1 or (requested_depth >= 22.0 and requested_width >= 14.0)
+		return requested_floor_count <= 1 or (requested_depth >= 10.0 and requested_width >= 10.0)
 
 	func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		applied_configuration = requested_configuration.duplicate(true)
@@ -102,19 +102,19 @@ func _run_building_worksite_test() -> void:
 		return
 	if (
 		not bool(factory.call("can_support_vertical_access", 1, 10.0))
-		or bool(factory.call("can_support_vertical_access", 2, 22.0, 12.0))
-		or not bool(factory.call("can_support_vertical_access", 2, 22.0, 14.0))
+		or bool(factory.call("can_support_vertical_access", 2, 10.0, 8.0))
+		or not bool(factory.call("can_support_vertical_access", 2, 10.0, 10.0))
 	):
-		_fail("The vertical-access geometry contract must omit the stairwell on one floor and require room for its expanded 6.8 × 5.4 m core on multi-floor buildings.")
+		_fail("The external stair tower and single lift must remain available on multi-floor buildings without reserving their core inside the building footprint.")
 		return
 	if (
 		not bool(adjusted_multifloor_result.get("ok", false))
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 14
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 22
-		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 14
-		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 22
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 10
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 10
+		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 10
+		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 10
 	):
-		_fail("The Building Engine must automatically increase a 10 × 10 m request to the expanded multi-floor 14 × 22 m minimum footprint.")
+		_fail("The Building Engine must keep a valid 10 × 10 m footprint when the stair tower and elevator are attached externally.")
 		return
 	var adjusted_floor_functions: Dictionary = adjusted_multifloor_result.get("configuration", {}).get("floor_function_availability", {})
 	if not bool(adjusted_floor_functions.get("stairs", false)) or not bool(adjusted_floor_functions.get("elevators", false)) or bool(adjusted_floor_functions.get("roof", true)) or not bool(adjusted_floor_functions.get("skyscraper_body", false)):
@@ -403,13 +403,13 @@ func _run_building_worksite_test() -> void:
 	worksite.call("_apply_floor_count_selection")
 	if (
 		not is_equal_approx(float(worksite.get("building_width_metres")), 48.0)
-		or not is_equal_approx(float(worksite.get("building_depth_metres")), 22.0)
-		or building_depth_button.text != "BUILDING DEPTH\n22 M"
+		or not is_equal_approx(float(worksite.get("building_depth_metres")), 10.0)
+		or building_depth_button.text != "BUILDING DEPTH\n10 M"
 		or not bool(worksite.get_meta("selected_stairs_available", false))
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
 	):
-		_fail("Increasing from one to seventeen floors must automatically reserve the expanded stairwell and raise the building depth to 22 m.")
+		_fail("Increasing from one to seventeen floors must enable the external stair and lift without expanding the selected 10 m building depth.")
 		return
 
 	building_body_type_button.pressed.emit()
@@ -472,8 +472,8 @@ func _run_building_worksite_test() -> void:
 	building_width_button.pressed.emit()
 	await process_frame
 	var width_slider := modal.find_child("BuildingWidthSlider", true, false) as HSlider
-	if width_slider == null or not is_equal_approx(width_slider.min_value, 14.0) or not is_equal_approx(width_slider.max_value, 400.0) or not is_equal_approx(width_slider.step, 2.0):
-		_fail("Multi-floor Building Width must use a full-width horizontal slider from the 14 m stairwell minimum through 400 m in exact 2 m increments.")
+	if width_slider == null or not is_equal_approx(width_slider.min_value, 10.0) or not is_equal_approx(width_slider.max_value, 400.0) or not is_equal_approx(width_slider.step, 2.0):
+		_fail("Multi-floor Building Width must use a full-width horizontal slider from the 10 m building minimum through 400 m in exact 2 m increments.")
 		return
 	width_slider.value = 60.0
 	await process_frame
@@ -565,8 +565,8 @@ func _run_building_worksite_test() -> void:
 	building_depth_button.pressed.emit()
 	await process_frame
 	var depth_slider := modal.find_child("BuildingDepthSlider", true, false) as HSlider
-	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 22.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
-		_fail("A multi-floor building's depth slider must enforce the 22 m stairwell-room minimum, while retaining the 400 m maximum and 2 m increments.")
+	if depth_slider == null or not is_equal_approx(depth_slider.min_value, 10.0) or not is_equal_approx(depth_slider.max_value, 400.0) or not is_equal_approx(depth_slider.step, 2.0):
+		_fail("A multi-floor building's depth slider must enforce the 10 m building minimum, while retaining the 400 m maximum and 2 m increments.")
 		return
 	depth_slider.value = 48.0
 	await process_frame
