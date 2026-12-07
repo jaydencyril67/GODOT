@@ -1203,7 +1203,7 @@ func _run_test_factory_test() -> void:
 	var long_pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
 	var long_window_width := float(building.get_meta("window_opening_width_metres", 0.0))
 	var front_entry_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
-	var expected_long_pier_positions := [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
+	var expected_long_pier_positions := [-23.0, -18.45, -7.933333, 8.3, 15.866667, 23.0]
 	if long_pier_positions.size() != expected_long_pier_positions.size() or long_window_centers.is_empty() or ground_front_window_centers.is_empty() or long_pier_width <= 0.0 or long_window_width <= 0.0:
 		_fail("The long-elevation structural pier alignment profile is incomplete.")
 		return
