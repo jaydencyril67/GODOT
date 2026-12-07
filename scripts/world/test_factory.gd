@@ -33,17 +33,12 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
-const CURTAINWALL_MODULE_WIDTH_METRES := 3.2
 const CURTAINWALL_TILE_PITCH_METRES := 1.35
 const CURTAINWALL_TILE_GAP_METRES := 0.040
 const CURTAINWALL_MULLION_WIDTH_METRES := 0.028
 const CURTAINWALL_FRAME_DEPTH_METRES := 0.060
-const CURTAINWALL_TRANSOM_HEIGHT_METRES := 0.028
-const CURTAINWALL_SPANDREL_HEIGHT_METRES := 0.36
 const CURTAINWALL_GLAZING_DEPTH_METRES := 0.04
 const CURTAINWALL_GLAZING_FACE_OFFSET_METRES := 0.035
-const CURTAINWALL_SPANDREL_DEPTH_METRES := 0.055
-const CURTAINWALL_SPANDREL_FACE_OFFSET_METRES := -0.018
 const CURTAINWALL_BASE_RAIL_HEIGHT_METRES := 0.24
 const CURTAINWALL_CROWN_HEIGHT_METRES := 0.28
 const CURTAINWALL_CORNER_CAP_WIDTH_METRES := 0.09
@@ -1328,19 +1323,6 @@ func _create_skyscraper_curtainwall_material() -> StandardMaterial3D:
 	material.clearcoat = 0.34
 	material.clearcoat_roughness = 0.22
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
-
-
-func _create_skyscraper_spandrel_material() -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#1A2730")
-	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.metallic = 0.50
-	material.roughness = 0.32
-	material.clearcoat_enabled = true
-	material.clearcoat = 0.18
-	material.clearcoat_roughness = 0.24
 	return material
 
 
@@ -5833,160 +5815,6 @@ func _get_skyscraper_curtainwall_openings(
 		return float(a["start"]) < float(b["start"])
 	)
 	return openings
-
-
-func _append_skyscraper_curtainwall_span(
-	tool: SurfaceTool,
-	unit_box: BoxMesh,
-	axis: int,
-	fixed_position: float,
-	start: float,
-	finish: float,
-	bottom_y: float,
-	top_y: float,
-	floor_y: float,
-	openings: Array[Dictionary],
-	depth: float,
-	normal_offset: float
-) -> void:
-	var cursor := start
-	for opening in openings:
-		var opening_start := maxf(float(opening["start"]), start)
-		var opening_finish := minf(float(opening["finish"]), finish)
-		if opening_finish <= opening_start or opening_finish <= cursor:
-			continue
-		opening_start = maxf(opening_start, cursor)
-		if opening_start > cursor + 0.01:
-			_append_skyscraper_curtainwall_panel(
-				tool, unit_box, axis, fixed_position, cursor, opening_start,
-				bottom_y, top_y, depth, normal_offset
-			)
-		var opening_top_y := maxf(bottom_y, floor_y + float(opening["top"]))
-		if opening_top_y < top_y - 0.01:
-			_append_skyscraper_curtainwall_panel(
-				tool, unit_box, axis, fixed_position, opening_start, opening_finish,
-				opening_top_y, top_y, depth, normal_offset
-			)
-		cursor = maxf(cursor, opening_finish)
-	if cursor < finish - 0.01:
-		_append_skyscraper_curtainwall_panel(
-			tool, unit_box, axis, fixed_position, cursor, finish,
-			bottom_y, top_y, depth, normal_offset
-		)
-
-
-func _append_skyscraper_curtainwall_elevation(
-	glass_tool: SurfaceTool,
-	spandrel_tool: SurfaceTool,
-	unit_box: BoxMesh,
-	axis: int,
-	fixed_position: float,
-	start: float,
-	finish: float,
-	floor_y: float,
-	balcony_door_centres: Array,
-	has_entry_door: bool,
-	has_elevator_door: bool
-) -> void:
-	var openings := _get_skyscraper_curtainwall_openings(
-		axis, balcony_door_centres, has_entry_door, has_elevator_door
-	)
-	var module_count := maxi(1, ceili((finish - start) / CURTAINWALL_MODULE_WIDTH_METRES))
-	var module_pitch := (finish - start) / float(module_count)
-	var vision_bottom := floor_y + 0.055
-	var vision_top := floor_y + WALL_HEIGHT - CURTAINWALL_SPANDREL_HEIGHT_METRES
-	var spandrel_bottom := vision_top
-	var spandrel_top := floor_y + WALL_HEIGHT - 0.035
-	for module_index in range(module_count):
-		var module_start := start + float(module_index) * module_pitch
-		var module_finish := module_start + module_pitch
-		var panel_start := module_start + CURTAINWALL_MULLION_WIDTH_METRES * 0.55
-		var panel_finish := module_finish - CURTAINWALL_MULLION_WIDTH_METRES * 0.55
-		_append_skyscraper_curtainwall_span(
-			glass_tool, unit_box, axis, fixed_position, panel_start, panel_finish,
-			vision_bottom, vision_top, floor_y, openings,
-			CURTAINWALL_GLAZING_DEPTH_METRES, CURTAINWALL_GLAZING_FACE_OFFSET_METRES
-		)
-		_append_skyscraper_curtainwall_span(
-			spandrel_tool, unit_box, axis, fixed_position, panel_start, panel_finish,
-			spandrel_bottom, spandrel_top, floor_y, openings,
-			CURTAINWALL_SPANDREL_DEPTH_METRES, CURTAINWALL_SPANDREL_FACE_OFFSET_METRES
-		)
-
-
-func _append_skyscraper_curtainwall_frame_elevation(
-	frame_tool: SurfaceTool,
-	unit_box: BoxMesh,
-	axis: int,
-	fixed_position: float,
-	start: float,
-	finish: float,
-	floor_y: float,
-	openings: Array[Dictionary]
-) -> void:
-	var module_count := maxi(1, ceili((finish - start) / CURTAINWALL_MODULE_WIDTH_METRES))
-	var module_pitch := (finish - start) / float(module_count)
-	# Align the exposed aluminium face with the glazing face. The old 105 mm
-	# stand-off made every module look like a separate raised tile.
-	var mullion_depth := CURTAINWALL_FRAME_DEPTH_METRES
-	var frame_face_offset := CURTAINWALL_GLAZING_FACE_OFFSET_METRES + (
-		CURTAINWALL_GLAZING_DEPTH_METRES - mullion_depth
-	) * 0.5
-	var frame_position := fixed_position + signf(fixed_position) * frame_face_offset
-	var mullion_top := WALL_HEIGHT - 0.035
-
-	# Continuous narrow vertical mullions divide the facade into tall glass modules.
-	# Members passing through a door opening stop at the door head, not across the door.
-	for boundary_index in range(module_count + 1):
-		var along_position := start + float(boundary_index) * module_pitch
-		var clear_to_height := 0.0
-		for opening in openings:
-			if along_position >= float(opening["start"]) - 0.015 and along_position <= float(opening["finish"]) + 0.015:
-				clear_to_height = maxf(clear_to_height, float(opening["top"]))
-		var vertical_bottom := maxf(0.055, clear_to_height)
-		if mullion_top > vertical_bottom + 0.04:
-			var vertical_height := mullion_top - vertical_bottom
-			var vertical_centre_y := floor_y + vertical_bottom + vertical_height * 0.5
-			if axis == 0:
-				_append_box(
-					frame_tool, unit_box,
-					Vector3(CURTAINWALL_MULLION_WIDTH_METRES, vertical_height, mullion_depth),
-					Vector3(along_position, vertical_centre_y, frame_position)
-				)
-			else:
-				_append_box(
-					frame_tool, unit_box,
-					Vector3(mullion_depth, vertical_height, CURTAINWALL_MULLION_WIDTH_METRES),
-					Vector3(frame_position, vertical_centre_y, along_position)
-				)
-
-	# Fine transoms define the slab-edge spandrel zone and the top of each module.
-	for module_index in range(module_count):
-		var module_start := start + float(module_index) * module_pitch
-		var module_finish := module_start + module_pitch
-		var segment_start := module_start + CURTAINWALL_MULLION_WIDTH_METRES * 0.5
-		var segment_finish := module_finish - CURTAINWALL_MULLION_WIDTH_METRES * 0.5
-		for transom_level in [WALL_HEIGHT - CURTAINWALL_SPANDREL_HEIGHT_METRES, WALL_HEIGHT - 0.045]:
-			var blocked_by_door := false
-			for opening in openings:
-				if float(opening["top"]) > float(transom_level) and float(opening["start"]) < segment_finish and float(opening["finish"]) > segment_start:
-					blocked_by_door = true
-					break
-			if blocked_by_door or segment_finish <= segment_start:
-				continue
-			var transom_y := floor_y + float(transom_level)
-			if axis == 0:
-				_append_box(
-					frame_tool, unit_box,
-					Vector3(segment_finish - segment_start, CURTAINWALL_TRANSOM_HEIGHT_METRES, mullion_depth),
-					Vector3((segment_start + segment_finish) * 0.5, transom_y, frame_position)
-				)
-			else:
-				_append_box(
-					frame_tool, unit_box,
-					Vector3(mullion_depth, CURTAINWALL_TRANSOM_HEIGHT_METRES, segment_finish - segment_start),
-					Vector3(frame_position, transom_y, (segment_start + segment_finish) * 0.5)
-				)
 
 
 func _get_skyscraper_frame_spans(start: float, finish: float, openings: Array) -> Array[Vector2]:
