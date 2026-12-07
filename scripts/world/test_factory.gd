@@ -1645,7 +1645,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	building.set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
-	building.set_meta("long_facade_pier_x_positions", _get_long_facade_pier_x_centers())
+	building.set_meta("long_facade_pier_x_positions", _get_long_facade_pier_x_centers(true))
+	building.set_meta("rear_long_facade_pier_x_positions", _get_long_facade_pier_x_centers(false))
 	building.set_meta("long_facade_pier_width_metres", LONG_FACADE_PIER_WIDTH)
 	building.set_meta("short_facade_pier_z_positions", _get_short_facade_pier_z_centers())
 	building.set_meta("long_facade_window_centers_x", _get_room_window_centers_for_floor(1, false))
@@ -1807,7 +1808,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_door_leaf_count", total_room_door_count * 2)
 	building.set_meta("room_door_opening_coverage", "all_room_openings_on_all_floors")
 	building.set_meta("entry_canopy_finish_profile", "no_projecting_entrance_canopy")
-	building.set_meta("vertical_pier_count", _get_long_facade_pier_x_centers().size() * 2 + _get_short_facade_pier_z_centers().size() * 2)
+	building.set_meta("vertical_pier_count", _get_long_facade_pier_x_centers(false).size() + _get_long_facade_pier_x_centers(true).size() + _get_short_facade_pier_z_centers().size() * 2)
 	building.set_meta("floor_band_count", (floor_count - 1) * (6 if building_body_type == "Skyscraper Body" else 4))
 	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
 	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
@@ -3881,46 +3882,60 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	collision_body.add_child(upper_landing)
 
 
-func _get_long_facade_pier_x_centers() -> Array[float]:
+func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 	var half_width := building_size.x * 0.5
-	var centers: Array[float] = []
-	for is_front_row in [false, true]:
-		for room_record in _get_room_layout_for_floor(1, is_front_row):
-			for boundary_x in [float(room_record["left_x"]), float(room_record["right_x"])]:
-				if absf(boundary_x) < 5.2:
-					continue
-				var pier_x := clampf(boundary_x, -half_width + 1.0, half_width - 1.0)
-				var already_added := false
-				for existing_x in centers:
-					if absf(existing_x - pier_x) < 0.05:
-						already_added = true
-						break
-				if not already_added:
-					centers.append(pier_x)
-	centers.sort()
-	# Candidate facade piers must stay outside every calculated room window,
-	# including the proportional entrance-lobby pair on the ground floor.
-	var long_window_centers: Array = []
-	for is_front_row in [false, true]:
-		long_window_centers.append_array(_get_room_window_centers_for_floor(0, is_front_row))
-	if floor_count > 1:
-		for is_front_row in [false, true]:
-			long_window_centers.append_array(_get_room_window_centers_for_floor(1, is_front_row))
-	var safe_centers: Array[float] = []
-	var minimum_pier_window_clearance := (WINDOW_WIDTH + LONG_FACADE_PIER_WIDTH) * 0.5 + 0.10
-	for pier_x in centers:
-		var overlaps_window := false
-		for window_center_value in long_window_centers:
-			if absf(pier_x - float(window_center_value)) < minimum_pier_window_clearance:
-				overlaps_window = true
-				break
-		if not overlaps_window:
-			safe_centers.append(pier_x)
+	var window_centers: Array = []
+	for floor_index in range(mini(floor_count, 2)):
+		window_centers.append_array(_get_room_window_centers_for_floor(floor_index, is_front_row))
+	window_centers.sort()
 
-	# Preserve the six-pier architectural rhythm, but snap each preferred
-	# position to the nearest real wall bay that clears every generated window.
+	var minimum_clearance := (WINDOW_WIDTH + LONG_FACADE_PIER_WIDTH) * 0.5 + 0.10
+	var safe_centers: Array[float] = []
+	# Each long elevation has its own room/window rhythm. Place piers in the
+	# clear wall spans between that elevation's actual openings.
+	for index in range(window_centers.size() - 1):
+		var left_window := float(window_centers[index])
+		var right_window := float(window_centers[index + 1])
+		var safe_left := left_window + minimum_clearance
+		var safe_right := right_window - minimum_clearance
+		if safe_right >= safe_left:
+			safe_centers.append((safe_left + safe_right) * 0.5
+
+	# The rear elevation also contains the dedicated vertical-access core.
+	# Its opaque wall span can carry structural piers without competing with rooms.
+	if not is_front_row:
+		var core_rooms := BuildingInternalLayoutScript.get_core_room_layout(
+			building_size.x, elevator_count, staircase_count
+		)
+		if not core_rooms.is_empty():
+			var core_left := float(core_rooms[0]["left_x"])
+			var core_right := float(core_rooms[core_rooms.size() - 1]["right_x"])
+			for index in range(3):
+				var core_pier_x := lerpf(core_left, core_right, float(index + 1) / 4.0)
+				var is_clear := true
+				for window_center_value in window_centers:
+					if absf(core_pier_x - float(window_center_value)) < minimum_clearance:
+						is_clear = false
+						break
+				if is_clear:
+					safe_centers.append(core_pier_x)
+
+	# Keep an edge pier only when the complete opening/pier clearance fits.
+	for edge_x in [-half_width + 0.9, half_width - 0.9]:
+		var edge_is_clear := true
+		for window_center_value in window_centers:
+			if absf(edge_x - float(window_center_value)) < minimum_clearance:
+				edge_is_clear = false
+				break
+		if edge_is_clear:
+			safe_centers.append(edge_x)
+
+	safe_centers.sort()
+	var preferred_centers: Array[float] = LONG_FACADE_PIER_X_CENTERS
+	if not is_front_row:
+		preferred_centers = [-14.6, -5.5, 3.5, 12.2, 16.1, 19.9]
 	var selected_centers: Array[float] = []
-	for preferred_x in LONG_FACADE_PIER_X_CENTERS:
+	for preferred_x in preferred_centers:
 		var best_center := 0.0
 		var best_distance := 1.0e20
 		var found_candidate := false
@@ -3982,8 +3997,11 @@ func _append_stage_3_1_architectural_identity(
 	# Keep each pier centred in a continuous concrete mullion between window bays.
 	# The +/-8.8 m positions clear both the standard upper-floor windows and the
 	# wider ground-floor lobby windows; omitting a centre pier preserves the entry.
+	var rear_pier_centers := _get_long_facade_pier_x_centers(false)
+	var front_pier_centers := _get_long_facade_pier_x_centers(true)
 	for facade_z in [-front_back_z, front_back_z]:
-		for pier_x in _get_long_facade_pier_x_centers():
+		var elevation_pier_centers := front_pier_centers if facade_z > 0.0 else rear_pier_centers
+		for pier_x in elevation_pier_centers:
 			_append_box(graphite_tool, unit_box, Vector3(LONG_FACADE_PIER_WIDTH, pier_height, 0.58),
 				Vector3(pier_x, pier_center_y, facade_z))
 
