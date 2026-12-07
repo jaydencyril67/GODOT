@@ -81,6 +81,8 @@ func _run_building_worksite_test() -> void:
 	var invalid_door_type: Dictionary = invalid_engine.apply_configuration(factory, {"door_type": "Folding"})
 	var invalid_door_design: Dictionary = invalid_engine.apply_configuration(factory, {"door_design": "Stone"})
 	var invalid_exterior_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_color": "not-a-color"})
+	var invalid_exterior_gradient_paint: Dictionary = invalid_engine.apply_configuration(factory, {"exterior_paint_gradient_color": "not-a-gradient"})
+	var invalid_interior_gradient_direction: Dictionary = invalid_engine.apply_configuration(factory, {"interior_paint_gradient_direction": 4})
 	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
 	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
@@ -132,6 +134,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if bool(invalid_exterior_paint.get("ok", true)):
 		_fail("The Building Engine must reject malformed HEX paint colors.")
+		return
+	if bool(invalid_exterior_gradient_paint.get("ok", true)) or bool(invalid_interior_gradient_direction.get("ok", true)):
+		_fail("The Building Engine must reject invalid gradient endpoint colors and unsupported gradient directions.")
 		return
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
@@ -637,7 +642,14 @@ func _run_building_worksite_test() -> void:
 	var paint_hex := modal.find_child("BuildingPaintHexInput", true, false) as LineEdit
 	var paint_hex_apply := modal.find_child("ApplyBuildingPaintHexButton", true, false) as Button
 	var paint_swatch := modal.find_child("BuildingPaintPreviewSwatch", true, false) as ColorRect
-	if paint_picker == null or exterior_tab == null or interior_tab == null or paint_spectrum == null or paint_hue == null or paint_hex == null or paint_hex_apply == null or paint_swatch == null:
+	var paint_gradient_toggle := modal.find_child("BuildingPaintGradientToggle", true, false) as CheckButton
+	var paint_gradient_spectrum := modal.find_child("BuildingPaintGradientColorSpectrum", true, false) as Control
+	var paint_gradient_hue := modal.find_child("BuildingPaintGradientColorHue", true, false) as Control
+	var paint_gradient_hex := modal.find_child("BuildingPaintGradientHexInput", true, false) as LineEdit
+	var paint_gradient_hex_apply := modal.find_child("ApplyBuildingPaintGradientHexButton", true, false) as Button
+	var paint_gradient_direction := modal.find_child("BuildingPaintGradientDirection", true, false) as OptionButton
+	var paint_gradient_swatch := modal.find_child("BuildingPaintGradientPreviewSwatch", true, false) as ColorRect
+	if paint_picker == null or exterior_tab == null or interior_tab == null or paint_spectrum == null or paint_hue == null or paint_hex == null or paint_hex_apply == null or paint_swatch == null or paint_gradient_toggle == null or paint_gradient_spectrum == null or paint_gradient_hue == null or paint_gradient_hex == null or paint_gradient_hex_apply == null or paint_gradient_direction == null or paint_gradient_swatch == null:
 		_fail("Paint must open the reusable full-screen alert with separate paint tabs and the complete device-style color panel.")
 		return
 	if not modal.visible or modal.find_child("FullScreenSelectionPrompt", true, false) == null:
@@ -650,23 +662,42 @@ func _run_building_worksite_test() -> void:
 	if not paint_swatch.color.is_equal_approx(Color("#58A6D6")):
 		_fail("Applying an exterior HEX color must update the paint preview swatch immediately.")
 		return
+	paint_gradient_toggle.toggled.emit(true)
+	paint_gradient_hex.text = "#3F5BCB"
+	paint_gradient_hex_apply.pressed.emit()
+	paint_gradient_direction.item_selected.emit(2)
+	await process_frame
+	if str(paint_gradient_hex.text).to_upper() != "#3F5BCB" or paint_gradient_direction.selected != 2:
+		_fail("The exterior gradient editor must apply its second HEX color and diagonal direction.")
+		return
 	interior_tab.pressed.emit()
 	await process_frame
-	if str(paint_hex.text).to_upper() != "#E5E1D8":
-		_fail("Switching to Interior must load the independent interior color without changing the exterior draft.")
+	if str(paint_hex.text).to_upper() != "#E5E1D8" or paint_gradient_toggle.button_pressed:
+		_fail("Switching to Interior must load its independent base color and disabled gradient state.")
 		return
 	paint_hex.text = "#D89A63"
 	paint_hex_apply.pressed.emit()
+	paint_gradient_toggle.toggled.emit(true)
+	paint_gradient_hex.text = "#F27861"
+	paint_gradient_hex_apply.pressed.emit()
+	paint_gradient_direction.item_selected.emit(3)
 	await process_frame
 	exterior_tab.pressed.emit()
 	await process_frame
-	if str(paint_hex.text).to_upper() != "#58A6D6":
-		_fail("Switching between Paint tabs must preserve each independently selected color.")
+	if str(paint_hex.text).to_upper() != "#58A6D6" or str(paint_gradient_hex.text).to_upper() != "#3F5BCB" or paint_gradient_direction.selected != 2:
+		_fail("Switching between Paint tabs must preserve independent base colors, gradient colors and directions.")
 		return
 	modal.call("_confirm")
 	await process_frame
 	if str(worksite.get_meta("selected_exterior_paint_color", "")) != "#58A6D6" or str(worksite.get_meta("selected_interior_paint_color", "")) != "#D89A63":
 		_fail("Applying Paint must save both independent HEX selections into the Worksite configuration.")
+		return
+	if not bool(worksite.get_meta("selected_exterior_paint_gradient_enabled", false)) or str(worksite.get_meta("selected_exterior_paint_gradient_color", "")) != "#3F5BCB" or int(worksite.get_meta("selected_exterior_paint_gradient_direction", -1)) != 2:
+		_fail("Applying Paint must persist the exterior gradient toggle, endpoint and diagonal direction.")
+		return
+	if not bool(worksite.get_meta("selected_interior_paint_gradient_enabled", false)) or str(worksite.get_meta("selected_interior_paint_gradient_color", "")) != "#F27861" or int(worksite.get_meta("selected_interior_paint_gradient_direction", -1)) != 3:
+		_fail("Applying Paint must persist the interior gradient toggle, endpoint and radial direction.")
+		return
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
@@ -1191,17 +1222,29 @@ func _run_building_worksite_test() -> void:
 		return
 	var exterior_paint_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var interior_paint_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(2) as StandardMaterial3D if exterior_paint_visual != null else null
+	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(2) as ShaderMaterial if exterior_paint_visual != null else null
 	var painted_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var painted_curtainwall_material := painted_curtainwall.material_override as ShaderMaterial if painted_curtainwall != null else null
 	var painted_curtainwall_tint: Color = painted_curtainwall_material.get_shader_parameter("base_tint") if painted_curtainwall_material != null else Color.TRANSPARENT
 	var painted_curtainwall_metallic := float(painted_curtainwall_material.get_shader_parameter("surface_metallic")) if painted_curtainwall_material != null else -1.0
-	var interior_paint_material := interior_paint_visual.material_override as StandardMaterial3D if interior_paint_visual != null else null
+	var interior_paint_material := interior_paint_visual.material_override as ShaderMaterial if interior_paint_visual != null else null
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
-		_fail("The Test Factory must expose separate skyscraper frame paint, curtain-wall glazing and interior wall materials.")
+		_fail("The Test Factory must expose shader-driven exterior and interior gradients separately from its curtain-wall glazing.")
 		return
-	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#0A1B2B")) or painted_curtainwall_material.shader == null or not painted_curtainwall_material.shader.code.contains("depth_draw_opaque") or painted_curtainwall_tint != Color("#102B49") or not is_equal_approx(painted_curtainwall_tint.a, 1.0) or not is_equal_approx(painted_curtainwall_metallic, 0.06) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
-		_fail("Skyscraper Body must keep the exterior glazing opaque and dark while applying the selected paint as a restrained graphite-frame tint and preserving interior paint.")
+	var exterior_gradient_base: Color = exterior_paint_material.get_shader_parameter("solid_color")
+	var exterior_gradient_end: Color = exterior_paint_material.get_shader_parameter("gradient_color")
+	var interior_gradient_base: Color = interior_paint_material.get_shader_parameter("solid_color")
+	var interior_gradient_end: Color = interior_paint_material.get_shader_parameter("gradient_color")
+	var exterior_gradient_direction := int(exterior_paint_material.get_shader_parameter("gradient_direction"))
+	var interior_gradient_direction := int(interior_paint_material.get_shader_parameter("gradient_direction"))
+	if exterior_paint_material.shader == null or interior_paint_material.shader == null or not exterior_paint_material.shader.code.contains("gradient_direction") or not interior_paint_material.shader.code.contains("gradient_direction") or not exterior_paint_material.shader.code.contains("surface_texture") or not interior_paint_material.shader.code.contains("surface_texture"):
+		_fail("Both painted building surfaces must use the shared gradient shader while retaining their architectural finish texture.")
+		return
+	if exterior_gradient_base != Color("#58A6D6") or exterior_gradient_end != Color("#3F5BCB") or exterior_gradient_direction != 2 or interior_gradient_base != Color("#D89A63") or interior_gradient_end != Color("#F27861") or interior_gradient_direction != 3:
+		_fail("The Test Factory must render the exact exterior and interior gradient colors and their independently selected directions.")
+		return
+	if painted_curtainwall_material.shader == null or not painted_curtainwall_material.shader.code.contains("depth_draw_opaque") or painted_curtainwall_tint != Color("#102B49") or not is_equal_approx(painted_curtainwall_tint.a, 1.0) or not is_equal_approx(painted_curtainwall_metallic, 0.06):
+		_fail("Enabling building gradients must not alter the separate opaque dark curtain-wall glazing finish.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
 		_fail("The rebuilt building must retain normalized HEX metadata for both paint selections.")
@@ -1392,7 +1435,9 @@ func _run_building_worksite_test() -> void:
 	var paint_only_engine := factory.get("building_engine") as RefCounted
 	var paint_only_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"exterior_paint_color": "#B77C52",
-		"interior_paint_color": "#B8C6A5"
+		"interior_paint_color": "#B8C6A5",
+		"exterior_paint_gradient_enabled": false,
+		"interior_paint_gradient_enabled": false
 	})
 	await process_frame
 	var paint_only_building := factory.find_child("TestBuilding01", true, false) as Node3D
