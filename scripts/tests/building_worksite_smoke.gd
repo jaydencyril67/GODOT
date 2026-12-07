@@ -1008,7 +1008,7 @@ func _run_building_worksite_test() -> void:
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
 	var awning_glass_material := skyscraper_awning_windows.material_override as ShaderMaterial if skyscraper_awning_windows != null else null
 	var curtainwall_material := skyscraper_curtainwall.material_override as ShaderMaterial if skyscraper_curtainwall != null else null
-	var awning_multimesh := skyscraper_awning_windows.multimesh if skyscraper_awning_windows != null else null
+	var awning_multimesh: MultiMesh = skyscraper_awning_windows.multimesh if skyscraper_awning_windows != null else null
 	var awning_records: Array = factory.get("skyscraper_awning_window_data")
 	var awning_transforms: Array = factory.get("skyscraper_awning_window_transforms")
 	var awning_interaction_shapes: Array = factory.get("skyscraper_awning_window_interaction_shapes")
@@ -1064,7 +1064,6 @@ func _run_building_worksite_test() -> void:
 		_fail("Closed awning windows must have zero exterior signature and keep all handles and hinge hardware on the room side.")
 		return
 	var first_awning_record: Dictionary = awning_records[0]
-	var first_awning_transform: Transform3D = awning_transforms[0]
 	var first_awning_uv: Color = awning_multimesh.get_instance_custom_data(0)
 	if not is_equal_approx(first_awning_uv.r, float(first_awning_record.get("center_along_wall", 0.0))) or not is_equal_approx(first_awning_uv.g, float(first_awning_record.get("top_y", 0.0))) or not is_equal_approx(first_awning_uv.b, float(first_awning_record.get("uv_along_sign", 1.0))) or not is_equal_approx(first_awning_uv.a, 1.0):
 		_fail("The movable glass panels must preserve absolute curtain-wall UV alignment when closed.")
