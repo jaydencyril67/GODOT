@@ -12,6 +12,7 @@ const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
 const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
@@ -466,7 +467,15 @@ var balcony_door_slide_directions: Dictionary = {}
 var balcony_enabled := false
 var balcony_density := DEFAULT_BALCONY_DENSITY
 var elevator_system: Node3D
+var elevator_systems: Array[Node3D] = []
 var external_stair_system: Node3D
+var internal_stair_systems: Array[Node3D] = []
+var stairs_enabled := true
+var elevators_enabled := true
+var staircase_count := 1
+var elevator_count := 2
+var corridor_layout := "Straight"
+var active_elevator_system_index := -1
 var building_worksite: CanvasLayer
 var building_size := BUILDING_SIZE
 var map_size := MAP_SIZE
@@ -523,6 +532,18 @@ func _sync_floor_count_derived_values() -> void:
 	_sync_footprint_derived_values()
 	floor_count = clampi(floor_count, 1, 30)
 	rooms_per_floor = clampi(rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
+	if floor_count <= 1:
+		stairs_enabled = false
+		elevators_enabled = false
+		staircase_count = 0
+		elevator_count = 0
+	else:
+		staircase_count = clampi(staircase_count, 0, 3) if stairs_enabled else 0
+		elevator_count = clampi(elevator_count, 0, 3) if elevators_enabled else 0
+		if not stairs_enabled and not elevators_enabled:
+			stairs_enabled = true
+			staircase_count = 1
+	corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(corridor_layout)
 	var maximum_supported_rooms := get_max_supported_rooms_per_floor()
 	if maximum_supported_rooms >= MIN_ROOMS_PER_FLOOR:
 		rooms_per_floor = mini(rooms_per_floor, maximum_supported_rooms)
@@ -541,8 +562,15 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("building_floor_count", floor_count)
 	var floor_features := BuildingEngineScript.get_floor_function_availability(floor_count)
 	set_meta("floor_function_availability", floor_features.duplicate(true))
-	set_meta("stair_system_available", bool(floor_features["stairs"]))
-	set_meta("elevator_system_available", bool(floor_features["elevators"]))
+	set_meta("stair_system_available", floor_count > 1 and stairs_enabled)
+	set_meta("elevator_system_available", floor_count > 1 and elevators_enabled)
+	set_meta("stair_system_enabled", floor_count > 1 and stairs_enabled)
+	set_meta("elevator_system_enabled", floor_count > 1 and elevators_enabled)
+	set_meta("internal_staircase_room_count", staircase_count)
+	set_meta("internal_elevator_shaft_room_count", elevator_count)
+	set_meta("regular_room_count_per_floor", rooms_per_floor)
+	set_meta("total_internal_room_count_per_floor", rooms_per_floor + staircase_count + elevator_count)
+	set_meta("corridor_layout", corridor_layout)
 	set_meta("automatic_roof_available", bool(floor_features["roof"]))
 	set_meta("skyscraper_body_available", bool(floor_features["skyscraper_body"]))
 	set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
@@ -584,25 +612,36 @@ func can_support_vertical_access(
 	requested_floor_count: int,
 	requested_depth: float = -1.0,
 	requested_width: float = -1.0,
-	_requested_shape: String = ""
+	_requested_shape: String = "",
+	requested_elevator_count: int = -1,
+	requested_staircase_count: int = -1,
+	requested_corridor_layout: String = ""
 ) -> bool:
 	if requested_floor_count <= 1:
 		return true
+	var safe_elevator_count := elevator_count if requested_elevator_count < 0 else requested_elevator_count
+	var safe_staircase_count := staircase_count if requested_staircase_count < 0 else requested_staircase_count
+	if safe_elevator_count < 0 or safe_elevator_count > 3 or safe_staircase_count < 0 or safe_staircase_count > 3:
+		return false
+	if safe_elevator_count + safe_staircase_count <= 0:
+		return false
+	var selected_corridor := corridor_layout if requested_corridor_layout.is_empty() else requested_corridor_layout
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
-	if (
-		effective_width + 0.001 < BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
-		or effective_depth + 0.001 < float(get_minimum_vertical_access_depth_metres(requested_floor_count))
-	):
-		return false
-	# The lift and stair tower are attached externally, so no interior reserve is needed.
-	return true
+	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		safe_elevator_count, safe_staircase_count, selected_corridor
+	)
+	var required_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
+		safe_staircase_count, safe_elevator_count
+	)
+	return effective_width + 0.001 >= required_width and effective_depth + 0.001 >= required_depth
 
 func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width: float = -1.0, requested_depth: float = -1.0) -> bool:
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.can_support_rooms_per_floor(
-		requested_rooms_per_floor, effective_width, effective_depth, building_shape, false
+		requested_rooms_per_floor, effective_width, effective_depth, building_shape,
+		stairs_enabled, elevator_count, staircase_count, corridor_layout
 	)
 
 
@@ -610,7 +649,8 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
-		effective_width, effective_depth, building_shape, false
+		effective_width, effective_depth, building_shape,
+		stairs_enabled, elevator_count, staircase_count, corridor_layout
 	)
 
 
