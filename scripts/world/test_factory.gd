@@ -6021,27 +6021,28 @@ func _refresh_skyscraper_awning_window_custom_data() -> void:
 	var multimesh := skyscraper_awning_window_glass_multimesh.multimesh if is_instance_valid(skyscraper_awning_window_glass_multimesh) else null
 	if multimesh == null or not multimesh.use_custom_data:
 		return
-	# Write the packed MultiMesh buffer directly. This keeps the per-instance
-	# payload in the same buffer as the transforms and avoids setter-side
-	# resource-buffer loss during scene attachment.
-	var buffer: PackedFloat32Array = multimesh.buffer
-	var custom_data_stride := 12 + (4 if multimesh.use_colors else 0)
-	var instance_stride := custom_data_stride + 4
-	if buffer.size() != multimesh.instance_count * instance_stride:
-		push_error("[TestFactory] Awning MultiMesh buffer layout is invalid: %d floats for %d instances." % [buffer.size(), multimesh.instance_count])
-		return
+	# Use Godot's public per-instance API after the MultiMesh is attached to the
+	# scene tree. Directly editing MultiMesh.buffer here can leave the renderer's
+	# custom-data channel stale even when the packed array appears populated.
 	var center_range := maxf(building_size.x, 1.0)
 	var height_range := maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0)
-	for window_index in range(mini(multimesh.instance_count, skyscraper_awning_window_data.size())):
+	var window_count := mini(multimesh.instance_count, skyscraper_awning_window_data.size())
+	for window_index in range(window_count):
 		var record: Dictionary = skyscraper_awning_window_data[window_index]
-		var offset := window_index * instance_stride + custom_data_stride
-		buffer[offset] = clampf(float(record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0)
-		buffer[offset + 1] = clampf(float(record.get("top_y", 0.0)) / height_range, 0.0, 1.0)
-		buffer[offset + 2] = 1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0
-		buffer[offset + 3] = 1.0
-	multimesh.buffer = buffer
-	if multimesh.instance_count > 0:
-		print("[AWNING_UV_DEBUG] packed custom=%s data=%s buffer_size=%d" % [str(multimesh.use_custom_data), str(multimesh.get_instance_custom_data(0)), buffer.size()])
+		var custom_data := Color(
+			clampf(float(record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0),
+			clampf(float(record.get("top_y", 0.0)) / height_range, 0.0, 1.0),
+			1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
+			1.0
+		)
+		multimesh.set_instance_custom_data(window_index, custom_data)
+	if window_count > 0:
+		var first_record: Dictionary = skyscraper_awning_window_data[0]
+		var expected_center := clampf(float(first_record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0)
+		var expected_top := clampf(float(first_record.get("top_y", 0.0)) / height_range, 0.0, 1.0)
+		var actual := multimesh.get_instance_custom_data(0)
+		if not is_equal_approx(actual.r, expected_center) or not is_equal_approx(actual.g, expected_top):
+			push_error("[TestFactory] Awning MultiMesh custom UV payload did not persist after assignment: actual=%s expected=(%.5f, %.5f)." % [str(actual), expected_center, expected_top])
 
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
