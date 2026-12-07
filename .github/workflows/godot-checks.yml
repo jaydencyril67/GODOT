@@ -117,6 +117,15 @@ jobs:
       pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
       log_name: building-worksite-smoke.log
 
+  skyscraper-blue-glass-smoke:
+    name: Skyscraper blue architectural-glass and graphite structure regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Skyscraper blue architectural-glass and graphite structure regression
+      script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+      pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+      log_name: skyscraper-blue-glass-smoke.log
+
   project-import-parse:
     name: Import resources and parse project
     runs-on: ubuntu-latest
