@@ -75,7 +75,7 @@ func _run_building_worksite_test() -> void:
 	var vertical_access_target := VerticalAccessAdjustmentTarget.new()
 	var adjusted_multifloor_result: Dictionary = invalid_engine.apply_configuration(
 		vertical_access_target,
-		{"floor_count": 10, "rooms_per_floor": 2, "building_width_metres": 10, "building_depth_metres": 10}
+		{"floor_count": 10, "rooms_per_floor": 2, "building_width_metres": 14, "building_depth_metres": 22}
 	)
 	var invalid_width_too_small: Dictionary = invalid_engine.apply_configuration(factory, {"building_width_metres": 8})
 	var invalid_depth_too_large: Dictionary = invalid_engine.apply_configuration(factory, {"building_depth_metres": 402})
@@ -109,12 +109,12 @@ func _run_building_worksite_test() -> void:
 		return
 	if (
 		not bool(adjusted_multifloor_result.get("ok", false))
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 10
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 10
-		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 10
-		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 10
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 14
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 22
+		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 14
+		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 22
 	):
-		_fail("The Building Engine must keep a valid 10 × 10 m footprint when the stair tower and elevator are attached externally.")
+		_fail("The Building Engine must preserve a valid 14 × 22 m room-capacity footprint without adding the external stair tower or lift to its interior.")
 		return
 	var adjusted_floor_functions: Dictionary = adjusted_multifloor_result.get("configuration", {}).get("floor_function_availability", {})
 	if not bool(adjusted_floor_functions.get("stairs", false)) or not bool(adjusted_floor_functions.get("elevators", false)) or bool(adjusted_floor_functions.get("roof", true)) or not bool(adjusted_floor_functions.get("skyscraper_body", false)):
