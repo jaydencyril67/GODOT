@@ -122,7 +122,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	set_meta("travel_acceleration_metres_per_second_squared", TRAVEL_ACCELERATION)
 	set_meta("travel_curve_profile", "quintic_low_jerk_acceleration_and_deceleration")
 	set_meta("texture_count", 0)
-	set_meta("shaft_glazing_profile", "opaque_anodised_graphite_shared_vision_glass")
+	set_meta("shaft_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
 	set_meta("shaft_glazing_material_shared_across_all_building_glass", true)
 
 
@@ -214,17 +214,17 @@ func _build_shafts() -> void:
 		var glass_visual := MeshInstance3D.new()
 		glass_visual.name = "ElevatorShaftSkyscraperMatchedGlazing"
 		glass_visual.mesh = glass_mesh
-		# Use the exact shared graphite-glazing resource used by conventional
-		# windows, balcony glass, balcony sliders and the skyscraper curtain wall.
-		# The shaft disables facade grid treatment but keeps every finish value.
+		# Use the exact same blue-glass resource as conventional windows,
+		# balcony glass, balcony sliders and the skyscraper curtain wall.
+		# All fixed and operable building glazing now shares one material.
 		var glass_material: ShaderMaterial = SkyscraperFacadeBuilderScript.create_vision_glass_material()
 		glass_visual.material_override = glass_material
-		glass_visual.set_meta("glazing_material_profile", "opaque_anodised_graphite_shared_vision_glass")
+		glass_visual.set_meta("glazing_material_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
 		glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
-		glass_visual.set_meta("glazing_surface_base_tint", "#0A1B2B")
-		glass_visual.set_meta("glazing_surface_metallic", 0.24)
-		glass_visual.set_meta("glazing_surface_roughness", 0.54)
-		glass_visual.set_meta("glazing_surface_specular", 0.5)
+		glass_visual.set_meta("glazing_surface_base_tint", "#4F91B2")
+		glass_visual.set_meta("glazing_surface_metallic", 0.16)
+		glass_visual.set_meta("glazing_surface_roughness", 0.22)
+		glass_visual.set_meta("glazing_surface_specular", 0.72)
 		glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
 		glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
