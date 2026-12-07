@@ -849,12 +849,6 @@ func _open_vertical_access_picker() -> void:
 		"stairs_enabled": staircase_toggle.button_pressed,
 		"staircase_count": int(staircase_count.value)
 	}
-	elevator_toggle.toggled.connect(func(enabled: bool) -> void:
-		vertical_access_selection["elevators_enabled"] = enabled
-	)
-	staircase_toggle.toggled.connect(func(enabled: bool) -> void:
-		vertical_access_selection["stairs_enabled"] = enabled
-	)
 	elevator_count.value_changed.connect(func(value: float) -> void:
 		vertical_access_selection["elevator_count"] = roundi(value)
 	)
@@ -877,6 +871,7 @@ func _open_vertical_access_picker() -> void:
 			validation_label.text = "Keep either elevators or staircases enabled."
 		else:
 			validation_label.text = "At least one access system must remain enabled for a multi-floor building."
+		vertical_access_selection["elevators_enabled"] = elevator_toggle.button_pressed
 	)
 	staircase_toggle.toggled.connect(func(enabled: bool) -> void:
 		staircase_count.editable = enabled
@@ -886,6 +881,7 @@ func _open_vertical_access_picker() -> void:
 			validation_label.text = "Keep either elevators or staircases enabled."
 		else:
 			validation_label.text = "At least one access system must remain enabled for a multi-floor building."
+		vertical_access_selection["stairs_enabled"] = staircase_toggle.button_pressed
 	)
 
 	confirm_modal.call(
