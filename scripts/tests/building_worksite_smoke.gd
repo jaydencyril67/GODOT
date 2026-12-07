@@ -1041,7 +1041,7 @@ func _run_building_worksite_test() -> void:
 		awning_glass_material != null
 		and curtainwall_material != null
 		and awning_glass_material == curtainwall_material
-		and awning_glass_material.shader.code.contains("UV2") and awning_glass_material.shader.code.contains("world_vertex_coords")
+		and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM") and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM.r * 256.0 + INSTANCE_CUSTOM.g") and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM.b * 256.0 + INSTANCE_CUSTOM.a") and awning_glass_material.shader.code.contains("world_vertex_coords")
 		and awning_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.39)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_metallic")), 0.06)
@@ -1054,7 +1054,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The existing opaque dark reflective entrance glazing and elevator shaft finish must remain unchanged.")
 		return
 	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
-		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material.")
+		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material with packed Compatibility-safe facade UVs.")
 		return
 	if not bool(rebuilt_building.get_meta("skyscraper_awning_window_room_coverage_complete", false)) or awning_minimum_per_room < 1 or awning_maximum_per_room > 3 or awning_room_counts.size() != int(rebuilt_building.get_meta("total_room_shells", -1)) or awning_records.size() != awning_transforms.size() or awning_records.size() != awning_collision_shapes.size() or awning_records.size() != awning_interaction_shapes.size() or not bool(skyscraper_awning_windows.get_meta("matches_static_grid_cell_dimensions", false)) or not bool(skyscraper_awning_windows.get_meta("replaces_static_facade_glass_in_same_cell", false)):
 		_fail("Every skyscraper room must own between one and three operable awning panels, each with moving physical collision and an interaction target.")
