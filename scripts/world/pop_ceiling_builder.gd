@@ -23,7 +23,7 @@ static func get_profile_name(design_name: String) -> String:
 	return ""
 
 
-static func append_room_ceiling_surface(
+static func append_room_ceiling_base_surface(
 	tool: SurfaceTool,
 	design_name: String,
 	target_bounds: Rect2,
@@ -37,6 +37,19 @@ static func append_room_ceiling_surface(
 		tool, design_name, target_bounds.size.x, target_bounds.size.y,
 		center, ceiling_y, medallion_centres
 	)
+
+
+static func append_room_ceiling_surface(
+	tool: SurfaceTool,
+	design_name: String,
+	target_bounds: Rect2,
+	ceiling_y: float
+) -> void:
+	if not ROOM_DESIGNS.has(design_name) or target_bounds.size.x <= 0.6 or target_bounds.size.y <= 0.6:
+		return
+	var center := target_bounds.position + target_bounds.size * 0.5
+	var medallion_centres: Array[Vector2] = [Vector2.ZERO]
+	append_room_ceiling_base_surface(tool, design_name, target_bounds, ceiling_y)
 	_append_room_design_mouldings(tool, design_name, target_bounds, center, ceiling_y, medallion_centres)
 
 
