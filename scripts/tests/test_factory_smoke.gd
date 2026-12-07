@@ -1761,6 +1761,11 @@ func _run_test_factory_test() -> void:
 	var end_wall_source := factory_source.substr(end_wall_start, room_fit_source_start - end_wall_start)
 	var identity_builder_source := factory_source.substr(identity_builder_start, identity_builder_end - identity_builder_start)
 	var lobby_function_source := factory_source.substr(lobby_function_start, lobby_function_end - lobby_function_start)
+	var lobby_fit_source_end := factory_source.find("\n\nfunc _build_room_identity_architecture(", lobby_fit_source_start)
+	if lobby_fit_source_end <= lobby_fit_source_start:
+		_fail("The merged lobby fitting helper could not be isolated.")
+		return
+	var lobby_fit_source := factory_source.substr(lobby_fit_source_start, lobby_fit_source_end - lobby_fit_source_start)
 	var room_panel_function_source := factory_source.substr(room_panel_function_start)
 	if not dimension_source.contains("room_width * width_factor") or not dimension_source.contains("room_depth * 0.58"):
 		_fail("Board dimensions must be derived from both room width and room depth.")
@@ -1774,7 +1779,7 @@ func _run_test_factory_test() -> void:
 	if not identity_builder_source.contains("_get_room_identity_panel_layout(room_record)") or not identity_builder_source.contains("room_panel_layouts.append(panel_layout)") or not identity_builder_source.contains("room_panel_layouts.duplicate(true)"):
 		_fail("The building must apply and retain the verified room-board layouts.")
 		return
-	if not lobby_function_source.contains("_get_lobby_identity_panel_layout(float(wall_side), floor_y, lobby_record)") or not lobby_function_source.contains("window_free_exterior_end_wall_segment"):
+	if not lobby_function_source.contains("_get_lobby_identity_panel_layout(float(wall_side), floor_y, lobby_record)") or not lobby_fit_source.contains("_get_room_identity_end_wall_layout(") or not lobby_fit_source.contains("merged_bay_count"):
 		_fail("Lobby boards must use the merged lobby bounds and only verified solid wall spans.")
 		return
 	if not room_panel_function_source.contains("panel_front_x + inward_sign") or not room_panel_function_source.contains("panel_width * 0.70"):
