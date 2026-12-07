@@ -1064,8 +1064,11 @@ func _run_building_worksite_test() -> void:
 		return
 	var first_awning_record: Dictionary = awning_records[0]
 	var first_awning_uv: Color = awning_multimesh.get_instance_custom_data(0)
-	if not is_equal_approx(first_awning_uv.r, float(first_awning_record.get("center_along_wall", 0.0))) or not is_equal_approx(first_awning_uv.g, float(first_awning_record.get("top_y", 0.0))) or not is_equal_approx(first_awning_uv.b, float(first_awning_record.get("uv_along_sign", 1.0))) or not is_equal_approx(first_awning_uv.a, 1.0):
-		_fail("The movable glass panels must preserve absolute curtain-wall UV alignment when closed. actual=%s expected_center=%.5f expected_top=%.5f expected_sign=%.5f" % [str(first_awning_uv), float(first_awning_record.get("center_along_wall", 0.0)), float(first_awning_record.get("top_y", 0.0)), float(first_awning_record.get("uv_along_sign", 1.0))])
+	var encoded_center := first_awning_uv.r * float(curtainwall_material.get_shader_parameter("awning_uv_center_range")) - float(curtainwall_material.get_shader_parameter("awning_uv_center_range")) * 0.5
+	var encoded_top := first_awning_uv.g * float(curtainwall_material.get_shader_parameter("awning_uv_height_range"))
+	var encoded_sign := 1.0 if first_awning_uv.b >= 0.5 else -1.0
+	if first_awning_uv.r < 0.0 or first_awning_uv.r > 1.0 or first_awning_uv.g < 0.0 or first_awning_uv.g > 1.0 or not is_equal_approx(encoded_center, float(first_awning_record.get("center_along_wall", 0.0))) or not is_equal_approx(encoded_top, float(first_awning_record.get("top_y", 0.0))) or not is_equal_approx(encoded_sign, float(first_awning_record.get("uv_along_sign", 1.0))) or not is_equal_approx(first_awning_uv.a, 1.0):
+		_fail("The movable glass panels must preserve absolute curtain-wall UV alignment through normalized custom-data encoding. actual=%s decoded_center=%.5f expected_center=%.5f decoded_top=%.5f expected_top=%.5f decoded_sign=%.5f expected_sign=%.5f" % [str(first_awning_uv), encoded_center, float(first_awning_record.get("center_along_wall", 0.0)), encoded_top, float(first_awning_record.get("top_y", 0.0)), encoded_sign, float(first_awning_record.get("uv_along_sign", 1.0))])
 		return
 	if awning_interaction_area == null or str(awning_interaction_area.get_meta("interaction_type", "")) != "skyscraper_awning_window" or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
 		_fail("An approaching player must receive the contextual Open action on a skyscraper awning window.")
