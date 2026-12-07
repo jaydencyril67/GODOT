@@ -145,7 +145,7 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_SLIDING_DOOR_CONCEAL_PROGRESS := 0.985
-const ROOM_SLIDING_DOOR_WALL_POCKET_DEPTH_SCALE := 0.72
+const ROOM_SLIDING_DOOR_WALL_POCKET_DEPTH_SCALE := 0.58
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
@@ -4545,9 +4545,10 @@ func _get_room_door_render_transform(door_index: int, leaf_index: int, progress:
 		return door_transform
 	var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
 	if is_sliding_door and progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS:
-		# The wall partition is 0.18 m thick. At full retraction, compress the
-		# leaf's depth so its complete panel-and-hardware envelope fits inside
-		# the opaque partition; the wall itself hides it from both rooms.
+		# The wall partition is 0.18 m thick. The outer rollers reach 0.1475 m
+		# from the leaf centre; scaling to 0.58 brings every roller, panel and
+		# recessed pull inside the 0.09 m half-thickness, so the opaque wall
+		# completely occludes the retracted leaf from either room.
 		door_transform.basis = door_transform.basis * Basis.from_scale(
 			Vector3(1.0, 1.0, ROOM_SLIDING_DOOR_WALL_POCKET_DEPTH_SCALE)
 		)
