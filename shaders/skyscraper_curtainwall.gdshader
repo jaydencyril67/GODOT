@@ -17,6 +17,7 @@ uniform vec4 reflected_sky_tint : source_color = vec4(0.039216, 0.105882, 0.1686
 // individual MultiMesh transform, so the facade-local module origin and horizontal
 // direction are recovered at full transform precision on the Compatibility renderer.
 varying vec2 awning_facade_uv;
+varying vec3 awning_world_normal;
 varying float is_awning_pane;
 
 void vertex() {
@@ -26,6 +27,9 @@ void vertex() {
 		pane_origin_in_building.x + UV.x * facade_u_direction,
 		pane_origin_in_building.y + UV.y
 	);
+	// MODEL_MATRIX includes the MultiMesh instance transform on the
+	// Compatibility renderer, unlike INSTANCE_MODEL_MATRIX.
+	awning_world_normal = normalize(MODEL_MATRIX[2].xyz);
 	is_awning_pane = step(0.5, UV2.x);
 }
 
