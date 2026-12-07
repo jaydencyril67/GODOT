@@ -347,51 +347,36 @@ func _run_building_worksite_test() -> void:
 		_fail("Selecting Number of Floors must display the reusable alert modal.")
 		return
 	var full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
-	var option_grid := modal.find_child("BuildingFloorCountGrid", true, false) as GridContainer
-	if full_screen_picker == null or option_grid == null or option_grid.get_child_count() != 30:
-		_fail("The reusable alert must display all 30 floor choices in the full-screen selection view.")
+	var floor_slider := modal.find_child("BuildingFloorCountSlider", true, false) as HSlider
+	var floor_current_value := modal.find_child("BuildingFloorCountPickerCurrentValue", true, false) as Label
+	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
+	if full_screen_picker == null or floor_slider == null or floor_current_value == null or floor_availability_hint == null:
+		_fail("The reusable alert must display the floor count as a custom slider with a live building-feature preview.")
 		return
-	if modal.find_child("BuildingFloorCountScrollPanel", true, false) != null:
-		_fail("The full-screen floor selector must not contain a scroll panel.")
+	if not is_equal_approx(floor_slider.min_value, 1.0) or not is_equal_approx(floor_slider.max_value, 30.0) or not is_equal_approx(floor_slider.step, 1.0) or not bool(floor_slider.get_meta("custom_worksite_slider", false)):
+		_fail("The floor slider must cover one through thirty floors with one-floor steps and the custom Worksite styling.")
+		return
+	if modal.find_child("BuildingFloorCountGrid", true, false) != null or modal.find_child("BuildingFloorCountScrollPanel", true, false) != null:
+		_fail("The floor picker must not display a wall of number buttons or a scroll panel.")
 		return
 	await process_frame
-	if option_grid.columns < 5 or option_grid.size.y <= 0.0:
-		_fail("The full-screen floor grid must use a responsive multi-column layout and occupy visible space.")
+	if floor_slider.size.x <= 0.0 or floor_slider.size.y <= 0.0:
+		_fail("The custom floor slider must occupy visible space inside the reusable alert.")
 		return
-	for option in option_grid.get_children():
-		var floor_option := option as Button
-		if floor_option == null or floor_option.size.y < 40.0:
-			_fail("Every floor number must be displayed as a full-size visible selection tile.")
-			return
-	var first_option := option_grid.get_child(0) as Button
-	var last_option := option_grid.get_child(29) as Button
-	var ten_floor_option := option_grid.get_child(9) as Button
-	if first_option == null or last_option == null or ten_floor_option == null or int(first_option.get_meta("floor_value", -1)) != 1 or int(last_option.get_meta("floor_value", -1)) != 30:
-		_fail("The custom floor grid must cover the inclusive range 1 through 30.")
+	floor_slider.value = 1.0
+	await process_frame
+	if floor_current_value.text != "SELECTED: 1 FLOOR" or not floor_availability_hint.text.contains("NO STAIRS OR ELEVATORS"):
+		_fail("Dragging the floor slider to one floor must preview the single-floor roof and access rules.")
 		return
-	if bool(first_option.get_meta("stairs_available", true)) or bool(first_option.get_meta("elevators_available", true)) or not bool(first_option.get_meta("automatic_roof_available", false)):
-		_fail("The one-floor option must show no stairs/elevators and an available automatic roof.")
-		return
-	if not bool(ten_floor_option.get_meta("stairs_available", false)) or not bool(ten_floor_option.get_meta("elevators_available", false)) or bool(ten_floor_option.get_meta("automatic_roof_available", true)) or not bool(ten_floor_option.get_meta("skyscraper_body_available", false)) or int(ten_floor_option.get_meta("minimum_required_building_width_metres", -1)) != 14 or int(ten_floor_option.get_meta("minimum_required_building_depth_metres", -1)) != 22:
-		_fail("Ten floors must advertise stairs/elevators, a roofless top, the Skyscraper Body option and the expanded 14 × 22 m minimum footprint.")
-		return
-	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
-	if floor_availability_hint == null:
-		_fail("The floor picker must explain its floor-dependent access, roof and body-type availability.")
-		return
-	var selected_option := option_grid.get_child(16) as Button
-	if selected_option == null or selected_option.text != "17":
-		_fail("The seventeenth custom floor option is missing.")
-		return
-	selected_option.pressed.emit()
+	floor_slider.value = 17.0
 	await process_frame
 	if not floor_availability_hint.text.contains("STAIRS + PAIRED ELEVATORS") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 22 M"):
-		_fail("Selecting 17 floors must immediately preview the access systems, roof rule and required footprint depth.")
+		_fail("Sliding to seventeen floors must immediately preview the access systems, roof rule and required footprint.")
 		return
 	modal.call("_confirm")
 	await process_frame
 	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
-		_fail("Applying a custom floor choice must update the Worksite's chosen floor count.")
+		_fail("Applying the floor slider must update the Worksite's chosen floor count.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying a floor choice should prepare the configuration without prematurely creating the building.")
@@ -425,11 +410,11 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var body_type_content := modal.find_child("BuildingBodyTypePickerContent", true, false) as VBoxContainer
 	var body_type_grid := modal.find_child("BuildingBodyTypeGrid", true, false) as GridContainer
-	if body_type_content == null or body_type_grid == null or body_type_grid.get_child_count() != 2 or not modal.visible:
+	if body_type_content == null or body_type_grid == null or body_type_grid.get_child_count() != 2 or not modal.visible or not _picker_buttons_are_compact(body_type_grid):
 		_fail("Building Body Type must open the reusable picker with Conventional Body and Skyscraper Body.")
 		return
 	var skyscraper_body_option := body_type_grid.find_child("BuildingBodyTypeOption_Skyscraper", true, false) as Button
-	if skyscraper_body_option == null or skyscraper_body_option.disabled:
+	if skyscraper_body_option == null or skyscraper_body_option.disabled or not _picker_buttons_are_compact(body_type_grid):
 		_fail("A seventeen-floor building must allow the Skyscraper Body option.")
 		return
 	skyscraper_body_option.pressed.emit()
@@ -450,29 +435,23 @@ func _run_building_worksite_test() -> void:
 		_fail("The Worksite must expose automatic room sizing and calculate available room count from the actual building footprint.")
 		return
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
-	var rooms_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var rooms_scroll := modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) as ScrollContainer
-	if rooms_full_screen_picker == null or rooms_grid == null or rooms_grid.get_child_count() != 99 or rooms_scroll == null:
-		_fail("Rooms per Floor must show every choice from 2 through 100 inside its scrollable full-screen selector.")
+	var rooms_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
+	var rooms_current_value := modal.find_child("BuildingRoomsPerFloorPickerCurrentValue", true, false) as Label
+	var rooms_capacity_hint := modal.find_child("BuildingRoomsPerFloorCapacityHint", true, false) as Label
+	if rooms_full_screen_picker == null or rooms_slider == null or rooms_current_value == null or rooms_capacity_hint == null:
+		_fail("Rooms per Floor must use a compact slider and show the available footprint capacity.")
 		return
-	if rooms_grid.columns < 5 or rooms_grid.size.y <= 0.0:
-		_fail("Rooms per Floor must use the responsive full-screen selection grid.")
+	if not is_equal_approx(rooms_slider.min_value, 2.0) or not is_equal_approx(rooms_slider.max_value, 23.0) or not is_equal_approx(rooms_slider.step, 1.0) or not bool(rooms_slider.get_meta("custom_worksite_slider", false)):
+		_fail("The room slider must cover the two-to-twenty-three rooms supported by the current footprint.")
 		return
-	var first_room_option := rooms_grid.get_child(0) as Button
-	var last_room_option := rooms_grid.get_child(98) as Button
-	var unsupported_room_option := rooms_grid.get_child(22) as Button
-	if first_room_option == null or last_room_option == null or int(first_room_option.get_meta("rooms_value", -1)) != 2 or int(last_room_option.get_meta("rooms_value", -1)) != 100:
-		_fail("Rooms per Floor must cover the inclusive range from two to one hundred rooms.")
+	if modal.find_child("BuildingRoomsPerFloorGrid", true, false) != null or modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) != null:
+		_fail("Rooms per Floor must not display dozens of oversized number buttons or a scroll panel.")
 		return
-	if unsupported_room_option == null or int(unsupported_room_option.get_meta("rooms_value", -1)) != 24 or not unsupported_room_option.disabled or int(rooms_grid.get_child(21).get_meta("rooms_value", -1)) != 23 or (rooms_grid.get_child(11) as Button).disabled:
-		_fail("The current 48 × 32 m footprint must enable room counts through 23 and disable 24 when the room-owned window clearance no longer fits.")
-		return
-	var selected_room_option := rooms_grid.get_child(6) as Button
-	if selected_room_option == null or selected_room_option.text != "8":
-		_fail("The eighth room-count option is missing.")
-		return
-	selected_room_option.pressed.emit()
+	rooms_slider.value = 8.0
 	await process_frame
+	if rooms_current_value.text != "SELECTED: 8 ROOMS" or not rooms_capacity_hint.text.contains("23 ROOMS"):
+		_fail("Moving the room slider must update its selected count while retaining the live footprint capacity.")
+		return
 	modal.call("_confirm")
 	await process_frame
 	if rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
@@ -500,13 +479,11 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	var larger_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var room_13_option := larger_room_grid.get_child(11) as Button if larger_room_grid != null else null
-	if room_13_option == null or int(room_13_option.get_meta("rooms_value", -1)) != 13 or room_13_option.disabled:
-		_fail("Room 13 must become selectable after the building width is increased to 60 m.")
+	var larger_room_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
+	if larger_room_slider == null or larger_room_slider.max_value < 13.0:
+		_fail("Increasing the building width must extend the room slider to include room thirteen.")
 		return
-	var room_8_again := larger_room_grid.get_child(6) as Button
-	room_8_again.pressed.emit()
+	larger_room_slider.value = 8.0
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
@@ -527,18 +504,18 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	var maximum_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var maximum_room_option := maximum_room_grid.get_child(21) as Button if maximum_room_grid != null else null
-	if maximum_room_option == null or int(maximum_room_option.get_meta("rooms_value", -1)) != 23 or maximum_room_option.disabled:
-		_fail("Room 23 must remain selectable when the fixed staircase room is reserved.")
+	var maximum_room_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
+	if maximum_room_slider == null or not is_equal_approx(maximum_room_slider.max_value, 23.0):
+		_fail("The room slider must expose the full twenty-three-room capacity after restoring the default footprint.")
 		return
-	maximum_room_option.pressed.emit()
+	maximum_room_slider.value = 23.0
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
 	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != 23:
-		_fail("Selecting the current maximum room count must update the Worksite selection.")
+		_fail("Sliding to the current maximum room count must update the Worksite selection.")
 		return
+
 
 	building_width_button.pressed.emit()
 	await process_frame
@@ -549,7 +526,7 @@ func _run_building_worksite_test() -> void:
 		return
 	shrink_width_slider.value = 18.0
 	await process_frame
-	if not shrink_width_hint.text.contains("3 / 100") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 3"):
+	if not shrink_width_hint.text.contains("ROOM CAPACITY: 3") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 3"):
 		_fail("Reducing the width slider to 18 m must instantly preview the three-room capacity and adjusted room count.")
 		return
 	modal.call("_confirm")
@@ -573,14 +550,12 @@ func _run_building_worksite_test() -> void:
 		return
 	rooms_button.pressed.emit()
 	await process_frame
-	var restored_room_grid := modal.find_child("BuildingRoomsPerFloorGrid", true, false) as GridContainer
-	var restored_room_23 := restored_room_grid.get_child(21) as Button if restored_room_grid != null else null
-	if restored_room_23 == null or restored_room_23.disabled:
-		_fail("Room 23 must become selectable again after the footprint grows.")
+	var restored_room_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
+	if restored_room_slider == null or not is_equal_approx(restored_room_slider.max_value, 23.0):
+		_fail("The room slider must restore its full capacity after the footprint grows again.")
 		return
 	modal.call("_confirm")
 	await process_frame
-
 	building_depth_button.pressed.emit()
 	await process_frame
 	var depth_slider := modal.find_child("BuildingDepthSlider", true, false) as HSlider
@@ -620,7 +595,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var sliding_option := door_type_grid.find_child("BuildingDoorTypeOption_Sliding", true, false) as Button
 	var push_pull_option := door_type_grid.find_child("BuildingDoorTypeOption_PushPull", true, false) as Button
-	if sliding_option == null or push_pull_option == null:
+	if sliding_option == null or push_pull_option == null or not _picker_buttons_are_compact(door_type_grid):
 		_fail("The Door Type tab must offer both Sliding and Push/Pull.")
 		return
 	sliding_option.pressed.emit()
@@ -628,7 +603,7 @@ func _run_building_worksite_test() -> void:
 	door_design_tab.pressed.emit()
 	await process_frame
 	var door_design_grid := modal.find_child("BuildingDoorDesignGrid", true, false) as GridContainer
-	if door_design_grid == null or door_design_grid.get_child_count() != 3:
+	if door_design_grid == null or door_design_grid.get_child_count() != 3 or not _picker_buttons_are_compact(door_design_grid):
 		_fail("The Door Design tab must offer exactly three door systems.")
 		return
 	for expected_design in ["Glass", "Metal", "Wood"]:
@@ -1526,6 +1501,16 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _picker_buttons_are_compact(option_grid: GridContainer) -> bool:
+	if option_grid == null:
+		return false
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if option_button == null or option_button.size.y <= 0.0 or option_button.size.y > 56.0:
+			return false
+	return true
 
 
 func _mesh_vertex_color_matches(actual: Color, expected: Color) -> bool:

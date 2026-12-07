@@ -888,6 +888,46 @@ func _open_building_depth_picker() -> void:
 	)
 
 
+func _style_worksite_slider(slider: HSlider) -> void:
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.custom_minimum_size = Vector2(0.0, _scaled(40.0))
+	slider.set_meta("custom_worksite_slider", true)
+
+	var track_style := StyleBoxFlat.new()
+	track_style.bg_color = Color("#252A2D")
+	track_style.border_color = Color("#45413A")
+	track_style.set_border_width_all(1)
+	track_style.set_corner_radius_all(6)
+	track_style.content_margin_top = 4.0
+	track_style.content_margin_bottom = 4.0
+	slider.add_theme_stylebox_override("slider", track_style)
+
+	var filled_style := StyleBoxFlat.new()
+	filled_style.bg_color = Color("#A87535")
+	filled_style.set_corner_radius_all(6)
+	filled_style.content_margin_top = 4.0
+	filled_style.content_margin_bottom = 4.0
+	slider.add_theme_stylebox_override("grabber_area", filled_style)
+
+	var highlighted_fill := filled_style.duplicate() as StyleBoxFlat
+	highlighted_fill.bg_color = Color("#D2A15C")
+	slider.add_theme_stylebox_override("grabber_area_highlight", highlighted_fill)
+	slider.add_theme_icon_override("grabber", _make_worksite_slider_grabber(false))
+	slider.add_theme_icon_override("grabber_highlight", _make_worksite_slider_grabber(true))
+
+
+func _make_worksite_slider_grabber(highlighted: bool) -> Texture2D:
+	var image := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	var center := Vector2(11.5, 11.5)
+	for y in range(24):
+		for x in range(24):
+			var distance := Vector2(float(x), float(y)).distance_to(center)
+			if distance <= 11.0:
+				var color := Color("#171A1C") if distance >= 8.0 else (Color("#F0C98F") if highlighted else Color("#D2A15C"))
+				image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
+
+
 func _open_numeric_picker(
 	component_id: String,
 	prompt_title: String,
@@ -903,180 +943,109 @@ func _open_numeric_picker(
 	if not is_instance_valid(confirm_modal):
 		return
 
+	var slider_maximum := maximum_value
+	if component_id == "BuildingRoomsPerFloor":
+		slider_maximum = mini(maximum_value, maxi(MIN_ROOMS_PER_FLOOR, _get_max_supported_rooms_per_floor()))
+	var slider_value := clampi(current_selection, minimum_value, slider_maximum)
+
 	match component_id:
 		"BuildingFloorCount":
-			floor_selection_draft = current_selection
+			floor_selection_draft = slider_value
 		"BuildingRoomsPerFloor":
-			rooms_selection_draft = current_selection
+			rooms_selection_draft = slider_value
 		"BuildingWidth":
-			building_width_selection_draft = current_selection
+			building_width_selection_draft = slider_value
 		"BuildingDepth":
-			building_depth_selection_draft = current_selection
+			building_depth_selection_draft = slider_value
 
 	var picker_content := VBoxContainer.new()
 	picker_content.name = component_id + "PickerContent"
+	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 
 	var current_value := Label.new()
 	current_value.name = component_id + "PickerCurrentValue"
-	current_value.text = "SELECTED: %s" % _format_component_value(component_id, current_selection)
 	current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	current_value.add_theme_font_size_override("font_size", _scaled_font(14))
-	current_value.add_theme_color_override("font_color", TEXT_MUTED)
+	current_value.add_theme_font_size_override("font_size", _scaled_font(21))
+	current_value.add_theme_color_override("font_color", TEXT_MAIN)
 	picker_content.add_child(current_value)
 
-	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	current_value.add_theme_font_size_override("font_size", _scaled_font(18))
-	current_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var value_slider := HSlider.new()
+	value_slider.name = component_id + "Slider"
+	value_slider.min_value = minimum_value
+	value_slider.max_value = slider_maximum
+	value_slider.step = maxi(1, option_step)
+	value_slider.value = slider_value
+	value_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_worksite_slider(value_slider)
+	value_slider.set_meta("selection_component", component_id)
+	picker_content.add_child(value_slider)
 
-	if component_id == "BuildingFloorCount":
-		var floor_availability_hint := Label.new()
-		floor_availability_hint.name = "BuildingFloorCountAvailabilityHint"
-		floor_availability_hint.text = _get_floor_availability_hint(floor_selection_draft)
-		floor_availability_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		floor_availability_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		floor_availability_hint.custom_minimum_size = Vector2(0.0, _scaled(46.0))
-		floor_availability_hint.add_theme_font_size_override("font_size", _scaled_font(12))
-		floor_availability_hint.add_theme_color_override("font_color", TEXT_MUTED)
-		picker_content.add_child(floor_availability_hint)
+	var range_row := HBoxContainer.new()
+	range_row.name = component_id + "SliderRange"
+	range_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var minimum_label := Label.new()
+	var maximum_label := Label.new()
+	match component_id:
+		"BuildingFloorCount":
+			minimum_label.text = "1 FLOOR"
+			maximum_label.text = "30 FLOORS"
+		"BuildingRoomsPerFloor":
+			minimum_label.text = "2 ROOMS"
+			maximum_label.text = "%d ROOMS" % slider_maximum
+		_:
+			minimum_label.text = "%d M" % minimum_value
+			maximum_label.text = "%d M" % slider_maximum
+	for endpoint_label in [minimum_label, maximum_label]:
+		endpoint_label.add_theme_font_size_override("font_size", _scaled_font(11))
+		endpoint_label.add_theme_color_override("font_color", TEXT_MUTED)
+	maximum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	maximum_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	range_row.add_child(minimum_label)
+	range_row.add_child(maximum_label)
+	picker_content.add_child(range_row)
 
+	var floor_hint: Label
+	var capacity_hint: Label
 	var dimension_hint: Label
-	if component_id == "BuildingRoomsPerFloor":
-		var capacity_hint := Label.new()
-		capacity_hint.name = "BuildingRoomsPerFloorCapacityHint"
-		capacity_hint.text = "ROOMS AVAILABLE AT THIS FOOTPRINT: %d / 100  •  MINIMUM ROOM SIZE: %.1f M × %.1f M" % [
-			_get_max_supported_rooms_per_floor(),
-			BuildingEngineScript.MIN_ROOM_WIDTH_METRES,
-			BuildingEngineScript.MIN_ROOM_DEPTH_METRES
-		]
-		capacity_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		capacity_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		capacity_hint.add_theme_font_size_override("font_size", _scaled_font(12))
-		capacity_hint.add_theme_color_override("font_color", TEXT_MUTED)
-		picker_content.add_child(capacity_hint)
-	elif component_id in ["BuildingWidth", "BuildingDepth"]:
-		dimension_hint = Label.new()
-		dimension_hint.name = component_id + "CapacityHint"
-		dimension_hint.text = "2 M INCREMENTS  •  ROOM CAPACITY: %d / 100  •  ROOM COUNT ADJUSTS AUTOMATICALLY" % _get_max_supported_rooms_per_floor()
-		dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dimension_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dimension_hint.add_theme_font_size_override("font_size", _scaled_font(12))
-		dimension_hint.add_theme_color_override("font_color", TEXT_MUTED)
-		picker_content.add_child(dimension_hint)
+	match component_id:
+		"BuildingFloorCount":
+			floor_hint = Label.new()
+			floor_hint.name = "BuildingFloorCountAvailabilityHint"
+			floor_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			floor_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			floor_hint.custom_minimum_size = Vector2(0.0, _scaled(42.0))
+			floor_hint.add_theme_font_size_override("font_size", _scaled_font(12))
+			floor_hint.add_theme_color_override("font_color", TEXT_MUTED)
+			picker_content.add_child(floor_hint)
+		"BuildingRoomsPerFloor":
+			capacity_hint = Label.new()
+			capacity_hint.name = "BuildingRoomsPerFloorCapacityHint"
+			capacity_hint.text = "MAXIMUM CAPACITY AT THIS FOOTPRINT: %d ROOMS" % slider_maximum
+			capacity_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			capacity_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			capacity_hint.add_theme_font_size_override("font_size", _scaled_font(12))
+			capacity_hint.add_theme_color_override("font_color", TEXT_MUTED)
+			picker_content.add_child(capacity_hint)
+		"BuildingWidth", "BuildingDepth":
+			dimension_hint = Label.new()
+			dimension_hint.name = component_id + "CapacityHint"
+			dimension_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dimension_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			dimension_hint.add_theme_font_size_override("font_size", _scaled_font(12))
+			dimension_hint.add_theme_color_override("font_color", TEXT_MUTED)
+			picker_content.add_child(dimension_hint)
 
-	if component_id in ["BuildingWidth", "BuildingDepth"]:
-		var dimension_slider := HSlider.new()
-		dimension_slider.name = component_id + "Slider"
-		dimension_slider.min_value = minimum_value
-		dimension_slider.max_value = maximum_value
-		dimension_slider.step = maxi(1, option_step)
-		dimension_slider.value = current_selection
-		dimension_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dimension_slider.custom_minimum_size = Vector2(0.0, _scaled(42.0))
-		dimension_slider.focus_mode = Control.FOCUS_NONE
-		picker_content.add_child(dimension_slider)
-		var slider_range := HBoxContainer.new()
-		slider_range.name = component_id + "SliderRange"
-		slider_range.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var minimum_label := Label.new()
-		minimum_label.text = "%d M" % minimum_value
-		minimum_label.add_theme_color_override("font_color", TEXT_MUTED)
-		var maximum_label := Label.new()
-		maximum_label.text = "%d M" % maximum_value
-		maximum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		maximum_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		maximum_label.add_theme_color_override("font_color", TEXT_MUTED)
-		slider_range.add_child(minimum_label)
-		slider_range.add_child(maximum_label)
-		picker_content.add_child(slider_range)
-		dimension_slider.value_changed.connect(func(value: float) -> void:
-			var selected_metres := int(roundf(value / float(maxi(1, option_step))) * maxi(1, option_step))
-			current_value.text = "SELECTED: %d M" % selected_metres
-			match component_id:
-				"BuildingWidth":
-					building_width_selection_draft = selected_metres
-				"BuildingDepth":
-					building_depth_selection_draft = selected_metres
-			var preview_width := float(building_width_selection_draft) if component_id == "BuildingWidth" else building_width_metres
-			var preview_depth := float(building_depth_selection_draft) if component_id == "BuildingDepth" else building_depth_metres
-			if component_id == "BuildingDepth":
-				preview_depth = maxf(
-					preview_depth,
-					float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
-				)
-			var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
-				preview_width, preview_depth, selected_building_shape, selected_floor_count > 1
-			)
-			var preview_room_count := mini(selected_rooms_per_floor, maxi(MIN_ROOMS_PER_FLOOR, preview_capacity))
-			var minimum_width := BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)
-			var minimum_depth := BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)
-			dimension_hint.text = "2 M INCREMENTS  •  MINIMUM FOOTPRINT: %d M × %d M  •  ROOM CAPACITY: %d / 100  •  ROOMS AFTER APPLY: %d" % [
-				minimum_width, minimum_depth, preview_capacity, preview_room_count
-			]
-		)
-		set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
-		set_meta(component_id.to_snake_case() + "_slider_maximum", maximum_value)
-		set_meta(component_id.to_snake_case() + "_slider_step", maxi(1, option_step))
-		set_meta(component_id.to_snake_case() + "_slider_available", true)
-	else:
-		var option_grid := GridContainer.new()
-		option_grid.name = component_id + "Grid"
-		var viewport_width := get_viewport().get_visible_rect().size.x
-		option_grid.columns = 6 if viewport_width >= 560.0 else 5
-		option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		option_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
-		option_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-		if component_id == "BuildingRoomsPerFloor":
-			var options_scroll := ScrollContainer.new()
-			options_scroll.name = component_id + "ScrollPanel"
-			options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			options_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			options_scroll.custom_minimum_size = Vector2(0.0, _scaled(280.0))
-			options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-			picker_content.add_child(options_scroll)
-			options_scroll.add_child(option_grid)
-		else:
-			picker_content.add_child(option_grid)
+	value_slider.value_changed.connect(_on_numeric_slider_changed.bind(
+		component_id, current_value, floor_hint, dimension_hint
+	))
+	_on_numeric_slider_changed(float(slider_value), component_id, current_value, floor_hint, dimension_hint)
 
-		for option_value in range(minimum_value, maximum_value + 1, maxi(1, option_step)):
-			var option_button := Button.new()
-			option_button.name = component_id + "Option_%03d" % option_value
-			option_button.text = str(option_value)
-			option_button.set_meta("selection_value", option_value)
-			if component_id == "BuildingFloorCount":
-				option_button.set_meta("floor_value", option_value)
-			elif component_id == "BuildingRoomsPerFloor":
-				option_button.set_meta("rooms_value", option_value)
-			else:
-				option_button.set_meta("dimension_value_metres", option_value)
-			var room_size_supported := component_id != "BuildingRoomsPerFloor" or _can_support_room_count(option_value)
-			option_button.disabled = not room_size_supported
-			option_button.set_meta("room_size_supported", room_size_supported)
-			if component_id == "BuildingFloorCount":
-				var floor_features := BuildingEngineScript.get_floor_function_availability(option_value)
-				option_button.set_meta("stairs_available", bool(floor_features["stairs"]))
-				option_button.set_meta("elevators_available", bool(floor_features["elevators"]))
-				option_button.set_meta("automatic_roof_available", bool(floor_features["roof"]))
-				option_button.set_meta("skyscraper_body_available", bool(floor_features["skyscraper_body"]))
-				option_button.set_meta("minimum_required_building_width_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(option_value))
-				option_button.set_meta("minimum_required_building_depth_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(option_value))
-			if not room_size_supported:
-				option_button.tooltip_text = "This room count is disabled because it would violate the minimum room dimensions at this footprint."
-			option_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(48.0))
-			option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			option_button.focus_mode = Control.FOCUS_NONE
-			option_button.add_theme_font_size_override("font_size", _scaled_font(14))
-			option_button.add_theme_color_override("font_color", TEXT_MAIN)
-			option_button.add_theme_color_override("font_hover_color", Color.WHITE)
-			_style_floor_option(option_button, option_value == current_selection)
-			option_button.pressed.connect(_on_numeric_option_pressed.bind(
-				option_value, current_value, option_grid, component_id
-			))
-			option_grid.add_child(option_button)
+	set_meta(component_id.to_snake_case() + "_slider_minimum", minimum_value)
+	set_meta(component_id.to_snake_case() + "_slider_maximum", slider_maximum)
+	set_meta(component_id.to_snake_case() + "_slider_step", maxi(1, option_step))
+	set_meta(component_id.to_snake_case() + "_slider_available", true)
 
 	var action := Callable(self, "_apply_floor_count_selection")
 	match component_id:
@@ -1088,6 +1057,56 @@ func _open_numeric_picker(
 			action = Callable(self, "_apply_building_depth_selection")
 	confirm_modal.call("show_fullscreen_custom_prompt", prompt_title,
 		picker_content, "APPLY", action)
+
+
+func _on_numeric_slider_changed(
+	value: float,
+	component_id: String,
+	current_value: Label,
+	floor_hint: Label,
+	dimension_hint: Label
+) -> void:
+	var selected_value := roundi(value)
+	match component_id:
+		"BuildingFloorCount":
+			floor_selection_draft = clampi(selected_value, 1, 30)
+			current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
+			if is_instance_valid(floor_hint):
+				floor_hint.text = _get_floor_availability_hint(floor_selection_draft)
+		"BuildingRoomsPerFloor":
+			rooms_selection_draft = clampi(
+				selected_value, MIN_ROOMS_PER_FLOOR,
+				maxi(MIN_ROOMS_PER_FLOOR, _get_max_supported_rooms_per_floor())
+			)
+			current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
+		"BuildingWidth":
+			building_width_selection_draft = clampi(selected_value, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
+			current_value.text = "SELECTED: %d M" % building_width_selection_draft
+		"BuildingDepth":
+			building_depth_selection_draft = clampi(selected_value, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
+			current_value.text = "SELECTED: %d M" % building_depth_selection_draft
+
+	if is_instance_valid(dimension_hint):
+		var preview_width := float(building_width_selection_draft) if component_id == "BuildingWidth" else building_width_metres
+		var preview_depth := float(building_depth_selection_draft) if component_id == "BuildingDepth" else building_depth_metres
+		preview_width = maxf(
+			preview_width,
+			float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
+		)
+		preview_depth = maxf(
+			preview_depth,
+			float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+		)
+		var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
+			preview_width, preview_depth, selected_building_shape, selected_floor_count > 1
+		)
+		var rooms_after_apply := mini(
+			selected_rooms_per_floor,
+			maxi(MIN_ROOMS_PER_FLOOR, preview_capacity)
+		)
+		dimension_hint.text = "ROOM CAPACITY: %d  •  ROOMS AFTER APPLY: %d" % [
+			preview_capacity, rooms_after_apply
+		]
 
 
 func _open_building_body_type_picker() -> void:
@@ -1209,7 +1228,7 @@ func _open_building_choice_picker(
 	var is_shape_grid := grid_name == "BuildingShapeGrid"
 	option_grid.columns = (5 if not _is_narrow_layout() else 3) if is_shape_grid else 2
 	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	option_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	option_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
 	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(12.0)))
 	picker_content.add_child(option_grid)
@@ -1222,9 +1241,9 @@ func _open_building_choice_picker(
 		option_button.disabled = bool(choice.get("disabled", false))
 		if option_button.disabled:
 			option_button.tooltip_text = str(choice.get("disabled_reason", "This option is not available for the selected floor count."))
-		option_button.custom_minimum_size = Vector2(_scaled(104.0 if is_shape_grid else 128.0), _scaled(58.0 if is_shape_grid else 82.0))
+		option_button.custom_minimum_size = Vector2(_scaled(104.0 if is_shape_grid else 128.0), _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		option_button.focus_mode = Control.FOCUS_NONE
 		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
@@ -1329,7 +1348,7 @@ func _open_door_type_picker() -> void:
 	var type_panel := VBoxContainer.new()
 	type_panel.name = "BuildingDoorTypeOptions"
 	type_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	type_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	type_panel.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 	picker_content.add_child(type_panel)
 	var type_current := Label.new()
@@ -1343,7 +1362,7 @@ func _open_door_type_picker() -> void:
 	type_grid.name = "BuildingDoorTypeGrid"
 	type_grid.columns = 2
 	type_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	type_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	type_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
 	type_grid.add_theme_constant_override("v_separation", roundi(_scaled(12.0)))
 	type_panel.add_child(type_grid)
@@ -1352,11 +1371,11 @@ func _open_door_type_picker() -> void:
 		option_button.name = "BuildingDoorTypeOption_" + ("Sliding" if door_type == "Sliding" else "PushPull")
 		option_button.text = "SLIDING" if door_type == "Sliding" else "HINGED / PUSH-PULL"
 		option_button.set_meta("door_type_value", door_type)
-		option_button.custom_minimum_size = Vector2(_scaled(120.0), _scaled(76.0))
+		option_button.custom_minimum_size = Vector2(0.0, _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		option_button.focus_mode = Control.FOCUS_NONE
-		option_button.add_theme_font_size_override("font_size", _scaled_font(15))
+		option_button.add_theme_font_size_override("font_size", _scaled_font(14))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
 		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
 		_style_floor_option(option_button, door_type == door_type_selection_draft)
@@ -1366,7 +1385,7 @@ func _open_door_type_picker() -> void:
 	var design_panel := VBoxContainer.new()
 	design_panel.name = "BuildingDoorDesignOptions"
 	design_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	design_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	design_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	design_panel.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 	picker_content.add_child(design_panel)
 	var design_current := Label.new()
@@ -1380,7 +1399,7 @@ func _open_door_type_picker() -> void:
 	design_grid.name = "BuildingDoorDesignGrid"
 	design_grid.columns = 3
 	design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	design_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	design_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
 	design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
 	design_panel.add_child(design_grid)
@@ -1389,9 +1408,9 @@ func _open_door_type_picker() -> void:
 		design_button.name = "BuildingDoorDesignOption_" + design_name.replace(" ", "")
 		design_button.text = design_name.to_upper()
 		design_button.set_meta("door_design_value", design_name)
-		design_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(66.0))
+		design_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(48.0))
 		design_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		design_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		design_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		design_button.focus_mode = Control.FOCUS_NONE
 		design_button.add_theme_font_size_override("font_size", _scaled_font(12))
 		design_button.add_theme_color_override("font_color", TEXT_MAIN)
@@ -1515,7 +1534,7 @@ func _build_floor_design_picker_content() -> void:
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	floor_design_grid.columns = 5 if viewport_width >= 600.0 else 2
 	floor_design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	floor_design_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	floor_design_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	floor_design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
 	floor_design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
 	design_panel.add_child(floor_design_grid)
@@ -1525,9 +1544,9 @@ func _build_floor_design_picker_content() -> void:
 		option_button.name = "BuildingFloorDesignOption_" + design_name.replace(" ", "").replace("/", "")
 		option_button.text = design_name.to_upper()
 		option_button.set_meta("floor_design_value", design_name)
-		option_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(58.0))
+		option_button.custom_minimum_size = Vector2(_scaled(105.0), _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		option_button.focus_mode = Control.FOCUS_NONE
 		option_button.add_theme_font_size_override("font_size", _scaled_font(12))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
@@ -1716,7 +1735,7 @@ func _build_ceiling_design_picker_content() -> void:
 	ceiling_design_grid.name = "BuildingCeilingDesignGrid"
 	ceiling_design_grid.columns = 5 if get_viewport().get_visible_rect().size.x >= 600.0 else 2
 	ceiling_design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ceiling_design_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ceiling_design_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	ceiling_design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
 	ceiling_design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
 	ceiling_design_picker_content.add_child(ceiling_design_grid)
@@ -1726,9 +1745,9 @@ func _build_ceiling_design_picker_content() -> void:
 		option_button.text = design_name.to_upper()
 		option_button.tooltip_text = design_name + " POP gypsum ceiling"
 		option_button.set_meta("ceiling_design_value", design_name)
-		option_button.custom_minimum_size = Vector2(_scaled(112.0), _scaled(62.0))
+		option_button.custom_minimum_size = Vector2(_scaled(112.0), _scaled(48.0))
 		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		option_button.focus_mode = Control.FOCUS_NONE
 		option_button.add_theme_font_size_override("font_size", _scaled_font(11))
 		option_button.add_theme_color_override("font_color", TEXT_MAIN)
@@ -2107,42 +2126,6 @@ func _style_floor_option(option_button: Button, selected: bool) -> void:
 		style.content_margin_top = 0
 		style.content_margin_bottom = 0
 		option_button.add_theme_stylebox_override(state, style)
-
-
-func _on_numeric_option_pressed(
-	option_value: int,
-	current_value: Label,
-	option_grid: GridContainer,
-	component_id: String
-) -> void:
-	match component_id:
-		"BuildingFloorCount":
-			floor_selection_draft = clampi(option_value, 1, 30)
-			current_value.text = "SELECTED: %s" % _format_floor_count(floor_selection_draft)
-			var floor_hint_parent: Node = null
-			if is_instance_valid(option_grid):
-				floor_hint_parent = option_grid.get_parent()
-			var floor_hint: Label = null
-			if is_instance_valid(floor_hint_parent):
-				floor_hint = floor_hint_parent.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
-			if is_instance_valid(floor_hint):
-				floor_hint.text = _get_floor_availability_hint(floor_selection_draft)
-		"BuildingRoomsPerFloor":
-			rooms_selection_draft = clampi(option_value, 2, MAX_ROOMS_PER_FLOOR)
-			current_value.text = "SELECTED: %s" % _format_rooms_per_floor(rooms_selection_draft)
-		"BuildingWidth":
-			building_width_selection_draft = clampi(option_value, MIN_BUILDING_WIDTH_METRES, MAX_BUILDING_WIDTH_METRES)
-			current_value.text = "SELECTED: %d M" % building_width_selection_draft
-		"BuildingDepth":
-			building_depth_selection_draft = clampi(option_value, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
-			current_value.text = "SELECTED: %d M" % building_depth_selection_draft
-	if is_instance_valid(option_grid):
-		for child in option_grid.get_children():
-			var option_button := child as Button
-			if not is_instance_valid(option_button):
-				continue
-			var option_value_in_grid := int(option_button.get_meta("selection_value", 0))
-			_style_floor_option(option_button, option_value_in_grid == option_value)
 
 
 func _apply_floor_count_selection() -> void:
