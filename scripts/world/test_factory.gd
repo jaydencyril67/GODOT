@@ -4287,6 +4287,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("surface_finish_profile", str(_get_door_design_profile()["surface_finish_profile"]))
 	room_door_multimesh.set_meta("hardware_finish_profile", str(_get_door_design_profile()["hardware_profile"]) if not is_sliding_door else "dark_metal_sliding_guides_and_recessed_flush_pull_handles")
 	room_door_multimesh.set_meta("handle_profile", handle_profile)
+	room_door_multimesh.set_meta("recessed_pull_pocket_count_per_leaf", 2 if is_sliding_door else 0)
 	room_door_multimesh.set_meta("sliding_retracted_panel_visibility", "concealed_inside_adjacent_partition_wall")
 	room_door_multimesh.set_meta("sliding_conceal_progress", ROOM_SLIDING_DOOR_CONCEAL_PROGRESS)
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
@@ -4448,10 +4449,48 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 			Vector3(0.0, center_y + side * (center_y - 0.04), 0.0), frame_color)
 	for face_side in [-1.0, 1.0]:
 		var face_z: float = float(face_side) * 0.082
-		_append_colored_box(tool, Vector3(leaf_width - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
-			Vector3(0.0, center_y, face_z), inset_color)
-		_append_colored_box(tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
-			Vector3(0.0, center_y, face_side * 0.099), panel_color)
+		var handle_x := half_width - 0.24
+		var handle_y := center_y - 0.12
+		if is_sliding_door:
+			# Split both raised face layers around the pull so the dark backplate
+			# sits inside a real opening instead of being hidden behind solid trim.
+			var pocket_half_width := 0.075
+			var pocket_half_height := 0.17
+			var pocket_left := handle_x - pocket_half_width
+			var pocket_right := handle_x + pocket_half_width
+			var pocket_bottom := handle_y - pocket_half_height
+			var pocket_top := handle_y + pocket_half_height
+			for face_layer: Dictionary in [
+				{"width": leaf_width - 0.24, "height": ROOM_DOOR_HEIGHT - 0.25, "depth": 0.025, "z": face_z, "color": inset_color},
+				{"width": leaf_width - 0.34, "height": ROOM_DOOR_HEIGHT - 0.35, "depth": 0.018, "z": face_side * 0.099, "color": panel_color}
+			]:
+				var layer_half_width: float = float(face_layer["width"]) * 0.5
+				var layer_bottom := center_y - float(face_layer["height"]) * 0.5
+				var layer_top := center_y + float(face_layer["height"]) * 0.5
+				var layer_depth := float(face_layer["depth"])
+				var layer_z := float(face_layer["z"])
+				var layer_color: Color = face_layer["color"]
+				var left_width := pocket_left + layer_half_width
+				var right_width := layer_half_width - pocket_right
+				var bottom_height := pocket_bottom - layer_bottom
+				var top_height := layer_top - pocket_top
+				if left_width > 0.001:
+					_append_colored_box(tool, Vector3(left_width, pocket_top - pocket_bottom, layer_depth),
+						Vector3((-layer_half_width + pocket_left) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
+				if right_width > 0.001:
+					_append_colored_box(tool, Vector3(right_width, pocket_top - pocket_bottom, layer_depth),
+						Vector3((pocket_right + layer_half_width) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
+				if bottom_height > 0.001:
+					_append_colored_box(tool, Vector3(float(face_layer["width"]), bottom_height, layer_depth),
+						Vector3(0.0, (layer_bottom + pocket_bottom) * 0.5, layer_z), layer_color)
+				if top_height > 0.001:
+					_append_colored_box(tool, Vector3(float(face_layer["width"]), top_height, layer_depth),
+						Vector3(0.0, (pocket_top + layer_top) * 0.5, layer_z), layer_color)
+		else:
+			_append_colored_box(tool, Vector3(leaf_width - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
+				Vector3(0.0, center_y, face_z), inset_color)
+			_append_colored_box(tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
+				Vector3(0.0, center_y, face_side * 0.099), panel_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
 			Vector3(0.0, center_y + 0.55, face_side * 0.111), trim_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
@@ -4464,8 +4503,6 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 			for hinge_y in [0.26, center_y, ROOM_DOOR_HEIGHT - 0.26]:
 				_append_colored_box(tool, Vector3(0.035, 0.095, 0.012),
 					Vector3(-half_width + 0.045, hinge_y, face_side * 0.105), hardware_color)
-		var handle_x := half_width - 0.24
-		var handle_y := center_y - 0.12
 		if is_sliding_door:
 			# Recessed pocket: dark backplate and inset grip sit below the panel
 			# face, with a fine flush metal rim around the finger recess.
