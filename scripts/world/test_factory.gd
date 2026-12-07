@@ -5732,7 +5732,7 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 				"top_y": top_y,
 				"uv_along_sign": 1.0 if is_front else -1.0,
 				"tangent_axis": Vector3.RIGHT if is_front else Vector3.LEFT,
-				"outward_normal": Vector3.FORWARD if is_front else Vector3.BACK
+				"outward_normal": Vector3.BACK if is_front else Vector3.FORWARD
 				})
 	return records
 
@@ -5926,7 +5926,7 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	building.set_meta("skyscraper_awning_window_maximum_panels_per_room", maximum_panels_per_room)
 	building.set_meta("skyscraper_awning_window_count", skyscraper_awning_window_data.size())
 	building.set_meta("window_openable_count", skyscraper_awning_window_data.size())
-	building.set_meta("openable_window_system_enabled", not missing_room_ids.size() > 0)
+	building.set_meta("openable_window_system_enabled", missing_room_ids.is_empty())
 	building.set_meta("window_operability_style", "top_hung_outward_opening_awning")
 	building.set_meta("window_room_ownership_enforced", true)
 	building.set_meta("window_room_coverage_complete", missing_room_ids.is_empty() and room_window_counts.size() == room_door_data.size())
@@ -5971,7 +5971,14 @@ func _set_skyscraper_awning_window_progress(progress: float, window_index: int) 
 	if not is_instance_valid(pivot):
 		return
 	var clamped_progress := clampf(progress, 0.0, 1.0)
-	pivot.rotation.x = -SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE * clamped_progress
+	var record: Dictionary = skyscraper_awning_window_data[window_index]
+	var base_basis := Basis(
+		record.get("tangent_axis", Vector3.RIGHT),
+		Vector3.UP,
+		record.get("outward_normal", Vector3.BACK)
+	)
+	var local_hinge_rotation := Basis(Vector3.RIGHT, -SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE * clamped_progress)
+	pivot.transform = Transform3D(base_basis * local_hinge_rotation, pivot.transform.origin)
 	skyscraper_awning_window_progress[window_index] = clamped_progress
 	_update_skyscraper_awning_window_collision(window_index)
 
