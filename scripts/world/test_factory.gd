@@ -1336,11 +1336,16 @@ func _get_factory_facade_component_label() -> String:
 
 
 func _get_skyscraper_curtainwall_profile_name() -> String:
-	return "opaque_dark_navy_planar_glass_with_procedural_square_joints_and_broad_reflections"
+	return "opaque_dark_navy_shared_facade_panel_finish_with_broad_controlled_reflections_no_visible_window_grid"
 
 
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
-	return SkyscraperFacadeBuilder.create_glass_material()
+	# Fixed curtain-wall panels and operable window panels share this exact
+	# opaque vision-glass resource. Matching the same tint, roughness, metallic
+	# response, specular level and reflected-sky Fresnel keeps closed windows
+	# visually indistinguishable from every surrounding facade panel.
+	# The shared material disables per-cell grid lines and panel tint variation.
+	return _create_conventional_vision_glass_material()
 
 
 func _create_conventional_vision_glass_material() -> ShaderMaterial:
@@ -1426,7 +1431,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("building_body_geometry_profile", "unitised_highrise_opaque_vision_glass_curtainwall_with_continuous_planar_glazing_fine_grid_and_integrated_mullions" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
 	building.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
-	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_fine_square_grid_and_integrated_satin_graphite_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
+	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_satin_graphite_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_density", balcony_density)
@@ -1460,9 +1465,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_awning_window_count", skyscraper_awning_window_data.size())
 	building.set_meta("skyscraper_awning_window_room_ownership_enforced", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_awning_window_opening_style", "top_hung_outward_opening_awning")
-	building.set_meta("skyscraper_awning_window_exterior_signature_when_closed", "identical_to_full_size_curtainwall_grid_module")
-	building.set_meta("skyscraper_window_panel_role", "full_size_operable_curtainwall_grid_module")
+	building.set_meta("skyscraper_awning_window_exterior_signature_when_closed", "indistinguishable_from_adjacent_shared_facade_panels")
+	building.set_meta("skyscraper_window_panel_role", "full_size_operable_shared_facade_panel")
 	building.set_meta("skyscraper_window_panels_match_grid_cell_dimensions", true)
+	building.set_meta("skyscraper_window_panels_share_facade_material", true)
+	building.set_meta("skyscraper_window_panels_have_distinct_exterior_finish", false)
 	building.set_meta("skyscraper_window_panels_replace_static_glass", true)
 	building.set_meta("skyscraper_window_static_glass_overlap_count", 0)
 	building.set_meta("skyscraper_awning_window_hardware_side", "interior_only")
@@ -1489,7 +1496,7 @@ func _build_test_factory_building() -> void:
 		var room_vision_glass_coverage_complete := room_vision_glass_owner_count == floor_count * rooms_per_floor
 		building.set_meta("room_vision_glass_coverage_owner_count", room_vision_glass_owner_count)
 		building.set_meta("room_vision_glass_coverage_complete", room_vision_glass_coverage_complete)
-		building.set_meta("room_vision_glass_coverage_profile", "continuous_opaque_dark_blue_planar_glass_with_shader_grid_across_every_exterior_room_bay")
+		building.set_meta("room_vision_glass_coverage_profile", "continuous_opaque_dark_blue_planar_glass_with_shared_uniform_facade_panel_finish_across_every_exterior_room_bay")
 	building.set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	building.set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
@@ -1526,8 +1533,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_facade_frame_profile", "flush_slim_satin_graphite_mullions_with_integrated_base_crown_and_corner_caps" if building_body_type == "Skyscraper Body" else "not_applicable")
 	building.set_meta("curtainwall_uses_room_window_cutouts", building_body_type == "Skyscraper Body")
 	building.set_meta("curtainwall_floor_to_floor_glazing", false)
-	building.set_meta("curtainwall_square_grid_enabled", building_body_type == "Skyscraper Body")
-	building.set_meta("curtainwall_generation_mode", "continuous_planar_glazing_with_procedural_square_joint_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
+	building.set_meta("curtainwall_square_grid_enabled", false)
+	building.set_meta("curtainwall_generation_mode", "continuous_planar_glazing_with_shared_opaque_facade_panel_material_no_visible_window_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
 	building.set_meta("curtainwall_individual_glass_box_count", 0)
 	building.set_meta("curtainwall_physical_glass_elevation_count", 4 if building_body_type == "Skyscraper Body" else 0)
 	building.set_meta("curtainwall_surface_is_opaque", building_body_type == "Skyscraper Body")
@@ -2236,7 +2243,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2 * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
 	visual.set_meta("long_facade_floor_band_run_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2)
-	visual.set_meta("facade_band_profile", "continuous_planar_glass_with_shader_square_grid_on_all_four_elevations" if building_body_type == "Skyscraper Body" else "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
+	visual.set_meta("facade_band_profile", "continuous_uniform_shared_opaque_facade_panels_on_all_four_elevations_without_visible_window_grid" if building_body_type == "Skyscraper Body" else "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 	_build_automatic_roof(building)
@@ -2249,20 +2256,26 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		curtainwall_visual.set_meta("body_type", building_body_type)
 		curtainwall_visual.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name())
-		curtainwall_visual.set_meta("facade_profile", "continuous_planar_opaque_dark_navy_glass_with_shader_square_grid_and_flush_integrated_graphite_mullions")
+		curtainwall_visual.set_meta("facade_profile", "continuous_planar_opaque_dark_navy_shared_facade_panel_finish_with_flush_integrated_graphite_mullions")
 		curtainwall_visual.set_meta("geometry_generation_mode", "continuous_planar_quad_envelope")
 		curtainwall_visual.set_meta("individual_raised_glass_box_count", 0)
 		curtainwall_visual.set_meta("physical_elevation_plane_count", 4)
 		curtainwall_visual.set_meta("glazing_is_opaque", true)
 		curtainwall_visual.set_meta("glazing_surface_roughness", 0.39)
-		curtainwall_visual.set_meta("module_grid_rendering", "shader_based_subtle_square_joints")
+		curtainwall_visual.set_meta("glazing_surface_metallic", 0.06)
+		curtainwall_visual.set_meta("glazing_surface_base_tint", "#102B49")
+		curtainwall_visual.set_meta("glazing_surface_reflected_sky_tint", "#6685A5")
+		curtainwall_visual.set_meta("glazing_module_grid_enabled", false)
+		curtainwall_visual.set_meta("window_panels_use_same_facade_panel_material", true)
+		curtainwall_visual.set_meta("window_panels_have_distinct_exterior_finish", false)
+		curtainwall_visual.set_meta("module_grid_rendering", "disabled_shared_uniform_facade_panel_finish")
 		curtainwall_visual.set_meta("render_batch_count", 1)
 		curtainwall_visual.set_meta("replaces_conventional_wall_shell_visual", true)
 		curtainwall_visual.set_meta("vision_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
 		curtainwall_visual.set_meta("operable_room_window_count", skyscraper_awning_window_data.size())
-		curtainwall_visual.set_meta("operable_window_style", "top_hung_outward_opening_full_size_curtainwall_grid_module")
-		curtainwall_visual.set_meta("operable_window_panel_role", "full_size_curtainwall_grid_module")
-		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "exact_module_extent_same_shader_same_uv_same_plane_no_separate_window_insert")
+		curtainwall_visual.set_meta("operable_window_style", "top_hung_outward_opening_full_size_shared_facade_panel_module")
+		curtainwall_visual.set_meta("operable_window_panel_role", "full_size_shared_facade_panel_module")
+		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "same_shared_facade_panel_material_color_reflection_and_plane_no_separate_window_signature")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_difference", 0.0)
 		building.add_child(curtainwall_visual)
 
@@ -6159,8 +6172,8 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	window_container.name = "TestBuildingSkyscraperAwningWindowSystem"
 	window_container.set_meta("window_count", skyscraper_awning_window_data.size())
 	window_container.set_meta("opening_style", "top_hung_outward_opening_full_size_curtainwall_module")
-	window_container.set_meta("panel_role", "operable_curtainwall_grid_module_not_inserted_window")
-	window_container.set_meta("closed_exterior_visibility", "exact_grid_cell_extent_same_shader_same_world_uv_same_plane")
+	window_container.set_meta("panel_role", "operable_shared_facade_panel_module_not_inserted_window")
+	window_container.set_meta("closed_exterior_visibility", "same_shared_facade_panel_material_color_reflection_and_plane_no_window_signature")
 	window_container.set_meta("static_glass_replacement", true)
 	window_container.set_meta("secondary_window_insert_count", 0)
 	window_container.set_meta("exterior_frames_or_sashes", false)
@@ -6190,9 +6203,11 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skyscraper_awning_window_glass_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	skyscraper_awning_window_glass_multimesh.set_meta("same_curtainwall_material_resource", true)
+	skyscraper_awning_window_glass_multimesh.set_meta("same_shared_facade_panel_material", true)
+	skyscraper_awning_window_glass_multimesh.set_meta("closed_panel_finish_matches_fixed_facade", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("exterior_frames_or_sashes", false)
 	skyscraper_awning_window_glass_multimesh.set_meta("closed_exterior_signature", "none")
-	skyscraper_awning_window_glass_multimesh.set_meta("panel_role", "full_size_curtainwall_grid_module")
+	skyscraper_awning_window_glass_multimesh.set_meta("panel_role", "full_size_operable_shared_facade_panel_module")
 	skyscraper_awning_window_glass_multimesh.set_meta("matches_static_grid_cell_dimensions", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("replaces_static_facade_glass_in_same_cell", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("same_building_local_uv_grid", true)
