@@ -1,8 +1,9 @@
 extends RefCounted
 ## High-rise curtain-wall generator.
-## Builds one continuous opaque glazing envelope per elevation. Square module
-## rhythm is rendered in the glazing shader; mullions/transoms remain real,
-## flush aluminium geometry rather than thousands of raised glass boxes.
+## Builds one continuous opaque vision-glass envelope per elevation. All
+## panels share a uniform dark navy tint and broad controlled reflections;
+## facade rhythm comes from flush aluminium mullions/transoms, never shader-
+## drawn window-cell borders or per-cell glass tint changes.
 
 const TILE_PITCH_METRES := 1.35
 const JOINT_WIDTH_METRES := 0.016
@@ -25,7 +26,7 @@ static func create_glass_material() -> ShaderMaterial:
 	material.set_shader_parameter("base_tint", Color("#102B49"))
 	material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
 	material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
-	material.set_shader_parameter("panel_tint_variation", 0.012)
+	material.set_shader_parameter("panel_tint_variation", 0.0)
 	material.set_shader_parameter("surface_roughness", 0.39)
 	material.set_shader_parameter("surface_metallic", 0.06)
 	material.set_shader_parameter("specular_strength", 0.68)
@@ -33,7 +34,7 @@ static func create_glass_material() -> ShaderMaterial:
 	material.set_shader_parameter("reflected_sky_tint", Color("#6685A5"))
 	# Store the enabled state explicitly: ShaderMaterial.get_shader_parameter()
 	# returns null for shader defaults that were never assigned on the resource.
-	material.set_shader_parameter("module_grid_enabled", true)
+	material.set_shader_parameter("module_grid_enabled", false)
 	return material
 
 
@@ -41,9 +42,10 @@ static var _shared_vision_glass_material: ShaderMaterial
 
 
 static func create_vision_glass_material() -> ShaderMaterial:
-	# Every non-curtain-wall glass surface receives the exact same resource,
-	# not separately-created copies that can drift in reflection settings.
-	# Only the skyscraper's procedural facade grid is disabled for these panes.
+	# Every glazing system, including the skyscraper curtain wall and its
+	# operable window panels, receives this exact shared resource. That keeps
+	# all closed panels identical in colour and reflection, with no visible
+	# shader grid or per-cell tint variation to reveal which panels open.
 	if _shared_vision_glass_material == null:
 		_shared_vision_glass_material = create_glass_material()
 		_shared_vision_glass_material.set_shader_parameter("module_grid_enabled", false)
