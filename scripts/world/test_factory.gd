@@ -1850,7 +1850,7 @@ func _build_test_factory_building() -> void:
 	var external_stair_surface_geometry := SurfaceTool.new()
 	external_stair_surface_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var external_stair_rail_geometry := SurfaceTool.new()
-	external_stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	external_window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var external_stair_detail_geometry := SurfaceTool.new()
 	external_stair_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_surface_plane := PlaneMesh.new()
@@ -1864,7 +1864,7 @@ func _build_test_factory_building() -> void:
 	_record_pop_debug("SurfaceTool created", "Floor underside geometry buffer initialized.")
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stair_rail_geometry := SurfaceTool.new()
+	var window_frame_geometry := SurfaceTool.new()
 	stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glass_geometry := SurfaceTool.new()
 	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1939,7 +1939,7 @@ func _build_test_factory_building() -> void:
 		if building_body_type == "Conventional Body":
 			# Build the aluminium opening frames and authoritative window records.
 			# Glazing itself is owned only by TestBuildingOpenableWindowGlass.
-			_append_window_frame_and_record(stair_rail_geometry, unit_box, 0,
+			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
 			_append_window_frame_and_record(stair_rail_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
@@ -2239,12 +2239,14 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Combined interior trim and casing mesh could not be generated.")
 		return
 
-	stair_rail_geometry.generate_normals()
-	stair_rail_geometry.index()
-	var stair_rail_mesh := stair_rail_geometry.commit()
-	if stair_rail_mesh == null or stair_rail_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined staircase railing mesh could not be generated.")
-		return
+	var window_frame_mesh: ArrayMesh = ArrayMesh.new()
+	if building_body_type == "Conventional Body":
+		window_frame_geometry.generate_normals()
+		window_frame_geometry.index()
+		window_frame_mesh = window_frame_geometry.commit()
+		if window_frame_mesh == null or window_frame_mesh.get_surface_count() != 1:
+			push_error("[TestFactory] Combined conventional window-frame mesh could not be generated.")
+			return
 
 	ceiling_fixture_geometry.generate_normals()
 	ceiling_fixture_geometry.index()
@@ -2623,21 +2625,21 @@ func _build_test_factory_building() -> void:
 		external_stair_root.set_meta("render_batch_count", 4)
 		external_stair_root.set_meta("texture_count", 0)
 
-	var stair_rail_visual := MeshInstance3D.new()
-	stair_rail_visual.name = "TestBuildingWindowFrames"
-	stair_rail_visual.mesh = stair_rail_mesh
-	stair_rail_visual.material_override = stair_rail_material
-	stair_rail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
-	stair_rail_visual.set_meta("texture_count", 0)
-	stair_rail_visual.set_meta("window_frame_opening_count", window_data.size())
-	stair_rail_visual.set_meta("window_frame_component_count", window_data.size() * 4)
-	stair_rail_visual.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
-	stair_rail_visual.set_meta("stair_rail_finish_profile", "matte_graphite_powder_coated_metal")
-	stair_rail_visual.set_meta("finish_detail_stage", "5.6")
-	stair_rail_visual.set_meta("shared_metalwork_batch", true)
-	building.add_child(stair_rail_visual)
+	if building_body_type == "Conventional Body":
+		var window_frame_visual := MeshInstance3D.new()
+		window_frame_visual.name = "TestBuildingWindowFrames"
+		window_frame_visual.mesh = window_frame_mesh
+		window_frame_visual.material_override = stair_rail_material
+		window_frame_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		window_frame_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		window_frame_visual.set_meta("surface_count", window_frame_mesh.get_surface_count())
+		window_frame_visual.set_meta("texture_count", 0)
+		window_frame_visual.set_meta("window_frame_opening_count", window_data.size())
+		window_frame_visual.set_meta("window_frame_component_count", window_data.size() * 4)
+		window_frame_visual.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
+		window_frame_visual.set_meta("finish_detail_stage", "5.6")
+		window_frame_visual.set_meta("shared_metalwork_batch", true)
+		building.add_child(window_frame_visual)
 
 	var glazing_material: Material = _create_conventional_vision_glass_material()
 
@@ -2678,7 +2680,8 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(stair_rail_mesh, 0, Transform3D.IDENTITY)
+	if building_body_type == "Conventional Body":
+		collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
 	if skyscraper_curtainwall_mesh != null:
 		collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
