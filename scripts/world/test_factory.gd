@@ -7957,20 +7957,26 @@ func _apply_building_paint_visuals(
 		if building_body_type == "Skyscraper Body"
 		else _create_stage_5_1_exterior_concrete_material()
 	)
+	# The skyscraper's graphite structure is a fixed architectural finish that
+	# must stay matched to its shared opaque vision-glass panels. Conventional
+	# buildings continue to use the selected exterior paint colour.
+	var applied_exterior_base_color := (
+		Color("#0A1B2B")
+		if building_body_type == "Skyscraper Body"
+		else next_exterior_color
+	)
 	var exterior_material: Material
 	if next_exterior_gradient_enabled:
 		exterior_material = _create_building_gradient_material(
-			exterior_base_material, next_exterior_color,
+			exterior_base_material, applied_exterior_base_color,
 			next_exterior_gradient_color, next_exterior_gradient_direction
 		)
 	else:
 		var solid_exterior_material := exterior_base_material.duplicate() as StandardMaterial3D
+		solid_exterior_material.albedo_color = applied_exterior_base_color
 		if building_body_type == "Skyscraper Body":
-			solid_exterior_material.albedo_color = next_exterior_color
 			solid_exterior_material.metallic = 0.24
 			solid_exterior_material.roughness = 0.54
-		else:
-			solid_exterior_material.albedo_color = next_exterior_color
 		exterior_material = solid_exterior_material
 	if building_body_type == "Skyscraper Body" and next_exterior_gradient_enabled:
 		var skyscraper_gradient_material := exterior_material as ShaderMaterial
