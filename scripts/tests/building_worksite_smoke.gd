@@ -875,20 +875,30 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_glass_material := skyscraper_curtainwall.material_override as StandardMaterial3D if skyscraper_curtainwall != null else null
 	var skyscraper_curtainwall_vertices: PackedVector3Array = skyscraper_curtainwall.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if skyscraper_curtainwall != null and skyscraper_curtainwall.mesh != null else PackedVector3Array()
 	var skyscraper_core_vertices: PackedVector3Array = skyscraper_body_visual.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if skyscraper_body_visual != null and skyscraper_body_visual.mesh != null else PackedVector3Array()
-	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 0.13):
-		_fail("Skyscraper Body must generate a separate one-batch Transparent glass curtain-wall envelope.")
+	var skyscraper_spandrels := rebuilt_building.find_child("TestBuildingCurtainWallSpandrels", true, false) as MeshInstance3D
+	var skyscraper_spandrel_material := skyscraper_spandrels.material_override as StandardMaterial3D if skyscraper_spandrels != null else null
+	var curtainwall_footprint: Vector2 = rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)
+	var expected_vertical_mullion_runs := 2 * (ceili(curtainwall_footprint.x / 3.2) + 1) + 2 * (ceili(curtainwall_footprint.y / 3.2) + 1)
+	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 0.30):
+		_fail("Skyscraper Body must generate reflective architectural vision glazing as one complete floor-to-floor curtain-wall batch.")
 		return
-	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "stair_core_plus_true_glass_curtain_wall_and_high_rise_steel_frame":
-		_fail("Skyscraper Body must remove the visible Conventional Body shell and replace it with the distinct curtain-wall high-rise structure.")
+	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "stair_core_plus_unitised_floor_to_floor_vision_glass_spandrel_panels_and_integrated_aluminium_frame":
+		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
 		return
 	if not bool(skyscraper_curtainwall.get_meta("replaces_conventional_wall_shell_visual", false)) or int(skyscraper_curtainwall.get_meta("render_batch_count", -1)) != 1 or rebuilt_building.find_child("SkyscraperStructuralFrame", true, false) != null:
-		_fail("Skyscraper Body must use its dedicated curtain-wall batch, not the old decorative frame overlay.")
+		_fail("Skyscraper Body must use its integrated mullion/transom curtain-wall system, not a separate decorative cage.")
+		return
+	if skyscraper_spandrels == null or skyscraper_spandrels.mesh == null or skyscraper_spandrels.mesh.get_surface_count() != 1 or skyscraper_spandrel_material == null or int(skyscraper_spandrels.get_meta("render_batch_count", -1)) != 1 or int(skyscraper_spandrels.get_meta("panel_count", 0)) <= 0:
+		_fail("Every curtain-wall floor must receive a separate opaque slab-edge spandrel panel system.")
 		return
 	if not bool(rebuilt_building.get_meta("skyscraper_curtain_wall_enabled", false)) or bool(rebuilt_building.get_meta("conventional_shell_visual_enabled", true)):
 		_fail("The selected skyscraper body must keep its architecture profile exclusive from the Conventional Body shell.")
 		return
-	if int(skyscraper_body_visual.get_meta("vertical_structural_column_count", -1)) != 20 or int(skyscraper_body_visual.get_meta("horizontal_floor_band_level_count", -1)) != 16:
-		_fail("The skyscraper structure must generate four megacolumns, sixteen secondary columns and floor transoms for all sixteen upper floor levels.")
+	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", true)) or not bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", false)) or bool(rebuilt_building.get_meta("openable_window_system_enabled", true)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
+		_fail("Skyscraper Body must use large integrated vision-glass modules, not room-sized punched openings and repeated operable sash windows.")
+		return
+	if int(skyscraper_body_visual.get_meta("vertical_structural_column_count", -1)) != expected_vertical_mullion_runs or int(skyscraper_body_visual.get_meta("horizontal_floor_band_level_count", -1)) != 16 or int(skyscraper_body_visual.get_meta("megacolumn_count", -1)) != 0 or int(skyscraper_body_visual.get_meta("secondary_structural_column_count", -1)) != 0:
+		_fail("The skyscraper body must use a footprint-derived slim mullion grid and floor transoms instead of oversized exposed megacolumns.")
 		return
 	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
 		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
@@ -969,8 +979,8 @@ func _run_building_worksite_test() -> void:
 	var fixed_glass_material := skyscraper_glazing.material_override as StandardMaterial3D if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as StandardMaterial3D if skyscraper_shaft_glazing != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
-	if skyscraper_glazing == null or str(skyscraper_glazing.get_meta("glass_type", "")) != "Transparent" or fixed_glass_material == null or not is_equal_approx(fixed_glass_material.albedo_color.a, 0.13) or skyscraper_windows == null or str(skyscraper_windows.get_meta("glass_type", "")) != "Transparent" or operable_glass_material == null or not is_equal_approx(operable_glass_material.roughness, 0.12) or skyscraper_shaft_glazing == null or str(skyscraper_shaft_glazing.get_meta("glass_type", "")) != "Transparent" or shaft_glass_material == null or not is_equal_approx(shaft_glass_material.albedo_color.a, 0.13):
-		_fail("Transparent glass must be applied to the curtain wall, fixed window panes, operable windows and elevator shaft glazing.")
+	if skyscraper_glazing == null or str(skyscraper_glazing.get_meta("glass_type", "")) != "Transparent" or fixed_glass_material == null or not is_equal_approx(fixed_glass_material.albedo_color.a, 0.13) or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or str(skyscraper_shaft_glazing.get_meta("glass_type", "")) != "Transparent" or shaft_glass_material == null or not is_equal_approx(shaft_glass_material.albedo_color.a, 0.13):
+		_fail("Transparent entrance and elevator glazing must remain intact while Skyscraper Body uses its integrated vision-glass modules instead of operable room windows.")
 		return
 
 	var original_door_design := str(factory.get("door_design"))
@@ -1032,7 +1042,7 @@ func _run_building_worksite_test() -> void:
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
 		_fail("The Test Factory must expose separate skyscraper frame paint, curtain-wall glazing and interior wall materials.")
 		return
-	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 0.13) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
+	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 0.30) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
 		_fail("Skyscraper Body must preserve its transparent curtain wall while separately applying exterior frame and interior paint colors.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
@@ -1209,7 +1219,7 @@ func _run_building_worksite_test() -> void:
 	var paint_only_curtainwall := paint_only_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if paint_only_building != null else null
 	var paint_only_glass_material := paint_only_curtainwall.material_override as StandardMaterial3D if paint_only_curtainwall != null else null
 	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(paint_only_glass_material.albedo_color.a, 0.13) or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
+	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(paint_only_glass_material.albedo_color.a, 0.30) or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
 		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall while recoloring the structural frame and interior walls.")
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
