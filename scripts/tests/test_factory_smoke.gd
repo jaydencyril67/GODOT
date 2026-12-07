@@ -363,10 +363,14 @@ func _run_test_factory_test() -> void:
 	if (
 		factory_source.contains("var ceiling_finish_geometry")
 		or factory_source.contains("func _append_ceiling_finish(")
+		or factory_source.contains("var integrated_floor_underside_mesh")
+		or factory_source.contains("func _build_combined_pop_ceiling_mesh(")
 		or not factory_source.contains("func _append_integrated_pop_underside_backing(")
 		or not factory_source.contains("var floor_underside_geometry := SurfaceTool.new()")
+		or not factory_source.contains("floor_underside_geometry.commit_to_arrays()")
+		or not factory_source.contains("combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)")
 	):
-		_fail("POP construction must be generated as the replaced underside of the original floor slabs, not as a separate ceiling builder.")
+		_fail("POP construction must replace the original floor-slab undersides as raw geometry arrays on the existing floor mesh; no temporary or detached POP mesh is accepted.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
