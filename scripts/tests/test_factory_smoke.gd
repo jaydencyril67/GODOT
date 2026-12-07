@@ -360,6 +360,14 @@ func _run_test_factory_test() -> void:
 		return
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
+	if (
+		factory_source.contains("var ceiling_finish_geometry")
+		or factory_source.contains("func _append_ceiling_finish(")
+		or not factory_source.contains("func _append_integrated_pop_underside_backing(")
+		or not factory_source.contains("var floor_underside_geometry := SurfaceTool.new()")
+	):
+		_fail("POP construction must be generated as the replaced underside of the original floor slabs, not as a separate ceiling builder.")
+		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 201") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both corridor-end lift openings must remain clear.")
 		return
@@ -683,6 +691,20 @@ func _run_test_factory_test() -> void:
 	var ceiling_indices: PackedInt32Array = ceiling_surface_arrays[Mesh.ARRAY_INDEX]
 	if ceiling_vertices.is_empty():
 		_fail("The slab-integrated ceiling surface must contain real POP finish geometry.")
+		return
+	var underside_min_y := INF
+	var underside_max_y := -INF
+	for underside_vertex in ceiling_vertices:
+		underside_min_y = minf(underside_min_y, underside_vertex.y)
+		underside_max_y = maxf(underside_max_y, underside_vertex.y)
+	if (
+		not is_equal_approx(underside_max_y, 35.812)
+		or underside_max_y - underside_min_y < 0.20
+		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "direct_replacement_of_open_floor_slab_undersides"
+		or not is_equal_approx(float(interior_floors.get_meta("pop_backing_recess_metres", 0.0)), 0.012)
+		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
+	):
+		_fail("The POP must replace the structural slab undersides with measurable stepped relief inside the existing floor mesh; a flat overlay or detached ceiling is not accepted.")
 		return
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	for face_index in range(0, ceiling_face_index_count, 3):
