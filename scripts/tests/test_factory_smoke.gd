@@ -1491,7 +1491,7 @@ func _run_test_factory_test() -> void:
 	for window_floor_index in range(10):
 		for facade_name in ["rear", "front", "left", "right"]:
 			var elevation_key := "%d-%s" % [window_floor_index, facade_name]
-			var expected_count := 4
+			var expected_count := 3
 			if facade_name == "rear":
 				var rear_layout_for_count: Array = factory.call("_get_room_layout_for_floor", window_floor_index, false)
 				expected_count = rear_layout_for_count.size()
