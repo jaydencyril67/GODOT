@@ -897,6 +897,9 @@ func _run_building_worksite_test() -> void:
 	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", true)) or not bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", false)) or bool(rebuilt_building.get_meta("openable_window_system_enabled", true)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
 		_fail("Skyscraper Body must use large integrated vision-glass modules, not room-sized punched openings and repeated operable sash windows.")
 		return
+	if not bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false)) or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0)) or str(rebuilt_building.get_meta("room_vision_glass_coverage_profile", "")) != "continuous_floor_to_floor_vision_glass_across_every_exterior_room_bay":
+		_fail("Every skyscraper room must receive continuous exterior vision-glass coverage without reverting to an individual window per room.")
+		return
 	if int(skyscraper_body_visual.get_meta("vertical_structural_column_count", -1)) != expected_vertical_mullion_runs or int(skyscraper_body_visual.get_meta("horizontal_floor_band_level_count", -1)) != 16 or int(skyscraper_body_visual.get_meta("megacolumn_count", -1)) != 0 or int(skyscraper_body_visual.get_meta("secondary_structural_column_count", -1)) != 0:
 		_fail("The skyscraper body must use a footprint-derived slim mullion grid and floor transoms instead of oversized exposed megacolumns.")
 		return
