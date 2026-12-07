@@ -777,6 +777,197 @@ func _build_configuration_controls() -> void:
 		actions_row.add_child(create_building_button)
 
 
+func _open_vertical_access_picker() -> void:
+	if selected_floor_count <= 1:
+		_show_vertical_access_single_floor_info()
+		return
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		return
+
+	stairs_enabled_selection_draft = selected_stairs_enabled
+	elevators_enabled_selection_draft = selected_elevators_enabled
+	staircase_count_selection_draft = maxi(1, selected_staircase_count)
+	elevator_count_selection_draft = maxi(1, selected_elevator_count)
+	var content := VBoxContainer.new()
+	content.name = "BuildingVerticalAccessPickerContent"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
+
+	var guidance := Label.new()
+	guidance.text = "Choose the internal access systems. Each shaft or stairwell is a separate core room and does not reduce your selected room count."
+	guidance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guidance.add_theme_color_override("font_color", TEXT_MUTED)
+	content.add_child(guidance)
+
+	var elevator_row := HBoxContainer.new()
+	elevator_row.name = "BuildingElevatorAccessRow"
+	var elevator_toggle := CheckButton.new()
+	elevator_toggle.name = "BuildingElevatorsEnabledToggle"
+	elevator_toggle.text = "ELEVATORS"
+	elevator_toggle.button_pressed = elevators_enabled_selection_draft
+	elevator_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elevator_row.add_child(elevator_toggle)
+	var elevator_count := SpinBox.new()
+	elevator_count.name = "BuildingElevatorShaftCount"
+	elevator_count.min_value = 1
+	elevator_count.max_value = 3
+	elevator_count.step = 1
+	elevator_count.value = elevator_count_selection_draft
+	elevator_count.suffix = " SHAFTS"
+	elevator_count.custom_minimum_size.x = _scaled(150.0)
+	elevator_count.editable = elevators_enabled_selection_draft
+	elevator_row.add_child(elevator_count)
+	content.add_child(elevator_row)
+
+	var staircase_row := HBoxContainer.new()
+	staircase_row.name = "BuildingStaircaseAccessRow"
+	var staircase_toggle := CheckButton.new()
+	staircase_toggle.name = "BuildingStaircasesEnabledToggle"
+	staircase_toggle.text = "STAIRCASES"
+	staircase_toggle.button_pressed = stairs_enabled_selection_draft
+	staircase_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	staircase_row.add_child(staircase_toggle)
+	var staircase_count := SpinBox.new()
+	staircase_count.name = "BuildingStaircaseRoomCount"
+	staircase_count.min_value = 1
+	staircase_count.max_value = 3
+	staircase_count.step = 1
+	staircase_count.value = staircase_count_selection_draft
+	staircase_count.suffix = " ROOMS"
+	staircase_count.custom_minimum_size.x = _scaled(150.0)
+	staircase_count.editable = stairs_enabled_selection_draft
+	staircase_row.add_child(staircase_count)
+	content.add_child(staircase_row)
+
+	var validation_label := Label.new()
+	validation_label.name = "BuildingVerticalAccessValidation"
+	validation_label.text = "At least one access system must remain enabled for a multi-floor building."
+	validation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	validation_label.add_theme_color_override("font_color", ACCENT)
+	content.add_child(validation_label)
+
+	elevator_toggle.toggled.connect(func(enabled: bool) -> void:
+		elevator_count.editable = enabled
+		if not enabled and not staircase_toggle.button_pressed:
+			elevator_toggle.set_pressed_no_signal(true)
+			elevator_count.editable = true
+			validation_label.text = "Keep either elevators or staircases enabled."
+		else:
+			validation_label.text = "At least one access system must remain enabled for a multi-floor building."
+	)
+	staircase_toggle.toggled.connect(func(enabled: bool) -> void:
+		staircase_count.editable = enabled
+		if not enabled and not elevator_toggle.button_pressed:
+			staircase_toggle.set_pressed_no_signal(true)
+			staircase_count.editable = true
+			validation_label.text = "Keep either elevators or staircases enabled."
+		else:
+			validation_label.text = "At least one access system must remain enabled for a multi-floor building."
+	)
+
+	confirm_modal.call(
+		"show_fullscreen_custom_prompt",
+		"INTERNAL VERTICAL ACCESS",
+		content,
+		"APPLY",
+		Callable(self, "_apply_vertical_access_selection").bind(
+			elevator_toggle, elevator_count, staircase_toggle, staircase_count
+		)
+	)
+
+
+func _show_vertical_access_single_floor_info() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.name = "BuildingSingleFloorAccessInfo"
+	dialog.title = "SINGLE-FLOOR BUILDING"
+	dialog.dialog_text = "A one-floor building does not need an elevator shaft or a staircase room. Add another floor to configure vertical access."
+	dialog.ok_button_text = "UNDERSTOOD"
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(480, 220))
+
+
+func _apply_vertical_access_selection(
+	elevator_toggle: CheckButton,
+	elevator_count: SpinBox,
+	staircase_toggle: CheckButton,
+	staircase_count: SpinBox
+) -> void:
+	selected_elevators_enabled = elevator_toggle.button_pressed
+	selected_stairs_enabled = staircase_toggle.button_pressed
+	if not selected_elevators_enabled and not selected_stairs_enabled:
+		selected_stairs_enabled = true
+		selected_staircase_count = 1
+		selected_elevators_enabled = false
+	else:
+		selected_elevator_count = int(elevator_count.value) if selected_elevators_enabled else 0
+		selected_staircase_count = int(staircase_count.value) if selected_stairs_enabled else 0
+	selected_elevator_count = clampi(selected_elevator_count, 0, 3)
+	selected_staircase_count = clampi(selected_staircase_count, 0, 3)
+	_ensure_internal_core_footprint()
+	_reconcile_room_capacity()
+	_update_floor_count_display()
+
+
+func _ensure_internal_core_footprint() -> void:
+	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+	)
+	var required_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
+		selected_staircase_count, selected_elevator_count
+	)
+	building_width_metres = minf(
+		float(MAX_BUILDING_WIDTH_METRES),
+		maxf(building_width_metres, ceilf(required_width / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES)
+	)
+	building_depth_metres = minf(
+		float(MAX_BUILDING_DEPTH_METRES),
+		maxf(building_depth_metres, ceilf(required_depth / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES)
+	)
+	building_width_selection_draft = roundi(building_width_metres)
+	building_depth_selection_draft = roundi(building_depth_metres)
+
+
+func _open_corridor_layout_picker() -> void:
+	corridor_layout_selection_draft = selected_corridor_layout
+	var choices: Array[Dictionary] = []
+	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
+		choices.append({
+			"name": "BuildingCorridorLayoutOption_" + str(layout_name).replace("-", "").replace(" ", ""),
+			"value": str(layout_name),
+			"label": str(layout_name).to_upper()
+		})
+	_open_building_choice_picker(
+		"INTERNAL CORRIDOR LAYOUT",
+		"BuildingCorridorLayoutPickerContent",
+		"BuildingCorridorLayoutGrid",
+		choices,
+		corridor_layout_selection_draft,
+		"corridor_layout_value",
+		Callable(self, "_on_corridor_layout_option_pressed"),
+		Callable(self, "_apply_corridor_layout_selection")
+	)
+
+
+func _on_corridor_layout_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
+	corridor_layout_selection_draft = BuildingInternalLayoutScript.normalise_corridor_layout(value)
+	current_value.text = "SELECTED: " + corridor_layout_selection_draft.to_upper()
+	for child in option_grid.get_children():
+		var option_button := child as Button
+		if is_instance_valid(option_button):
+			_style_floor_option(option_button, str(option_button.get_meta("corridor_layout_value", "")) == corridor_layout_selection_draft)
+
+
+func _apply_corridor_layout_selection() -> void:
+	selected_corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(corridor_layout_selection_draft)
+	_ensure_internal_core_footprint()
+	_reconcile_room_capacity()
+	_update_floor_count_display()
+
+
 func _show_automatic_roof_access_info() -> void:
 	var dialog := AcceptDialog.new()
 	dialog.name = "BuildingAutomaticRoofAccessInfo"
@@ -2470,8 +2661,24 @@ func _style_floor_option(option_button: Button, selected: bool) -> void:
 
 func _apply_floor_count_selection() -> void:
 	selected_floor_count = clampi(floor_selection_draft, 1, 30)
+	if selected_floor_count <= 1:
+		selected_stairs_enabled = false
+		selected_elevators_enabled = false
+		selected_staircase_count = 0
+		selected_elevator_count = 0
+	else:
+		if not selected_stairs_enabled and not selected_elevators_enabled:
+			selected_stairs_enabled = true
+			selected_staircase_count = 1
+		if selected_stairs_enabled and selected_staircase_count == 0:
+			selected_staircase_count = 1
+		if selected_elevators_enabled and selected_elevator_count == 0:
+			selected_elevator_count = 2
 	var previous_width := building_width_metres
-	var required_width := float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
+	var required_width := maxf(
+		float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)),
+		BuildingInternalLayoutScript.get_required_building_width_metres(selected_elevator_count, selected_staircase_count, selected_corridor_layout)
+	)
 	if building_width_metres < required_width:
 		building_width_metres = required_width
 		building_width_selection_draft = roundi(building_width_metres)
@@ -2479,12 +2686,15 @@ func _apply_floor_count_selection() -> void:
 			"from_metres": previous_width,
 			"to_metres": building_width_metres,
 			"floor_count": selected_floor_count,
-			"reason": "fixed_stairwell_room_clearance"
+			"reason": "internal_core_room_clearance"
 		})
 	else:
 		set_meta("last_floor_count_width_adjustment", {})
 	var previous_depth := building_depth_metres
-	var required_depth := float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+	var required_depth := maxf(
+		float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
+		BuildingInternalLayoutScript.get_required_building_depth_metres(selected_staircase_count, selected_elevator_count)
+	)
 	if building_depth_metres < required_depth:
 		building_depth_metres = required_depth
 		building_depth_selection_draft = roundi(building_depth_metres)
@@ -2492,7 +2702,7 @@ func _apply_floor_count_selection() -> void:
 			"from_metres": previous_depth,
 			"to_metres": building_depth_metres,
 			"floor_count": selected_floor_count,
-			"reason": "vertical_access_clearance"
+			"reason": "internal_vertical_access_clearance"
 		})
 	else:
 		set_meta("last_floor_count_depth_adjustment", {})
@@ -2523,9 +2733,12 @@ func _reconcile_room_capacity() -> void:
 
 
 func _apply_building_width_selection() -> void:
+	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+	)
 	building_width_metres = clampf(
 		float(building_width_selection_draft),
-		maxf(MIN_BUILDING_WIDTH_METRES, float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))),
+		maxf(MIN_BUILDING_WIDTH_METRES, maxf(float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)), required_width)),
 		MAX_BUILDING_WIDTH_METRES
 	)
 	building_width_selection_draft = roundi(building_width_metres)
@@ -2534,7 +2747,10 @@ func _apply_building_width_selection() -> void:
 
 
 func _apply_building_depth_selection() -> void:
-	var minimum_depth := float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+	var minimum_depth := maxf(
+		float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
+		BuildingInternalLayoutScript.get_required_building_depth_metres(selected_staircase_count, selected_elevator_count)
+	)
 	building_depth_metres = clampf(
 		maxf(float(building_depth_selection_draft), minimum_depth),
 		MIN_BUILDING_DEPTH_METRES,
@@ -2572,6 +2788,16 @@ func _update_floor_count_display() -> void:
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	if is_instance_valid(ceiling_design_button):
 		ceiling_design_button.text = "CEILING DESIGN\n%s" % selected_ceiling_design.to_upper()
+	if is_instance_valid(vertical_access_button):
+		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count), str(selected_staircase_count)]
+		vertical_access_button.disabled = selected_floor_count <= 1
+	if is_instance_valid(corridor_layout_button):
+		corridor_layout_button.text = "CORRIDOR LAYOUT\n%s" % selected_corridor_layout.to_upper()
+	set_meta("selected_stairs_enabled", selected_stairs_enabled)
+	set_meta("selected_elevators_enabled", selected_elevators_enabled)
+	set_meta("selected_staircase_count", selected_staircase_count)
+	set_meta("selected_elevator_count", selected_elevator_count)
+	set_meta("selected_corridor_layout", selected_corridor_layout)
 	set_meta("selected_floor_count", selected_floor_count)
 	var selected_floor_features := BuildingEngineScript.get_floor_function_availability(selected_floor_count)
 	set_meta("selected_floor_function_availability", selected_floor_features.duplicate(true))
