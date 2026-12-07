@@ -5962,7 +5962,7 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 		return
 
 	# All panes share one MultiMesh draw call and the exact curtain-wall shader.
-	# Absolute facade UVs are reconstructed from transformed vertex positions.
+	# Absolute facade UVs are reconstructed from each MultiMesh instance transform.
 	var glass_multimesh := MultiMesh.new()
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	glass_multimesh.mesh = pane_mesh
