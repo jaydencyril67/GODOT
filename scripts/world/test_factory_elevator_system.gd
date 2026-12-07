@@ -52,10 +52,9 @@ var _landing_door_interaction_areas: Array[Area3D] = []
 var _floor_button_visuals: Array[MeshInstance3D] = []
 var _floor_button_materials: Array[StandardMaterial3D] = []
 var _active_cabin := -1
-var _glass_type := "Tinted"
 
 
-func initialize(player: CharacterBody3D, glass_type: String = "Tinted", building_width_metres: float = 48.0) -> void:
+func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) -> void:
 	_player = player
 
 	# The lift is a child of the generated building. Prefer the live parent
@@ -69,7 +68,6 @@ func initialize(player: CharacterBody3D, glass_type: String = "Tinted", building
 			resolved_building_width = parent_footprint.x
 	resolved_building_width = maxf(MIN_BUILDING_WIDTH_METRES, resolved_building_width)
 	_building_half_length = resolved_building_width * 0.5
-	_glass_type = "Transparent" if glass_type == "Transparent" else "Tinted"
 	set_meta("building_width_metres", resolved_building_width)
 	set_meta("building_half_length_metres", _building_half_length)
 	set_meta("building_edge_offset_metres", SHAFT_OFFSET)
@@ -122,7 +120,7 @@ func initialize(player: CharacterBody3D, glass_type: String = "Tinted", building
 	set_meta("travel_acceleration_metres_per_second_squared", TRAVEL_ACCELERATION)
 	set_meta("travel_curve_profile", "quintic_low_jerk_acceleration_and_deceleration")
 	set_meta("texture_count", 0)
-	set_meta("glass_type", _glass_type)
+	set_meta("shaft_glazing_profile", "opaque_dark_reflective_graphite_blue_glass")
 
 
 func _build_shafts() -> void:
@@ -214,17 +212,16 @@ func _build_shafts() -> void:
 		glass_visual.name = "ElevatorShaftLowReflectionGlazing"
 		glass_visual.mesh = glass_mesh
 		var glass_material := StandardMaterial3D.new()
-		glass_material.albedo_color = Color(0.84, 0.93, 0.98, 0.13) if _glass_type == "Transparent" else Color(0.38, 0.54, 0.66, 0.34)
-		glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glass_material.roughness = 0.12 if _glass_type == "Transparent" else 0.24
-		glass_material.metallic = 0.10
+		glass_material.albedo_color = Color("#17232D")
+		glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		glass_material.roughness = 0.12
+		glass_material.metallic = 0.78
 		glass_material.clearcoat_enabled = true
-		glass_material.clearcoat = 0.18
-		glass_material.clearcoat_roughness = glass_material.roughness
+		glass_material.clearcoat = 0.92
+		glass_material.clearcoat_roughness = 0.06
 		glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		glass_visual.material_override = glass_material
-		glass_visual.set_meta("glass_type", _glass_type)
-		glass_visual.set_meta("glazing_material_profile", "low_reflection_clear_glass" if _glass_type == "Transparent" else "low_reflection_tinted_blue_grey_glass")
+		glass_visual.set_meta("glazing_material_profile", "opaque_dark_reflective_graphite_blue_glazing")
 		glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(glass_visual)
