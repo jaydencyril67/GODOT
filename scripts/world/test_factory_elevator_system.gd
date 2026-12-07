@@ -166,7 +166,7 @@ func _build_shafts() -> void:
 				Vector3(portal_x, floor_y + DOOR_HEIGHT + 0.065, 0.0))
 
 
-		# Transparent shaft faces are decorative only; the matching physics walls
+		#Dark reflective opaque shaft faces are decorative only; the matching physics walls
 		# below provide solid containment around the moving car.
 		_append_box(glass_tool, unit_box, Vector3(SHAFT_DEPTH - 0.16, FLOOR_HEIGHT * floor_count, 0.045),
 			Vector3(center_x, shaft_center_y, -SHAFT_WIDTH * 0.5 + 0.02))
