@@ -1419,11 +1419,15 @@ func _run_test_factory_test() -> void:
 	var room_doors := building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
 	var room_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var room_collision_body := building.find_child("RoomDoorCollisionBody", true, false) as AnimatableBody3D
+	var room_opening_targets := building.find_child("RoomDoorOpeningInteractionTargets", true, false) as Area3D
 	if room_doors == null or room_doors.multimesh == null or room_doors.multimesh.instance_count != 240:
 		_fail("All 120 room-door openings must render as 240 paired solid leaves in one MultiMesh.")
 		return
-	if room_collision_body == null or room_collision_shapes.size() != 240 or not room_collision_body.sync_to_physics or (int(room_collision_body.collision_layer) & 8) == 0 or str(room_collision_body.get_meta("interaction_type", "")) != "room_door":
-		_fail("All 240 room-door leaves must reuse their existing physics collision for direct component interaction.")
+	if room_collision_body == null or room_collision_shapes.size() != 240 or not room_collision_body.sync_to_physics or (int(room_collision_body.collision_layer) & 8) != 0 or str(room_collision_body.get_meta("interaction_type", "")) != "room_door":
+		_fail("All 240 room-door leaves must retain physical collision without serving as the contextual ray target.")
+		return
+	if room_opening_targets == null or int(room_opening_targets.collision_layer) != 8 or int(room_opening_targets.collision_mask) != 0 or room_opening_targets.monitoring or not room_opening_targets.monitorable or room_opening_targets.get_child_count() != 120 or str(room_opening_targets.get_meta("interaction_target_profile", "")) != "fixed_doorway_aperture_for_open_and_closed_states":
+		_fail("Every room doorway must retain a fixed, non-blocking contextual target through both open and closed states.")
 		return
 	for room_shape in room_collision_shapes:
 		if int(room_shape.get_meta("interaction_index", -1)) < 0:
@@ -1638,7 +1642,7 @@ func _run_test_factory_test() -> void:
 	print("TFSMOKE_STAGE: ROOM_DOOR_DATA_CHECKED")
 	var nearby_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	nearby_test_player.position = Vector3(-19.8, 0.0, -1.6)
-	if not bool(factory.call("_handle_world_component_interaction", room_collision_body, 0)):
+	if not bool(factory.call("_handle_world_component_interaction", room_opening_targets, 0)):
 		_fail("Tapping a room door panel must directly open that exact door without a floating action control.")
 		return
 	if not bool(factory.get("room_door_open_states").get(0, false)) or room_collision_shapes[0].disabled or room_collision_shapes[1].disabled:
