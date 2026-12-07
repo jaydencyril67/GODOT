@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
 
@@ -183,6 +184,8 @@ var rooms_per_floor_button: Button
 var building_width_button: Button
 var building_depth_button: Button
 var building_shape_button: Button
+var vertical_access_button: Button
+var corridor_layout_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
 var floor_design_button: Button
@@ -245,6 +248,16 @@ var selected_building_body_type := DEFAULT_BUILDING_BODY_TYPE
 var selected_building_shape := DEFAULT_BUILDING_SHAPE
 var building_shape_selection_draft := DEFAULT_BUILDING_SHAPE
 var building_body_type_selection_draft := DEFAULT_BUILDING_BODY_TYPE
+var selected_stairs_enabled := true
+var selected_elevators_enabled := true
+var selected_staircase_count := 1
+var selected_elevator_count := 2
+var selected_corridor_layout := "Straight"
+var staircase_count_selection_draft := 1
+var elevator_count_selection_draft := 2
+var stairs_enabled_selection_draft := true
+var elevators_enabled_selection_draft := true
+var corridor_layout_selection_draft := "Straight"
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -291,25 +304,47 @@ func configure(
 	initial_exterior_paint_gradient_direction: int = 0,
 	initial_interior_paint_gradient_enabled: bool = false,
 	initial_interior_paint_gradient_color: String = DEFAULT_PAINT_GRADIENT_COLOR,
-	initial_interior_paint_gradient_direction: int = 0
+	initial_interior_paint_gradient_direction: int = 0,
+	initial_stairs_enabled: bool = true,
+	initial_elevators_enabled: bool = true,
+	initial_staircase_count: int = 1,
+	initial_elevator_count: int = 2,
+	initial_corridor_layout: String = "Straight"
 ) -> void:
 	confirm_modal = alert_modal
 	selected_building_shape = BuildingShapeProfiles.normalise(initial_building_shape)
 	building_shape_selection_draft = selected_building_shape
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
 	floor_selection_draft = selected_floor_count
+	selected_stairs_enabled = initial_stairs_enabled and selected_floor_count > 1
+	selected_elevators_enabled = initial_elevators_enabled and selected_floor_count > 1
+	selected_staircase_count = selected_stairs_enabled ? clampi(initial_staircase_count, 1, 3) : 0
+	selected_elevator_count = selected_elevators_enabled ? clampi(initial_elevator_count, 1, 3) : 0
+	if selected_floor_count > 1 and not selected_stairs_enabled and not selected_elevators_enabled:
+		selected_stairs_enabled = true
+		selected_staircase_count = 1
+	selected_corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(initial_corridor_layout)
+	corridor_layout_selection_draft = selected_corridor_layout
+	var required_internal_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+	)
 	building_width_metres = clampf(
 		maxf(
-			roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES,
-			float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
+			maxf(roundf(initial_building_width_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES,
+				float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))),
+			ceilf(required_internal_width / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
 		),
 		MIN_BUILDING_WIDTH_METRES,
 		MAX_BUILDING_WIDTH_METRES
 	)
 	building_depth_metres = clampf(roundf(initial_building_depth_metres / BUILDING_DIMENSION_STEP_METRES) * BUILDING_DIMENSION_STEP_METRES, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
+	var required_internal_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
+		selected_staircase_count, selected_elevator_count
+	)
 	building_depth_metres = maxf(
 		building_depth_metres,
-		float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
+		maxf(float(BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count)),
+			ceilf(required_internal_depth / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES)
 	)
 	building_width_selection_draft = roundi(building_width_metres)
 	building_depth_selection_draft = roundi(building_depth_metres)
@@ -433,20 +468,20 @@ func _normalise_door_type(value: String) -> String:
 func _can_support_room_count(room_count: int) -> bool:
 	return BuildingEngineScript.can_support_rooms_per_floor(
 		room_count, building_width_metres, building_depth_metres, selected_building_shape,
-		false
+		selected_stairs_enabled, selected_elevator_count, selected_staircase_count, selected_corridor_layout
 	)
 
 
 func _get_max_supported_rooms_per_floor() -> int:
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
 		building_width_metres, building_depth_metres, selected_building_shape,
-		false
+		selected_stairs_enabled, selected_elevator_count, selected_staircase_count, selected_corridor_layout
 	)
 
 
 func _get_floor_availability_hint(requested_floor_count: int) -> String:
 	var features := BuildingEngineScript.get_floor_function_availability(requested_floor_count)
-	var vertical_access_text := "EXTERNAL STAIR + SINGLE ELEVATOR AVAILABLE" if bool(features["stairs"]) else "NO VERTICAL ACCESS REQUIRED"
+	var vertical_access_text := "INTERNAL VERTICAL ACCESS IS CONFIGURABLE" if bool(features["stairs"]) else "NO VERTICAL ACCESS REQUIRED"
 	var roof_text := "AUTOMATIC HIP ROOF" if bool(features["roof"]) else "ROOFLESS BUILDING"
 	var body_text := "SKYSCRAPER BODY OPTION AVAILABLE" if bool(features["skyscraper_body"]) else "CONVENTIONAL BODY AVAILABLE"
 	var minimum_width := BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
@@ -680,10 +715,22 @@ func _build_configuration_controls() -> void:
 	second_page_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
+	vertical_access_button = _create_configuration_button(
+		"BuildingVerticalAccessButton", _open_vertical_access_picker
+	)
+	second_page_grid.add_child(vertical_access_button)
+	configuration_buttons.append(vertical_access_button)
+
+	corridor_layout_button = _create_configuration_button(
+		"BuildingCorridorLayoutButton", _open_corridor_layout_picker
+	)
+	second_page_grid.add_child(corridor_layout_button)
+	configuration_buttons.append(corridor_layout_button)
+
 	var roof_access_button := _create_configuration_button(
 		"BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info
 	)
-	roof_access_button.text = "ROOF & ACCESS\nAUTOMATIC"
+	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
 	second_page_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
@@ -734,7 +781,7 @@ func _show_automatic_roof_access_info() -> void:
 	var dialog := AcceptDialog.new()
 	dialog.name = "BuildingAutomaticRoofAccessInfo"
 	dialog.title = "AUTOMATIC BUILDING STRUCTURE"
-	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n1 FLOOR: No staircase, elevator or elevator shaft\n2+ FLOORS: Existing staircase and elevator systems remain enabled\n\nThese rules are automatic and cannot be changed from the Worksite."
+	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
 	dialog.ok_button_text = "UNDERSTOOD"
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
@@ -2571,6 +2618,11 @@ func _on_create_building_pressed() -> void:
 	create_building_requested.emit({
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
+		"stairs_enabled": selected_stairs_enabled,
+		"elevators_enabled": selected_elevators_enabled,
+		"staircase_count": selected_staircase_count,
+		"elevator_count": selected_elevator_count,
+		"corridor_layout": selected_corridor_layout,
 		"building_width_metres": roundi(building_width_metres),
 		"building_depth_metres": roundi(building_depth_metres),
 		"building_shape": selected_building_shape,
