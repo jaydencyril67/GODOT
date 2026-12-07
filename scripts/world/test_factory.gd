@@ -3882,8 +3882,6 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 
 
 func _get_long_facade_pier_x_centers() -> Array[float]:
-	if is_equal_approx(building_size.x, BUILDING_SIZE.x):
-		return LONG_FACADE_PIER_X_CENTERS.duplicate()
 	var half_width := building_size.x * 0.5
 	var centers: Array[float] = []
 	for is_front_row in [false, true]:
@@ -3918,7 +3916,31 @@ func _get_long_facade_pier_x_centers() -> Array[float]:
 				break
 		if not overlaps_window:
 			safe_centers.append(pier_x)
-	return safe_centers
+
+	# Preserve the six-pier architectural rhythm, but snap each preferred
+	# position to the nearest real wall bay that clears every generated window.
+	var selected_centers: Array[float] = []
+	for preferred_x in LONG_FACADE_PIER_X_CENTERS:
+		var best_center := 0.0
+		var best_distance := 1.0e20
+		var found_candidate := false
+		for candidate_x in safe_centers:
+			var already_selected := false
+			for selected_x in selected_centers:
+				if absf(selected_x - candidate_x) < 0.05:
+					already_selected = true
+					break
+			if already_selected:
+				continue
+			var distance := absf(preferred_x - candidate_x)
+			if distance < best_distance:
+				best_distance = distance
+				best_center = candidate_x
+				found_candidate = true
+		if found_candidate:
+			selected_centers.append(best_center)
+	selected_centers.sort()
+	return selected_centers
 
 
 func _get_short_facade_pier_z_centers() -> Array[float]:
