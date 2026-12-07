@@ -5647,7 +5647,7 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 	var column_width := building_size.x / float(column_count)
 	var row_count := maxi(1, roundi(total_height / CURTAINWALL_TILE_PITCH_METRES))
 	var row_height := total_height / float(row_count)
-	var selected_center_y := PackedFloat32Array()
+	var selected_center_y: Array[float] = []
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		var best_center_y := -1.0
@@ -5922,8 +5922,9 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 
 		var room_id := str(record.get("adjacent_room_id", ""))
 		room_window_counts[room_id] = int(room_window_counts.get(room_id, 0)) + 1
-		room_window_panels[room_id] = room_window_panels.get(room_id, [])
-		(room_window_panels[room_id] as Array).append(str(record.get("window_id", "")))
+		var room_panel_ids: Array = room_window_panels.get(room_id, [])
+		room_panel_ids.append(str(record.get("window_id", "")))
+		room_window_panels[room_id] = room_panel_ids
 		skyscraper_awning_window_open_states[window_index] = false
 		skyscraper_awning_window_progress[window_index] = 0.0
 
