@@ -850,7 +850,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The selected configuration must regenerate the existing Test Factory building.")
 		return
 	if rebuilt_building.has_meta("glass_type") or factory.has_meta("glass_type") or str(rebuilt_building.get_meta("building_engine_glazing_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
-		_fail("The live Test Factory must not retain a Glass Type setting and must use the fixed dark reflective glazing profile.")
+		_fail("The live Test Factory must not retain a Glass Type setting and must use the shared blue architectural-glass profile.")
 		return
 	if str(rebuilt_building.get_meta("building_body_type", "")) != "Skyscraper Body" or str(factory.get_meta("building_body_type", "")) != "Skyscraper Body":
 		_fail("The live Test Factory must retain the selected Skyscraper Body independently of facade style and glass type.")
@@ -871,7 +871,7 @@ func _run_building_worksite_test() -> void:
 	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("depth_draw_opaque") or glass_base_tint != Color("#4F91B2") or not is_equal_approx(glass_base_tint.a, 1.0) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
 		_fail("Skyscraper Body curtain-wall modules must be fully opaque blue reflective architectural glass—not see-through.")
 		return
-	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_anodised_graphite_curtainwall_with_integrated_graphite_mullions":
+	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_graphite_mullions":
 		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
 		return
 	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_shared_opaque_facade_panel_material_no_visible_window_grid":
@@ -1088,7 +1088,7 @@ func _run_building_worksite_test() -> void:
 		and is_zero_approx(float(awning_glass_material.get_shader_parameter("panel_tint_variation")))
 	)
 	if skyscraper_glazing == null or not fixed_glass_matches_shared_blue_glass or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or not shaft_glass_matches_shared_blue_glass or str(skyscraper_shaft_glazing.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
-		_fail("The existing opaque dark reflective entrance glazing and elevator shaft finish must remain unchanged.")
+		_fail("The entrance and elevator glazing must use the same shared blue material as the skyscraper curtain wall.")
 		return
 	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
 		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material with instance-transform facade UV reconstruction.")
