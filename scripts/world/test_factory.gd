@@ -145,6 +145,7 @@ const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
 const ROOM_SLIDING_DOOR_CONCEAL_PROGRESS := 0.985
+const ROOM_SLIDING_DOOR_CONCEAL_SCALE := 0.0001
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
@@ -4556,8 +4557,9 @@ func _get_room_door_render_transform(door_index: int, leaf_index: int, progress:
 	var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
 	if is_sliding_door and progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS:
 		# At the end of its travel the leaf is pocketed into the adjacent wall.
-		# The wall mesh remains visible; zero-scale removes the panel from view.
-		door_transform.basis = Basis.from_scale(Vector3.ZERO)
+		# A near-zero non-singular scale keeps the MultiMesh instance invisible
+		# without its transform storage normalizing a zero basis back to identity.
+		door_transform.basis = Basis.from_scale(Vector3.ONE * ROOM_SLIDING_DOOR_CONCEAL_SCALE)
 	return door_transform
 
 
