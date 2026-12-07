@@ -805,7 +805,7 @@ func _run_test_factory_test() -> void:
 		var base_a := base_skin_vertices[base_a_index]
 		var base_b := base_skin_vertices[base_b_index]
 		var base_c := base_skin_vertices[base_c_index]
-		var base_face_normal := (base_c - base_a).cross(base_b - base_a).normalized()
+		var base_face_normal := (base_b - base_a).cross(base_c - base_a).normalized()
 		if base_face_normal.y < -0.45:
 			base_downward_face_count += 1
 	if base_downward_face_count < int(float(base_face_count) * 0.95):
