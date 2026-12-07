@@ -3642,9 +3642,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_leaf.set_meta("door_transitioning", false)
 		door_leaf.set_meta("open_from_exterior", true)
 		door_leaf.set_meta("closed_center_x", leaf_pivot_x)
-		door_leaf.set_meta("open_center_x", side * 6.03 if sliding else leaf_pivot_x)
+		# Retain the established open-travel metadata for Worksite rebuild compatibility.
+		# Push/Pull uses hinge rotation and does not consume these sliding coordinates.
+		door_leaf.set_meta("open_center_x", side * 6.03)
 		door_leaf.set_meta("closed_panel_center_x", side * leaf_width * 0.5)
-		door_leaf.set_meta("open_panel_center_x", side * 4.85 if sliding else leaf_pivot_x)
+		door_leaf.set_meta("open_panel_center_x", side * 4.85)
 		door_leaf.set_meta("open_swing_angle", -side * PI * 0.5)
 		door_leaf.set_meta("leaf_width_metres", leaf_width)
 		door_leaf.set_meta("pivot_profile", "outer_edge_hinge" if not sliding else "horizontal_slide_carriage")
