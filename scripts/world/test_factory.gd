@@ -2616,6 +2616,9 @@ func _build_test_factory_building() -> void:
 		external_stair_details.name = "ExternalStairStepAndPortalDetails"
 		external_stair_details.mesh = external_stair_detail_mesh
 		external_stair_details.material_override = interior_detail_material
+		external_stair_details.set_meta("surface_count", external_stair_detail_mesh.get_surface_count())
+		external_stair_details.set_meta("texture_count", 0)
+		external_stair_details.set_meta("render_batch_count", 1)
 		external_stair_details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		external_stair_details.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		external_stair_details.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
