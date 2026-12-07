@@ -650,6 +650,7 @@ func _ready() -> void:
 	_build_character()
 	_build_camera()
 	_build_interface()
+	_create_pop_debug_panel()
 	_build_elevator_system()
 	_update_camera()
 
@@ -1799,6 +1800,7 @@ func _build_test_factory_building() -> void:
 	interior_wall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var floor_underside_geometry := SurfaceTool.new()
 	floor_underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_record_pop_debug("SurfaceTool created", "Floor underside geometry buffer initialized.")
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_rail_geometry := SurfaceTool.new()
@@ -2087,12 +2089,14 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
+	_record_pop_debug("Generating profile", "Design: %s | Floors: %d | Building: %.1f × %.1f m" % [ceiling_design, floor_count, building_size.x, building_size.y])
 	if not _append_pop_ceiling_design_geometry(floor_underside_geometry, ceiling_design):
 		push_error("[TestFactory] The selected POP profile could not be written directly into the floor-slab underside.")
 		return
 	floor_underside_geometry.generate_normals()
 	floor_underside_geometry.index()
 	var integrated_floor_underside_arrays: Array = floor_underside_geometry.commit_to_arrays()
+	_record_pop_debug("Profile generated", "Vertex array: %d | Index array: %d" % [(integrated_floor_underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if not integrated_floor_underside_arrays.is_empty() else 0, (integrated_floor_underside_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if not integrated_floor_underside_arrays.is_empty() else 0])
 	if integrated_floor_underside_arrays.is_empty() or (integrated_floor_underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		push_error("[TestFactory] POP floor-slab underside arrays could not be generated.")
 		return
@@ -2179,6 +2183,7 @@ func _build_test_factory_building() -> void:
 	# Both surfaces are added as raw arrays to the original floor ArrayMesh. No
 	# intermediate POP mesh resource or detached ceiling object is created.
 	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)
+	_record_pop_debug("Underside attached", "POP geometry appended to combined floor mesh. Surface count: %d" % combined_floor_mesh.get_surface_count())
 	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_arrays)
 	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
 	if combined_floor_mesh.get_surface_count() != 7:
@@ -2368,6 +2373,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("stair_finish_profile", "selected_floor_design_and_color_on_all_tread_and_landing_top_surfaces")
 	interior_floor_visual.set_meta("floor_finish_profile", "selected_floor_design_on_every_walkable_room_corridor_and_stair_top_surface_with_0_8m_base_tile_scale")
 	building.add_child(interior_floor_visual)
+	_record_pop_debug("Ceiling mesh attached", "TestBuildingInteriorFloors added to building. Surface count: %d" % (interior_floor_visual.mesh.get_surface_count() if interior_floor_visual.mesh != null else 0))
 	interior_floor_visual.set_meta("ceiling_floor_count", floor_count)
 	interior_floor_visual.set_meta("ceiling_region_count", (floor_count - 1) * 4 + 1)
 	interior_floor_visual.set_meta("ceiling_texture_count", 1)
@@ -7736,6 +7742,7 @@ func _update_movement_diagnostics(
 
 
 func _process(_delta: float) -> void:
+	_update_pop_debug_panel()
 	if is_instance_valid(building_worksite):
 		return
 	_update_camera()
@@ -7814,3 +7821,145 @@ func _unhandled_input(event: InputEvent) -> void:
 func _rotate_camera(relative_motion: Vector2) -> void:
 	camera_yaw += relative_motion.x * LOOK_SENSITIVITY
 	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -1.42, 1.25)
+
+
+var pop_debug_events: Array[String] = []
+var pop_debug_panel: PanelContainer
+var pop_debug_body: VBoxContainer
+var pop_debug_output: RichTextLabel
+var pop_debug_toggle: Button
+var pop_debug_collapsed := false
+
+
+func _record_pop_debug(stage: String, detail: String) -> void:
+	var stamp := Time.get_datetime_string_from_system()
+	pop_debug_events.append("[%s] %s — %s" % [stamp, stage, detail])
+	if pop_debug_events.size() > 80:
+		pop_debug_events.pop_front()
+
+
+func _create_pop_debug_panel() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "POPCeilingDebugLayer"
+	layer.layer = 30
+	add_child(layer)
+	pop_debug_panel = PanelContainer.new()
+	pop_debug_panel.name = "POPCeilingDebugPanel"
+	pop_debug_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	pop_debug_panel.position = Vector2(12.0, 12.0)
+	pop_debug_panel.custom_minimum_size = Vector2(320.0, 0.0)
+	pop_debug_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	layer.add_child(pop_debug_panel)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 6)
+	pop_debug_panel.add_child(outer)
+	var header := HBoxContainer.new()
+	outer.add_child(header)
+	pop_debug_toggle = Button.new()
+	pop_debug_toggle.text = "POP DEBUG  ▼"
+	pop_debug_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pop_debug_toggle.pressed.connect(_toggle_pop_debug_panel)
+	header.add_child(pop_debug_toggle)
+	var copy_button := Button.new()
+	copy_button.text = "COPY LOG"
+	copy_button.pressed.connect(_copy_pop_debug_log)
+	header.add_child(copy_button)
+	pop_debug_body = VBoxContainer.new()
+	pop_debug_body.add_theme_constant_override("separation", 4)
+	outer.add_child(pop_debug_body)
+	var hint := Label.new()
+	hint.text = "Live mesh-generation diagnostics"
+	hint.add_theme_color_override("font_color", Color("#AFC7D8"))
+	pop_debug_body.add_child(hint)
+	pop_debug_output = RichTextLabel.new()
+	pop_debug_output.fit_content = true
+	pop_debug_output.scroll_active = true
+	pop_debug_output.custom_minimum_size = Vector2(300.0, 210.0)
+	pop_debug_output.bbcode_enabled = false
+	pop_debug_output.add_theme_font_size_override("normal_font_size", 12)
+	pop_debug_body.add_child(pop_debug_output)
+	_record_pop_debug("Panel initialized", "Collapsible diagnostics and clipboard export are active.")
+
+
+func _toggle_pop_debug_panel() -> void:
+	pop_debug_collapsed = not pop_debug_collapsed
+	if is_instance_valid(pop_debug_body):
+		pop_debug_body.visible = not pop_debug_collapsed
+	if is_instance_valid(pop_debug_toggle):
+		pop_debug_toggle.text = "POP DEBUG  ▶" if pop_debug_collapsed else "POP DEBUG  ▼"
+
+
+func _copy_pop_debug_log() -> void:
+	var report := _get_pop_debug_report()
+	DisplayServer.clipboard_set(report)
+	if is_instance_valid(pop_debug_output):
+		pop_debug_output.text = report + "\\n\\n[Copied to clipboard]"
+
+
+func _get_pop_debug_report() -> String:
+	var lines: Array[String] = [
+		"DIGITAL WORLD — POP CEILING LIVE DIAGNOSTICS",
+		"Time: " + Time.get_datetime_string_from_system(),
+		"Selected design: " + ceiling_design,
+		"Configured floors: " + str(floor_count),
+		"Building footprint: %.2f × %.2f m" % [building_size.x, building_size.y]
+	]
+	var building := find_child("TestBuilding01", true, false) as Node3D
+	if building == null:
+		lines.append("BUILD RESULT: BUILDING NODE NOT FOUND")
+	else:
+		var ceiling_mesh := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+		if ceiling_mesh == null or ceiling_mesh.mesh == null:
+			lines.append("BUILD RESULT: INTERIOR FLOOR/CEILING MESH MISSING")
+		else:
+			var mesh := ceiling_mesh.mesh
+			lines.append("BUILD RESULT: MESH ATTACHED")
+			lines.append("Actual surfaces: %d (expected POP surface index 5)" % mesh.get_surface_count())
+			lines.append("Actual metadata underside flag: %s" % str(ceiling_mesh.get_meta("ceiling_underside_replaced", false)))
+			if mesh.get_surface_count() > 5:
+				var arrays: Array = mesh.surface_get_arrays(5)
+				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				lines.append("POP surface vertices: %d | indices: %d" % [vertices.size(), indices.size()])
+				if not vertices.is_empty():
+					var min_y := INF
+					var max_y := -INF
+					var low_vertices := 0
+					for vertex in vertices:
+						min_y = minf(min_y, vertex.y)
+						max_y = maxf(max_y, vertex.y)
+						if vertex.y < 0.0:
+							low_vertices += 1
+					lines.append("POP Y range: %.4f to %.4f m | below-origin vertices: %d" % [min_y, max_y, low_vertices])
+					var triangle_count := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+					var downward := 0
+					var upward := 0
+					for tri in range(triangle_count):
+						var ia := int(indices[tri * 3]) if not indices.is_empty() else tri * 3
+						var ib := int(indices[tri * 3 + 1]) if not indices.is_empty() else tri * 3 + 1
+						var ic := int(indices[tri * 3 + 2]) if not indices.is_empty() else tri * 3 + 2
+						if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
+							continue
+						var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
+						if normal.y < -0.01:
+							downward += 1
+						elif normal.y > 0.01:
+							upward += 1
+					lines.append("Triangle orientation: %d downward | %d upward | %d total" % [downward, upward, triangle_count])
+					lines.append("Measured height variation: %.4f m" % (max_y - min_y))
+					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile" if max_y - min_y > 0.05 else "FAIL — surface appears flat"))
+				else:
+					lines.append("GEOMETRY CHECK: FAIL — POP vertex array is empty")
+			else:
+				lines.append("GEOMETRY CHECK: FAIL — POP surface index 5 is absent")
+	lines.append("")
+	lines.append("GENERATION EVENTS:")
+	for event in pop_debug_events:
+		lines.append(event)
+	return "\\n".join(lines)
+
+
+func _update_pop_debug_panel() -> void:
+	if not is_instance_valid(pop_debug_output) or pop_debug_collapsed:
+		return
+	pop_debug_output.text = _get_pop_debug_report()
