@@ -1194,6 +1194,9 @@ func _run_building_worksite_test() -> void:
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
 	var concealed_instance_data := sliding_doors.multimesh.get_instance_custom_data(0)
 	var sliding_door_material := sliding_doors.material_override as ShaderMaterial
+	var sliding_room_records: Array = factory.get("room_door_data")
+	var sliding_room_type := str(sliding_room_records[0].get("door_type", "<missing>")) if not sliding_room_records.is_empty() else "<empty>"
+	print("SLIDING_CUSTOM_DEBUG: record_type=" + sliding_room_type + " factory_type=" + str(factory.get("room_door_type")) + " use_custom_data=" + str(sliding_doors.multimesh.use_custom_data) + " custom_data=" + str(concealed_instance_data) + " shader_material=" + str(sliding_door_material != null) + " shader_has_instance_custom=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("INSTANCE_CUSTOM.a")) + " shader_has_alpha=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("ALPHA = COLOR.a * instance_visibility")))
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
