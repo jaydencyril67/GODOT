@@ -1053,9 +1053,18 @@ func _run_building_worksite_test() -> void:
 		return
 	var wooden_entrance_left := rebuilt_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var wooden_entrance_visual := wooden_entrance_left.find_child("EntranceDoorLeafVisual", true, false) as MeshInstance3D if wooden_entrance_left != null else null
-	var wooden_room_material := rebuilt_room_doors.material_override as StandardMaterial3D if rebuilt_room_doors != null else null
+	var wooden_room_standard_material := rebuilt_room_doors.material_override as StandardMaterial3D if rebuilt_room_doors != null else null
+	var wooden_room_shader_material := rebuilt_room_doors.material_override as ShaderMaterial if rebuilt_room_doors != null else null
 	var wooden_entrance_material := wooden_entrance_visual.material_override as StandardMaterial3D if wooden_entrance_visual != null else null
-	if wooden_room_material == null or wooden_entrance_material == null or not is_equal_approx(wooden_room_material.roughness, 0.76) or not is_equal_approx(wooden_entrance_material.roughness, 0.76) or not is_equal_approx(wooden_room_material.metallic, 0.08) or not is_equal_approx(wooden_entrance_material.metallic, 0.08):
+	var wooden_room_roughness := -1.0
+	var wooden_room_metallic := -1.0
+	if wooden_room_shader_material != null:
+		wooden_room_roughness = float(wooden_room_shader_material.get_shader_parameter("door_roughness"))
+		wooden_room_metallic = float(wooden_room_shader_material.get_shader_parameter("door_metallic"))
+	elif wooden_room_standard_material != null:
+		wooden_room_roughness = wooden_room_standard_material.roughness
+		wooden_room_metallic = wooden_room_standard_material.metallic
+	if wooden_room_roughness < 0.0 or wooden_entrance_material == null or not is_equal_approx(wooden_room_roughness, 0.76) or not is_equal_approx(wooden_entrance_material.roughness, 0.76) or not is_equal_approx(wooden_room_metallic, 0.08) or not is_equal_approx(wooden_entrance_material.metallic, 0.08):
 		_fail("The Wood system must change the actual material on both interior doors and the main entrance.")
 		return
 	if str(wooden_entrance_visual.get_meta("surface_finish_profile", "")) != "warm_satin_wood_panel_with_dark_bronze_hardware":
