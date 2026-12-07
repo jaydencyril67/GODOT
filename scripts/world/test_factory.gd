@@ -421,6 +421,8 @@ var balcony_door_interaction_area: Area3D
 var balcony_door_open_states: Dictionary = {}
 var balcony_door_progress: Dictionary = {}
 var balcony_door_tweens: Dictionary = {}
+var balcony_door_moving_panel_indices: Dictionary = {}
+var balcony_door_slide_directions: Dictionary = {}
 var balcony_enabled := false
 var balcony_density := DEFAULT_BALCONY_DENSITY
 var elevator_system: Node3D
@@ -1363,6 +1365,8 @@ func _build_test_factory_building() -> void:
 	balcony_door_open_states.clear()
 	balcony_door_progress.clear()
 	balcony_door_tweens.clear()
+	balcony_door_moving_panel_indices.clear()
+	balcony_door_slide_directions.clear()
 	balcony_door_collision_shapes.clear()
 	balcony_door_interaction_shapes.clear()
 	balcony_door_multimesh = null
@@ -5431,7 +5435,13 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
 	var side := -1.0 if leaf_index == 0 else 1.0
 	var closed_x := center_x + side * leaf_width * 0.5
-	var slide_offset := BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0) if leaf_index == 0 else 0.0
+	var moving_panel_index := int(balcony_door_moving_panel_indices.get(balcony_index, 0))
+	var slide_direction := float(balcony_door_slide_directions.get(balcony_index, 1.0))
+	var is_moving_panel := leaf_index == moving_panel_index
+	var slide_offset := (
+		BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0) * slide_direction
+		if is_moving_panel else 0.0
+	)
 	var track_offset := BALCONY_DOOR_TRACK_OFFSET if leaf_index == 0 else -BALCONY_DOOR_TRACK_OFFSET
 	var panel_position := Vector3(
 		closed_x + slide_offset,
@@ -5478,6 +5488,8 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("balcony_door_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("panel_leaf_count", leaf_count)
 	balcony_door_multimesh.set_meta("opening_style", "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf")
+	balcony_door_multimesh.set_meta("opening_side_selection", "player_position_relative_to_door_center")
+	balcony_door_multimesh.set_meta("slide_rule", "nearest_leaf_slides_away_from_player_side")
 	balcony_door_multimesh.set_meta("moving_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("fixed_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("track_separation_metres", BALCONY_DOOR_TRACK_OFFSET * 2.0)
@@ -5539,6 +5551,8 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	building.set_meta("balcony_door_fixed_leaf_count", balcony_data.size())
 	building.set_meta("balcony_door_transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.set_meta("balcony_door_opening_system", "interactive_two_track_bypass_sliding_glass_door")
+	building.set_meta("balcony_door_opening_side_selection", "player_position_relative_to_door_center")
+	building.set_meta("balcony_door_slide_rule", "nearest_leaf_slides_away_from_player_side")
 	building.set_meta("balcony_door_collision_body", balcony_door_collision_body)
 	building.set_meta("balcony_door_access_area_count", balcony_door_interaction_shapes.size())
 
@@ -5550,6 +5564,16 @@ func _set_balcony_door_open(balcony_index: int, open: bool) -> void:
 		var old_tween: Tween = balcony_door_tweens[balcony_index]
 		if is_instance_valid(old_tween) and old_tween.is_running():
 			old_tween.kill()
+	if open:
+		var balcony: Dictionary = balcony_data[balcony_index]
+		var center_x := float(balcony.get("center_along_wall", 0.0))
+		var player_offset := 0.0
+		if player != null and is_instance_valid(player):
+			var player_local := balcony_door_multimesh.to_local(player.global_position)
+			player_offset = player_local.x - center_x
+		var player_is_left_of_door := player_offset < 0.0
+		balcony_door_moving_panel_indices[balcony_index] = 0 if player_is_left_of_door else 1
+		balcony_door_slide_directions[balcony_index] = 1.0 if player_is_left_of_door else -1.0
 	balcony_door_open_states[balcony_index] = open
 	var current := float(balcony_door_progress.get(balcony_index, 0.0))
 	var target := 1.0 if open else 0.0
