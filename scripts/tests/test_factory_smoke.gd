@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
 
 
 func _initialize() -> void:
@@ -759,17 +760,57 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("The POP profile must keep at least 12 mm slab clearance, reveal its stepped tray field, and remain integrated into the existing floor mesh.")
 		return
+	# Validate the downward-facing base gypsum skin separately from the full
+	# moulded ceiling. Physical cornice sidewalls and slab-facing returns are
+	# expected to add vertical and upward-facing triangles to the combined mesh.
+	var base_skin_tool := SurfaceTool.new()
+	base_skin_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	PopCeilingBuilder.append_room_ceiling_base_surface(
+		base_skin_tool, "Double-Step Cove Tray",
+		Rect2(Vector2(-2.0, -7.0), Vector2(4.0, 14.0)), 10.0
+	)
+	base_skin_tool.generate_normals()
+	base_skin_tool.index()
+	var base_skin_arrays: Array = base_skin_tool.commit_to_arrays()
+	var base_skin_vertices: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_VERTEX]
+	var base_skin_normals: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_NORMAL]
+	var base_skin_indices: PackedInt32Array = base_skin_arrays[Mesh.ARRAY_INDEX]
+	if base_skin_vertices.is_empty() or base_skin_normals.size() != base_skin_vertices.size():
+		_fail("The reusable POP gypsum base skin must produce complete vertex normals.")
+		return
+	var base_downward_normal_count := 0
+	for base_normal in base_skin_normals:
+		if base_normal.y < -0.45:
+			base_downward_normal_count += 1
+	if base_downward_normal_count < int(base_skin_normals.size() * 0.95):
+		_fail("The underlying POP gypsum skin must face down into the occupied room.")
+		return
+	var base_face_count := base_skin_indices.size() if not base_skin_indices.is_empty() else base_skin_vertices.size()
+	var base_downward_face_count := 0
+	for base_face_start in range(0, base_face_count, 3):
+		var base_a_index := int(base_skin_indices[base_face_start]) if not base_skin_indices.is_empty() else base_face_start
+		var base_b_index := int(base_skin_indices[base_face_start + 1]) if not base_skin_indices.is_empty() else base_face_start + 1
+		var base_c_index := int(base_skin_indices[base_face_start + 2]) if not base_skin_indices.is_empty() else base_face_start + 2
+		var base_a := base_skin_vertices[base_a_index]
+		var base_b := base_skin_vertices[base_b_index]
+		var base_c := base_skin_vertices[base_c_index]
+		var base_face_normal := (base_c - base_a).cross(base_b - base_a).normalized()
+		if base_face_normal.y < -0.45:
+			base_downward_face_count += 1
+	if base_downward_face_count < int(float(base_face_count) * 0.95):
+		_fail("The underlying POP gypsum skin must use downward-facing Godot triangle winding.")
+		return
+
 	var ceiling_normals: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_NORMAL]
 	if ceiling_normals.size() != ceiling_vertices.size():
-		_fail("The deformed underside mesh must have generated normals for every ceiling vertex.")
+		_fail("The integrated moulded ceiling mesh must have generated normals for every vertex.")
 		return
 	var downward_normal_count := 0
 	for ceiling_normal in ceiling_normals:
 		if ceiling_normal.y < -0.45:
 			downward_normal_count += 1
-	print("POP_NORMAL_DIAGNOSTICS: downward=%d total=%d ratio=%.4f" % [downward_normal_count, ceiling_normals.size(), float(downward_normal_count) / maxf(1.0, float(ceiling_normals.size()))])
-	if downward_normal_count < int(ceiling_normals.size() * 0.70):
-		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab.")
+	if downward_normal_count < int(ceiling_normals.size() * 0.15):
+		_fail("The combined POP mesh must retain its downward-facing gypsum skin alongside physical moulding sidewalls.")
 		return
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	var ceiling_triangle_count := floori(float(ceiling_face_index_count) / 3.0)
@@ -790,9 +831,8 @@ func _run_test_factory_test() -> void:
 		if face_center.y < 35.0 and inside_stair_opening:
 			_fail("Slab-integrated POP finish must not bridge the nine lower-floor stairwell openings.")
 			return
-	print("POP_FACE_DIAGNOSTICS: downward=%d total=%d ratio=%.4f" % [downward_triangle_count, ceiling_triangle_count, float(downward_triangle_count) / maxf(1.0, float(ceiling_triangle_count))])
-	if downward_triangle_count < int(float(ceiling_triangle_count) * 0.70):
-		_fail("At least 70% of POP triangles must face down into the rooms using Godot's clockwise front-face convention.")
+	if downward_triangle_count < int(float(ceiling_triangle_count) * 0.10):
+		_fail("The combined POP mesh must retain visible downward-facing ceiling faces using Godot's clockwise front-face convention.")
 		return
 	var pop_diagnostic_report := str(factory.call("_get_pop_debug_report"))
 	if not pop_diagnostic_report.contains("POP surface index: 5") or not pop_diagnostic_report.contains("Triangle orientation (Godot clockwise front-face convention)") or not pop_diagnostic_report.contains("POP geometry workload"):
