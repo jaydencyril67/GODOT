@@ -336,7 +336,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(open_landing_left.position.z, -1.30) or not is_equal_approx(open_landing_right.position.z, 1.30) or not is_equal_approx(open_cabin_left.position.z, -1.30) or not is_equal_approx(open_cabin_right.position.z, 1.30):
 		_fail("The two landing and cabin door sets must slide apart to create the same clear opening.")
 		return
-		var lift_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	var lift_test_player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
 	if lift_test_player == null:
 		_fail("The lift safety sensor needs the active player body.")
 		return
