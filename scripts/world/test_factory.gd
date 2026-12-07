@@ -3374,6 +3374,159 @@ func _append_floor_slab_band(
 				slab_center_y, opening_finish_z + upper_depth * 0.5))
 
 
+func _get_internal_core_room_rectangles() -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if floor_count <= 1:
+		return result
+	for core_record in BuildingInternalLayoutScript.get_core_room_layout(
+		building_size.x, elevator_count, staircase_count
+	):
+		var bounds: Rect2 = core_record["bounds_xz"]
+		result.append(bounds)
+	return result
+
+
+func _get_corridor_branch_rectangles() -> Array[Rect2]:
+	return BuildingInternalLayoutScript.get_corridor_branch_rectangles(
+		corridor_layout, building_size.x, building_size.y, true
+	)
+
+
+func _get_floor_rectangular_regions(start_z: float, finish_z: float, exclusions: Array[Rect2]) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	var left_x := -building_size.x * 0.5
+	var right_x := building_size.x * 0.5
+	if finish_z <= start_z or right_x <= left_x:
+		return result
+	var x_edges: Array[float] = [left_x, right_x]
+	var z_edges: Array[float] = [start_z, finish_z]
+	for exclusion in exclusions:
+		var clipped_left := clampf(exclusion.position.x, left_x, right_x)
+		var clipped_right := clampf(exclusion.end.x, left_x, right_x)
+		var clipped_top := clampf(exclusion.position.y, start_z, finish_z)
+		var clipped_bottom := clampf(exclusion.end.y, start_z, finish_z)
+		if clipped_right > clipped_left and clipped_bottom > clipped_top:
+			x_edges.append(clipped_left)
+			x_edges.append(clipped_right)
+			z_edges.append(clipped_top)
+			z_edges.append(clipped_bottom)
+	x_edges.sort()
+	z_edges.sort()
+	var unique_x: Array[float] = []
+	var unique_z: Array[float] = []
+	for edge in x_edges:
+		if unique_x.is_empty() or not is_equal_approx(unique_x[-1], edge):
+			unique_x.append(edge)
+	for edge in z_edges:
+		if unique_z.is_empty() or not is_equal_approx(unique_z[-1], edge):
+			unique_z.append(edge)
+	for x_index in range(unique_x.size() - 1):
+		for z_index in range(unique_z.size() - 1):
+			var cell_left := unique_x[x_index]
+			var cell_right := unique_x[x_index + 1]
+			var cell_top := unique_z[z_index]
+			var cell_bottom := unique_z[z_index + 1]
+			if cell_right - cell_left <= 0.001 or cell_bottom - cell_top <= 0.001:
+				continue
+			var cell_center := Vector2((cell_left + cell_right) * 0.5, (cell_top + cell_bottom) * 0.5)
+			var excluded := false
+			for exclusion in exclusions:
+				if exclusion.has_point(cell_center):
+					excluded = true
+					break
+			if not excluded:
+				result.append(Rect2(Vector2(cell_left, cell_top), Vector2(cell_right - cell_left, cell_bottom - cell_top)))
+	return result
+
+
+func _append_floor_regions_to_geometry(
+	tool: SurfaceTool,
+	floor_y: float,
+	regions: Array[Rect2],
+	use_floor_finish: bool,
+	open_bottom_slab_mesh: ArrayMesh,
+	floor_finish_plane: PlaneMesh
+) -> void:
+	for region in regions:
+		if use_floor_finish:
+			_append_floor_finish_region(
+				tool, floor_finish_plane, floor_y,
+				region.position.x + region.size.x * 0.5,
+				region.position.y + region.size.y * 0.5,
+				region.size.x, region.size.y
+			)
+		else:
+			_append_mesh_scaled(
+				tool, open_bottom_slab_mesh,
+				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y),
+				Vector3(region.position.x + region.size.x * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					region.position.y + region.size.y * 0.5)
+			)
+
+
+func _build_room_row_layout_in_segments(
+	room_count: int,
+	segments: Array[Vector2],
+	merge_lobby: bool
+) -> Array[Dictionary]:
+	if room_count <= 0 or segments.is_empty():
+		return []
+	if merge_lobby and segments.size() == 1:
+		return _build_room_row_layout(room_count, true)
+	var capacities: Array[int] = []
+	var allocations: Array[int] = []
+	var total_width := 0.0
+	for segment in segments:
+		var segment_width := maxf(0.0, segment.y - segment.x)
+		capacities.append(maxi(0, floori(segment_width / BuildingInternalLayoutScript.MIN_ROOM_WIDTH_METRES)))
+		allocations.append(0)
+		total_width += segment_width
+	if total_width <= 0.0:
+		return []
+	var assigned := 0
+	for index in range(segments.size()):
+		var ideal := floori(float(room_count) * maxf(0.0, segments[index].y - segments[index].x) / total_width)
+		allocations[index] = mini(ideal, capacities[index])
+		assigned += allocations[index]
+	while assigned < room_count:
+		var best_index := -1
+		var best_score := -INF
+		for index in range(segments.size()):
+			if allocations[index] >= capacities[index]:
+				continue
+			var width := segments[index].y - segments[index].x
+			var score := width / float(allocations[index] + 1)
+			if score > best_score:
+				best_score = score
+				best_index = index
+		if best_index < 0:
+			break
+		allocations[best_index] += 1
+		assigned += 1
+	if assigned != room_count:
+		return []
+	var layout: Array[Dictionary] = []
+	for segment_index in range(segments.size()):
+		var segment_count := allocations[segment_index]
+		if segment_count <= 0:
+			continue
+		var segment := segments[segment_index]
+		var room_width := (segment.y - segment.x) / float(segment_count)
+		for room_index in range(segment_count):
+			var room_left := segment.x + float(room_index) * room_width
+			var room_right := segment.x + float(room_index + 1) * room_width
+			layout.append({
+				"center_x": (room_left + room_right) * 0.5,
+				"left_x": room_left,
+				"right_x": room_right,
+				"column_index": layout.size(),
+				"is_main_lobby": false,
+				"is_internal_core_adjacent": true
+			})
+	return layout
+
+
 func _get_room_row_center_z() -> float:
 	return (CORRIDOR_HALF_WIDTH + building_size.y * 0.5) * 0.5
 
@@ -4393,15 +4546,28 @@ func _get_ground_front_room_count() -> int:
 
 
 func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[Dictionary]:
-	var front_count: int
-	var rear_count: int
-	if floor_index == 0:
+	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true, true
+	)
+	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false, false
+	)
+	var front_capacity := BuildingInternalLayoutScript.get_row_capacity(front_segments)
+	var rear_capacity := BuildingInternalLayoutScript.get_row_capacity(rear_segments)
+	var front_count := floori(float(rooms_per_floor) * 0.5)
+	if floor_index == 0 and corridor_layout != "Cross-shaped":
 		front_count = _get_ground_front_room_count()
-		rear_count = rooms_per_floor - front_count
-	else:
-		rear_count = ceili(float(rooms_per_floor) * 0.5)
-		front_count = rooms_per_floor - rear_count
-	return _build_room_row_layout(front_count if is_front_row else rear_count, floor_index == 0 and is_front_row)
+		if front_count % 2 == 0:
+			front_count -= 1
+	var minimum_front := maxi(0, rooms_per_floor - rear_capacity)
+	front_count = clampi(front_count, minimum_front, mini(rooms_per_floor, front_capacity))
+	if floor_index == 0 and corridor_layout != "Cross-shaped" and front_count > 1 and front_count % 2 == 0:
+		front_count = mini(front_capacity, front_count + 1)
+	var rear_count := rooms_per_floor - front_count
+	if is_front_row:
+		var merge_lobby := floor_index == 0 and corridor_layout != "Cross-shaped" and front_segments.size() == 1
+		return _build_room_row_layout_in_segments(front_count, front_segments, merge_lobby)
+	return _build_room_row_layout_in_segments(rear_count, rear_segments, false)
 
 
 func _build_stairwell_reserved_room_row_layout(room_count: int) -> Array[Dictionary]:
