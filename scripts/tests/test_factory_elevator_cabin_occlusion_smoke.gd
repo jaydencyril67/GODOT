@@ -169,7 +169,7 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	if not left_return_shapes[0].position.is_equal_approx(fixed_local_positions[0]):
 		_fail("The fixed side-return occlusion panel must preserve its local alignment while the cabin travels.")
 		return
-	if not bool(west_car.get_meta("front_portal_opaque_occlusion", false)):
+	if not bool(passenger_car.get_meta("front_portal_opaque_occlusion", false)):
 		_fail("The moving cabin must retain its opaque portal-occlusion policy.")
 		return
 
