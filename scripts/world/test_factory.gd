@@ -466,6 +466,7 @@ var balcony_door_slide_directions: Dictionary = {}
 var balcony_enabled := false
 var balcony_density := DEFAULT_BALCONY_DENSITY
 var elevator_system: Node3D
+var external_stair_system: Node3D
 var building_worksite: CanvasLayer
 var building_size := BUILDING_SIZE
 var map_size := MAP_SIZE
@@ -589,19 +590,13 @@ func can_support_vertical_access(
 		return true
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
-	var effective_shape := building_shape if requested_shape.is_empty() else requested_shape
 	if (
 		effective_width + 0.001 < BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
 		or effective_depth + 0.001 < float(get_minimum_vertical_access_depth_metres(requested_floor_count))
 	):
 		return false
-	var outline := BuildingShapeProfiles.get_outline(effective_shape, effective_width, effective_depth)
-	var stairwell_rect := Rect2(
-		Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
-		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
-	)
-	return BuildingShapeProfiles.contains_rectangle(outline, stairwell_rect)
-
+	# The lift and stair tower are attached externally, so no interior reserve is needed.
+	return true
 
 func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width: float = -1.0, requested_depth: float = -1.0) -> bool:
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
@@ -681,15 +676,20 @@ func _build_elevator_system() -> void:
 	if is_instance_valid(existing_elevator):
 		existing_elevator.queue_free()
 	elevator_system = null
+	var building := find_child("TestBuilding01", true, false) as Node3D
+	external_stair_system = building.find_child("ExternalStaircaseSystem", true, false) as Node3D if is_instance_valid(building) else null
 	if floor_count <= 1:
 		set_meta("stair_system_enabled", false)
 		set_meta("elevator_system_enabled", false)
 		set_meta("elevator_shaft_enabled", false)
+		set_meta("external_staircase_enabled", false)
 		set_meta("vertical_access_system", "none_single_floor")
 		return
-	var building := find_child("TestBuilding01", true, false) as Node3D
 	if building == null:
-		push_error("[TestFactory] Elevator installation requires the completed Test Building shell.")
+		push_error("[TestFactory] Vertical access installation requires the completed Test Building shell.")
+		return
+	if not is_instance_valid(external_stair_system):
+		push_error("[TestFactory] External west-side staircase was not generated.")
 		return
 	elevator_system = ElevatorSystemScript.new() as Node3D
 	elevator_system.name = "TestFactoryElevatorSystem"
@@ -699,7 +699,8 @@ func _build_elevator_system() -> void:
 	set_meta("stair_system_enabled", true)
 	set_meta("elevator_system_enabled", true)
 	set_meta("elevator_shaft_enabled", true)
-	set_meta("vertical_access_system", "stairs_and_elevator")
+	set_meta("external_staircase_enabled", true)
+	set_meta("vertical_access_system", "one_east_elevator_and_attached_west_external_staircase")
 
 
 func _build_automatic_roof(building: Node3D) -> void:
@@ -1496,7 +1497,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("room_dimensions_auto_calculated", true)
 	building.set_meta("calculated_room_depth_metres", building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
 	building.set_meta("calculated_rear_room_depth_metres",
-		building_size.y * 0.5 - 0.2 - absf(STAIR_ROOM_REAR_Z) if floor_count > 1 else building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
+		building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
 	var calculated_room_widths: Array[float] = []
 	for room_floor_index in range(floor_count):
 		for room_front_row in [false, true]:
@@ -1687,7 +1688,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
 	building.set_meta("front_entrance_canopy_depth", 0.0)
-	building.set_meta("elevator_facade_door_opening_count", 2 if floor_count > 1 else 0)
+	building.set_meta("elevator_facade_door_opening_count", 1 if floor_count > 1 else 0)
+	building.set_meta("staircase_facade_door_opening_count", 1 if floor_count > 1 else 0)
+	building.set_meta("elevator_attachment_side", "east" if floor_count > 1 else "not_applicable")
+	building.set_meta("external_staircase_attachment_side", "west" if floor_count > 1 else "not_applicable")
+	building.set_meta("external_staircase_enabled", floor_count > 1)
+	building.set_meta("external_staircase_is_separate_structure", true)
+	building.set_meta("internal_stairwell_room_count", 0)
 	building.set_meta("elevator_facade_openings_covered", floor_count <= 1)
 	building.set_meta("stairwell_room_enabled", floor_count > 1)
 	building.set_meta("stairwell_room_count", 1 if floor_count > 1 else 0)
@@ -1697,13 +1704,15 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stairwell_room_floor_count", floor_count if floor_count > 1 else 0)
 	building.set_meta("stairwell_room_access_opening_count", floor_count if floor_count > 1 else 0)
 	building.set_meta("stairwell_room_corridor_access", floor_count > 1)
-	building.set_meta("stairwell_room_layout_profile", "expanded_6_8m_by_5_4m_rear_core_with_clear_front_access_lobby" if floor_count > 1 else "not_applicable_single_floor")
+	building.set_meta("stairwell_room_layout_profile", "external_west_attached_6_8m_by_5_4m_switchback_stair_tower" if floor_count > 1 else "not_applicable_single_floor")
 	building.set_meta("stairwell_room_bounds_xz", Rect2(
-		Vector2(STAIR_ROOM_MIN_X, STAIR_ROOM_REAR_Z),
-		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES)
+		Vector2(-building_size.x * 0.5 - 7.2, -STAIR_ROOM_WIDTH_METRES * 0.5),
+		Vector2(7.2, STAIR_ROOM_WIDTH_METRES)
 	) if floor_count > 1 else Rect2())
+	building.set_meta("stairwell_room_attached_externally", floor_count > 1)
+	building.set_meta("stairwell_room_attachment_side", "west" if floor_count > 1 else "not_applicable")
 	building.set_meta("stairwell_room_wall_run_count", floor_count * 3 if floor_count > 1 else 0)
-	building.set_meta("stairwell_room_open_door_width_metres", STAIR_ROOM_WIDTH_METRES if floor_count > 1 else 0.0)
+	building.set_meta("stairwell_room_open_door_width_metres", ELEVATOR_DOOR_WIDTH if floor_count > 1 else 0.0)
 	building.set_meta("stairwell_entry_clear_depth_metres", STAIR_ENTRANCE_CLEAR_DEPTH_METRES if floor_count > 1 else 0.0)
 	building.set_meta("stairwell_entry_clear_zone_xz", Rect2(
 		Vector2(STAIR_ROOM_MIN_X, STAIR_OPENING_MAX_Z),
@@ -1724,22 +1733,18 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_flight_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_landing_count", (floor_count - 1) * 2)
-	building.set_meta("stair_opening_count", floor_count - 1)
+	building.set_meta("stair_opening_count", 0)
+	building.set_meta("external_staircase_opening_count", floor_count if floor_count > 1 else 0)
 	building.set_meta("stair_ramp_collision_count", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_landing_edge_detail_count", (floor_count - 1) * 2)
 	building.set_meta("stair_finish_profile", "low_profile_satin_nosings_on_all_treads_and_landing_transitions")
 	building.set_meta("stair_finish_render_batch_count", 1)
-	building.set_meta("stair_opening_dimensions_metres",
-		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
-		if floor_count > 1 else Vector2.ZERO)
+	building.set_meta("stair_opening_dimensions_metres", Vector2.ZERO)
 	building.set_meta("stairwell_room_fixed_dimensions_metres",
 		Vector2(STAIR_ROOM_WIDTH_METRES, STAIR_ROOM_DEPTH_METRES) if floor_count > 1 else Vector2.ZERO)
-	building.set_meta("stair_opening_clearance_rect_xz", Rect2(
-		Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
-		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
-	) if floor_count > 1 else Rect2())
+	building.set_meta("stair_opening_clearance_rect_xz", Rect2())
 	building.set_meta("floor_surface_profile", "stage_5_3_selected_pattern_continuous_on_all_room_corridor_and_stair_walkable_tops_with_0_8m_base_tile_scale_and_9_4mm_grout")
 	building.set_meta("interior_surface_stage", "5.5")
 	building.set_meta("interior_surface_profile", "stage_5_5_microtextured_matte_ceiling_panels_recessed_fixture_surrounds_and_continuous_transitions")
@@ -1796,7 +1801,20 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ceiling_pop_construction_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", floor_count > 1)
 	add_child(building)
+	var external_stair_root: Node3D
 	if floor_count > 1:
+		external_stair_root = Node3D.new()
+		external_stair_root.name = "ExternalStaircaseSystem"
+		external_stair_root.position = Vector3(-building_size.x * 0.5 - STAIR_ROOM_CORRIDOR_Z, 0.0, 0.0)
+		external_stair_root.rotation.y = PI * 0.5
+		external_stair_root.set_meta("external_attached_structure", true)
+		external_stair_root.set_meta("attachment_side", "west")
+		external_stair_root.set_meta("connected_floor_count", floor_count)
+		external_stair_root.set_meta("staircase_flight_count", (floor_count - 1) * 2)
+		external_stair_root.set_meta("staircase_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_root.set_meta("staircase_landing_count", (floor_count - 1) * 2)
+		external_stair_root.set_meta("building_connection_count", floor_count)
+		building.add_child(external_stair_root)
 		var stairwell_room_core := Node3D.new()
 		stairwell_room_core.name = "StairwellRoomCore"
 		stairwell_room_core.position = Vector3(0.0, 0.0, (STAIR_ROOM_REAR_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5)
@@ -1804,8 +1822,10 @@ func _build_test_factory_building() -> void:
 		stairwell_room_core.set_meta("fixed_width_metres", STAIR_ROOM_WIDTH_METRES)
 		stairwell_room_core.set_meta("fixed_depth_metres", STAIR_ROOM_DEPTH_METRES)
 		stairwell_room_core.set_meta("excluded_from_normal_room_count", true)
+		stairwell_room_core.set_meta("attached_externally", true)
+		stairwell_room_core.set_meta("attachment_side", "west")
 		stairwell_room_core.set_meta("floor_count", floor_count)
-		building.add_child(stairwell_room_core)
+		external_stair_root.add_child(stairwell_room_core)
 
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
@@ -1825,6 +1845,14 @@ func _build_test_factory_building() -> void:
 	corridor_floor_finish_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_surface_geometry := SurfaceTool.new()
 	stair_surface_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var external_stair_geometry := SurfaceTool.new()
+	external_stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var external_stair_surface_geometry := SurfaceTool.new()
+	external_stair_surface_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var external_stair_rail_geometry := SurfaceTool.new()
+	external_stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var external_stair_detail_geometry := SurfaceTool.new()
+	external_stair_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_surface_plane := PlaneMesh.new()
 	stair_surface_plane.size = Vector2.ONE
 	stair_surface_plane.subdivide_width = 1
@@ -1870,14 +1898,14 @@ func _build_test_factory_building() -> void:
 		# Room zones and the central corridor remain one combined structural floor,
 		# but are grouped into separate material surfaces for their finishes.
 		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
 		_append_floor_slab_band(room_floor_geometry, open_bottom_slab_mesh, floor_y,
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
 		_append_floor_slab_band(corridor_floor_geometry, open_bottom_slab_mesh, floor_y,
 			-CORRIDOR_HALF_WIDTH, CORRIDOR_HALF_WIDTH, false)
 
 		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
-			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, floor_index > 0)
+			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, false)
 		_append_floor_finish_band(room_floor_finish_geometry, stair_surface_plane, floor_y,
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, false)
 		_append_floor_finish_band(corridor_floor_finish_geometry, stair_surface_plane, floor_y,
@@ -1901,10 +1929,10 @@ func _build_test_factory_building() -> void:
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y, false, front_balcony_doors)
 		_append_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], floor_count > 1)
 		_append_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1, [], false)
 
 		# Conventional bodies use room-owned sliding windows. A skyscraper uses
 		# uninterrupted unitised vision-glass modules instead of punched window bays.
@@ -1983,22 +2011,34 @@ func _build_test_factory_building() -> void:
 			floor_y, partition_y, rear_row_layout, -building_size.y * 0.5 + 0.2, -1.6)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, front_row_layout, 1.6, building_size.y * 0.5 - 0.2)
+		# The switchback enclosure and stair flights are generated in the external west tower.
 		if floor_count > 1:
-			_append_stairwell_room_walls(interior_wall_geometry, unit_box, partition_y)
-
-		# Stage 4.2: restrained metal handrails and posts follow both switchback flights.
+			_append_stairwell_room_walls(external_stair_geometry, unit_box, partition_y)
+			var stair_lobby_depth := STAIR_ROOM_CORRIDOR_Z - STAIR_OPENING_MAX_Z
+			var stair_lobby_center_z := (STAIR_ROOM_CORRIDOR_Z + STAIR_OPENING_MAX_Z) * 0.5
+			_append_box(external_stair_geometry, unit_box,
+				Vector3(STAIR_ROOM_WIDTH_METRES, FLOOR_SLAB_THICKNESS, stair_lobby_depth),
+				Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, stair_lobby_center_z))
+			_append_floor_finish_region(external_stair_surface_geometry, stair_surface_plane,
+				floor_y, 0.0, stair_lobby_center_z,
+				STAIR_ROOM_WIDTH_METRES - 0.10, stair_lobby_depth - 0.10)
+			for jamb_side in [-1.0, 1.0]:
+				_append_box(external_stair_detail_geometry, unit_box,
+					Vector3(0.14, DOOR_HEIGHT, 0.14),
+					Vector3(jamb_side * (ELEVATOR_DOOR_WIDTH * 0.5 + 0.08),
+						floor_y + DOOR_HEIGHT * 0.5, STAIR_ROOM_CORRIDOR_Z))
+			_append_box(external_stair_detail_geometry, unit_box,
+				Vector3(ELEVATOR_DOOR_WIDTH + 0.28, 0.14, 0.14),
+				Vector3(0.0, floor_y + DOOR_HEIGHT + 0.07, STAIR_ROOM_CORRIDOR_Z))
 		if floor_index < floor_count - 1:
-			_append_switchback_stair_railings(stair_rail_geometry, unit_box, floor_y)
-			_append_switchback_stair_finish(interior_detail_geometry, unit_box, floor_y)
+			_append_switchback_stair_railings(external_stair_rail_geometry, unit_box, floor_y)
+			_append_switchback_stair_finish(external_stair_detail_geometry, unit_box, floor_y)
+			_append_switchback_stair_geometry(external_stair_geometry, unit_box, floor_y)
+			_append_switchback_stair_surface_finishes(external_stair_surface_geometry, stair_surface_plane, floor_y)
 
 		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
 		_append_pop_cove_lights(ceiling_fixture_geometry, unit_box, floor_index)
-
-		# Nine repeated U-shaped stair connections link all ten floors.
-		if floor_index < floor_count - 1:
-			_append_switchback_stair_geometry(stair_geometry, unit_box, floor_y)
-			_append_switchback_stair_surface_finishes(stair_surface_geometry, stair_surface_plane, floor_y)
 
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
 	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
@@ -2102,8 +2142,7 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Structural slabs and patterned room/corridor top surfaces must form four grouped surfaces.")
 		return
 
-	if floor_count <= 1:
-		_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
+	_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
 	stair_surface_geometry.generate_normals()
 	stair_surface_geometry.index()
 	var stair_surface_finish_mesh := stair_surface_geometry.commit()
@@ -2136,9 +2175,8 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] POP floor-slab underside arrays could not be generated.")
 		return
 
-	if floor_count <= 1:
-		# Keep the combined shell surface valid without creating any visible stair geometry.
-		_append_box(stair_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
+	# Keep a legacy empty surface; the real stairs are in the external tower.
+	_append_box(stair_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
 	stair_geometry.generate_normals()
 	stair_geometry.index()
 	var stair_mesh := stair_geometry.commit()
@@ -2386,10 +2424,10 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("structural_corridor_surface_index", 1)
 	interior_floor_visual.set_meta("room_surface_index", 2)
 	interior_floor_visual.set_meta("corridor_surface_index", 3)
-	interior_floor_visual.set_meta("stair_surface_index", 4)
+	interior_floor_visual.set_meta("stair_surface_index", -1)
 	interior_floor_visual.set_meta("floor_zone_surface_count", 3)
-	interior_floor_visual.set_meta("pattern_surface_indices", [2, 3, 4])
-	interior_floor_visual.set_meta("pattern_scope", "all_room_corridor_and_stair_walkable_top_surfaces")
+	interior_floor_visual.set_meta("pattern_surface_indices", [2, 3])
+	interior_floor_visual.set_meta("pattern_scope", "interior_room_and_corridor_walkable_top_surfaces")
 	var floor_profile := _get_stage_5_3_floor_pattern_profile(floor_design)
 	var floor_tile_width := float(floor_profile.get("width", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_x", 1.0)))
 	var floor_tile_depth := float(floor_profile.get("depth", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_y", 1.0)))
@@ -2409,8 +2447,8 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("material_count", 6)
 	interior_floor_visual.set_meta("pattern_material_count", 3)
 	interior_floor_visual.set_meta("structural_surface_count", 2)
-	interior_floor_visual.set_meta("tread_surface_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
-	interior_floor_visual.set_meta("landing_surface_count", (floor_count - 1) * 2)
+	interior_floor_visual.set_meta("tread_surface_count", 0)
+	interior_floor_visual.set_meta("landing_surface_count", 0)
 	interior_floor_visual.set_meta("stair_finish_profile", "selected_floor_design_and_color_on_all_tread_and_landing_top_surfaces")
 	interior_floor_visual.set_meta("floor_finish_profile", "selected_floor_design_on_every_walkable_room_corridor_and_stair_top_surface_with_0_8m_base_tile_scale")
 	building.add_child(interior_floor_visual)
@@ -2509,32 +2547,85 @@ func _build_test_factory_building() -> void:
 	stair_rail_material.roughness = 0.62
 	stair_rail_material.metallic = 0.22
 
+	if floor_count > 1 and is_instance_valid(external_stair_root):
+		external_stair_geometry.generate_normals()
+		external_stair_geometry.index()
+		var external_stair_mesh := external_stair_geometry.commit()
+		external_stair_surface_geometry.generate_normals()
+		external_stair_surface_geometry.index()
+		var external_stair_surface_mesh := external_stair_surface_geometry.commit()
+		external_stair_rail_geometry.generate_normals()
+		external_stair_rail_geometry.index()
+		var external_stair_rail_mesh := external_stair_rail_geometry.commit()
+		external_stair_detail_geometry.generate_normals()
+		external_stair_detail_geometry.index()
+		var external_stair_detail_mesh := external_stair_detail_geometry.commit()
+		if external_stair_mesh == null or external_stair_surface_mesh == null or external_stair_rail_mesh == null or external_stair_detail_mesh == null:
+			push_error("[TestFactory] External staircase meshes could not be generated.")
+			return
+		var external_stair_structure := MeshInstance3D.new()
+		external_stair_structure.name = "ExternalStairStructure"
+		external_stair_structure.mesh = external_stair_mesh
+		external_stair_structure.material_override = exterior_concrete_material
+		external_stair_structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		external_stair_structure.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		external_stair_root.add_child(external_stair_structure)
+		var external_stair_finish := MeshInstance3D.new()
+		external_stair_finish.name = "ExternalStairWalkableFinishes"
+		external_stair_finish.mesh = external_stair_surface_mesh
+		external_stair_finish.material_override = stair_surface_finish_material
+		external_stair_finish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		external_stair_finish.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		external_stair_finish.set_meta("tread_surface_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_finish.set_meta("landing_surface_count", (floor_count - 1) * 2 + floor_count)
+		external_stair_finish.set_meta("floor_design", floor_design)
+		external_stair_root.add_child(external_stair_finish)
+		var external_stair_rails := MeshInstance3D.new()
+		external_stair_rails.name = "TestBuildingStairRailings"
+		external_stair_rails.mesh = external_stair_rail_mesh
+		external_stair_rails.material_override = stair_rail_material
+		external_stair_rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		external_stair_rails.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		external_stair_rails.set_meta("flight_count", (floor_count - 1) * 2)
+		external_stair_rails.set_meta("handrail_run_count", (floor_count - 1) * 4)
+		external_stair_rails.set_meta("vertical_post_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_rails.set_meta("footplate_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_rails.set_meta("post_handrail_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
+		external_stair_rails.set_meta("handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
+		external_stair_rails.set_meta("support_pitch_metres", STAIR_TREAD_DEPTH)
+		external_stair_rails.set_meta("handrail_height_above_tread_metres", STAIR_RAIL_HEIGHT)
+		external_stair_rails.set_meta("alignment_profile", "tread_seated_posts_with_slope_aligned_handrails")
+		external_stair_root.add_child(external_stair_rails)
+		var external_stair_details := MeshInstance3D.new()
+		external_stair_details.name = "ExternalStairStepAndPortalDetails"
+		external_stair_details.mesh = external_stair_detail_mesh
+		external_stair_details.material_override = interior_detail_material
+		external_stair_details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		external_stair_details.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		external_stair_root.add_child(external_stair_details)
+		var external_stair_collision_body := StaticBody3D.new()
+		external_stair_collision_body.name = "ExternalStairCollision"
+		external_stair_collision_body.collision_layer = 1
+		external_stair_collision_body.collision_mask = 1
+		var external_stair_collision := CollisionShape3D.new()
+		external_stair_collision.name = "ExternalStairStructureCollisionShape"
+		external_stair_collision.shape = external_stair_mesh.create_trimesh_shape()
+		external_stair_collision_body.add_child(external_stair_collision)
+		for external_floor_index in range(floor_count - 1):
+			var external_floor_y := float(external_floor_index) * FLOOR_TO_FLOOR_HEIGHT
+			_add_stair_ramp_collision(external_stair_collision_body, external_floor_index, external_floor_y)
+			_add_stair_landing_collision(external_stair_collision_body, external_floor_index, external_floor_y)
+		external_stair_root.add_child(external_stair_collision_body)
+		external_stair_root.set_meta("walkable_collision_enabled", true)
+		external_stair_root.set_meta("render_batch_count", 4)
+		external_stair_root.set_meta("texture_count", 0)
+
 	var stair_rail_visual := MeshInstance3D.new()
-	stair_rail_visual.name = "TestBuildingStairRailings"
+	stair_rail_visual.name = "TestBuildingWindowFrames"
 	stair_rail_visual.mesh = stair_rail_mesh
 	stair_rail_visual.material_override = stair_rail_material
 	stair_rail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stair_rail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	stair_rail_visual.set_meta("flight_count", (floor_count - 1) * 2)
-	stair_rail_visual.set_meta("handrail_run_count", (floor_count - 1) * 4)
-	stair_rail_visual.set_meta("vertical_post_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("footplate_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("post_handrail_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
-	stair_rail_visual.set_meta("handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
-	stair_rail_visual.set_meta("support_pitch_metres", STAIR_TREAD_DEPTH)
-	stair_rail_visual.set_meta("handrail_height_above_tread_metres", STAIR_RAIL_HEIGHT)
-	stair_rail_visual.set_meta("flight_a_rail_z_positions", [
-		STAIR_LANE_A_Z - (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET),
-		STAIR_LANE_A_Z + (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET)
-	])
-	stair_rail_visual.set_meta("flight_b_rail_z_positions", [
-		STAIR_LANE_B_Z - (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET),
-		STAIR_LANE_B_Z + (STAIR_FLIGHT_WIDTH * 0.5 - STAIR_RAIL_SUPPORT_EDGE_INSET)
-	])
-	stair_rail_visual.set_meta("alignment_profile", "one_tread_seated_upright_per_step_with_slope_aligned_rail_segments_and_wrapped_saddles")
-	stair_rail_visual.set_meta("support_footplates_rest_on_tread_surfaces", true)
-	stair_rail_visual.set_meta("every_upright_has_a_handrail_saddle_connection", true)
-	stair_rail_visual.set_meta("handrail_sections_follow_step_rise_and_tread_pitch", true)
 	stair_rail_visual.set_meta("surface_count", stair_rail_mesh.get_surface_count())
 	stair_rail_visual.set_meta("texture_count", 0)
 	stair_rail_visual.set_meta("window_frame_opening_count", window_data.size())
@@ -2601,10 +2692,7 @@ func _build_test_factory_building() -> void:
 	var floor_plate_collision_count := _add_floor_plate_collisions(collision_body)
 	collision_body.set_meta("walkable_floor_plate_collision_count", floor_plate_collision_count)
 	building.set_meta("floor_plate_collision_shape_count", floor_plate_collision_count)
-	for floor_index in range(floor_count - 1):
-		var stair_floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		_add_stair_ramp_collision(collision_body, floor_index, stair_floor_y)
-		_add_stair_landing_collision(collision_body, floor_index, stair_floor_y)
+	building.set_meta("internal_stair_collision_count", 0)
 	building.add_child(collision_body)
 	if building_body_type == "Conventional Body":
 		_build_openable_window_system(building, collision_body, unit_box)
@@ -2738,10 +2826,7 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 			_get_corridor_detail_centers(8)
 		)
 
-		# Fill only the solid stairwell landing regions. The rectangular stair void itself
-		# is deliberately omitted on every floor below the roof.
-		if floor_count > 1:
-			_append_stairwell_pop_ceiling_regions(geometry, design_name, ceiling_y, floor_index)
+		# The stair tower is outside the shell, leaving all internal POP ceilings continuous.
 	return true
 
 
@@ -3222,85 +3307,31 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 
 
 func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
-	# Keep walkable floors on simple convex box shapes. The visual slab is an
-	# intentionally open-bottom mesh so the POP finish owns its underside;
-	# relying on that open render mesh as the only floor collider is fragile.
-	# These boxes share the existing StaticBody3D and preserve the stairwell void.
+	# The building's room and corridor floors remain continuous; the stair tower has its own collider.
 	var collision_count := 0
-	var half_x := building_size.x * 0.5
 	var half_z := building_size.y * 0.5
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		var rear_start_z := -half_z
-		var rear_finish_z := -CORRIDOR_HALF_WIDTH
-		var opening_start_z := maxf(rear_start_z, STAIR_OPENING_MIN_Z)
-		var opening_finish_z := minf(rear_finish_z, STAIR_OPENING_MAX_Z)
-		var region_index := 0
-		if floor_index == 0 or opening_finish_z <= opening_start_z:
-			if _add_floor_plate_collision_box(
-				collision_body, floor_index, region_index,
-				Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
-				Vector3(building_size.x, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
-			):
-				collision_count += 1
-			region_index += 1
-		else:
-			var left_width := stair_opening_min_x + half_x
-			var right_width := half_x - stair_opening_max_x
-			var opening_width := stair_opening_max_x - stair_opening_min_x
-			var lower_depth := opening_start_z - rear_start_z
-			var upper_depth := rear_finish_z - opening_finish_z
-			if left_width > 0.0:
-				if _add_floor_plate_collision_box(
-					collision_body, floor_index, region_index,
-					Vector3(-half_x + left_width * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
-					Vector3(left_width, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
-				):
-					collision_count += 1
-				region_index += 1
-			if right_width > 0.0:
-				if _add_floor_plate_collision_box(
-					collision_body, floor_index, region_index,
-					Vector3(stair_opening_max_x + right_width * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (rear_start_z + rear_finish_z) * 0.5),
-					Vector3(right_width, FLOOR_SLAB_THICKNESS, rear_finish_z - rear_start_z)
-				):
-					collision_count += 1
-				region_index += 1
-			if lower_depth > 0.0:
-				if _add_floor_plate_collision_box(
-					collision_body, floor_index, region_index,
-					Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, rear_start_z + lower_depth * 0.5),
-					Vector3(opening_width, FLOOR_SLAB_THICKNESS, lower_depth)
-				):
-					collision_count += 1
-				region_index += 1
-			if upper_depth > 0.0:
-				if _add_floor_plate_collision_box(
-					collision_body, floor_index, region_index,
-					Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5, floor_y - FLOOR_SLAB_THICKNESS * 0.5, opening_finish_z + upper_depth * 0.5),
-					Vector3(opening_width, FLOOR_SLAB_THICKNESS, upper_depth)
-				):
-					collision_count += 1
-				region_index += 1
-
-		# The corridor and front room band remain continuous on every floor.
+		var room_band_depth := half_z - CORRIDOR_HALF_WIDTH
 		if _add_floor_plate_collision_box(
-			collision_body, floor_index, region_index,
+			collision_body, floor_index, 0,
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, -(half_z + CORRIDOR_HALF_WIDTH) * 0.5),
+			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, room_band_depth)
+		):
+			collision_count += 1
+		if _add_floor_plate_collision_box(
+			collision_body, floor_index, 1,
 			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0),
 			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, CORRIDOR_HALF_WIDTH * 2.0)
 		):
 			collision_count += 1
-		region_index += 1
-		var front_start_z := CORRIDOR_HALF_WIDTH
-		var front_finish_z := half_z
 		if _add_floor_plate_collision_box(
-			collision_body, floor_index, region_index,
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (front_start_z + front_finish_z) * 0.5),
-			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, front_finish_z - front_start_z)
+			collision_body, floor_index, 2,
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, (half_z + CORRIDOR_HALF_WIDTH) * 0.5),
+			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, room_band_depth)
 		):
 			collision_count += 1
 	return collision_count
-
 
 func _add_floor_plate_collision_box(
 	collision_body: StaticBody3D,
@@ -4236,8 +4267,6 @@ func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[D
 	else:
 		rear_count = ceili(float(rooms_per_floor) * 0.5)
 		front_count = rooms_per_floor - rear_count
-	if not is_front_row and floor_count > 1:
-		return _build_stairwell_reserved_room_row_layout(rear_count)
 	return _build_room_row_layout(front_count if is_front_row else rear_count, floor_index == 0 and is_front_row)
 
 
@@ -5503,8 +5532,6 @@ func _get_window_opening_width(axis: int, floor_index: int = -1, center: float =
 		return WINDOW_WIDTH
 	var half_depth := building_size.y * 0.5
 	var inner_edge := CORRIDOR_HALF_WIDTH + 0.2
-	if floor_count > 1 and floor_index >= 0 and center < 0.0:
-		inner_edge = absf(STAIR_ROOM_REAR_Z) + 0.2
 	var available_depth := half_depth - 0.2 - inner_edge
 	return minf(WINDOW_WIDTH, maxf(1.2, available_depth - 0.2))
 
@@ -5522,7 +5549,7 @@ func _get_short_elevation_window_centers() -> Array:
 		for center in front_centers:
 			centers.append(float(center))
 		return centers
-	var rear_inner_edge := absf(STAIR_ROOM_REAR_Z) + 0.2
+	var rear_inner_edge := front_inner_edge
 	var rear_width := minf(WINDOW_WIDTH, maxf(1.2, outer_edge - rear_inner_edge - 0.2))
 	var rear_centers := _get_window_centers_for_room_depth_interval(rear_inner_edge, outer_edge, rear_width)
 	for index in range(rear_centers.size() - 1, -1, -1):
@@ -7204,7 +7231,8 @@ func _append_opening_wall(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, window_centers: Array, has_entry_door: bool = false,
 	entry_door_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0,
-	has_elevator_door: bool = false, balcony_door_centers: Array = []
+	has_elevator_door: bool = false, balcony_door_centers: Array = [],
+	has_stair_door: bool = false
 ) -> void:
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
@@ -7229,6 +7257,13 @@ func _append_opening_wall(
 			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
 			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
 			"kind": "elevator",
+			"priority": 1
+		})
+	if has_stair_door:
+		openings.append({
+			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
+			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
+			"kind": "stair",
 			"priority": 1
 		})
 	for center_value in balcony_door_centers:
@@ -7287,6 +7322,9 @@ func _append_opening_wall(
 		elif opening_kind == "elevator":
 			header_height = wall_height - ELEVATOR_DOOR_HEIGHT
 			header_center_y = ELEVATOR_DOOR_HEIGHT + header_height * 0.5
+		elif opening_kind == "stair":
+			header_height = wall_height - DOOR_HEIGHT
+			header_center_y = DOOR_HEIGHT + header_height * 0.5
 		elif opening_kind == "balcony_door":
 			header_height = wall_height - BALCONY_DOOR_HEIGHT
 			header_center_y = BALCONY_DOOR_HEIGHT + header_height * 0.5
@@ -8036,6 +8074,10 @@ func _apply_building_floor_visuals(
 	floor_visual.set_surface_override_material(2, _create_stage_5_3_floor_material(next_floor_color, ROOM_FLOOR_ROUGHNESS, next_floor_design))
 	floor_visual.set_surface_override_material(3, _create_stage_5_3_floor_material(next_floor_color, CORRIDOR_FLOOR_ROUGHNESS, next_floor_design))
 	floor_visual.set_surface_override_material(4, _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design))
+	var external_stair_finish := building.find_child("ExternalStairWalkableFinishes", true, false) as MeshInstance3D
+	if is_instance_valid(external_stair_finish):
+		external_stair_finish.material_override = _create_stage_5_3_floor_material(next_floor_color, 0.82, next_floor_design)
+		external_stair_finish.set_meta("floor_design", next_floor_design)
 	var color_hex := "#" + next_floor_color.to_html(false).to_upper()
 	var floor_profile := _get_stage_5_3_floor_pattern_profile(next_floor_design)
 	var tile_width := float(floor_profile.get("width", FLOOR_TILE_SIZE_METRES)) / maxf(1.0, float(floor_profile.get("cells_x", 1.0)))

@@ -29,7 +29,7 @@ const TRAVEL_ACCELERATION := 1.1
 const MINIMUM_TRAVEL_DURATION := 1.4
 const INTERACTION_RADIUS := 2.85
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
-const SHAFT_SIGNS := [-1.0, 1.0]
+const SHAFT_SIGNS := [1.0]
 const CABIN_GRAPHITE_COLOR := Color("#343A3D")
 const CABIN_GRAPHITE_ROUGHNESS := 0.62
 const CABIN_GRAPHITE_METALLIC := 0.22
@@ -78,12 +78,12 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	_build_shafts()
 	_build_hall_call_stations()
 	_build_landing_doors()
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		_build_cabin(elevator_index)
-	set_meta("elevator_count", 2)
+	set_meta("elevator_count", SHAFT_SIGNS.size())
 	set_meta("floor_count", floor_count)
-	set_meta("landing_count", floor_count * 2)
-	set_meta("landing_door_leaf_count", floor_count * 2 * 2)
+	set_meta("landing_count", floor_count * SHAFT_SIGNS.size())
+	set_meta("landing_door_leaf_count", floor_count * SHAFT_SIGNS.size() * 2)
 	set_meta("clear_door_opening_width_metres", DOOR_PANEL_TRAVEL * 2.0)
 	set_meta("landing_door_collision_shape_count", _landing_door_shapes.size())
 	set_meta("cabin_count", _cabin_bodies.size())
@@ -99,7 +99,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	set_meta("floor_selector_button_count", floor_count * _cabin_bodies.size())
 	set_meta("floor_selector_panel_count", _floor_panels.size())
 	set_meta("floor_selector_world_space", true)
-	set_meta("hall_call_button_count", floor_count * 2 * 2)
+	set_meta("hall_call_button_count", floor_count * SHAFT_SIGNS.size() * 2)
 	set_meta("door_handle_interaction_count", 0)
 	set_meta("landing_interaction_mode", "camera_aimed_landing_door_surface")
 	set_meta("cabin_interaction_mode", "gaze_activated_full_floor_selection_overlay")
@@ -109,7 +109,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	set_meta("floor_selector_highlight_profile", "single_live_car_floor_nearest_landing_during_travel")
 	set_meta("movement_profile", "physics_synced_quintic_smoothstep_passenger_car")
 	set_meta("door_finish_profile", "matte_graphite_powder_coated_center_opening_panel_leaves")
-	set_meta("hall_call_station_count", floor_count * 2)
+	set_meta("hall_call_station_count", floor_count * SHAFT_SIGNS.size())
 	set_meta("hall_call_station_profile", "recessed_brushed_metal_display_dual_tactile_buttons_and_braille")
 	set_meta("cabin_finish_profile", "matte_graphite_wall_like_powder_coated_handrails_recessed_led_and_dark_stone_floor")
 	set_meta("cabin_floor_finish_rise_metres", CABIN_FLOOR_FINISH_RISE)
@@ -137,7 +137,7 @@ func _build_shafts() -> void:
 	shaft_collision.collision_layer = 1
 	shaft_collision.collision_mask = 1
 
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var center_x := side_sign * (_building_half_length + SHAFT_OFFSET)
 		var shaft_center_y := FLOOR_HEIGHT * (floor_count - 1) * 0.5
@@ -231,13 +231,13 @@ func _build_landing_doors() -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
-	multimesh.instance_count = floor_count * 2 * 2
+	multimesh.instance_count = floor_count * SHAFT_SIGNS.size() * 2
 	_landing_doors_visual = MultiMeshInstance3D.new()
 	_landing_doors_visual.name = "AllElevatorLandingDoorLeaves"
 	_landing_doors_visual.multimesh = multimesh
 	_landing_doors_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_landing_doors_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	_landing_doors_visual.set_meta("landing_count", floor_count * 2)
+	_landing_doors_visual.set_meta("landing_count", floor_count * SHAFT_SIGNS.size())
 	_landing_doors_visual.set_meta("door_leaf_count", floor_count * 2 * 2)
 	_landing_doors_visual.set_meta("two_panel_center_opening", true)
 	add_child(_landing_doors_visual)
@@ -248,7 +248,7 @@ func _build_landing_doors() -> void:
 	_landing_door_body.collision_mask = 1
 	_landing_door_body.sync_to_physics = true
 	_landing_door_body.set_meta("collision_policy", "landing_leaf_colliders_follow_visible_door_panels")
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		for floor_index in range(floor_count):
 			for leaf_index in range(2):
 				var shape := CollisionShape3D.new()
@@ -265,7 +265,7 @@ func _build_landing_doors() -> void:
 
 	# One camera-aimed hit surface follows each actual landing-door opening.
 	# Hall-call hardware remains decorative; the door itself is the target.
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		for floor_index in range(floor_count):
 			var door_target := Area3D.new()
@@ -722,7 +722,7 @@ func get_nearby_target(player_position: Vector3) -> Dictionary:
 	var nearest: Dictionary = {}
 	var nearest_distance := INTERACTION_RADIUS
 	var floor_index := clampi(roundi(player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var door_point := Vector3(side_sign * _building_half_length, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
 		var distance := player_position.distance_to(door_point)
@@ -1013,7 +1013,7 @@ func _build_hall_call_stations() -> void:
 	braille_dot_mesh.height = 0.016
 	braille_dot_mesh.radial_segments = 6
 	braille_dot_mesh.rings = 3
-	for elevator_index in range(2):
+	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
 		var button_basis := Basis(Vector3.FORWARD, side_sign * PI * 0.5)
 		for floor_index in range(floor_count):
@@ -1090,7 +1090,7 @@ func _build_hall_call_stations() -> void:
 	metal_visual.material_override = metal_material
 	metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	metal_visual.set_meta("station_count", floor_count * 2)
+	metal_visual.set_meta("station_count", floor_count * SHAFT_SIGNS.size())
 	metal_visual.set_meta("finish_profile", "brushed_stainless_housings_and_tactile_buttons")
 	add_child(metal_visual)
 
