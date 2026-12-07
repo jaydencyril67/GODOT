@@ -7914,14 +7914,17 @@ func _get_pop_debug_report() -> String:
 			lines.append("BUILD RESULT: INTERIOR FLOOR/CEILING MESH MISSING")
 		else:
 			var mesh := ceiling_mesh.mesh
+			var pop_surface_index := int(ceiling_mesh.get_meta("ceiling_surface_index", -1))
 			lines.append("BUILD RESULT: MESH ATTACHED")
-			lines.append("Actual surfaces: %d (expected POP surface index 5)" % mesh.get_surface_count())
+			lines.append("Actual surfaces: %d | POP surface index: %d (expected 5)" % [mesh.get_surface_count(), pop_surface_index])
 			lines.append("Actual metadata underside flag: %s" % str(ceiling_mesh.get_meta("ceiling_underside_replaced", false)))
-			if mesh.get_surface_count() > 5:
-				var arrays: Array = mesh.surface_get_arrays(5)
+			if pop_surface_index >= 0 and pop_surface_index < mesh.get_surface_count():
+				var arrays: Array = mesh.surface_get_arrays(pop_surface_index)
 				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 				lines.append("POP surface vertices: %d | indices: %d" % [vertices.size(), indices.size()])
+				lines.append("POP geometry workload: %d / 280000 vertices | %d / 1600000 indices" % [vertices.size(), indices.size()])
 				if not vertices.is_empty():
 					var min_y := INF
 					var max_y := -INF
@@ -7935,6 +7938,11 @@ func _get_pop_debug_report() -> String:
 						max_profile_y = maxf(max_profile_y, floor_local_y)
 					lines.append("POP world Y range: %.4f to %.4f m" % [min_y, max_y])
 					lines.append("Per-floor profile range: %.4f to %.4f m | variation: %.4f m" % [min_profile_y, max_profile_y, max_profile_y - min_profile_y])
+					var downward_vertex_normals := 0
+					if normals.size() == vertices.size():
+						for vertex_normal in normals:
+							if vertex_normal.y < -0.45:
+								downward_vertex_normals += 1
 					var triangle_count := floori(float(indices.size()) / 3.0) if not indices.is_empty() else floori(float(vertices.size()) / 3.0)
 					var downward := 0
 					var upward := 0
@@ -7944,17 +7952,26 @@ func _get_pop_debug_report() -> String:
 						var ic := int(indices[tri * 3 + 2]) if not indices.is_empty() else tri * 3 + 2
 						if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
 							continue
-						var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
-						if normal.y < -0.01:
+						# Godot treats clockwise triangle winding as front-facing. Reverse the
+						# right-hand cross-product order to report the same facing as generated normals.
+						var normal := (vertices[ic] - vertices[ia]).cross(vertices[ib] - vertices[ia]).normalized()
+						if normal.y < -0.45:
 							downward += 1
-						elif normal.y > 0.01:
+						elif normal.y > 0.45:
 							upward += 1
-					lines.append("Triangle orientation: %d downward | %d upward | %d total" % [downward, upward, triangle_count])
-					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile" if max_profile_y - min_profile_y > 0.05 else "FAIL — surface appears flat"))
+					lines.append("Surface normals: %d downward / %d total" % [downward_vertex_normals, normals.size()])
+					lines.append("Triangle orientation (Godot clockwise front-face convention): %d downward | %d upward | %d total" % [downward, upward, triangle_count])
+					var profile_ok := max_profile_y - min_profile_y > 0.05
+					var normals_ok := normals.size() == vertices.size() and downward_vertex_normals >= int(normals.size() * 0.70)
+					var orientation_ok := triangle_count > 0 and downward >= int(triangle_count * 0.70)
+					var budget_ok := vertices.size() <= 280000 and indices.size() <= 1600000
+					var surface_ok := pop_surface_index == 5 and mesh.get_surface_count() == 7
+					var geometry_ok := profile_ok and normals_ok and orientation_ok and budget_ok and surface_ok
+					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile, downward underside and mobile mesh budget" if geometry_ok else "FAIL — profile, orientation, surface index or mesh budget check"))
 				else:
 					lines.append("GEOMETRY CHECK: FAIL — POP vertex array is empty")
 			else:
-				lines.append("GEOMETRY CHECK: FAIL — POP surface index 5 is absent")
+				lines.append("GEOMETRY CHECK: FAIL — POP surface metadata index is invalid")
 	lines.append("")
 	lines.append("GENERATION EVENTS:")
 	for event in pop_debug_events:
