@@ -7951,10 +7951,11 @@ func _apply_building_paint_visuals(
 	var interior_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
-	var painted_surface_index := 2 if building_body_type == "Skyscraper Body" else 0
+	var active_building_body_type := str(building.get_meta("building_body_type", building_body_type))
+	var painted_surface_index := 2 if active_active_building_body_type == "Skyscraper Body" else 0
 	var exterior_base_material := (
 		_create_stage_5_2_graphite_facade_material()
-		if building_body_type == "Skyscraper Body"
+		if active_building_body_type == "Skyscraper Body"
 		else _create_stage_5_1_exterior_concrete_material()
 	)
 	# The skyscraper's graphite structure is a fixed architectural finish that
@@ -7962,7 +7963,7 @@ func _apply_building_paint_visuals(
 	# buildings continue to use the selected exterior paint colour.
 	var applied_exterior_base_color := (
 		Color("#0A1B2B")
-		if building_body_type == "Skyscraper Body"
+		if active_building_body_type == "Skyscraper Body"
 		else next_exterior_color
 	)
 	var exterior_material: Material
@@ -7974,11 +7975,11 @@ func _apply_building_paint_visuals(
 	else:
 		var solid_exterior_material := exterior_base_material.duplicate() as StandardMaterial3D
 		solid_exterior_material.albedo_color = applied_exterior_base_color
-		if building_body_type == "Skyscraper Body":
+		if active_building_body_type == "Skyscraper Body":
 			solid_exterior_material.metallic = 0.24
 			solid_exterior_material.roughness = 0.54
 		exterior_material = solid_exterior_material
-	if building_body_type == "Skyscraper Body" and next_exterior_gradient_enabled:
+	if active_building_body_type == "Skyscraper Body" and next_exterior_gradient_enabled:
 		var skyscraper_gradient_material := exterior_material as ShaderMaterial
 		skyscraper_gradient_material.set_shader_parameter("surface_metallic", 0.24)
 		skyscraper_gradient_material.set_shader_parameter("surface_roughness", 0.54)
