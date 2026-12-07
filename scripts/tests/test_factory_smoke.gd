@@ -1278,6 +1278,9 @@ func _run_test_factory_test() -> void:
 	if ramp_collision_count != 18 or landing_collision_count != 18:
 		_fail("The stair ramps and transfer landings must be inside the external staircase collider.")
 		return
+	if external_stair_collision.find_child("ExternalStairStructureCollisionShape", false, false) != null or not bool(building.get_meta("stair_full_mesh_collider_removed", false)):
+		_fail("The solid stair-step trimesh must be absent so its vertical risers cannot block the player.")
+		return
 	if str(building.get_meta("floor_surface_profile", "")) != "stage_5_3_selected_pattern_continuous_on_all_room_corridor_and_stair_walkable_tops_with_0_8m_base_tile_scale_and_9_4mm_grout":
 		_fail("Interior floor slabs must use the new shared neutral floor finish without reintroducing floor flicker.")
 		return
