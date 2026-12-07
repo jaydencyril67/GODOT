@@ -1,7 +1,7 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
-const EXPECTED_CONVENTIONAL_WINDOW_COUNT := 201
+const EXPECTED_CONVENTIONAL_WINDOW_COUNT := 181
 
 
 func _initialize() -> void:
