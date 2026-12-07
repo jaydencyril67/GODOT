@@ -1460,7 +1460,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_frame_material_stage", "5.6")
 	building.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
 	building.set_meta("glazing_material_stage", "5.6")
-	building.set_meta("glazing_material_profile", _get_building_glass_profile_name())
+	building.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name() if building_body_type == "Skyscraper Body" else _get_building_glass_profile_name())
 	building.set_meta("glazing_type", glass_type)
 	building.set_meta("door_material_stage", "5.6")
 	building.set_meta("door_material_profile", "satin_finished_panels_with_dark_metal_hardware")
@@ -1472,7 +1472,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_elevation_count", 4)
 	building.set_meta("material_inspection_floor_count", floor_count)
 	building.set_meta("material_inspection_room_count", total_room_count)
-	building.set_meta("reflection_finish_profile", "soft_satin_low_gloss_glass_and_metal")
+	building.set_meta("reflection_finish_profile", "high_performance_reflective_vision_glass_anodised_aluminium_and_dark_spandrels" if building_body_type == "Skyscraper Body" else "soft_satin_low_gloss_glass_and_metal")
 	building.set_meta("exterior_facade_design_profile", "unitised_floor_to_floor_reflective_vision_glass_with_slab_edge_spandrels_and_integrated_aluminium_mullions" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
@@ -2502,6 +2502,7 @@ func _build_test_factory_building() -> void:
 		window_interaction_area = null
 		window_collision_shapes.clear()
 		window_interaction_shapes.clear()
+		building.set_meta("window_openable_count", 0)
 		building.set_meta("openable_window_system_enabled", false)
 	_build_balcony_door_system(building)
 
@@ -5860,7 +5861,7 @@ func _append_skyscraper_structural_frame(frame_tool: SurfaceTool, unit_box: BoxM
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		for facade_z in [-half_depth, half_depth]:
-			var is_front := facade_z > 0.0
+			var is_front: bool = facade_z > 0.0
 			var balcony_centres := _get_balcony_door_centers_for_floor(floor_index, is_front)
 			var openings := _get_skyscraper_curtainwall_openings(
 				0, balcony_centres, is_front and floor_index == 0, false
