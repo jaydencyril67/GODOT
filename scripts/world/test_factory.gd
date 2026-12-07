@@ -5017,7 +5017,7 @@ func _get_lobby_identity_panel_layout(
 		float(lobby_record.get("room_right_x", 0.0)) - float(lobby_record.get("room_left_x", 0.0))
 	)
 	# Preserve the merged two-bay identity explicitly through either wall-mount path.
-	var merged_bay_count := merged_bay_count
+	var merged_bay_count := int(lobby_record.get("merged_bay_count", 2))
 	var standard_bay_width := float(lobby_record.get("standard_bay_width_metres", lobby_width / maxf(1.0, float(merged_bay_count))))
 	var row_outer_wall_z := building_size.y * 0.5 - 0.2
 	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
