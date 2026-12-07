@@ -952,8 +952,12 @@ func _run_test_factory_test() -> void:
 	if ceiling_image == null or ceiling_image.get_width() != 256 or ceiling_image.get_height() != 256 or ceiling_image.get_format() != Image.FORMAT_L8 or ceiling_image.get_mipmap_count() <= 0:
 		_fail("Premium ceiling finish must use one compact 256×256 mipmapped luminance texture.")
 		return
-	if not _has_complete_planar_uvs(building_visual.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_floors.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_walls.mesh as ArrayMesh) or not _has_complete_planar_uvs(interior_ceilings.mesh as ArrayMesh):
-		_fail("Stage 5.7 must write finite, per-vertex planar UV coordinates to all four textured building meshes.")
+	var building_uvs_ok := _has_complete_planar_uvs(building_visual.mesh as ArrayMesh)
+	var floor_uvs_ok := _has_complete_planar_uvs(interior_floors.mesh as ArrayMesh)
+	var wall_uvs_ok := _has_complete_planar_uvs(interior_walls.mesh as ArrayMesh)
+	var ceiling_uvs_ok := _has_complete_planar_uvs(interior_ceilings.mesh as ArrayMesh)
+	if not building_uvs_ok or not floor_uvs_ok or not wall_uvs_ok or not ceiling_uvs_ok:
+		_fail("Stage 5.7 planar UV failure: facade=%s floors=%s walls=%s ceilings=%s." % [building_uvs_ok, floor_uvs_ok, wall_uvs_ok, ceiling_uvs_ok])
 		return
 	if str(factory.get_meta("material_optimization_stage", "")) != "5.7" or str(building.get_meta("material_optimization_stage", "")) != "5.7" or int(factory.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or int(building.get_meta("texture_memory_estimate_bytes", -1)) != 283988 or not bool(building.get_meta("texture_memory_estimate_includes_mipmaps", false)):
 		_fail("Stage 5.7 must record its four-texture, mipmap-inclusive memory estimate and material optimization profile.")
