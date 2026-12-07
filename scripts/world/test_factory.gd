@@ -5857,6 +5857,10 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
 	skyscraper_awning_window_glass_multimesh.name = "TestBuildingSkyscraperAwningWindows"
 	skyscraper_awning_window_glass_multimesh.multimesh = glass_multimesh
+	# Re-enable on the resource as exposed by the instance; the node assignment
+	# can reset MultiMesh feature flags on some renderer/resource paths.
+	skyscraper_awning_window_glass_multimesh.multimesh.use_custom_data = true
+	glass_multimesh = skyscraper_awning_window_glass_multimesh.multimesh
 	skyscraper_awning_window_glass_multimesh.material_override = curtainwall_material
 	skyscraper_awning_window_glass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skyscraper_awning_window_glass_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
