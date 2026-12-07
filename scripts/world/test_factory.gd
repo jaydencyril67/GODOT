@@ -2455,11 +2455,7 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.set_meta("shared_metalwork_batch", true)
 	building.add_child(stair_rail_visual)
 
-	var glazing_material: Material
-	if building_body_type == "Conventional Body":
-		glazing_material = _create_building_glass_material()
-	else:
-		glazing_material = _create_conventional_vision_glass_material()
+	var glazing_material: Material = _create_conventional_vision_glass_material()
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
@@ -2475,9 +2471,7 @@ func _build_test_factory_building() -> void:
 	glazing_visual.set_meta("texture_count", 0)
 	glazing_visual.set_meta("glazing_tint_profile", "dark_reflective_opaque_graphite_blue")
 	glazing_visual.set_meta("finish_detail_stage", "5.6")
-	var glazing_material_profile := _get_building_glass_profile_name()
-	if building_body_type == "Skyscraper Body":
-		glazing_material_profile = "opaque_dark_navy_vision_glass_matched_to_skyscraper"
+	var glazing_material_profile := "opaque_dark_navy_vision_glass_matched_to_skyscraper"
 	glazing_visual.set_meta("glazing_material_profile", glazing_material_profile)
 	building.add_child(glazing_visual)
 
