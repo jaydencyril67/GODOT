@@ -41,5 +41,4 @@ void fragment() {
 	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_strength;
 	CLEARCOAT = 0.14;
-	CLEARCOAT_GLOSS = 0.55;
 }
