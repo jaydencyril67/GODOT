@@ -7741,8 +7741,8 @@ func _update_movement_diagnostics(
 
 
 
-func _process(_delta: float) -> void:
-	_update_pop_debug_panel()
+func _process(delta: float) -> void:
+	_update_pop_debug_panel(delta)
 	if is_instance_valid(building_worksite):
 		return
 	_update_camera()
@@ -7829,6 +7829,7 @@ var pop_debug_body: VBoxContainer
 var pop_debug_output: RichTextLabel
 var pop_debug_toggle: Button
 var pop_debug_collapsed := false
+var pop_debug_refresh_elapsed := 0.0
 
 
 func _record_pop_debug(stage: String, detail: String) -> void:
@@ -7924,13 +7925,16 @@ func _get_pop_debug_report() -> String:
 				if not vertices.is_empty():
 					var min_y := INF
 					var max_y := -INF
-					var low_vertices := 0
+					var min_profile_y := INF
+					var max_profile_y := -INF
 					for vertex in vertices:
 						min_y = minf(min_y, vertex.y)
 						max_y = maxf(max_y, vertex.y)
-						if vertex.y < 0.0:
-							low_vertices += 1
-					lines.append("POP Y range: %.4f to %.4f m | below-origin vertices: %d" % [min_y, max_y, low_vertices])
+						var floor_local_y := fposmod(vertex.y, FLOOR_TO_FLOOR_HEIGHT)
+						min_profile_y = minf(min_profile_y, floor_local_y)
+						max_profile_y = maxf(max_profile_y, floor_local_y)
+					lines.append("POP world Y range: %.4f to %.4f m" % [min_y, max_y])
+					lines.append("Per-floor profile range: %.4f to %.4f m | variation: %.4f m" % [min_profile_y, max_profile_y, max_profile_y - min_profile_y])
 					var triangle_count := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
 					var downward := 0
 					var upward := 0
@@ -7946,8 +7950,7 @@ func _get_pop_debug_report() -> String:
 						elif normal.y > 0.01:
 							upward += 1
 					lines.append("Triangle orientation: %d downward | %d upward | %d total" % [downward, upward, triangle_count])
-					lines.append("Measured height variation: %.4f m" % (max_y - min_y))
-					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile" if max_y - min_y > 0.05 else "FAIL — surface appears flat"))
+					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile" if max_profile_y - min_profile_y > 0.05 else "FAIL — surface appears flat"))
 				else:
 					lines.append("GEOMETRY CHECK: FAIL — POP vertex array is empty")
 			else:
@@ -7959,7 +7962,11 @@ func _get_pop_debug_report() -> String:
 	return "\\n".join(lines)
 
 
-func _update_pop_debug_panel() -> void:
+func _update_pop_debug_panel(delta: float) -> void:
 	if not is_instance_valid(pop_debug_output) or pop_debug_collapsed:
 		return
+	pop_debug_refresh_elapsed += delta
+	if pop_debug_refresh_elapsed < 1.0:
+		return
+	pop_debug_refresh_elapsed = 0.0
 	pop_debug_output.text = _get_pop_debug_report()
