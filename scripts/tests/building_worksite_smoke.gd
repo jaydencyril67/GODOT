@@ -376,7 +376,7 @@ func _run_building_worksite_test() -> void:
 		return
 	floor_slider.value = 17.0
 	await process_frame
-	if not floor_availability_hint.text.contains("STAIRS + PAIRED ELEVATORS") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 22 M"):
+	if not floor_availability_hint.text.contains("EXTERNAL STAIR + SINGLE ELEVATOR") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 22 M"):
 		_fail("Sliding to seventeen floors must immediately preview the access systems, roof rule and required footprint.")
 		return
 	modal.call("_confirm")
@@ -537,7 +537,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 3 or rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS":
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS":
 		_fail("Applying the smaller footprint must automatically reduce the ordinary room count to eight because the external staircase uses no interior room area.")
 		return
 
@@ -1401,8 +1401,8 @@ func _run_building_worksite_test() -> void:
 	if rebuilt_elevator == null or int(rebuilt_elevator.get_meta("floor_count", -1)) != 17:
 		_fail("Both Test Factory elevators must be rebuilt to serve the selected 17 floors.")
 		return
-	if int(rebuilt_elevator.get_meta("landing_count", -1)) != 34 or int(rebuilt_elevator.get_meta("floor_selector_button_count", -1)) != 34:
-		_fail("The paired elevator landings and destination buttons must follow the new floor count.")
+	if int(rebuilt_elevator.get_meta("landing_count", -1)) != 17 or int(rebuilt_elevator.get_meta("floor_selector_button_count", -1)) != 17:
+		_fail("The single elevator landing doors and destination buttons must follow the new floor count.")
 		return
 
 	for required_node in [
@@ -1418,7 +1418,7 @@ func _run_building_worksite_test() -> void:
 			_fail("The existing Test Factory component is missing after the floor-count rebuild: " + required_node)
 			return
 	if rebuilt_elevator.find_child("ElevatorDestinationPanel3D", true, false) == null:
-		_fail("The paired elevator destination panels must remain in the Test Factory.")
+		_fail("The single elevator destination panel must remain in the Test Factory.")
 		return
 	if str(rebuilt_building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(rebuilt_building.get_meta("stage_5_5_preserved", false)):
 		_fail("The existing Test Factory finish stages must remain unchanged.")
