@@ -110,7 +110,7 @@ static func _append_deformed_rect_surface(
 	ceiling_y: float,
 	medallion_centres: Array[Vector2]
 ) -> void:
-	var columns := clampi(ceili(width / MAX_GRID_SPACING_METRES), 8, 64)
+	var columns := clampi(ceili(width / MAX_GRID_SPACING_METRES), 8, 256)
 	var rows := clampi(ceili(depth / MAX_GRID_SPACING_METRES), 8, 64)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
