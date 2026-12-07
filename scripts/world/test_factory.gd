@@ -2455,7 +2455,7 @@ func _build_test_factory_building() -> void:
 	stair_rail_visual.set_meta("shared_metalwork_batch", true)
 	building.add_child(stair_rail_visual)
 
-	var glazing_material := _create_conventional_vision_glass_material()
+	var glazing_material := _create_conventional_vision_glass_material() if building_body_type == "Conventional Body" else _create_building_glass_material()
 
 	var glazing_visual := MeshInstance3D.new()
 	glazing_visual.name = "TestBuildingGlazing"
