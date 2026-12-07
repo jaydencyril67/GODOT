@@ -3899,7 +3899,7 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 		var safe_left := left_window + minimum_clearance
 		var safe_right := right_window - minimum_clearance
 		if safe_right >= safe_left:
-			safe_centers.append((safe_left + safe_right) * 0.5
+			safe_centers.append((safe_left + safe_right) * 0.5)
 
 	# The rear elevation also contains the dedicated vertical-access core.
 	# Its opaque wall span can carry structural piers without competing with rooms.
