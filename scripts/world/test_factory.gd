@@ -957,7 +957,7 @@ func _apply_building_space_planar_uvs(source_mesh: ArrayMesh) -> ArrayMesh:
 			for vertex_index in range(normals.size()):
 				normals[vertex_index] = Vector3.ZERO
 			var indices: PackedInt32Array = surface_arrays[Mesh.ARRAY_INDEX]
-			var triangle_count := int(indices.size() / 3) if not indices.is_empty() else int(vertices.size() / 3)
+			var triangle_count := floori(float(indices.size()) / 3.0) if not indices.is_empty() else floori(float(vertices.size()) / 3.0)
 			for triangle_index in range(triangle_count):
 				var index_a := int(indices[triangle_index * 3]) if not indices.is_empty() else triangle_index * 3
 				var index_b := int(indices[triangle_index * 3 + 1]) if not indices.is_empty() else triangle_index * 3 + 1
