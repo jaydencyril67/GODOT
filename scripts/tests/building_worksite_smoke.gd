@@ -1183,14 +1183,14 @@ func _run_building_worksite_test() -> void:
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
-	var concealed_instance_color := sliding_doors.multimesh.get_instance_color(0)
-	var sliding_door_material := sliding_doors.material_override as StandardMaterial3D
+	var concealed_instance_data := sliding_doors.multimesh.get_instance_custom_data(0)
+	var sliding_door_material := sliding_doors.material_override as ShaderMaterial
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	if not sliding_doors.multimesh.use_colors or not is_zero_approx(concealed_instance_color.a) or sliding_door_material == null or sliding_door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
-		_fail("Fully retracted sliding panels must be hidden through transparent per-instance colour while staying in the shared MultiMesh.")
+	if not sliding_doors.multimesh.use_custom_data or not is_zero_approx(concealed_instance_data.a) or sliding_door_material == null or not sliding_door_material.shader.code.contains("INSTANCE_CUSTOM.a") or not sliding_door_material.shader.code.contains("ALPHA = COLOR.a * instance_visibility"):
+		_fail("Fully retracted sliding panels must be hidden through shader-driven per-instance custom alpha while staying in the shared MultiMesh.")
 		return
 	if sliding_open_action != "Close":
 		_fail("The fixed doorway target must show Close after the sliding panels retract; got " + sliding_open_action)
