@@ -729,13 +729,13 @@ func _run_test_factory_test() -> void:
 		underside_min_y = minf(underside_min_y, underside_vertex.y)
 		underside_max_y = maxf(underside_max_y, underside_vertex.y)
 	if (
-		not is_equal_approx(underside_max_y, 35.812)
+		not is_equal_approx(underside_max_y, 35.788)
 		or underside_max_y - underside_min_y < 0.20
 		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "height_deformed_slab_underside_skin"
 		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
 		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
 	):
-		_fail("The actual slab underside must have measurable stepped POP relief inside the existing floor mesh; a flat backing plane or detached ceiling is not accepted.")
+		_fail("The POP skin must sit 12 mm below the slab underside, expose its raised tray field, and remain integrated into the existing floor mesh.")
 		return
 	var ceiling_normals: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_NORMAL]
 	if ceiling_normals.size() != ceiling_vertices.size():
