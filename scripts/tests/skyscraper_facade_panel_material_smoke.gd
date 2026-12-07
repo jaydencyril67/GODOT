@@ -35,9 +35,9 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	var facade_material := facade.material_override as ShaderMaterial
 	var building_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var graphite_facade_material := building_visual.get_surface_override_material(2) as StandardMaterial3D if building_visual != null else null
-	var shared_vision_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
-	if facade_material == null or facade_material != shared_vision_material:
-		_fail("The skyscraper curtain wall must use the exact shared opaque vision-glass material resource.")
+	var blue_skyscraper_material := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
+	if facade_material == null or facade_material != blue_skyscraper_material:
+		_fail("The skyscraper curtain wall must use its dedicated shared blue architectural-glass material.")
 		return
 	if operable_panels.material_override != facade_material:
 		_fail("Operable window panels must use the exact same material resource as the surrounding fixed facade panels.")
@@ -49,21 +49,21 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	else:
 		graphite_material_debug = "material missing; building_visual=%s; building_body_type=%s" % [str(building_visual != null), str(building.get_meta("building_body_type", ""))]
 	if graphite_facade_material == null or graphite_facade_material.albedo_color != Color("#0A1B2B") or not is_equal_approx(graphite_facade_material.roughness, 0.54) or not is_equal_approx(graphite_facade_material.metallic, 0.24):
-		_fail("The surrounding skyscraper graphite facade must expose the approved #0A1B2B / 0.24 metallic / 0.54 roughness finish. Actual: %s" % graphite_material_debug)
+		_fail("The surrounding skyscraper graphite structure must retain the approved #0A1B2B / 0.24 metallic / 0.54 roughness finish. Actual: %s" % graphite_material_debug)
 		return
 	if facade_material.shader == null or not facade_material.shader.code.contains("depth_draw_opaque") or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
 		_fail("The shared facade panel material must remain opaque and must not add a separate clearcoat finish.")
 		return
 	if (
-		facade_material.get_shader_parameter("base_tint") != Color("#0A1B2B")
-		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_roughness")), 0.54)
-		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_metallic")), 0.24)
-		or not is_equal_approx(float(facade_material.get_shader_parameter("specular_strength")), 0.5)
-		or not is_equal_approx(float(facade_material.get_shader_parameter("fresnel_strength")), 0.0)
-		or facade_material.get_shader_parameter("reflected_sky_tint") != Color("#0A1B2B")
-		or graphite_facade_material.albedo_color != facade_material.get_shader_parameter("base_tint")
-		or not is_equal_approx(graphite_facade_material.roughness, float(facade_material.get_shader_parameter("surface_roughness")))
-		or not is_equal_approx(graphite_facade_material.metallic, float(facade_material.get_shader_parameter("surface_metallic")))
+		facade_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_roughness")), 0.22)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_metallic")), 0.16)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("specular_strength")), 0.72)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("fresnel_strength")), 0.30)
+		or facade_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
+		or graphite_facade_material.albedo_color == facade_material.get_shader_parameter("base_tint")
+		or not is_equal_approx(graphite_facade_material.roughness, 0.54)
+		or not is_equal_approx(graphite_facade_material.metallic, 0.24)
 	):
 		_fail("Skyscraper window panels must retain the shared facade colour and broad controlled reflection response.")
 		return
