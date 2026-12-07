@@ -5592,11 +5592,22 @@ func _get_planned_window_opening_count() -> int:
 	if building_body_type == "Skyscraper Body":
 		return 0
 	var planned_count := 0
-	var short_elevation_count := _get_short_elevation_window_centers().size() * 2
+	# Count exactly the openings that the shared window builder is allowed to
+	# emit. End-wall openings can be rejected where the attached external stair
+	# tower occupies the rear-side window bay.
 	for floor_index in range(floor_count):
-		planned_count += _get_room_window_centers_for_floor(floor_index, false).size()
-		planned_count += _get_room_window_centers_for_floor(floor_index, true).size()
-		planned_count += short_elevation_count
+		for center_value in _get_room_window_centers_for_floor(floor_index, false):
+			if _is_window_opening_room_owned(0, floor_index, "rear", float(center_value)):
+				planned_count += 1
+		for center_value in _get_room_window_centers_for_floor(floor_index, true):
+			if _is_window_opening_room_owned(0, floor_index, "front", float(center_value)):
+				planned_count += 1
+		for center_value in _get_short_elevation_window_centers():
+			var center := float(center_value)
+			if _is_window_opening_room_owned(1, floor_index, "left", center):
+				planned_count += 1
+			if _is_window_opening_room_owned(1, floor_index, "right", center):
+				planned_count += 1
 	return planned_count
 
 
