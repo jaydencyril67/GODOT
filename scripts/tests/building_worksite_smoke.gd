@@ -1174,7 +1174,7 @@ func _run_building_worksite_test() -> void:
 			_fail("Every floor design must have its own exact texture and intended building-space tile scale: " + design_name)
 			return
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
-	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0 or str(sliding_doors.get_meta("handle_profile", "")) != "recessed_flush_pull_pockets_on_both_faces" or str(sliding_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_sliding_guides_and_recessed_flush_pull_handles":
+	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0 or str(sliding_doors.get_meta("handle_profile", "")) != "recessed_flush_pull_pockets_on_both_faces" or str(sliding_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_sliding_guides_and_recessed_flush_pull_handles" or int(sliding_doors.get_meta("recessed_pull_pocket_count_per_leaf", -1)) != 2:
 		_fail("Sliding room doors must use recessed flush pull pockets on both faces and must not retain hinged hardware.")
 		return
 	var sliding_opening_targets := rebuilt_building.find_child("RoomDoorOpeningInteractionTargets", true, false) as Area3D
