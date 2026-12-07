@@ -2286,11 +2286,18 @@ func _run_test_factory_test() -> void:
 		_fail("The 10 × 10 m building must keep the entrance clear, omit lobby-side windows that cannot fit, and preserve valid room-owned end-wall glazing.")
 		return
 	for pop_design_name in all_pop_designs:
-		var compact_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
-		if compact_pop_mesh == null:
-			_fail("Every POP design must remain available on the minimum 10 × 10 m footprint: " + pop_design_name)
+		var compact_pop_tool := SurfaceTool.new()
+		compact_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not bool(factory.call("_append_pop_ceiling_design_geometry", compact_pop_tool, pop_design_name)):
+			_fail("Every POP design must write directly into the floor underside on the minimum 10 × 10 m footprint: " + pop_design_name)
 			return
-		var compact_pop_vertices: PackedVector3Array = compact_pop_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		compact_pop_tool.generate_normals()
+		compact_pop_tool.index()
+		var compact_pop_arrays: Array = compact_pop_tool.commit_to_arrays()
+		var compact_pop_vertices: PackedVector3Array = compact_pop_arrays[Mesh.ARRAY_VERTEX]
+		if compact_pop_vertices.is_empty():
+			_fail("Compact-building POP geometry must not be empty: " + pop_design_name)
+			return
 		for compact_vertex in compact_pop_vertices:
 			if absf(compact_vertex.x) > 5.001 or absf(compact_vertex.z) > 5.001:
 				_fail("Compact-building POP geometry must remain inside the 10 × 10 m shell: " + pop_design_name)
@@ -2351,11 +2358,18 @@ func _run_test_factory_test() -> void:
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	for pop_design_name in all_pop_designs:
-		var compact_multi_pop_mesh := factory.call("_build_pop_ceiling_design_mesh", pop_design_name) as ArrayMesh
-		if compact_multi_pop_mesh == null:
-			_fail("Every POP profile must remain valid for a compact two-floor building: " + pop_design_name)
+		var compact_multi_pop_tool := SurfaceTool.new()
+		compact_multi_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if not bool(factory.call("_append_pop_ceiling_design_geometry", compact_multi_pop_tool, pop_design_name)):
+			_fail("Every POP design must write directly into the floor underside on a compact two-floor building: " + pop_design_name)
 			return
-		var compact_multi_vertices: PackedVector3Array = compact_multi_pop_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		compact_multi_pop_tool.generate_normals()
+		compact_multi_pop_tool.index()
+		var compact_multi_pop_arrays: Array = compact_multi_pop_tool.commit_to_arrays()
+		var compact_multi_vertices: PackedVector3Array = compact_multi_pop_arrays[Mesh.ARRAY_VERTEX]
+		if compact_multi_vertices.is_empty():
+			_fail("Compact multi-floor POP geometry must not be empty: " + pop_design_name)
+			return
 		for compact_multi_vertex in compact_multi_vertices:
 			var compact_floor_index := floori(compact_multi_vertex.y / 3.6)
 			if compact_floor_index < 1 and (
