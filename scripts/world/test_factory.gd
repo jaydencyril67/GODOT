@@ -1850,7 +1850,7 @@ func _build_test_factory_building() -> void:
 	var external_stair_surface_geometry := SurfaceTool.new()
 	external_stair_surface_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var external_stair_rail_geometry := SurfaceTool.new()
-	external_window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	external_stair_rail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var external_stair_detail_geometry := SurfaceTool.new()
 	external_stair_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_surface_plane := PlaneMesh.new()
