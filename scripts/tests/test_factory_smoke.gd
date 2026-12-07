@@ -975,8 +975,9 @@ func _run_test_factory_test() -> void:
 		return
 	var interior_details := building.find_child("TestBuildingInteriorDetails", true, false) as MeshInstance3D
 	var stair_railings := building.find_child("TestBuildingStairRailings", true, false) as MeshInstance3D
+	var window_frames := building.find_child("TestBuildingWindowFrames", true, false) as MeshInstance3D
 	var stair_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-	if stair_floors == null or stair_railings == null:
+	if stair_floors == null or stair_railings == null or window_frames == null:
 		_fail("The staircase finish surfaces and railings must both exist.")
 		return
 	var stair_finish_material := stair_floors.get_surface_override_material(4) as StandardMaterial3D
@@ -990,8 +991,8 @@ func _run_test_factory_test() -> void:
 	if interior_details == null or stair_railings == null:
 		_fail("Stage 4.2 must provide combined interior-detail and stair-railing meshes.")
 		return
-	if int(stair_railings.get_meta("window_frame_opening_count", -1)) != 181 or int(stair_railings.get_meta("window_frame_component_count", -1)) != 724 or str(stair_railings.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(stair_railings.get_meta("finish_detail_stage", "")) != "5.6" or not bool(stair_railings.get_meta("shared_metalwork_batch", false)):
-		_fail("All 181 fixed window frames must use satin aluminium in the existing combined metalwork batch.")
+	if int(window_frames.get_meta("window_frame_opening_count", -1)) != 181 or int(window_frames.get_meta("window_frame_component_count", -1)) != 724 or str(window_frames.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(window_frames.get_meta("finish_detail_stage", "")) != "5.6" or not bool(window_frames.get_meta("shared_metalwork_batch", false)):
+		_fail("All 181 fixed window frames must use satin aluminium in their shared combined frame mesh.")
 		return
 	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
