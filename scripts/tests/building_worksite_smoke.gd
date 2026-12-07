@@ -1295,7 +1295,7 @@ func _run_building_worksite_test() -> void:
 	var paint_only_curtainwall := paint_only_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if paint_only_building != null else null
 	var paint_only_glass_material := paint_only_curtainwall.material_override as StandardMaterial3D if paint_only_curtainwall != null else null
 	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(paint_only_glass_material.albedo_color.a, 1.0) or paint_only_glass_material.albedo_color != Color("#17232D") or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
+	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(paint_only_glass_material.albedo_color.a, 1.0) or paint_only_glass_material.albedo_color != Color("#102B49") or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
 		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall while recoloring the structural frame and interior walls.")
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
