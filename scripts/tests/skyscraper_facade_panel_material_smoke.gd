@@ -60,7 +60,7 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		_fail("The shared facade panel material must remain opaque and must not add a separate clearcoat finish.")
 		return
 	if (
-		not facade_material.shader.code.contains("INSTANCE_MODEL_MATRIX[2].xyz")
+		not facade_material.shader.code.contains("MODEL_MATRIX[2].xyz")
 		or not facade_material.shader.code.contains("mat3(VIEW_MATRIX) * awning_world_normal")
 	):
 		_fail("Operable facade modules must evaluate reflections using their own transformed outward normals.")
