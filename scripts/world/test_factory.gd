@@ -89,6 +89,9 @@ const ENTRANCE_DOOR_TRANSITION_SECONDS := 0.42
 const ENTRANCE_DOOR_HOLD_OPEN_SECONDS := 4.0
 const ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS := 0.20
 const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(12.6, 2.95, 2.8)
+const ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH := 1.10
+const ENTRANCE_DOOR_SLIDING_LEAF_WIDTH := 2.36
+const ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE := Vector3(3.6, 2.95, 2.8)
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const FLOOR_FINISH_SURFACE_OFFSET := 0.003
 const CORRIDOR_HALF_WIDTH := 1.6
@@ -408,7 +411,7 @@ var entrance_door_system: Node3D
 var entrance_door_leaves: Array[AnimatableBody3D] = []
 var window_interaction_area: Area3D
 var window_interaction_shapes: Array[CollisionShape3D] = []
-var entrance_door_tween: Tween
+var entrance_door_leaf_tweens: Dictionary = {}
 var entrance_door_open := false
 var entrance_door_closing := false
 var entrance_door_auto_close_remaining := 0.0
@@ -1623,22 +1626,35 @@ func _build_test_factory_building() -> void:
 	building.set_meta("dynamic_interior_light_count", 0)
 	building.set_meta("interior_light_shadow_count", 0)
 	var entrance_uses_glazing := door_design == "Glass"
+	var entrance_is_sliding := room_door_type == "Sliding"
+	var entrance_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if entrance_is_sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
+	var entrance_pair_width := entrance_leaf_width * 2.0
+	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "active_leaf_with_independent_secondary_wide_access_push_pull"
 	building.set_meta("front_entry_glass_panel_count", 5 if entrance_uses_glazing else 3)
 	building.set_meta("front_entry_fixed_glass_panel_count", 3)
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
 	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
-	building.set_meta("front_entry_door_leaf_width_metres", 2.36)
-	building.set_meta("front_entry_door_clear_passage_width", 4.72)
+	building.set_meta("front_entry_door_leaf_width_metres", entrance_leaf_width)
+	building.set_meta("front_entry_door_clear_passage_width", entrance_pair_width if entrance_is_sliding else entrance_leaf_width)
+	building.set_meta("front_entry_door_wide_clear_passage_width_metres", entrance_pair_width)
+	building.set_meta("front_entry_door_primary_leaf_index", 0)
+	building.set_meta("front_entry_door_primary_leaf_active_by_default", not entrance_is_sliding)
+	building.set_meta("front_entry_door_secondary_leaf_independent", not entrance_is_sliding)
+	building.set_meta("front_entry_door_secondary_leaf_role", "paired_sliding_leaf" if entrance_is_sliding else "independent_wide_access")
+	building.set_meta("front_entry_door_normal_opening_mode", "paired_sliding" if entrance_is_sliding else "single_active_leaf")
+	building.set_meta("front_entry_door_push_pull_direction_profile", "not_applicable" if entrance_is_sliding else "push_from_exterior_pull_from_interior")
 	building.set_meta("front_entry_door_state", "closed")
 	building.set_meta("front_entry_door_type", room_door_type)
 	building.set_meta("front_entry_door_design", door_design)
-	building.set_meta("front_entry_door_opening_style", "paired_center_split_horizontal_sliding_apart" if room_door_type == "Sliding" else "double_leaf_center_split_hinged_swing")
+	building.set_meta("front_entry_door_opening_style", entrance_opening_style)
 	building.set_meta("front_entry_door_closed_gap_metres", 0.0)
 	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
-	building.set_meta("front_entry_door_closed_center_offset_metres", 1.18)
-	building.set_meta("front_entry_door_open_center_offset_metres", 4.85 if room_door_type == "Sliding" else 2.36)
-	building.set_meta("front_entry_door_transition_seconds", 0.45)
+	building.set_meta("front_entry_door_closed_center_offset_metres", entrance_leaf_width * 0.5)
+	building.set_meta("front_entry_door_open_center_offset_metres", 4.85 if entrance_is_sliding else entrance_leaf_width)
+	building.set_meta("front_entry_door_fixed_sidelight_width_metres", 3.52 - entrance_leaf_width)
+	building.set_meta("front_entry_door_fixed_sidelight_center_offset_metres", (3.52 + entrance_leaf_width) * 0.5)
+	building.set_meta("front_entry_door_transition_seconds", ENTRANCE_DOOR_TRANSITION_SECONDS)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
 	building.set_meta("room_doors_per_floor", rooms_per_floor)
@@ -3506,11 +3522,16 @@ func _append_stage_3_3_entrance_detail(
 	var entry_frame_z := building_size.y * 0.5 + 0.22
 	var pane_z := building_size.y * 0.5 + 0.075
 
-	# Outer jambs and the two side-light mullions form a clean glazed portal.
+	# The full portal remains 7.04 m wide. Push/Pull uses a compact central
+	# moving pair; the remaining width becomes fixed side-light glazing.
+	var moving_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if room_door_type == "Sliding" else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
+	var sidelight_inner_edge := moving_leaf_width
+	var sidelight_width := 3.52 - sidelight_inner_edge
+	var sidelight_center := (3.52 + sidelight_inner_edge) * 0.5
 	for jamb_x in [-3.52, 3.52]:
 		_append_box(facade_detail_tool, unit_box, Vector3(0.14, 3.28, 0.18),
 			Vector3(jamb_x, 1.70, entry_frame_z))
-	for mullion_x in [-2.36, 2.36]:
+	for mullion_x in [-sidelight_inner_edge, sidelight_inner_edge]:
 		_append_box(facade_detail_tool, unit_box, Vector3(0.10, 2.74, 0.16),
 			Vector3(mullion_x, 1.43, entry_frame_z))
 
@@ -3520,10 +3541,8 @@ func _append_stage_3_3_entrance_detail(
 	_append_box(facade_detail_tool, unit_box, Vector3(7.00, 0.10, 0.16),
 		Vector3(0.0, 2.79, entry_frame_z))
 
-	# Fixed side lights precisely fill the outer strips between the door leaves
-	# and the portal jambs: +/-2.36 m to +/-3.52 m, with no uncovered gap.
-	for side_center_x in [-2.94, 2.94]:
-		_append_box(glass_tool, unit_box, Vector3(1.16, 2.50, GLASS_PANE_DEPTH),
+	for side_center_x in [-sidelight_center, sidelight_center]:
+		_append_box(glass_tool, unit_box, Vector3(sidelight_width, 2.50, GLASS_PANE_DEPTH),
 			Vector3(side_center_x, 1.40, pane_z))
 	_append_box(glass_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
 		Vector3(0.0, 3.05, pane_z))
@@ -3531,8 +3550,11 @@ func _append_stage_3_3_entrance_detail(
 
 
 func _build_entrance_door_system(building: Node3D) -> void:
-	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
-		entrance_door_tween.kill()
+	for tween_value in entrance_door_leaf_tweens.values():
+		var old_tween: Tween = tween_value as Tween
+		if is_instance_valid(old_tween) and old_tween.is_running():
+			old_tween.kill()
+	entrance_door_leaf_tweens.clear()
 	entrance_door_leaves.clear()
 	entrance_door_open = false
 	entrance_door_closing = false
@@ -3543,12 +3565,17 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.name = "EntranceDoorSystem"
 	var design_profile := _get_door_design_profile()
 	var sliding := room_door_type == "Sliding"
-	var opening_style := "paired_center_split_horizontal_sliding_apart" if sliding else "double_leaf_center_split_hinged_swing"
+	var leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
+	var opening_style := "paired_center_split_horizontal_sliding_apart" if sliding else "active_leaf_with_independent_secondary_wide_access_push_pull"
 	entrance_door_system.set_meta("initial_state", "closed")
 	entrance_door_system.set_meta("door_type", room_door_type)
 	entrance_door_system.set_meta("door_design", door_design)
 	entrance_door_system.set_meta("opening_style", opening_style)
-	entrance_door_system.set_meta("leaf_width_metres", 2.36)
+	entrance_door_system.set_meta("leaf_width_metres", leaf_width)
+	entrance_door_system.set_meta("normal_entry_leaf_count", 1)
+	entrance_door_system.set_meta("wide_access_leaf_count", 2)
+	entrance_door_system.set_meta("secondary_leaf_requires_manual_activation", not sliding)
+	entrance_door_system.set_meta("push_from_exterior_pull_from_interior", not sliding)
 	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
 	entrance_door_system.set_meta("leaf_hardware_profile", str(design_profile["hardware_profile"]))
 	entrance_door_system.set_meta("finish_detail_stage", "5.6")
@@ -3556,8 +3583,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	entrance_door_system.set_meta("design_applied_to_entrance", true)
 	building.add_child(entrance_door_system)
 
-	# The presence sensor protects both opening styles and their complete moving
-	# envelope, so changing the selected door style does not remove safety.
+	# Keep obstruction detection matched to the active door movement envelope.
 	entrance_door_obstruction_sensor = Area3D.new()
 	entrance_door_obstruction_sensor.name = "EntranceDoorObstructionSensor"
 	entrance_door_obstruction_sensor.collision_layer = 0
@@ -3572,7 +3598,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	var obstruction_shape := CollisionShape3D.new()
 	obstruction_shape.name = "EntranceDoorObstructionShape"
 	var obstruction_box := BoxShape3D.new()
-	var obstruction_sensor_size := ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE if sliding else Vector3(12.6, 2.95, 5.2)
+	var obstruction_sensor_size := ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE if sliding else ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE
 	obstruction_box.size = obstruction_sensor_size
 	obstruction_shape.shape = obstruction_box
 	entrance_door_obstruction_sensor.add_child(obstruction_shape)
@@ -3586,38 +3612,47 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	var door_material := _create_door_surface_material()
 	door_material.clearcoat = 0.12
 	door_material.clearcoat_roughness = 0.34
-
-	var leaf_mesh := _create_entrance_door_leaf_mesh(2.36, 2.50)
+	var leaf_mesh := _create_entrance_door_leaf_mesh(leaf_width, 2.50)
 	if leaf_mesh == null or leaf_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Animated entrance door leaf mesh could not be generated.")
 		return
 
 	for leaf_index in range(2):
 		var side := -1.0 if leaf_index == 0 else 1.0
-		var leaf_pivot_x := side * 2.36
-		var leaf_panel_offset_x := -side * 1.18
+		var leaf_pivot_x := side * leaf_width
+		var leaf_panel_offset_x := -side * leaf_width * 0.5
 		var door_leaf := AnimatableBody3D.new()
 		door_leaf.name = "EntranceDoorLeafLeft" if leaf_index == 0 else "EntranceDoorLeafRight"
 		door_leaf.collision_layer = 1 | WORLD_INTERACTION_COLLISION_LAYER
 		door_leaf.collision_mask = 1
-		door_leaf.set_meta("interaction_type", "entrance_door")
-		door_leaf.set_meta("door_type", room_door_type)
-		door_leaf.set_meta("door_design", door_design)
 		door_leaf.sync_to_physics = true
 		door_leaf.position = Vector3(leaf_pivot_x, 0.0, building_size.y * 0.5 + 0.22)
 		door_leaf.rotation.y = 0.0
+		door_leaf.set_meta("interaction_type", "entrance_door")
+		door_leaf.set_meta("interaction_component", "door_leaf")
+		door_leaf.set_meta("door_type", room_door_type)
+		door_leaf.set_meta("door_design", door_design)
+		door_leaf.set_meta("leaf_index", leaf_index)
+		door_leaf.set_meta("door_role", "sliding_leaf" if sliding else ("primary_active" if leaf_index == 0 else "secondary_wide_access"))
+		door_leaf.set_meta("normal_entry_leaf", sliding or leaf_index == 0)
+		door_leaf.set_meta("secondary_leaf_requires_manual_activation", not sliding and leaf_index == 1)
+		door_leaf.set_meta("independently_operable", not sliding)
+		door_leaf.set_meta("door_open", false)
+		door_leaf.set_meta("door_closing", false)
+		door_leaf.set_meta("door_transitioning", false)
+		door_leaf.set_meta("open_from_exterior", true)
 		door_leaf.set_meta("closed_center_x", leaf_pivot_x)
-		door_leaf.set_meta("open_center_x", side * 6.03)
-		door_leaf.set_meta("closed_panel_center_x", side * 1.18)
-		door_leaf.set_meta("open_panel_center_x", side * 4.85)
+		door_leaf.set_meta("open_center_x", side * 6.03 if sliding else leaf_pivot_x)
+		door_leaf.set_meta("closed_panel_center_x", side * leaf_width * 0.5)
+		door_leaf.set_meta("open_panel_center_x", side * 4.85 if sliding else leaf_pivot_x)
 		door_leaf.set_meta("open_swing_angle", -side * PI * 0.5)
-		door_leaf.set_meta("leaf_width_metres", 2.36)
+		door_leaf.set_meta("leaf_width_metres", leaf_width)
 		door_leaf.set_meta("pivot_profile", "outer_edge_hinge" if not sliding else "horizontal_slide_carriage")
 
 		var door_collision := CollisionShape3D.new()
 		door_collision.name = "EntranceDoorLeafCollision"
 		var door_shape := BoxShape3D.new()
-		door_shape.size = Vector3(2.36, 2.50, 0.14)
+		door_shape.size = Vector3(leaf_width, 2.50, 0.14)
 		door_collision.shape = door_shape
 		door_collision.position = Vector3(leaf_panel_offset_x, 1.40, 0.0)
 		door_leaf.add_child(door_collision)
@@ -3636,38 +3671,45 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.set_meta("surface_finish_profile", str(design_profile["surface_finish_profile"]))
 		door_leaf.add_child(door_visual)
 
-		# Each visible pull gets its own physics ray target and follows the same
-		# hinge or sliding transform as its door leaf.
-		for handle_index in range(2):
-			var handle_side := -1.0 if handle_index == 0 else 1.0
-			var handle_target := Area3D.new()
-			handle_target.name = "EntranceDoorHandleInteractionArea_%d" % (handle_index + 1)
-			handle_target.position = Vector3(
-				leaf_panel_offset_x + handle_side * (2.36 * 0.5 - 0.16), 1.40, 0.115
-			)
-			handle_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
-			handle_target.collision_mask = 0
-			handle_target.monitoring = false
-			handle_target.monitorable = true
-			handle_target.set_meta("interaction_type", "entrance_door")
-			handle_target.set_meta("interaction_component", "door_handle")
-			handle_target.set_meta("handle_side", "left" if handle_side < 0.0 else "right")
-			var handle_hit_shape := CollisionShape3D.new()
-			handle_hit_shape.name = "EntranceDoorHandleHitShape"
-			var handle_hit_box := BoxShape3D.new()
-			handle_hit_box.size = Vector3(0.22, 0.72, 0.24)
-			handle_hit_shape.shape = handle_hit_box
-			handle_target.add_child(handle_hit_shape)
-			door_leaf.add_child(handle_target)
+		# Each leaf has matching push/pull handles and interaction targets on both faces.
+		for face_index in range(2):
+			var face_sign := 1.0 if face_index == 0 else -1.0
+			var face_name := "exterior" if face_sign > 0.0 else "interior"
+			for handle_index in range(2):
+				var handle_side := -1.0 if handle_index == 0 else 1.0
+				var handle_target := Area3D.new()
+				var handle_suffix := "" if face_index == 0 else "_Interior"
+				handle_target.name = "EntranceDoorHandleInteractionArea_%d%s" % [handle_index + 1, handle_suffix]
+				handle_target.position = Vector3(
+					leaf_panel_offset_x + handle_side * (leaf_width * 0.5 - 0.13),
+					1.40,
+					face_sign * 0.115
+				)
+				handle_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+				handle_target.collision_mask = 0
+				handle_target.monitoring = false
+				handle_target.monitorable = true
+				handle_target.set_meta("interaction_type", "entrance_door")
+				handle_target.set_meta("interaction_component", "door_handle")
+				handle_target.set_meta("handle_side", "left" if handle_side < 0.0 else "right")
+				handle_target.set_meta("handle_face", face_name)
+				handle_target.set_meta("leaf_index", leaf_index)
+				var handle_hit_shape := CollisionShape3D.new()
+				handle_hit_shape.name = "EntranceDoorHandleHitShape"
+				var handle_hit_box := BoxShape3D.new()
+				handle_hit_box.size = Vector3(0.22, 0.72, 0.24)
+				handle_hit_shape.shape = handle_hit_box
+				handle_target.add_child(handle_hit_shape)
+				door_leaf.add_child(handle_target)
 
 		entrance_door_system.add_child(door_leaf)
 		entrance_door_leaves.append(door_leaf)
 
 	entrance_door_system.set_meta("leaf_count", entrance_door_leaves.size())
 	entrance_door_system.set_meta("render_batch_count", entrance_door_leaves.size())
+	entrance_door_system.set_meta("initial_open_leaf_count", 0)
 	building.set_meta("animated_entrance_door_leaf_count", entrance_door_leaves.size())
 	building.set_meta("animated_entrance_door_surface_count", entrance_door_leaves.size())
-
 
 func _get_door_design_profile() -> Dictionary:
 	match door_design:
@@ -3748,13 +3790,14 @@ func _create_entrance_door_leaf_mesh(
 		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
 		Vector3(0.0, center_y, 0.0), panel_color)
 
-	var handle_x := half_width - 0.16
-	for side in [-1.0, 1.0]:
-		var handle_center_x: float = float(side) * handle_x
-		_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.018), hardware_color)
-		_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
-			Vector3(handle_center_x, center_y, frame_depth * 0.5 + 0.052), hardware_color.darkened(0.28))
+	var handle_x := half_width - 0.13
+	for face_sign in [-1.0, 1.0]:
+		for side in [-1.0, 1.0]:
+			var handle_center_x: float = float(side) * handle_x
+			_append_colored_box(tool, Vector3(0.10, 0.56, 0.025),
+				Vector3(handle_center_x, center_y, face_sign * (frame_depth * 0.5 + 0.018)), hardware_color)
+			_append_colored_box(tool, Vector3(0.035, 0.40, 0.045),
+				Vector3(handle_center_x, center_y, face_sign * (frame_depth * 0.5 + 0.052)), hardware_color.darkened(0.28))
 
 	tool.generate_normals()
 	tool.index()
@@ -3786,60 +3829,136 @@ func _append_colored_box(
 			tool.add_vertex(local_position + face[vertex_index])
 
 
-func _set_entrance_door_open(open: bool) -> void:
+func _set_entrance_door_open(open: bool, leaf_index: int = 0) -> void:
+	if open:
+		if room_door_type == "Sliding":
+			for index in range(entrance_door_leaves.size()):
+				_set_entrance_door_leaf_open(index, true)
+		else:
+			_set_entrance_door_leaf_open(leaf_index, true)
+		return
+	for index in range(entrance_door_leaves.size()):
+		var door_leaf := entrance_door_leaves[index]
+		if bool(door_leaf.get_meta("door_open", false)) or bool(door_leaf.get_meta("door_closing", false)):
+			_set_entrance_door_leaf_open(index, false)
+
+
+func _set_entrance_door_leaf_open(leaf_index: int, open: bool) -> void:
+	if leaf_index < 0 or leaf_index >= entrance_door_leaves.size():
+		return
 	if not open and _is_entrance_door_obstructed():
 		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
 		if is_instance_valid(entrance_door_system):
 			entrance_door_system.set_meta("obstruction_detected", true)
-			entrance_door_system.set_meta("door_state", "held_open_obstructed")
+			_refresh_entrance_door_aggregate_state("held_open_obstructed")
+		return
+	var door_leaf := entrance_door_leaves[leaf_index]
+	var was_closing := bool(door_leaf.get_meta("door_closing", false))
+	var was_open := bool(door_leaf.get_meta("door_open", false))
+	if open and was_open and not was_closing:
+		entrance_door_auto_close_remaining = ENTRANCE_DOOR_HOLD_OPEN_SECONDS
+		return
+	if not open and not was_open and not was_closing:
 		return
 
-	entrance_door_open = open
-	entrance_door_closing = not open
+	var existing_tween: Tween = entrance_door_leaf_tweens.get(leaf_index) as Tween
+	if is_instance_valid(existing_tween) and existing_tween.is_running():
+		existing_tween.kill()
+	entrance_door_leaf_tweens.erase(leaf_index)
+
+	if open and not was_closing and room_door_type != "Sliding":
+		var inherited_direction := false
+		for sibling_index in range(entrance_door_leaves.size()):
+			if sibling_index == leaf_index:
+				continue
+			var sibling := entrance_door_leaves[sibling_index]
+			if bool(sibling.get_meta("door_open", false)) and not bool(sibling.get_meta("door_closing", false)):
+				door_leaf.set_meta("open_from_exterior", bool(sibling.get_meta("open_from_exterior", true)))
+				inherited_direction = true
+				break
+		if not inherited_direction:
+			door_leaf.set_meta("open_from_exterior", _is_player_on_entrance_exterior_side())
+
+	door_leaf.set_meta("door_open", open)
+	door_leaf.set_meta("door_closing", not open)
+	door_leaf.set_meta("door_transitioning", true)
 	entrance_door_auto_close_remaining = ENTRANCE_DOOR_HOLD_OPEN_SECONDS if open else 0.0
-	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
-		entrance_door_tween.kill()
-	if entrance_door_leaves.size() > 0:
-		entrance_door_tween = create_tween().set_parallel(true)
-		for door_leaf in entrance_door_leaves:
-			if room_door_type == "Sliding":
-				var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
-				entrance_door_tween.tween_property(
-					door_leaf, "position",
-					Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22), ENTRANCE_DOOR_TRANSITION_SECONDS
-				).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			else:
-				var target_angle := float(door_leaf.get_meta("open_swing_angle", 0.0)) if open else 0.0
-				entrance_door_tween.tween_property(
-					door_leaf, "rotation:y", target_angle, ENTRANCE_DOOR_TRANSITION_SECONDS
-				).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		entrance_door_tween.finished.connect(_finish_entrance_door_transition.bind(open))
-	if is_instance_valid(entrance_door_system):
-		entrance_door_system.set_meta("door_state", "opening" if open else "closing")
-		entrance_door_system.set_meta("obstruction_detected", false)
-		entrance_door_system.set_meta("automatic_close_enabled", true)
-	var building := find_child("TestBuilding01", true, false)
-	if building != null:
-		building.set_meta("front_entry_door_state", "opening" if open else "closing")
+	var tween := create_tween()
+	entrance_door_leaf_tweens[leaf_index] = tween
+	if room_door_type == "Sliding":
+		var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
+		tween.tween_property(
+			door_leaf, "position",
+			Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22),
+			ENTRANCE_DOOR_TRANSITION_SECONDS
+		).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		var swing_direction := 1.0 if bool(door_leaf.get_meta("open_from_exterior", true)) else -1.0
+		var target_angle := float(door_leaf.get_meta("open_swing_angle", 0.0)) * swing_direction if open else 0.0
+		tween.tween_property(door_leaf, "rotation:y", target_angle, ENTRANCE_DOOR_TRANSITION_SECONDS)
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.finished.connect(_finish_entrance_door_leaf_transition.bind(leaf_index, open))
+	_refresh_entrance_door_aggregate_state("opening" if open else "closing")
 
 
-func _finish_entrance_door_transition(open: bool) -> void:
+func _finish_entrance_door_leaf_transition(leaf_index: int, open: bool) -> void:
+	if leaf_index < 0 or leaf_index >= entrance_door_leaves.size():
+		return
+	var door_leaf := entrance_door_leaves[leaf_index]
 	if open:
-		if not entrance_door_open:
+		if not bool(door_leaf.get_meta("door_open", false)) or bool(door_leaf.get_meta("door_closing", false)):
 			return
-		entrance_door_closing = false
+		door_leaf.set_meta("door_closing", false)
+		door_leaf.set_meta("door_transitioning", false)
 		entrance_door_auto_close_remaining = ENTRANCE_DOOR_HOLD_OPEN_SECONDS
 	else:
-		if not entrance_door_closing:
+		if not bool(door_leaf.get_meta("door_closing", false)):
 			return
-		entrance_door_open = false
-		entrance_door_closing = false
-		entrance_door_auto_close_remaining = 0.0
-	if is_instance_valid(entrance_door_system):
-		entrance_door_system.set_meta("door_state", "open" if open else "closed")
+		door_leaf.set_meta("door_open", false)
+		door_leaf.set_meta("door_closing", false)
+		door_leaf.set_meta("door_transitioning", false)
+	entrance_door_leaf_tweens.erase(leaf_index)
+	_refresh_entrance_door_aggregate_state()
+
+
+func _refresh_entrance_door_aggregate_state(state_override: String = "") -> void:
+	var open_leaf_count := 0
+	var closing_leaf_count := 0
+	for door_leaf in entrance_door_leaves:
+		if bool(door_leaf.get_meta("door_open", false)):
+			open_leaf_count += 1
+		if bool(door_leaf.get_meta("door_closing", false)):
+			closing_leaf_count += 1
+	entrance_door_open = open_leaf_count > 0
+	entrance_door_closing = closing_leaf_count > 0
+	if not is_instance_valid(entrance_door_system):
+		return
+	var resolved_state := state_override
+	if resolved_state.is_empty():
+		if closing_leaf_count > 0:
+			resolved_state = "closing"
+		elif open_leaf_count > 0:
+			resolved_state = "open"
+		else:
+			resolved_state = "closed"
+	entrance_door_system.set_meta("door_state", resolved_state)
+	entrance_door_system.set_meta("open_leaf_count", open_leaf_count)
+	entrance_door_system.set_meta("closing_leaf_count", closing_leaf_count)
+	entrance_door_system.set_meta("obstruction_detected", resolved_state == "held_open_obstructed")
 	var building := find_child("TestBuilding01", true, false)
 	if building != null:
-		building.set_meta("front_entry_door_state", "open" if open else "closed")
+		building.set_meta("front_entry_door_state", resolved_state)
+		building.set_meta("front_entry_open_leaf_count", open_leaf_count)
+
+
+func _is_player_on_entrance_exterior_side() -> bool:
+	if not is_instance_valid(player):
+		return true
+	if is_instance_valid(entrance_door_system):
+		var local_player_position := entrance_door_system.to_local(player.global_position)
+		var entrance_plane_z := building_size.y * 0.5 + 0.22
+		return local_player_position.z >= entrance_plane_z - 0.25
+	return player.global_position.z >= 0.0
 
 
 func _on_entrance_door_obstruction_body_entered(body: Node3D) -> void:
@@ -3847,12 +3966,15 @@ func _on_entrance_door_obstruction_body_entered(body: Node3D) -> void:
 		return
 	entrance_door_system.set_meta("obstruction_detected", true)
 	if entrance_door_closing:
-		entrance_door_obstruction_reopen_count += 1
+		for index in range(entrance_door_leaves.size()):
+			var door_leaf := entrance_door_leaves[index]
+			if bool(door_leaf.get_meta("door_closing", false)):
+				entrance_door_obstruction_reopen_count += 1
+				_set_entrance_door_leaf_open(index, true)
 		entrance_door_system.set_meta("obstruction_reopen_count", entrance_door_obstruction_reopen_count)
-		_set_entrance_door_open(true)
 	elif entrance_door_open:
 		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
-		entrance_door_system.set_meta("door_state", "held_open_obstructed")
+		_refresh_entrance_door_aggregate_state("held_open_obstructed")
 
 
 func _is_entrance_door_obstructed() -> bool:
@@ -3880,15 +4002,34 @@ func _is_entrance_door_obstructed() -> bool:
 	return horizontal_overlap and vertical_overlap
 
 
-func _request_entrance_door_close() -> bool:
-	if not entrance_door_open or _is_entrance_door_obstructed():
+func _request_entrance_door_close(leaf_index: int = -1) -> bool:
+	var target_indices: Array[int] = []
+	for index in range(entrance_door_leaves.size()):
+		if room_door_type != "Sliding" and leaf_index >= 0 and index != leaf_index:
+			continue
+		var door_leaf := entrance_door_leaves[index]
+		if bool(door_leaf.get_meta("door_open", false)) or bool(door_leaf.get_meta("door_closing", false)):
+			target_indices.append(index)
+	if target_indices.is_empty():
+		return false
+	if _is_entrance_door_obstructed():
 		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
 		if is_instance_valid(entrance_door_system):
 			entrance_door_system.set_meta("obstruction_detected", true)
-			entrance_door_system.set_meta("door_state", "held_open_obstructed")
+			_refresh_entrance_door_aggregate_state("held_open_obstructed")
 		return false
-	_set_entrance_door_open(false)
+	for index in target_indices:
+		if bool(entrance_door_leaves[index].get_meta("door_open", false)):
+			_set_entrance_door_leaf_open(index, false)
 	return true
+
+
+func _has_running_entrance_door_tween() -> bool:
+	for tween_value in entrance_door_leaf_tweens.values():
+		var door_tween: Tween = tween_value as Tween
+		if is_instance_valid(door_tween) and door_tween.is_running():
+			return true
+	return false
 
 
 func _update_entrance_door_safety(delta: float) -> void:
@@ -3897,26 +4038,32 @@ func _update_entrance_door_safety(delta: float) -> void:
 	var obstructed := _is_entrance_door_obstructed()
 	if entrance_door_closing:
 		if obstructed:
-			entrance_door_obstruction_reopen_count += 1
+			for index in range(entrance_door_leaves.size()):
+				var door_leaf := entrance_door_leaves[index]
+				if bool(door_leaf.get_meta("door_closing", false)):
+					entrance_door_obstruction_reopen_count += 1
+					_set_entrance_door_leaf_open(index, true)
 			entrance_door_system.set_meta("obstruction_reopen_count", entrance_door_obstruction_reopen_count)
-			_set_entrance_door_open(true)
 		return
-	if not entrance_door_open:
-		return
-	if is_instance_valid(entrance_door_tween) and entrance_door_tween.is_running():
+	if not entrance_door_open or _has_running_entrance_door_tween():
 		return
 	if obstructed:
 		entrance_door_auto_close_remaining = ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS
-		entrance_door_system.set_meta("obstruction_detected", true)
-		entrance_door_system.set_meta("door_state", "held_open_obstructed")
+		_refresh_entrance_door_aggregate_state("held_open_obstructed")
 		return
-	entrance_door_system.set_meta("obstruction_detected", false)
-	entrance_door_auto_close_remaining = maxf(
-		entrance_door_auto_close_remaining - delta, 0.0
-	)
+	entrance_door_auto_close_remaining = maxf(entrance_door_auto_close_remaining - delta, 0.0)
 	if entrance_door_auto_close_remaining <= 0.0:
 		_request_entrance_door_close()
 
+
+func _get_entrance_door_leaf_index(interaction_node: Node) -> int:
+	var current_node: Node = interaction_node
+	while current_node != null and current_node != entrance_door_system:
+		var leaf_index := entrance_door_leaves.find(current_node)
+		if leaf_index >= 0:
+			return leaf_index
+		current_node = current_node.get_parent()
+	return -1
 
 func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> String:
 	if collider == null or not is_instance_valid(collider) or not (collider is Node):
@@ -3924,7 +4071,16 @@ func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> S
 	var interaction_node := collider as Node
 	match str(interaction_node.get_meta("interaction_type", "")):
 		"entrance_door":
-			return "Open" if (not entrance_door_open or entrance_door_closing) else "Close"
+			if room_door_type == "Sliding":
+				return "Open" if (not entrance_door_open or entrance_door_closing) else "Close"
+			var entrance_leaf_index := _get_entrance_door_leaf_index(interaction_node)
+			if entrance_leaf_index < 0:
+				return ""
+			var entrance_leaf := entrance_door_leaves[entrance_leaf_index]
+			return "Open" if (
+				not bool(entrance_leaf.get_meta("door_open", false))
+				or bool(entrance_leaf.get_meta("door_closing", false))
+			) else "Close"
 		"room_door":
 			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
 			if door_index < 0 or door_index >= room_door_data.size():
@@ -3964,12 +4120,24 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	match interaction_type:
 		"entrance_door":
-			if entrance_door_closing:
-				_set_entrance_door_open(true)
-			elif entrance_door_open:
-				_request_entrance_door_close()
+			if room_door_type == "Sliding":
+				if entrance_door_closing:
+					_set_entrance_door_open(true)
+				elif entrance_door_open:
+					_request_entrance_door_close()
+				else:
+					_set_entrance_door_open(true)
+				return true
+			var entrance_leaf_index := _get_entrance_door_leaf_index(interaction_node)
+			if entrance_leaf_index < 0:
+				return false
+			var entrance_leaf := entrance_door_leaves[entrance_leaf_index]
+			if bool(entrance_leaf.get_meta("door_closing", false)):
+				_set_entrance_door_leaf_open(entrance_leaf_index, true)
+			elif bool(entrance_leaf.get_meta("door_open", false)):
+				_request_entrance_door_close(entrance_leaf_index)
 			else:
-				_set_entrance_door_open(true)
+				_set_entrance_door_leaf_open(entrance_leaf_index, true)
 			return true
 		"room_door":
 			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
