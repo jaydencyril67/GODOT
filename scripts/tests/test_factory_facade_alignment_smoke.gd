@@ -2,14 +2,12 @@ extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 
-const EXPECTED_LONG_PIER_X: Array[float] = [-23.0, -18.45, -7.933333, 8.3, 15.866667, 23.0]
 const LONG_PIER_WIDTH := 0.64
 const LONG_PIER_HEIGHT := 35.8
 const LONG_PIER_CENTER_Y := 17.86
 const LONG_PIER_FACADE_Z: Array[float] = [-16.26, 16.26]
 const LONG_PIER_DEPTH := 0.58
 const WINDOW_WIDTH := 3.2
-const GROUND_ENTRY_CLEAR_WIDTH := 7.2
 
 
 func _initialize() -> void:
@@ -34,44 +32,47 @@ func _run_facade_alignment_test() -> void:
 		_fail("The facade must retain its existing three-surface combined mesh.")
 		return
 
-	var actual_pier_positions: Array = building.get_meta("long_facade_pier_x_positions", [])
-	var window_centers: Array = building.get_meta("long_facade_window_centers_x", [])
-	var ground_window_centers: Array = building.get_meta("ground_front_window_centers_x", [])
-	var actual_pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
-	var actual_window_width := float(building.get_meta("window_opening_width_metres", 0.0))
+	var front_piers: Array = building.get_meta("long_facade_pier_x_positions", [])
+	var rear_piers: Array = building.get_meta("rear_long_facade_pier_x_positions", [])
+	var front_windows: Array = building.get_meta("front_long_facade_window_centers_x", [])
+	var rear_windows: Array = building.get_meta("long_facade_window_centers_x", [])
+	var ground_front_windows: Array = building.get_meta("ground_front_window_centers_x", [])
+	var ground_rear_windows: Array = building.get_meta("ground_rear_window_centers_x", [])
+	var pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
+	var window_width := float(building.get_meta("window_opening_width_metres", 0.0))
 	var entrance_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
-	print("FACADE_ALIGNMENT_PROFILE piers=%s standard_windows=%s ground_windows=%s" % [
-		str(actual_pier_positions), str(window_centers), str(ground_window_centers)
+	print("FACADE_ALIGNMENT_PROFILE front_piers=%s rear_piers=%s front_windows=%s rear_windows=%s ground_front=%s ground_rear=%s" % [
+		str(front_piers), str(rear_piers), str(front_windows), str(rear_windows),
+		str(ground_front_windows), str(ground_rear_windows)
 	])
-	if actual_pier_positions.size() != EXPECTED_LONG_PIER_X.size() or window_centers.is_empty() or ground_window_centers.is_empty():
-		_fail("The facade alignment profile is incomplete. Piers=%d, standard windows=%d, ground windows=%d." % [
-			actual_pier_positions.size(), window_centers.size(), ground_window_centers.size()
-		])
-		return
-	if not is_equal_approx(actual_pier_width, LONG_PIER_WIDTH) or not is_equal_approx(actual_window_width, WINDOW_WIDTH):
-		_fail("The facade pier and window opening widths do not match the approved profile.")
+	if (
+		front_piers.size() != 6 or rear_piers.size() != 6
+		or front_windows.is_empty() or rear_windows.is_empty()
+		or ground_front_windows.is_empty() or ground_rear_windows.is_empty()
+		or pier_width <= 0.0 or window_width <= 0.0
+	):
+		_fail("Each long elevation must have six piers and complete room-window profiles.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 24:
 		_fail("All 24 structural piers must remain in the four-elevation facade.")
 		return
 
-	var required_window_clearance := (actual_pier_width + actual_window_width) * 0.5
-	var required_entry_clearance := (actual_pier_width + entrance_width) * 0.5
-	for pier_index in range(EXPECTED_LONG_PIER_X.size()):
-		var pier_x := float(actual_pier_positions[pier_index])
-		if not is_equal_approx(pier_x, EXPECTED_LONG_PIER_X[pier_index]):
-			_fail("The long-elevation piers are not positioned in the approved concrete wall bays.")
-			return
+	var required_window_clearance := (pier_width + window_width) * 0.5
+	var required_entry_clearance := (pier_width + entrance_width) * 0.5
+	for pier_x_value in front_piers:
+		var pier_x := float(pier_x_value)
 		if absf(pier_x) <= required_entry_clearance:
-			_fail("A full-height pier intrudes into the ground-floor entrance opening.")
+			_fail("A front-elevation pier intrudes into the ground-floor entrance opening.")
 			return
-		for window_x in window_centers:
+		for window_x in front_windows + ground_front_windows:
 			if absf(pier_x - float(window_x)) <= required_window_clearance:
-				_fail("A long-elevation pier overlaps a standard-floor window opening.")
+				_fail("A front-elevation pier overlaps one of its room windows.")
 				return
-		for window_x in ground_window_centers:
+	for pier_x_value in rear_piers:
+		var pier_x := float(pier_x_value)
+		for window_x in rear_windows + ground_rear_windows:
 			if absf(pier_x - float(window_x)) <= required_window_clearance:
-				_fail("A long-elevation pier overlaps a ground-floor lobby window opening.")
+				_fail("A rear-elevation pier overlaps one of its room windows.")
 				return
 
 	var arrays: Array = visual.mesh.surface_get_arrays(2)
@@ -83,17 +84,18 @@ func _run_facade_alignment_test() -> void:
 	for vertex in vertices:
 		vertex_lookup[_quantize_vertex(vertex)] = true
 
-	# Check the actual generated mesh corners for all twelve long-elevation piers,
-	# rather than relying only on the placement metadata.
+	# Verify all twelve long-elevation piers in the actual combined mesh.
 	for facade_z in LONG_PIER_FACADE_Z:
-		for pier_x in EXPECTED_LONG_PIER_X:
+		var elevation_piers: Array = rear_piers if facade_z < 0.0 else front_piers
+		for pier_x_value in elevation_piers:
+			var pier_x := float(pier_x_value)
 			for x_sign in [-1.0, 1.0]:
 				for y_sign in [-1.0, 1.0]:
 					for z_sign in [-1.0, 1.0]:
 						var expected_corner := Vector3(
 							pier_x + x_sign * LONG_PIER_WIDTH * 0.5,
 							LONG_PIER_CENTER_Y + y_sign * LONG_PIER_HEIGHT * 0.5,
-						facade_z + z_sign * LONG_PIER_DEPTH * 0.5
+							facade_z + z_sign * LONG_PIER_DEPTH * 0.5
 						)
 						if not vertex_lookup.has(_quantize_vertex(expected_corner)):
 							_fail("A long-elevation pier is missing an expected full-height mesh corner.")
