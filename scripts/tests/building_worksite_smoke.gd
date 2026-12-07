@@ -1003,7 +1003,7 @@ func _run_building_worksite_test() -> void:
 	var fixed_glass_material := skyscraper_glazing.material_override as StandardMaterial3D if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as ShaderMaterial if skyscraper_shaft_glazing != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
-	var shaft_glass_matches_skyscraper := (
+	var shaft_glass_matches_skyscraper: bool = (
 		shaft_glass_material != null
 		and skyscraper_glass_material != null
 		and shaft_glass_material.shader == skyscraper_glass_material.shader
