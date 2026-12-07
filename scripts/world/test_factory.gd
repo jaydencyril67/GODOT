@@ -2174,7 +2174,7 @@ func _build_test_factory_building() -> void:
 
 	# SurfaceTool needs one triangle batch even when this floor stack has no interior stair mesh.
 	# Keep the 1 mm sentinel inside the building envelope; an off-envelope marker corrupts AABB height checks.
-	_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, 0.0, 0.0))
+	_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.01, 0.0, 0.01))
 	stair_surface_geometry.generate_normals()
 	stair_surface_geometry.index()
 	var stair_surface_finish_mesh := stair_surface_geometry.commit()
