@@ -712,35 +712,96 @@ func _ready() -> void:
 
 
 func _build_elevator_system() -> void:
-	var existing_elevator := find_child("TestFactoryElevatorSystem", true, false)
-	if is_instance_valid(existing_elevator):
-		existing_elevator.queue_free()
+	elevator_systems.clear()
 	elevator_system = null
 	var building := find_child("TestBuilding01", true, false) as Node3D
-	external_stair_system = building.find_child("ExternalStaircaseSystem", true, false) as Node3D if is_instance_valid(building) else null
+	if is_instance_valid(building):
+		for child in building.get_children():
+			if str(child.name).begins_with("ElevatorShaftRoom_"):
+				child.queue_free()
+		external_stair_system = building.find_child("InternalStaircaseSystem_01", true, false) as Node3D
+		internal_stair_systems.clear()
+		for stair_index in range(1, staircase_count + 1):
+			var stair_root := building.find_child("InternalStaircaseSystem_%02d" % stair_index, true, false) as Node3D
+			if is_instance_valid(stair_root):
+				internal_stair_systems.append(stair_root)
 	if floor_count <= 1:
 		set_meta("stair_system_enabled", false)
 		set_meta("elevator_system_enabled", false)
 		set_meta("elevator_shaft_enabled", false)
 		set_meta("external_staircase_enabled", false)
+		set_meta("internal_staircase_enabled", false)
 		set_meta("vertical_access_system", "none_single_floor")
 		return
 	if building == null:
-		push_error("[TestFactory] Vertical access installation requires the completed Test Building shell.")
+		push_error("[TestFactory] Internal vertical access installation requires the completed Test Building shell.")
 		return
-	if not is_instance_valid(external_stair_system):
-		push_error("[TestFactory] External west-side staircase was not generated.")
+	if not stairs_enabled and not elevators_enabled:
+		push_error("[TestFactory] A multi-floor building cannot disable both vertical access systems.")
 		return
-	elevator_system = ElevatorSystemScript.new() as Node3D
-	elevator_system.name = "TestFactoryElevatorSystem"
-	elevator_system.set("floor_count", floor_count)
-	building.add_child(elevator_system)
-	elevator_system.call("initialize", player, building_size.x)
-	set_meta("stair_system_enabled", true)
-	set_meta("elevator_system_enabled", true)
-	set_meta("elevator_shaft_enabled", true)
-	set_meta("external_staircase_enabled", true)
-	set_meta("vertical_access_system", "one_east_elevator_and_attached_west_external_staircase")
+	if stairs_enabled and internal_stair_systems.size() != staircase_count:
+		push_error("[TestFactory] Internal staircase room count does not match the selected configuration.")
+		return
+	if elevators_enabled:
+		var core_layout := BuildingInternalLayoutScript.get_core_room_layout(
+			building_size.x, elevator_count, staircase_count
+		)
+		var elevator_records: Array[Dictionary] = []
+		for record in core_layout:
+			if str(record["kind"]) == "elevator":
+				elevator_records.append(record)
+		if elevator_records.size() != elevator_count:
+			push_error("[TestFactory] Internal elevator shaft layout did not produce the requested room count.")
+			return
+		for elevator_index in range(elevator_records.size()):
+			var record: Dictionary = elevator_records[elevator_index]
+			var elevator_room := Node3D.new()
+			elevator_room.name = "ElevatorShaftRoom_%02d" % (elevator_index + 1)
+			elevator_room.position = Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
+			elevator_room.set_meta("is_dedicated_elevator_shaft_room", true)
+			elevator_room.set_meta("excluded_from_normal_room_count", true)
+			elevator_room.set_meta("elevator_shaft_index", elevator_index)
+			elevator_room.set_meta("connected_floor_count", floor_count)
+			elevator_room.set_meta("fixed_width_metres", float(record["width"]))
+			elevator_room.set_meta("fixed_depth_metres", float(record["depth"]))
+			elevator_room.set_meta("bounds_xz", record["bounds_xz"])
+			elevator_room.set_meta("door_access_to_internal_corridor", true)
+			building.add_child(elevator_room)
+
+			var lift := ElevatorSystemScript.new() as Node3D
+			lift.name = "TestFactoryElevatorSystem_%02d" % (elevator_index + 1)
+			lift.position = Vector3.ZERO
+			lift.rotation.y = PI * 0.5
+			lift.set_meta("elevator_system_index", elevator_index)
+			lift.set_meta("internal_core_room", true)
+			lift.set_meta("excluded_from_normal_room_count", true)
+			lift.set("floor_count", floor_count)
+			elevator_room.add_child(lift)
+			lift.call("initialize", player, building_size.x, true)
+			elevator_systems.append(lift)
+		if not elevator_systems.is_empty():
+			elevator_system = elevator_systems[0]
+	set_meta("stair_system_enabled", stairs_enabled)
+	set_meta("elevator_system_enabled", elevators_enabled)
+	set_meta("elevator_shaft_enabled", elevators_enabled)
+	set_meta("internal_staircase_enabled", stairs_enabled)
+	set_meta("internal_staircase_room_count", internal_stair_systems.size())
+	set_meta("elevator_shaft_room_count", elevator_systems.size())
+	set_meta("external_staircase_enabled", false)
+	set_meta("external_staircase_removed", true)
+	set_meta("vertical_access_system", "configurable_internal_elevator_shafts_and_enclosed_stairwell_rooms")
+	set_meta("internal_vertical_access_room_count", elevator_systems.size() + internal_stair_systems.size())
+
+
+func _get_elevator_system_for_node(target: Node) -> Node3D:
+	var current := target
+	while is_instance_valid(current):
+		if current.has_meta("elevator_system_index"):
+			var system_index := int(current.get_meta("elevator_system_index", -1))
+			if system_index >= 0 and system_index < elevator_systems.size():
+				return elevator_systems[system_index]
+		current = current.get_parent()
+	return elevator_system
 
 
 func _build_automatic_roof(building: Node3D) -> void:
