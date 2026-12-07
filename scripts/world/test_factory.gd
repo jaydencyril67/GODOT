@@ -2068,21 +2068,45 @@ func _build_test_factory_building() -> void:
 		var rear_row_door_centers: Array[float] = []
 		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
+		var rear_partition_openings: Array[Vector2] = []
+		var front_partition_openings: Array[Vector2] = []
 		for room_record in rear_row_layout:
-			rear_row_door_centers.append(float(room_record["center_x"]))
+			var rear_door_center := float(room_record["center_x"])
+			rear_row_door_centers.append(rear_door_center)
+			rear_partition_openings.append(Vector2(rear_door_center - ROOM_DOOR_WIDTH * 0.5, rear_door_center + ROOM_DOOR_WIDTH * 0.5))
 		rear_row_partition_door_centers = rear_row_door_centers.duplicate()
 		if floor_count > 1:
-			rear_row_partition_door_centers.append(0.0)
+			for core_record in BuildingInternalLayoutScript.get_core_room_layout(building_size.x, elevator_count, staircase_count):
+				var core_center := float(core_record["center_x"])
+				rear_row_partition_door_centers.append(core_center)
+				rear_partition_openings.append(Vector2(core_center - ELEVATOR_DOOR_WIDTH * 0.5, core_center + ELEVATOR_DOOR_WIDTH * 0.5))
 		for room_record in front_row_layout:
-			front_row_door_centers.append(float(room_record["center_x"]))
-		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, -1.6,
+			var front_door_center := float(room_record["center_x"])
+			front_row_door_centers.append(front_door_center)
+			front_partition_openings.append(Vector2(front_door_center - ROOM_DOOR_WIDTH * 0.5, front_door_center + ROOM_DOOR_WIDTH * 0.5))
+		for branch_rect in _get_corridor_branch_rectangles():
+			var branch_opening := Vector2(branch_rect.position.x, branch_rect.end.x)
+			if branch_rect.get_center().y < 0.0:
+				rear_partition_openings.append(branch_opening)
+			else:
+				front_partition_openings.append(branch_opening)
+		_append_partition_with_full_height_openings(
+			interior_wall_geometry, unit_box, 0, -CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			rear_row_partition_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
-			PARTITION_THICKNESS, partition_y)
-		_append_partition_with_doors(interior_wall_geometry, unit_box, 0, 1.6,
+			rear_partition_openings, PARTITION_HEIGHT, PARTITION_THICKNESS, partition_y
+		)
+		_append_partition_with_full_height_openings(
+			interior_wall_geometry, unit_box, 0, CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			front_row_door_centers, ROOM_DOOR_WIDTH, PARTITION_HEIGHT, ROOM_DOOR_HEIGHT,
-			PARTITION_THICKNESS, partition_y)
+			front_partition_openings, PARTITION_HEIGHT, PARTITION_THICKNESS, partition_y
+		)
+		for branch_rect in _get_corridor_branch_rectangles():
+			_append_axis_box(interior_wall_geometry, unit_box, 1, branch_rect.position.x,
+				branch_rect.position.y, branch_rect.end.y, PARTITION_HEIGHT,
+				PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
+			_append_axis_box(interior_wall_geometry, unit_box, 1, branch_rect.end.x,
+				branch_rect.position.y, branch_rect.end.y, PARTITION_HEIGHT,
+				PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
 
 		if building_body_type == "Conventional Body":
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
@@ -2115,7 +2139,7 @@ func _build_test_factory_building() -> void:
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, front_row_layout, 1.6, building_size.y * 0.5 - 0.2)
 		# The switchback enclosure and stair flights are generated in the external west tower.
-		if floor_count > 1:
+		if floor_count > 1 and stairs_enabled and is_instance_valid(internal_stair_root):
 			_append_stairwell_room_walls(external_stair_geometry, unit_box, partition_y)
 			var stair_lobby_depth := STAIR_ROOM_CORRIDOR_Z - STAIR_OPENING_MAX_Z
 			var stair_lobby_center_z := (STAIR_ROOM_CORRIDOR_Z + STAIR_OPENING_MAX_Z) * 0.5
@@ -2133,7 +2157,7 @@ func _build_test_factory_building() -> void:
 			_append_box(external_stair_detail_geometry, unit_box,
 				Vector3(ELEVATOR_DOOR_WIDTH + 0.28, 0.14, 0.14),
 				Vector3(0.0, floor_y + DOOR_HEIGHT + 0.07, STAIR_ROOM_CORRIDOR_Z))
-		if floor_index < floor_count - 1:
+		if floor_index < floor_count - 1 and stairs_enabled and is_instance_valid(internal_stair_root):
 			_append_switchback_stair_railings(external_stair_rail_geometry, unit_box, floor_y)
 			_append_switchback_stair_finish(external_stair_detail_geometry, unit_box, floor_y)
 			_append_switchback_stair_geometry(external_stair_geometry, unit_box, floor_y)
