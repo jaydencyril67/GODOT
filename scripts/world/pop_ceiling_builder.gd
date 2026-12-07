@@ -223,7 +223,7 @@ static func _append_medallion_mouldings(
 		central_boss.radial_segments = 24
 		tool.append_from(
 			central_boss, 0,
-			Transform3D(Basis.IDENTITY, Vector3(medallion_centre.x, ceiling_y - 0.060, medallion_centre.y))
+			Transform3D(Basis.IDENTITY, Vector3(medallion_centre.x, ceiling_y - SURFACE_INSET_METRES - 0.060, medallion_centre.y))
 		)
 		for flute_index in range(8):
 			var angle := TAU * float(flute_index) / 8.0
