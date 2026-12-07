@@ -24,10 +24,13 @@ const BUILDING_SIZE := Vector2(48.0, 32.0)
 const FLOOR_COUNT := 10
 const FLOOR_TO_FLOOR_HEIGHT := 3.6
 const FLOOR_SLAB_THICKNESS := 0.20
+const FLOOR_BASE_EMBED_DEPTH := 0.04
 const POP_UNDERSIDE_SURFACE_INSET_METRES := 0.012
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
-const WALL_HEIGHT := FLOOR_WALL_HEIGHT
+# Walls begin 4 cm below the floor datum; add that embed back so their top
+# terminates flush against the next slab underside instead of leaving a gap.
+const WALL_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_OPENING_CLEARANCE := 0.12
@@ -93,7 +96,6 @@ const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(12.6, 2.95, 2.8)
 const ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH := 1.10
 const ENTRANCE_DOOR_SLIDING_LEAF_WIDTH := 2.36
 const ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE := Vector3(3.6, 2.95, 2.8)
-const FLOOR_BASE_EMBED_DEPTH := 0.04
 const FLOOR_FINISH_SURFACE_OFFSET := 0.003
 const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 0.8
@@ -1917,6 +1919,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_ceiling_render_batch_count", 1)
 	building.set_meta("interior_ceiling_region_count", (floor_count - 1) * 4 + 1)
 	building.set_meta("floor_base_embed_depth_metres", FLOOR_BASE_EMBED_DEPTH)
+	building.set_meta("perimeter_wall_height_metres", WALL_HEIGHT)
+	building.set_meta("perimeter_wall_top_merges_with_upper_slab", true)
+	building.set_meta("perimeter_wall_top_clearance_to_upper_slab_metres", maxf(0.0, (FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS) - (WALL_HEIGHT - FLOOR_BASE_EMBED_DEPTH)))
+	building.set_meta("interior_partition_door_headers_enabled", true)
+	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
+	building.set_meta("interior_partition_door_header_count", total_room_door_count + (floor_count * (elevator_count + staircase_count) if floor_count > 1 else 0))
 	building.set_meta("architecture_render_batches", 19)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_room_count", total_room_count)
@@ -2179,37 +2187,41 @@ func _build_test_factory_building() -> void:
 		var rear_row_door_centers: Array[float] = []
 		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
-		var rear_partition_openings: Array[Vector2] = []
-		var front_partition_openings: Array[Vector2] = []
+		var rear_partition_door_openings: Array[Vector2] = []
+		var front_partition_door_openings: Array[Vector2] = []
+		var rear_partition_passage_openings: Array[Vector2] = []
+		var front_partition_passage_openings: Array[Vector2] = []
 		for room_record in rear_row_layout:
 			var rear_door_center := float(room_record["center_x"])
 			rear_row_door_centers.append(rear_door_center)
-			rear_partition_openings.append(Vector2(rear_door_center - ROOM_DOOR_WIDTH * 0.5, rear_door_center + ROOM_DOOR_WIDTH * 0.5))
+			rear_partition_door_openings.append(Vector2(rear_door_center - ROOM_DOOR_WIDTH * 0.5, rear_door_center + ROOM_DOOR_WIDTH * 0.5))
 		rear_row_partition_door_centers = rear_row_door_centers.duplicate()
 		if floor_count > 1:
 			for core_record in BuildingInternalLayoutScript.get_core_room_layout(building_size.x, elevator_count, staircase_count):
 				var core_center := float(core_record["center_x"])
 				rear_row_partition_door_centers.append(core_center)
-				rear_partition_openings.append(Vector2(core_center - ELEVATOR_DOOR_WIDTH * 0.5, core_center + ELEVATOR_DOOR_WIDTH * 0.5))
+				rear_partition_door_openings.append(Vector2(core_center - ELEVATOR_DOOR_WIDTH * 0.5, core_center + ELEVATOR_DOOR_WIDTH * 0.5))
 		for room_record in front_row_layout:
 			var front_door_center := float(room_record["center_x"])
 			front_row_door_centers.append(front_door_center)
-			front_partition_openings.append(Vector2(front_door_center - ROOM_DOOR_WIDTH * 0.5, front_door_center + ROOM_DOOR_WIDTH * 0.5))
+			front_partition_door_openings.append(Vector2(front_door_center - ROOM_DOOR_WIDTH * 0.5, front_door_center + ROOM_DOOR_WIDTH * 0.5))
 		for branch_rect in _get_corridor_branch_rectangles():
 			var branch_opening := Vector2(branch_rect.position.x, branch_rect.end.x)
 			if branch_rect.get_center().y < 0.0:
-				rear_partition_openings.append(branch_opening)
+				rear_partition_passage_openings.append(branch_opening)
 			else:
-				front_partition_openings.append(branch_opening)
-		_append_partition_with_full_height_openings(
+				front_partition_passage_openings.append(branch_opening)
+		_append_partition_with_door_and_passage_openings(
 			interior_wall_geometry, unit_box, 0, -CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			rear_partition_openings, PARTITION_HEIGHT, PARTITION_THICKNESS, partition_y
+			rear_partition_door_openings, rear_partition_passage_openings,
+			PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
 		)
-		_append_partition_with_full_height_openings(
+		_append_partition_with_door_and_passage_openings(
 			interior_wall_geometry, unit_box, 0, CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			front_partition_openings, PARTITION_HEIGHT, PARTITION_THICKNESS, partition_y
+			front_partition_door_openings, front_partition_passage_openings,
+			PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
 		)
 		for branch_rect in _get_corridor_branch_rectangles():
 			_append_axis_box(interior_wall_geometry, unit_box, 1, branch_rect.position.x,
@@ -2884,7 +2896,14 @@ func _build_test_factory_building() -> void:
 			var external_floor_y := float(external_floor_index) * FLOOR_TO_FLOOR_HEIGHT
 			_add_stair_ramp_collision(external_stair_collision_body, external_floor_index, external_floor_y)
 			_add_stair_landing_collision(external_stair_collision_body, external_floor_index, external_floor_y)
+		for stair_room_floor_index in range(floor_count):
+			var stair_room_floor_y := float(stair_room_floor_index) * FLOOR_TO_FLOOR_HEIGHT
+			_add_stairwell_room_wall_collisions(external_stair_collision_body, stair_room_floor_index, stair_room_floor_y)
+		external_stair_collision_body.set_meta("stairwell_room_wall_collision_count", floor_count * 3)
+		external_stair_collision_body.set_meta("stairwell_room_walls_physically_blocked", true)
 		internal_stair_root.add_child(external_stair_collision_body)
+		internal_stair_root.set_meta("stairwell_room_wall_collision_count", floor_count * 3)
+		internal_stair_root.set_meta("stairwell_room_walls_physically_blocked", true)
 		internal_stair_root.set_meta("walkable_collision_enabled", true)
 		internal_stair_root.set_meta("render_batch_count", 4)
 		internal_stair_root.set_meta("is_internal_staircase_room", true)
@@ -3853,6 +3872,49 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
 		collision_body.add_child(ramp)
 
+
+
+func _add_stairwell_room_wall_collisions(
+	collision_body: StaticBody3D,
+	floor_index: int,
+	floor_y: float
+) -> void:
+	var wall_center_y := floor_y - FLOOR_BASE_EMBED_DEPTH + PARTITION_HEIGHT * 0.5
+	var side_wall_depth := STAIR_ROOM_CORRIDOR_Z - STAIR_ROOM_REAR_Z
+	var side_wall_center_z := (STAIR_ROOM_REAR_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5
+	_add_named_static_collision_box(
+		collision_body,
+		"StairwellRoomWallCollision_Floor%02d_Left" % (floor_index + 1),
+		Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, side_wall_depth),
+		Vector3(STAIR_OPENING_MIN_X, wall_center_y, side_wall_center_z)
+	)
+	_add_named_static_collision_box(
+		collision_body,
+		"StairwellRoomWallCollision_Floor%02d_Right" % (floor_index + 1),
+		Vector3(PARTITION_THICKNESS, PARTITION_HEIGHT, side_wall_depth),
+		Vector3(STAIR_OPENING_MAX_X, wall_center_y, side_wall_center_z)
+	)
+	_add_named_static_collision_box(
+		collision_body,
+		"StairwellRoomWallCollision_Floor%02d_Rear" % (floor_index + 1),
+		Vector3(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, PARTITION_HEIGHT, PARTITION_THICKNESS),
+		Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5, wall_center_y, STAIR_ROOM_REAR_Z)
+	)
+
+
+func _add_named_static_collision_box(
+	collision_body: StaticBody3D,
+	shape_name: String,
+	dimensions: Vector3,
+	center: Vector3
+) -> void:
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.name = shape_name
+	var box := BoxShape3D.new()
+	box.size = dimensions
+	collision_shape.shape = box
+	collision_shape.position = center
+	collision_body.add_child(collision_shape)
 
 func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int, floor_y: float) -> void:
 	var stair_z_center := (STAIR_LANE_A_Z + STAIR_LANE_B_Z) * 0.5
@@ -7898,6 +7960,54 @@ func _append_opening_wall(
 	if cursor < finish:
 		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
 			wall_height, wall_height * 0.5, WALL_THICKNESS, floor_y)
+
+func _append_partition_with_door_and_passage_openings(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	door_openings: Array[Vector2],
+	passage_openings: Array[Vector2],
+	wall_height: float,
+	door_height: float,
+	thickness: float,
+	vertical_offset: float = 0.0
+) -> void:
+	var opening_records: Array[Dictionary] = []
+	for opening in passage_openings:
+		opening_records.append({"start": opening.x, "finish": opening.y, "kind": "passage", "priority": 0})
+	for opening in door_openings:
+		opening_records.append({"start": opening.x, "finish": opening.y, "kind": "door", "priority": 1})
+	opening_records.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var start_a := float(a["start"])
+		var start_b := float(b["start"])
+		if not is_equal_approx(start_a, start_b):
+			return start_a < start_b
+		return int(a["priority"]) < int(b["priority"])
+	)
+
+	var cursor := start
+	for opening in opening_records:
+		var opening_start := clampf(float(opening["start"]), start, finish)
+		var opening_finish := clampf(float(opening["finish"]), start, finish)
+		if opening_finish <= cursor or opening_finish <= opening_start:
+			continue
+		opening_start = maxf(opening_start, cursor)
+		if opening_start > cursor:
+			_append_axis_box(tool, unit_box, axis, fixed_position, cursor, opening_start,
+				wall_height, wall_height * 0.5, thickness, vertical_offset)
+		if str(opening["kind"]) == "door":
+			var header_height := maxf(0.0, wall_height - door_height)
+			if header_height > 0.02:
+				_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+					header_height, door_height + header_height * 0.5, thickness, vertical_offset)
+		cursor = maxf(cursor, opening_finish)
+	if cursor < finish:
+		_append_axis_box(tool, unit_box, axis, fixed_position, cursor, finish,
+			wall_height, wall_height * 0.5, thickness, vertical_offset)
+
 func _append_partition_with_full_height_openings(
 	tool: SurfaceTool,
 	unit_box: BoxMesh,
