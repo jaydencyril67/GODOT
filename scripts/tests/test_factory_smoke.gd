@@ -980,7 +980,7 @@ func _run_test_factory_test() -> void:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
 		return
 	var stair_surface_finish_visual := interior_floors
-	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 5 or int(stair_surface_finish_visual.get_meta("stair_surface_index", -1)) != 4 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
+	if stair_surface_finish_visual == null or stair_surface_finish_visual.mesh == null or stair_surface_finish_visual.mesh.get_surface_count() != 7 or int(stair_surface_finish_visual.get_meta("stair_surface_index", -1)) != 4 or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216 or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 18:
 		_fail("The staircase must contain one combined finish mesh for all tread and landing tops.")
 		return
 	var stair_surface_finish_material := stair_surface_finish_visual.get_surface_override_material(4) as StandardMaterial3D
