@@ -318,8 +318,8 @@ func configure(
 	floor_selection_draft = selected_floor_count
 	selected_stairs_enabled = initial_stairs_enabled and selected_floor_count > 1
 	selected_elevators_enabled = initial_elevators_enabled and selected_floor_count > 1
-	selected_staircase_count = selected_stairs_enabled ? clampi(initial_staircase_count, 1, 3) : 0
-	selected_elevator_count = selected_elevators_enabled ? clampi(initial_elevator_count, 1, 3) : 0
+	selected_staircase_count = clampi(initial_staircase_count, 1, 3) if selected_stairs_enabled else 0
+	selected_elevator_count = clampi(initial_elevator_count, 1, 3) if selected_elevators_enabled else 0
 	if selected_floor_count > 1 and not selected_stairs_enabled and not selected_elevators_enabled:
 		selected_stairs_enabled = true
 		selected_staircase_count = 1
@@ -902,6 +902,7 @@ func _apply_vertical_access_selection(
 		selected_stairs_enabled = true
 		selected_staircase_count = 1
 		selected_elevators_enabled = false
+		selected_elevator_count = 0
 	else:
 		selected_elevator_count = int(elevator_count.value) if selected_elevators_enabled else 0
 		selected_staircase_count = int(staircase_count.value) if selected_stairs_enabled else 0
@@ -2669,7 +2670,9 @@ func _apply_floor_count_selection() -> void:
 	else:
 		if not selected_stairs_enabled and not selected_elevators_enabled:
 			selected_stairs_enabled = true
+			selected_elevators_enabled = true
 			selected_staircase_count = 1
+			selected_elevator_count = 2
 		if selected_stairs_enabled and selected_staircase_count == 0:
 			selected_staircase_count = 1
 		if selected_elevators_enabled and selected_elevator_count == 0:
@@ -2680,7 +2683,7 @@ func _apply_floor_count_selection() -> void:
 		BuildingInternalLayoutScript.get_required_building_width_metres(selected_elevator_count, selected_staircase_count, selected_corridor_layout)
 	)
 	if building_width_metres < required_width:
-		building_width_metres = required_width
+		building_width_metres = ceilf(required_width / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
 		building_width_selection_draft = roundi(building_width_metres)
 		set_meta("last_floor_count_width_adjustment", {
 			"from_metres": previous_width,
@@ -2696,7 +2699,7 @@ func _apply_floor_count_selection() -> void:
 		BuildingInternalLayoutScript.get_required_building_depth_metres(selected_staircase_count, selected_elevator_count)
 	)
 	if building_depth_metres < required_depth:
-		building_depth_metres = required_depth
+		building_depth_metres = ceilf(required_depth / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
 		building_depth_selection_draft = roundi(building_depth_metres)
 		set_meta("last_floor_count_depth_adjustment", {
 			"from_metres": previous_depth,
@@ -2738,7 +2741,7 @@ func _apply_building_width_selection() -> void:
 	)
 	building_width_metres = clampf(
 		float(building_width_selection_draft),
-		maxf(MIN_BUILDING_WIDTH_METRES, maxf(float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)), required_width)),
+		ceilf(maxf(MIN_BUILDING_WIDTH_METRES, maxf(float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)), required_width)) / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES,
 		MAX_BUILDING_WIDTH_METRES
 	)
 	building_width_selection_draft = roundi(building_width_metres)
@@ -2752,7 +2755,7 @@ func _apply_building_depth_selection() -> void:
 		BuildingInternalLayoutScript.get_required_building_depth_metres(selected_staircase_count, selected_elevator_count)
 	)
 	building_depth_metres = clampf(
-		maxf(float(building_depth_selection_draft), minimum_depth),
+		ceilf(maxf(float(building_depth_selection_draft), minimum_depth) / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES,
 		MIN_BUILDING_DEPTH_METRES,
 		MAX_BUILDING_DEPTH_METRES
 	)
