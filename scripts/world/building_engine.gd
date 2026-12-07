@@ -28,11 +28,11 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const VALID_BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
 const VALID_CEILING_DESIGNS := [
-	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
+	"Double-Step Cove Tray", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
 	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
 ]
 const VALID_FLOOR_DESIGNS := [
@@ -394,7 +394,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_floor_color.is_empty():
 		return _failure_result("Choose a valid six-digit HEX floor color.", "configuration_validation", incoming, preview_target)
 	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
-		return _failure_result("Choose one of the ten supported POP ceiling designs.", "configuration_validation", incoming, preview_target)
+		return _failure_result("Choose one of the three supported POP ceiling designs.", "configuration_validation", incoming, preview_target)
 
 	var requested_configuration := {
 		"building_shape": requested_building_shape,
