@@ -1349,10 +1349,10 @@ func _run_test_factory_test() -> void:
 			for room_record_value in expected_room_layout:
 				var room_record: Dictionary = room_record_value
 				if bool(room_record.get("is_main_lobby", false)):
-					var lobby_width := float(room_record["right_x"]) - float(room_record["left_x"])
+					var lobby_bay_width := float(room_record["right_x"]) - float(room_record["left_x"])
 					var lobby_entry_width := float(factory.call("_get_front_entry_door_width"))
 					var lobby_window_offset := lobby_entry_width * 0.5 + 3.2 * 0.5 + 0.12
-					if lobby_window_offset + 3.2 * 0.5 <= lobby_width * 0.5 - 0.01:
+					if lobby_window_offset + 3.2 * 0.5 <= lobby_bay_width * 0.5 - 0.01:
 						allowed_centres.append(-lobby_window_offset)
 						allowed_centres.append(lobby_window_offset)
 				else:
