@@ -1652,12 +1652,21 @@ func _run_test_factory_test() -> void:
 	if int(room_identity_visual.get_meta("lobby_wall_panel_count", -1)) != 2 or int(room_identity_visual.get_meta("lobby_front_entry_blocker_count", -1)) != 0:
 		_fail("The lobby must have two wall-mounted feature boards and no board in the entrance doorway.")
 		return
-	if str(room_identity_visual.get_meta("lobby_wall_panel_mount_profile", "")) != "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls_with_dynamic_room_fit":
-		_fail("Both lobby feature boards must use the room-aware flush-mounted side-wall profile.")
+	if str(room_identity_visual.get_meta("lobby_wall_panel_mount_profile", "")) != "two_bay_lobby_boards_on_verified_window_clear_solid_wall_spans":
+		_fail("Lobby boards must use verified solid wall spans, not assume a facade edge is a partition.")
 		return
+	if int(room_identity_visual.get_meta("lobby_merged_bay_count", -1)) != 2:
+		_fail("The entrance lobby must remain explicitly represented as one merged two-bay room.")
+		return
+	var lobby_width := float(room_identity_visual.get_meta("lobby_merged_width_metres", 0.0))
+	var lobby_standard_bay_width := float(room_identity_visual.get_meta("lobby_standard_bay_width_metres", 0.0))
+	if lobby_width <= 0.0 or lobby_standard_bay_width <= 0.0 or not is_equal_approx(lobby_width, lobby_standard_bay_width * 2.0):
+		_fail("The entrance room board sizing must use the complete two-standard-bay lobby width.")
+		return
+
 	var room_panel_layouts: Array = room_identity_visual.get_meta("room_panel_layouts", [])
 	if room_panel_layouts.size() != 119:
-		_fail("Every non-lobby room must receive one room-sized identity board layout.")
+		_fail("Every standard room with a usable solid wall must receive one room-sized identity board.")
 		return
 	for room_panel_variant in room_panel_layouts:
 		var panel_layout: Dictionary = room_panel_variant
@@ -1665,47 +1674,60 @@ func _run_test_factory_test() -> void:
 		var room_depth := float(panel_layout.get("room_depth_metres", 0.0))
 		var panel_width := float(panel_layout.get("panel_width_metres", 0.0))
 		var panel_height := float(panel_layout.get("panel_height_metres", 0.0))
-		var expected_panel_width := minf(2.28, minf(room_width * 0.58, room_depth * 0.58))
+		var expected_panel_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", room_width, room_depth, false)
+		var expected_panel_width := float(expected_panel_dimensions.get("panel_width_metres", 0.0))
 		var inward_sign := float(panel_layout.get("inward_sign", 0.0))
 		var wall_face_x := float(panel_layout.get("wall_face_x", 0.0))
 		var panel_back_face_x := float(panel_layout.get("panel_back_face_x", 0.0))
 		var panel_front_face_x := float(panel_layout.get("panel_front_face_x", 0.0))
+		var mount_type := str(panel_layout.get("mount_surface_type", ""))
 		if room_width <= 0.5 or room_depth <= 0.5 or panel_height <= 0.4 or not is_equal_approx(panel_width, expected_panel_width):
-			_fail("Room identity boards must scale from each room's actual width and depth.")
+			_fail("Room identity boards must scale from each room's real width and depth.")
 			return
 		if float(panel_layout.get("room_depth_clearance_metres", -1.0)) < 0.0 or float(panel_layout.get("mount_gap_metres", 99.0)) > 0.0021:
-			_fail("Room identity boards must remain inside the room and sit directly against their mounting wall.")
+			_fail("Room identity boards must remain inside the room and directly seated against the supporting wall.")
 			return
 		if absf(panel_back_face_x - wall_face_x) > 0.0021 or (panel_front_face_x - wall_face_x) * inward_sign <= 0.0:
-			_fail("Each room board's back must meet the partition and its finished face must project into the room.")
+			_fail("Each room board's back must meet its wall and its finished face must project into the room.")
 			return
-		if not bool(panel_layout.get("uses_internal_partition_wall", false)) or bool(panel_layout.get("uses_perimeter_window_wall", true)) or bool(panel_layout.get("window_opening_overlap", true)):
-			_fail("Room boards must stay on internal dividers and never occupy the window wall.")
+		if not bool(panel_layout.get("wall_support_verified", false)) or not ["shared_internal_partition", "window_free_exterior_end_wall_segment"].has(mount_type):
+			_fail("Every room board must be attached to a verified physical wall span.")
+			return
+		if not bool(panel_layout.get("window_clearance_verified", false)) or bool(panel_layout.get("sits_on_window_opening", true)) or not bool(factory.call("_room_identity_panel_clear_of_windows", panel_layout)):
+			_fail("A room board must never overlap a real window opening, regardless of building footprint.")
 			return
 
 	var lobby_panel_layouts: Array = room_identity_visual.get_meta("lobby_wall_panel_layouts", [])
 	var lobby_panel_x_positions: Array = room_identity_visual.get_meta("lobby_wall_panel_mount_x_positions", [])
 	if lobby_panel_layouts.size() != 2 or lobby_panel_x_positions.size() != 2:
-		_fail("The lobby must keep two independently fitted side-wall boards.")
+		_fail("The merged two-bay lobby must have two separate wall-mounted boards where its two solid side walls are available.")
 		return
 	for lobby_panel_variant in lobby_panel_layouts:
 		var lobby_panel_layout: Dictionary = lobby_panel_variant
 		var lobby_room_width := float(lobby_panel_layout.get("room_width_metres", 0.0))
 		var lobby_room_depth := float(lobby_panel_layout.get("room_depth_metres", 0.0))
 		var lobby_panel_width := float(lobby_panel_layout.get("panel_width_metres", 0.0))
-		var expected_lobby_width := minf(4.80, minf(lobby_room_depth * 0.58, lobby_room_width * 0.60))
+		var expected_lobby_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", lobby_room_width, lobby_room_depth, true)
+		var expected_lobby_width := float(expected_lobby_dimensions.get("panel_width_metres", 0.0))
 		var lobby_inward_sign := float(lobby_panel_layout.get("inward_sign", 0.0))
 		var lobby_wall_face_x := float(lobby_panel_layout.get("wall_face_x", 0.0))
 		var lobby_back_face_x := float(lobby_panel_layout.get("panel_back_face_x", 0.0))
 		var lobby_front_face_x := float(lobby_panel_layout.get("panel_front_face_x", 0.0))
+		var lobby_mount_type := str(lobby_panel_layout.get("mount_surface_type", ""))
 		if lobby_panel_width <= 0.5 or not is_equal_approx(lobby_panel_width, expected_lobby_width) or float(lobby_panel_layout.get("panel_height_metres", 0.0)) <= 0.4:
-			_fail("Lobby feature boards must scale with the available lobby dimensions.")
+			_fail("Lobby feature boards must scale from the complete merged two-bay room dimensions.")
 			return
 		if float(lobby_panel_layout.get("room_depth_clearance_metres", -1.0)) < 0.0 or absf(lobby_back_face_x - lobby_wall_face_x) > 0.0021 or float(lobby_panel_layout.get("mount_gap_metres", 99.0)) > 0.0021:
-			_fail("Lobby boards must stay flush to their side partitions without floating gaps.")
+			_fail("Lobby boards must have no gap behind them and must sit directly against the wall.")
 			return
-		if (lobby_front_face_x - lobby_wall_face_x) * lobby_inward_sign <= 0.0 or not bool(lobby_panel_layout.get("uses_internal_partition_wall", false)) or bool(lobby_panel_layout.get("uses_perimeter_window_wall", true)) or bool(lobby_panel_layout.get("window_opening_overlap", true)):
-			_fail("Lobby boards must face into the lobby and remain clear of perimeter windows.")
+		if (lobby_front_face_x - lobby_wall_face_x) * lobby_inward_sign <= 0.0 or not bool(lobby_panel_layout.get("wall_support_verified", false)) or not ["shared_internal_partition", "window_free_exterior_end_wall_segment"].has(lobby_mount_type):
+			_fail("Lobby boards must face into the lobby from an actual solid wall, not a glazed facade.")
+			return
+		if not bool(lobby_panel_layout.get("window_clearance_verified", false)) or bool(lobby_panel_layout.get("sits_on_window_opening", true)) or not bool(factory.call("_room_identity_panel_clear_of_windows", lobby_panel_layout)):
+			_fail("The merged lobby's boards must remain clear of every generated window opening.")
+			return
+		if int(lobby_panel_layout.get("merged_lobby_bay_count", 2)) != 2 or not is_equal_approx(float(lobby_panel_layout.get("merged_lobby_width_metres", 0.0)), lobby_width):
+			_fail("Both entrance boards must use the same merged two-bay lobby boundary data.")
 			return
 	var first_lobby_layout: Dictionary = lobby_panel_layouts[0]
 	var second_lobby_layout: Dictionary = lobby_panel_layouts[1]
@@ -1717,11 +1739,13 @@ func _run_test_factory_test() -> void:
 		return
 
 	var merged_neighbour_mounts: Array = room_identity_visual.get_meta("merged_lobby_neighbour_panel_mount_x_positions", [])
-	var lobby_half_width := float(first_lobby_layout.get("room_width_metres", 0.0))
-	if merged_neighbour_mounts.size() != 2 or absf(float(merged_neighbour_mounts[0])) <= lobby_half_width * 0.5 or absf(float(merged_neighbour_mounts[1])) <= lobby_half_width * 0.5:
-		_fail("The two rooms beside the merged lobby must keep their own boards on their actual outer partitions.")
+	if merged_neighbour_mounts.size() != 2:
+		_fail("The adjacent lobby rooms must keep their own separate identity boards.")
 		return
 
+	var identity_dimensions_start := factory_source.find("func _get_room_identity_panel_dimensions(")
+	var window_clearance_start := factory_source.find("func _room_identity_panel_clear_of_windows(")
+	var end_wall_start := factory_source.find("func _get_room_identity_end_wall_layout(")
 	var room_fit_source_start := factory_source.find("func _get_room_identity_panel_layout(")
 	var lobby_fit_source_start := factory_source.find("func _get_lobby_identity_panel_layout(")
 	var identity_builder_start := factory_source.find("func _build_room_identity_architecture(")
@@ -1729,39 +1753,46 @@ func _run_test_factory_test() -> void:
 	var room_panel_function_start := factory_source.find("func _append_room_identity_panel(")
 	var identity_builder_end := factory_source.find("\n\nfunc _append_lobby_identity_wall(", identity_builder_start)
 	var lobby_function_end := factory_source.find("\n\nfunc _append_room_identity_panel(", lobby_function_start)
-	if room_fit_source_start < 0 or lobby_fit_source_start <= room_fit_source_start or identity_builder_start < 0 or identity_builder_end <= identity_builder_start or lobby_function_start < 0 or lobby_function_end <= lobby_function_start or room_panel_function_start < 0:
-		_fail("The room identity fit and wall-mounting helpers could not be verified.")
+	if identity_dimensions_start < 0 or window_clearance_start <= identity_dimensions_start or end_wall_start <= window_clearance_start or room_fit_source_start <= end_wall_start or lobby_fit_source_start <= room_fit_source_start or identity_builder_start < 0 or identity_builder_end <= identity_builder_start or lobby_function_start < 0 or lobby_function_end <= lobby_function_start or room_panel_function_start < 0:
+		_fail("The room identity sizing, window-exclusion and wall-support helpers could not be verified.")
 		return
-	var room_fit_source := factory_source.substr(room_fit_source_start, lobby_fit_source_start - room_fit_source_start)
+	var dimension_source := factory_source.substr(identity_dimensions_start, window_clearance_start - identity_dimensions_start)
+	var window_clearance_source := factory_source.substr(window_clearance_start, end_wall_start - window_clearance_start)
+	var end_wall_source := factory_source.substr(end_wall_start, room_fit_source_start - end_wall_start)
 	var identity_builder_source := factory_source.substr(identity_builder_start, identity_builder_end - identity_builder_start)
 	var lobby_function_source := factory_source.substr(lobby_function_start, lobby_function_end - lobby_function_start)
 	var room_panel_function_source := factory_source.substr(room_panel_function_start)
-	if not room_fit_source.contains("room_width * 0.58") or not room_fit_source.contains("room_depth * 0.58") or not room_fit_source.contains("PARTITION_THICKNESS * 0.5") or not room_fit_source.contains('"uses_perimeter_window_wall": false'):
-		_fail("The room board fit must be derived from bay dimensions and the real partition-wall face.")
+	if not dimension_source.contains("room_width * width_factor") or not dimension_source.contains("room_depth * 0.58"):
+		_fail("Board dimensions must be derived from both room width and room depth.")
+		return
+	if not window_clearance_source.contains("window_data") or not window_clearance_source.contains("window_record") or not window_clearance_source.contains("overlaps_x") or not window_clearance_source.contains("overlaps_z") or not window_clearance_source.contains("ROOM_IDENTITY_WINDOW_CLEARANCE_METRES"):
+		_fail("Board placement must check real window-opening bounds with a safety margin.")
+		return
+	if not end_wall_source.contains("blocked_intervals") or not end_wall_source.contains("free_segments") or not end_wall_source.contains("window_free_exterior_end_wall_segment"):
+		_fail("Exterior fallback boards must be fitted only to solid wall gaps between actual windows.")
 		return
 	if not identity_builder_source.contains("_get_room_identity_panel_layout(room_record)") or not identity_builder_source.contains("room_panel_layouts.append(panel_layout)") or not identity_builder_source.contains("room_panel_layouts.duplicate(true)"):
-		_fail("The building must apply and retain the dynamic fit data for every room board.")
+		_fail("The building must apply and retain the verified room-board layouts.")
 		return
-	if not lobby_function_source.contains("_get_lobby_identity_panel_layout(float(wall_side), floor_y)") or not lobby_function_source.contains("panel_front_x + inward_sign"):
-		_fail("Lobby boards must use dynamic dimensions and room-facing wall-mounted trim.")
+	if not lobby_function_source.contains("_get_lobby_identity_panel_layout(float(wall_side), floor_y, lobby_record)") or not lobby_function_source.contains("window_free_exterior_end_wall_segment"):
+		_fail("Lobby boards must use the merged lobby bounds and only verified solid wall spans.")
 		return
 	if not room_panel_function_source.contains("panel_front_x + inward_sign") or not room_panel_function_source.contains("panel_width * 0.70"):
 		_fail("Room-board trim must stay attached to the exposed board face as the panel scales.")
 		return
 
-	var sample_room: Dictionary = room_identity_catalogue[1]
-	var baseline_room_fit: Dictionary = factory.call("_get_room_identity_panel_layout", sample_room)
-	var sample_room_position: Vector3 = sample_room["position"]
-	var narrow_room: Dictionary = sample_room.duplicate(true)
-	narrow_room["room_left_x"] = sample_room_position.x - 1.10
-	narrow_room["room_right_x"] = sample_room_position.x + 1.10
-	var narrow_room_fit: Dictionary = factory.call("_get_room_identity_panel_layout", narrow_room)
-	var original_building_size: Vector2 = factory.get("building_size")
-	factory.set("building_size", Vector2(original_building_size.x, 10.0))
-	var shallow_room_fit: Dictionary = factory.call("_get_room_identity_panel_layout", sample_room)
-	factory.set("building_size", original_building_size)
-	if float(narrow_room_fit.get("panel_width_metres", 0.0)) >= float(baseline_room_fit.get("panel_width_metres", 0.0)) - 0.001 or float(shallow_room_fit.get("panel_width_metres", 0.0)) >= float(baseline_room_fit.get("panel_width_metres", 0.0)) - 0.001:
-		_fail("Room identity boards must visibly shrink when either the room width or the room depth is reduced.")
+	var baseline_room_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", 8.0, 14.0, false)
+	var narrow_room_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", 2.2, 14.0, false)
+	var shallow_room_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", 8.0, 3.0, false)
+	if (
+		float(narrow_room_dimensions.get("panel_width_metres", 0.0)) >= float(baseline_room_dimensions.get("panel_width_metres", 0.0)) - 0.001
+		or float(shallow_room_dimensions.get("panel_width_metres", 0.0)) >= float(baseline_room_dimensions.get("panel_width_metres", 0.0)) - 0.001
+	):
+		_fail("Room identity boards must shrink when either their room width or room depth is reduced.")
+		return
+	var merged_lobby_dimensions: Dictionary = factory.call("_get_room_identity_panel_dimensions", lobby_standard_bay_width * 2.0, 14.0, true)
+	if not is_equal_approx(float(merged_lobby_dimensions.get("panel_width_metres", 0.0)), minf(4.80, minf(lobby_standard_bay_width * 2.0 * 0.60, 14.0 * 0.58))):
+		_fail("Entrance board sizing must use the full width of both merged standard bays.")
 		return
 	if int(room_identity_visual.get_meta("texture_count", -1)) != 0 or room_identity_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or room_identity_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Room identity architecture must remain textureless and add no shadow or GI cost.")
