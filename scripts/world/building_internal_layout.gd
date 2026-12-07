@@ -131,7 +131,7 @@ static func get_corridor_branch_rectangles(
 
 static func get_room_row_segments(
 	building_width_metres: float,
-	building_depth_metres: float,
+	_building_depth_metres: float,
 	elevator_count: int,
 	staircase_count: int,
 	corridor_layout: String,
