@@ -3468,13 +3468,6 @@ func _append_stage_3_1_architectural_identity(
 				graphite_tool, unit_box, facade_x, crown_y, 0.64, 0.32, 0.36
 			)
 
-	# The monumental entry portal uses secondary concrete and keeps both moving door leaves separate.
-	var entry_z := building_size.y * 0.5 + 0.34
-	for jamb_x in [-4.25, 4.25]:
-		_append_box(secondary_tool, unit_box, Vector3(0.72, 4.20, 0.72),
-			Vector3(jamb_x, 2.06 - FLOOR_BASE_EMBED_DEPTH, entry_z))
-	_append_box(secondary_tool, unit_box, Vector3(9.55, 0.72, 0.78),
-		Vector3(0.0, 4.00, entry_z))
 	
 
 
