@@ -1196,6 +1196,7 @@ func _run_building_worksite_test() -> void:
 	var concealed_render_transform := sliding_doors.multimesh.get_instance_transform(0)
 	var concealed_depth_scale := concealed_render_transform.basis.z.length()
 	var sliding_wall_pocket_scale := float(sliding_doors.get_meta("wall_pocket_depth_scale", 1.0))
+	print("SLIDING_WALL_POCKET_DEBUG: instance_transform=" + str(concealed_render_transform) + " basis=" + str(concealed_render_transform.basis) + " z_scale=" + str(concealed_depth_scale) + " meta_scale=" + str(sliding_wall_pocket_scale) + " record_type=" + str((factory.get("room_door_data") as Array)[0].get("door_type", "<missing>")) + " progress=" + str((factory.get("room_door_progress") as Dictionary).get(0, -1.0)))
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
