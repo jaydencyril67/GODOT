@@ -769,7 +769,7 @@ func _build_elevator_system() -> void:
 			building.add_child(elevator_room)
 
 			var lift := ElevatorSystemScript.new() as Node3D
-			lift.name = "TestFactoryElevatorSystem_%02d" % (elevator_index + 1)
+			lift.name = "TestFactoryElevatorSystem" if elevator_index == 0 else "TestFactoryElevatorSystem_%02d" % (elevator_index + 1)
 			lift.position = Vector3.ZERO
 			lift.rotation.y = PI * 0.5
 			lift.set_meta("elevator_system_index", elevator_index)
