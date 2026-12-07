@@ -371,7 +371,7 @@ func _run_building_worksite_test() -> void:
 		return
 	floor_slider.value = 1.0
 	await process_frame
-	if floor_current_value.text != "SELECTED: 1 FLOOR" or not floor_availability_hint.text.contains("NO STAIRS OR ELEVATORS"):
+	if floor_current_value.text != "SELECTED: 1 FLOOR" or not floor_availability_hint.text.contains("NO VERTICAL ACCESS REQUIRED"):
 		_fail("Dragging the floor slider to one floor must preview the single-floor roof and access rules.")
 		return
 	floor_slider.value = 17.0
