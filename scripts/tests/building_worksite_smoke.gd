@@ -1189,6 +1189,7 @@ func _run_building_worksite_test() -> void:
 	if is_instance_valid(active_sliding_door_tween) and active_sliding_door_tween.is_running():
 		active_sliding_door_tween.kill()
 	factory.call("_set_room_door_visual_progress", 1.0, 0)
+	await process_frame
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
