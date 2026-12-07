@@ -39,20 +39,38 @@ static func create_glass_material() -> ShaderMaterial:
 
 
 static var _shared_vision_glass_material: ShaderMaterial
+static var _shared_skyscraper_blue_glass_material: ShaderMaterial
 
 
 static func create_vision_glass_material() -> ShaderMaterial:
-	# Every architectural glazing system receives this exact same resource:
-	# skyscraper curtain wall and operable modules, conventional fixed and
-	# operable windows, elevator-shaft glass, balcony guard glass, and balcony
-	# sliding-door panes. Sharing the resource guarantees identical graphite
-	# tint, metallic, roughness, specular and clearcoat behaviour everywhere.
-	# The facade grid stays disabled so operable modules have no exterior seam.
+	# Graphite vision glass shared by conventional windows, elevator glazing,
+	# balcony guards and balcony sliding-door panes. Keep the approved
+	# anodised-graphite finish independent from the skyscraper's blue curtain wall.
 	if _shared_vision_glass_material == null:
 		_shared_vision_glass_material = create_glass_material()
 		_shared_vision_glass_material.set_shader_parameter("module_grid_enabled", false)
 		_shared_vision_glass_material.set_shader_parameter("panel_tint_variation", 0.0)
 	return _shared_vision_glass_material
+
+
+static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
+	# One blue architectural-glass resource is shared by fixed curtain-wall
+	# panels and operable awning panes. Graphite mullions remain separate geometry.
+	if _shared_skyscraper_blue_glass_material == null:
+		var material := ShaderMaterial.new()
+		material.shader = GLASS_SHADER
+		material.set_shader_parameter("base_tint", Color("#4F91B2"))
+		material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
+		material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
+		material.set_shader_parameter("panel_tint_variation", 0.0)
+		material.set_shader_parameter("surface_roughness", 0.22)
+		material.set_shader_parameter("surface_metallic", 0.16)
+		material.set_shader_parameter("specular_strength", 0.72)
+		material.set_shader_parameter("fresnel_strength", 0.30)
+		material.set_shader_parameter("reflected_sky_tint", Color("#A8CFE2"))
+		material.set_shader_parameter("module_grid_enabled", false)
+		_shared_skyscraper_blue_glass_material = material
+	return _shared_skyscraper_blue_glass_material
 
 
 static func append_facade(
