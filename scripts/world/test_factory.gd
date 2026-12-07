@@ -153,11 +153,11 @@ const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
 const DEFAULT_POP_CEILING_COLOR := Color("#F4F1E9")
+const DARK_REFLECTIVE_GLASS_COLOR := Color("#17232D")
+const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
-const GLASS_TYPES := ["Transparent", "Tinted"]
-const DEFAULT_GLASS_TYPE := "Tinted"
 const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
 const VALID_CEILING_DESIGNS := [
 	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
@@ -442,7 +442,6 @@ var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
 var door_design := "Metal"
 var building_body_type := DEFAULT_BUILDING_BODY_TYPE
-var glass_type := DEFAULT_GLASS_TYPE
 var exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var floor_design := DEFAULT_FLOOR_DESIGN
@@ -487,8 +486,6 @@ func _sync_floor_count_derived_values() -> void:
 		door_design = "Metal"
 	if not BUILDING_BODY_TYPES.has(building_body_type) or (floor_count < MIN_SKYSCRAPER_FLOOR_COUNT and building_body_type == "Skyscraper Body"):
 		building_body_type = DEFAULT_BUILDING_BODY_TYPE
-	if not GLASS_TYPES.has(glass_type):
-		glass_type = DEFAULT_GLASS_TYPE
 	if not BALCONY_DENSITIES.has(balcony_density):
 		balcony_density = DEFAULT_BALCONY_DENSITY
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
@@ -511,8 +508,7 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("building_body_type", building_body_type)
 	set_meta("building_engine_building_body_type", building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
-	set_meta("glass_type", glass_type)
-	set_meta("building_engine_glass_type", glass_type)
+	set_meta("building_engine_glazing_profile", "opaque_dark_reflective_graphite_blue_glass")
 	set_meta("balcony_enabled", balcony_enabled)
 	set_meta("balcony_density", balcony_density)
 	set_meta("building_engine_balcony_enabled", balcony_enabled)
@@ -654,7 +650,7 @@ func _build_elevator_system() -> void:
 	elevator_system.name = "TestFactoryElevatorSystem"
 	elevator_system.set("floor_count", floor_count)
 	building.add_child(elevator_system)
-	elevator_system.call("initialize", player, glass_type, building_size.x)
+	elevator_system.call("initialize", player, building_size.x)
 	set_meta("stair_system_enabled", true)
 	set_meta("elevator_system_enabled", true)
 	set_meta("elevator_shaft_enabled", true)
@@ -1299,19 +1295,19 @@ func _get_factory_facade_component_label() -> String:
 
 
 func _get_skyscraper_curtainwall_profile_name() -> String:
-	return "high_performance_clear_reflective_vision_glass" if glass_type == "Transparent" else "blue_grey_reflective_insulated_vision_glass"
+	return "opaque_dark_reflective_graphite_blue_unitised_vision_glass"
 
 
 func _create_skyscraper_curtainwall_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.67, 0.79, 0.86, 0.30) if glass_type == "Transparent" else Color(0.32, 0.49, 0.61, 0.44)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = DARK_REFLECTIVE_GLASS_COLOR
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = 0.10 if glass_type == "Transparent" else 0.14
-	material.metallic = 0.38
+	material.roughness = 0.10
+	material.metallic = 0.84
 	material.clearcoat_enabled = true
-	material.clearcoat = 0.82
-	material.clearcoat_roughness = 0.08
+	material.clearcoat = 0.96
+	material.clearcoat_roughness = 0.045
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
@@ -1328,27 +1324,24 @@ func _create_skyscraper_spandrel_material() -> StandardMaterial3D:
 	return material
 
 
-func _get_building_glass_color(alpha_override: float = -1.0) -> Color:
-	var color := Color(0.84, 0.93, 0.98, 0.13) if glass_type == "Transparent" else Color(0.38, 0.54, 0.66, 0.34)
-	if alpha_override >= 0.0:
-		color.a = clampf(alpha_override, 0.0, 1.0)
-	return color
+func _get_building_glass_color() -> Color:
+	return DARK_REFLECTIVE_GLASS_COLOR
 
 
 func _get_building_glass_profile_name() -> String:
-	return "low_reflection_clear_glass" if glass_type == "Transparent" else "low_reflection_tinted_blue_grey_glass"
+	return "opaque_dark_reflective_graphite_blue_glazing"
 
 
 func _create_building_glass_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = _get_building_glass_color()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = DARK_REFLECTIVE_GLASS_COLOR
+	material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = 0.12 if glass_type == "Transparent" else 0.24
-	material.metallic = 0.10
+	material.roughness = 0.12
+	material.metallic = 0.78
 	material.clearcoat_enabled = true
-	material.clearcoat = 0.18
-	material.clearcoat_roughness = material.roughness
+	material.clearcoat = 0.92
+	material.clearcoat_roughness = 0.06
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
@@ -1403,7 +1396,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_body_architecture_profile", "unitised_floor_to_floor_vision_glass_spandrel_and_integrated_mullion_system" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
-	building.set_meta("glass_type", glass_type)
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_density", balcony_density)
 	building.set_meta("balcony_floor_indices", _get_balcony_floor_indices())
@@ -1412,7 +1404,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_door_count", balcony_data.size())
 	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("balcony_engine_generated_from_floor_count", true)
-	building.set_meta("building_engine_glass_type", glass_type)
+	building.set_meta("building_engine_glazing_profile", "opaque_dark_reflective_graphite_blue_glass")
 	building.set_meta("front_entry_door_type", room_door_type)
 	building.set_meta("front_entry_door_design", door_design)
 	building.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
@@ -1479,7 +1471,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("curtainwall_vertical_mullion_run_count", 2 * (ceili(building_size.x / CURTAINWALL_MODULE_WIDTH_METRES) + 1) + 2 * (ceili(building_size.y / CURTAINWALL_MODULE_WIDTH_METRES) + 1) if building_body_type == "Skyscraper Body" else 0)
 	building.set_meta("curtainwall_uses_room_window_cutouts", false if building_body_type == "Skyscraper Body" else true)
 	building.set_meta("curtainwall_floor_to_floor_glazing", building_body_type == "Skyscraper Body")
-	building.set_meta("window_glass_profile", "none_unitised_curtainwall_vision_glazing" if building_body_type == "Skyscraper Body" else "shared_" + glass_type.to_lower() + "_alpha_glazing_without_textures")
+	building.set_meta("window_glass_profile", "opaque_dark_reflective_graphite_blue_glazing")
 	building.set_meta("stage_3_1_preserved", true)
 	building.set_meta("furniture_count", 0)
 	building.set_meta("finish_detail_stage", "5.6")
@@ -1487,7 +1479,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("window_frame_material_profile", "satin_anodized_aluminium")
 	building.set_meta("glazing_material_stage", "5.6")
 	building.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name() if building_body_type == "Skyscraper Body" else _get_building_glass_profile_name())
-	building.set_meta("glazing_type", glass_type)
 	building.set_meta("door_material_stage", "5.6")
 	building.set_meta("door_material_profile", "satin_finished_panels_with_dark_metal_hardware")
 	building.set_meta("metalwork_material_stage", "5.6")
@@ -1499,7 +1490,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("material_inspection_floor_count", floor_count)
 	building.set_meta("material_inspection_room_count", total_room_count)
 	building.set_meta("reflection_finish_profile", "high_performance_reflective_vision_glass_anodised_aluminium_and_dark_spandrels" if building_body_type == "Skyscraper Body" else "soft_satin_low_gloss_glass_and_metal")
-	building.set_meta("exterior_facade_design_profile", "unitised_floor_to_floor_reflective_vision_glass_with_slab_edge_spandrels_and_integrated_aluminium_mullions" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_" + ("blue_grey" if glass_type == "Tinted" else "clear") + "_glazing")
+	building.set_meta("exterior_facade_design_profile", "unitised_floor_to_floor_opaque_dark_reflective_vision_glass_with_slab_edge_spandrels_and_integrated_aluminium_mullions" if building_body_type == "Skyscraper Body" else "light_warm_grey_panels_graphite_vertical_accents_dark_reflective_opaque_glazing")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
 	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
@@ -2174,7 +2165,6 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("material_count", 3)
 	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_integrated_anodised_aluminium_curtainwall_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
-	visual.set_meta("glass_type", glass_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
 	visual.set_meta("render_batch_count", expected_facade_surface_count)
@@ -2207,7 +2197,6 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		curtainwall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		curtainwall_visual.set_meta("body_type", building_body_type)
-		curtainwall_visual.set_meta("glass_type", glass_type)
 		curtainwall_visual.set_meta("glazing_material_profile", _get_skyscraper_curtainwall_profile_name())
 		curtainwall_visual.set_meta("facade_profile", "unitised_floor_to_floor_vision_glass_with_integrated_slab_edge_spandrels")
 		curtainwall_visual.set_meta("render_batch_count", 1)
@@ -2275,9 +2264,8 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
-		balcony_glass_visual.set_meta("glass_type", glass_type)
 		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
-		balcony_glass_visual.set_meta("finish_profile", "low_iron_" + glass_type.to_lower() + "_safety_glass_with_soft_reflections")
+		balcony_glass_visual.set_meta("finish_profile", "dark_reflective_opaque_graphite_blue_safety_glass")
 		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
@@ -2474,8 +2462,7 @@ func _build_test_factory_building() -> void:
 	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
-	glazing_visual.set_meta("glazing_tint_profile", glass_type.to_lower() + "_building_glass")
-	glazing_visual.set_meta("glass_type", glass_type)
+	glazing_visual.set_meta("glazing_tint_profile", "dark_reflective_opaque_graphite_blue")
 	glazing_visual.set_meta("finish_detail_stage", "5.6")
 	glazing_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	building.add_child(glazing_visual)
@@ -3750,12 +3737,12 @@ func _get_door_design_profile() -> Dictionary:
 			return {
 				"frame_color": Color("#A6B0B1"),
 				"panel_color": _get_building_glass_color(),
-				"inset_color": _get_building_glass_color(0.20 if glass_type == "Transparent" else 0.40),
+				"inset_color": DARK_REFLECTIVE_GLASS_RECESS_COLOR,
 				"trim_color": Color("#D1D8D8"),
 				"hardware_color": Color("#303C42"),
 				"entrance_panel_color": _get_building_glass_color(),
-				"roughness": 0.12 if glass_type == "Transparent" else 0.24, "metallic": 0.10, "transparent": true,
-				"surface_finish_profile": "satin_aluminium_frame_" + glass_type.to_lower() + "_glass_dark_metal_pulls",
+				"roughness": 0.12, "metallic": 0.76, "transparent": false,
+				"surface_finish_profile": "satin_aluminium_frame_dark_reflective_opaque_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		"Wood":
@@ -5369,13 +5356,13 @@ func _build_openable_window_system(
 	var panel_material := StandardMaterial3D.new()
 	panel_material.albedo_color = Color.WHITE
 	panel_material.vertex_color_use_as_albedo = true
-	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	panel_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	panel_material.roughness = 0.12 if glass_type == "Transparent" else 0.24
-	panel_material.metallic = 0.10
+	panel_material.roughness = 0.12
+	panel_material.metallic = 0.72
 	panel_material.clearcoat_enabled = true
-	panel_material.clearcoat = 0.08
-	panel_material.clearcoat_roughness = 0.42
+	panel_material.clearcoat = 0.86
+	panel_material.clearcoat_roughness = 0.06
 	window_panel_multimesh.material_override = panel_material
 	window_panel_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window_panel_multimesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -5391,8 +5378,7 @@ func _build_openable_window_system(
 	window_panel_multimesh.set_meta("finish_detail_stage", "5.6")
 	window_panel_multimesh.set_meta("sash_material_profile", "satin_anodized_aluminium_with_dark_metal_hardware")
 	window_panel_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
-	window_panel_multimesh.set_meta("glazing_tint_profile", glass_type.to_lower() + "_building_glass")
-	window_panel_multimesh.set_meta("glass_type", glass_type)
+	window_panel_multimesh.set_meta("glazing_tint_profile", "dark_reflective_opaque_graphite_blue")
 	window_panel_multimesh.set_meta("sash_weather_seal_run_count", 4)
 	window_panel_multimesh.set_meta("sash_handle_component_count", 3)
 	building.add_child(window_panel_multimesh)
@@ -5567,10 +5553,10 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	var door_material := StandardMaterial3D.new()
 	door_material.albedo_color = Color.WHITE
 	door_material.vertex_color_use_as_albedo = true
-	door_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	door_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	door_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	door_material.roughness = 0.12 if glass_type == "Transparent" else 0.24
-	door_material.metallic = 0.10
+	door_material.roughness = 0.12
+	door_material.metallic = 0.76
 	door_material.clearcoat_enabled = true
 	door_material.clearcoat = 0.18
 	door_material.clearcoat_roughness = door_material.roughness
@@ -5586,7 +5572,6 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("moving_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("fixed_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("track_separation_metres", BALCONY_DOOR_TRACK_OFFSET * 2.0)
-	balcony_door_multimesh.set_meta("glass_type", glass_type)
 	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	balcony_door_multimesh.set_meta("transition_seconds", BALCONY_DOOR_TRANSITION_SECONDS)
 	building.add_child(balcony_door_multimesh)
@@ -6988,7 +6973,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
 	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var requested_building_body_type := str(requested_configuration.get("building_body_type", building_body_type))
-	var requested_glass_type := str(requested_configuration.get("glass_type", glass_type))
 	var requested_balcony_enabled := bool(requested_configuration.get("balcony_enabled", balcony_enabled))
 	var requested_balcony_density := str(requested_configuration.get("balcony_density", balcony_density))
 	var exterior_hex := str(requested_configuration.get(
@@ -7079,8 +7063,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Door type must be Sliding or Push/Pull.", requested_configuration)
 	if not ["Glass", "Metal", "Wood"].has(requested_door_design):
 		return _record_build_configuration_failure("configuration_validation", "Door design is not supported.", requested_configuration)
-	if not GLASS_TYPES.has(requested_glass_type):
-		return _record_build_configuration_failure("configuration_validation", "Glass type is not supported.", requested_configuration)
 	if not BUILDING_BODY_TYPES.has(requested_building_body_type):
 		return _record_build_configuration_failure("configuration_validation", "Building body type is not supported.", requested_configuration)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
@@ -7109,7 +7091,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		or requested_door_type != room_door_type
 		or requested_door_design != door_design
 		or requested_building_body_type != building_body_type
-		or requested_glass_type != glass_type
 		or requested_balcony_enabled != balcony_enabled
 		or requested_balcony_density != balcony_density
 	)
@@ -7177,7 +7158,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	room_door_type = requested_door_type
 	door_design = requested_door_design
 	building_body_type = requested_building_body_type
-	glass_type = requested_glass_type
 	balcony_enabled = requested_balcony_enabled
 	balcony_density = requested_balcony_density
 	exterior_paint_color = next_exterior_color
@@ -7303,7 +7283,6 @@ func _open_building_worksite() -> void:
 		ceiling_design,
 		building_size.x,
 		building_size.y,
-		glass_type,
 		balcony_enabled,
 		balcony_density,
 		building_body_type,
