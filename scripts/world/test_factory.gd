@@ -144,6 +144,7 @@ const DOOR_INTERACTION_RADIUS := 2.8
 const ROOM_DOOR_WIDTH := 2.2
 const ROOM_DOOR_HEIGHT := 2.4
 const ROOM_DOOR_TRANSITION_SECONDS := 0.44
+const ROOM_SLIDING_DOOR_CONCEAL_PROGRESS := 0.985
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
@@ -4234,12 +4235,23 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_collision_shapes.clear()
 	var collision_body := AnimatableBody3D.new()
 	collision_body.name = "RoomDoorCollisionBody"
-	collision_body.collision_layer = 1 | WORLD_INTERACTION_COLLISION_LAYER
+	# Moving leaves remain physical blockers. A separate fixed doorway Area3D
+	# owns the contextual Open/Close target for both closed and open states.
+	collision_body.collision_layer = 1
 	collision_body.collision_mask = 1
 	collision_body.sync_to_physics = true
 	collision_body.set_meta("interaction_type", "room_door")
 	collision_body.set_meta("collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 	room_door_collision_body = collision_body
+	var opening_target_area := Area3D.new()
+	opening_target_area.name = "RoomDoorOpeningInteractionTargets"
+	opening_target_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	opening_target_area.collision_mask = 0
+	opening_target_area.monitoring = false
+	opening_target_area.monitorable = true
+	opening_target_area.set_meta("interaction_type", "room_door")
+	opening_target_area.set_meta("interaction_target_profile", "fixed_doorway_aperture_for_open_and_closed_states")
+	opening_target_area.set_meta("interaction_index_count", total_room_door_count)
 	var door_mesh := _create_room_door_leaf_mesh()
 	if door_mesh == null or door_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined room door leaf mesh could not be generated.")
@@ -4262,7 +4274,8 @@ func _build_room_door_system(building: Node3D) -> void:
 	var is_sliding_door := room_door_type == "Sliding"
 	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
 	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
-	var door_panel_style := "paired_solid_panels_with_recessed_vertical_pulls_and_horizontal_guide_rails" if is_sliding_door else "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges"
+	var door_panel_style := "paired_solid_panels_with_recessed_flush_pull_pockets_and_horizontal_guide_rails" if is_sliding_door else "paired_solid_security_panels_with_center_meeting_lever_handles_and_six_compact_hinges"
+	var handle_profile := "recessed_flush_pull_pockets_on_both_faces" if is_sliding_door else "meeting_edge_projecting_lever_handles_on_both_faces"
 	room_door_multimesh.set_meta("door_type", room_door_type)
 	room_door_multimesh.set_meta("door_design", door_design)
 	room_door_multimesh.set_meta("opening_style", door_opening_style)
@@ -4272,7 +4285,10 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("hinge_visibility", "none_sliding_guide_hardware" if is_sliding_door else "small_low_profile_nearly_unnoticeable")
 	room_door_multimesh.set_meta("finish_detail_stage", "5.6")
 	room_door_multimesh.set_meta("surface_finish_profile", str(_get_door_design_profile()["surface_finish_profile"]))
-	room_door_multimesh.set_meta("hardware_finish_profile", str(_get_door_design_profile()["hardware_profile"]) if not is_sliding_door else "dark_metal_sliding_guides_and_recessed_pulls")
+	room_door_multimesh.set_meta("hardware_finish_profile", str(_get_door_design_profile()["hardware_profile"]) if not is_sliding_door else "dark_metal_sliding_guides_and_recessed_flush_pull_handles")
+	room_door_multimesh.set_meta("handle_profile", handle_profile)
+	room_door_multimesh.set_meta("sliding_retracted_panel_visibility", "concealed_inside_adjacent_partition_wall")
+	room_door_multimesh.set_meta("sliding_conceal_progress", ROOM_SLIDING_DOOR_CONCEAL_PROGRESS)
 	room_door_multimesh.set_meta("hinge_plate_dimensions_metres", [] if is_sliding_door else [0.035, 0.095, 0.012])
 	room_door_multimesh.set_meta("handle_face_count_per_door", 4)
 	room_door_multimesh.set_meta("door_transition_seconds", ROOM_DOOR_TRANSITION_SECONDS)
@@ -4329,13 +4345,24 @@ func _build_room_door_system(building: Node3D) -> void:
 					)
 					collision_body.add_child(door_collision)
 					room_door_collision_shapes.append(door_collision)
+				var opening_target_shape := CollisionShape3D.new()
+				opening_target_shape.name = "RoomDoorOpeningTargetShape_%03d" % door_index
+				var opening_target_box := BoxShape3D.new()
+				opening_target_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.30)
+				opening_target_shape.shape = opening_target_box
+				opening_target_shape.position = door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
+				opening_target_shape.set_meta("interaction_index", door_index)
+				opening_target_area.add_child(opening_target_shape)
 				door_index += 1
 
 	building.add_child(collision_body)
+	building.add_child(opening_target_area)
 	if is_sliding_door:
 		_build_room_sliding_track_system(building)
 	building.set_meta("room_door_interaction_layer", WORLD_INTERACTION_COLLISION_LAYER)
 	building.set_meta("room_door_direct_hit_shape_count", room_door_collision_shapes.size())
+	building.set_meta("room_door_opening_interaction_target_count", total_room_door_count)
+	building.set_meta("room_door_opening_interaction_profile", "fixed_doorway_aperture_for_open_and_closed_states")
 	building.set_meta("room_door_count", room_door_data.size())
 	building.set_meta("room_door_leaf_count", multimesh.instance_count)
 	building.set_meta("room_identity_catalogue", room_door_data.duplicate(true))
@@ -4347,6 +4374,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	building.set_meta("room_door_opening_style", door_opening_style)
 	building.set_meta("room_door_hinge_count", 0 if is_sliding_door else room_door_data.size() * 6)
 	building.set_meta("room_door_handle_face_count", room_door_data.size() * 4)
+	building.set_meta("room_door_handle_profile", handle_profile)
 	building.set_meta("room_door_hardware_render_batch_count", 1)
 	building.set_meta("room_door_collision_policy", "animated_leaf_colliders_follow_visible_door_panels")
 
@@ -4438,12 +4466,25 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 					Vector3(-half_width + 0.045, hinge_y, face_side * 0.105), hardware_color)
 		var handle_x := half_width - 0.24
 		var handle_y := center_y - 0.12
-		_append_colored_box(tool, Vector3(0.105, 0.30, 0.025),
-			Vector3(handle_x, handle_y, face_side * 0.105), trim_color)
-		_append_colored_box(tool, Vector3(0.23, 0.045, 0.055),
-			Vector3(handle_x - 0.08, handle_y, face_side * 0.142), hardware_color)
-		_append_colored_box(tool, Vector3(0.045, 0.055, 0.055),
-			Vector3(handle_x - 0.08, handle_y, face_side * 0.142), frame_color)
+		if is_sliding_door:
+			# Recessed pocket: dark backplate and inset grip sit below the panel
+			# face, with a fine flush metal rim around the finger recess.
+			_append_colored_box(tool, Vector3(0.14, 0.34, 0.012),
+				Vector3(handle_x, handle_y, face_side * 0.088), hardware_color)
+			for pocket_side in [-1.0, 1.0]:
+				_append_colored_box(tool, Vector3(0.014, 0.32, 0.012),
+					Vector3(handle_x + pocket_side * 0.063, handle_y, face_side * 0.101), trim_color)
+				_append_colored_box(tool, Vector3(0.14, 0.014, 0.012),
+					Vector3(handle_x, handle_y + pocket_side * 0.153, face_side * 0.101), trim_color)
+			_append_colored_box(tool, Vector3(0.018, 0.18, 0.012),
+				Vector3(handle_x - 0.025, handle_y, face_side * 0.095), frame_color)
+		else:
+			_append_colored_box(tool, Vector3(0.105, 0.30, 0.025),
+				Vector3(handle_x, handle_y, face_side * 0.105), trim_color)
+			_append_colored_box(tool, Vector3(0.23, 0.045, 0.055),
+				Vector3(handle_x - 0.08, handle_y, face_side * 0.142), hardware_color)
+			_append_colored_box(tool, Vector3(0.045, 0.055, 0.055),
+				Vector3(handle_x - 0.08, handle_y, face_side * 0.142), frame_color)
 	tool.generate_normals()
 	tool.index()
 	return tool.commit()
@@ -4469,6 +4510,18 @@ func _get_room_door_leaf_transform(door_index: int, leaf_index: int, progress: f
 	var rotation_basis := Basis(Vector3.UP, swing_angle)
 	var leaf_center := hinge_position + rotation_basis * Vector3(ROOM_DOOR_WIDTH * 0.25, 0.0, 0.0)
 	return Transform3D(rotation_basis, leaf_center)
+
+
+func _get_room_door_render_transform(door_index: int, leaf_index: int, progress: float) -> Transform3D:
+	var door_transform := _get_room_door_leaf_transform(door_index, leaf_index, progress)
+	if door_index < 0 or door_index >= room_door_data.size():
+		return door_transform
+	var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
+	if is_sliding_door and progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS:
+		# At the end of its travel the leaf is pocketed into the adjacent wall.
+		# The wall mesh remains visible; zero-scale removes the panel from view.
+		door_transform.basis = Basis.from_scale(Vector3.ZERO)
+	return door_transform
 
 
 func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: float) -> Dictionary:
@@ -4703,10 +4756,10 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 		return
 	room_door_progress[door_index] = progress
 	room_door_multimesh.multimesh.set_instance_transform(
-		door_index * 2, _get_room_door_leaf_transform(door_index, 0, progress)
+		door_index * 2, _get_room_door_render_transform(door_index, 0, progress)
 	)
 	room_door_multimesh.multimesh.set_instance_transform(
-		door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, progress)
+		door_index * 2 + 1, _get_room_door_render_transform(door_index, 1, progress)
 	)
 	_update_room_door_collision(door_index, progress)
 
@@ -4737,7 +4790,8 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 		collision_shape.transform = _get_room_door_leaf_transform(door_index, leaf_index, progress) * Transform3D(
 			Basis.IDENTITY, Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
 		)
-		collision_shape.disabled = false
+		var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
+		collision_shape.disabled = is_sliding_door and progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS
 
 
 func _get_balcony_floor_indices() -> Array[int]:
