@@ -1428,7 +1428,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("door_design", door_design)
 	building.set_meta("room_door_design", door_design)
 	building.set_meta("building_body_type", building_body_type)
-	building.set_meta("building_body_geometry_profile", "unitised_highrise_opaque_vision_glass_curtainwall_with_continuous_planar_glazing_fine_grid_and_integrated_mullions" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
+	building.set_meta("building_body_geometry_profile", "unitised_highrise_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_mullions" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
 	building.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_satin_graphite_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
