@@ -1041,7 +1041,7 @@ func _run_building_worksite_test() -> void:
 		awning_glass_material != null
 		and curtainwall_material != null
 		and awning_glass_material == curtainwall_material
-		and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM") and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM.r * 256.0 + INSTANCE_CUSTOM.g") and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM.b * 256.0 + INSTANCE_CUSTOM.a") and awning_glass_material.shader.code.contains("world_vertex_coords")
+		and awning_glass_material.shader.code.contains("UV2") and awning_glass_material.shader.code.contains("MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD") and awning_glass_material.shader.code.contains("sign(MODEL_MATRIX[0].x)") and awning_glass_material.shader.code.contains("world_vertex_coords")
 		and awning_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.39)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_metallic")), 0.06)
@@ -1094,22 +1094,10 @@ func _run_building_worksite_test() -> void:
 	var awning_pane_arrays: Array = awning_pane_mesh.surface_get_arrays(0) if awning_pane_mesh != null and awning_pane_mesh.get_surface_count() > 0 else []
 	var awning_pane_vertices: PackedVector3Array = awning_pane_arrays[Mesh.ARRAY_VERTEX] if awning_pane_arrays.size() > Mesh.ARRAY_VERTEX and awning_pane_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array else PackedVector3Array()
 	var awning_pane_uvs: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV and awning_pane_arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
-	var uv_u_offset := 128.0 if float(first_awning_record.get("uv_along_sign", 1.0)) > 0.0 else 384.0
-	var encoded_u_mm := roundi((float(first_awning_record.get("center_along_wall", 0.0)) + uv_u_offset) * 1000.0)
-	var encoded_top_mm := roundi(float(first_awning_record.get("top_y", 0.0)) * 1000.0)
-	var expected_instance_uv := Color(
-		floori(float(encoded_u_mm) / 256.0),
-		float(encoded_u_mm % 256),
-		floori(float(encoded_top_mm) / 256.0),
-		float(encoded_top_mm % 256)
-	)
-	var actual_instance_uv := awning_multimesh.get_instance_custom_data(0) if awning_multimesh != null and awning_multimesh.use_custom_data else Color.TRANSPARENT
-	var instance_uv_is_exact := (
-		absf(actual_instance_uv.r - expected_instance_uv.r) <= 0.0001
-		and absf(actual_instance_uv.g - expected_instance_uv.g) <= 0.0001
-		and absf(actual_instance_uv.b - expected_instance_uv.b) <= 0.0001
-		and absf(actual_instance_uv.a - expected_instance_uv.a) <= 0.0001
-	)
+	var awning_pane_uv2: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV2] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV2 and awning_pane_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
+	var awning_uv2_markers_valid := not awning_pane_uv2.is_empty() and awning_pane_uv2.size() == awning_pane_vertices.size()
+	for marker in awning_pane_uv2:
+		awning_uv2_markers_valid = awning_uv2_markers_valid and is_equal_approx(marker.x, 1.0)
 	var pane_uvs_are_module_local := not awning_pane_uvs.is_empty() and awning_pane_uvs.size() == awning_pane_vertices.size()
 	if pane_uvs_are_module_local:
 		var min_u := INF
@@ -1122,8 +1110,8 @@ func _run_building_worksite_test() -> void:
 			min_v = minf(min_v, pane_uv.y)
 			max_v = maxf(max_v, pane_uv.y)
 		pane_uvs_are_module_local = is_equal_approx(min_u, -expected_module_width * 0.5) and is_equal_approx(max_u, expected_module_width * 0.5) and is_equal_approx(min_v, -expected_module_height) and is_equal_approx(max_v, 0.0)
-	if not pane_uvs_are_module_local or not instance_uv_is_exact or curtainwall_material == null or not curtainwall_material.shader.code.contains("INSTANCE_CUSTOM") or not curtainwall_material.shader.code.contains("INSTANCE_CUSTOM.r * 256.0 + INSTANCE_CUSTOM.g") or not curtainwall_material.shader.code.contains("INSTANCE_CUSTOM.b * 256.0 + INSTANCE_CUSTOM.a") or not curtainwall_material.shader.code.contains("256000.0") or not bool(skyscraper_awning_windows.get_meta("uses_per_instance_facade_uv_data", false)):
-		_fail("Movable glass panels must sample exact millimetre-accurate building-local facade UVs on the Compatibility renderer, using packed per-instance module offsets and U direction.")
+	if not pane_uvs_are_module_local or not awning_uv2_markers_valid or curtainwall_material == null or not curtainwall_material.shader.code.contains("MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD") or not curtainwall_material.shader.code.contains("sign(MODEL_MATRIX[0].x)") or not bool(skyscraper_awning_windows.get_meta("uses_model_matrix_facade_uv_reconstruction", false)):
+		_fail("Movable glass panels must reconstruct their exact building-local facade UV origin and U direction from each MultiMesh instance transform.")
 		return
 	if awning_interaction_area == null or str(awning_interaction_area.get_meta("interaction_type", "")) != "skyscraper_awning_window" or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
 		_fail("An approaching player must receive the contextual Open action on a skyscraper awning window.")
