@@ -49,6 +49,16 @@ func _run_test() -> void:
 		if float(preview_model.get_meta("doorway_clear_width_metres", 0.0)) < minimum_doorway_width:
 			_fail("%s does not have a human-sized clear entrance." % str(expected["id"]))
 			return
+
+		var window_pane: MeshInstance3D
+		if index == 0:
+			window_pane = preview_model.find_child("FrontLeftWindowPane", true, false) as MeshInstance3D
+		else:
+			window_pane = preview_model.find_child("GlazedWindow", true, false) as MeshInstance3D
+		var window_glass_material := window_pane.material_override as StandardMaterial3D if window_pane != null else null
+		if window_pane == null or window_glass_material == null or window_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or window_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(window_glass_material.albedo_color.a, 1.0) or not is_equal_approx(window_glass_material.roughness, 0.12) or not is_equal_approx(window_glass_material.metallic, 0.78):
+			_fail("%s must use opaque dark reflective graphite-blue window glass with no see-through panes." % str(expected["id"]))
+			return
 		var floor_collision: CollisionShape3D = null
 		if index == 0:
 			var floor_body := preview_model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
