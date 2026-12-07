@@ -5094,12 +5094,20 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 		_append_room_identity_panel(identity_geometry, unit_box, panel_layout, floor_index)
 		room_panel_layouts.append(panel_layout)
 
-	identity_geometry.generate_normals()
-	identity_geometry.index()
-	var identity_mesh := identity_geometry.commit()
-	if identity_mesh == null or identity_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined room identity architecture mesh could not be generated.")
-		return
+	var safe_identity_board_count := room_panel_layouts.size() + lobby_panel_layouts.size()
+	var identity_mesh: ArrayMesh
+	if safe_identity_board_count > 0:
+		identity_geometry.generate_normals()
+		identity_geometry.index()
+		identity_mesh = identity_geometry.commit()
+		if identity_mesh == null or identity_mesh.get_surface_count() != 1:
+			push_error("[TestFactory] Combined room identity architecture mesh could not be generated for verified wall-mounted boards.")
+			return
+	else:
+		# Compact layouts can legitimately have no continuous solid wall span
+		# once all real window openings and clearances are excluded. Keep the
+		# diagnostics node, but never force a board onto glass just to fill it.
+		identity_mesh = null
 
 	var identity_material := StandardMaterial3D.new()
 	identity_material.albedo_color = Color("#879B99")
@@ -5151,7 +5159,7 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", merged_lobby_neighbour_mounts)
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
-	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())
+	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count() if identity_mesh != null else 0)
 	identity_visual.set_meta("texture_count", 0)
 	identity_visual.set_meta("room_identity_dynamic_fit_profile", "panel_width_scales_to_room_width_and_depth_with_flush_internal_partition_mount")
 	building.add_child(identity_visual)
@@ -5160,7 +5168,12 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	building.set_meta("room_identity_panel_layout_count", room_panel_layouts.size())
 	building.set_meta("lobby_feature_wall_count", 1 if not lobby_panel_layouts.is_empty() else 0)
 	building.set_meta("room_identity_render_batch_count", 1)
-	building.set_meta("room_identity_geometry_surface_count", identity_mesh.get_surface_count())
+	building.set_meta("room_identity_geometry_surface_count", identity_mesh.get_surface_count() if identity_mesh != null else 0)
+	building.set_meta("room_identity_wall_mount_only", true)
+	building.set_meta("room_identity_window_overlap_prohibited", true)
+	building.set_meta("room_identity_safe_board_count", safe_identity_board_count)
+	building.set_meta("room_identity_all_boards_window_clear", safe_identity_board_count == 0 or bool(identity_visual.get_meta("room_identity_board_window_clearance_verified", false)))
+	building.set_meta("room_identity_empty_mount_reason", "no_solid_wall_span_remains_after_actual_window_clearance" if safe_identity_board_count == 0 else "")
 
 
 func _append_lobby_identity_wall(
