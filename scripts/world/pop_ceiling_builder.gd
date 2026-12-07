@@ -4,7 +4,7 @@ extends RefCounted
 ## stacks of cuboid trim bars. Geometry is batched into the building's slab mesh.
 
 const MIN_PROFILE_CLEARANCE := 0.28
-const GYPSUM_SURFACE_REVEAL := 0.014
+const GYPSUM_SURFACE_REVEAL := 0.0
 const COVE_LIGHT_INSET := 0.38
 const ROOM_DESIGNS := [
 	"Double-Step Cove Tray",
@@ -32,7 +32,7 @@ static func create_room_template(design_name: String, requested_width: float, re
 	geometry.index()
 	return geometry.commit()
 
-static func append_room_instance(tool: SurfaceTool, template: ArrayMesh, target_bounds: Rect2, ceiling_y: float, design_name: String) -> void:
+static func append_room_instance(tool: SurfaceTool, template: ArrayMesh, target_bounds: Rect2, ceiling_y: float, _design_name: String) -> void:
 	if template == null or target_bounds.size.x <= 0.6 or target_bounds.size.y <= 0.6:
 		return
 	var source := template.get_aabb()
@@ -53,7 +53,7 @@ static func append_corridor_profile(tool: SurfaceTool, design_name: String, corr
 		return
 	var width := maxf(2.2, corridor_length - 0.8)
 	var depth := maxf(1.8, corridor_width - 0.12)
-	var top := ceiling_y - 0.01
+	var top := ceiling_y
 	match design_name:
 		"Double-Step Cove Tray":
 			_append_profiled_frame(tool, Vector2.ZERO, width, depth, top, 0.34, 0.18, 0.055, 0.12)
@@ -74,7 +74,7 @@ static func append_corridor_profile(tool: SurfaceTool, design_name: String, corr
 				_append_beaded_ring(tool, Vector2(float(centre_value), 0.0), radius, top - 0.015, 0.040, 0.038, 36)
 				_append_beaded_ring(tool, Vector2(float(centre_value), 0.0), radius * 0.72, top - 0.045, 0.025, 0.026, 32)
 
-static func append_room_cove_lights(tool: SurfaceTool, _box: BoxMesh, bounds: Rect2, ceiling_y: float, design_name: String) -> int:
+static func append_room_cove_lights(tool: SurfaceTool, _box: BoxMesh, bounds: Rect2, ceiling_y: float, _design_name: String) -> int:
 	if bounds.size.x <= 1.0 or bounds.size.y <= 1.0:
 		return 0
 	var horizontal := bounds.size.x - COVE_LIGHT_INSET * 2.0
