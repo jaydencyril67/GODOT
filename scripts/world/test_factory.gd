@@ -5673,9 +5673,11 @@ func _append_window_frame_and_record(
 	var glass_height := WINDOW_HEIGHT - WINDOW_FRAME_WIDTH * 2.0 - 0.04
 	var floor_index := roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT)
 	var elevation := "rear" if axis == 0 and fixed_position < 0.0 else "front" if axis == 0 else "left" if fixed_position < 0.0 else "right"
-	var base_basis := Basis.IDENTITY
-	if axis == 1:
-		base_basis = Basis(Vector3.UP, PI * 0.5 if fixed_position > 0.0 else -PI * 0.5)
+	var wall_normal := signf(fixed_position)
+	# The shared sash mesh places its recessed pull on local +Z. Keep that face
+	# pointed into the room on all four elevations, independent of wall side.
+	var inward_normal := Vector3(0.0, 0.0, -wall_normal) if axis == 0 else Vector3(-wall_normal, 0.0, 0.0)
+	var base_basis := Basis(Vector3.UP, atan2(inward_normal.x, inward_normal.z))
 	var tangent := base_basis * Vector3.RIGHT
 
 	for window_index in range(window_centers.size()):
