@@ -8235,7 +8235,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		requested_building_width,
 		requested_building_depth,
 		requested_building_shape,
-		requested_floor_count > 1
+		false
 	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
@@ -8427,7 +8427,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	_build_elevator_system()
 	var elevator_should_exist := requested_floor_count > 1
 	if elevator_should_exist != is_instance_valid(elevator_system):
-		return _record_build_configuration_failure("vertical_access_generation", "The elevator system does not match the agreed rule: no elevator for one floor, paired elevators for two or more floors.", requested_configuration)
+		return _record_build_configuration_failure("vertical_access_generation", "The elevator system must be absent for one floor and contain exactly one lift for every multi-floor building.", requested_configuration)
 	if elevator_should_exist != bool(get_meta("stair_system_enabled", false)):
 		return _record_build_configuration_failure("vertical_access_generation", "Stairs and elevators must both be available for two or more floors and both be absent from a one-floor building.", requested_configuration)
 	if floor_count > 1 and is_instance_valid(floor_overlay_parent):

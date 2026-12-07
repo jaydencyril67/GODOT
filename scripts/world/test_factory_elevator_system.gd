@@ -238,7 +238,7 @@ func _build_landing_doors() -> void:
 	_landing_doors_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_landing_doors_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_landing_doors_visual.set_meta("landing_count", floor_count * SHAFT_SIGNS.size())
-	_landing_doors_visual.set_meta("door_leaf_count", floor_count * 2 * 2)
+	_landing_doors_visual.set_meta("door_leaf_count", floor_count * SHAFT_SIGNS.size() * 2)
 	_landing_doors_visual.set_meta("two_panel_center_opening", true)
 	add_child(_landing_doors_visual)
 
