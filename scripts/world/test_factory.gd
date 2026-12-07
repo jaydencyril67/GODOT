@@ -602,7 +602,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.can_support_rooms_per_floor(
-		requested_rooms_per_floor, effective_width, effective_depth, building_shape, floor_count > 1
+		requested_rooms_per_floor, effective_width, effective_depth, building_shape, false
 	)
 
 
