@@ -7952,7 +7952,7 @@ func _apply_building_paint_visuals(
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
 	var active_building_body_type := str(building.get_meta("building_body_type", building_body_type))
-	var painted_surface_index := 2 if active_active_building_body_type == "Skyscraper Body" else 0
+	var painted_surface_index := 2 if active_building_body_type == "Skyscraper Body" else 0
 	var exterior_base_material := (
 		_create_stage_5_2_graphite_facade_material()
 		if active_building_body_type == "Skyscraper Body"
