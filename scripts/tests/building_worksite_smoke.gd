@@ -1179,7 +1179,8 @@ func _run_building_worksite_test() -> void:
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
-	var concealed_render_transform := sliding_doors.multimesh.get_instance_transform(0)
+	var concealed_instance_color := sliding_doors.multimesh.get_instance_color(0)
+	var sliding_door_material := sliding_doors.material_override as StandardMaterial3D
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
