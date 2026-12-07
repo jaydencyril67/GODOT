@@ -482,6 +482,12 @@ var door_design := "Metal"
 var building_body_type := DEFAULT_BUILDING_BODY_TYPE
 var exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
+var exterior_paint_gradient_enabled := false
+var exterior_paint_gradient_color := Color("#536DFE")
+var exterior_paint_gradient_direction := 0
+var interior_paint_gradient_enabled := false
+var interior_paint_gradient_color := Color("#536DFE")
+var interior_paint_gradient_direction := 0
 var floor_design := DEFAULT_FLOOR_DESIGN
 var floor_color := DEFAULT_FLOOR_COLOR
 var ceiling_design := DEFAULT_CEILING_DESIGN
@@ -2614,6 +2620,19 @@ func _build_test_factory_building() -> void:
 		building.set_meta("openable_window_system_enabled", not skyscraper_awning_window_data.is_empty())
 		building.set_meta("skyscraper_awning_window_system_enabled", not skyscraper_awning_window_data.is_empty())
 	_build_balcony_door_system(building)
+	if not _apply_building_paint_visuals(
+		building,
+		exterior_paint_color,
+		interior_paint_color,
+		exterior_paint_gradient_enabled,
+		exterior_paint_gradient_color,
+		exterior_paint_gradient_direction,
+		interior_paint_gradient_enabled,
+		interior_paint_gradient_color,
+		interior_paint_gradient_direction
+	):
+		push_error("[TestFactory] Building paint materials could not be applied after geometry generation.")
+		return
 
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (floor_count - 1) * 2)
@@ -7762,10 +7781,87 @@ func _on_building_worksite_create_requested(requested_configuration: Dictionary)
 	_close_building_worksite()
 
 
+func _create_building_gradient_material(
+	base_material: StandardMaterial3D,
+	solid_color: Color,
+	gradient_color: Color,
+	gradient_direction: int
+) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform vec4 solid_color : source_color = vec4(0.77, 0.76, 0.72, 1.0);
+uniform vec4 gradient_color : source_color = vec4(0.33, 0.43, 1.0, 1.0);
+uniform bool gradient_enabled = true;
+uniform int gradient_direction : hint_range(0, 3) = 0;
+uniform sampler2D surface_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_surface_texture = false;
+uniform float surface_uv_scale = 1.0;
+uniform float building_width = 48.0;
+uniform float building_depth = 32.0;
+uniform float building_height = 30.0;
+uniform float surface_roughness = 0.9;
+uniform float surface_metallic = 0.0;
+uniform float surface_specular = 0.5;
+varying vec3 local_surface_normal;
+void vertex() {
+	local_surface_normal = NORMAL;
+}
+void fragment() {
+	float horizontal_extent = abs(local_surface_normal.x) > abs(local_surface_normal.z)
+		? building_depth : building_width;
+	vec2 p = vec2(
+		UV.x / max(horizontal_extent, 0.001) + 0.5,
+		UV.y / max(building_height, 0.001)
+	);
+	float t = clamp(p.y, 0.0, 1.0);
+	if (gradient_direction == 1) {
+		t = clamp(p.x, 0.0, 1.0);
+	} else if (gradient_direction == 2) {
+		t = clamp((p.x + p.y) * 0.5, 0.0, 1.0);
+	} else if (gradient_direction == 3) {
+		t = clamp(length((p - vec2(0.5)) * vec2(1.0, building_height / max(horizontal_extent, 0.001))) * 1.4142, 0.0, 1.0);
+	}
+	vec3 texture_detail = vec3(1.0);
+	if (has_surface_texture) {
+		texture_detail = texture(surface_texture, UV * surface_uv_scale).rgb;
+	}
+	vec3 selected_color = mix(solid_color.rgb, gradient_color.rgb, gradient_enabled ? t : 0.0);
+	ALBEDO = selected_color * texture_detail;
+	ROUGHNESS = surface_roughness;
+	METALLIC = surface_metallic;
+	SPECULAR = surface_specular;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("solid_color", solid_color)
+	material.set_shader_parameter("gradient_color", gradient_color)
+	material.set_shader_parameter("gradient_enabled", true)
+	material.set_shader_parameter("gradient_direction", clampi(gradient_direction, 0, 3))
+	material.set_shader_parameter("surface_texture", base_material.albedo_texture)
+	material.set_shader_parameter("has_surface_texture", base_material.albedo_texture != null)
+	material.set_shader_parameter("surface_uv_scale", base_material.uv1_scale.x)
+	material.set_shader_parameter("building_width", building_size.x)
+	material.set_shader_parameter("building_depth", building_size.y)
+	material.set_shader_parameter("building_height", building_total_height)
+	material.set_shader_parameter("surface_roughness", base_material.roughness)
+	material.set_shader_parameter("surface_metallic", base_material.metallic)
+	material.set_shader_parameter("surface_specular", base_material.specular)
+	return material
+
+
 func _apply_building_paint_visuals(
 	building: Node3D,
 	next_exterior_color: Color,
-	next_interior_color: Color
+	next_interior_color: Color,
+	next_exterior_gradient_enabled: bool = false,
+	next_exterior_gradient_color: Color = Color("#536DFE"),
+	next_exterior_gradient_direction: int = 0,
+	next_interior_gradient_enabled: bool = false,
+	next_interior_gradient_color: Color = Color("#536DFE"),
+	next_interior_gradient_direction: int = 0
 ) -> bool:
 	if not is_instance_valid(building):
 		return false
@@ -7774,26 +7870,66 @@ func _apply_building_paint_visuals(
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
 	var painted_surface_index := 2 if building_body_type == "Skyscraper Body" else 0
-	var existing_exterior_material := exterior_visual.get_surface_override_material(painted_surface_index) as StandardMaterial3D
-	var exterior_material: StandardMaterial3D
-	if existing_exterior_material != null:
-		exterior_material = existing_exterior_material.duplicate() as StandardMaterial3D
-	elif building_body_type == "Skyscraper Body":
-		exterior_material = _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
+	var exterior_base_material := (
+		_create_stage_5_2_graphite_facade_material()
+		if building_body_type == "Skyscraper Body"
+		else _create_stage_5_1_exterior_concrete_material()
+	)
+	var exterior_material: Material
+	if next_exterior_gradient_enabled:
+		exterior_material = _create_building_gradient_material(
+			exterior_base_material, next_exterior_color,
+			next_exterior_gradient_color, next_exterior_gradient_direction
+		)
 	else:
-		exterior_material = _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-	exterior_material.albedo_color = next_exterior_color
+		var solid_exterior_material := exterior_base_material.duplicate() as StandardMaterial3D
+		if building_body_type == "Skyscraper Body":
+			solid_exterior_material.albedo_color = Color("#0A1B2B")
+			solid_exterior_material.metallic = 0.24
+			solid_exterior_material.roughness = 0.54
+		else:
+			solid_exterior_material.albedo_color = next_exterior_color
+		exterior_material = solid_exterior_material
+	if building_body_type == "Skyscraper Body" and next_exterior_gradient_enabled:
+		var skyscraper_gradient_material := exterior_material as ShaderMaterial
+		skyscraper_gradient_material.set_shader_parameter("surface_metallic", 0.24)
+		skyscraper_gradient_material.set_shader_parameter("surface_roughness", 0.54)
 	exterior_visual.set_surface_override_material(painted_surface_index, exterior_material)
-	var interior_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
-	interior_material.albedo_color = next_interior_color
+
+	var interior_base_material := _create_stage_5_4_interior_wall_material()
+	var interior_material: Material
+	if next_interior_gradient_enabled:
+		interior_material = _create_building_gradient_material(
+			interior_base_material, next_interior_color,
+			next_interior_gradient_color, next_interior_gradient_direction
+		)
+	else:
+		var solid_interior_material := interior_base_material.duplicate() as StandardMaterial3D
+		solid_interior_material.albedo_color = next_interior_color
+		interior_material = solid_interior_material
 	interior_visual.material_override = interior_material
+
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
+	var exterior_gradient_hex := "#" + next_exterior_gradient_color.to_html(false).to_upper()
+	var interior_gradient_hex := "#" + next_interior_gradient_color.to_html(false).to_upper()
 	exterior_visual.set_meta("exterior_paint_color", exterior_hex)
 	exterior_visual.set_meta("painted_surface_index", painted_surface_index)
+	exterior_visual.set_meta("exterior_paint_gradient_enabled", next_exterior_gradient_enabled)
+	exterior_visual.set_meta("exterior_paint_gradient_color", exterior_gradient_hex)
+	exterior_visual.set_meta("exterior_paint_gradient_direction", clampi(next_exterior_gradient_direction, 0, 3))
 	interior_visual.set_meta("interior_paint_color", interior_hex)
+	interior_visual.set_meta("interior_paint_gradient_enabled", next_interior_gradient_enabled)
+	interior_visual.set_meta("interior_paint_gradient_color", interior_gradient_hex)
+	interior_visual.set_meta("interior_paint_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
 	building.set_meta("exterior_paint_color", exterior_hex)
 	building.set_meta("interior_paint_color", interior_hex)
+	building.set_meta("exterior_paint_gradient_enabled", next_exterior_gradient_enabled)
+	building.set_meta("exterior_paint_gradient_color", exterior_gradient_hex)
+	building.set_meta("exterior_paint_gradient_direction", clampi(next_exterior_gradient_direction, 0, 3))
+	building.set_meta("interior_paint_gradient_enabled", next_interior_gradient_enabled)
+	building.set_meta("interior_paint_gradient_color", interior_gradient_hex)
+	building.set_meta("interior_paint_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
 	return true
 
 
@@ -7964,6 +8100,24 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var interior_hex := str(requested_configuration.get(
 		"interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
+	var requested_exterior_gradient_enabled := bool(requested_configuration.get(
+		"exterior_paint_gradient_enabled", exterior_paint_gradient_enabled
+	))
+	var exterior_gradient_hex := str(requested_configuration.get(
+		"exterior_paint_gradient_color", "#" + exterior_paint_gradient_color.to_html(false).to_upper()
+	)).strip_edges().trim_prefix("#")
+	var requested_exterior_gradient_direction := int(requested_configuration.get(
+		"exterior_paint_gradient_direction", exterior_paint_gradient_direction
+	))
+	var requested_interior_gradient_enabled := bool(requested_configuration.get(
+		"interior_paint_gradient_enabled", interior_paint_gradient_enabled
+	))
+	var interior_gradient_hex := str(requested_configuration.get(
+		"interior_paint_gradient_color", "#" + interior_paint_gradient_color.to_html(false).to_upper()
+	)).strip_edges().trim_prefix("#")
+	var requested_interior_gradient_direction := int(requested_configuration.get(
+		"interior_paint_gradient_direction", interior_paint_gradient_direction
+	))
 	var requested_floor_design := str(requested_configuration.get("floor_design", floor_design))
 	var requested_ceiling_design := str(requested_configuration.get("ceiling_design", ceiling_design))
 	var floor_hex := str(requested_configuration.get(
@@ -8056,6 +8210,12 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Exterior paint must be a valid six-digit HEX color.", requested_configuration)
 	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
 		return _record_build_configuration_failure("configuration_validation", "Interior paint must be a valid six-digit HEX color.", requested_configuration)
+	if exterior_gradient_hex.length() != 6 or not Color.html_is_valid(exterior_gradient_hex):
+		return _record_build_configuration_failure("configuration_validation", "Exterior gradient paint must be a valid six-digit HEX color.", requested_configuration)
+	if interior_gradient_hex.length() != 6 or not Color.html_is_valid(interior_gradient_hex):
+		return _record_build_configuration_failure("configuration_validation", "Interior gradient paint must be a valid six-digit HEX color.", requested_configuration)
+	if requested_exterior_gradient_direction < 0 or requested_exterior_gradient_direction > 3 or requested_interior_gradient_direction < 0 or requested_interior_gradient_direction > 3:
+		return _record_build_configuration_failure("configuration_validation", "Gradient direction must be between 0 and 3.", requested_configuration)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
 		return _record_build_configuration_failure("configuration_validation", "Floor design is not supported.", requested_configuration)
 	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
@@ -8065,6 +8225,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 
 	var next_exterior_color := Color.from_string("#" + exterior_hex, exterior_paint_color)
 	var next_interior_color := Color.from_string("#" + interior_hex, interior_paint_color)
+	var next_exterior_gradient_color := Color.from_string("#" + exterior_gradient_hex, exterior_paint_gradient_color)
+	var next_interior_gradient_color := Color.from_string("#" + interior_gradient_hex, interior_paint_gradient_color)
 	var next_floor_color := Color.from_string("#" + floor_hex, floor_color)
 	var structure_changed := (
 		requested_floor_count != floor_count
@@ -8080,6 +8242,12 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
 		or not interior_paint_color.is_equal_approx(next_interior_color)
+		or exterior_paint_gradient_enabled != requested_exterior_gradient_enabled
+		or not exterior_paint_gradient_color.is_equal_approx(next_exterior_gradient_color)
+		or exterior_paint_gradient_direction != requested_exterior_gradient_direction
+		or interior_paint_gradient_enabled != requested_interior_gradient_enabled
+		or not interior_paint_gradient_color.is_equal_approx(next_interior_gradient_color)
+		or interior_paint_gradient_direction != requested_interior_gradient_direction
 	)
 	var floor_visual_changed := (
 		floor_design != requested_floor_design
@@ -8091,7 +8259,17 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("preview_validation", "The existing Test Factory building node is missing.", requested_configuration)
 
 	if not structure_changed:
-		if paint_changed and not _apply_building_paint_visuals(existing_building, next_exterior_color, next_interior_color):
+		if paint_changed and not _apply_building_paint_visuals(
+			existing_building,
+			next_exterior_color,
+			next_interior_color,
+			requested_exterior_gradient_enabled,
+			next_exterior_gradient_color,
+			requested_exterior_gradient_direction,
+			requested_interior_gradient_enabled,
+			next_interior_gradient_color,
+			requested_interior_gradient_direction
+		):
 			return _record_build_configuration_failure("paint_update", "Paint could not be applied to the existing exterior and interior wall surfaces.", requested_configuration)
 		if floor_visual_changed and not _apply_building_floor_visuals(existing_building, requested_floor_design, next_floor_color):
 			return _record_build_configuration_failure("floor_visual_update", "Floor design and color could not be applied to the existing floor surfaces.", requested_configuration)
@@ -8099,6 +8277,12 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			return _record_build_configuration_failure("ceiling_visual_update", "The selected POP ceiling profile could not be applied to the live ceiling geometry.", requested_configuration)
 		exterior_paint_color = next_exterior_color
 		interior_paint_color = next_interior_color
+		exterior_paint_gradient_enabled = requested_exterior_gradient_enabled
+		exterior_paint_gradient_color = next_exterior_gradient_color
+		exterior_paint_gradient_direction = requested_exterior_gradient_direction
+		interior_paint_gradient_enabled = requested_interior_gradient_enabled
+		interior_paint_gradient_color = next_interior_gradient_color
+		interior_paint_gradient_direction = requested_interior_gradient_direction
 		floor_design = requested_floor_design
 		floor_color = next_floor_color
 		ceiling_design = requested_ceiling_design
@@ -8109,6 +8293,12 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_door_design", door_design)
 		set_meta("building_engine_exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 		set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
+		set_meta("building_engine_exterior_paint_gradient_enabled", exterior_paint_gradient_enabled)
+		set_meta("building_engine_exterior_paint_gradient_color", "#" + exterior_paint_gradient_color.to_html(false).to_upper())
+		set_meta("building_engine_exterior_paint_gradient_direction", exterior_paint_gradient_direction)
+		set_meta("building_engine_interior_paint_gradient_enabled", interior_paint_gradient_enabled)
+		set_meta("building_engine_interior_paint_gradient_color", "#" + interior_paint_gradient_color.to_html(false).to_upper())
+		set_meta("building_engine_interior_paint_gradient_direction", interior_paint_gradient_direction)
 		set_meta("building_engine_floor_design", floor_design)
 		set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 		set_meta("building_engine_ceiling_design", ceiling_design)
@@ -8145,6 +8335,12 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	balcony_density = requested_balcony_density
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
+	exterior_paint_gradient_enabled = requested_exterior_gradient_enabled
+	exterior_paint_gradient_color = next_exterior_gradient_color
+	exterior_paint_gradient_direction = requested_exterior_gradient_direction
+	interior_paint_gradient_enabled = requested_interior_gradient_enabled
+	interior_paint_gradient_color = next_interior_gradient_color
+	interior_paint_gradient_direction = requested_interior_gradient_direction
 	floor_design = requested_floor_design
 	floor_color = next_floor_color
 	ceiling_design = requested_ceiling_design
@@ -8269,7 +8465,13 @@ func _open_building_worksite() -> void:
 		balcony_enabled,
 		balcony_density,
 		building_body_type,
-		building_shape
+		building_shape,
+		exterior_paint_gradient_enabled,
+		"#" + exterior_paint_gradient_color.to_html(false).to_upper(),
+		exterior_paint_gradient_direction,
+		interior_paint_gradient_enabled,
+		"#" + interior_paint_gradient_color.to_html(false).to_upper(),
+		interior_paint_gradient_direction
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))
