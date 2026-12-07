@@ -1,8 +1,6 @@
 extends Node3D
 ## Single, physics-synchronised passenger lift for the Test Factory.
 
-const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
-
 const FLOOR_COUNT := 10
 const FLOOR_HEIGHT := 3.6
 const BUILDING_HALF_LENGTH := 24.0
