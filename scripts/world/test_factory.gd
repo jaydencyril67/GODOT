@@ -4811,6 +4811,11 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 		var leaf_visibility_data := Color(1.0, 1.0, 1.0, leaf_visibility_alpha)
 		room_door_multimesh.multimesh.set_instance_custom_data(door_index * 2, leaf_visibility_data)
 		room_door_multimesh.multimesh.set_instance_custom_data(door_index * 2 + 1, leaf_visibility_data)
+		if door_index == 0 and progress >= 0.98:
+			print("ROOM_DOOR_CUSTOM_WRITE_DEBUG: record_type=" + str(room_door_data[door_index].get("door_type", "<missing>")) + " alpha_written=" + str(leaf_visibility_alpha) + " after_write=" + str(room_door_multimesh.multimesh.get_instance_custom_data(door_index * 2)) + " use_custom_data=" + str(room_door_multimesh.multimesh.use_custom_data))
+	else:
+		if door_index == 0 and progress >= 0.98:
+			print("ROOM_DOOR_CUSTOM_WRITE_DEBUG: sliding_branch_skipped record_type=" + str(room_door_data[door_index].get("door_type", "<missing>")) + " factory_type=" + room_door_type + " use_custom_data=" + str(room_door_multimesh.multimesh.use_custom_data))
 	_update_room_door_collision(door_index, progress)
 
 
