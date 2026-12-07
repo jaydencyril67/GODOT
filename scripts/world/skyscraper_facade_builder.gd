@@ -34,11 +34,18 @@ static func create_glass_material() -> ShaderMaterial:
 	return material
 
 
+static var _shared_vision_glass_material: ShaderMaterial
+
+
 static func create_vision_glass_material() -> ShaderMaterial:
-	var material := create_glass_material()
-	material.set_shader_parameter("module_grid_enabled", false)
-	material.set_shader_parameter("panel_tint_variation", 0.0)
-	return material
+	# Every non-curtain-wall glass surface receives the exact same resource,
+	# not separately-created copies that can drift in reflection settings.
+	# Only the skyscraper's procedural facade grid is disabled for these panes.
+	if _shared_vision_glass_material == null:
+		_shared_vision_glass_material = create_glass_material()
+		_shared_vision_glass_material.set_shader_parameter("module_grid_enabled", false)
+		_shared_vision_glass_material.set_shader_parameter("panel_tint_variation", 0.0)
+	return _shared_vision_glass_material
 
 
 static func append_facade(
