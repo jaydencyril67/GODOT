@@ -1085,13 +1085,14 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("stair_railing_collision_included", false)):
 		_fail("The new stair railings must be included in the existing shared building collision mesh.")
 		return
-	var building_bounds := building_visual.mesh.get_aabb()
-	building_bounds = building_bounds.merge(interior_floors.mesh.get_aabb())
-	building_bounds = building_bounds.merge(interior_walls.mesh.get_aabb())
-	building_bounds = building_bounds.merge(interior_ceilings.mesh.get_aabb())
+	var building_visual_bounds := building_visual.mesh.get_aabb()
+	var interior_floor_bounds := interior_floors.mesh.get_aabb()
+	var interior_wall_bounds := interior_walls.mesh.get_aabb()
+	var interior_ceiling_bounds := interior_ceilings.mesh.get_aabb()
+	var building_bounds := building_visual_bounds.merge(interior_floor_bounds).merge(interior_wall_bounds).merge(interior_ceiling_bounds)
 	var expected_structure_height := float(building.get_meta("total_height_metres", 0.0))
 	if building_bounds.size.y < expected_structure_height - 0.5 or building_bounds.size.y > expected_structure_height + 0.2:
-		_fail("The roofless ten-floor assembly height is %.3f m (expected %.3f m; AABB %.3f..%.3f m) without a roof slab." % [building_bounds.size.y, expected_structure_height, building_bounds.position.y, building_bounds.end.y])
+		_fail("Roofless height %.3f m expected %.3f m. Body %.3f..%.3f, floors %.3f..%.3f, walls %.3f..%.3f, ceilings %.3f..%.3f." % [building_bounds.size.y, expected_structure_height, building_visual_bounds.position.y, building_visual_bounds.end.y, interior_floor_bounds.position.y, interior_floor_bounds.end.y, interior_wall_bounds.position.y, interior_wall_bounds.end.y, interior_ceiling_bounds.position.y, interior_ceiling_bounds.end.y])
 		return
 	var exterior_concrete_material := building_visual.get_surface_override_material(0) as StandardMaterial3D
 	var secondary_concrete_material := building_visual.get_surface_override_material(1) as StandardMaterial3D
