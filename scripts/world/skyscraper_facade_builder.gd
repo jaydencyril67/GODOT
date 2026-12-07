@@ -23,15 +23,15 @@ const GLASS_SHADER: Shader = preload("res://shaders/skyscraper_curtainwall.gdsha
 static func create_glass_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = GLASS_SHADER
-	material.set_shader_parameter("base_tint", Color("#102B49"))
+	material.set_shader_parameter("base_tint", Color("#0A1B2B"))
 	material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
 	material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
 	material.set_shader_parameter("panel_tint_variation", 0.0)
-	material.set_shader_parameter("surface_roughness", 0.39)
-	material.set_shader_parameter("surface_metallic", 0.06)
-	material.set_shader_parameter("specular_strength", 0.68)
-	material.set_shader_parameter("fresnel_strength", 0.16)
-	material.set_shader_parameter("reflected_sky_tint", Color("#6685A5"))
+	material.set_shader_parameter("surface_roughness", 0.54)
+	material.set_shader_parameter("surface_metallic", 0.24)
+	material.set_shader_parameter("specular_strength", 0.5)
+	material.set_shader_parameter("fresnel_strength", 0.0)
+	material.set_shader_parameter("reflected_sky_tint", Color("#0A1B2B"))
 	# Store the enabled state explicitly: ShaderMaterial.get_shader_parameter()
 	# returns null for shader defaults that were never assigned on the resource.
 	material.set_shader_parameter("module_grid_enabled", false)
