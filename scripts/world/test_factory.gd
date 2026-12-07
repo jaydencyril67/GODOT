@@ -178,7 +178,7 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
-const DEFAULT_POP_CEILING_COLOR := Color("#F4F1E9")
+const DEFAULT_POP_CEILING_COLOR := Color("#FFFFFF")
 const DARK_REFLECTIVE_GLASS_COLOR := Color("#17232D")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
@@ -1061,7 +1061,7 @@ func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
 					broad_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
 				var fine_grain: float = _sample_seamless_wall_noise(
 					fine_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
-				var luminance := clampf(0.945 + broad_grain * 0.026 + fine_grain * 0.008, 0.88, 1.01)
+				var luminance := clampf(0.992 + broad_grain * 0.005 + fine_grain * 0.002, 0.982, 1.0)
 				ceiling_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
 
 		ceiling_image.generate_mipmaps()
@@ -1071,7 +1071,7 @@ func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
 	material.albedo_color = DEFAULT_POP_CEILING_COLOR
 	material.albedo_texture = _stage_5_5_interior_ceiling_texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = 0.88
+	material.roughness = 0.94
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.uv1_triplanar = false
@@ -1744,7 +1744,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
 	building.set_meta("interior_ceiling_design_profile", _get_pop_ceiling_design_profile(ceiling_design))
 	building.set_meta("pop_ceiling_catalogue_count", VALID_CEILING_DESIGNS.size())
-	building.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
+	building.set_meta("pop_ceiling_construction_version", "4.0_physical_gypsum_mouldings")
 	building.set_meta("pop_ceiling_layered_profile", "stepped_bulkhead_recessed_tray_shadow_reveal_and_moulded_return")
 	building.set_meta("pop_ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
 	building.set_meta("pop_ceiling_cove_lighting_integrated", true)
@@ -2413,11 +2413,11 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("ceiling_texture_count", 1)
 	interior_floor_visual.set_meta("finish_stage", "5.5")
 	interior_floor_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
-	interior_floor_visual.set_meta("finish_profile", "continuous_height_deformed_pop_gypsum_slab_underside")
+	interior_floor_visual.set_meta("finish_profile", "pure_white_matte_gypsum_with_extruded_architectural_mouldings")
 	interior_floor_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
 	interior_floor_visual.set_meta("ceiling_design", ceiling_design)
 	interior_floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
-	interior_floor_visual.set_meta("pop_ceiling_construction_version", "3.0_integrated_slab_underside")
+	interior_floor_visual.set_meta("pop_ceiling_construction_version", "4.0_physical_gypsum_mouldings")
 	interior_floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
 	interior_floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
 	interior_floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
@@ -2427,7 +2427,9 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
 	interior_floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	interior_floor_visual.set_meta("ceiling_underside_replaced", true)
-	interior_floor_visual.set_meta("pop_geometry_mode", "height_deformed_slab_underside_skin")
+	interior_floor_visual.set_meta("pop_geometry_mode", "integrated_slab_underside_with_extruded_gypsum_mouldings")
+	interior_floor_visual.set_meta("physical_moulding_geometry_enabled", true)
+	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	interior_floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
 	interior_floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	interior_floor_visual.set_meta("room_bounds_enforced", true)
@@ -7850,10 +7852,10 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_surface_override_material(5, _create_stage_5_5_interior_ceiling_material().duplicate() as StandardMaterial3D)
 	floor_visual.set_surface_override_material(6, _create_ceiling_fixture_material())
 	floor_visual.set_meta("surface_count", 7)
-	floor_visual.set_meta("finish_profile", "continuous_height_deformed_pop_gypsum_slab_underside")
+	floor_visual.set_meta("finish_profile", "pure_white_matte_gypsum_with_extruded_architectural_mouldings")
 	floor_visual.set_meta("ceiling_design", next_ceiling_design)
 	floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
-	floor_visual.set_meta("pop_ceiling_construction_version", "3.0_integrated_slab_underside")
+	floor_visual.set_meta("pop_ceiling_construction_version", "4.0_physical_gypsum_mouldings")
 	floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
 	floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
 	floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
@@ -7863,7 +7865,9 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("architectural_ceiling_mesh", true)
 	floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	floor_visual.set_meta("ceiling_underside_replaced", true)
-	floor_visual.set_meta("pop_geometry_mode", "height_deformed_slab_underside_skin")
+	floor_visual.set_meta("pop_geometry_mode", "integrated_slab_underside_with_extruded_gypsum_mouldings")
+	floor_visual.set_meta("physical_moulding_geometry_enabled", true)
+	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
 	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	floor_visual.set_meta("room_bounds_enforced", true)
