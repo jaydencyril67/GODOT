@@ -1185,7 +1185,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The rebuilt Test Factory must contain exactly 17 floors.")
 		return
 	if int(rebuilt_building.get_meta("rooms_per_floor", -1)) != 3 or int(factory.get_meta("rooms_per_floor", -1)) != 3:
-		_fail("The rebuilt Test Factory must retain three ordinary rooms per floor after the smaller footprint automatically reduced the room plan.")
+		_fail("The rebuilt Test Factory must retain three ordinary rooms per floor after the smaller footprint automatically reduced the room plan. Actual: factory=%d, building=%d, capacity=%d, footprint=%s" % [int(factory.get_meta("rooms_per_floor", -1)), int(rebuilt_building.get_meta("rooms_per_floor", -1)), int(factory.get_meta("maximum_supported_rooms_per_floor", -1)), str(factory.get_meta("building_footprint_metres", Vector2.ZERO))])
 		return
 	if str(factory.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_type", "")) != "Sliding" or str(rebuilt_building.get_meta("room_door_opening_style", "")) != "paired_center_split_horizontal_sliding_apart":
 		_fail("The Test Factory preview must rebuild every interior room door using the selected Sliding type.")
