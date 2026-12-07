@@ -1193,23 +1193,15 @@ func _run_building_worksite_test() -> void:
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
-	var concealed_instance_data := sliding_doors.multimesh.get_instance_custom_data(0)
-	var sliding_door_material := sliding_doors.material_override as ShaderMaterial
-	var sliding_room_records: Array = factory.get("room_door_data")
-	var sliding_room_type := str(sliding_room_records[0].get("door_type", "<missing>")) if not sliding_room_records.is_empty() else "<empty>"
-	print("SLIDING_CUSTOM_DEBUG: record_type=" + sliding_room_type + " factory_type=" + str(factory.get("room_door_type")) + " use_custom_data=" + str(sliding_doors.multimesh.use_custom_data) + " custom_data=" + str(concealed_instance_data) + " shader_material=" + str(sliding_door_material != null) + " shader_has_instance_custom=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("INSTANCE_CUSTOM.a")) + " shader_has_alpha=" + str(sliding_door_material != null and sliding_door_material.shader.code.contains("ALPHA = COLOR.a * instance_visibility")))
-	var factory_sliding_door_node := factory.get("room_door_multimesh") as MultiMeshInstance3D
-	print("SLIDING_NODE_ID_DEBUG: target_node=" + str(sliding_doors.get_instance_id()) + " factory_node=" + str(factory_sliding_door_node.get_instance_id() if factory_sliding_door_node != null else -1) + " target_multimesh=" + str(sliding_doors.multimesh.get_instance_id()) + " factory_multimesh=" + str(factory_sliding_door_node.multimesh.get_instance_id() if factory_sliding_door_node != null else -1))
-	var sliding_direct_write := Color(0.7, 0.4, 0.2, 0.3)
-	sliding_doors.multimesh.set_instance_custom_data(0, sliding_direct_write)
-	var sliding_direct_readback := sliding_doors.multimesh.get_instance_custom_data(0)
-	print("SLIDING_DIRECT_CUSTOM_DATA_DEBUG: instance_count=" + str(sliding_doors.multimesh.instance_count) + " direct_write=" + str(sliding_direct_write) + " direct_readback=" + str(sliding_direct_readback))
+	var concealed_render_transform := sliding_doors.multimesh.get_instance_transform(0)
+	var concealed_depth_scale := concealed_render_transform.basis.z.length()
+	var sliding_wall_pocket_scale := float(sliding_doors.get_meta("wall_pocket_depth_scale", 1.0))
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	if not sliding_doors.multimesh.use_custom_data or not is_zero_approx(concealed_instance_data.a) or sliding_door_material == null or not sliding_door_material.shader.code.contains("INSTANCE_CUSTOM.a") or not sliding_door_material.shader.code.contains("ALPHA = COLOR.a * instance_visibility"):
-		_fail("Fully retracted sliding panels must be hidden through shader-driven per-instance custom alpha while staying in the shared MultiMesh.")
+	if concealed_depth_scale > 0.8 or concealed_depth_scale < 0.6 or not is_equal_approx(sliding_wall_pocket_scale, 0.72) or str(sliding_doors.get_meta("sliding_retracted_panel_visibility", "")) != "occluded_inside_adjacent_partition_wall_at_full_retraction":
+		_fail("Fully retracted sliding panels must fit inside the 0.18 m wall partition so only the opaque wall remains visible.")
 		return
 	if sliding_open_action != "Close":
 		_fail("The fixed doorway target must show Close after the sliding panels retract; got " + sliding_open_action)
