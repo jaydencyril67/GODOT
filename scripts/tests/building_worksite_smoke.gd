@@ -929,8 +929,11 @@ func _run_building_worksite_test() -> void:
 	if balcony_collision_shapes.size() != 68 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
 		_fail("Balcony decks, guardrails and all moving access-door panels must be represented in collision.")
 		return
-	if int(rebuilt_building.get_meta("window_openable_count", -1)) != int(rebuilt_building.get_meta("window_opening_count", -2)):
-		_fail("Balcony access doors must preserve one real window for every room without leaving stale window counts.")
+	var expected_openable_window_count := int(rebuilt_building.get_meta("window_opening_count", -2))
+	if str(rebuilt_building.get_meta("building_body_type", "")) == "Skyscraper Body":
+		expected_openable_window_count = int(rebuilt_building.get_meta("skyscraper_awning_window_count", -1))
+	if int(rebuilt_building.get_meta("window_openable_count", -1)) != expected_openable_window_count:
+		_fail("Balcony access doors must preserve the selected body's complete operable-window catalogue without stale conventional or skyscraper window counts.")
 		return
 	var balcony_player := factory.get("player") as CharacterBody3D
 	var balcony_records: Array = factory.get("balcony_data")
