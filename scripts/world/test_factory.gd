@@ -2517,7 +2517,7 @@ func _build_test_factory_building() -> void:
 	else:
 		window_data.clear()
 		window_panel_multimesh = null
-	window_glass_multimesh = null
+		window_glass_multimesh = null
 		window_interaction_area = null
 		window_collision_shapes.clear()
 		window_interaction_shapes.clear()
