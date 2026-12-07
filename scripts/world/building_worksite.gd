@@ -13,6 +13,8 @@ const TEXT_MUTED := Color("#AAA49A")
 const ACCENT := Color("#C58A3A")
 const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
+const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
+const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
@@ -214,8 +216,17 @@ var paint_picker_content: VBoxContainer
 var paint_color_spectrum: PaintColorSpectrum
 var paint_hue_bar: PaintHueBar
 var paint_hex_input: LineEdit
+var paint_gradient_color_spectrum: PaintColorSpectrum
+var paint_gradient_hue_bar: PaintHueBar
+var paint_gradient_hex_input: LineEdit
+var paint_gradient_apply_button: Button
+var paint_gradient_column: VBoxContainer
+var paint_gradient_toggle: CheckButton
+var paint_gradient_direction_selector: OptionButton
 var paint_preview_swatch: ColorRect
+var paint_preview_gradient_swatch: ColorRect
 var paint_preview_hex: Label
+var paint_gradient_preview_hex: Label
 var paint_picker_status: Label
 var selected_paint_tab := "Exterior"
 var selected_floor_count := 10
@@ -238,6 +249,18 @@ var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var paint_draft_interior_color := DEFAULT_INTERIOR_PAINT_COLOR
+var selected_exterior_paint_gradient_enabled := false
+var selected_exterior_paint_gradient_color := DEFAULT_PAINT_GRADIENT_COLOR
+var selected_exterior_paint_gradient_direction := 0
+var selected_interior_paint_gradient_enabled := false
+var selected_interior_paint_gradient_color := DEFAULT_PAINT_GRADIENT_COLOR
+var selected_interior_paint_gradient_direction := 0
+var paint_draft_exterior_gradient_enabled := false
+var paint_draft_exterior_gradient_color := DEFAULT_PAINT_GRADIENT_COLOR
+var paint_draft_exterior_gradient_direction := 0
+var paint_draft_interior_gradient_enabled := false
+var paint_draft_interior_gradient_color := DEFAULT_PAINT_GRADIENT_COLOR
+var paint_draft_interior_gradient_direction := 0
 var ui_scale := 1.0
 var creation_pending := false
 var creation_debug_overlay: Control
@@ -262,7 +285,13 @@ func configure(
 	initial_balcony_enabled: bool = false,
 	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY,
 	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE,
-	initial_building_shape: String = DEFAULT_BUILDING_SHAPE
+	initial_building_shape: String = DEFAULT_BUILDING_SHAPE,
+	initial_exterior_paint_gradient_enabled: bool = false,
+	initial_exterior_paint_gradient_color: String = DEFAULT_PAINT_GRADIENT_COLOR,
+	initial_exterior_paint_gradient_direction: int = 0,
+	initial_interior_paint_gradient_enabled: bool = false,
+	initial_interior_paint_gradient_color: String = DEFAULT_PAINT_GRADIENT_COLOR,
+	initial_interior_paint_gradient_direction: int = 0
 ) -> void:
 	confirm_modal = alert_modal
 	selected_building_shape = BuildingShapeProfiles.normalise(initial_building_shape)
@@ -317,6 +346,18 @@ func configure(
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
 	paint_draft_interior_color = selected_interior_paint_color
+	selected_exterior_paint_gradient_enabled = initial_exterior_paint_gradient_enabled
+	selected_exterior_paint_gradient_color = _normalise_paint_hex(initial_exterior_paint_gradient_color, DEFAULT_PAINT_GRADIENT_COLOR)
+	selected_exterior_paint_gradient_direction = clampi(initial_exterior_paint_gradient_direction, 0, 3)
+	selected_interior_paint_gradient_enabled = initial_interior_paint_gradient_enabled
+	selected_interior_paint_gradient_color = _normalise_paint_hex(initial_interior_paint_gradient_color, DEFAULT_PAINT_GRADIENT_COLOR)
+	selected_interior_paint_gradient_direction = clampi(initial_interior_paint_gradient_direction, 0, 3)
+	paint_draft_exterior_gradient_enabled = selected_exterior_paint_gradient_enabled
+	paint_draft_exterior_gradient_color = selected_exterior_paint_gradient_color
+	paint_draft_exterior_gradient_direction = selected_exterior_paint_gradient_direction
+	paint_draft_interior_gradient_enabled = selected_interior_paint_gradient_enabled
+	paint_draft_interior_gradient_color = selected_interior_paint_gradient_color
+	paint_draft_interior_gradient_direction = selected_interior_paint_gradient_direction
 	selected_floor_design = FLOOR_DESIGNS[0] if not FLOOR_DESIGNS.has(initial_floor_design) else initial_floor_design
 	floor_design_selection_draft = selected_floor_design
 	selected_floor_color = _normalise_paint_hex(initial_floor_color, DEFAULT_FLOOR_COLOR)
@@ -1857,6 +1898,12 @@ func _open_paint_picker() -> void:
 
 	paint_draft_exterior_color = selected_exterior_paint_color
 	paint_draft_interior_color = selected_interior_paint_color
+	paint_draft_exterior_gradient_enabled = selected_exterior_paint_gradient_enabled
+	paint_draft_exterior_gradient_color = selected_exterior_paint_gradient_color
+	paint_draft_exterior_gradient_direction = selected_exterior_paint_gradient_direction
+	paint_draft_interior_gradient_enabled = selected_interior_paint_gradient_enabled
+	paint_draft_interior_gradient_color = selected_interior_paint_gradient_color
+	paint_draft_interior_gradient_direction = selected_interior_paint_gradient_direction
 	selected_paint_tab = "Exterior"
 	_build_paint_picker_content()
 	confirm_modal.call(
@@ -1868,12 +1915,13 @@ func _open_paint_picker() -> void:
 	)
 
 
+
 func _build_paint_picker_content() -> void:
 	paint_picker_content = VBoxContainer.new()
 	paint_picker_content.name = "BuildingPaintPickerContent"
 	paint_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	paint_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	paint_picker_content.add_theme_constant_override("separation", roundi(_scaled(6.0)))
+	paint_picker_content.add_theme_constant_override("separation", roundi(_scaled(7.0)))
 
 	var tabs := HBoxContainer.new()
 	tabs.name = "BuildingPaintTabs"
@@ -1904,96 +1952,109 @@ func _build_paint_picker_content() -> void:
 	var preview_row := HBoxContainer.new()
 	preview_row.name = "BuildingPaintPreviewRow"
 	preview_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	preview_row.add_theme_constant_override("separation", 9)
+	preview_row.add_theme_constant_override("separation", roundi(_scaled(7.0)))
 	paint_picker_content.add_child(preview_row)
 
 	paint_preview_swatch = ColorRect.new()
 	paint_preview_swatch.name = "BuildingPaintPreviewSwatch"
-	paint_preview_swatch.custom_minimum_size = Vector2(_scaled(50.0), _scaled(25.0))
+	paint_preview_swatch.custom_minimum_size = Vector2(_scaled(34.0), _scaled(24.0))
 	paint_preview_swatch.color = _active_paint_draft_color()
 	preview_row.add_child(paint_preview_swatch)
+
+	paint_preview_gradient_swatch = ColorRect.new()
+	paint_preview_gradient_swatch.name = "BuildingPaintGradientPreviewSwatch"
+	paint_preview_gradient_swatch.custom_minimum_size = Vector2(_scaled(72.0), _scaled(24.0))
+	var preview_shader := Shader.new()
+	preview_shader.code = """
+shader_type canvas_item;
+uniform vec4 first_color : source_color = vec4(0.77, 0.76, 0.72, 1.0);
+uniform vec4 second_color : source_color = vec4(0.33, 0.43, 1.0, 1.0);
+uniform bool gradient_enabled = false;
+uniform int gradient_direction : hint_range(0, 3) = 0;
+void fragment() {
+	float t = UV.y;
+	if (gradient_direction == 1) {
+		t = UV.x;
+	} else if (gradient_direction == 2) {
+		t = clamp((UV.x + UV.y) * 0.5, 0.0, 1.0);
+	} else if (gradient_direction == 3) {
+		t = clamp(length((UV - vec2(0.5)) * vec2(1.0, 1.0)) * 1.4142, 0.0, 1.0);
+	}
+	COLOR = mix(first_color, second_color, gradient_enabled ? clamp(t, 0.0, 1.0) : 0.0);
+}
+"""
+	var preview_material := ShaderMaterial.new()
+	preview_material.shader = preview_shader
+	paint_preview_gradient_swatch.material = preview_material
+	preview_row.add_child(paint_preview_gradient_swatch)
 
 	paint_preview_hex = Label.new()
 	paint_preview_hex.name = "BuildingPaintPreviewHex"
 	paint_preview_hex.text = paint_preview_swatch.color.to_html(false).to_upper()
-	paint_preview_hex.add_theme_font_size_override("font_size", _scaled_font(12))
+	paint_preview_hex.add_theme_font_size_override("font_size", _scaled_font(11))
 	paint_preview_hex.add_theme_color_override("font_color", TEXT_MAIN)
 	preview_row.add_child(paint_preview_hex)
 
-	var spectrum_title := Label.new()
-	spectrum_title.text = "COLOR SPECTRUM"
-	spectrum_title.add_theme_font_size_override("font_size", _scaled_font(10))
-	spectrum_title.add_theme_color_override("font_color", ACCENT)
-	paint_picker_content.add_child(spectrum_title)
+	paint_gradient_preview_hex = Label.new()
+	paint_gradient_preview_hex.name = "BuildingPaintGradientPreviewHex"
+	paint_gradient_preview_hex.text = _active_paint_gradient_color().to_html(false).to_upper()
+	paint_gradient_preview_hex.add_theme_font_size_override("font_size", _scaled_font(11))
+	paint_gradient_preview_hex.add_theme_color_override("font_color", TEXT_MAIN)
+	preview_row.add_child(paint_gradient_preview_hex)
 
-	paint_color_spectrum = PaintColorSpectrum.new()
-	paint_color_spectrum.name = "BuildingPaintColorSpectrum"
-	paint_color_spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	paint_color_spectrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	paint_color_spectrum.custom_minimum_size = Vector2(0.0, clampf(get_viewport().get_visible_rect().size.y * 0.27, 112.0, 168.0))
-	paint_color_spectrum.color_changed.connect(_on_paint_spectrum_color_changed)
-	paint_picker_content.add_child(paint_color_spectrum)
+	var gradient_controls := HBoxContainer.new()
+	gradient_controls.name = "BuildingPaintGradientControls"
+	gradient_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gradient_controls.add_theme_constant_override("separation", roundi(_scaled(8.0)))
+	paint_picker_content.add_child(gradient_controls)
 
-	var hue_title := Label.new()
-	hue_title.text = "HUE"
-	hue_title.add_theme_font_size_override("font_size", _scaled_font(10))
-	hue_title.add_theme_color_override("font_color", ACCENT)
-	paint_picker_content.add_child(hue_title)
+	paint_gradient_toggle = CheckButton.new()
+	paint_gradient_toggle.name = "BuildingPaintGradientToggle"
+	paint_gradient_toggle.text = "ENABLE GRADIENT"
+	paint_gradient_toggle.custom_minimum_size = Vector2(0.0, _scaled(38.0))
+	paint_gradient_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_gradient_toggle.focus_mode = Control.FOCUS_NONE
+	paint_gradient_toggle.add_theme_font_size_override("font_size", _scaled_font(11))
+	paint_gradient_toggle.add_theme_color_override("font_color", TEXT_MAIN)
+	paint_gradient_toggle.button_pressed = _active_paint_gradient_enabled()
+	_style_floor_option(paint_gradient_toggle, _active_paint_gradient_enabled())
+	paint_gradient_toggle.toggled.connect(_on_paint_gradient_toggled)
+	gradient_controls.add_child(paint_gradient_toggle)
 
-	paint_hue_bar = PaintHueBar.new()
-	paint_hue_bar.name = "BuildingPaintColorHue"
-	paint_hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	paint_hue_bar.hue_changed.connect(_on_paint_hue_changed)
-	paint_picker_content.add_child(paint_hue_bar)
+	var direction_column := VBoxContainer.new()
+	direction_column.name = "BuildingPaintGradientDirectionColumn"
+	direction_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	direction_column.add_theme_constant_override("separation", 2)
+	gradient_controls.add_child(direction_column)
+	var direction_label := Label.new()
+	direction_label.text = "GRADIENT DIRECTION"
+	direction_label.add_theme_font_size_override("font_size", _scaled_font(9))
+	direction_label.add_theme_color_override("font_color", ACCENT)
+	direction_column.add_child(direction_label)
+	paint_gradient_direction_selector = OptionButton.new()
+	paint_gradient_direction_selector.name = "BuildingPaintGradientDirection"
+	paint_gradient_direction_selector.custom_minimum_size = Vector2(0.0, _scaled(34.0))
+	paint_gradient_direction_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	paint_gradient_direction_selector.focus_mode = Control.FOCUS_NONE
+	paint_gradient_direction_selector.add_theme_font_size_override("font_size", _scaled_font(10))
+	for direction_name in PAINT_GRADIENT_DIRECTION_NAMES:
+		paint_gradient_direction_selector.add_item(direction_name)
+	_style_floor_option(paint_gradient_direction_selector, false)
+	paint_gradient_direction_selector.item_selected.connect(_on_paint_gradient_direction_selected)
+	direction_column.add_child(paint_gradient_direction_selector)
 
-	var hex_title := Label.new()
-	hex_title.text = "HEX CODE"
-	hex_title.add_theme_font_size_override("font_size", _scaled_font(10))
-	hex_title.add_theme_color_override("font_color", ACCENT)
-	paint_picker_content.add_child(hex_title)
-
-	var hex_row := HBoxContainer.new()
-	hex_row.name = "BuildingPaintHexRow"
-	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hex_row.add_theme_constant_override("separation", roundi(_scaled(6.0)))
-	paint_picker_content.add_child(hex_row)
-
-	paint_hex_input = LineEdit.new()
-	paint_hex_input.name = "BuildingPaintHexInput"
-	paint_hex_input.placeholder_text = "#RRGGBB"
-	paint_hex_input.text = _active_paint_draft_color().to_html(false).to_upper()
-	paint_hex_input.max_length = 7
-	paint_hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	paint_hex_input.custom_minimum_size = Vector2(0.0, _scaled(35.0))
-	paint_hex_input.add_theme_color_override("font_color", TEXT_MAIN)
-	paint_hex_input.add_theme_color_override("font_placeholder_color", TEXT_MUTED)
-	paint_hex_input.add_theme_color_override("caret_color", ACCENT)
-	var hex_style := StyleBoxFlat.new()
-	hex_style.bg_color = Color("#202326")
-	hex_style.border_color = Color("#514B40")
-	hex_style.set_border_width_all(1)
-	hex_style.set_corner_radius_all(7)
-	hex_style.content_margin_left = 8.0
-	hex_style.content_margin_right = 8.0
-	paint_hex_input.add_theme_stylebox_override("normal", hex_style)
-	paint_hex_input.add_theme_stylebox_override("focus", hex_style)
-	paint_hex_input.add_theme_stylebox_override("read_only", hex_style)
-	paint_hex_input.text_submitted.connect(_on_paint_hex_submitted)
-	hex_row.add_child(paint_hex_input)
-
-	var hex_apply := Button.new()
-	hex_apply.name = "ApplyBuildingPaintHexButton"
-	hex_apply.text = "APPLY"
-	hex_apply.custom_minimum_size = Vector2(_scaled(64.0), _scaled(35.0))
-	hex_apply.focus_mode = Control.FOCUS_NONE
-	hex_apply.add_theme_font_size_override("font_size", _scaled_font(11))
-	_style_floor_option(hex_apply, true)
-	hex_apply.pressed.connect(_on_paint_hex_apply)
-	hex_row.add_child(hex_apply)
+	var picker_columns := HBoxContainer.new()
+	picker_columns.name = "BuildingPaintColorColumns"
+	picker_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker_columns.add_theme_constant_override("separation", roundi(_scaled(10.0)))
+	paint_picker_content.add_child(picker_columns)
+	picker_columns.add_child(_build_paint_color_picker_column(false))
+	paint_gradient_column = _build_paint_color_picker_column(true)
+	picker_columns.add_child(paint_gradient_column)
 
 	paint_picker_status = Label.new()
 	paint_picker_status.name = "BuildingPaintPickerStatus"
-	paint_picker_status.text = "Choose a color, then apply both paint selections."
+	paint_picker_status.text = "Choose the base color, then enable and customize its gradient."
 	paint_picker_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	paint_picker_status.add_theme_font_size_override("font_size", _scaled_font(10))
 	paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
@@ -2002,8 +2063,126 @@ func _build_paint_picker_content() -> void:
 	_refresh_paint_picker_controls()
 
 
+func _build_paint_color_picker_column(use_gradient_color: bool) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.name = "BuildingPaintGradientColorColumn" if use_gradient_color else "BuildingPaintBaseColorColumn"
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", roundi(_scaled(4.0)))
+
+	var heading := Label.new()
+	heading.text = "GRADIENT COLOR" if use_gradient_color else "BASE COLOR"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", _scaled_font(10))
+	heading.add_theme_color_override("font_color", ACCENT)
+	column.add_child(heading)
+
+	var selected_color := _active_paint_gradient_color() if use_gradient_color else _active_paint_draft_color()
+	var spectrum := PaintColorSpectrum.new()
+	spectrum.name = "BuildingPaintGradientColorSpectrum" if use_gradient_color else "BuildingPaintColorSpectrum"
+	spectrum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spectrum.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var viewport_height := get_viewport().get_visible_rect().size.y
+	spectrum.custom_minimum_size = Vector2(0.0, clampf(viewport_height * 0.18, 82.0, 126.0))
+	spectrum.set_color_value(selected_color)
+	if use_gradient_color:
+		paint_gradient_color_spectrum = spectrum
+		spectrum.color_changed.connect(_on_paint_gradient_spectrum_color_changed)
+	else:
+		paint_color_spectrum = spectrum
+		spectrum.color_changed.connect(_on_paint_spectrum_color_changed)
+	column.add_child(spectrum)
+
+	var hue_title := Label.new()
+	hue_title.text = "HUE"
+	hue_title.add_theme_font_size_override("font_size", _scaled_font(9))
+	hue_title.add_theme_color_override("font_color", ACCENT)
+	column.add_child(hue_title)
+
+	var hue_bar := PaintHueBar.new()
+	hue_bar.name = "BuildingPaintGradientColorHue" if use_gradient_color else "BuildingPaintColorHue"
+	hue_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hue_bar.custom_minimum_size = Vector2(0.0, _scaled(15.0))
+	hue_bar.set_hue(selected_color.h)
+	if use_gradient_color:
+		paint_gradient_hue_bar = hue_bar
+		hue_bar.hue_changed.connect(_on_paint_gradient_hue_changed)
+	else:
+		paint_hue_bar = hue_bar
+		hue_bar.hue_changed.connect(_on_paint_hue_changed)
+	column.add_child(hue_bar)
+
+	var hex_title := Label.new()
+	hex_title.text = "HEX CODE"
+	hex_title.add_theme_font_size_override("font_size", _scaled_font(9))
+	hex_title.add_theme_color_override("font_color", ACCENT)
+	column.add_child(hex_title)
+
+	var hex_row := HBoxContainer.new()
+	hex_row.name = "BuildingPaintGradientHexRow" if use_gradient_color else "BuildingPaintHexRow"
+	hex_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hex_row.add_theme_constant_override("separation", roundi(_scaled(4.0)))
+	column.add_child(hex_row)
+
+	var hex_input := LineEdit.new()
+	hex_input.name = "BuildingPaintGradientHexInput" if use_gradient_color else "BuildingPaintHexInput"
+	hex_input.placeholder_text = "#RRGGBB"
+	hex_input.text = "#" + selected_color.to_html(false).to_upper()
+	hex_input.max_length = 7
+	hex_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hex_input.custom_minimum_size = Vector2(0.0, _scaled(34.0))
+	hex_input.add_theme_font_size_override("font_size", _scaled_font(10))
+	hex_input.add_theme_color_override("font_color", TEXT_MAIN)
+	hex_input.add_theme_color_override("font_placeholder_color", TEXT_MUTED)
+	hex_input.add_theme_color_override("caret_color", ACCENT)
+	var hex_style := StyleBoxFlat.new()
+	hex_style.bg_color = Color("#202326")
+	hex_style.border_color = Color("#514B40")
+	hex_style.set_border_width_all(1)
+	hex_style.set_corner_radius_all(7)
+	hex_style.content_margin_left = 6.0
+	hex_style.content_margin_right = 6.0
+	hex_input.add_theme_stylebox_override("normal", hex_style)
+	hex_input.add_theme_stylebox_override("focus", hex_style)
+	hex_input.add_theme_stylebox_override("read_only", hex_style)
+	if use_gradient_color:
+		paint_gradient_hex_input = hex_input
+		hex_input.text_submitted.connect(_on_paint_gradient_hex_submitted)
+	else:
+		paint_hex_input = hex_input
+		hex_input.text_submitted.connect(_on_paint_hex_submitted)
+	hex_row.add_child(hex_input)
+
+	var apply_button := Button.new()
+	apply_button.name = "ApplyBuildingPaintGradientHexButton" if use_gradient_color else "ApplyBuildingPaintHexButton"
+	apply_button.text = "APPLY"
+	apply_button.custom_minimum_size = Vector2(_scaled(54.0), _scaled(34.0))
+	apply_button.focus_mode = Control.FOCUS_NONE
+	apply_button.add_theme_font_size_override("font_size", _scaled_font(10))
+	_style_floor_option(apply_button, true)
+	if use_gradient_color:
+		paint_gradient_apply_button = apply_button
+		apply_button.pressed.connect(_on_paint_gradient_hex_apply)
+	else:
+		apply_button.pressed.connect(_on_paint_hex_apply)
+	hex_row.add_child(apply_button)
+	return column
+
+
 func _active_paint_draft_color() -> Color:
 	return Color(paint_draft_exterior_color if selected_paint_tab == "Exterior" else paint_draft_interior_color)
+
+
+func _active_paint_gradient_color() -> Color:
+	return Color(paint_draft_exterior_gradient_color if selected_paint_tab == "Exterior" else paint_draft_interior_gradient_color)
+
+
+func _active_paint_gradient_enabled() -> bool:
+	return paint_draft_exterior_gradient_enabled if selected_paint_tab == "Exterior" else paint_draft_interior_gradient_enabled
+
+
+func _active_paint_gradient_direction() -> int:
+	return paint_draft_exterior_gradient_direction if selected_paint_tab == "Exterior" else paint_draft_interior_gradient_direction
 
 
 func _select_paint_tab(tab_name: String) -> void:
@@ -2022,18 +2201,53 @@ func _refresh_paint_picker_controls() -> void:
 	if not is_instance_valid(paint_picker_content):
 		return
 	var selected_color := _active_paint_draft_color()
+	var gradient_color := _active_paint_gradient_color()
+	var gradient_enabled := _active_paint_gradient_enabled()
 	if is_instance_valid(paint_color_spectrum):
 		paint_color_spectrum.set_color_value(selected_color)
 	if is_instance_valid(paint_hue_bar):
 		paint_hue_bar.set_hue(selected_color.h)
 	if is_instance_valid(paint_hex_input):
 		paint_hex_input.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(paint_gradient_color_spectrum):
+		paint_gradient_color_spectrum.set_color_value(gradient_color)
+		paint_gradient_color_spectrum.mouse_filter = Control.MOUSE_FILTER_STOP if gradient_enabled else Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(paint_gradient_hue_bar):
+		paint_gradient_hue_bar.set_hue(gradient_color.h)
+		paint_gradient_hue_bar.mouse_filter = Control.MOUSE_FILTER_STOP if gradient_enabled else Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(paint_gradient_hex_input):
+		paint_gradient_hex_input.text = "#" + gradient_color.to_html(false).to_upper()
+		paint_gradient_hex_input.editable = gradient_enabled
+	if is_instance_valid(paint_gradient_apply_button):
+		paint_gradient_apply_button.disabled = not gradient_enabled
+	if is_instance_valid(paint_gradient_column):
+		paint_gradient_column.modulate = Color(1.0, 1.0, 1.0, 1.0) if gradient_enabled else Color(1.0, 1.0, 1.0, 0.42)
+	if is_instance_valid(paint_gradient_toggle):
+		paint_gradient_toggle.button_pressed = gradient_enabled
+		_style_floor_option(paint_gradient_toggle, gradient_enabled)
+	if is_instance_valid(paint_gradient_direction_selector):
+		paint_gradient_direction_selector.select(clampi(_active_paint_gradient_direction(), 0, 3))
+		paint_gradient_direction_selector.disabled = not gradient_enabled
+		_style_floor_option(paint_gradient_direction_selector, gradient_enabled)
 	if is_instance_valid(paint_preview_swatch):
 		paint_preview_swatch.color = selected_color
 	if is_instance_valid(paint_preview_hex):
 		paint_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
+	if is_instance_valid(paint_preview_gradient_swatch):
+		paint_preview_gradient_swatch.color = selected_color
+		var preview_material := paint_preview_gradient_swatch.material as ShaderMaterial
+		if is_instance_valid(preview_material):
+			preview_material.set_shader_parameter("first_color", selected_color)
+			preview_material.set_shader_parameter("second_color", gradient_color)
+			preview_material.set_shader_parameter("gradient_enabled", gradient_enabled)
+			preview_material.set_shader_parameter("gradient_direction", clampi(_active_paint_gradient_direction(), 0, 3))
+	if is_instance_valid(paint_gradient_preview_hex):
+		paint_gradient_preview_hex.text = "#" + gradient_color.to_html(false).to_upper()
 	if is_instance_valid(paint_picker_status):
-		paint_picker_status.text = "EXTERIOR COLOR" if selected_paint_tab == "Exterior" else "INTERIOR COLOR"
+		paint_picker_status.text = (
+			("EXTERIOR" if selected_paint_tab == "Exterior" else "INTERIOR")
+			+ (" · GRADIENT ENABLED" if gradient_enabled else " · SOLID COLOR")
+		)
 		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
 
 
@@ -2050,14 +2264,37 @@ func _set_active_paint_draft_color(color: Color) -> void:
 	if is_instance_valid(paint_hex_input):
 		paint_hex_input.text = hex_value
 	if is_instance_valid(paint_picker_status):
-		paint_picker_status.text = "EXTERIOR COLOR" if selected_paint_tab == "Exterior" else "INTERIOR COLOR"
+		paint_picker_status.text = ("EXTERIOR" if selected_paint_tab == "Exterior" else "INTERIOR") + " · BASE COLOR"
 		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
 	if is_instance_valid(paint_hue_bar):
 		paint_hue_bar.set_hue(color.h)
+	if is_instance_valid(paint_gradient_preview_swatch):
+		_refresh_paint_picker_controls()
+
+
+func _set_active_paint_draft_gradient_color(color: Color) -> void:
+	var hex_value := "#" + color.to_html(false).to_upper()
+	if selected_paint_tab == "Exterior":
+		paint_draft_exterior_gradient_color = hex_value
+	else:
+		paint_draft_interior_gradient_color = hex_value
+	if is_instance_valid(paint_gradient_color_spectrum):
+		paint_gradient_color_spectrum.set_color_value(color)
+	if is_instance_valid(paint_gradient_hue_bar):
+		paint_gradient_hue_bar.set_hue(color.h)
+	if is_instance_valid(paint_gradient_hex_input):
+		paint_gradient_hex_input.text = hex_value
+	if is_instance_valid(paint_gradient_preview_hex):
+		paint_gradient_preview_hex.text = hex_value
+	_refresh_paint_picker_controls()
 
 
 func _on_paint_spectrum_color_changed(color: Color) -> void:
 	_set_active_paint_draft_color(color)
+
+
+func _on_paint_gradient_spectrum_color_changed(color: Color) -> void:
+	_set_active_paint_draft_gradient_color(color)
 
 
 func _on_paint_hue_changed(hue: float) -> void:
@@ -2066,6 +2303,15 @@ func _on_paint_hue_changed(hue: float) -> void:
 	paint_color_spectrum.set_hue(hue)
 	_set_active_paint_draft_color(Color.from_hsv(
 		hue, paint_color_spectrum.saturation, paint_color_spectrum.brightness
+	))
+
+
+func _on_paint_gradient_hue_changed(hue: float) -> void:
+	if not is_instance_valid(paint_gradient_color_spectrum):
+		return
+	paint_gradient_color_spectrum.set_hue(hue)
+	_set_active_paint_draft_gradient_color(Color.from_hsv(
+		hue, paint_gradient_color_spectrum.saturation, paint_gradient_color_spectrum.brightness
 	))
 
 
@@ -2082,20 +2328,68 @@ func _apply_paint_hex(value: String) -> void:
 	var hex_value := value.strip_edges().trim_prefix("#")
 	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
 		if is_instance_valid(paint_picker_status):
-			paint_picker_status.text = "INVALID HEX CODE — USE #RRGGBB"
+			paint_picker_status.text = "INVALID BASE HEX CODE — USE #RRGGBB"
 			paint_picker_status.add_theme_color_override("font_color", Color("#FF7777"))
 		return
 	var color := Color.from_string("#" + hex_value, _active_paint_draft_color())
 	if is_instance_valid(paint_color_spectrum):
 		paint_color_spectrum.set_color_value(color)
 	_set_active_paint_draft_color(color)
+	_refresh_paint_picker_controls()
+
+
+func _on_paint_gradient_hex_submitted(value: String) -> void:
+	_apply_paint_gradient_hex(value)
+
+
+func _on_paint_gradient_hex_apply() -> void:
+	if is_instance_valid(paint_gradient_hex_input) and _active_paint_gradient_enabled():
+		_apply_paint_gradient_hex(paint_gradient_hex_input.text)
+
+
+func _apply_paint_gradient_hex(value: String) -> void:
+	if not _active_paint_gradient_enabled():
+		return
+	var hex_value := value.strip_edges().trim_prefix("#")
+	if hex_value.length() != 6 or not Color.html_is_valid(hex_value):
+		if is_instance_valid(paint_picker_status):
+			paint_picker_status.text = "INVALID GRADIENT HEX CODE — USE #RRGGBB"
+			paint_picker_status.add_theme_color_override("font_color", Color("#FF7777"))
+		return
+	var color := Color.from_string("#" + hex_value, _active_paint_gradient_color())
+	if is_instance_valid(paint_gradient_color_spectrum):
+		paint_gradient_color_spectrum.set_color_value(color)
+	_set_active_paint_draft_gradient_color(color)
+
+
+func _on_paint_gradient_toggled(enabled: bool) -> void:
+	if selected_paint_tab == "Exterior":
+		paint_draft_exterior_gradient_enabled = enabled
+	else:
+		paint_draft_interior_gradient_enabled = enabled
+	_refresh_paint_picker_controls()
+
+
+func _on_paint_gradient_direction_selected(index: int) -> void:
+	if index < 0 or index >= PAINT_GRADIENT_DIRECTION_NAMES.size():
+		return
+	if selected_paint_tab == "Exterior":
+		paint_draft_exterior_gradient_direction = index
+	else:
+		paint_draft_interior_gradient_direction = index
+	_refresh_paint_picker_controls()
 
 
 func _apply_paint_selection() -> void:
 	selected_exterior_paint_color = _normalise_paint_hex(paint_draft_exterior_color, DEFAULT_EXTERIOR_PAINT_COLOR)
 	selected_interior_paint_color = _normalise_paint_hex(paint_draft_interior_color, DEFAULT_INTERIOR_PAINT_COLOR)
+	selected_exterior_paint_gradient_enabled = paint_draft_exterior_gradient_enabled
+	selected_exterior_paint_gradient_color = _normalise_paint_hex(paint_draft_exterior_gradient_color, DEFAULT_PAINT_GRADIENT_COLOR)
+	selected_exterior_paint_gradient_direction = clampi(paint_draft_exterior_gradient_direction, 0, 3)
+	selected_interior_paint_gradient_enabled = paint_draft_interior_gradient_enabled
+	selected_interior_paint_gradient_color = _normalise_paint_hex(paint_draft_interior_gradient_color, DEFAULT_PAINT_GRADIENT_COLOR)
+	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
-
 
 func _format_component_value(component_id: String, value: int) -> String:
 	match component_id:
@@ -2259,6 +2553,12 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
+	set_meta("selected_exterior_paint_gradient_enabled", selected_exterior_paint_gradient_enabled)
+	set_meta("selected_exterior_paint_gradient_color", selected_exterior_paint_gradient_color)
+	set_meta("selected_exterior_paint_gradient_direction", selected_exterior_paint_gradient_direction)
+	set_meta("selected_interior_paint_gradient_enabled", selected_interior_paint_gradient_enabled)
+	set_meta("selected_interior_paint_gradient_color", selected_interior_paint_gradient_color)
+	set_meta("selected_interior_paint_gradient_direction", selected_interior_paint_gradient_direction)
 	set_meta("selected_floor_design", selected_floor_design)
 	set_meta("selected_floor_color", selected_floor_color)
 	set_meta("selected_ceiling_design", selected_ceiling_design)
@@ -2281,6 +2581,12 @@ func _on_create_building_pressed() -> void:
 		"balcony_density": selected_balcony_density,
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
+		"exterior_paint_gradient_enabled": selected_exterior_paint_gradient_enabled,
+		"exterior_paint_gradient_color": selected_exterior_paint_gradient_color,
+		"exterior_paint_gradient_direction": selected_exterior_paint_gradient_direction,
+		"interior_paint_gradient_enabled": selected_interior_paint_gradient_enabled,
+		"interior_paint_gradient_color": selected_interior_paint_gradient_color,
+		"interior_paint_gradient_direction": selected_interior_paint_gradient_direction,
 		"floor_design": selected_floor_design,
 		"floor_color": selected_floor_color,
 		"ceiling_design": selected_ceiling_design
