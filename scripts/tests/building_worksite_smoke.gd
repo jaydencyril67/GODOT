@@ -1209,10 +1209,9 @@ func _run_building_worksite_test() -> void:
 	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
 		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
 		return
-	var concealed_render_scale := concealed_render_transform.basis.get_scale()
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
-	if concealed_render_scale.length() > 0.001:
-		_fail("Fully retracted sliding panel render scale must be imperceptibly small; got " + str(concealed_render_scale))
+	if not sliding_doors.multimesh.use_colors or not is_zero_approx(concealed_instance_color.a) or sliding_door_material == null or sliding_door_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+		_fail("Fully retracted sliding panels must be hidden through transparent per-instance colour while staying in the shared MultiMesh.")
 		return
 	if sliding_open_action != "Close":
 		_fail("The fixed doorway target must show Close after the sliding panels retract; got " + sliding_open_action)
