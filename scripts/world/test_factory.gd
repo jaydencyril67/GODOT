@@ -30,7 +30,7 @@ const WALL_HEIGHT := FLOOR_WALL_HEIGHT
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_OPENING_CLEARANCE := 0.12
-const POP_ROOM_DETAIL_EDGE_CLEARANCE := 0.18
+const POP_ROOM_DETAIL_EDGE_CLEARANCE := 0.025
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
@@ -2672,7 +2672,7 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 		# The corridor is its own continuous POP bay, joined edge-to-edge with the rooms.
 		PopCeilingBuilder.append_corridor_ceiling_surface(
 			geometry, design_name, building_size.x - 0.04,
-			CORRIDOR_HALF_WIDTH * 2.0 - 0.04, ceiling_y,
+			CORRIDOR_HALF_WIDTH * 2.0 + 0.08, ceiling_y,
 			_get_corridor_detail_centers(8)
 		)
 
