@@ -801,48 +801,104 @@ func _open_vertical_access_picker() -> void:
 	guidance.add_theme_color_override("font_color", TEXT_MUTED)
 	content.add_child(guidance)
 
-	var elevator_row := HBoxContainer.new()
-	elevator_row.name = "BuildingElevatorAccessRow"
+	var elevator_section := VBoxContainer.new()
+	elevator_section.name = "BuildingElevatorAccessRow"
+	elevator_section.add_theme_constant_override("separation", roundi(_scaled(5.0)))
+	var elevator_header := HBoxContainer.new()
 	var elevator_toggle := CheckButton.new()
 	elevator_toggle.name = "BuildingElevatorsEnabledToggle"
 	elevator_toggle.text = "ELEVATORS"
 	elevator_toggle.button_pressed = elevators_enabled_selection_draft
 	elevator_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	elevator_row.add_child(elevator_toggle)
-	var elevator_count := SpinBox.new()
+	elevator_header.add_child(elevator_toggle)
+	var elevator_count_value := Label.new()
+	elevator_count_value.name = "BuildingElevatorShaftCountValue"
+	elevator_count_value.text = "%d SHAFTS" % elevator_count_selection_draft
+	elevator_count_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elevator_count_value.add_theme_color_override("font_color", TEXT_MAIN)
+	elevator_count_value.add_theme_font_size_override("font_size", _scaled_font(13))
+	elevator_header.add_child(elevator_count_value)
+	elevator_section.add_child(elevator_header)
+	var elevator_count := HSlider.new()
 	elevator_count.name = "BuildingElevatorShaftCount"
 	elevator_count.min_value = 1
 	elevator_count.max_value = 3
 	elevator_count.step = 1
 	elevator_count.value = elevator_count_selection_draft
-	elevator_count.suffix = " SHAFTS"
-	elevator_count.custom_minimum_size.x = _scaled(150.0)
 	elevator_count.editable = elevators_enabled_selection_draft
-	elevator_row.add_child(elevator_count)
-	content.add_child(elevator_row)
+	elevator_count.tick_count = 3
+	elevator_count.ticks_on_borders = true
+	elevator_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_worksite_slider(elevator_count)
+	elevator_count.set_meta("selection_component", "BuildingElevatorShaftCount")
+	elevator_count.set_meta("count_unit", "shafts")
+	elevator_section.add_child(elevator_count)
+	var elevator_range := HBoxContainer.new()
+	var elevator_minimum := Label.new()
+	elevator_minimum.text = "1 SHAFT"
+	elevator_minimum.add_theme_color_override("font_color", TEXT_MUTED)
+	elevator_minimum.add_theme_font_size_override("font_size", _scaled_font(10))
+	var elevator_maximum := Label.new()
+	elevator_maximum.text = "3 SHAFTS"
+	elevator_maximum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elevator_maximum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elevator_maximum.add_theme_color_override("font_color", TEXT_MUTED)
+	elevator_maximum.add_theme_font_size_override("font_size", _scaled_font(10))
+	elevator_range.add_child(elevator_minimum)
+	elevator_range.add_child(elevator_maximum)
+	elevator_section.add_child(elevator_range)
+	content.add_child(elevator_section)
 
-	var staircase_row := HBoxContainer.new()
-	staircase_row.name = "BuildingStaircaseAccessRow"
+	var staircase_section := VBoxContainer.new()
+	staircase_section.name = "BuildingStaircaseAccessRow"
+	staircase_section.add_theme_constant_override("separation", roundi(_scaled(5.0)))
+	var staircase_header := HBoxContainer.new()
 	var staircase_toggle := CheckButton.new()
 	staircase_toggle.name = "BuildingStaircasesEnabledToggle"
 	staircase_toggle.text = "STAIRCASES"
 	staircase_toggle.button_pressed = stairs_enabled_selection_draft
 	staircase_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	staircase_row.add_child(staircase_toggle)
-	var staircase_count := SpinBox.new()
+	staircase_header.add_child(staircase_toggle)
+	var staircase_count_value := Label.new()
+	staircase_count_value.name = "BuildingStaircaseRoomCountValue"
+	staircase_count_value.text = "%d ROOMS" % staircase_count_selection_draft
+	staircase_count_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	staircase_count_value.add_theme_color_override("font_color", TEXT_MAIN)
+	staircase_count_value.add_theme_font_size_override("font_size", _scaled_font(13))
+	staircase_header.add_child(staircase_count_value)
+	staircase_section.add_child(staircase_header)
+	var staircase_count := HSlider.new()
 	staircase_count.name = "BuildingStaircaseRoomCount"
 	staircase_count.min_value = 1
 	staircase_count.max_value = 3
 	staircase_count.step = 1
 	staircase_count.value = staircase_count_selection_draft
-	staircase_count.suffix = " ROOMS"
-	staircase_count.custom_minimum_size.x = _scaled(150.0)
 	staircase_count.editable = stairs_enabled_selection_draft
-	staircase_row.add_child(staircase_count)
-	content.add_child(staircase_row)
+	staircase_count.tick_count = 3
+	staircase_count.ticks_on_borders = true
+	staircase_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_worksite_slider(staircase_count)
+	staircase_count.set_meta("selection_component", "BuildingStaircaseRoomCount")
+	staircase_count.set_meta("count_unit", "rooms")
+	staircase_section.add_child(staircase_count)
+	var staircase_range := HBoxContainer.new()
+	var staircase_minimum := Label.new()
+	staircase_minimum.text = "1 ROOM"
+	staircase_minimum.add_theme_color_override("font_color", TEXT_MUTED)
+	staircase_minimum.add_theme_font_size_override("font_size", _scaled_font(10))
+	var staircase_maximum := Label.new()
+	staircase_maximum.text = "3 ROOMS"
+	staircase_maximum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	staircase_maximum.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	staircase_maximum.add_theme_color_override("font_color", TEXT_MUTED)
+	staircase_maximum.add_theme_font_size_override("font_size", _scaled_font(10))
+	staircase_range.add_child(staircase_minimum)
+	staircase_range.add_child(staircase_maximum)
+	staircase_section.add_child(staircase_range)
+	content.add_child(staircase_section)
 
-	# Keep current choices outside the modal controls: the modal frees its
-	# custom content before invoking the confirmation callback.
+	# The modal frees its custom content before invoking the confirmation callback,
+	# so capture all selected values independently of the controls themselves.
 	var vertical_access_selection := {
 		"elevators_enabled": elevator_toggle.button_pressed,
 		"elevator_count": int(elevator_count.value),
@@ -851,9 +907,11 @@ func _open_vertical_access_picker() -> void:
 	}
 	elevator_count.value_changed.connect(func(value: float) -> void:
 		vertical_access_selection["elevator_count"] = roundi(value)
+		elevator_count_value.text = "%d SHAFTS" % roundi(value)
 	)
 	staircase_count.value_changed.connect(func(value: float) -> void:
 		vertical_access_selection["staircase_count"] = roundi(value)
+		staircase_count_value.text = "%d ROOMS" % roundi(value)
 	)
 
 	var validation_label := Label.new()
@@ -884,6 +942,10 @@ func _open_vertical_access_picker() -> void:
 		vertical_access_selection["stairs_enabled"] = staircase_toggle.button_pressed
 	)
 
+	set_meta("vertical_access_count_controls_use_sliders", true)
+	set_meta("vertical_access_count_slider_minimum", 1)
+	set_meta("vertical_access_count_slider_maximum", 3)
+	set_meta("vertical_access_count_slider_step", 1)
 	confirm_modal.call(
 		"show_fullscreen_custom_prompt",
 		"INTERNAL VERTICAL ACCESS",
