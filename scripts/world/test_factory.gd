@@ -1904,13 +1904,13 @@ func _build_test_factory_building() -> void:
 		if building_body_type == "Conventional Body":
 			# Build the aluminium opening frames and authoritative window records.
 			# Glazing itself is owned only by TestBuildingOpenableWindowGlass.
-			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+			_append_window_frame_and_record(stair_rail_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
-			_append_window_glazing(stair_rail_geometry, unit_box, 0,
+			_append_window_frame_and_record(stair_rail_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
-			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+			_append_window_frame_and_record(stair_rail_geometry, unit_box, 1,
 				-building_size.x * 0.5, end_wall_windows, floor_y)
-			_append_window_glazing(stair_rail_geometry, unit_box, 1,
+			_append_window_frame_and_record(stair_rail_geometry, unit_box, 1,
 				building_size.x * 0.5, end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
@@ -5658,7 +5658,7 @@ func _get_window_adjacent_room_id(axis: int, floor_index: int, fixed_position: f
 	return ""
 
 
-func _append_window_glazing(
+func _append_window_frame_and_record(
 	frame_tool: SurfaceTool,
 	unit_box: BoxMesh,
 	axis: int,
