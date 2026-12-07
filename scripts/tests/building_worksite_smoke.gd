@@ -1000,9 +1000,18 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_glazing := rebuilt_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
 	var skyscraper_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	var skyscraper_shaft_glazing := rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) as MeshInstance3D
-	var fixed_glass_material := skyscraper_glazing.material_override as StandardMaterial3D if skyscraper_glazing != null else null
+	var fixed_glass_material := skyscraper_glazing.material_override as ShaderMaterial if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as ShaderMaterial if skyscraper_shaft_glazing != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
+	var fixed_glass_matches_skyscraper: bool = (
+		fixed_glass_material != null
+		and fixed_glass_material.shader != null
+		and fixed_glass_material.shader.code.contains("depth_draw_opaque")
+		and fixed_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
+		and is_equal_approx(float(fixed_glass_material.get_shader_parameter("surface_roughness")), 0.39)
+		and is_equal_approx(float(fixed_glass_material.get_shader_parameter("surface_metallic")), 0.06)
+		and bool(fixed_glass_material.get_shader_parameter("module_grid_enabled")) == false
+	)
 	var shaft_glass_matches_skyscraper: bool = (
 		shaft_glass_material != null
 		and skyscraper_glass_material != null
@@ -1015,8 +1024,8 @@ func _run_building_worksite_test() -> void:
 		and shaft_glass_material.get_shader_parameter("reflected_sky_tint") == Color("#6685A5")
 		and not bool(shaft_glass_material.get_shader_parameter("module_grid_enabled"))
 	)
-	if skyscraper_glazing == null or fixed_glass_material == null or fixed_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or fixed_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(fixed_glass_material.albedo_color.a, 1.0) or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or not shaft_glass_matches_skyscraper or str(skyscraper_shaft_glazing.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
-		_fail("Skyscraper entrance panes must retain their separate dark finish while elevator shaft glass matches the Skyscraper Body's opaque navy colour and reflection response.")
+	if skyscraper_glazing == null or not fixed_glass_matches_skyscraper or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or not shaft_glass_matches_skyscraper or str(skyscraper_shaft_glazing.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
+		_fail("The Skyscraper Body's fixed vision glass and elevator shaft must share its opaque navy shader finish and reflection response; moving window panes remain disabled.")
 		return
 
 	var original_door_design := str(factory.get("door_design"))
