@@ -621,8 +621,7 @@ func _run_test_factory_test() -> void:
 	var all_pop_designs := [
 		"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
 	]
-	var min_pop_vertices := 2147483647
-	var max_pop_vertices := 0
+	var pop_profile_average_heights: Array[float] = []
 	for pop_design_name in all_pop_designs:
 		var generated_pop_tool := SurfaceTool.new()
 		generated_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -636,10 +635,17 @@ func _run_test_factory_test() -> void:
 		if pop_vertices.is_empty():
 			_fail("The POP profile must contain visible raised geometry: " + pop_design_name)
 			return
-		min_pop_vertices = mini(min_pop_vertices, pop_vertices.size())
-		max_pop_vertices = maxi(max_pop_vertices, pop_vertices.size())
-	if max_pop_vertices <= min_pop_vertices:
-		_fail("The three POP ceiling choices must produce visibly different geometry profiles.")
+		var height_total := 0.0
+		for pop_vertex in pop_vertices:
+			height_total += pop_vertex.y
+		pop_profile_average_heights.append(height_total / float(pop_vertices.size()))
+	if (
+		pop_profile_average_heights.size() != 3
+		or absf(pop_profile_average_heights[0] - pop_profile_average_heights[1]) < 0.002
+		or absf(pop_profile_average_heights[0] - pop_profile_average_heights[2]) < 0.002
+		or absf(pop_profile_average_heights[1] - pop_profile_average_heights[2]) < 0.002
+	):
+		_fail("The three POP ceiling choices must produce measurably different slab-height profiles.")
 		return
 	var structural_shell_bounds_before_pop := building_visual.mesh.get_aabb()
 	var stair_void_bounds: Rect2 = building.get_meta("stair_opening_clearance_rect_xz", Rect2())
