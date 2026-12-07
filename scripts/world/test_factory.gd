@@ -1331,8 +1331,7 @@ func _get_skyscraper_curtainwall_profile_name() -> String:
 
 func _create_skyscraper_curtainwall_material() -> ShaderMaterial:
 	var material := SkyscraperFacadeBuilder.create_glass_material()
-	material.set_shader_parameter("awning_uv_center_range", maxf(building_size.x, 1.0))
-	material.set_shader_parameter("awning_uv_height_range", maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0))
+	material.set_shader_parameter("awning_uv_origin", Vector2(global_position.x, global_position.y))
 	return material
 
 
@@ -5794,6 +5793,7 @@ func _create_skyscraper_awning_window_pane_mesh() -> ArrayMesh:
 	for point in points:
 		mesh_tool.set_normal(Vector3(0.0, 0.0, 1.0))
 		mesh_tool.set_uv(Vector2(point.x, point.y))
+		mesh_tool.set_uv2(Vector2(1.0, 0.0))
 		mesh_tool.add_vertex(point)
 	mesh_tool.index()
 	var mesh := mesh_tool.commit()
@@ -5846,15 +5846,11 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 		push_error("[TestFactory] The shared skyscraper awning glass or interior handle mesh could not be generated.")
 		return
 
-	# All panes share one MultiMesh draw call and the exact curtain-wall shader
-	# resource. Per-instance custom UV offsets preserve the original facade grid.
+	# All panes share one MultiMesh draw call and the exact curtain-wall shader.
+	# Absolute facade UVs are reconstructed from transformed vertex positions.
 	var glass_multimesh := MultiMesh.new()
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	glass_multimesh.use_custom_data = true
 	glass_multimesh.mesh = pane_mesh
-	# Allocate all instance channels on the resource before assigning it to the
-	# renderer node. Assigning an unallocated MultiMesh first can leave its
-	# custom-data channel at the default value after the node is attached.
 	glass_multimesh.instance_count = skyscraper_awning_window_data.size()
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
 	skyscraper_awning_window_glass_multimesh.name = "TestBuildingSkyscraperAwningWindows"
@@ -5868,8 +5864,6 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	skyscraper_awning_window_glass_multimesh.set_meta("same_world_space_uv_grid", true)
 	skyscraper_awning_window_glass_multimesh.set_meta("render_batch_count", 1)
 	window_container.add_child(skyscraper_awning_window_glass_multimesh)
-	# Refresh instance payload once the MultiMesh has entered the scene tree.
-	call_deferred("_refresh_skyscraper_awning_window_custom_data")
 
 	var hardware_multimesh := MultiMesh.new()
 	hardware_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -6016,32 +6010,6 @@ func _update_skyscraper_awning_window_collision(window_index: int) -> void:
 
 
 
-func _refresh_skyscraper_awning_window_custom_data() -> void:
-	var multimesh := skyscraper_awning_window_glass_multimesh.multimesh if is_instance_valid(skyscraper_awning_window_glass_multimesh) else null
-	if multimesh == null or not multimesh.use_custom_data:
-		return
-	# Use Godot's public per-instance API after the MultiMesh is attached to the
-	# scene tree. Directly editing MultiMesh.buffer here can leave the renderer's
-	# custom-data channel stale even when the packed array appears populated.
-	var center_range := maxf(building_size.x, 1.0)
-	var height_range := maxf(float(floor_count) * FLOOR_TO_FLOOR_HEIGHT, 1.0)
-	var window_count := mini(multimesh.instance_count, skyscraper_awning_window_data.size())
-	for window_index in range(window_count):
-		var record: Dictionary = skyscraper_awning_window_data[window_index]
-		var custom_data := Color(
-			clampf(float(record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0),
-			clampf(float(record.get("top_y", 0.0)) / height_range, 0.0, 1.0),
-			1.0 if float(record.get("uv_along_sign", 1.0)) > 0.0 else 0.0,
-			1.0
-		)
-		multimesh.set_instance_custom_data(window_index, custom_data)
-	if window_count > 0:
-		var first_record: Dictionary = skyscraper_awning_window_data[0]
-		var expected_center := clampf(float(first_record.get("center_along_wall", 0.0)) / center_range + 0.5, 0.0, 1.0)
-		var expected_top := clampf(float(first_record.get("top_y", 0.0)) / height_range, 0.0, 1.0)
-		var actual := multimesh.get_instance_custom_data(0)
-		if not is_equal_approx(actual.r, expected_center) or not is_equal_approx(actual.g, expected_top):
-			push_error("[TestFactory] Awning MultiMesh custom UV payload did not persist after assignment: actual=%s expected=(%.5f, %.5f)." % [str(actual), expected_center, expected_top])
 
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
