@@ -1645,9 +1645,6 @@ func _run_test_factory_test() -> void:
 	if int(room_identity_visual.get_meta("lobby_wall_panel_count", -1)) != 2 or int(room_identity_visual.get_meta("lobby_front_entry_blocker_count", -1)) != 0:
 		_fail("The lobby must have two wall-mounted feature boards and no board in the entrance doorway.")
 		return
-	if str(room_identity_visual.get_meta("lobby_wall_panel_mount_profile", "")) != "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls":
-		_fail("Both lobby feature boards must be mounted on the inner side walls.")
-		return
 	if str(room_identity_visual.get_meta("lobby_wall_panel_mount_profile", "")) != "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls_with_dynamic_room_fit":
 		_fail("Both lobby feature boards must use the room-aware flush-mounted side-wall profile.")
 		return
@@ -1703,15 +1700,17 @@ func _run_test_factory_test() -> void:
 		if (lobby_front_face_x - lobby_wall_face_x) * lobby_inward_sign <= 0.0 or not bool(lobby_panel_layout.get("uses_internal_partition_wall", false)) or bool(lobby_panel_layout.get("uses_perimeter_window_wall", true)) or bool(lobby_panel_layout.get("window_opening_overlap", true)):
 			_fail("Lobby boards must face into the lobby and remain clear of perimeter windows.")
 			return
-	if not is_equal_approx(float(lobby_panel_x_positions[0]), float((lobby_panel_layouts[0] as Dictionary)["panel_center_x"])) or not is_equal_approx(float(lobby_panel_x_positions[1]), float((lobby_panel_layouts[1] as Dictionary)["panel_center_x"])):
+	var first_lobby_layout: Dictionary = lobby_panel_layouts[0]
+	var second_lobby_layout: Dictionary = lobby_panel_layouts[1]
+	if not is_equal_approx(float(lobby_panel_x_positions[0]), float(first_lobby_layout["panel_center_x"])) or not is_equal_approx(float(lobby_panel_x_positions[1]), float(second_lobby_layout["panel_center_x"])):
 		_fail("Lobby board position metadata must match the generated board geometry.")
 		return
-	if not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), float((lobby_panel_layouts[0] as Dictionary)["panel_center_z"])):
+	if not is_equal_approx(float(room_identity_visual.get_meta("lobby_wall_panel_center_z", -1.0)), float(first_lobby_layout["panel_center_z"])):
 		_fail("Lobby board depth metadata must match the actual mounted panel position.")
 		return
 
 	var merged_neighbour_mounts: Array = room_identity_visual.get_meta("merged_lobby_neighbour_panel_mount_x_positions", [])
-	var lobby_half_width := float((lobby_panel_layouts[0] as Dictionary).get("room_width_metres", 0.0))
+	var lobby_half_width := float(first_lobby_layout.get("room_width_metres", 0.0))
 	if merged_neighbour_mounts.size() != 2 or absf(float(merged_neighbour_mounts[0])) <= lobby_half_width * 0.5 or absf(float(merged_neighbour_mounts[1])) <= lobby_half_width * 0.5:
 		_fail("The two rooms beside the merged lobby must keep their own boards on their actual outer partitions.")
 		return
@@ -1739,7 +1738,7 @@ func _run_test_factory_test() -> void:
 	if not lobby_function_source.contains("_get_lobby_identity_panel_layout(float(wall_side), floor_y)") or not lobby_function_source.contains("panel_front_x + inward_sign"):
 		_fail("Lobby boards must use dynamic dimensions and room-facing wall-mounted trim.")
 		return
-	if not room_panel_function_source.contains("panel_front_x + inward_sign") or not room_panel_function_source.contains("panel_width * 0.58"):
+	if not room_panel_function_source.contains("panel_front_x + inward_sign") or not room_panel_function_source.contains("panel_width * 0.70"):
 		_fail("Room-board trim must stay attached to the exposed board face as the panel scales.")
 		return
 
