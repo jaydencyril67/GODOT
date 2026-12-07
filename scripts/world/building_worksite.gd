@@ -15,11 +15,11 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const DEFAULT_CEILING_DESIGN := "Layered Rectangle"
+const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
 const VALID_CEILING_DESIGNS := [
-	"Layered Rectangle", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
+	"Double-Step Cove Tray", "Circular Medallion", "Wave Cove", "Geometric Coffers", "Floating Tray",
 	"Classic Ornamental", "Linear Slats", "Diamond Geometry", "Stepped Perimeter", "Modern Shadow Reveal"
 ]
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
@@ -1718,7 +1718,7 @@ func _build_ceiling_design_picker_content() -> void:
 	ceiling_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
 	var heading := Label.new()
 	heading.name = "BuildingCeilingDesignCatalogueTitle"
-	heading.text = "10 REAL-WORLD POP CEILING SYSTEMS  •  LAYERED GYPSUM, TRAYS AND COVE LIGHTING"
+	heading.text = "3 REAL-WORLD POP CEILING SYSTEMS  •  TRAY, COFFERED AND MEDALLION GYPSUM"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_theme_font_size_override("font_size", _scaled_font(12))
