@@ -630,6 +630,9 @@ func _run_test_factory_test() -> void:
 	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 7 or int(interior_floors.get_meta("texture_count", -1)) != 2 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
+	if _surface_has_downward_horizontal_faces(interior_floors.mesh, 0) or _surface_has_downward_horizontal_faces(interior_floors.mesh, 1):
+		_fail("Structural floor slabs must not retain their old underside faces beneath the integrated POP ceiling.")
+		return
 	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Textured floor surfaces must not introduce shadow or GI rendering cost.")
 		return
@@ -2306,6 +2309,30 @@ func _are_facade_piers_clear_of_windows(
 			if absf(float(pier_x_value) - float(window_x_value)) <= minimum_clearance:
 				return false
 	return true
+
+
+func _surface_has_downward_horizontal_faces(mesh: ArrayMesh, surface_index: int) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays: Array = mesh.surface_get_arrays(surface_index)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var triangle_count := indices.size() if not indices.is_empty() else vertices.size()
+	for triangle_start in range(0, triangle_count, 3):
+		var index_a := int(indices[triangle_start]) if not indices.is_empty() else triangle_start
+		var index_b := int(indices[triangle_start + 1]) if not indices.is_empty() else triangle_start + 1
+		var index_c := int(indices[triangle_start + 2]) if not indices.is_empty() else triangle_start + 2
+		if index_a >= vertices.size() or index_b >= vertices.size() or index_c >= vertices.size():
+			continue
+		var a := vertices[index_a]
+		var b := vertices[index_b]
+		var c := vertices[index_c]
+		if absf(a.y - b.y) > 0.0001 or absf(b.y - c.y) > 0.0001:
+			continue
+		var face_normal := (b - a).cross(c - a).normalized()
+		if face_normal.y < -0.99:
+			return true
+	return false
 
 
 func _has_complete_planar_uvs(mesh: ArrayMesh) -> bool:
