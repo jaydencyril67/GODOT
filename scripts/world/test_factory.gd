@@ -35,6 +35,11 @@ const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
 const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
+const SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES := 1.10
+const SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES := 1.05
+const SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE := 0.383972
+const SKYSCRAPER_AWNING_WINDOW_TRANSITION_SECONDS := 0.42
+const SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES := 0.065
 const CURTAINWALL_TILE_PITCH_METRES := SkyscraperFacadeBuilder.TILE_PITCH_METRES
 const CURTAINWALL_TILE_GAP_METRES := SkyscraperFacadeBuilder.JOINT_WIDTH_METRES
 const CURTAINWALL_MULLION_WIDTH_METRES := SkyscraperFacadeBuilder.MULLION_WIDTH_METRES
@@ -422,6 +427,14 @@ var window_progress: Dictionary = {}
 var window_tweens: Dictionary = {}
 var window_moving_panel_indices: Dictionary = {}
 var window_slide_directions: Dictionary = {}
+var skyscraper_awning_window_data: Array[Dictionary] = []
+var skyscraper_awning_window_pivots: Array[Node3D] = []
+var skyscraper_awning_window_collision_shapes: Array[CollisionShape3D] = []
+var skyscraper_awning_window_interaction_shapes: Array[CollisionShape3D] = []
+var skyscraper_awning_window_interaction_area: Area3D
+var skyscraper_awning_window_open_states: Dictionary = {}
+var skyscraper_awning_window_progress: Dictionary = {}
+var skyscraper_awning_window_tweens: Dictionary = {}
 var balcony_data: Array[Dictionary] = []
 var balcony_door_multimesh: MultiMeshInstance3D
 var balcony_door_collision_shapes: Array[CollisionShape3D] = []
@@ -1355,6 +1368,17 @@ func _build_test_factory_building() -> void:
 	window_collision_exclusions.clear()
 	window_progress.clear()
 	window_tweens.clear()
+	for old_awning_tween in skyscraper_awning_window_tweens.values():
+		if old_awning_tween is Tween and (old_awning_tween as Tween).is_running():
+			(old_awning_tween as Tween).kill()
+	skyscraper_awning_window_data.clear()
+	skyscraper_awning_window_pivots.clear()
+	skyscraper_awning_window_collision_shapes.clear()
+	skyscraper_awning_window_interaction_shapes.clear()
+	skyscraper_awning_window_interaction_area = null
+	skyscraper_awning_window_open_states.clear()
+	skyscraper_awning_window_progress.clear()
+	skyscraper_awning_window_tweens.clear()
 	balcony_data.clear()
 	balcony_door_open_states.clear()
 	balcony_door_progress.clear()
@@ -1366,6 +1390,8 @@ func _build_test_factory_building() -> void:
 	balcony_door_multimesh = null
 	balcony_door_interaction_area = null
 	balcony_data = _create_balcony_layout()
+	if building_body_type == "Skyscraper Body":
+		skyscraper_awning_window_data = _get_skyscraper_awning_window_records()
 	window_opening_count = _get_planned_window_opening_count()
 	set_meta("window_opening_count", window_opening_count)
 	var building := Node3D.new()
@@ -1424,6 +1450,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("window_room_ownership_enforced", building_body_type == "Conventional Body")
+	building.set_meta("skyscraper_awning_window_count", skyscraper_awning_window_data.size())
+	building.set_meta("skyscraper_awning_window_room_ownership_enforced", building_body_type == "Skyscraper Body")
+	building.set_meta("skyscraper_awning_window_opening_style", "top_hung_outward_opening_awning")
+	building.set_meta("skyscraper_awning_window_exterior_signature_when_closed", "identical_to_continuous_curtainwall_glass")
+	building.set_meta("skyscraper_awning_window_hardware_side", "interior_only")
 	building.set_meta("window_room_owner_count", 0)
 	building.set_meta("window_room_coverage_complete", false)
 	building.set_meta("window_room_minimum_windows_per_room", 0)
@@ -1482,7 +1513,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_roofline_crown_complete", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_corner_cap_count", 4 if building_body_type == "Skyscraper Body" else 0)
 	building.set_meta("skyscraper_facade_frame_profile", "flush_slim_satin_graphite_mullions_with_integrated_base_crown_and_corner_caps" if building_body_type == "Skyscraper Body" else "not_applicable")
-	building.set_meta("curtainwall_uses_room_window_cutouts", false if building_body_type == "Skyscraper Body" else true)
+	building.set_meta("curtainwall_uses_room_window_cutouts", building_body_type == "Skyscraper Body")
 	building.set_meta("curtainwall_floor_to_floor_glazing", false)
 	building.set_meta("curtainwall_square_grid_enabled", building_body_type == "Skyscraper Body")
 	building.set_meta("curtainwall_generation_mode", "continuous_planar_glazing_with_procedural_square_joint_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
@@ -2213,7 +2244,10 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("render_batch_count", 1)
 		curtainwall_visual.set_meta("replaces_conventional_wall_shell_visual", true)
 		curtainwall_visual.set_meta("vision_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
-		curtainwall_visual.set_meta("operable_room_window_count", 0)
+		curtainwall_visual.set_meta("operable_room_window_count", skyscraper_awning_window_data.size())
+		curtainwall_visual.set_meta("operable_window_style", "top_hung_outward_opening_awning")
+		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "same_shader_same_uv_same_plane_no_visible_frame_or_hardware")
+		curtainwall_visual.set_meta("closed_operable_pane_exterior_difference", 0.0)
 		building.add_child(curtainwall_visual)
 
 		building.set_meta("curtainwall_glass_render_batch_count", 1)
@@ -2522,8 +2556,10 @@ func _build_test_factory_building() -> void:
 		window_interaction_area = null
 		window_collision_shapes.clear()
 		window_interaction_shapes.clear()
-		building.set_meta("window_openable_count", 0)
-		building.set_meta("openable_window_system_enabled", false)
+		_build_skyscraper_awning_window_system(building, collision_body)
+		building.set_meta("window_openable_count", skyscraper_awning_window_data.size())
+		building.set_meta("openable_window_system_enabled", not skyscraper_awning_window_data.is_empty())
+		building.set_meta("skyscraper_awning_window_system_enabled", not skyscraper_awning_window_data.is_empty())
 	_build_balcony_door_system(building)
 
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
@@ -3771,6 +3807,11 @@ func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> S
 			if window_index < 0 or window_index >= window_data.size():
 				return ""
 			return "Close" if bool(window_open_states.get(window_index, false)) else "Open"
+		"skyscraper_awning_window":
+			var awning_window_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if awning_window_index < 0 or awning_window_index >= skyscraper_awning_window_data.size():
+				return ""
+			return "Close" if bool(skyscraper_awning_window_open_states.get(awning_window_index, false)) else "Open"
 		"balcony_door":
 			var balcony_door_index := _get_interaction_shape_index(interaction_node, shape_index)
 			if balcony_door_index < 0 or balcony_door_index >= balcony_data.size():
@@ -3813,6 +3854,15 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 			if window_index < 0 or window_index >= window_data.size():
 				return false
 			_set_window_open(window_index, not bool(window_open_states.get(window_index, false)))
+			return true
+		"skyscraper_awning_window":
+			var awning_window_index := _get_interaction_shape_index(interaction_node, shape_index)
+			if awning_window_index < 0 or awning_window_index >= skyscraper_awning_window_data.size():
+				return false
+			_set_skyscraper_awning_window_open(
+				awning_window_index,
+				not bool(skyscraper_awning_window_open_states.get(awning_window_index, false))
+			)
 			return true
 		"balcony_door":
 			var balcony_door_index := _get_interaction_shape_index(interaction_node, shape_index)
@@ -5581,6 +5631,368 @@ func _append_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, loca
 	tool.append_from(unit_box, 0, Transform3D(Basis.IDENTITY.scaled(dimensions), local_position))
 
 
+func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	if building_body_type != "Skyscraper Body":
+		return records
+
+	var total_height := float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
+	var column_count := _get_skyscraper_curtainwall_column_count(building_size.x)
+	var column_width := building_size.x / float(column_count)
+	var row_count := maxi(1, roundi(total_height / CURTAINWALL_TILE_PITCH_METRES))
+	var row_height := total_height / float(row_count)
+	var selected_center_y := PackedFloat32Array()
+	for floor_index in range(floor_count):
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var best_center_y := -1.0
+		var best_distance := INF
+		for row_index in range(row_count):
+			var candidate_y := (float(row_index) + 0.5) * row_height
+			var candidate_bottom := candidate_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+			var candidate_top := candidate_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+			if candidate_bottom < floor_y + 0.22 or candidate_top > floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.22:
+				continue
+			var distance := absf(candidate_y - (floor_y + FLOOR_TO_FLOOR_HEIGHT * 0.55))
+			if distance < best_distance:
+				best_distance = distance
+				best_center_y = candidate_y
+		selected_center_y.append(best_center_y)
+
+	for floor_index in range(floor_count):
+		var center_y := float(selected_center_y[floor_index])
+		if center_y < 0.0:
+			push_error("[TestFactory] No curtain-wall grid bay can contain an awning window on floor %d." % (floor_index + 1))
+			continue
+		for is_front in [false, true]:
+			var elevation := "front" if is_front else "rear"
+			for room_record in _get_room_layout_for_floor(floor_index, is_front):
+				var room_left := float(room_record.get("left_x", 0.0))
+				var room_right := float(room_record.get("right_x", 0.0))
+				var room_width := room_right - room_left
+				var room_center := float(room_record.get("center_x", (room_left + room_right) * 0.5))
+				var desired_count := clampi(floori(room_width / 6.0), 1, 3)
+				var room_identity := _get_room_identity_profile(
+					floor_index, 1.6 if is_front else -1.6, room_center
+				)
+				var room_id := str(room_identity.get("room_id", ""))
+				if room_id.is_empty():
+					push_error("[TestFactory] A skyscraper awning window bay could not resolve its owning room.")
+					continue
+
+				var valid_centers: Array[float] = []
+				for column_index in range(column_count):
+					var candidate_center := -building_size.x * 0.5 + (float(column_index) + 0.5) * column_width
+					if candidate_center - SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 < room_left + 0.06:
+						continue
+					if candidate_center + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 > room_right - 0.06:
+						continue
+					var blocked := false
+					if floor_index == 0 and is_front and bool(room_record.get("is_main_lobby", false)):
+						var entry_clearance := _get_front_entry_door_width() * 0.5 + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES * 0.5 + 0.12
+						if absf(candidate_center) < entry_clearance:
+							blocked = true
+					for balcony in balcony_data:
+						if (
+							int(balcony.get("floor_index", -1)) == floor_index
+							and str(balcony.get("elevation", "")) == elevation
+							and absf(candidate_center - float(balcony.get("center_along_wall", 0.0)))
+								< (BALCONY_DOOR_WIDTH + SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES) * 0.5 + 0.12
+						):
+							blocked = true
+							break
+					if not blocked:
+						valid_centers.append(candidate_center)
+
+				valid_centers.sort_custom(func(a: float, b: float) -> bool:
+					return absf(a - room_center) < absf(b - room_center)
+				)
+			var actual_count := mini(desired_count, valid_centers.size())
+			if actual_count < 1:
+				push_error("[TestFactory] Room %s has no clear curtain-wall grid cell for its required awning window." % room_id)
+				continue
+			for panel_index in range(actual_count):
+				var center_along := valid_centers[panel_index]
+				var bottom_y := center_y - SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+				var top_y := center_y + SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES * 0.5
+				var fixed_position := building_size.y * 0.5 if is_front else -building_size.y * 0.5
+				records.append({
+					"window_id": "F%02d-%s-%02d-%02d" % [floor_index + 1, elevation.to_upper(), int(room_identity.get("room_number", 0)), panel_index + 1],
+					"floor_index": floor_index,
+					"elevation": elevation,
+					"axis": 0,
+					"fixed_wall_position": fixed_position,
+					"fixed_plane_position": fixed_position + signf(fixed_position) * CURTAINWALL_GLAZING_FACE_OFFSET_METRES,
+				"center_along_wall": center_along,
+				"adjacent_room_id": room_id,
+				"room_center_x": room_center,
+				"room_width": room_width,
+				"width": SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES,
+				"height": SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES,
+				"bottom_y": bottom_y,
+				"top_y": top_y,
+				"uv_along_sign": 1.0 if is_front else -1.0,
+				"tangent_axis": Vector3.RIGHT if is_front else Vector3.LEFT,
+				"outward_normal": Vector3.FORWARD if is_front else Vector3.BACK
+				})
+	return records
+
+
+func _create_skyscraper_awning_window_pane_mesh(record: Dictionary) -> ArrayMesh:
+	var width := float(record.get("width", SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES))
+	var height := float(record.get("height", SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES))
+	var half_width := width * 0.5
+	var top_y := float(record.get("top_y", 0.0))
+	var center_along := float(record.get("center_along_wall", 0.0))
+	var uv_sign := float(record.get("uv_along_sign", 1.0))
+	var bottom_left := Vector3(-half_width, -height, 0.0)
+	var bottom_right := Vector3(half_width, -height, 0.0)
+	var top_right := Vector3(half_width, 0.0, 0.0)
+	var top_left := Vector3(-half_width, 0.0, 0.0)
+	var points: Array[Vector3] = [
+		bottom_left, bottom_right, top_right,
+		bottom_left, top_right, top_left
+	]
+	var mesh_tool := SurfaceTool.new()
+	mesh_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for point in points:
+		mesh_tool.set_normal(Vector3(0.0, 0.0, 1.0))
+		mesh_tool.set_uv(Vector2(center_along + uv_sign * point.x, top_y + point.y))
+		mesh_tool.add_vertex(point)
+	mesh_tool.index()
+	var mesh := mesh_tool.commit()
+	if mesh == null or mesh.get_surface_count() != 1:
+		push_error("[TestFactory] A flush skyscraper awning pane could not be generated.")
+		return null
+	return mesh
+
+
+func _create_skyscraper_awning_window_handle_mesh() -> ArrayMesh:
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	var handle_tool := SurfaceTool.new()
+	handle_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# All handle and hinge details sit behind the glass plane on the room side.
+	_append_box(handle_tool, unit_box, Vector3(0.11, 0.18, 0.025), Vector3(0.0, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.19, -0.052))
+	_append_box(handle_tool, unit_box, Vector3(0.026, 0.105, 0.045), Vector3(-0.018, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.19, -0.084))
+	_append_box(handle_tool, unit_box, Vector3(0.070, 0.022, 0.030), Vector3(0.014, -SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES + 0.142, -0.082))
+	for hinge_side in [-1.0, 1.0]:
+		_append_box(handle_tool, unit_box, Vector3(0.10, 0.045, 0.030), Vector3(hinge_side * 0.34, -0.015, -0.052))
+	handle_tool.generate_normals()
+	handle_tool.index()
+	return handle_tool.commit()
+
+
+func _build_skyscraper_awning_window_system(building: Node3D, collision_body: StaticBody3D) -> void:
+	if skyscraper_awning_window_data.is_empty():
+		building.set_meta("skyscraper_awning_window_room_coverage_complete", false)
+		building.set_meta("skyscraper_awning_window_missing_room_count", room_door_data.size())
+		return
+	var curtainwall_visual := building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
+	var curtainwall_material := curtainwall_visual.material_override as ShaderMaterial if curtainwall_visual != null else null
+	if curtainwall_visual == null or curtainwall_material == null or curtainwall_visual.mesh == null:
+		push_error("[TestFactory] Skyscraper awning windows require the existing continuous curtain-wall glass material.")
+		return
+
+	var window_container := Node3D.new()
+	window_container.name = "TestBuildingSkyscraperAwningWindows"
+	window_container.set_meta("window_count", skyscraper_awning_window_data.size())
+	window_container.set_meta("opening_style", "top_hung_outward_opening_awning")
+	window_container.set_meta("closed_exterior_visibility", "zero_signature_same_shader_same_uv_same_plane")
+	window_container.set_meta("exterior_frames_or_sashes", false)
+	window_container.set_meta("interior_handle_count", skyscraper_awning_window_data.size())
+	window_container.set_meta("interior_hardware_only", true)
+	building.add_child(window_container)
+
+	var handle_mesh := _create_skyscraper_awning_window_handle_mesh()
+	if handle_mesh == null or handle_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] The shared interior-only awning handle assembly could not be generated.")
+		return
+	var handle_material := StandardMaterial3D.new()
+	handle_material.albedo_color = Color("#26323A")
+	handle_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	handle_material.roughness = 0.36
+	handle_material.metallic = 0.62
+	handle_material.clearcoat_enabled = true
+	handle_material.clearcoat = 0.32
+	handle_material.clearcoat_roughness = 0.24
+
+	skyscraper_awning_window_interaction_area = Area3D.new()
+	skyscraper_awning_window_interaction_area.name = "SkyscraperAwningWindowInteractionArea"
+	skyscraper_awning_window_interaction_area.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
+	skyscraper_awning_window_interaction_area.collision_mask = 0
+	skyscraper_awning_window_interaction_area.monitoring = false
+	skyscraper_awning_window_interaction_area.monitorable = true
+	skyscraper_awning_window_interaction_area.set_meta("interaction_type", "skyscraper_awning_window")
+	building.add_child(skyscraper_awning_window_interaction_area)
+
+	var room_window_counts: Dictionary = {}
+	var room_window_panels: Dictionary = {}
+	for window_index in range(skyscraper_awning_window_data.size()):
+		var record: Dictionary = skyscraper_awning_window_data[window_index]
+		var tangent_axis: Vector3 = record.get("tangent_axis", Vector3.RIGHT)
+		var outward_normal: Vector3 = record.get("outward_normal", Vector3.FORWARD)
+		var pane_top := Vector3(
+			float(record.get("center_along_wall", 0.0)),
+			float(record.get("top_y", 0.0)),
+			float(record.get("fixed_plane_position", 0.0))
+		) if int(record.get("axis", 0)) == 0 else Vector3(
+			float(record.get("fixed_plane_position", 0.0)),
+			float(record.get("top_y", 0.0)),
+			float(record.get("center_along_wall", 0.0))
+		)
+		var pivot := Node3D.new()
+		pivot.name = "SkyscraperAwningWindowPivot_%03d" % (window_index + 1)
+		pivot.transform = Transform3D(Basis(tangent_axis, Vector3.UP, outward_normal), pane_top)
+		pivot.set_meta("window_id", str(record.get("window_id", "")))
+		pivot.set_meta("room_id", str(record.get("adjacent_room_id", "")))
+		pivot.set_meta("hinge_axis", "top")
+		pivot.set_meta("opening_style", "outward_tilting_awning")
+		pivot.set_meta("max_open_angle_degrees", 22.0)
+		window_container.add_child(pivot)
+		skyscraper_awning_window_pivots.append(pivot)
+
+		var pane_visual := MeshInstance3D.new()
+		pane_visual.name = "SkyscraperAwningGlassPane_%03d" % (window_index + 1)
+		pane_visual.mesh = _create_skyscraper_awning_window_pane_mesh(record)
+		pane_visual.material_override = curtainwall_material
+		pane_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pane_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		pane_visual.set_meta("same_curtainwall_material_resource", pane_visual.material_override == curtainwall_material)
+		pane_visual.set_meta("closed_exterior_signature", "none")
+		pane_visual.set_meta("exterior_frame_or_sash", false)
+		pane_visual.set_meta("interior_handle", true)
+		pivot.add_child(pane_visual)
+
+		var handle_visual := MeshInstance3D.new()
+		handle_visual.name = "InteriorAwningWindowHandle_%03d" % (window_index + 1)
+		handle_visual.mesh = handle_mesh
+		handle_visual.material_override = handle_material
+		handle_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		handle_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		handle_visual.set_meta("mounting_side", "interior_only")
+		handle_visual.set_meta("moves_with_glass_panel", true)
+		pivot.add_child(handle_visual)
+
+		var collision_box := BoxShape3D.new()
+		collision_box.size = Vector3(
+			float(record.get("width", SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES)),
+			float(record.get("height", SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES)),
+			0.10
+		)
+		var panel_center_transform := pivot.transform * Transform3D(
+			Basis.IDENTITY, Vector3(0.0, -float(record.get("height", SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES)) * 0.5, 0.0)
+		)
+		var physical_shape := CollisionShape3D.new()
+		physical_shape.name = "SkyscraperAwningWindowCollision_%03d" % (window_index + 1)
+		physical_shape.shape = collision_box
+		physical_shape.transform = panel_center_transform
+		collision_body.add_child(physical_shape)
+		skyscraper_awning_window_collision_shapes.append(physical_shape)
+
+		var interaction_shape := CollisionShape3D.new()
+		interaction_shape.name = "SkyscraperAwningWindowInteraction_%03d" % (window_index + 1)
+		interaction_shape.shape = collision_box.duplicate()
+		interaction_shape.transform = pivot.transform * Transform3D(
+			Basis.IDENTITY,
+			Vector3(0.0, -float(record.get("height", SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES)) * 0.5, -SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES)
+		)
+		interaction_shape.set_meta("interaction_index", window_index)
+		skyscraper_awning_window_interaction_area.add_child(interaction_shape)
+		skyscraper_awning_window_interaction_shapes.append(interaction_shape)
+
+		var room_id := str(record.get("adjacent_room_id", ""))
+		room_window_counts[room_id] = int(room_window_counts.get(room_id, 0)) + 1
+		room_window_panels[room_id] = room_window_panels.get(room_id, [])
+		(room_window_panels[room_id] as Array).append(str(record.get("window_id", "")))
+		skyscraper_awning_window_open_states[window_index] = false
+		skyscraper_awning_window_progress[window_index] = 0.0
+		_update_skyscraper_awning_window_collision(window_index)
+
+	var missing_room_ids: Array[String] = []
+	var minimum_panels_per_room := 1000000
+	var maximum_panels_per_room := 0
+	for room_record in room_door_data:
+		var room_id := str(room_record.get("room_id", ""))
+		var room_panel_count := int(room_window_counts.get(room_id, 0))
+		minimum_panels_per_room = mini(minimum_panels_per_room, room_panel_count)
+		maximum_panels_per_room = maxi(maximum_panels_per_room, room_panel_count)
+		if room_panel_count < 1 or room_panel_count > 3:
+			missing_room_ids.append(room_id)
+	building.set_meta("skyscraper_awning_window_room_coverage_complete", missing_room_ids.is_empty() and room_window_counts.size() == room_door_data.size())
+	building.set_meta("skyscraper_awning_window_missing_rooms", missing_room_ids)
+	building.set_meta("skyscraper_awning_window_room_panel_counts", room_window_counts)
+	building.set_meta("skyscraper_awning_window_room_panel_ids", room_window_panels)
+	building.set_meta("skyscraper_awning_window_minimum_panels_per_room", minimum_panels_per_room if minimum_panels_per_room != 1000000 else 0)
+	building.set_meta("skyscraper_awning_window_maximum_panels_per_room", maximum_panels_per_room)
+	building.set_meta("skyscraper_awning_window_count", skyscraper_awning_window_data.size())
+	building.set_meta("window_openable_count", skyscraper_awning_window_data.size())
+	building.set_meta("openable_window_system_enabled", not missing_room_ids.size() > 0)
+	building.set_meta("window_operability_style", "top_hung_outward_opening_awning")
+	building.set_meta("window_room_ownership_enforced", true)
+	building.set_meta("window_room_coverage_complete", missing_room_ids.is_empty() and room_window_counts.size() == room_door_data.size())
+	building.set_meta("window_room_owner_count", room_window_counts.size())
+	building.set_meta("window_room_minimum_windows_per_room", minimum_panels_per_room if minimum_panels_per_room != 1000000 else 0)
+	building.set_meta("window_interior_handle_count", skyscraper_awning_window_data.size())
+	building.set_meta("window_interior_hardware_only", true)
+	building.set_meta("window_closed_exterior_visual_difference", 0.0)
+	building.set_meta("window_closed_glass_material_shared_with_curtainwall", true)
+	building.set_meta("window_collision_shape_count", skyscraper_awning_window_collision_shapes.size())
+	building.set_meta("window_interaction_shape_count", skyscraper_awning_window_interaction_shapes.size())
+	building.set_meta("window_panel_render_batch_count", skyscraper_awning_window_data.size())
+	if not missing_room_ids.is_empty():
+		push_error("[TestFactory] Every skyscraper room must own one to three operable awning windows. Missing or invalid rooms: %s" % ", ".join(missing_room_ids))
+
+
+func _update_skyscraper_awning_window_collision(window_index: int) -> void:
+	if window_index < 0 or window_index >= skyscraper_awning_window_pivots.size():
+		return
+	var record: Dictionary = skyscraper_awning_window_data[window_index]
+	var pivot := skyscraper_awning_window_pivots[window_index]
+	if not is_instance_valid(pivot):
+		return
+	var height := float(record.get("height", SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES))
+	var center_offset := Transform3D(Basis.IDENTITY, Vector3(0.0, -height * 0.5, 0.0))
+	if window_index < skyscraper_awning_window_collision_shapes.size():
+		var physical_shape := skyscraper_awning_window_collision_shapes[window_index]
+		if is_instance_valid(physical_shape):
+			physical_shape.transform = pivot.transform * center_offset
+	if window_index < skyscraper_awning_window_interaction_shapes.size():
+		var interaction_shape := skyscraper_awning_window_interaction_shapes[window_index]
+		if is_instance_valid(interaction_shape):
+			interaction_shape.transform = pivot.transform * Transform3D(
+				Basis.IDENTITY, Vector3(0.0, -height * 0.5, -SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES)
+			)
+
+
+func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
+	if window_index < 0 or window_index >= skyscraper_awning_window_pivots.size():
+		return
+	var pivot := skyscraper_awning_window_pivots[window_index]
+	if not is_instance_valid(pivot):
+		return
+	var clamped_progress := clampf(progress, 0.0, 1.0)
+	pivot.rotation.x = -SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE * clamped_progress
+	skyscraper_awning_window_progress[window_index] = clamped_progress
+	_update_skyscraper_awning_window_collision(window_index)
+
+
+func _set_skyscraper_awning_window_open(window_index: int, open: bool) -> void:
+	if window_index < 0 or window_index >= skyscraper_awning_window_data.size():
+		return
+	var old_tween: Tween = skyscraper_awning_window_tweens.get(window_index)
+	if old_tween != null and is_instance_valid(old_tween) and old_tween.is_running():
+		old_tween.kill()
+	skyscraper_awning_window_open_states[window_index] = open
+	var current := float(skyscraper_awning_window_progress.get(window_index, 0.0))
+	var target := 1.0 if open else 0.0
+	var tween := create_tween()
+	skyscraper_awning_window_tweens[window_index] = tween
+	tween.tween_method(
+		Callable(self, "_set_skyscraper_awning_window_progress").bind(window_index),
+		current, target, SKYSCRAPER_AWNING_WINDOW_TRANSITION_SECONDS
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 func _get_skyscraper_curtainwall_openings(
 	axis: int,
 	balcony_door_centres: Array,
@@ -5647,6 +6059,21 @@ func _get_skyscraper_full_height_openings(axis: int, is_front: bool) -> Array[Di
 			absolute_opening["bottom"] = floor_y + 0.015
 			absolute_opening["top"] = floor_y + float(opening["top"])
 			openings.append(absolute_opening)
+
+		if axis == 0:
+			var elevation := "front" if is_front else "rear"
+			for awning_record in skyscraper_awning_window_data:
+				if int(awning_record.get("floor_index", -1)) != floor_index or str(awning_record.get("elevation", "")) != elevation:
+					continue
+				var center_along := float(awning_record.get("center_along_wall", 0.0))
+				var panel_width := float(awning_record.get("width", SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES))
+				openings.append({
+					"start": center_along - panel_width * 0.5,
+					"finish": center_along + panel_width * 0.5,
+					"bottom": float(awning_record.get("bottom_y", floor_y)),
+					"top": float(awning_record.get("top_y", floor_y)),
+					"kind": "operable_awning_window"
+				})
 	return openings
 
 
