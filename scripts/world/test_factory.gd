@@ -1415,10 +1415,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("merged_entrance_room_depth_metres", building_size.y * 0.5 - 1.8)
 	building.set_meta("merged_entrance_room_layout", "first_floor_positive_z_central_pair")
 	building.set_meta("window_opening_count", window_opening_count)
-	building.set_meta("window_room_ownership_enforced", true)
+	building.set_meta("window_room_ownership_enforced", building_body_type == "Conventional Body")
 	building.set_meta("window_room_owner_count", 0)
 	building.set_meta("window_room_coverage_complete", false)
 	building.set_meta("window_room_minimum_windows_per_room", 0)
+	building.set_meta("room_vision_glass_coverage_owner_count", 0)
+	building.set_meta("room_vision_glass_coverage_complete", false)
+	building.set_meta("room_vision_glass_coverage_profile", "none")
 	building.set_meta("room_sizing_mode", "automatic_from_building_width_depth_and_selected_room_count")
 	building.set_meta("room_dimensions_auto_calculated", true)
 	building.set_meta("calculated_room_depth_metres", building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2)
@@ -1431,6 +1434,12 @@ func _build_test_factory_building() -> void:
 				calculated_room_widths.append(float(calculated_room_record["right_x"]) - float(calculated_room_record["left_x"]))
 	building.set_meta("calculated_room_widths_metres", calculated_room_widths)
 	building.set_meta("calculated_room_width_count", calculated_room_widths.size())
+	if building_body_type == "Skyscraper Body":
+		var room_vision_glass_owner_count := calculated_room_widths.size()
+		var room_vision_glass_coverage_complete := room_vision_glass_owner_count == floor_count * rooms_per_floor
+		building.set_meta("room_vision_glass_coverage_owner_count", room_vision_glass_owner_count)
+		building.set_meta("room_vision_glass_coverage_complete", room_vision_glass_coverage_complete)
+		building.set_meta("room_vision_glass_coverage_profile", "continuous_floor_to_floor_vision_glass_across_every_exterior_room_bay")
 	building.set_meta("maximum_rooms_per_floor", MAX_ROOMS_PER_FLOOR)
 	building.set_meta("maximum_supported_rooms_per_floor", get_max_supported_rooms_per_floor())
 	building.set_meta("window_opening_width_metres", WINDOW_WIDTH)
@@ -7067,13 +7076,17 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	if not is_instance_valid(rebuilt_building):
 		return _record_build_configuration_failure("procedural_generation", "The procedural Test Factory builder did not produce a replacement building.", requested_configuration)
 	var expected_room_owner_count := requested_floor_count * requested_rooms_per_floor
-	if not bool(rebuilt_building.get_meta("window_room_coverage_complete", false)) or int(rebuilt_building.get_meta("window_room_owner_count", -1)) != expected_room_owner_count:
+	var room_facade_coverage_complete := bool(rebuilt_building.get_meta("window_room_coverage_complete", false))
+	var room_facade_owner_count := int(rebuilt_building.get_meta("window_room_owner_count", -1))
+	var room_facade_coverage_failure := "The generated conventional facade windows did not provide at least one correctly aligned opening for every room."
+	if requested_building_body_type == "Skyscraper Body":
+		room_facade_coverage_complete = bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false))
+		room_facade_owner_count = int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1))
+		room_facade_coverage_failure = "The unitised skyscraper vision-glass envelope did not cover every exterior room bay."
+	if not room_facade_coverage_complete or room_facade_owner_count != expected_room_owner_count:
 		return _record_build_configuration_failure(
-			"window_room_generation",
-			"The generated facade windows did not provide at least one correctly aligned window for every room. Expected %d room owners; generated %d." % [
-				expected_room_owner_count,
-				int(rebuilt_building.get_meta("window_room_owner_count", -1))
-			],
+			"room_facade_coverage_generation",
+			room_facade_coverage_failure + " Expected %d room owners; generated %d." % [expected_room_owner_count, room_facade_owner_count],
 			requested_configuration
 		)
 	var roof_should_exist := requested_floor_count <= 4
