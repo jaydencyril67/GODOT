@@ -6009,6 +6009,20 @@ func _append_skyscraper_curtainwall_frame_elevation(
 				)
 
 
+func _get_skyscraper_frame_spans(start: float, finish: float, openings: Array) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	var cursor := start
+	for opening in openings:
+		var opening_start := clampf(float(opening.get("start", start)), start, finish)
+		var opening_finish := clampf(float(opening.get("finish", finish)), start, finish)
+		if opening_start > cursor + 0.025:
+			spans.append(Vector2(cursor, opening_start))
+		cursor = maxf(cursor, opening_finish)
+	if cursor < finish - 0.025:
+		spans.append(Vector2(cursor, finish))
+	return spans
+
+
 func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMesh) -> void:
 	var half_width := building_size.x * 0.5
 	var half_depth := building_size.y * 0.5
@@ -6019,22 +6033,19 @@ func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMes
 	) * 0.5
 	var base_height := CURTAINWALL_BASE_RAIL_HEIGHT_METRES
 	var crown_height := CURTAINWALL_CROWN_HEIGHT_METRES
-	var entry_half_width := _get_front_entry_door_width() * 0.5
-	var elevator_half_width := ELEVATOR_DOOR_WIDTH * 0.5
 
-	# The base rail is deliberately split around the main entrance and both
-	# elevator-lobby openings; it never crosses a usable door opening.
+	# Keep the base course continuous, but always clear the actual ground-floor
+	# entrance, balcony access doors and elevator landing doors.
+	var front_openings := _get_skyscraper_curtainwall_openings(
+		0, _get_balcony_door_centers_for_floor(0, true), true, false
+	)
+	var elevator_openings := _get_skyscraper_curtainwall_openings(1, [], false, true)
 	for facade_z in [-half_depth, half_depth]:
 		var spans: Array[Vector2] = [Vector2(-half_width, half_width)]
 		if facade_z > 0.0:
-			spans = [
-				Vector2(-half_width, -entry_half_width),
-				Vector2(entry_half_width, half_width)
-			]
+			spans = _get_skyscraper_frame_spans(-half_width, half_width, front_openings)
 		var face_z := facade_z + signf(facade_z) * face_offset
 		for span in spans:
-			if span.y - span.x <= 0.025:
-				continue
 			_append_box(
 				frame_tool, unit_box,
 				Vector3(span.y - span.x, base_height, frame_depth),
@@ -6047,14 +6058,9 @@ func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMes
 		)
 
 	for facade_x in [-half_width, half_width]:
-		var side_spans: Array[Vector2] = [
-			Vector2(-half_depth, -elevator_half_width),
-			Vector2(elevator_half_width, half_depth)
-		]
+		var side_spans := _get_skyscraper_frame_spans(-half_depth, half_depth, elevator_openings)
 		var face_x := facade_x + signf(facade_x) * face_offset
 		for span in side_spans:
-			if span.y - span.x <= 0.025:
-				continue
 			_append_box(
 				frame_tool, unit_box,
 				Vector3(frame_depth, base_height, span.y - span.x),
@@ -6066,17 +6072,20 @@ func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMes
 			Vector3(face_x, total_height - crown_height * 0.5, 0.0)
 		)
 
-	# Four restrained full-height corner caps visually close the curtain-wall
-	# joints without introducing an oversized decorative cage.
+	# Four full-height corner caps have their exterior face aligned to the
+	# front plane of the curtain-wall frame, closing the joints without a cage.
+	var corner_offset := face_offset + (
+		frame_depth - CURTAINWALL_CORNER_CAP_WIDTH_METRES
+	) * 0.5
 	for x_sign in [-1.0, 1.0]:
 		for z_sign in [-1.0, 1.0]:
 			_append_box(
 				frame_tool, unit_box,
 				Vector3(CURTAINWALL_CORNER_CAP_WIDTH_METRES, total_height, CURTAINWALL_CORNER_CAP_WIDTH_METRES),
 				Vector3(
-					x_sign * (half_width + CURTAINWALL_CORNER_CAP_WIDTH_METRES * 0.5),
+					x_sign * (half_width + corner_offset),
 					total_height * 0.5,
-					z_sign * (half_depth + CURTAINWALL_CORNER_CAP_WIDTH_METRES * 0.5)
+					z_sign * (half_depth + corner_offset)
 				)
 			)
 
