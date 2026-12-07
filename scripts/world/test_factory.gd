@@ -5932,12 +5932,12 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	var minimum_panels_per_room := 1000000
 	var maximum_panels_per_room := 0
 	for room_record in room_door_data:
-		var room_id := str(room_record.get("room_id", ""))
-		var room_panel_count := int(room_window_counts.get(room_id, 0))
+		var validation_room_id := str(room_record.get("room_id", ""))
+		var room_panel_count := int(room_window_counts.get(validation_room_id, 0))
 		minimum_panels_per_room = mini(minimum_panels_per_room, room_panel_count)
 		maximum_panels_per_room = maxi(maximum_panels_per_room, room_panel_count)
 		if room_panel_count < 1 or room_panel_count > 3:
-			missing_room_ids.append(room_id)
+			missing_room_ids.append(validation_room_id)
 	building.set_meta("skyscraper_awning_window_room_coverage_complete", missing_room_ids.is_empty() and room_window_counts.size() == room_door_data.size())
 	building.set_meta("skyscraper_awning_window_missing_rooms", missing_room_ids)
 	building.set_meta("skyscraper_awning_window_room_panel_counts", room_window_counts)
