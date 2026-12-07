@@ -2495,6 +2495,17 @@ func _run_test_factory_test() -> void:
 	if not bool(minimum_single_building.get_meta("window_room_coverage_complete", false)) or int(minimum_single_building.get_meta("window_room_owner_count", -1)) != 2 or int(minimum_single_building.get_meta("window_opening_count", -1)) != 5:
 		_fail("The 10 × 10 m building must keep the entrance clear, omit lobby-side windows that cannot fit, and preserve valid room-owned end-wall glazing.")
 		return
+
+	var compact_single_identity := minimum_single_building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
+	if compact_single_identity == null:
+		_fail("The 10 × 10 m building must still generate its room identity architecture system.")
+		return
+	var compact_single_layouts: Array = compact_single_identity.get_meta("room_panel_layouts", []) + compact_single_identity.get_meta("lobby_wall_panel_layouts", [])
+	for compact_single_variant in compact_single_layouts:
+		var compact_single_layout: Dictionary = compact_single_variant
+		if not bool(compact_single_layout.get("wall_support_verified", false)) or not bool(compact_single_layout.get("window_clearance_verified", false)) or not bool(factory.call("_room_identity_panel_clear_of_windows", compact_single_layout)):
+			_fail("On the minimum 10 × 10 m footprint, every room board must remain on a verified solid wall and clear of every window.")
+			return
 	for pop_design_name in all_pop_designs:
 		var compact_pop_tool := SurfaceTool.new()
 		compact_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2544,6 +2555,17 @@ func _run_test_factory_test() -> void:
 	if minimum_multi_building == null or minimum_multi_elevator == null or not bool(minimum_multi_building.get_meta("window_room_coverage_complete", false)) or int(minimum_multi_building.get_meta("window_room_owner_count", -1)) != 4:
 		_fail("The automatically expanded two-floor building must rebuild all four normal rooms and create its paired elevator system.")
 		return
+
+	var compact_multi_identity := minimum_multi_building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
+	if compact_multi_identity == null:
+		_fail("The automatically expanded 14 × 22 m building must generate its room identity architecture system.")
+		return
+	var compact_multi_layouts: Array = compact_multi_identity.get_meta("room_panel_layouts", []) + compact_multi_identity.get_meta("lobby_wall_panel_layouts", [])
+	for compact_multi_variant in compact_multi_layouts:
+		var compact_multi_layout: Dictionary = compact_multi_variant
+		if not bool(compact_multi_layout.get("wall_support_verified", false)) or not bool(compact_multi_layout.get("window_clearance_verified", false)) or not bool(factory.call("_room_identity_panel_clear_of_windows", compact_multi_layout)):
+			_fail("On the expanded 14 × 22 m footprint, every room board must remain on a verified solid wall and clear of every window.")
+			return
 	var compact_stairwell_core := minimum_multi_building.find_child("StairwellRoomCore", true, false) as Node3D
 	var compact_stairwell_bounds: Rect2 = minimum_multi_building.get_meta("stairwell_room_bounds_xz", Rect2())
 	if (
