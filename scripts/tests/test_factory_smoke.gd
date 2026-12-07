@@ -558,7 +558,7 @@ func _run_test_factory_test() -> void:
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if interior_ceilings.mesh.get_surface_count() != 2 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)):
+	if interior_ceilings.mesh.get_surface_count() != 2 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "2.0_real_world_gypsum_system" or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
 		_fail("Gypsum, stepped POP mouldings and recessed diffusers must be part of one shadow-free architectural ceiling mesh.")
 		return
 	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Layered Rectangle" or str(building.get_meta("pop_ceiling_color", "")) != "#F4F1E9":
@@ -640,7 +640,7 @@ func _run_test_factory_test() -> void:
 	if not bool(interior_walls.get_meta("combined_partition_mesh", false)):
 		_fail("All room partitions must remain in one shared interior-wall mesh.")
 		return
-	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37:
+	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", -1)) != 500:
 		_fail("The combined ceiling finish must cover all ten floors and preserve the nine stairwell cut-outs.")
 		return
 	var ceiling_faces := interior_ceilings.mesh.get_faces()
@@ -787,7 +787,7 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
 		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
 		return
-	if str(building.get_meta("interior_ceiling_design_profile", "")) != "pop_layered_rectangle_raised_gypsum_moulding":
+	if str(building.get_meta("interior_ceiling_design_profile", "")) != "real_world_pop_gypsum_layered_rectangle_stepped_bulkhead_recessed_tray_shadow_reveal":
 		_fail("The default layered POP ceiling profile must be active across the building.")
 		return
 	if str(factory.get_meta("finish_detail_stage", "")) != "5.6" or str(building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(building.get_meta("stage_5_6_preserves_opening_and_hinge_logic", false)):

@@ -13,6 +13,7 @@ const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
+const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
@@ -1675,6 +1676,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
 	building.set_meta("interior_ceiling_design_profile", _get_pop_ceiling_design_profile(ceiling_design))
 	building.set_meta("pop_ceiling_catalogue_count", VALID_CEILING_DESIGNS.size())
+	building.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
+	building.set_meta("pop_ceiling_layered_profile", "stepped_bulkhead_recessed_tray_shadow_reveal_and_moulded_return")
+	building.set_meta("pop_ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	building.set_meta("pop_ceiling_cove_lighting_integrated", true)
 	building.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
 	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
 	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
@@ -1906,6 +1911,7 @@ func _build_test_factory_building() -> void:
 
 		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
+		_append_pop_cove_lights(ceiling_fixture_geometry, unit_box, floor_index)
 
 		# Nine repeated U-shaped stair connections link all ten floors.
 		if floor_index < floor_count - 1:
@@ -2356,10 +2362,15 @@ func _build_test_factory_building() -> void:
 	interior_ceiling_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
 	interior_ceiling_visual.set_meta("ceiling_design", ceiling_design)
 	interior_ceiling_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
+	interior_ceiling_visual.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
+	interior_ceiling_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	interior_ceiling_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
+	interior_ceiling_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
+	interior_ceiling_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
 	interior_ceiling_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
 	interior_ceiling_visual.set_meta("pop_geometry_integrated", true)
 	interior_ceiling_visual.set_meta("architectural_ceiling_mesh", true)
-	interior_ceiling_visual.set_meta("geometry_scope", "integrated_gypsum_and_raised_pop_geometry_clipped_to_room_bounds_and_stairwell_voids")
+	interior_ceiling_visual.set_meta("geometry_scope", "multi_tier_gypsum_bulkheads_recessed_trays_shadow_reveals_and_indirect_cove_leds_clipped_to_room_bounds_and_stairwell_voids")
 	interior_ceiling_visual.set_meta("room_bounds_enforced", true)
 	interior_ceiling_visual.set_meta("stairwell_void_clearance_enforced", true)
 	interior_ceiling_visual.set_meta("render_batch_count", 1)
@@ -2585,7 +2596,7 @@ func _append_partition_detail_run(
 
 
 func _get_pop_ceiling_design_profile(design_name: String) -> String:
-	return "pop_" + design_name.to_lower().replace(" ", "_") + "_raised_gypsum_moulding"
+	return PopCeilingBuilder.get_profile_name(design_name)
 
 
 func _create_ceiling_fixture_material() -> StandardMaterial3D:
@@ -2607,37 +2618,17 @@ func _build_pop_ceiling_design_mesh(design_name: String) -> ArrayMesh:
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
-
-	# Build one room-local template per design. Each instance is then fitted to
-	# the actual clear ceiling rectangle for that room; no design owns structural
-	# dimensions or can extend the floor plate, walls, or stairwell opening.
-	var room_detail_depth := maxf(
-		0.6,
-		minf(
-			26.0,
-			building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2
-				- POP_ROOM_DETAIL_EDGE_CLEARANCE * 2.0
-		)
-	)
-	var template_tool := SurfaceTool.new()
-	template_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_pop_room_design_local(
-		template_tool, unit_box, design_name, 0.0, 0.0, 6.97, 0.0, room_detail_depth
-	)
-	template_tool.generate_normals()
-	template_tool.index()
-	var room_template := template_tool.commit()
+	var room_detail_depth := maxf(0.6, minf(26.0, building_size.y * 0.5 - CORRIDOR_HALF_WIDTH - 0.2 - POP_ROOM_DETAIL_EDGE_CLEARANCE * 2.0))
+	var room_template := PopCeilingBuilder.create_room_template(design_name, 6.97, room_detail_depth)
 	if room_template == null or room_template.get_surface_count() != 1:
 		return null
-
 	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
 		for is_front_row in [false, true]:
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
-				_append_pop_room_design(geometry, room_template, room_bounds, ceiling_y, design_name)
-		_append_pop_corridor_design(geometry, unit_box, design_name, ceiling_y)
-
+				PopCeilingBuilder.append_room_instance(geometry, room_template, room_bounds, ceiling_y, design_name)
+		PopCeilingBuilder.append_corridor_profile(geometry, unit_box, design_name, building_size.x - 2.0, 2.78, ceiling_y, _get_corridor_detail_centers(8))
 	geometry.generate_normals()
 	geometry.index()
 	return geometry.commit()
@@ -2699,159 +2690,6 @@ func _get_largest_clear_rect(bounds: Rect2, cutout: Rect2) -> Rect2:
 			largest = candidate
 			largest_area = candidate_area
 	return largest
-func _append_pop_rotated_box(tool: SurfaceTool, unit_box: BoxMesh, dimensions: Vector3, center: Vector3, angle: float = 0.0) -> void:
-	if dimensions.x <= 0.0 or dimensions.y <= 0.0 or dimensions.z <= 0.0:
-		return
-	var rotated_basis := Basis(Vector3.UP, angle).scaled(dimensions)
-	tool.append_from(unit_box, 0, Transform3D(rotated_basis, center))
-
-
-func _append_pop_line_segment(tool: SurfaceTool, unit_box: BoxMesh, start: Vector2, finish: Vector2, y: float, bar_width: float, bar_height: float) -> void:
-	var direction := finish - start
-	var segment_length := direction.length()
-	if segment_length <= 0.025:
-		return
-	var midpoint := (start + finish) * 0.5
-	var angle := atan2(-direction.y, direction.x)
-	_append_pop_rotated_box(tool, unit_box, Vector3(segment_length + bar_width * 0.35, bar_height, bar_width), Vector3(midpoint.x, y, midpoint.y), angle)
-
-
-func _append_pop_ring(tool: SurfaceTool, unit_box: BoxMesh, center_x: float, center_z: float, radius: float, y: float, bar_width: float, bar_height: float, segments: int = 24) -> void:
-	var previous := Vector2(center_x + radius, center_z)
-	for index in range(1, segments + 1):
-		var angle := TAU * float(index) / float(segments)
-		var next := Vector2(center_x + cos(angle) * radius, center_z + sin(angle) * radius)
-		_append_pop_line_segment(tool, unit_box, previous, next, y, bar_width, bar_height)
-		previous = next
-
-
-func _append_pop_closed_polygon(tool: SurfaceTool, unit_box: BoxMesh, center: Vector2, points: PackedVector2Array, y: float, bar_width: float, bar_height: float) -> void:
-	if points.size() < 3:
-		return
-	for index in range(points.size()):
-		_append_pop_line_segment(tool, unit_box, center + points[index], center + points[(index + 1) % points.size()], y, bar_width, bar_height)
-
-
-
-func _append_pop_room_design(
-	tool: SurfaceTool,
-	room_template: ArrayMesh,
-	room_bounds: Rect2,
-	ceiling_y: float,
-	design_name: String
-) -> void:
-	if room_template == null or room_bounds.size.x <= 0.6 or room_bounds.size.y <= 0.6:
-		return
-
-	var template_bounds := room_template.get_aabb()
-	if template_bounds.size.x <= 0.001 or template_bounds.size.z <= 0.001:
-		return
-	var scale_x := room_bounds.size.x / template_bounds.size.x
-	var scale_z := room_bounds.size.y / template_bounds.size.z
-
-	# Circular details stay circular. Rectangular and linear profiles may adapt
-	# independently to each room axis, but all final vertices remain in bounds.
-	if design_name == "Circular Medallion" or design_name == "Classic Ornamental":
-		var uniform_scale := minf(scale_x, scale_z)
-		scale_x = uniform_scale
-		scale_z = uniform_scale
-	if scale_x <= 0.0 or scale_z <= 0.0:
-		return
-
-	var template_center_x := template_bounds.position.x + template_bounds.size.x * 0.5
-	var template_center_z := template_bounds.position.z + template_bounds.size.z * 0.5
-	var target_center_x := room_bounds.position.x + room_bounds.size.x * 0.5
-	var target_center_z := room_bounds.position.y + room_bounds.size.y * 0.5
-	var transform_basis := Basis.IDENTITY.scaled(Vector3(scale_x, 1.0, scale_z))
-	var transform_origin := Vector3(
-		target_center_x - template_center_x * scale_x,
-		ceiling_y,
-		target_center_z - template_center_z * scale_z
-	)
-	tool.append_from(room_template, 0, Transform3D(transform_basis, transform_origin))
-
-
-func _append_pop_room_design_local(
-	tool: SurfaceTool,
-	unit_box: BoxMesh,
-	design_name: String,
-	center_x: float,
-	center_z: float,
-	room_width: float,
-	ceiling_y: float,
-	room_depth: float
-) -> void:
-	var y := ceiling_y - 0.046
-	var width := minf(6.55, room_width - 0.42)
-	var depth := clampf(room_depth, 0.6, 26.0)
-	if width < 2.4 or depth < 0.6:
-		return
-	var half_w := width * 0.5
-	var half_d := depth * 0.5
-	# Recessed light pockets are framed by the POP system itself. Their moulded
-	# reveals are gypsum geometry, not trim bars attached by the fit-out pass.
-	_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, 1.72, 0.64, ceiling_y - 0.052, 0.104, 0.14)
-	_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, 1.50, 0.42, ceiling_y - 0.026, 0.052, 0.075)
-	match design_name:
-		"Layered Rectangle":
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, ceiling_y - 0.11, 0.22, 0.26)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 0.54, depth - 0.54, ceiling_y - 0.065, 0.13, 0.17)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 0.92, depth - 0.92, ceiling_y - 0.035, 0.07, 0.085)
-		"Floating Tray":
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y - 0.035, 0.105, 0.145)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 0.82, depth - 0.88, y - 0.105, 0.070, 0.085)
-			for cx in [-1.0, 1.0]:
-				for cz in [-1.0, 1.0]:
-					_append_pop_rotated_box(tool, unit_box, Vector3(0.58, 0.11, 0.14), Vector3(center_x + cx * (half_w - 0.48), y - 0.10, center_z + cz * (half_d - 0.48)))
-		"Circular Medallion":
-			_append_pop_ring(tool, unit_box, center_x, center_z, minf(1.72, half_w * 0.42), y - 0.025, 0.14, 0.075, 32)
-			_append_pop_ring(tool, unit_box, center_x, center_z, minf(1.38, half_w * 0.34), y - 0.085, 0.075, 0.065, 32)
-			_append_pop_ring(tool, unit_box, center_x, center_z, minf(0.88, half_w * 0.25), y - 0.035, 0.055, 0.055, 24)
-		"Wave Cove":
-			for side in [-1.0, 1.0]:
-				var wave_offset := minf(1.15, half_d * 0.46)
-				var wave_amplitude := minf(0.32, half_d * 0.12)
-				var previous := Vector2(center_x - half_w + 0.10, center_z + side * wave_offset)
-				for step in range(1, 17):
-					var x := lerpf(-half_w + 0.10, half_w - 0.10, float(step) / 16.0)
-					var z: float = side * (wave_offset + sin(float(step) / 16.0 * TAU * 1.5) * wave_amplitude)
-					var next := Vector2(center_x + x, center_z + z)
-					_append_pop_line_segment(tool, unit_box, previous, next, y - 0.025, 0.12, 0.08)
-					previous = next
-		"Geometric Coffers":
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y, 0.075, 0.12)
-			for fraction in [-0.25, 0.25]:
-				_append_pop_rotated_box(tool, unit_box, Vector3(0.085, 0.075, depth - 0.34), Vector3(center_x + width * fraction, y - 0.035, center_z))
-				_append_pop_rotated_box(tool, unit_box, Vector3(width - 0.34, 0.075, 0.085), Vector3(center_x, y - 0.035, center_z + depth * fraction))
-		"Classic Ornamental":
-			_append_pop_ring(tool, unit_box, center_x, center_z, 1.72, y - 0.02, 0.15, 0.10, 32)
-			_append_pop_ring(tool, unit_box, center_x, center_z, 1.34, y - 0.08, 0.07, 0.06, 32)
-			for index in range(8):
-				var angle := TAU * float(index) / 8.0
-				var inner := Vector2(center_x + cos(angle) * 1.80, center_z + sin(angle) * 1.80)
-				var outer := Vector2(center_x + cos(angle) * 2.55, center_z + sin(angle) * 2.55)
-				_append_pop_line_segment(tool, unit_box, inner, outer, y - 0.035, 0.105, 0.075)
-		"Linear Slats":
-			for slat_index in range(7):
-				var offset := (float(slat_index) - 3.0) * minf(0.72, (width - 0.5) / 6.0)
-				if absf(offset) >= 0.50:
-					_append_pop_rotated_box(tool, unit_box, Vector3(0.105, 0.09, depth - 0.60), Vector3(center_x + offset, y - 0.035, center_z))
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y - 0.075, 0.055, 0.075)
-		"Diamond Geometry":
-			var diamond := PackedVector2Array([Vector2(0.0, -half_d + 0.15), Vector2(half_w - 0.15, 0.0), Vector2(0.0, half_d - 0.15), Vector2(-half_w + 0.15, 0.0)])
-			_append_pop_closed_polygon(tool, unit_box, Vector2(center_x, center_z), diamond, y - 0.035, 0.16, 0.09)
-			var inner_diamond := PackedVector2Array([Vector2(0.0, -minf(2.0, half_d * 0.55)), Vector2(minf(1.05, half_w * 0.55), 0.0), Vector2(0.0, minf(2.0, half_d * 0.55)), Vector2(-minf(1.05, half_w * 0.55), 0.0)])
-			_append_pop_closed_polygon(tool, unit_box, Vector2(center_x, center_z), inner_diamond, y - 0.09, 0.075, 0.07)
-		"Stepped Perimeter":
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y, 0.13, 0.17)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 0.62, depth - 0.72, y - 0.075, 0.09, 0.12)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 1.20, depth - 1.32, y - 0.13, 0.06, 0.08)
-		"Modern Shadow Reveal":
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width, depth, y - 0.035, 0.055, 0.08)
-			_append_ceiling_trim_frame(tool, unit_box, center_x, center_z, width - 0.48, depth - 0.48, y - 0.09, 0.045, 0.055)
-			for side in [-1.0, 1.0]:
-				for end in [-1.0, 1.0]:
-					_append_pop_rotated_box(tool, unit_box, Vector3(0.56, 0.09, 0.12), Vector3(center_x + side * (half_w - 0.45), y - 0.12, center_z + end * (half_d - 0.45)))
 func _get_corridor_detail_centers(count: int) -> Array[float]:
 	var centers: Array[float] = []
 	var first_x := -building_size.x * 0.5 + 4.0
@@ -2862,75 +2700,6 @@ func _get_corridor_detail_centers(count: int) -> Array[float]:
 		var fraction := 0.0 if count == 1 else float(index) / float(count - 1)
 		centers.append(lerpf(first_x, last_x, fraction))
 	return centers
-
-
-func _append_pop_corridor_design(tool: SurfaceTool, unit_box: BoxMesh, design_name: String, ceiling_y: float) -> void:
-	var y := ceiling_y - 0.055
-	var corridor_length := building_size.x - 2.0
-	# Corridor diffusers sit inside two-stage recessed POP bezels.
-	for fixture_x in _get_corridor_detail_centers(8):
-		_append_ceiling_trim_frame(tool, unit_box, fixture_x, 0.0, 2.58, 0.50, ceiling_y - 0.052, 0.104, 0.14)
-		_append_ceiling_trim_frame(tool, unit_box, fixture_x, 0.0, 2.34, 0.30, ceiling_y - 0.026, 0.052, 0.075)
-	match design_name:
-		"Layered Rectangle", "Floating Tray", "Stepped Perimeter":
-			_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length, 2.78, y, 0.065, 0.105)
-			if design_name != "Layered Rectangle":
-				_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length - 0.8, 2.30, y - 0.065, 0.05, 0.07)
-		"Circular Medallion", "Classic Ornamental":
-			for x in _get_corridor_detail_centers(8):
-				_append_pop_ring(tool, unit_box, x, 0.0, 0.43, y - 0.02, 0.08, 0.055, 20)
-				if design_name == "Classic Ornamental":
-					_append_pop_ring(tool, unit_box, x, 0.0, 0.62, y - 0.06, 0.045, 0.04, 20)
-		"Wave Cove":
-			for side in [-1.0, 1.0]:
-				var previous := Vector2(-corridor_length * 0.5, side * 0.86)
-				for step in range(1, 33):
-					var x := lerpf(-corridor_length * 0.5, corridor_length * 0.5, float(step) / 32.0)
-					var z: float = side * (0.86 + sin(float(step) / 32.0 * TAU * 2.0) * 0.20)
-					var next := Vector2(x, z)
-					_append_pop_line_segment(tool, unit_box, previous, next, y - 0.035, 0.12, 0.075)
-					previous = next
-		"Geometric Coffers":
-			_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length, 2.78, y, 0.08, 0.11)
-			for x in _get_corridor_detail_centers(5):
-				_append_pop_rotated_box(tool, unit_box, Vector3(0.09, 0.075, 2.72), Vector3(x, y - 0.025, 0.0))
-		"Linear Slats":
-			for z in [-1.05, -0.72, -0.39, 0.39, 0.72, 1.05]:
-				_append_pop_rotated_box(tool, unit_box, Vector3(corridor_length, 0.085, 0.085), Vector3(0.0, y - 0.035, z))
-		"Diamond Geometry":
-			for x in _get_corridor_detail_centers(7):
-				var diamond := PackedVector2Array([Vector2(0.0, -0.62), Vector2(0.82, 0.0), Vector2(0.0, 0.62), Vector2(-0.82, 0.0)])
-				_append_pop_closed_polygon(tool, unit_box, Vector2(x, 0.0), diamond, y - 0.025, 0.075, 0.06)
-		"Modern Shadow Reveal":
-			_append_ceiling_trim_frame(tool, unit_box, 0.0, 0.0, corridor_length, 2.80, y - 0.025, 0.05, 0.065)
-			_append_pop_rotated_box(tool, unit_box, Vector3(corridor_length - 0.60, 0.07, 0.055), Vector3(0.0, y - 0.085, -1.08))
-			_append_pop_rotated_box(tool, unit_box, Vector3(corridor_length - 0.60, 0.07, 0.055), Vector3(0.0, y - 0.085, 1.08))
-
-
-func _append_ceiling_trim_frame(
-	tool: SurfaceTool,
-	unit_box: BoxMesh,
-	center_x: float,
-	center_z: float,
-	width: float,
-	depth: float,
-	center_y: float,
-	height: float,
-	rail_width: float
-) -> void:
-	if width <= rail_width * 2.0 or depth <= rail_width * 2.0:
-		return
-	var half_width := width * 0.5
-	var half_depth := depth * 0.5
-	_append_box(tool, unit_box, Vector3(width, height, rail_width),
-		Vector3(center_x, center_y, center_z - half_depth + rail_width * 0.5))
-	_append_box(tool, unit_box, Vector3(width, height, rail_width),
-		Vector3(center_x, center_y, center_z + half_depth - rail_width * 0.5))
-	_append_box(tool, unit_box, Vector3(rail_width, height, depth - rail_width * 2.0),
-		Vector3(center_x - half_width + rail_width * 0.5, center_y, center_z))
-	_append_box(tool, unit_box, Vector3(rail_width, height, depth - rail_width * 2.0),
-		Vector3(center_x + half_width - rail_width * 0.5, center_y, center_z))
-
 
 func _append_switchback_stair_finish(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
@@ -3278,6 +3047,15 @@ func _append_ceiling_region(tool: SurfaceTool, region_size: Vector2, region_cent
 
 func _get_room_row_center_z() -> float:
 	return (CORRIDOR_HALF_WIDTH + building_size.y * 0.5) * 0.5
+
+
+func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
+	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - 0.004
+	for is_front_row in [false, true]:
+		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
+			var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
+			PopCeilingBuilder.append_room_cove_lights(tool, unit_box, room_bounds, ceiling_y, ceiling_design)
+	PopCeilingBuilder.append_corridor_cove_lights(tool, unit_box, building_size.x - 2.0, 2.78, ceiling_y)
 
 
 func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
@@ -6778,6 +6556,7 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 	unit_box.size = Vector3.ONE
 	for floor_index in range(floor_count):
 		_append_ceiling_fixtures(fixture_geometry, unit_box, floor_index)
+		_append_pop_cove_lights(fixture_geometry, unit_box, floor_index)
 	fixture_geometry.generate_normals()
 	fixture_geometry.index()
 	var fixture_mesh := fixture_geometry.commit()
@@ -6804,10 +6583,15 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	ceiling_visual.set_meta("surface_count", next_mesh.get_surface_count())
 	ceiling_visual.set_meta("ceiling_design", next_ceiling_design)
 	ceiling_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
+	ceiling_visual.set_meta("pop_ceiling_construction_version", "2.0_real_world_gypsum_system")
+	ceiling_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	ceiling_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
+	ceiling_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
+	ceiling_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
 	ceiling_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
 	ceiling_visual.set_meta("pop_geometry_integrated", true)
 	ceiling_visual.set_meta("architectural_ceiling_mesh", true)
-	ceiling_visual.set_meta("geometry_scope", "integrated_gypsum_and_raised_pop_geometry_clipped_to_room_bounds_and_stairwell_voids")
+	ceiling_visual.set_meta("geometry_scope", "multi_tier_gypsum_bulkheads_recessed_trays_shadow_reveals_and_indirect_cove_leds_clipped_to_room_bounds_and_stairwell_voids")
 	ceiling_visual.set_meta("room_bounds_enforced", true)
 	ceiling_visual.set_meta("stairwell_void_clearance_enforced", true)
 	ceiling_visual.set_meta("render_batch_count", 1)

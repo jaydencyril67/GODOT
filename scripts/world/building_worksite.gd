@@ -1718,7 +1718,7 @@ func _build_ceiling_design_picker_content() -> void:
 	ceiling_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
 	var heading := Label.new()
 	heading.name = "BuildingCeilingDesignCatalogueTitle"
-	heading.text = "10 POP GYPSUM DESIGNS  •  RAISED, VISIBLE CEILING PROFILES"
+	heading.text = "10 REAL-WORLD POP CEILING SYSTEMS  •  LAYERED GYPSUM, TRAYS AND COVE LIGHTING"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_theme_font_size_override("font_size", _scaled_font(12))
