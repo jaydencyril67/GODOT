@@ -23,6 +23,7 @@ const BUILDING_SIZE := Vector2(48.0, 32.0)
 const FLOOR_COUNT := 10
 const FLOOR_TO_FLOOR_HEIGHT := 3.6
 const FLOOR_SLAB_THICKNESS := 0.20
+const POP_UNDERSIDE_BACKING_RECESS_METRES := 0.012
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
 const WALL_HEIGHT := FLOOR_WALL_HEIGHT
@@ -1794,8 +1795,8 @@ func _build_test_factory_building() -> void:
 	stair_surface_plane.subdivide_depth = 1
 	var interior_wall_geometry := SurfaceTool.new()
 	interior_wall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ceiling_finish_geometry := SurfaceTool.new()
-	ceiling_finish_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var floor_underside_geometry := SurfaceTool.new()
+	floor_underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stair_rail_geometry := SurfaceTool.new()
@@ -1964,7 +1965,7 @@ func _build_test_factory_building() -> void:
 	# The first nine ceilings preserve the stairwell void; the top floor has a full roof underside.
 	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
-		_append_ceiling_finish(ceiling_finish_geometry, ceiling_y, floor_index < floor_count - 1)
+		_append_integrated_pop_underside_backing(floor_underside_geometry, ceiling_y, floor_index < floor_count - 1)
 
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
 	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
@@ -2095,12 +2096,12 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] The selected architectural POP ceiling profile could not be generated.")
 		return
 	# Gypsum base, stepped POP construction and moulded room profiles share one mesh.
-	ceiling_finish_geometry.append_from(pop_ceiling_design_mesh, 0, Transform3D.IDENTITY)
-	ceiling_finish_geometry.generate_normals()
-	ceiling_finish_geometry.index()
-	var ceiling_finish_mesh := ceiling_finish_geometry.commit()
-	if ceiling_finish_mesh == null or ceiling_finish_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined interior ceiling finish mesh could not be generated.")
+	floor_underside_geometry.append_from(pop_ceiling_design_mesh, 0, Transform3D.IDENTITY)
+	floor_underside_geometry.generate_normals()
+	floor_underside_geometry.index()
+	var integrated_floor_underside_mesh := floor_underside_geometry.commit()
+	if integrated_floor_underside_mesh == null or integrated_floor_underside_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] POP floor-slab underside geometry could not be generated.")
 		return
 
 	if floor_count <= 1:
@@ -2181,13 +2182,12 @@ func _build_test_factory_building() -> void:
 	if ceiling_fixture_mesh == null or ceiling_fixture_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined recessed ceiling diffuser mesh could not be generated.")
 		return
-	# Recessed diffuser geometry is a second material surface on the same ceiling
-	# MeshInstance3D, not a separate object attached beneath the ceiling.
-	ceiling_finish_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
-	# Merge the ceiling skin, mouldings and diffusers into the same ArrayMesh as
-	# the structural floor slabs. The slab underside itself has been removed.
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_finish_mesh.surface_get_arrays(0))
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_finish_mesh.surface_get_arrays(1))
+	# The POP relief replaces the omitted bottom faces of the actual slab geometry.
+	# Both underside surfaces are added directly to the existing floor ArrayMesh;
+	# no ceiling node or detached POP mesh is created.
+	integrated_floor_underside_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_mesh.surface_get_arrays(0))
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_mesh.surface_get_arrays(1))
 	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
 	if combined_floor_mesh.get_surface_count() != 7:
 		push_error("[TestFactory] Structural plates, POP underside and recessed fixtures must share exactly seven surfaces.")
@@ -2394,6 +2394,12 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
 	interior_floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	interior_floor_visual.set_meta("ceiling_underside_replaced", true)
+	interior_floor_visual.set_meta("pop_geometry_mode", "direct_replacement_of_open_floor_slab_undersides")
+	interior_floor_visual.set_meta("pop_backing_recess_metres", POP_UNDERSIDE_BACKING_RECESS_METRES)
+	interior_floor_visual.set_meta("separate_ceiling_mesh_count", 0)
+	floor_visual.set_meta("pop_geometry_mode", "direct_replacement_of_open_floor_slab_undersides")
+	floor_visual.set_meta("pop_backing_recess_metres", POP_UNDERSIDE_BACKING_RECESS_METRES)
+	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	interior_floor_visual.set_meta("room_bounds_enforced", true)
 	interior_floor_visual.set_meta("stairwell_void_clearance_enforced", true)
 	interior_floor_visual.set_meta("render_batch_count", 1)
@@ -3056,11 +3062,15 @@ func _append_floor_slab_band(
 				slab_center_y, opening_finish_z + upper_depth * 0.5))
 
 
-func _append_ceiling_finish(tool: SurfaceTool, ceiling_y: float, cut_stair_opening: bool) -> void:
+func _append_integrated_pop_underside_backing(tool: SurfaceTool, ceiling_y: float, cut_stair_opening: bool) -> void:
+	# This backing is inset into the same concrete slab. POP mouldings project
+	# down from its exposed underside; the inset separates the surfaces cleanly
+	# while retaining one original structural floor and one floor MeshInstance.
+	var backing_y := ceiling_y + POP_UNDERSIDE_BACKING_RECESS_METRES
 	var half_x := building_size.x * 0.5
 	var half_z := building_size.y * 0.5
 	if not cut_stair_opening:
-		_append_ceiling_region(tool, Vector2(building_size.x, building_size.y), Vector3(0.0, ceiling_y, 0.0))
+		_append_ceiling_region(tool, Vector2(building_size.x, building_size.y), Vector3(0.0, backing_y, 0.0))
 		return
 
 	# Match the four slab regions exactly so the ceiling material never bridges the stairwell.
@@ -3071,18 +3081,18 @@ func _append_ceiling_finish(tool: SurfaceTool, ceiling_y: float, cut_stair_openi
 	var upper_depth := half_z - STAIR_OPENING_MAX_Z
 	if left_width > 0.0:
 		_append_ceiling_region(tool, Vector2(left_width, building_size.y),
-			Vector3(-half_x + left_width * 0.5, ceiling_y, 0.0))
+			Vector3(-half_x + left_width * 0.5, backing_y, 0.0))
 	if right_width > 0.0:
 		_append_ceiling_region(tool, Vector2(right_width, building_size.y),
-			Vector3(stair_opening_max_x + right_width * 0.5, ceiling_y, 0.0))
+			Vector3(stair_opening_max_x + right_width * 0.5, backing_y, 0.0))
 	if lower_depth > 0.0:
 		_append_ceiling_region(tool, Vector2(opening_width, lower_depth),
 			Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5,
-				ceiling_y, -half_z + lower_depth * 0.5))
+				backing_y, -half_z + lower_depth * 0.5))
 	if upper_depth > 0.0:
 		_append_ceiling_region(tool, Vector2(opening_width, upper_depth),
 			Vector3((stair_opening_min_x + stair_opening_max_x) * 0.5,
-				ceiling_y, STAIR_OPENING_MAX_Z + upper_depth * 0.5))
+				backing_y, STAIR_OPENING_MAX_Z + upper_depth * 0.5))
 
 
 func _append_ceiling_region(tool: SurfaceTool, region_size: Vector2, region_center: Vector3) -> void:
@@ -7117,19 +7127,19 @@ func _apply_building_paint_visuals(
 func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 	if not VALID_CEILING_DESIGNS.has(design_name):
 		return null
-	var ceiling_geometry := SurfaceTool.new()
-	ceiling_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var underside_geometry := SurfaceTool.new()
+	underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for floor_index in range(floor_count):
 		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
-		_append_ceiling_finish(ceiling_geometry, ceiling_y, floor_index < floor_count - 1)
+		_append_integrated_pop_underside_backing(underside_geometry, ceiling_y, floor_index < floor_count - 1)
 	var pop_geometry := _build_pop_ceiling_design_mesh(design_name)
 	if pop_geometry == null or pop_geometry.get_surface_count() != 1:
 		return null
-	ceiling_geometry.append_from(pop_geometry, 0, Transform3D.IDENTITY)
-	ceiling_geometry.generate_normals()
-	ceiling_geometry.index()
-	var combined_ceiling := ceiling_geometry.commit()
-	if combined_ceiling == null or combined_ceiling.get_surface_count() != 1:
+	underside_geometry.append_from(pop_geometry, 0, Transform3D.IDENTITY)
+	underside_geometry.generate_normals()
+	underside_geometry.index()
+	var combined_underside := underside_geometry.commit()
+	if combined_underside == null or combined_underside.get_surface_count() != 1:
 		return null
 
 	var fixture_geometry := SurfaceTool.new()
@@ -7144,8 +7154,8 @@ func _build_combined_pop_ceiling_mesh(design_name: String) -> ArrayMesh:
 	var fixture_mesh := fixture_geometry.commit()
 	if fixture_mesh == null or fixture_mesh.get_surface_count() != 1:
 		return null
-	combined_ceiling.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fixture_mesh.surface_get_arrays(0))
-	return _apply_building_space_planar_uvs(combined_ceiling)
+	combined_underside.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fixture_mesh.surface_get_arrays(0))
+	return _apply_building_space_planar_uvs(combined_underside)
 
 
 func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: String) -> bool:
@@ -7188,6 +7198,9 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("architectural_ceiling_mesh", true)
 	floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	floor_visual.set_meta("ceiling_underside_replaced", true)
+	floor_visual.set_meta("pop_geometry_mode", "direct_replacement_of_open_floor_slab_undersides")
+	floor_visual.set_meta("pop_backing_recess_metres", POP_UNDERSIDE_BACKING_RECESS_METRES)
+	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	floor_visual.set_meta("room_bounds_enforced", true)
 	floor_visual.set_meta("stairwell_void_clearance_enforced", true)
 	floor_visual.set_meta("render_batch_count", 1)
