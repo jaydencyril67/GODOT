@@ -584,7 +584,7 @@ func can_support_vertical_access(
 	requested_floor_count: int,
 	requested_depth: float = -1.0,
 	requested_width: float = -1.0,
-	requested_shape: String = ""
+	_requested_shape: String = ""
 ) -> bool:
 	if requested_floor_count <= 1:
 		return true
@@ -5530,7 +5530,7 @@ func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -
 	return centers
 
 
-func _get_window_opening_width(axis: int, floor_index: int = -1, center: float = 0.0) -> float:
+func _get_window_opening_width(axis: int, _floor_index: int = -1, _center: float = 0.0) -> float:
 	if axis != 1:
 		return WINDOW_WIDTH
 	var half_depth := building_size.y * 0.5
