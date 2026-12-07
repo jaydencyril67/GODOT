@@ -1266,11 +1266,11 @@ func _run_test_factory_test() -> void:
 	if fixed_glazing_material == null or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#102B49") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.39) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.06) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.68) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.16) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#6685A5") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
 		_fail("Every fixed facade window and entrance pane must use opaque dark reflective graphite-blue glazing, never transparent glass.")
 		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 204:
-		_fail("The fixed glazing mesh must contain 201 room-owned windows, two side lights and one transom.")
+	if int(glazing_visual.get_meta("pane_count", -1)) != 3:
+		_fail("The static glazing mesh must contain only the two entrance side lights and one transom.")
 		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 201 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3:
-		_fail("Window panes and the three fixed entrance panels must remain separately countable.")
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3 or not bool(glazing_visual.get_meta("legacy_window_panes_removed", false)):
+		_fail("The static glazing mesh must contain no conventional window panes; the three fixed entrance panels must remain.")
 		return
 	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 3:
 		_fail("Only the three fixed entrance side-light and transom panels may remain in the static glazing surface.")
