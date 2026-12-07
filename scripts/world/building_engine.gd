@@ -304,9 +304,9 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if requested_building_depth < MIN_BUILDING_DEPTH_METRES or requested_building_depth > MAX_BUILDING_DEPTH_METRES or posmod(requested_building_depth, BUILDING_DIMENSION_STEP_METRES) != 0:
 		return _failure_result("Building depth must be between 10 and 400 metres in 2 metre increments.", "footprint_validation", incoming, preview_target)
 
-	# Floor count owns the vertical-access requirement. Reserve the fixed
-	# stairwell room first, then grow the building footprint automatically if
-	# a selected structural outline cannot contain the complete core.
+	# Floor count controls whether external vertical access is required.
+	# The separate stair tower and lift attach outside the building footprint,
+	# so room capacity is calculated without an interior stairwell reservation.
 	var original_building_width := requested_building_width
 	var original_building_depth := requested_building_depth
 	requested_building_width = maxi(
@@ -343,7 +343,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		))
 	):
 		return _failure_result(
-			"No supported fixed-size staircase room fits within the maximum building footprint.",
+			"The external stair tower and passenger lift do not fit within the selected building footprint.",
 			"vertical_access_capacity",
 			incoming,
 			preview_target
@@ -351,12 +351,12 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var automatic_adjustments: Array[String] = []
 	if requested_building_width != original_building_width:
 		automatic_adjustments.append(
-			"Building width automatically adjusted from %d m to %d m to reserve the fixed staircase room."
+			"Building width automatically adjusted from %d m to %d m for external vertical-access clearance."
 			% [original_building_width, requested_building_width]
 		)
 	if requested_building_depth != original_building_depth:
 		automatic_adjustments.append(
-			"Building depth automatically adjusted from %d m to %d m to reserve the fixed staircase room and remaining room depth."
+			"Building depth automatically adjusted from %d m to %d m for external vertical-access clearance and room depth."
 			% [original_building_depth, requested_building_depth]
 		)
 	var floor_function_availability := get_floor_function_availability(requested_floor_count)
@@ -364,7 +364,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		float(requested_building_width),
 		float(requested_building_depth),
 		requested_building_shape,
-		requested_floor_count > 1
+		false
 	)
 	while maximum_supported_rooms < MIN_ROOMS_PER_FLOOR and (
 		requested_building_width < MAX_BUILDING_WIDTH_METRES
@@ -378,11 +378,11 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 			float(requested_building_width),
 			float(requested_building_depth),
 			requested_building_shape,
-			requested_floor_count > 1
+			false
 		)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _failure_result(
-			"This building footprint cannot accommodate the fixed staircase room, minimum room dimensions and required circulation space.",
+			"This building footprint cannot accommodate the minimum room dimensions and required circulation space.",
 			"room_capacity_validation",
 			incoming,
 			preview_target
