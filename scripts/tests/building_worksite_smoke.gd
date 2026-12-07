@@ -843,7 +843,7 @@ func _run_building_worksite_test() -> void:
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_dark_navy_curtainwall_with_integrated_graphite_mullions":
 		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
 		return
-	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_procedural_square_joint_grid":
+	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_shared_opaque_facade_panel_material_no_visible_window_grid":
 		_fail("The rebuilt skyscraper must use a flat continuous four-elevation glazing envelope, not thousands of raised glass-box modules.")
 		return
 	if not bool(skyscraper_curtainwall.get_meta("replaces_conventional_wall_shell_visual", false)) or int(skyscraper_curtainwall.get_meta("render_batch_count", -1)) != 1 or rebuilt_building.find_child("SkyscraperStructuralFrame", true, false) != null:
@@ -855,11 +855,11 @@ func _run_building_worksite_test() -> void:
 	if not bool(rebuilt_building.get_meta("skyscraper_curtain_wall_enabled", false)) or bool(rebuilt_building.get_meta("conventional_shell_visual_enabled", true)):
 		_fail("The selected skyscraper body must keep its architecture profile exclusive from the Conventional Body shell.")
 		return
-	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or not bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", false)) or bool(rebuilt_building.get_meta("curtainwall_uses_floor_aligned_panels", true)) or not bool(rebuilt_building.get_meta("curtainwall_square_grid_enabled", false)) or bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", true)) or not bool(rebuilt_building.get_meta("openable_window_system_enabled", false)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
-		_fail("Skyscraper Body must preserve its continuous small-square curtain-wall system while using the new flush awning cut-outs, not conventional sliding windows.")
+	if int(rebuilt_building.get_meta("window_opening_count", -1)) != 0 or not bool(rebuilt_building.get_meta("curtainwall_uses_room_window_cutouts", false)) or bool(rebuilt_building.get_meta("curtainwall_uses_floor_aligned_panels", true)) or bool(rebuilt_building.get_meta("curtainwall_square_grid_enabled", true)) or bool(rebuilt_building.get_meta("curtainwall_floor_to_floor_glazing", true)) or not bool(rebuilt_building.get_meta("openable_window_system_enabled", false)) or rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) != null or rebuilt_building.find_child("OpenableWindowInteractionArea", true, false) != null:
+		_fail("Skyscraper Body must preserve the continuous four-elevation curtain-wall envelope while disabling visible window-cell grid lines and retaining its flush operable awning panels.")
 		return
-	if not bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false)) or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0)) or str(rebuilt_building.get_meta("room_vision_glass_coverage_profile", "")) != "continuous_opaque_dark_blue_planar_glass_with_shader_grid_across_every_exterior_room_bay":
-		_fail("Every skyscraper room must retain the continuous navy glass skin and its original square-grid reflection response around the flush operable panes.")
+	if not bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false)) or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0)) or str(rebuilt_building.get_meta("room_vision_glass_coverage_profile", "")) != "continuous_opaque_dark_blue_planar_glass_with_shared_uniform_facade_panel_finish_across_every_exterior_room_bay":
+		_fail("Every skyscraper room must retain the continuous navy glass skin with the shared uniform panel colour and reflection response around the flush operable panes.")
 		return
 	var facade_diagnostics_label := factory.find_child("TestFactoryDetails", true, false) as Label
 	var expected_glass_module_count := int(rebuilt_building.get_meta("curtainwall_panel_count", 0))
@@ -1041,6 +1041,7 @@ func _run_building_worksite_test() -> void:
 		awning_glass_material != null
 		and curtainwall_material != null
 		and awning_glass_material == curtainwall_material
+		and curtainwall_material == shaft_glass_material
 		and awning_glass_material.shader.code.contains("UV2") and awning_glass_material.shader.code.contains("MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD") and awning_glass_material.shader.code.contains("sign(MODEL_MATRIX[0].x)") and awning_glass_material.shader.code.contains("world_vertex_coords")
 		and awning_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.39)
@@ -1048,7 +1049,8 @@ func _run_building_worksite_test() -> void:
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("specular_strength")), 0.68)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("fresnel_strength")), 0.16)
 		and awning_glass_material.get_shader_parameter("reflected_sky_tint") == Color("#6685A5")
-		and awning_glass_material.get_shader_parameter("module_grid_enabled") == true
+		and awning_glass_material.get_shader_parameter("module_grid_enabled") == false
+		and is_zero_approx(float(awning_glass_material.get_shader_parameter("panel_tint_variation")))
 	)
 	if skyscraper_glazing == null or not fixed_glass_matches_skyscraper or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or not shaft_glass_matches_skyscraper or str(skyscraper_shaft_glazing.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
 		_fail("The existing opaque dark reflective entrance glazing and elevator shaft finish must remain unchanged.")
@@ -1075,7 +1077,7 @@ func _run_building_worksite_test() -> void:
 	if str(first_awning_record.get("panel_role", "")) != "full_size_operable_curtainwall_grid_module" or first_module_column < 0 or first_module_row < 0 or not is_equal_approx(float(first_awning_record.get("width", 0.0)), expected_module_width) or not is_equal_approx(float(first_awning_record.get("height", 0.0)), expected_module_height) or not is_equal_approx(float(first_awning_record.get("center_along_wall", 0.0)), first_module_center) or not is_equal_approx(float(first_awning_record.get("bottom_y", 0.0)), first_module_bottom) or not is_equal_approx(float(first_awning_record.get("top_y", 0.0)), first_module_top):
 		_fail("Each skyscraper window must be the complete existing curtain-wall grid module, with exact module-aligned dimensions and boundaries—not a smaller pane inserted inside it.")
 		return
-	if str(rebuilt_building.get_meta("skyscraper_window_panel_role", "")) != "full_size_operable_curtainwall_grid_module" or not bool(rebuilt_building.get_meta("skyscraper_window_panels_match_grid_cell_dimensions", false)) or not bool(rebuilt_building.get_meta("skyscraper_window_panels_replace_static_glass", false)) or int(rebuilt_building.get_meta("skyscraper_window_static_glass_overlap_count", -1)) != 0:
+	if str(rebuilt_building.get_meta("skyscraper_window_panel_role", "")) != "full_size_operable_shared_facade_panel" or not bool(rebuilt_building.get_meta("skyscraper_window_panels_match_grid_cell_dimensions", false)) or not bool(rebuilt_building.get_meta("skyscraper_window_panels_replace_static_glass", false)) or int(rebuilt_building.get_meta("skyscraper_window_static_glass_overlap_count", -1)) != 0:
 		_fail("The operable facade modules must replace the static glass cells instead of being layered over them.")
 		return
 	var awning_pane_mesh := awning_multimesh.mesh as ArrayMesh
