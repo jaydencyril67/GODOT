@@ -6044,7 +6044,7 @@ func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMes
 		var spans: Array[Vector2] = [Vector2(-half_width, half_width)]
 		if facade_z > 0.0:
 			spans = _get_skyscraper_frame_spans(-half_width, half_width, front_openings)
-		var face_z := facade_z + signf(facade_z) * face_offset
+		var face_z: float = float(facade_z) + signf(float(facade_z)) * face_offset
 		for span in spans:
 			_append_box(
 				frame_tool, unit_box,
@@ -6059,7 +6059,7 @@ func _append_skyscraper_base_and_crown(frame_tool: SurfaceTool, unit_box: BoxMes
 
 	for facade_x in [-half_width, half_width]:
 		var side_spans := _get_skyscraper_frame_spans(-half_depth, half_depth, elevator_openings)
-		var face_x := facade_x + signf(facade_x) * face_offset
+		var face_x: float = float(facade_x) + signf(float(facade_x)) * face_offset
 		for span in side_spans:
 			_append_box(
 				frame_tool, unit_box,
