@@ -42,10 +42,12 @@ static var _shared_vision_glass_material: ShaderMaterial
 
 
 static func create_vision_glass_material() -> ShaderMaterial:
-	# Every glazing system, including the skyscraper curtain wall and its
-	# operable window panels, receives this exact shared resource. That keeps
-	# all closed panels identical in colour and reflection, with no visible
-	# shader grid or per-cell tint variation to reveal which panels open.
+	# Every architectural glazing system receives this exact same resource:
+	# skyscraper curtain wall and operable modules, conventional fixed and
+	# operable windows, elevator-shaft glass, balcony guard glass, and balcony
+	# sliding-door panes. Sharing the resource guarantees identical graphite
+	# tint, metallic, roughness, specular and clearcoat behaviour everywhere.
+	# The facade grid stays disabled so operable modules have no exterior seam.
 	if _shared_vision_glass_material == null:
 		_shared_vision_glass_material = create_glass_material()
 		_shared_vision_glass_material.set_shader_parameter("module_grid_enabled", false)
