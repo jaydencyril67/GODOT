@@ -846,8 +846,8 @@ func _run_building_worksite_test() -> void:
 	if not is_instance_valid(rebuilt_building) or rebuilt_building == original_building:
 		_fail("The selected configuration must regenerate the existing Test Factory building.")
 		return
-	if str(rebuilt_building.get_meta("glass_type", "")) != "Transparent" or str(factory.get_meta("glass_type", "")) != "Transparent":
-		_fail("The live Test Factory must retain the selected Transparent glass type independently of body type.")
+	if rebuilt_building.has_meta("glass_type") or factory.has_meta("glass_type") or str(rebuilt_building.get_meta("building_engine_glazing_profile", "")) != "opaque_dark_reflective_graphite_blue_glass":
+		_fail("The live Test Factory must not retain a Glass Type setting and must use the fixed dark reflective glazing profile.")
 		return
 	if str(rebuilt_building.get_meta("building_body_type", "")) != "Skyscraper Body" or str(factory.get_meta("building_body_type", "")) != "Skyscraper Body":
 		_fail("The live Test Factory must retain the selected Skyscraper Body independently of facade style and glass type.")
@@ -861,8 +861,8 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_spandrel_material := skyscraper_spandrels.material_override as StandardMaterial3D if skyscraper_spandrels != null else null
 	var curtainwall_footprint: Vector2 = rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)
 	var expected_vertical_mullion_runs := 2 * (ceili(curtainwall_footprint.x / 3.2) + 1) + 2 * (ceili(curtainwall_footprint.y / 3.2) + 1)
-	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 0.30):
-		_fail("Skyscraper Body must generate reflective architectural vision glazing as one complete floor-to-floor curtain-wall batch.")
+	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or skyscraper_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(skyscraper_glass_material.albedo_color.a, 1.0) or not is_equal_approx(skyscraper_glass_material.metallic, 0.84) or not is_equal_approx(skyscraper_glass_material.roughness, 0.10):
+		_fail("Skyscraper Body curtain-wall modules must be fully opaque, dark reflective graphite-blue glass—not see-through.")
 		return
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "stair_core_plus_unitised_floor_to_floor_vision_glass_spandrel_panels_and_integrated_aluminium_frame":
 		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
@@ -1018,26 +1018,18 @@ func _run_building_worksite_test() -> void:
 	var fixed_glass_material := skyscraper_glazing.material_override as StandardMaterial3D if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as StandardMaterial3D if skyscraper_shaft_glazing != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
-	if skyscraper_glazing == null or str(skyscraper_glazing.get_meta("glass_type", "")) != "Transparent" or fixed_glass_material == null or not is_equal_approx(fixed_glass_material.albedo_color.a, 0.13) or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or str(skyscraper_shaft_glazing.get_meta("glass_type", "")) != "Transparent" or shaft_glass_material == null or not is_equal_approx(shaft_glass_material.albedo_color.a, 0.13):
-		_fail("Transparent entrance and elevator glazing must remain intact while Skyscraper Body uses its integrated vision-glass modules instead of operable room windows.")
+	if skyscraper_glazing == null or fixed_glass_material == null or fixed_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or fixed_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(fixed_glass_material.albedo_color.a, 1.0) or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or shaft_glass_material == null or shaft_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or shaft_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(shaft_glass_material.albedo_color.a, 1.0):
+		_fail("Skyscraper entrance and elevator glazing must also be opaque dark reflective glass; no see-through window surfaces are allowed.")
 		return
 
 	var original_door_design := str(factory.get("door_design"))
 	factory.set("door_design", "Glass")
-	var transparent_glass_profile: Dictionary = factory.call("_get_door_design_profile")
-	var transparent_glass_expected: Color = factory.call("_get_building_glass_color")
-	var transparent_glass_panel: Color = transparent_glass_profile.get("panel_color", Color.TRANSPARENT)
-	if not transparent_glass_panel.is_equal_approx(transparent_glass_expected) or str(transparent_glass_profile.get("surface_finish_profile", "")).find("transparent_glass") < 0:
-		_fail("The Glass door system must use the selected Transparent glass profile.")
+	var fixed_glass_door_profile: Dictionary = factory.call("_get_door_design_profile")
+	var fixed_glass_door_material := factory.call("_create_door_surface_material") as StandardMaterial3D
+	var fixed_glass_door_panel: Color = fixed_glass_door_profile.get("panel_color", Color.TRANSPARENT)
+	if fixed_glass_door_panel != Color("#17232D") or bool(fixed_glass_door_profile.get("transparent", true)) or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("dark_reflective_opaque_glass") < 0 or fixed_glass_door_material == null or fixed_glass_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("The separate Glass door finish must remain available but use opaque dark reflective glazing.")
 		return
-	factory.set("glass_type", "Tinted")
-	var tinted_glass_profile: Dictionary = factory.call("_get_door_design_profile")
-	var tinted_glass_expected: Color = factory.call("_get_building_glass_color")
-	var tinted_glass_panel: Color = tinted_glass_profile.get("panel_color", Color.TRANSPARENT)
-	if not tinted_glass_panel.is_equal_approx(tinted_glass_expected) or str(tinted_glass_profile.get("surface_finish_profile", "")).find("tinted_glass") < 0:
-		_fail("The Glass door system must also use the selected Tinted glass profile.")
-		return
-	factory.set("glass_type", "Transparent")
 	factory.set("door_design", original_door_design)
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
 		_fail("The replaced building and its old elevator must be removed cleanly.")
@@ -1081,7 +1073,7 @@ func _run_building_worksite_test() -> void:
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
 		_fail("The Test Factory must expose separate skyscraper frame paint, curtain-wall glazing and interior wall materials.")
 		return
-	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 0.30) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
+	if not exterior_paint_material.albedo_color.is_equal_approx(Color("#58A6D6")) or painted_curtainwall_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or painted_curtainwall_material.albedo_color != Color("#17232D") or not is_equal_approx(painted_curtainwall_material.albedo_color.a, 1.0) or not interior_paint_material.albedo_color.is_equal_approx(Color("#D89A63")):
 		_fail("Skyscraper Body must preserve its transparent curtain wall while separately applying exterior frame and interior paint colors.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
@@ -1282,7 +1274,7 @@ func _run_building_worksite_test() -> void:
 	var paint_only_curtainwall := paint_only_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if paint_only_building != null else null
 	var paint_only_glass_material := paint_only_curtainwall.material_override as StandardMaterial3D if paint_only_curtainwall != null else null
 	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or not is_equal_approx(paint_only_glass_material.albedo_color.a, 0.30) or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
+	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(paint_only_glass_material.albedo_color.a, 1.0) or paint_only_glass_material.albedo_color != Color("#17232D") or not paint_only_exterior_material.albedo_color.is_equal_approx(Color("#B77C52")) or not paint_only_interior_material.albedo_color.is_equal_approx(Color("#B8C6A5")):
 		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall while recoloring the structural frame and interior walls.")
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
