@@ -18,6 +18,7 @@ on:
       - "scripts/tests/building_worksite_smoke.gd"
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
+      - "scripts/tests/conventional_window_orientation_smoke.gd"
       - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
       - "scripts/digitalworld_game.gd"
       - "scenes/test_factory.tscn"
@@ -45,6 +46,15 @@ jobs:
       script_path: scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd
       pass_marker: "TEST_ELEVATOR_CABIN_OCCLUSION: PASS"
       log_name: test-factory-elevator-cabin-occlusion.log
+
+  conventional-window-interior-orientation:
+    name: Conventional window hardware faces room interior
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Conventional window handles face the room interior on all four elevations
+      script_path: scripts/tests/conventional_window_orientation_smoke.gd
+      pass_marker: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
+      log_name: conventional-window-orientation.log
 
   test-factory-room-window-smoke:
     name: Test Factory room capacity and per-room window ownership
