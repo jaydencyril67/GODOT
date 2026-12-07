@@ -1751,6 +1751,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_flight_end_x", STAIR_END_X if floor_count > 1 else 0.0)
 	building.set_meta("stair_flight_side_clearance_metres", STAIR_SIDE_CLEARANCE_METRES if floor_count > 1 else 0.0)
 	building.set_meta("stair_flight_width_metres", STAIR_FLIGHT_WIDTH if floor_count > 1 else 0.0)
+	building.set_meta("stair_flight_lane_a_z", STAIR_LANE_A_Z if floor_count > 1 else 0.0)
+	building.set_meta("stair_flight_lane_b_z", STAIR_LANE_B_Z if floor_count > 1 else 0.0)
+	building.set_meta("stair_full_mesh_collider_removed", floor_count > 1)
+	building.set_meta("stair_collision_profile", "continuous_ramps_and_separate_landings_without_solid_step_riser_trimesh")
 	building.set_meta("stair_landing_length_metres", STAIR_LANDING_LENGTH if floor_count > 1 else 0.0)
 	building.set_meta("stairwell_entrance_flight_edge_clearance_metres",
 		STAIR_OPENING_MAX_Z - (STAIR_LANE_B_Z + STAIR_FLIGHT_WIDTH * 0.5) if floor_count > 1 else 0.0)
@@ -2664,10 +2668,9 @@ func _build_test_factory_building() -> void:
 		external_stair_collision_body.name = "ExternalStairCollision"
 		external_stair_collision_body.collision_layer = 1
 		external_stair_collision_body.collision_mask = 1
-		var external_stair_collision := CollisionShape3D.new()
-		external_stair_collision.name = "ExternalStairStructureCollisionShape"
-		external_stair_collision.shape = external_stair_mesh.create_trimesh_shape()
-		external_stair_collision_body.add_child(external_stair_collision)
+		# Do not create a trimesh collider from the solid stair-step mesh.
+		# Its vertical riser faces block the CharacterBody3D even though the
+		# dedicated continuous ramp colliders below are intended to be walkable.
 		for external_floor_index in range(floor_count - 1):
 			var external_floor_y := float(external_floor_index) * FLOOR_TO_FLOOR_HEIGHT
 			_add_stair_ramp_collision(external_stair_collision_body, external_floor_index, external_floor_y)
