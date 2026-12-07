@@ -8650,6 +8650,13 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_building_body_type := str(requested_configuration.get("building_body_type", building_body_type))
 	var requested_balcony_enabled := bool(requested_configuration.get("balcony_enabled", balcony_enabled))
 	var requested_balcony_density := str(requested_configuration.get("balcony_density", balcony_density))
+	var requested_stairs_enabled := bool(requested_configuration.get("stairs_enabled", stairs_enabled))
+	var requested_elevators_enabled := bool(requested_configuration.get("elevators_enabled", elevators_enabled))
+	var requested_staircase_count := int(requested_configuration.get("staircase_count", staircase_count))
+	var requested_elevator_count := int(requested_configuration.get("elevator_count", elevator_count))
+	var requested_corridor_layout := BuildingInternalLayoutScript.normalise_corridor_layout(
+		requested_configuration.get("corridor_layout", corridor_layout)
+	)
 	var exterior_hex := str(requested_configuration.get(
 		"exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
@@ -8683,6 +8690,20 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Floor count must be between 1 and 30.", requested_configuration)
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("configuration_validation", "Rooms per floor must be between 2 and 100.", requested_configuration)
+	if requested_floor_count <= 1:
+		requested_stairs_enabled = false
+		requested_elevators_enabled = false
+		requested_staircase_count = 0
+		requested_elevator_count = 0
+	else:
+		if not requested_stairs_enabled and not requested_elevators_enabled:
+			return _record_build_configuration_failure("vertical_access_validation", "A multi-floor building must have elevators or staircases enabled.", requested_configuration)
+		if requested_stairs_enabled and (requested_staircase_count < 1 or requested_staircase_count > 3):
+			return _record_build_configuration_failure("vertical_access_validation", "Choose between 1 and 3 internal staircase rooms.", requested_configuration)
+		if requested_elevators_enabled and (requested_elevator_count < 1 or requested_elevator_count > 3):
+			return _record_build_configuration_failure("vertical_access_validation", "Choose between 1 and 3 internal elevator shafts.", requested_configuration)
+		requested_staircase_count = requested_staircase_count if requested_stairs_enabled else 0
+		requested_elevator_count = requested_elevator_count if requested_elevators_enabled else 0
 	if requested_building_width < 10.0 or requested_building_width > 400.0 or not is_equal_approx(requested_building_width, roundf(requested_building_width)) or posmod(roundi(requested_building_width), 2) != 0:
 		return _record_build_configuration_failure("footprint_validation", "Building width must be between 10 and 400 metres in 2 metre increments; received %.2f m." % requested_building_width, requested_configuration)
 	if requested_building_depth < 10.0 or requested_building_depth > 400.0 or not is_equal_approx(requested_building_depth, roundf(requested_building_depth)) or posmod(roundi(requested_building_depth), 2) != 0:
@@ -8690,6 +8711,16 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 
 	var original_requested_width := requested_building_width
 	var original_requested_depth := requested_building_depth
+	var minimum_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(
+		requested_elevator_count, requested_staircase_count, requested_corridor_layout
+	)
+	var minimum_core_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
+		requested_staircase_count, requested_elevator_count
+	)
+	requested_building_width = maxf(requested_building_width,
+		ceilf(minimum_core_width / 2.0) * 2.0)
+	requested_building_depth = maxf(requested_building_depth,
+		ceilf(minimum_core_depth / 2.0) * 2.0)
 	if requested_floor_count > 1:
 		requested_building_width = maxf(
 			requested_building_width,
@@ -8701,17 +8732,20 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		)
 	while (
 		not can_support_vertical_access(
-			requested_floor_count, requested_building_depth, requested_building_width
+			requested_floor_count, requested_building_depth, requested_building_width,
+			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		and (requested_building_width < 400.0 or requested_building_depth < 400.0)
 	):
 		var can_expand_width := requested_building_width + 2.0 <= 400.0
 		var can_expand_depth := requested_building_depth + 2.0 <= 400.0
 		var width_candidate_supported := can_expand_width and can_support_vertical_access(
-			requested_floor_count, requested_building_depth, requested_building_width + 2.0
+			requested_floor_count, requested_building_depth, requested_building_width + 2.0,
+			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		var depth_candidate_supported := can_expand_depth and can_support_vertical_access(
-			requested_floor_count, requested_building_depth + 2.0, requested_building_width
+			requested_floor_count, requested_building_depth + 2.0, requested_building_width,
+			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		if width_candidate_supported:
 			requested_building_width += 2.0
@@ -8723,7 +8757,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			if can_expand_depth:
 				requested_building_depth += 2.0
 	if not can_support_vertical_access(
-		requested_floor_count, requested_building_depth, requested_building_width
+		requested_floor_count, requested_building_depth, requested_building_width,
+		requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	):
 		return _record_build_configuration_failure("vertical_access_capacity", "No supported stairwell layout fits within the maximum building footprint.", requested_configuration)
 	var automatic_adjustments: Array[String] = []
@@ -8744,10 +8779,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	# previous floor count. In particular, a one-floor 10 × 10 m building has
 	# no stairwell reservation even when rebuilding from a multi-floor preview.
 	var maximum_supported_rooms := BuildingEngineScript.get_max_supported_rooms_per_floor(
-		requested_building_width,
-		requested_building_depth,
-		requested_building_shape,
-		false
+		requested_building_width, requested_building_depth, requested_building_shape,
+		requested_stairs_enabled, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
@@ -8794,6 +8827,11 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		or requested_building_body_type != building_body_type
 		or requested_balcony_enabled != balcony_enabled
 		or requested_balcony_density != balcony_density
+		or requested_stairs_enabled != stairs_enabled
+		or requested_elevators_enabled != elevators_enabled
+		or requested_staircase_count != staircase_count
+		or requested_elevator_count != elevator_count
+		or requested_corridor_layout != corridor_layout
 	)
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
@@ -8869,6 +8907,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		elevator_selection_overlay = null
 	elevator_selection_target_id = 0
 	active_elevator_selection_index = -1
+	active_elevator_system_index = -1
 	elevator_selection_dismissed = false
 
 	if is_instance_valid(player):
@@ -8879,7 +8918,14 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 
 	existing_building.free()
 	elevator_system = null
+	elevator_systems.clear()
+	internal_stair_systems.clear()
 	floor_count = requested_floor_count
+	stairs_enabled = requested_stairs_enabled
+	elevators_enabled = requested_elevators_enabled
+	staircase_count = requested_staircase_count
+	elevator_count = requested_elevator_count
+	corridor_layout = requested_corridor_layout
 	rooms_per_floor = requested_rooms_per_floor
 	building_size = Vector2(requested_building_width, requested_building_depth)
 	building_shape = requested_building_shape
@@ -8939,11 +8985,14 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("roof_generation", "The generated roof does not match the agreed rule: roof for 1–4 floors, roofless from 5 floors upward.", requested_configuration)
 
 	_build_elevator_system()
-	var elevator_should_exist := requested_floor_count > 1
-	if elevator_should_exist != is_instance_valid(elevator_system):
-		return _record_build_configuration_failure("vertical_access_generation", "The elevator system must be absent for one floor and contain exactly one lift for every multi-floor building.", requested_configuration)
-	if elevator_should_exist != bool(get_meta("stair_system_enabled", false)):
-		return _record_build_configuration_failure("vertical_access_generation", "Stairs and elevators must both be available for two or more floors and both be absent from a one-floor building.", requested_configuration)
+	var expected_elevator_count := requested_elevator_count if requested_floor_count > 1 and requested_elevators_enabled else 0
+	var expected_staircase_count := requested_staircase_count if requested_floor_count > 1 and requested_stairs_enabled else 0
+	if elevator_systems.size() != expected_elevator_count:
+		return _record_build_configuration_failure("vertical_access_generation", "The generated internal elevator shaft room count does not match the requested count.", requested_configuration)
+	if internal_stair_systems.size() != expected_staircase_count:
+		return _record_build_configuration_failure("vertical_access_generation", "The generated internal staircase room count does not match the requested count.", requested_configuration)
+	if requested_floor_count > 1 and expected_elevator_count + expected_staircase_count == 0:
+		return _record_build_configuration_failure("vertical_access_generation", "A multi-floor building cannot omit all vertical access.", requested_configuration)
 	if floor_count > 1 and is_instance_valid(floor_overlay_parent):
 		_build_elevator_selection_overlay(floor_overlay_parent)
 	if is_instance_valid(factory_details_label):
