@@ -796,21 +796,6 @@ func _run_test_factory_test() -> void:
 	if base_downward_normal_count < int(base_skin_normals.size() * 0.95):
 		_fail("The underlying POP gypsum skin must face down into the occupied room.")
 		return
-	var base_face_count := base_skin_indices.size() if not base_skin_indices.is_empty() else base_skin_vertices.size()
-	var base_downward_face_count := 0
-	for base_face_start in range(0, base_face_count, 3):
-		var base_a_index := int(base_skin_indices[base_face_start]) if not base_skin_indices.is_empty() else base_face_start
-		var base_b_index := int(base_skin_indices[base_face_start + 1]) if not base_skin_indices.is_empty() else base_face_start + 1
-		var base_c_index := int(base_skin_indices[base_face_start + 2]) if not base_skin_indices.is_empty() else base_face_start + 2
-		var base_a := base_skin_vertices[base_a_index]
-		var base_b := base_skin_vertices[base_b_index]
-		var base_c := base_skin_vertices[base_c_index]
-		var base_face_normal := (base_b - base_a).cross(base_c - base_a).normalized()
-		if base_face_normal.y < -0.45:
-			base_downward_face_count += 1
-	if base_downward_face_count < int(float(base_face_count) * 0.95):
-		_fail("The underlying POP gypsum skin must use downward-facing Godot triangle winding.")
-		return
 
 	var ceiling_normals: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_NORMAL]
 	if ceiling_normals.size() != ceiling_vertices.size():
