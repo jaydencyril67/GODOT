@@ -1931,11 +1931,11 @@ func _build_test_factory_building() -> void:
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				interior_wall_geometry, unit_box, 1, -building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
-				end_wall_windows, false, 0.0, floor_y, true)
+				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				interior_wall_geometry, unit_box, 1, building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
-				end_wall_windows, false, 0.0, floor_y, true)
+				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
 	
 		# Door casing, skirting and internal dividers match the generated room bays.
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
