@@ -1041,7 +1041,7 @@ func _run_building_worksite_test() -> void:
 		awning_glass_material != null
 		and curtainwall_material != null
 		and awning_glass_material == curtainwall_material
-		and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM")
+		and awning_glass_material.shader.code.contains("UV2") and awning_glass_material.shader.code.contains("world_vertex_coords")
 		and awning_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.39)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_metallic")), 0.06)
@@ -1063,12 +1063,14 @@ func _run_building_worksite_test() -> void:
 		_fail("Closed awning windows must have zero exterior signature and keep all handles and hinge hardware on the room side.")
 		return
 	var first_awning_record: Dictionary = awning_records[0]
-	var first_awning_uv: Color = awning_multimesh.get_instance_custom_data(0)
-	var encoded_center := first_awning_uv.r * float(curtainwall_material.get_shader_parameter("awning_uv_center_range")) - float(curtainwall_material.get_shader_parameter("awning_uv_center_range")) * 0.5
-	var encoded_top := first_awning_uv.g * float(curtainwall_material.get_shader_parameter("awning_uv_height_range"))
-	var encoded_sign := 1.0 if first_awning_uv.b >= 0.5 else -1.0
-	if first_awning_uv.r < 0.0 or first_awning_uv.r > 1.0 or first_awning_uv.g < 0.0 or first_awning_uv.g > 1.0 or not is_equal_approx(encoded_center, float(first_awning_record.get("center_along_wall", 0.0))) or not is_equal_approx(encoded_top, float(first_awning_record.get("top_y", 0.0))) or not is_equal_approx(encoded_sign, float(first_awning_record.get("uv_along_sign", 1.0))) or not is_equal_approx(first_awning_uv.a, 1.0):
-		_fail("The movable glass panels must preserve absolute curtain-wall UV alignment through normalized custom-data encoding. actual=%s decoded_center=%.5f expected_center=%.5f decoded_top=%.5f expected_top=%.5f decoded_sign=%.5f expected_sign=%.5f" % [str(first_awning_uv), encoded_center, float(first_awning_record.get("center_along_wall", 0.0)), encoded_top, float(first_awning_record.get("top_y", 0.0)), encoded_sign, float(first_awning_record.get("uv_along_sign", 1.0))])
+	var awning_pane_mesh := awning_multimesh.mesh as ArrayMesh
+	var awning_pane_arrays: Array = awning_pane_mesh.surface_get_arrays(0) if awning_pane_mesh != null and awning_pane_mesh.get_surface_count() > 0 else []
+	var awning_pane_uv2: PackedVector2Array = awning_pane_arrays[Mesh.ARRAY_TEX_UV2] if awning_pane_arrays.size() > Mesh.ARRAY_TEX_UV2 and awning_pane_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
+	var awning_uv2_markers_valid := awning_pane_uv2.size() == 6
+	for marker in awning_pane_uv2:
+		awning_uv2_markers_valid = awning_uv2_markers_valid and is_equal_approx(marker.x, 1.0)
+	if not awning_uv2_markers_valid or curtainwall_material == null or not curtainwall_material.shader.code.contains("UV2") or not curtainwall_material.shader.code.contains("world_vertex_coords") or not curtainwall_material.shader.code.contains("VERTEX.xy - awning_uv_origin"):
+		_fail("Movable glass panels must derive exact absolute curtain-wall UVs from their transformed vertices, without per-instance custom-data buffers.")
 		return
 	if awning_interaction_area == null or str(awning_interaction_area.get_meta("interaction_type", "")) != "skyscraper_awning_window" or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
 		_fail("An approaching player must receive the contextual Open action on a skyscraper awning window.")
