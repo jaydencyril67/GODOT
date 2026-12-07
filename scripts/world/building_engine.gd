@@ -26,6 +26,7 @@ const VALID_BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
 const DEFAULT_EXTERIOR_PAINT_COLOR := "#C4C1B8"
 const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
+const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
@@ -176,6 +177,12 @@ var configuration: Dictionary = {
 	"building_body_type": DEFAULT_BUILDING_BODY_TYPE,
 	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
 	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
+	"exterior_paint_gradient_enabled": false,
+	"exterior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
+	"exterior_paint_gradient_direction": 0,
+	"interior_paint_gradient_enabled": false,
+	"interior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
+	"interior_paint_gradient_direction": 0,
 	"floor_design": DEFAULT_FLOOR_DESIGN,
 	"floor_color": DEFAULT_FLOOR_COLOR,
 	"ceiling_design": DEFAULT_CEILING_DESIGN,
@@ -255,6 +262,24 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_interior_paint_color := _normalise_paint_color(
 		incoming.get("interior_paint_color", configuration.get("interior_paint_color", DEFAULT_INTERIOR_PAINT_COLOR))
 	)
+	var requested_exterior_gradient_enabled := bool(incoming.get(
+		"exterior_paint_gradient_enabled", configuration.get("exterior_paint_gradient_enabled", false)
+	))
+	var requested_exterior_gradient_color := _normalise_paint_color(incoming.get(
+		"exterior_paint_gradient_color", configuration.get("exterior_paint_gradient_color", DEFAULT_PAINT_GRADIENT_COLOR)
+	))
+	var requested_exterior_gradient_direction := int(incoming.get(
+		"exterior_paint_gradient_direction", configuration.get("exterior_paint_gradient_direction", 0)
+	))
+	var requested_interior_gradient_enabled := bool(incoming.get(
+		"interior_paint_gradient_enabled", configuration.get("interior_paint_gradient_enabled", false)
+	))
+	var requested_interior_gradient_color := _normalise_paint_color(incoming.get(
+		"interior_paint_gradient_color", configuration.get("interior_paint_gradient_color", DEFAULT_PAINT_GRADIENT_COLOR)
+	))
+	var requested_interior_gradient_direction := int(incoming.get(
+		"interior_paint_gradient_direction", configuration.get("interior_paint_gradient_direction", 0)
+	))
 	var requested_floor_design := str(incoming.get("floor_design", configuration.get("floor_design", DEFAULT_FLOOR_DESIGN)))
 	var requested_floor_color := _normalise_paint_color(
 		incoming.get("floor_color", configuration.get("floor_color", DEFAULT_FLOOR_COLOR))
@@ -388,6 +413,10 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Choose Low, Medium or High for balcony density.", "configuration_validation", incoming, preview_target)
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
 		return _failure_result("Choose valid six-digit HEX colors for both exterior and interior paint.", "configuration_validation", incoming, preview_target)
+	if requested_exterior_gradient_color.is_empty() or requested_interior_gradient_color.is_empty():
+		return _failure_result("Choose valid six-digit HEX colors for both gradient endpoints.", "configuration_validation", incoming, preview_target)
+	if requested_exterior_gradient_direction < 0 or requested_exterior_gradient_direction > 3 or requested_interior_gradient_direction < 0 or requested_interior_gradient_direction > 3:
+		return _failure_result("Gradient direction must be Vertical, Horizontal, Diagonal or Radial.", "configuration_validation", incoming, preview_target)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
 		return _failure_result("Choose one of the ten supported floor designs.", "configuration_validation", incoming, preview_target)
 	if requested_floor_color.is_empty():
@@ -408,6 +437,12 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"balcony_density": requested_balcony_density,
 		"exterior_paint_color": requested_exterior_paint_color,
 		"interior_paint_color": requested_interior_paint_color,
+		"exterior_paint_gradient_enabled": requested_exterior_gradient_enabled,
+		"exterior_paint_gradient_color": requested_exterior_gradient_color,
+		"exterior_paint_gradient_direction": requested_exterior_gradient_direction,
+		"interior_paint_gradient_enabled": requested_interior_gradient_enabled,
+		"interior_paint_gradient_color": requested_interior_gradient_color,
+		"interior_paint_gradient_direction": requested_interior_gradient_direction,
 		"floor_design": requested_floor_design,
 		"floor_color": requested_floor_color,
 		"ceiling_design": requested_ceiling_design,
@@ -447,6 +482,12 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_balcony_density", requested_balcony_density)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
+	preview_target.set_meta("building_engine_exterior_paint_gradient_enabled", requested_exterior_gradient_enabled)
+	preview_target.set_meta("building_engine_exterior_paint_gradient_color", requested_exterior_gradient_color)
+	preview_target.set_meta("building_engine_exterior_paint_gradient_direction", requested_exterior_gradient_direction)
+	preview_target.set_meta("building_engine_interior_paint_gradient_enabled", requested_interior_gradient_enabled)
+	preview_target.set_meta("building_engine_interior_paint_gradient_color", requested_interior_gradient_color)
+	preview_target.set_meta("building_engine_interior_paint_gradient_direction", requested_interior_gradient_direction)
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
 	preview_target.set_meta("building_engine_floor_color", requested_floor_color)
 	preview_target.set_meta("building_engine_ceiling_design", requested_ceiling_design)
