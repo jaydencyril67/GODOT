@@ -2144,7 +2144,9 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Structural slabs and patterned room/corridor top surfaces must form four grouped surfaces.")
 		return
 
-	_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
+	# SurfaceTool needs one triangle batch even when this floor stack has no interior stair mesh.
+	# Keep the 1 mm sentinel inside the building envelope; an off-envelope marker corrupts AABB height checks.
+	_append_box(stair_surface_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, 0.0, 0.0))
 	stair_surface_geometry.generate_normals()
 	stair_surface_geometry.index()
 	var stair_surface_finish_mesh := stair_surface_geometry.commit()
@@ -2178,7 +2180,8 @@ func _build_test_factory_building() -> void:
 		return
 
 	# Keep a legacy empty surface; the real stairs are in the external tower.
-	_append_box(stair_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, -10.0, 0.0))
+	# Preserve the required mesh surface without extending the building bounds below grade.
+	_append_box(stair_geometry, unit_box, Vector3(0.001, 0.001, 0.001), Vector3(0.0, 0.0, 0.0))
 	stair_geometry.generate_normals()
 	stair_geometry.index()
 	var stair_mesh := stair_geometry.commit()
