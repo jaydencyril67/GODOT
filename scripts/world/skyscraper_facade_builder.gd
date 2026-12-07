@@ -91,6 +91,15 @@ static func _append_elevation(
 		return
 	_append_continuous_glazing(glass_tool, axis, fixed_position, start, finish, total_height, openings)
 
+	# Operable modules replace only the glass. Preserve the facade's normal
+	# mullion/transom grid across those cells; only doors interrupt framing.
+	var frame_openings: Array[Dictionary] = []
+	for opening_value in openings:
+		var opening: Dictionary = opening_value
+		if str(opening.get("kind", "")) == "operable_curtainwall_grid_module":
+			continue
+		frame_openings.append(opening)
+
 	var column_count := maxi(1, roundi(facade_width / TILE_PITCH_METRES))
 	var row_count := maxi(1, roundi(total_height / TILE_PITCH_METRES))
 	var tile_width := facade_width / float(column_count)
@@ -102,7 +111,7 @@ static func _append_elevation(
 	for column_index in range(column_count + 1):
 		var along_position := start + float(column_index) * tile_width
 		var blocked_vertical: Array[Dictionary] = []
-		for opening in openings:
+		for opening in frame_openings:
 			if along_position >= float(opening.get("start", start)) - JOINT_WIDTH_METRES and along_position <= float(opening.get("finish", finish)) + JOINT_WIDTH_METRES:
 				blocked_vertical.append({
 					"start": float(opening.get("bottom", 0.0)),
@@ -122,7 +131,7 @@ static func _append_elevation(
 	for row_index in range(row_count + 1):
 		var grid_y := float(row_index) * tile_height
 		var blocked_horizontal: Array[Dictionary] = []
-		for opening in openings:
+		for opening in frame_openings:
 			if grid_y > float(opening.get("bottom", 0.0)) + 0.005 and grid_y < float(opening.get("top", 0.0)) - 0.005:
 				blocked_horizontal.append({
 					"start": float(opening.get("start", start)),
@@ -141,11 +150,11 @@ static func _append_elevation(
 	# They are segmented around the entrance, balcony sliders and lift doors.
 	_append_horizontal_band(
 		frame_tool, unit_box, axis, frame_position, start, finish,
-		BASE_RAIL_HEIGHT_METRES, openings
+		BASE_RAIL_HEIGHT_METRES, frame_openings
 	)
 	_append_horizontal_band(
 		frame_tool, unit_box, axis, frame_position, start, finish,
-		CROWN_RAIL_HEIGHT_METRES, openings, total_height - CROWN_RAIL_HEIGHT_METRES
+		CROWN_RAIL_HEIGHT_METRES, frame_openings, total_height - CROWN_RAIL_HEIGHT_METRES
 	)
 
 
