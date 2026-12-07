@@ -841,6 +841,27 @@ func _open_vertical_access_picker() -> void:
 	staircase_row.add_child(staircase_count)
 	content.add_child(staircase_row)
 
+	# Keep current choices outside the modal controls: the modal frees its
+	# custom content before invoking the confirmation callback.
+	var vertical_access_selection := {
+		"elevators_enabled": elevator_toggle.button_pressed,
+		"elevator_count": int(elevator_count.value),
+		"stairs_enabled": staircase_toggle.button_pressed,
+		"staircase_count": int(staircase_count.value)
+	}
+	elevator_toggle.toggled.connect(func(enabled: bool) -> void:
+		vertical_access_selection["elevators_enabled"] = enabled
+	)
+	staircase_toggle.toggled.connect(func(enabled: bool) -> void:
+		vertical_access_selection["stairs_enabled"] = enabled
+	)
+	elevator_count.value_changed.connect(func(value: float) -> void:
+		vertical_access_selection["elevator_count"] = roundi(value)
+	)
+	staircase_count.value_changed.connect(func(value: float) -> void:
+		vertical_access_selection["staircase_count"] = roundi(value)
+	)
+
 	var validation_label := Label.new()
 	validation_label.name = "BuildingVerticalAccessValidation"
 	validation_label.text = "At least one access system must remain enabled for a multi-floor building."
@@ -872,9 +893,7 @@ func _open_vertical_access_picker() -> void:
 		"INTERNAL VERTICAL ACCESS",
 		content,
 		"APPLY",
-		Callable(self, "_apply_vertical_access_selection").bind(
-			elevator_toggle, elevator_count, staircase_toggle, staircase_count
-		)
+		Callable(self, "_apply_vertical_access_selection").bind(vertical_access_selection)
 	)
 
 
@@ -890,22 +909,17 @@ func _show_vertical_access_single_floor_info() -> void:
 	dialog.popup_centered(Vector2i(480, 220))
 
 
-func _apply_vertical_access_selection(
-	elevator_toggle: CheckButton,
-	elevator_count: SpinBox,
-	staircase_toggle: CheckButton,
-	staircase_count: SpinBox
-) -> void:
-	selected_elevators_enabled = elevator_toggle.button_pressed
-	selected_stairs_enabled = staircase_toggle.button_pressed
+func _apply_vertical_access_selection(selection: Dictionary) -> void:
+	selected_elevators_enabled = bool(selection.get("elevators_enabled", true))
+	selected_stairs_enabled = bool(selection.get("stairs_enabled", true))
 	if not selected_elevators_enabled and not selected_stairs_enabled:
 		selected_stairs_enabled = true
 		selected_staircase_count = 1
 		selected_elevators_enabled = false
 		selected_elevator_count = 0
 	else:
-		selected_elevator_count = int(elevator_count.value) if selected_elevators_enabled else 0
-		selected_staircase_count = int(staircase_count.value) if selected_stairs_enabled else 0
+		selected_elevator_count = int(selection.get("elevator_count", 1)) if selected_elevators_enabled else 0
+		selected_staircase_count = int(selection.get("staircase_count", 1)) if selected_stairs_enabled else 0
 	selected_elevator_count = clampi(selected_elevator_count, 0, 3)
 	selected_staircase_count = clampi(selected_staircase_count, 0, 3)
 	_ensure_internal_core_footprint()
