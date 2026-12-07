@@ -490,6 +490,39 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("floor_count", -1)) != 10:
 		_fail("The UL6 Security Building shell must contain ten floors.")
 		return
+
+	# The ceiling rebuild deliberately removes the slab underside from the render
+	# mesh. Prove that the separate walkable floor supports remain in physics.
+	var expected_floor_collision_count := 3 + 9 * 6
+	var actual_floor_collision_count := 0
+	for collision_child in building_collision.get_children():
+		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor"):
+			actual_floor_collision_count += 1
+	if actual_floor_collision_count != expected_floor_collision_count:
+		_fail("The integrated POP floor system must retain 57 dedicated walkable slab collision regions; found %d." % actual_floor_collision_count)
+		return
+	if int(building.get_meta("floor_plate_collision_shape_count", -1)) != expected_floor_collision_count:
+		_fail("The building must report the same verified walkable floor collider count as its shared physics body.")
+		return
+
+	await physics_frame
+	var physics_space_state := factory.get_world_3d().direct_space_state
+	var floor_probe_regions := [
+		Vector2(-building_size.x * 0.30, -building_size.y * 0.25),
+		Vector2(0.0, 0.0),
+		Vector2(building_size.x * 0.30, building_size.y * 0.25)
+	]
+	for floor_index in range(10):
+		var floor_local_y := float(floor_index) * 3.6
+		for region_index in range(floor_probe_regions.size()):
+			var probe_xz: Vector2 = floor_probe_regions[region_index]
+			var ray_from := building.to_global(Vector3(probe_xz.x, floor_local_y + 0.35, probe_xz.y))
+			var ray_to := building.to_global(Vector3(probe_xz.x, floor_local_y - 0.15, probe_xz.y))
+			var floor_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+			var floor_hit := physics_space_state.intersect_ray(floor_query)
+			if floor_hit.is_empty() or floor_hit.get("collider") != building_collision:
+				_fail("The player must have a physical floor beneath walkable region %d on building floor %d; falling through the building is not allowed." % [region_index + 1, floor_index + 1])
+				return
 	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 36.0):
 		_fail("The ten-floor building height must be 36 metres.")
 		return
