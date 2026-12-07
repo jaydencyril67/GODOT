@@ -3895,8 +3895,7 @@ func _set_entrance_door_leaf_open(leaf_index: int, open: bool) -> void:
 	else:
 		var swing_direction := 1.0 if bool(door_leaf.get_meta("open_from_exterior", true)) else -1.0
 		var target_angle := float(door_leaf.get_meta("open_swing_angle", 0.0)) * swing_direction if open else 0.0
-		tween.tween_property(door_leaf, "rotation:y", target_angle, ENTRANCE_DOOR_TRANSITION_SECONDS)
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(door_leaf, "rotation:y", target_angle, ENTRANCE_DOOR_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.finished.connect(_finish_entrance_door_leaf_transition.bind(leaf_index, open))
 	_refresh_entrance_door_aggregate_state("opening" if open else "closing")
 
