@@ -99,23 +99,14 @@ jobs:
             exit 1
           fi
 
-  test-factory-smoke:
-    name: Test Factory automatic roof, single-floor access and facade generation
+  building-internal-layout-smoke:
+    name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Test Factory automatic roof, single-floor access and facade generation
-      script_path: scripts/tests/test_factory_smoke.gd
-      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
-      log_name: test-factory-smoke.log
-
-  building-worksite-smoke:
-    name: Building Worksite configuration and automatic roof/access information
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Building Worksite configuration and automatic roof/access information
-      script_path: scripts/tests/building_worksite_smoke.gd
-      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
-      log_name: building-worksite-smoke.log
+      test_name: Internal elevator, staircase and corridor layout regression
+      script_path: scripts/tests/building_internal_layout_smoke.gd
+      pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+      log_name: building-internal-layout-smoke.log
 
   skyscraper-blue-glass-smoke:
     name: Skyscraper blue architectural-glass and graphite structure regression
