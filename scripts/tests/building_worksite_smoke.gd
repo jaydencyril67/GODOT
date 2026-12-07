@@ -751,7 +751,7 @@ func _run_building_worksite_test() -> void:
 	var ceiling_design_full_screen := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var ceiling_design_grid := modal.find_child("BuildingCeilingDesignGrid", true, false) as GridContainer
 	var expected_ceiling_options := [
-		"BuildingCeilingDesignOption_DoubleStepCoveTray", "BuildingCeilingDesignOption_ModernCofferedGrid",
+		"BuildingCeilingDesignOption_Double-StepCoveTray", "BuildingCeilingDesignOption_ModernCofferedGrid",
 		"BuildingCeilingDesignOption_CircularMedallionFeature"
 	]
 	if ceiling_design_content == null or ceiling_design_full_screen == null or ceiling_design_grid == null or ceiling_design_grid.get_child_count() != 3 or not modal.visible:
