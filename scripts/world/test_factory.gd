@@ -5850,9 +5850,10 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	# resource. Per-instance custom UV offsets preserve the original facade grid.
 	var glass_multimesh := MultiMesh.new()
 	glass_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	glass_multimesh.use_custom_data = true
 	glass_multimesh.mesh = pane_mesh
 	glass_multimesh.instance_count = skyscraper_awning_window_data.size()
+	# Enable after sizing so the custom-data buffer is allocated for every pane.
+	glass_multimesh.use_custom_data = true
 	skyscraper_awning_window_glass_multimesh = MultiMeshInstance3D.new()
 	skyscraper_awning_window_glass_multimesh.name = "TestBuildingSkyscraperAwningWindows"
 	skyscraper_awning_window_glass_multimesh.multimesh = glass_multimesh
