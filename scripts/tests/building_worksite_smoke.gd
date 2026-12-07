@@ -999,10 +999,24 @@ func _run_building_worksite_test() -> void:
 	balcony_player.global_position = original_balcony_player_position
 	var skyscraper_glazing := rebuilt_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
 	var skyscraper_windows := rebuilt_building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
+	var skyscraper_awning_windows := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindows", true, false) as MultiMeshInstance3D
+	var skyscraper_awning_hardware := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindowInteriorHardware", true, false) as MultiMeshInstance3D
+	var skyscraper_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var skyscraper_shaft_glazing := rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) as MeshInstance3D
 	var fixed_glass_material := skyscraper_glazing.material_override as ShaderMaterial if skyscraper_glazing != null else null
 	var shaft_glass_material := skyscraper_shaft_glazing.material_override as ShaderMaterial if skyscraper_shaft_glazing != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
+	var awning_glass_material := skyscraper_awning_windows.material_override as ShaderMaterial if skyscraper_awning_windows != null else null
+	var curtainwall_material := skyscraper_curtainwall.material_override as ShaderMaterial if skyscraper_curtainwall != null else null
+	var awning_multimesh := skyscraper_awning_windows.multimesh if skyscraper_awning_windows != null else null
+	var awning_records: Array = factory.get("skyscraper_awning_window_data")
+	var awning_transforms: Array = factory.get("skyscraper_awning_window_transforms")
+	var awning_interaction_shapes: Array = factory.get("skyscraper_awning_window_interaction_shapes")
+	var awning_collision_shapes: Array = factory.get("skyscraper_awning_window_collision_shapes")
+	var awning_interaction_area := factory.get("skyscraper_awning_window_interaction_area") as Area3D
+	var awning_room_counts: Dictionary = rebuilt_building.get_meta("skyscraper_awning_window_room_panel_counts", {})
+	var awning_minimum_per_room := int(rebuilt_building.get_meta("skyscraper_awning_window_minimum_panels_per_room", 0))
+	var awning_maximum_per_room := int(rebuilt_building.get_meta("skyscraper_awning_window_maximum_panels_per_room", 0))
 	var fixed_glass_matches_skyscraper: bool = (
 		fixed_glass_material != null
 		and fixed_glass_material.shader != null
@@ -1024,8 +1038,58 @@ func _run_building_worksite_test() -> void:
 		and shaft_glass_material.get_shader_parameter("reflected_sky_tint") == Color("#6685A5")
 		and not bool(shaft_glass_material.get_shader_parameter("module_grid_enabled"))
 	)
+	var awning_glass_matches_curtainwall: bool = (
+		awning_glass_material != null
+		and curtainwall_material != null
+		and awning_glass_material == curtainwall_material
+		and awning_glass_material.shader.code.contains("INSTANCE_CUSTOM")
+		and awning_glass_material.get_shader_parameter("base_tint") == Color("#102B49")
+		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.39)
+		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_metallic")), 0.06)
+		and is_equal_approx(float(awning_glass_material.get_shader_parameter("specular_strength")), 0.68)
+		and is_equal_approx(float(awning_glass_material.get_shader_parameter("fresnel_strength")), 0.16)
+		and awning_glass_material.get_shader_parameter("reflected_sky_tint") == Color("#6685A5")
+		and bool(awning_glass_material.get_shader_parameter("module_grid_enabled"))
+	)
 	if skyscraper_glazing == null or not fixed_glass_matches_skyscraper or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_glazing == null or not shaft_glass_matches_skyscraper or str(skyscraper_shaft_glazing.get_meta("glazing_material_profile", "")) != "opaque_dark_navy_vision_glass_matched_to_skyscraper":
-		_fail("The Skyscraper Body's fixed vision glass and elevator shaft must share its opaque navy shader finish and reflection response; moving window panes remain disabled.")
+		_fail("The existing opaque dark reflective entrance glazing and elevator shaft finish must remain unchanged.")
+		return
+	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
+		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material.")
+		return
+	if not bool(rebuilt_building.get_meta("skyscraper_awning_window_room_coverage_complete", false)) or awning_minimum_per_room < 1 or awning_maximum_per_room > 3 or awning_room_counts.size() != int(rebuilt_building.get_meta("total_room_shells", -1)) or awning_records.size() != awning_transforms.size() or awning_records.size() != awning_collision_shapes.size() or awning_records.size() != awning_interaction_shapes.size():
+		_fail("Every skyscraper room must own between one and three operable awning panels, each with moving physical collision and an interaction target.")
+		return
+	if float(rebuilt_building.get_meta("window_closed_exterior_visual_difference", -1.0)) != 0.0 or not bool(rebuilt_building.get_meta("window_interior_hardware_only", false)) or int(rebuilt_building.get_meta("window_interior_handle_count", 0)) != awning_records.size() or not bool(skyscraper_awning_hardware.get_meta("mounting_side", "") == "interior_only"):
+		_fail("Closed awning windows must have zero exterior signature and keep all handles and hinge hardware on the room side.")
+		return
+	var first_awning_record: Dictionary = awning_records[0]
+	var first_awning_transform: Transform3D = awning_transforms[0]
+	var first_awning_uv: Color = awning_multimesh.get_instance_custom_data(0)
+	if not is_equal_approx(first_awning_uv.r, float(first_awning_record.get("center_along_wall", 0.0))) or not is_equal_approx(first_awning_uv.g, float(first_awning_record.get("top_y", 0.0))) or not is_equal_approx(first_awning_uv.b, float(first_awning_record.get("uv_along_sign", 1.0))) or not is_equal_approx(first_awning_uv.a, 1.0):
+		_fail("The movable glass panels must preserve absolute curtain-wall UV alignment when closed.")
+		return
+	if awning_interaction_area == null or str(awning_interaction_area.get_meta("interaction_type", "")) != "skyscraper_awning_window" or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
+		_fail("An approaching player must receive the contextual Open action on a skyscraper awning window.")
+		return
+	factory.call("_handle_world_component_interaction", awning_interaction_area, 0)
+	factory.call("_set_skyscraper_awning_window_progress", 1.0, 0)
+	var opened_awning_transforms: Array = factory.get("skyscraper_awning_window_transforms")
+	var opened_awning_transform: Transform3D = opened_awning_transforms[0]
+	var awning_outward_normal: Vector3 = first_awning_record.get("outward_normal", Vector3.BACK)
+	var first_awning_height := float(first_awning_record.get("height", 1.05))
+	var first_awning_collision := awning_collision_shapes[0] as CollisionShape3D
+	var first_awning_interaction_shape := awning_interaction_shapes[0] as CollisionShape3D
+	var expected_open_collision := opened_awning_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -first_awning_height * 0.5, 0.0))
+	var expected_open_interaction := opened_awning_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -first_awning_height * 0.5, -0.065))
+	if opened_awning_transform.basis.z.dot(awning_outward_normal) >= 0.99 or not first_awning_collision.transform.is_equal_approx(expected_open_collision) or not first_awning_interaction_shape.transform.is_equal_approx(expected_open_interaction) or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Close":
+		_fail("Opening an awning panel must tilt its bottom outward, move its collision and interaction shapes with it, and change the action to Close.")
+		return
+	factory.call("_handle_world_component_interaction", awning_interaction_area, 0)
+	factory.call("_set_skyscraper_awning_window_progress", 0.0, 0)
+	var closed_awning_transforms: Array = factory.get("skyscraper_awning_window_transforms")
+	if closed_awning_transforms[0].basis.z.dot(awning_outward_normal) < 0.999 or str(factory.call("_get_world_interaction_action", awning_interaction_area, 0)) != "Open":
+		_fail("Closing an awning panel must return the original flush facade plane and restore the Open action.")
 		return
 
 	var original_door_design := str(factory.get("door_design"))
