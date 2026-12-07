@@ -1201,7 +1201,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var sliding_open_action := str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0))
 	var sliding_visibility_profile := str(sliding_doors.get_meta("sliding_retracted_panel_visibility", ""))
-	if concealed_depth_scale > 0.8 or concealed_depth_scale < 0.6 or not is_equal_approx(sliding_wall_pocket_scale, 0.72) or sliding_visibility_profile != "occluded_inside_adjacent_partition_wall_at_full_retraction":
+	if concealed_depth_scale > 0.6 or concealed_depth_scale < 0.55 or not is_equal_approx(sliding_wall_pocket_scale, 0.58) or sliding_visibility_profile != "occluded_inside_adjacent_partition_wall_at_full_retraction":
 		_fail("Fully retracted sliding panels must fit inside the 0.18 m wall partition so only the opaque wall remains visible. depth_scale=%.4f pocket_scale=%.4f profile=%s" % [concealed_depth_scale, sliding_wall_pocket_scale, sliding_visibility_profile])
 		return
 	if sliding_open_action != "Close":
