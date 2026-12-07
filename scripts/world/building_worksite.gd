@@ -446,7 +446,7 @@ func _get_max_supported_rooms_per_floor() -> int:
 
 func _get_floor_availability_hint(requested_floor_count: int) -> String:
 	var features := BuildingEngineScript.get_floor_function_availability(requested_floor_count)
-	var vertical_access_text := "STAIRS + PAIRED ELEVATORS AVAILABLE" if bool(features["stairs"]) else "NO STAIRS OR ELEVATORS REQUIRED"
+	var vertical_access_text := "EXTERNAL STAIR + SINGLE ELEVATOR AVAILABLE" if bool(features["stairs"]) else "NO VERTICAL ACCESS REQUIRED"
 	var roof_text := "AUTOMATIC HIP ROOF" if bool(features["roof"]) else "ROOFLESS BUILDING"
 	var body_text := "SKYSCRAPER BODY OPTION AVAILABLE" if bool(features["skyscraper_body"]) else "CONVENTIONAL BODY AVAILABLE"
 	var minimum_width := BuildingEngineScript.get_minimum_building_width_for_floor_count(requested_floor_count)
