@@ -5986,7 +5986,6 @@ func _update_skyscraper_awning_window_collision(window_index: int) -> void:
 func _set_skyscraper_awning_window_progress(progress: float, window_index: int) -> void:
 	if window_index < 0 or window_index >= skyscraper_awning_window_transforms.size():
 		return
-	var record: Dictionary = skyscraper_awning_window_data[window_index]
 	var base_transform: Transform3D = skyscraper_awning_window_base_transforms[window_index]
 	var clamped_progress := clampf(progress, 0.0, 1.0)
 	var local_hinge_rotation := Basis(Vector3.RIGHT, -SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE * clamped_progress)
