@@ -10,6 +10,7 @@ on:
       - "scripts/tests/security_building_construction_smoke.gd"
       - "scripts/world/test_factory.gd"
       - "scripts/world/skyscraper_facade_builder.gd"
+      - "scripts/tests/skyscraper_facade_panel_material_smoke.gd"
       - "shaders/skyscraper_curtainwall.gdshader"
       - "scripts/world/test_factory_elevator_system.gd"
       - "scripts/world/building_engine.gd"
@@ -53,6 +54,15 @@ jobs:
       script_path: scripts/tests/test_factory_smoke.gd
       pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
       log_name: test-factory-room-window-smoke.log
+
+  skyscraper-facade-panel-material:
+    name: Skyscraper window panels match shared opaque facade finish
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Skyscraper closed window modules use the shared opaque facade panel material
+      script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+      pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+      log_name: skyscraper-facade-panel-material.log
 
   building-worksite-footprint-smoke:
     name: Building Worksite footprint and room capacity rebuild
