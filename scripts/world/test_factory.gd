@@ -7122,7 +7122,7 @@ func _apply_building_paint_visuals(
 
 func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
 	if not VALID_CEILING_DESIGNS.has(design_name):
-		return null
+		return []
 	var underside_geometry := SurfaceTool.new()
 	underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for floor_index in range(floor_count):
@@ -7130,7 +7130,7 @@ func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
 		_append_integrated_pop_underside_backing(underside_geometry, ceiling_y, floor_index < floor_count - 1)
 	var pop_geometry := _build_pop_ceiling_design_mesh(design_name)
 	if pop_geometry == null or pop_geometry.get_surface_count() != 1:
-		return null
+		return []
 	underside_geometry.append_from(pop_geometry, 0, Transform3D.IDENTITY)
 	underside_geometry.generate_normals()
 	underside_geometry.index()
