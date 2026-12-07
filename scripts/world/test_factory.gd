@@ -2178,15 +2178,15 @@ func _build_test_factory_building() -> void:
 
 	ceiling_fixture_geometry.generate_normals()
 	ceiling_fixture_geometry.index()
-	var ceiling_fixture_mesh := ceiling_fixture_geometry.commit()
-	if ceiling_fixture_mesh == null or ceiling_fixture_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined recessed ceiling diffuser mesh could not be generated.")
+	var ceiling_fixture_arrays: Array = ceiling_fixture_geometry.commit_to_arrays()
+	if ceiling_fixture_arrays.is_empty() or (ceiling_fixture_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		push_error("[TestFactory] Combined recessed ceiling diffuser arrays could not be generated.")
 		return
 	# The POP relief replaces the omitted bottom faces of the actual slab geometry.
-	# Commit its arrays straight into the existing floor ArrayMesh. No temporary
-	# POP ArrayMesh, ceiling node or detached decorative mesh is created.
+	# Both surfaces are added as raw arrays to the original floor ArrayMesh. No
+	# intermediate POP mesh resource or detached ceiling object is created.
 	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_mesh.surface_get_arrays(0))
+	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_arrays)
 	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
 	if combined_floor_mesh.get_surface_count() != 7:
 		push_error("[TestFactory] Structural plates, POP underside and recessed fixtures must share exactly seven surfaces.")
@@ -7150,10 +7150,7 @@ func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
 	var fixture_arrays: Array = fixture_geometry.commit_to_arrays()
 	if fixture_arrays.is_empty() or (fixture_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return []
-	return [
-		_apply_building_space_planar_uvs_to_surface_arrays(underside_arrays),
-		_apply_building_space_planar_uvs_to_surface_arrays(fixture_arrays)
-	]
+	return [underside_arrays, fixture_arrays]
 
 
 func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: String) -> bool:
