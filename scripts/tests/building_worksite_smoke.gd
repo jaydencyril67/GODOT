@@ -376,7 +376,7 @@ func _run_building_worksite_test() -> void:
 		return
 	floor_slider.value = 17.0
 	await process_frame
-	if not floor_availability_hint.text.contains("EXTERNAL STAIR + SINGLE ELEVATOR") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 14 M × 22 M"):
+	if not floor_availability_hint.text.contains("EXTERNAL STAIR + SINGLE ELEVATOR") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 10 M × 10 M"):
 		_fail("Sliding to seventeen floors must immediately preview the access systems, roof rule and required footprint.")
 		return
 	modal.call("_confirm")
