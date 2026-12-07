@@ -47,8 +47,8 @@ func _run_internal_layout_smoke() -> void:
 	var building := factory.find_child("TestBuilding01", true, false) as Node3D
 	if not _check(building != null, "The default Test Factory building must exist."):
 		return
-	var elevator_systems: Array = factory.get("elevator_systems")
-	var stair_systems: Array = factory.get("internal_stair_systems")
+	var elevator_systems: Array = _get_array_property(factory, "elevator_systems")
+	var stair_systems: Array = _get_array_property(factory, "internal_stair_systems")
 	if not _check(elevator_systems.size() == 2 and stair_systems.size() == 1, "The default multi-floor building must contain two individual internal elevator systems and one internal staircase room."):
 		return
 	if not _check(int(factory.get_meta("regular_room_count_per_floor", -1)) == 12 and int(factory.get_meta("internal_elevator_shaft_room_count", -1)) == 2 and int(factory.get_meta("internal_staircase_room_count", -1)) == 1 and int(factory.get_meta("total_internal_room_count_per_floor", -1)) == 15, "Core rooms must be additional to the twelve user-selected rooms."):
@@ -103,8 +103,8 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(bool(seven_room_configuration.get("ok", false)), "The 7-room + 2 elevator + 1 staircase configuration must build successfully. Failure: %s" % str(seven_room_configuration.get("message", ""))):
 		return
 	building = factory.find_child("TestBuilding01", true, false) as Node3D
-	elevator_systems = factory.get("elevator_systems")
-	stair_systems = factory.get("internal_stair_systems")
+	elevator_systems = _get_array_property(factory, "elevator_systems")
+	stair_systems = _get_array_property(factory, "internal_stair_systems")
 	if not _check(elevator_systems.size() == 2 and stair_systems.size() == 1 and int(factory.get("rooms_per_floor")) == 7 and int(factory.get("total_room_count")) == 70, "Seven user rooms per floor must remain seventy ordinary rooms across ten floors."):
 		return
 	if not _check(int(building.get_meta("total_room_shells", -1)) == 70 and int(building.get_meta("room_door_count", -1)) == 70 and int(building.get_meta("total_internal_room_count_per_floor", -1)) == 10, "The two lifts and one staircase must not add room shells or ordinary room doors."):
@@ -147,7 +147,7 @@ func _run_internal_layout_smoke() -> void:
 	max_core_settings["staircase_count"] = 3
 	max_core_settings["elevator_count"] = 3
 	var max_core_result: Dictionary = await _apply_configuration(engine, factory, max_core_settings)
-	if not _check(bool(max_core_result.get("ok", false)) and (factory.get("elevator_systems") as Array).size() == 3 and (factory.get("internal_stair_systems") as Array).size() == 3, "Both core types must support up to three separate rooms each."):
+	if not _check(bool(max_core_result.get("ok", false)) and _get_array_property(factory, "elevator_systems").size() == 3 and _get_array_property(factory, "internal_stair_systems").size() == 3, "Both core types must support up to three separate rooms each."):
 		return
 	building = factory.find_child("TestBuilding01", true, false) as Node3D
 	if not _check(int(building.get_meta("internal_core_room_count_per_floor", -1)) == 6 and int(building.get_meta("total_internal_room_count_per_floor", -1)) == 13, "Three elevator shafts and three staircase rooms must remain additional to seven regular rooms."):
@@ -160,7 +160,7 @@ func _run_internal_layout_smoke() -> void:
 	single_floor_settings["staircase_count"] = 3
 	single_floor_settings["elevator_count"] = 3
 	var single_floor_result: Dictionary = await _apply_configuration(engine, factory, single_floor_settings)
-	if not _check(bool(single_floor_result.get("ok", false)) and (factory.get("elevator_systems") as Array).is_empty() and (factory.get("internal_stair_systems") as Array).is_empty(), "A single-floor building must omit both vertical-access systems and their core rooms."):
+	if not _check(bool(single_floor_result.get("ok", false)) and _get_array_property(factory, "elevator_systems").is_empty() and _get_array_property(factory, "internal_stair_systems").is_empty(), "A single-floor building must omit both vertical-access systems and their core rooms."):
 		return
 
 	var restored_result: Dictionary = await _apply_configuration(engine, factory, common_settings)
@@ -189,7 +189,9 @@ func _run_internal_layout_smoke() -> void:
 
 	vertical_button.pressed.emit()
 	await process_frame
-	var modal := root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	var modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
+	if modal == null:
+		modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
 	var elevator_count_picker := modal.find_child("BuildingElevatorShaftCount", true, false) as SpinBox if modal != null else null
 	var stair_count_picker := modal.find_child("BuildingStaircaseRoomCount", true, false) as SpinBox if modal != null else null
 	if not _check(modal != null and elevator_count_picker != null and stair_count_picker != null and is_equal_approx(elevator_count_picker.max_value, 3.0) and is_equal_approx(stair_count_picker.max_value, 3.0), "Vertical Access must provide separate elevator and staircase counts capped at three."):
