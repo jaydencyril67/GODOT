@@ -4060,9 +4060,9 @@ func _update_entrance_door_safety(delta: float) -> void:
 func _get_entrance_door_leaf_index(interaction_node: Node) -> int:
 	var current_node: Node = interaction_node
 	while current_node != null and current_node != entrance_door_system:
-		var leaf_index := entrance_door_leaves.find(current_node)
-		if leaf_index >= 0:
-			return leaf_index
+		for leaf_index in range(entrance_door_leaves.size()):
+			if current_node == entrance_door_leaves[leaf_index]:
+				return leaf_index
 		current_node = current_node.get_parent()
 	return -1
 
