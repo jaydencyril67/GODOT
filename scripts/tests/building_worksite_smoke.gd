@@ -1177,6 +1177,10 @@ func _run_building_worksite_test() -> void:
 	if not bool(factory.call("_handle_world_component_interaction", sliding_opening_targets, 0)):
 		_fail("The fixed doorway target must open the sliding door without aiming at a moving panel.")
 		return
+	var active_sliding_door_tweens: Dictionary = factory.get("room_door_tweens")
+	var active_sliding_door_tween := active_sliding_door_tweens.get(0) as Tween
+	if is_instance_valid(active_sliding_door_tween) and active_sliding_door_tween.is_running():
+		active_sliding_door_tween.kill()
 	factory.call("_set_room_door_visual_progress", 1.0, 0)
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
