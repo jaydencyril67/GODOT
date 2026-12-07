@@ -735,11 +735,23 @@ func _run_test_factory_test() -> void:
 		_fail("The deformed underside mesh must have generated normals for every ceiling vertex.")
 		return
 	var downward_normal_count := 0
+	var upward_normal_count := 0
+	var normal_y_min := INF
+	var normal_y_max := -INF
 	for ceiling_normal in ceiling_normals:
+		normal_y_min = minf(normal_y_min, ceiling_normal.y)
+		normal_y_max = maxf(normal_y_max, ceiling_normal.y)
 		if ceiling_normal.y < -0.45:
 			downward_normal_count += 1
+		if ceiling_normal.y > 0.45:
+			upward_normal_count += 1
+	print("POP_NORMAL_DIAGNOSTIC: downward=%d upward=%d total=%d y_range=%.4f..%.4f" % [
+		downward_normal_count, upward_normal_count, ceiling_normals.size(), normal_y_min, normal_y_max
+	])
 	if downward_normal_count < int(ceiling_normals.size() * 0.70):
-		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab.")
+		_fail("The POP underside faces must point down into the occupied rooms, not up through the slab. downward=%d upward=%d y_range=%.4f..%.4f" % [
+			downward_normal_count, upward_normal_count, normal_y_min, normal_y_max
+		])
 		return
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	for face_index in range(0, ceiling_face_index_count, 3):
