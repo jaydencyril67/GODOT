@@ -793,14 +793,19 @@ func _build_elevator_system() -> void:
 	set_meta("internal_vertical_access_room_count", elevator_systems.size() + internal_stair_systems.size())
 
 
-func _get_elevator_system_for_node(target: Node) -> Node3D:
+func _get_elevator_system_index_for_node(target: Node) -> int:
 	var current := target
 	while is_instance_valid(current):
 		if current.has_meta("elevator_system_index"):
-			var system_index := int(current.get_meta("elevator_system_index", -1))
-			if system_index >= 0 and system_index < elevator_systems.size():
-				return elevator_systems[system_index]
+			return int(current.get_meta("elevator_system_index", -1))
 		current = current.get_parent()
+	return -1
+
+
+func _get_elevator_system_for_node(target: Node) -> Node3D:
+	var system_index := _get_elevator_system_index_for_node(target)
+	if system_index >= 0 and system_index < elevator_systems.size():
+		return elevator_systems[system_index]
 	return elevator_system
 
 
@@ -4580,11 +4585,12 @@ func _get_world_interaction_action(collider: Object, shape_index: int = -1) -> S
 				return ""
 			return "Close" if bool(balcony_door_open_states.get(balcony_door_index, false)) else "Open"
 		"elevator_landing_door":
-			if not is_instance_valid(elevator_system):
+			var target_elevator_system := _get_elevator_system_for_node(interaction_node)
+			if not is_instance_valid(target_elevator_system):
 				return ""
 			var elevator_index := int(interaction_node.get_meta("elevator_index", -1))
 			var floor_index := int(interaction_node.get_meta("floor_index", -1))
-			var interaction_state: Dictionary = elevator_system.call("get_interaction_state", elevator_index, floor_index)
+			var interaction_state: Dictionary = target_elevator_system.call("get_interaction_state", elevator_index, floor_index)
 			return str(interaction_state.get("label", "Call"))
 		"elevator_floor_selector", "elevator_hall_call", "elevator_floor_button":
 			return ""
@@ -4645,8 +4651,9 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 			_set_balcony_door_open(balcony_door_index, not bool(balcony_door_open_states.get(balcony_door_index, false)))
 			return true
 		"elevator_landing_door":
-			if is_instance_valid(elevator_system):
-				return bool(elevator_system.call("handle_world_interaction", interaction_node))
+			var target_elevator_system := _get_elevator_system_for_node(interaction_node)
+			if is_instance_valid(target_elevator_system):
+				return bool(target_elevator_system.call("handle_world_interaction", interaction_node))
 		"elevator_floor_selector", "elevator_hall_call", "elevator_floor_button":
 			return false
 	return false
@@ -8164,8 +8171,10 @@ func _build_elevator_selection_overlay(root: Control) -> void:
 
 
 func _on_elevator_floor_choice_pressed(floor_index: int) -> void:
-	if is_instance_valid(elevator_system) and active_elevator_selection_index >= 0:
-		elevator_system.call("request_floor", active_elevator_selection_index, floor_index, true)
+	if active_elevator_system_index >= 0 and active_elevator_system_index < elevator_systems.size():
+		var selected_system := elevator_systems[active_elevator_system_index]
+		if is_instance_valid(selected_system) and active_elevator_selection_index >= 0:
+			selected_system.call("request_floor", active_elevator_selection_index, floor_index, true)
 	_dismiss_elevator_selection()
 
 
@@ -8185,18 +8194,22 @@ func _update_elevator_selection_overlay() -> void:
 			elevator_selection_target_id = target_id
 			elevator_selection_dismissed = false
 		active_elevator_selection_index = int(target.get_meta("elevator_index", -1))
+		active_elevator_system_index = _get_elevator_system_index_for_node(target)
 		elevator_selection_overlay.visible = not elevator_selection_dismissed
 		if elevator_selection_overlay.visible:
 			if is_instance_valid(world_interaction_button):
 				world_interaction_button.visible = false
 			var current_floor := 0
-			if is_instance_valid(elevator_system) and active_elevator_selection_index >= 0:
-				var state: Dictionary = elevator_system.call("get_elevator_state", active_elevator_selection_index)
-				current_floor = int(state.get("current_floor", 0))
+			if active_elevator_system_index >= 0 and active_elevator_system_index < elevator_systems.size() and active_elevator_selection_index >= 0:
+				var active_system := elevator_systems[active_elevator_system_index]
+				if is_instance_valid(active_system):
+					var state: Dictionary = active_system.call("get_elevator_state", active_elevator_selection_index)
+					current_floor = int(state.get("current_floor", 0))
 			elevator_selection_status_label.text = "CURRENT: %s" % ("G" if current_floor == 0 else "%02d" % (current_floor + 1))
 		return
 	elevator_selection_target_id = 0
 	active_elevator_selection_index = -1
+	active_elevator_system_index = -1
 	elevator_selection_dismissed = false
 	elevator_selection_overlay.visible = false
 
