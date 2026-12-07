@@ -1178,8 +1178,8 @@ func _run_building_worksite_test() -> void:
 	var fixed_glass_door_profile: Dictionary = factory.call("_get_door_design_profile")
 	var fixed_glass_door_material := factory.call("_create_door_surface_material") as StandardMaterial3D
 	var fixed_glass_door_panel: Color = fixed_glass_door_profile.get("panel_color", Color.TRANSPARENT)
-	if fixed_glass_door_panel != Color("#17232D") or bool(fixed_glass_door_profile.get("transparent", true)) or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("dark_reflective_opaque_glass") < 0 or fixed_glass_door_material == null or fixed_glass_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-		_fail("The separate Glass door finish must remain available but use opaque dark reflective glazing.")
+	if fixed_glass_door_panel != Color("#4F91B2") or bool(fixed_glass_door_profile.get("transparent", true)) or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("blue_reflective_opaque_glass") < 0 or fixed_glass_door_material == null or fixed_glass_door_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		_fail("The separate Glass door finish must remain available with opaque blue reflective glazing.")
 		return
 	factory.set("door_design", original_door_design)
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
