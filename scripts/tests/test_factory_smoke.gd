@@ -1378,7 +1378,7 @@ func _run_test_factory_test() -> void:
 		_fail("Operable window sash frames must retain their separate satin-anodized aluminium and hardware finish.")
 		return
 	if operable_window_glass == null or operable_window_glass.multimesh == null or operable_window_glass.multimesh.instance_count != 362 or operable_window_glass.multimesh.mesh == null or operable_window_glass.multimesh.mesh.get_surface_count() != 1 or operable_window_glass_material == null or operable_window_glass_material != fixed_glazing_material or operable_window_glass_material.shader == null or not operable_window_glass_material.shader.code.contains("depth_draw_opaque") or operable_window_glass_material.get_shader_parameter("base_tint") != Color("#0A1B2B") or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("surface_roughness")), 0.54) or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("surface_metallic")), 0.24) or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("specular_strength")), 0.5) or not is_equal_approx(float(operable_window_glass_material.get_shader_parameter("fresnel_strength")), 0.0) or operable_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#0A1B2B") or bool(operable_window_glass_material.get_shader_parameter("module_grid_enabled")):
-		_fail("All 362 conventional window glass panes must match the skyscraper's opaque navy colour and controlled reflections, independently of their metal sashes.")
+		_fail("All 362 conventional window glass panes must match the skyscraper's anodised graphite finish, independently of their metal sashes.")
 		return
 	if str(operable_windows.get_meta("finish_detail_stage", "")) != "5.6" or str(operable_windows.get_meta("sash_material_profile", "")) != "satin_anodized_aluminium_with_dark_metal_hardware" or str(operable_window_glass.get_meta("glazing_material_profile", "")) != "opaque_anodised_graphite_shared_vision_glass" or not bool(operable_window_glass.get_meta("glazing_is_opaque", false)):
 		_fail("The updated glazing must not alter the independent aluminium sash design or transparency state.")
@@ -1522,10 +1522,10 @@ func _run_test_factory_test() -> void:
 		_fail("Window glazing must use one shared opaque shader material without textures.")
 		return
 	if glazing_material.get_shader_parameter("base_tint") != Color("#0A1B2B") or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_roughness")), 0.54) or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_metallic")), 0.24) or bool(glazing_material.get_shader_parameter("module_grid_enabled")):
-		_fail("Fixed facade windows and entrance panes must use the opaque navy vision-glass finish without the curtain-wall module grid.")
+		_fail("Fixed facade windows and entrance panes must use the anodised graphite glazing finish without the curtain-wall module grid.")
 		return
 	if not is_equal_approx(float(glazing_material.get_shader_parameter("specular_strength")), 0.5) or not is_equal_approx(float(glazing_material.get_shader_parameter("fresnel_strength")), 0.0) or glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#0A1B2B") or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_anodised_graphite_shared_vision_glass" or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
-		_fail("Fixed glazing must retain the matched broad reflections and controlled Fresnel response.")
+		_fail("Fixed glazing must retain the shared PBR glazing response.")
 		return
 	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
