@@ -160,6 +160,14 @@ const ROOM_SLIDING_DOOR_CONCEAL_PROGRESS := 0.985
 const ROOM_SLIDING_DOOR_WALL_POCKET_DEPTH_SCALE := 0.58
 const ROOM_DOOR_SWING_ANGLE := PI * 0.5
 const ROOM_DOOR_COLLISION_DEPTH := 0.34
+const ROOM_IDENTITY_PANEL_BASE_THICKNESS := 0.055
+const ROOM_IDENTITY_PANEL_FRAME_THICKNESS := 0.035
+const ROOM_IDENTITY_PANEL_DETAIL_THICKNESS := 0.018
+const ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES := 0.002
+const LOBBY_IDENTITY_PANEL_BASE_THICKNESS := 0.065
+const LOBBY_IDENTITY_PANEL_FRAME_THICKNESS := 0.045
+const LOBBY_IDENTITY_PANEL_DETAIL_THICKNESS := 0.022
+
 const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
@@ -4532,33 +4540,136 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	}
 
 
+func _get_room_identity_panel_layout(room_record: Dictionary) -> Dictionary:
+	var room_position: Vector3 = room_record.get("position", Vector3.ZERO)
+	var room_left_x := float(room_record.get("room_left_x", 0.0))
+	var room_right_x := float(room_record.get("room_right_x", 0.0))
+	var room_width := maxf(0.0, room_right_x - room_left_x)
+	var row_outer_wall_z := building_size.y * 0.5 - 0.2
+	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
+	if room_width <= 0.5 or room_depth <= 0.5:
+		return {}
+
+	# A room board is limited by both dimensions of its actual room bay.
+	# It stays on an internal divider, so it never occupies the window wall.
+	var panel_width_z := minf(2.28, minf(room_width * 0.58, room_depth * 0.58))
+	var panel_height := minf(1.40, minf(PARTITION_HEIGHT * 0.48, panel_width_z * 0.62))
+	if panel_width_z <= 0.5 or panel_height <= 0.4:
+		return {}
+
+	var inward_sign := -1.0 if room_position.x <= 0.0 else 1.0
+	var divider_x := room_right_x if inward_sign < 0.0 else room_left_x
+	var wall_face_x := divider_x + inward_sign * PARTITION_THICKNESS * 0.5
+	var panel_center_x := wall_face_x + inward_sign * (
+		ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	)
+	var panel_back_face_x := panel_center_x - inward_sign * ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5
+	var panel_front_face_x := panel_center_x + inward_sign * ROOM_IDENTITY_PANEL_BASE_THICKNESS * 0.5
+	var row_inner_wall_z := CORRIDOR_HALF_WIDTH
+	var room_center_z := (
+		(row_inner_wall_z + row_outer_wall_z) * 0.5
+	) * (1.0 if room_position.z > 0.0 else -1.0)
+	var panel_center_y := float(room_position.y) + 1.65
+	var room_depth_clearance := maxf(0.0, (room_depth - panel_width_z) * 0.5)
+
+	return {
+		"room_id": str(room_record.get("room_id", "")),
+		"floor_index": int(room_record.get("floor_index", -1)),
+		"room_left_x": room_left_x,
+		"room_right_x": room_right_x,
+		"room_width_metres": room_width,
+		"room_depth_metres": room_depth,
+		"panel_width_metres": panel_width_z,
+		"panel_height_metres": panel_height,
+		"panel_center_x": panel_center_x,
+		"panel_center_y": panel_center_y,
+		"panel_center_z": room_center_z,
+		"panel_back_face_x": panel_back_face_x,
+		"panel_front_face_x": panel_front_face_x,
+		"wall_face_x": wall_face_x,
+		"panel_min_z": room_center_z - panel_width_z * 0.5,
+		"panel_max_z": room_center_z + panel_width_z * 0.5,
+		"room_depth_clearance_metres": room_depth_clearance,
+		"mount_gap_metres": absf(panel_back_face_x - wall_face_x),
+		"mount_embed_metres": ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES,
+		"inward_sign": inward_sign,
+		"uses_internal_partition_wall": true,
+		"uses_perimeter_window_wall": false,
+		"window_opening_overlap": false,
+		"is_front_row": room_position.z > 0.0
+	}
+
+
+func _get_lobby_identity_panel_layout(wall_side: float, floor_y: float) -> Dictionary:
+	var lobby_width := _get_main_lobby_width_metres()
+	var row_outer_wall_z := building_size.y * 0.5 - 0.2
+	var room_depth := maxf(0.0, row_outer_wall_z - CORRIDOR_HALF_WIDTH)
+	if lobby_width <= 0.5 or room_depth <= 0.5:
+		return {}
+
+	# The lobby pair uses the same fit rule, with a larger upper size limit.
+	var panel_width_z := minf(4.80, minf(room_depth * 0.58, lobby_width * 0.60))
+	var panel_height := minf(2.10, minf(PARTITION_HEIGHT * 0.70, panel_width_z * 0.44))
+	if panel_width_z <= 0.5 or panel_height <= 0.4:
+		return {}
+
+	var inward_sign := -wall_side
+	var wall_plane_x := wall_side * lobby_width * 0.5
+	var wall_face_x := wall_plane_x + inward_sign * PARTITION_THICKNESS * 0.5
+	var panel_center_x := wall_face_x + inward_sign * (
+		LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	)
+	var panel_back_face_x := panel_center_x - inward_sign * LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5
+	var panel_front_face_x := panel_center_x + inward_sign * LOBBY_IDENTITY_PANEL_BASE_THICKNESS * 0.5
+	var panel_center_z := (CORRIDOR_HALF_WIDTH + row_outer_wall_z) * 0.5
+	var panel_center_y := floor_y + 1.72
+
+	return {
+		"wall_side": wall_side,
+		"inward_sign": inward_sign,
+		"wall_plane_x": wall_plane_x,
+		"wall_face_x": wall_face_x,
+		"panel_center_x": panel_center_x,
+		"panel_center_y": panel_center_y,
+		"panel_center_z": panel_center_z,
+		"panel_width_metres": panel_width_z,
+		"panel_height_metres": panel_height,
+		"panel_back_face_x": panel_back_face_x,
+		"panel_front_face_x": panel_front_face_x,
+		"room_width_metres": lobby_width,
+		"room_depth_metres": room_depth,
+		"room_depth_clearance_metres": maxf(0.0, (room_depth - panel_width_z) * 0.5),
+		"mount_gap_metres": absf(panel_back_face_x - wall_face_x),
+		"mount_embed_metres": ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES,
+		"uses_internal_partition_wall": true,
+		"uses_perimeter_window_wall": false,
+		"window_opening_overlap": false
+	}
+
+
 func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> void:
 	var identity_geometry := SurfaceTool.new()
 	identity_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var room_panel_count := 0
-	var lobby_feature_wall_count := 0
+	var room_panel_layouts: Array[Dictionary] = []
+	var lobby_panel_layouts: Array[Dictionary] = []
 
 	for room_record in room_door_data:
 		var room_position: Vector3 = room_record["position"]
 		var floor_y := float(room_position.y)
 		if bool(room_record["is_main_lobby"]):
-			_append_lobby_identity_wall(identity_geometry, unit_box, floor_y)
-			lobby_feature_wall_count += 1
+			lobby_panel_layouts.append_array(_append_lobby_identity_wall(identity_geometry, unit_box, floor_y))
 			continue
 
 		var floor_index := int(room_record["floor_index"])
-		var room_center_x := float(room_position.x)
 		var row_layout := _get_room_layout_for_floor(floor_index, room_position.z > 0.0)
 		if row_layout.size() <= 1:
 			continue
-		var divider_x := float(room_record["room_right_x"]) if room_center_x <= 0.0 else float(room_record["room_left_x"])
 
-		var inward_sign := -1.0 if room_center_x <= 0.0 else 1.0
-		var room_center_z := _get_room_row_center_z() if room_position.z > 0.0 else -_get_room_row_center_z()
-		var profile_code := floor_index
-		_append_room_identity_panel(identity_geometry, unit_box, floor_y,
-			divider_x, inward_sign, room_center_z, profile_code)
-		room_panel_count += 1
+		var panel_layout := _get_room_identity_panel_layout(room_record)
+		if panel_layout.is_empty():
+			continue
+		_append_room_identity_panel(identity_geometry, unit_box, panel_layout, floor_index)
+		room_panel_layouts.append(panel_layout)
 
 	identity_geometry.generate_normals()
 	identity_geometry.index()
@@ -4573,125 +4684,208 @@ func _build_room_identity_architecture(building: Node3D, unit_box: BoxMesh) -> v
 	identity_material.roughness = 0.66
 	identity_material.metallic = 0.08
 
+	var lobby_panel_x_positions: Array[float] = []
+	for lobby_layout in lobby_panel_layouts:
+		lobby_panel_x_positions.append(float(lobby_layout["panel_center_x"]))
+
+	var lobby_bounds: Dictionary = {}
+	for lobby_room in _get_room_layout_for_floor(0, true):
+		if bool(lobby_room.get("is_main_lobby", false)):
+			lobby_bounds = lobby_room
+			break
+	var lobby_left_x := float(lobby_bounds.get("left_x", 0.0))
+	var lobby_right_x := float(lobby_bounds.get("right_x", 0.0))
+	var merged_lobby_neighbour_mounts: Array[float] = []
+	for panel_layout in room_panel_layouts:
+		if int(panel_layout.get("floor_index", -1)) != 0 or not bool(panel_layout.get("is_front_row", false)):
+			continue
+		var touches_lobby := (
+			is_equal_approx(float(panel_layout["room_right_x"]), lobby_left_x)
+			or is_equal_approx(float(panel_layout["room_left_x"]), lobby_right_x)
+		)
+		if touches_lobby:
+			merged_lobby_neighbour_mounts.append(float(panel_layout["panel_center_x"]))
+
 	var identity_visual := MeshInstance3D.new()
 	identity_visual.name = "TestBuildingRoomIdentityArchitecture"
 	identity_visual.mesh = identity_mesh
 	identity_visual.material_override = identity_material
 	identity_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	identity_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	identity_visual.set_meta("room_panel_count", room_panel_count)
-	identity_visual.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
-	identity_visual.set_meta("lobby_wall_panel_count", 2)
-	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls")
-	var lobby_panel_half_width := _get_main_lobby_width_metres() * 0.5 - 0.1
-	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", [-lobby_panel_half_width, lobby_panel_half_width])
-	identity_visual.set_meta("lobby_wall_panel_center_z", _get_room_row_center_z())
-	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", [-(lobby_panel_half_width + 0.185), lobby_panel_half_width + 0.185])
+	identity_visual.set_meta("room_panel_count", room_panel_layouts.size())
+	identity_visual.set_meta("room_panel_layouts", room_panel_layouts.duplicate(true))
+	identity_visual.set_meta("lobby_feature_wall_count", 1 if not lobby_panel_layouts.is_empty() else 0)
+	identity_visual.set_meta("lobby_wall_panel_count", lobby_panel_layouts.size())
+	identity_visual.set_meta("lobby_wall_panel_layouts", lobby_panel_layouts.duplicate(true))
+	identity_visual.set_meta("lobby_wall_panel_mount_profile", "paired_panels_flush_mounted_to_left_and_right_inner_lobby_walls_with_dynamic_room_fit")
+	identity_visual.set_meta("lobby_wall_panel_mount_x_positions", lobby_panel_x_positions)
+	identity_visual.set_meta("lobby_wall_panel_center_z", float(lobby_panel_layouts[0]["panel_center_z"]) if not lobby_panel_layouts.is_empty() else 0.0)
+	identity_visual.set_meta("merged_lobby_neighbour_panel_mount_x_positions", merged_lobby_neighbour_mounts)
 	identity_visual.set_meta("lobby_front_entry_blocker_count", 0)
 	identity_visual.set_meta("floor_profile_count", ROOM_LAYOUT_PROFILE_NAMES.size())
 	identity_visual.set_meta("surface_count", identity_mesh.get_surface_count())
 	identity_visual.set_meta("texture_count", 0)
+	identity_visual.set_meta("room_identity_dynamic_fit_profile", "panel_width_scales_to_room_width_and_depth_with_flush_internal_partition_mount")
 	building.add_child(identity_visual)
 
-	building.set_meta("room_identity_panel_count", room_panel_count)
-	building.set_meta("lobby_feature_wall_count", lobby_feature_wall_count)
+	building.set_meta("room_identity_panel_count", room_panel_layouts.size())
+	building.set_meta("room_identity_panel_layout_count", room_panel_layouts.size())
+	building.set_meta("lobby_feature_wall_count", 1 if not lobby_panel_layouts.is_empty() else 0)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_geometry_surface_count", identity_mesh.get_surface_count())
 
 
-func _append_lobby_identity_wall(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
-	# Keep the entrance portal completely clear. The merged lobby's feature boards
-	# are mounted on the two solid side partitions, beyond the door approach.
-	var wall_center_y := floor_y + 1.72
-	var wall_center_z := _get_room_row_center_z()
-	var lobby_half_width := _get_main_lobby_width_metres() * 0.5
+func _append_lobby_identity_wall(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	floor_y: float
+) -> Array[Dictionary]:
+	var panel_layouts: Array[Dictionary] = []
+	# Keep both lobby boards on their solid side partitions, well clear of the
+	# entrance portal and the front/rear window walls.
 	for wall_side in [-1.0, 1.0]:
-		# Seat both identity boards against the actual generated lobby side walls.
-		var wall_x: float = float(wall_side) * (lobby_half_width - 0.1)
-		var detail_x: float = float(wall_side) * (lobby_half_width - 0.18)
-		_append_box(tool, unit_box, Vector3(0.065, 2.10, 4.80),
-			Vector3(wall_x, wall_center_y, wall_center_z))
-		for frame_z_side in [-1.0, 1.0]:
-			_append_box(tool, unit_box, Vector3(0.12, 2.34, 0.10),
-				Vector3(detail_x, wall_center_y, wall_center_z + frame_z_side * 2.45))
-		_append_box(tool, unit_box, Vector3(0.12, 0.10, 5.00),
-			Vector3(detail_x, wall_center_y + 1.14, wall_center_z))
-		_append_box(tool, unit_box, Vector3(0.12, 0.10, 5.00),
-			Vector3(detail_x, wall_center_y - 1.14, wall_center_z))
+		var layout := _get_lobby_identity_panel_layout(float(wall_side), floor_y)
+		if layout.is_empty():
+			continue
+		panel_layouts.append(layout)
+
+		var inward_sign := float(layout["inward_sign"])
+		var panel_center := Vector3(
+			float(layout["panel_center_x"]),
+			float(layout["panel_center_y"]),
+			float(layout["panel_center_z"])
+		)
+		var panel_width := float(layout["panel_width_metres"])
+		var panel_height := float(layout["panel_height_metres"])
+		var panel_front_x := float(layout["panel_front_face_x"])
+		var frame_depth := LOBBY_IDENTITY_PANEL_FRAME_THICKNESS
+		var detail_depth := LOBBY_IDENTITY_PANEL_DETAIL_THICKNESS
+		var rail_width := minf(0.12, minf(panel_width * 0.055, panel_height * 0.08))
+		var frame_x := panel_front_x + inward_sign * (
+			frame_depth * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+		)
+		var detail_x := panel_front_x + inward_sign * (
+			detail_depth * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+		)
+
+		_append_box(tool, unit_box, Vector3(
+			LOBBY_IDENTITY_PANEL_BASE_THICKNESS,
+			maxf(0.35, panel_height - rail_width * 2.0),
+			maxf(0.35, panel_width - rail_width * 2.0)
+		), panel_center)
+
+		for frame_side in [-1.0, 1.0]:
+			_append_box(tool, unit_box, Vector3(frame_depth, panel_height, rail_width),
+				Vector3(frame_x, panel_center.y, panel_center.z + float(frame_side) * (panel_width * 0.5 - rail_width * 0.5)))
+		_append_box(tool, unit_box, Vector3(frame_depth, rail_width, panel_width),
+			Vector3(frame_x, panel_center.y + panel_height * 0.5 - rail_width * 0.5, panel_center.z))
+		_append_box(tool, unit_box, Vector3(frame_depth, rail_width, panel_width),
+			Vector3(frame_x, panel_center.y - panel_height * 0.5 + rail_width * 0.5, panel_center.z))
+
+		var fin_width := minf(0.035, panel_width * 0.02)
 		for fin_index in range(5):
-			var fin_z := wall_center_z - 1.75 + float(fin_index) * 0.875
-			_append_box(tool, unit_box, Vector3(0.055, 1.78, 0.035),
-				Vector3(detail_x - wall_side * 0.045, wall_center_y, fin_z))
+			var fin_z := panel_center.z - panel_width * 0.31 + float(fin_index) * panel_width * 0.155
+			_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.78, fin_width),
+				Vector3(detail_x, panel_center.y, fin_z))
+
+	return panel_layouts
 
 
 func _append_room_identity_panel(
 	tool: SurfaceTool,
 	unit_box: BoxMesh,
-	floor_y: float,
-	divider_x: float,
-	inward_sign: float,
-	room_center_z: float,
+	panel_layout: Dictionary,
 	profile_code: int
 ) -> void:
-	var panel_x: float = divider_x + inward_sign * 0.085
-	var panel_center_y := floor_y + 1.65
-	_append_box(tool, unit_box, Vector3(0.055, 1.40, 2.28),
-		Vector3(panel_x, panel_center_y, room_center_z))
-	for side in [-1.0, 1.0]:
-		_append_box(tool, unit_box, Vector3(0.075, 1.58, 0.075),
-			Vector3(panel_x, panel_center_y, room_center_z + side * 1.18))
-	_append_box(tool, unit_box, Vector3(0.075, 0.075, 2.42),
-		Vector3(panel_x, panel_center_y + 0.79, room_center_z))
-	_append_box(tool, unit_box, Vector3(0.075, 0.075, 2.42),
-		Vector3(panel_x, panel_center_y - 0.79, room_center_z))
+	var inward_sign := float(panel_layout["inward_sign"])
+	var panel_center := Vector3(
+		float(panel_layout["panel_center_x"]),
+		float(panel_layout["panel_center_y"]),
+		float(panel_layout["panel_center_z"])
+	)
+	var panel_width := float(panel_layout["panel_width_metres"])
+	var panel_height := float(panel_layout["panel_height_metres"])
+	var panel_front_x := float(panel_layout["panel_front_face_x"])
+	var frame_depth := ROOM_IDENTITY_PANEL_FRAME_THICKNESS
+	var detail_depth := ROOM_IDENTITY_PANEL_DETAIL_THICKNESS
+	var rail_width := minf(0.075, minf(panel_width * 0.055, panel_height * 0.075))
+	var frame_x := panel_front_x + inward_sign * (
+		frame_depth * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	)
+	var detail_x := panel_front_x + inward_sign * (
+		detail_depth * 0.5 - ROOM_IDENTITY_PANEL_MOUNT_EMBED_METRES
+	)
+
+	_append_box(tool, unit_box, Vector3(
+		ROOM_IDENTITY_PANEL_BASE_THICKNESS,
+		maxf(0.32, panel_height - rail_width * 2.0),
+		maxf(0.32, panel_width - rail_width * 2.0)
+	), panel_center)
+
+	for frame_side in [-1.0, 1.0]:
+		_append_box(tool, unit_box, Vector3(frame_depth, panel_height, rail_width),
+			Vector3(frame_x, panel_center.y, panel_center.z + float(frame_side) * (panel_width * 0.5 - rail_width * 0.5)))
+	_append_box(tool, unit_box, Vector3(frame_depth, rail_width, panel_width),
+		Vector3(frame_x, panel_center.y + panel_height * 0.5 - rail_width * 0.5, panel_center.z))
+	_append_box(tool, unit_box, Vector3(frame_depth, rail_width, panel_width),
+		Vector3(frame_x, panel_center.y - panel_height * 0.5 + rail_width * 0.5, panel_center.z))
+
+	var detail_line_width := minf(0.05, panel_width * 0.04)
+	var detail_line_height := panel_height * 0.70
+	var detail_span := panel_width * 0.70
+	var horizontal_band_height := minf(0.055, panel_height * 0.06)
+	var vertical_offset := panel_height * 0.24
+	var horizontal_offset := panel_width * 0.18
 
 	match profile_code:
 		1: # Administration: paired vertical divisions.
 			for side in [-1.0, 1.0]:
-				_append_box(tool, unit_box, Vector3(0.04, 1.05, 0.05),
-					Vector3(panel_x - 0.035, panel_center_y, room_center_z + side * 0.42))
+				_append_box(tool, unit_box, Vector3(detail_depth, detail_line_height, detail_line_width),
+					Vector3(detail_x, panel_center.y, panel_center.z + float(side) * horizontal_offset))
 		2: # Monitoring: three horizontal information bands.
 			for band_index in range(3):
-				_append_box(tool, unit_box, Vector3(0.045, 0.055, 1.72),
-					Vector3(panel_x - 0.035, panel_center_y - 0.42 + float(band_index) * 0.42, room_center_z))
+				var band_y := panel_center.y - vertical_offset + float(band_index) * vertical_offset
+				_append_box(tool, unit_box, Vector3(detail_depth, horizontal_band_height, detail_span),
+					Vector3(detail_x, band_y, panel_center.z))
 		3: # Access: repeated narrow vertical bays.
 			for fin_index in range(4):
-				var fin_z := room_center_z - 0.63 + float(fin_index) * 0.42
-				_append_box(tool, unit_box, Vector3(0.045, 1.02, 0.045),
-					Vector3(panel_x - 0.035, panel_center_y, fin_z))
+				var fin_z := panel_center.z - panel_width * 0.24 + float(fin_index) * panel_width * 0.16
+				_append_box(tool, unit_box, Vector3(detail_depth, detail_line_height, detail_line_width * 0.8),
+					Vector3(detail_x, panel_center.y, fin_z))
 		4: # Cybersecurity: a restrained technical grid.
 			for band_index in range(2):
-				_append_box(tool, unit_box, Vector3(0.045, 0.055, 1.72),
-					Vector3(panel_x - 0.035, panel_center_y - 0.26 + float(band_index) * 0.52, room_center_z))
+				var band_y := panel_center.y + (float(band_index) - 0.5) * panel_height * 0.30
+				_append_box(tool, unit_box, Vector3(detail_depth, horizontal_band_height, detail_span),
+					Vector3(detail_x, band_y, panel_center.z))
 			for fin_index in range(3):
-				var grid_z := room_center_z - 0.52 + float(fin_index) * 0.52
-				_append_box(tool, unit_box, Vector3(0.045, 0.86, 0.045),
-					Vector3(panel_x - 0.035, panel_center_y, grid_z))
+				var grid_z := panel_center.z - panel_width * 0.20 + float(fin_index) * panel_width * 0.20
+				_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.54, detail_line_width * 0.8),
+					Vector3(detail_x, panel_center.y, grid_z))
 		5: # Intelligence: a single spine and paired shorter lines.
-			_append_box(tool, unit_box, Vector3(0.045, 1.08, 0.06),
-				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+			_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.72, detail_line_width),
+				Vector3(detail_x, panel_center.y, panel_center.z))
 			for side in [-1.0, 1.0]:
-				_append_box(tool, unit_box, Vector3(0.045, 0.055, 0.48),
-					Vector3(panel_x - 0.035, panel_center_y + 0.30, room_center_z + side * 0.57))
+				_append_box(tool, unit_box, Vector3(detail_depth, horizontal_band_height, panel_width * 0.20),
+					Vector3(detail_x, panel_center.y + panel_height * 0.20, panel_center.z + float(side) * panel_width * 0.24))
 		6: # Emergency response: a broad central band.
-			_append_box(tool, unit_box, Vector3(0.05, 0.18, 1.88),
-				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+			_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.13, panel_width * 0.78),
+				Vector3(detail_x, panel_center.y, panel_center.z))
 		7: # Training: three separate presentation bays.
 			for bay_index in range(3):
-				var bay_z := room_center_z - 0.72 + float(bay_index) * 0.72
-				_append_box(tool, unit_box, Vector3(0.045, 0.88, 0.045),
-					Vector3(panel_x - 0.035, panel_center_y, bay_z))
+				var bay_z := panel_center.z - panel_width * 0.24 + float(bay_index) * panel_width * 0.24
+				_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.60, detail_line_width * 0.8),
+					Vector3(detail_x, panel_center.y, bay_z))
 		8: # Secure archive: closely spaced vertical ribs.
 			for rib_index in range(5):
-				var rib_z := room_center_z - 0.80 + float(rib_index) * 0.40
-				_append_box(tool, unit_box, Vector3(0.045, 1.18, 0.045),
-					Vector3(panel_x - 0.035, panel_center_y, rib_z))
-		9: # Executive command: larger inset centre and double side markers.
-			_append_box(tool, unit_box, Vector3(0.05, 0.12, 1.88),
-				Vector3(panel_x - 0.035, panel_center_y, room_center_z))
+				var rib_z := panel_center.z - panel_width * 0.30 + float(rib_index) * panel_width * 0.15
+				_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.78, detail_line_width * 0.8),
+					Vector3(detail_x, panel_center.y, rib_z))
+		9: # Executive command: an inset centre and double side markers.
+			_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.12, panel_width * 0.78),
+				Vector3(detail_x, panel_center.y, panel_center.z))
 			for side in [-1.0, 1.0]:
-				_append_box(tool, unit_box, Vector3(0.045, 1.12, 0.045),
-					Vector3(panel_x - 0.035, panel_center_y, room_center_z + side * 0.88))
+				_append_box(tool, unit_box, Vector3(detail_depth, panel_height * 0.70, detail_line_width * 0.8),
+					Vector3(detail_x, panel_center.y, panel_center.z + float(side) * panel_width * 0.34))
 
 
 func _set_room_door_open(door_index: int, open: bool) -> void:
