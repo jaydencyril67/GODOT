@@ -58,9 +58,12 @@ void fragment() {
 		glass_colour = mix(glass_colour, vec3(0.006, 0.014, 0.026), joint_mask * 0.72);
 	}
 
-	// NORMAL already includes the per-instance transform for MultiMesh panes.
-	// Using the built-in normal keeps this shader compatible with every renderer.
 	vec3 reflection_normal = normalize(NORMAL);
+	if (is_awning_pane > 0.5) {
+		// MODEL_MATRIX carries the individual MultiMesh pane transform on the
+		// Compatibility renderer. Convert its outward world normal to view space.
+		reflection_normal = normalize(mat3(VIEW_MATRIX) * awning_world_normal);
+	}
 	float facing = clamp(abs(dot(reflection_normal, normalize(VIEW))), 0.0, 1.0);
 	float grazing_reflection = pow(1.0 - facing, 3.2);
 	glass_colour = mix(glass_colour, reflected_sky_tint.rgb, grazing_reflection * fresnel_strength);
