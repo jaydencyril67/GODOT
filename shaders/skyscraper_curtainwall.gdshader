@@ -12,7 +12,7 @@ uniform float surface_metallic = 0.24;
 uniform float specular_strength = 0.5;
 uniform float fresnel_strength = 0.0;
 uniform bool module_grid_enabled = true;
-uniform vec4 reflected_sky_tint : source_color = vec4(0.40, 0.52, 0.65, 1.0);
+uniform vec4 reflected_sky_tint : source_color = vec4(0.039216, 0.105882, 0.168627, 1.0);
 // Each moving pane carries module-local UVs. MODEL_MATRIX contains its
 // individual MultiMesh transform, so the facade-local module origin and horizontal
 // direction are recovered at full transform precision on the Compatibility renderer.
