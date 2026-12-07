@@ -1174,8 +1174,12 @@ func _run_building_worksite_test() -> void:
 			_fail("Every floor design must have its own exact texture and intended building-space tile scale: " + design_name)
 			return
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
-	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0:
-		_fail("Sliding room doors must use sliding hardware and must not retain hinged hardware.")
+	if sliding_doors == null or str(sliding_doors.get_meta("door_type", "")) != "Sliding" or int(sliding_doors.get_meta("hinge_count", -1)) != 0 or str(sliding_doors.get_meta("handle_profile", "")) != "recessed_flush_pull_pockets_on_both_faces" or str(sliding_doors.get_meta("hardware_finish_profile", "")) != "dark_metal_sliding_guides_and_recessed_flush_pull_handles":
+		_fail("Sliding room doors must use recessed flush pull pockets on both faces and must not retain hinged hardware.")
+		return
+	var sliding_opening_targets := rebuilt_building.find_child("RoomDoorOpeningInteractionTargets", true, false) as Area3D
+	if sliding_opening_targets == null or int(sliding_opening_targets.collision_layer) != 8 or int(sliding_opening_targets.collision_mask) != 0 or sliding_opening_targets.get_child_count() != 51 or str(sliding_opening_targets.get_meta("interaction_target_profile", "")) != "fixed_doorway_aperture_for_open_and_closed_states":
+		_fail("Every sliding doorway must keep one fixed contextual target in the actual opening.")
 		return
 	var sliding_tracks := rebuilt_building.find_child("AllRoomDoorSlidingTracks", true, false) as MeshInstance3D
 	if sliding_tracks == null or sliding_tracks.mesh == null or sliding_tracks.mesh.get_surface_count() != 1 or int(sliding_tracks.get_meta("track_count", -1)) != 51 or int(sliding_tracks.get_meta("rail_run_count", -1)) != 102 or not is_equal_approx(float(sliding_tracks.get_meta("track_run_length_metres", 0.0)), 4.7):
@@ -1191,14 +1195,30 @@ func _run_building_worksite_test() -> void:
 	if not open_left.basis.is_equal_approx(closed_left.basis) or not open_right.basis.is_equal_approx(closed_right.basis):
 		_fail("Sliding room-door panels must retain their orientation throughout the opening movement.")
 		return
+	if str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0)) != "Open":
+		_fail("Looking at a closed sliding doorway must expose the Open control in the actual aperture.")
+		return
+	if not bool(factory.call("_handle_world_component_interaction", sliding_opening_targets, 0)):
+		_fail("The fixed doorway target must open the sliding door without aiming at a moving panel.")
+		return
 	factory.call("_set_room_door_visual_progress", 1.0, 0)
 	var sliding_collision_shapes: Array = factory.get("room_door_collision_shapes")
 	var sliding_left_collision := sliding_collision_shapes[0] as CollisionShape3D
 	var expected_sliding_collision := open_left * Transform3D(Basis.IDENTITY, Vector3.UP * 1.2)
-	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision):
-		_fail("The sliding door's physics collider must follow the visible panel during movement.")
+	var concealed_render_transform := sliding_doors.multimesh.get_instance_transform(0)
+	if sliding_left_collision == null or not sliding_left_collision.transform.is_equal_approx(expected_sliding_collision) or not sliding_left_collision.disabled:
+		_fail("A fully retracted sliding leaf must keep its correct travel transform but leave the wall pocket clear of physical collision.")
+		return
+	if not concealed_render_transform.basis.get_scale().is_zero_approx() or str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0)) != "Close":
+		_fail("Fully retracted sliding panels must disappear into the wall while the fixed doorway target continues to show Close.")
+		return
+	if not bool(factory.call("_handle_world_component_interaction", sliding_opening_targets, 0)):
+		_fail("Looking through the open sliding doorway must still allow the Close control to operate.")
 		return
 	factory.call("_set_room_door_visual_progress", 0.0, 0)
+	if str(factory.call("_get_world_interaction_action", sliding_opening_targets, 0)) != "Open":
+		_fail("The same fixed doorway target must return to Open after the sliding panels close.")
+		return
 	if rebuilt_entrance_system == null:
 		_fail("The entrance door system must remain installed during an interior door-type change.")
 		return
