@@ -750,7 +750,7 @@ func _run_test_factory_test() -> void:
 	if (
 		not is_equal_approx(underside_max_y, 35.788)
 		or underside_max_y - underside_min_y < 0.20
-		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "height_deformed_slab_underside_skin"
+		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "integrated_slab_underside_with_extruded_gypsum_mouldings"
 		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
 		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
 	):
