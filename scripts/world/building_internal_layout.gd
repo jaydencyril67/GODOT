@@ -86,7 +86,7 @@ static func get_required_building_width_metres(
 		return 10.0
 	match normalise_corridor_layout(corridor_layout):
 		"T-shaped", "Cross-shaped":
-			return maxf(10.0, total_width + CORRIDOR_HALF_WIDTH_METRES * 2.0 + 0.8)
+			return maxf(10.0, (total_width + CORRIDOR_HALF_WIDTH_METRES + 0.4) * 2.0)
 		"L-shaped":
 			return maxf(10.0, total_width + CORRIDOR_HALF_WIDTH_METRES * 2.0 + 0.8)
 		_:
