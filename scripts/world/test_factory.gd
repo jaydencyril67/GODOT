@@ -5220,16 +5220,23 @@ func _get_room_identity_profile(floor_index: int, partition_z: float, center_x: 
 	var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
 	var selected_layout: Dictionary = {}
 	var column_index := -1
-	# Window centres are intentionally aligned to the facade rhythm, not to
-	# the calculated centre of each room bay. Resolve the bay that physically
-	# contains the opening centre instead of requiring an exact centre match.
-	for room_record in row_layout:
-		var bay_left := float(room_record["left_x"])
-		var bay_right := float(room_record["right_x"])
-		if center_x >= bay_left - 0.01 and center_x <= bay_right + 0.01:
-			selected_layout = room_record
-			column_index = int(room_record["column_index"])
-			break
+	# The ground-floor lobby entrance is centred on the facade, but the lobby
+	# room can be offset by the core/corridor layout. Resolve it by room role.
+	if floor_index == 0 and is_front_row and absf(center_x) <= 0.01:
+		for room_record in row_layout:
+			if bool(room_record.get("is_main_lobby", false)):
+				selected_layout = room_record
+				column_index = int(room_record["column_index"])
+				break
+	# Other window centres follow the facade rhythm. Resolve their physical bay.
+	if column_index < 0:
+		for room_record in row_layout:
+			var bay_left := float(room_record["left_x"])
+			var bay_right := float(room_record["right_x"])
+			if center_x >= bay_left - 0.01 and center_x <= bay_right + 0.01:
+				selected_layout = room_record
+				column_index = int(room_record["column_index"])
+				break
 	if column_index < 0:
 		push_error("[TestFactory] Room identity could not resolve the physical bay containing window centre %.2f." % center_x)
 		return {}
