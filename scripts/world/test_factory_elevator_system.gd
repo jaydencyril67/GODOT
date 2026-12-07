@@ -122,7 +122,8 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0) ->
 	set_meta("travel_acceleration_metres_per_second_squared", TRAVEL_ACCELERATION)
 	set_meta("travel_curve_profile", "quintic_low_jerk_acceleration_and_deceleration")
 	set_meta("texture_count", 0)
-	set_meta("shaft_glazing_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
+	set_meta("shaft_glazing_profile", "opaque_anodised_graphite_shared_vision_glass")
+	set_meta("shaft_glazing_material_shared_across_all_building_glass", true)
 
 
 func _build_shafts() -> void:
@@ -213,12 +214,18 @@ func _build_shafts() -> void:
 		var glass_visual := MeshInstance3D.new()
 		glass_visual.name = "ElevatorShaftSkyscraperMatchedGlazing"
 		glass_visual.mesh = glass_mesh
-		# Reuse the Skyscraper Body's opaque navy vision-glass shader and exact
-		# reflection response. The shaft uses the same finish without the facade
-		# module grid, so its broad glazed faces remain visually continuous.
+		# Use the exact shared graphite-glazing resource used by conventional
+		# windows, balcony glass, balcony sliders and the skyscraper curtain wall.
+		# The shaft disables facade grid treatment but keeps every finish value.
 		var glass_material: ShaderMaterial = SkyscraperFacadeBuilderScript.create_vision_glass_material()
 		glass_visual.material_override = glass_material
-		glass_visual.set_meta("glazing_material_profile", "opaque_dark_navy_vision_glass_matched_to_skyscraper")
+		glass_visual.set_meta("glazing_material_profile", "opaque_anodised_graphite_shared_vision_glass")
+		glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
+		glass_visual.set_meta("glazing_surface_base_tint", "#0A1B2B")
+		glass_visual.set_meta("glazing_surface_metallic", 0.24)
+		glass_visual.set_meta("glazing_surface_roughness", 0.54)
+		glass_visual.set_meta("glazing_surface_specular", 0.5)
+		glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
 		glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(glass_visual)
