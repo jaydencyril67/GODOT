@@ -785,7 +785,6 @@ func _run_test_factory_test() -> void:
 	var base_skin_arrays: Array = base_skin_tool.commit_to_arrays()
 	var base_skin_vertices: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_VERTEX]
 	var base_skin_normals: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_NORMAL]
-	var base_skin_indices: PackedInt32Array = base_skin_arrays[Mesh.ARRAY_INDEX]
 	if base_skin_vertices.is_empty() or base_skin_normals.size() != base_skin_vertices.size():
 		_fail("The reusable POP gypsum base skin must produce complete vertex normals.")
 		return
