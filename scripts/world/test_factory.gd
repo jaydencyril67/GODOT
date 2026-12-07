@@ -4781,7 +4781,9 @@ func _set_room_door_visual_progress(progress: float, door_index: int) -> void:
 	room_door_multimesh.multimesh.set_instance_transform(
 		door_index * 2 + 1, _get_room_door_leaf_transform(door_index, 1, progress)
 	)
-	var is_sliding_door := str(room_door_data[door_index].get("door_type", room_door_type)) == "Sliding"
+	# This one shared MultiMesh is created with the building-level door type;
+	# use the same source of truth so its per-instance concealment always runs.
+	var is_sliding_door := room_door_type == "Sliding"
 	if is_sliding_door:
 		var leaf_visibility_color := Color(1.0, 1.0, 1.0, 0.0) if progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS else Color.WHITE
 		room_door_multimesh.multimesh.set_instance_color(door_index * 2, leaf_visibility_color)
