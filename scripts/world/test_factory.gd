@@ -2471,8 +2471,6 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
 	if skyscraper_curtainwall_mesh != null:
 		collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
-	if skyscraper_spandrel_mesh != null:
-		collision_geometry.append_from(skyscraper_spandrel_mesh, 0, Transform3D.IDENTITY)
 	if balcony_collision_mesh != null:
 		collision_geometry.append_from(balcony_collision_mesh, 0, Transform3D.IDENTITY)
 	collision_geometry.generate_normals()
