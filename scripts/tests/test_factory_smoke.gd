@@ -341,6 +341,9 @@ func _run_test_factory_test() -> void:
 		return
 	var saved_player_position := lift_test_player.global_position
 	lift_test_player.global_position = elevator_system.to_global(Vector3(0.0, 3.6, 0.0))
+	var obstruction_local_position := elevator_system.to_local(lift_test_player.global_position)
+	var obstruction_detected_before_request := bool(elevator_system.call("_is_doorway_obstructed", 0))
+	print("ELEVATOR_OBSTRUCTION_DIAGNOSTIC: local=%s detected=%s" % [str(obstruction_local_position), str(obstruction_detected_before_request)])
 	elevator_system.call("request_floor", 0, 2)
 	elevator_system.call("_update_elevator", 0, 1.0 / 60.0)
 	var obstruction_state: Dictionary = elevator_system.call("get_elevator_state", 0)
