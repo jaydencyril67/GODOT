@@ -117,6 +117,15 @@ jobs:
       pass_marker: "CIRCULAR_BUILDING_SMOKE_TEST: PASS"
       log_name: circular-building-smoke.log
 
+  facade-opening-clearance-smoke:
+    name: Facade opening clearance on Square and Circle buildings
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Facade opening clearance on Square and Circle buildings
+      script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
+      pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+      log_name: facade-opening-clearance-smoke.log
+
   building-internal-layout-smoke:
     name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
