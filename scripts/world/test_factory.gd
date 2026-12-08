@@ -2067,6 +2067,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_partition_top_joins_pop_ceiling", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES))
 	building.set_meta("interior_partition_top_clearance_to_pop_ceiling_metres", (FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES) - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
 	building.set_meta("interior_partition_door_headers_enabled", true)
+	building.set_meta("interior_partition_door_opening_height_metres", ROOM_DOOR_HEIGHT)
 	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
 	building.set_meta("interior_partition_door_header_count", total_room_door_count + (floor_count * (elevator_count + staircase_count) if floor_count > 1 else 0))
 	building.set_meta("architecture_render_batches", 19)
