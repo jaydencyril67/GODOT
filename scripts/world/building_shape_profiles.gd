@@ -33,8 +33,10 @@ static func get_outline(shape: String, width: float, depth: float) -> PackedVect
 		"Square":
 			return PackedVector2Array([Vector2(-x, -z), Vector2(x, -z), Vector2(x, z), Vector2(-x, z)])
 		"Circle":
-			var radius := minf(width, depth) * 0.5
-			return _ellipse_outline(64, radius, radius)
+			# The Circle shell wraps the complete orthogonal Square plan, so its
+			# radius must reach the rectangular footprint corners.
+			var radius := Vector2(width * 0.5, depth * 0.5).length()
+			return _ellipse_outline(96, radius, radius)
 		"Rectangle":
 			var bevel := minf(width, depth) * 0.075
 			return PackedVector2Array([
