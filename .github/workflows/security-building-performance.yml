@@ -21,6 +21,7 @@ on:
       - "scripts/world/building_internal_layout.gd"
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
+      - "scripts/tests/test_factory_lobby_facade_regression.gd"
       - "scripts/tests/pop_ceiling_smoke.gd"
       - "scripts/world/pop_ceiling_builder.gd"
       - "scripts/tests/conventional_window_orientation_smoke.gd"
@@ -42,6 +43,15 @@ jobs:
       script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
       pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
       log_name: test-factory-facade-alignment.log
+
+  test-factory-lobby-facade-coverage:
+    name: Test Factory room-owned facade coverage regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Every room gets an aligned facade window on the compact multi-floor configuration
+      script_path: scripts/tests/test_factory_lobby_facade_regression.gd
+      pass_marker: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
+      log_name: test-factory-lobby-facade-regression.log
 
   building-internal-layout-smoke:
     name: Internal elevator, staircase and corridor layout regression
