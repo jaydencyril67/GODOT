@@ -6627,7 +6627,7 @@ func _build_openable_window_system(
 	SkyscraperFacadeBuilder.append_planar_glass_panel(
 		pane_geometry,
 		Vector3(0.0, 0.0, -0.014 - GLASS_PANE_DEPTH * 0.86 * 0.5),
-		Vector3.RIGHT, pane_width, pane_height, Vector3.BACK
+		Vector3.RIGHT, pane_width, pane_height, Vector3.FORWARD
 	)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(panel_geometry,
