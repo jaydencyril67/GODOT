@@ -322,7 +322,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_ceiling_design := str(incoming.get("ceiling_design", configuration.get("ceiling_design", DEFAULT_CEILING_DESIGN)))
 
 	if not VALID_BUILDING_SHAPES.has(requested_building_shape):
-		return _failure_result("Choose one of the 15 supported building structural shapes.", "configuration_validation", incoming, preview_target)
+		return _failure_result("Choose Square or Circle as the building structural shape.", "configuration_validation", incoming, preview_target)
 	if preview_target.has_method("supports_building_shape") and not bool(preview_target.call("supports_building_shape", requested_building_shape)):
 		return _failure_result(
 			"The selected shape is listed in the Worksite picker, but this preview target does not yet generate shape-specific geometry.",
