@@ -220,7 +220,7 @@ const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
 const DEFAULT_POP_CEILING_COLOR := Color("#FFFFFF")
-const POP_CEILING_CONSTRUCTION_VERSION := "4.0_physical_gypsum_mouldings"
+const POP_CEILING_CONSTRUCTION_VERSION := "5.0_suspended_gypsum_mouldings"
 const DARK_REFLECTIVE_GLASS_COLOR := Color("#4F91B2")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
@@ -2666,7 +2666,7 @@ func _build_test_factory_building() -> void:
 
 	_record_pop_debug("Generating profile", "Design: %s | Floors: %d | Building: %.1f × %.1f m" % [ceiling_design, floor_count, building_size.x, building_size.y])
 	if not _append_pop_ceiling_design_geometry(floor_underside_geometry, ceiling_design):
-		push_error("[TestFactory] The selected POP profile could not be written directly into the floor-slab underside.")
+		push_error("[TestFactory] The selected suspended POP profile could not be generated below the structural floor slab.")
 		return
 	floor_underside_geometry.generate_normals()
 	floor_underside_geometry.index()
@@ -3007,7 +3007,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("physical_moulding_geometry_enabled", true)
 	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	interior_floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
-	interior_floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
+	interior_floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
 	interior_floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	interior_floor_visual.set_meta("room_bounds_enforced", true)
 	interior_floor_visual.set_meta("stairwell_void_clearance_enforced", true)
@@ -9605,7 +9605,7 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("physical_moulding_geometry_enabled", true)
 	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
-	floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
+	floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
 	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
 	floor_visual.set_meta("room_bounds_enforced", true)
 	floor_visual.set_meta("stairwell_void_clearance_enforced", true)
