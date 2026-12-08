@@ -51,6 +51,15 @@ jobs:
       pass_marker: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
       log_name: test-factory-lobby-facade-regression.log
 
+  test-factory-flat-ceiling:
+    name: Test Factory flat ceiling and merged wall geometry regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Test Factory plain flat ceiling joins full-height walls in one shared mesh
+      script_path: scripts/tests/test_factory_smoke.gd
+      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
+      log_name: test-factory-flat-ceiling.log
+
   building-internal-layout-smoke:
     name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
