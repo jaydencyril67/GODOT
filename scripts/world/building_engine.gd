@@ -89,7 +89,13 @@ static func supports_ground_floor_lobby_layout(
 	if front_count % 2 == 0:
 		front_count -= 1
 	var minimum_front := maxi(0, room_count - rear_capacity)
-	front_count = clampi(front_count, minimum_front, mini(room_count, front_capacity))
+	var maximum_front := mini(room_count, front_capacity)
+	# Oversized room requests are normalized by the ordinary room-capacity
+	# check later in apply_configuration; do not enlarge the footprint for a
+	# count that the selected room rows cannot physically hold.
+	if minimum_front > maximum_front:
+		return true
+	front_count = clampi(front_count, minimum_front, maximum_front)
 	if front_count <= 1:
 		return true
 	var flank_count := front_count - 1
@@ -399,12 +405,11 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	# even room count forces three or another odd number of flank rooms onto
 	# one elevation, preserve the minimum room widths and entrance piers by
 	# expanding the footprint before considering any room-count reduction.
-	if requested_building_body_type == "Conventional Body":
-		while not supports_ground_floor_lobby_layout(
-			requested_rooms_per_floor, float(requested_building_width), float(requested_building_depth),
-			requested_elevator_count, requested_staircase_count, requested_corridor_layout
-		) and requested_building_width < MAX_BUILDING_WIDTH_METRES:
-			requested_building_width += BUILDING_DIMENSION_STEP_METRES
+	while not supports_ground_floor_lobby_layout(
+		requested_rooms_per_floor, float(requested_building_width), float(requested_building_depth),
+		requested_elevator_count, requested_staircase_count, requested_corridor_layout
+	) and requested_building_width < MAX_BUILDING_WIDTH_METRES:
+		requested_building_width += BUILDING_DIMENSION_STEP_METRES
 
 	var automatic_adjustments: Array[String] = []
 	if requested_building_width != original_building_width:
