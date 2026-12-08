@@ -100,6 +100,41 @@ const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 0.8
 const FLOOR_GROUT_WIDTH_METRES := 0.0094
 const FLOOR_TILE_TEXTURE_SIZE := 256
+const FLOOR_PATTERN_SHADER_CODE := """
+shader_type spatial;
+
+uniform sampler2D floor_pattern_texture : filter_linear_mipmap, repeat_enable;
+uniform vec4 floor_base_color : source_color = vec4(0.79, 0.78, 0.74, 1.0);
+uniform vec2 tile_uv_scale = vec2(1.25, 1.25);
+uniform float surface_roughness : hint_range(0.0, 1.0) = 0.84;
+
+void fragment() {
+    float pattern_value = texture(floor_pattern_texture, UV * tile_uv_scale).r;
+    vec3 tile_base = floor_base_color.rgb;
+    float floor_luminance = dot(tile_base, vec3(0.2126, 0.7152, 0.0722));
+
+    // Dark floors receive a light, readable grout. Light floors receive
+    // darker grout. Mid-tone floors use a restrained neutral joint.
+    float dark_floor_mix = 1.0 - smoothstep(0.08, 0.20, floor_luminance);
+    float light_floor_mix = smoothstep(0.34, 0.55, floor_luminance);
+    vec3 bright_grout = mix(tile_base, vec3(0.60), 0.82);
+    vec3 neutral_grout = mix(tile_base, vec3(0.035), 0.40);
+    vec3 dark_grout = mix(tile_base, vec3(0.025), 0.58);
+    vec3 grout_color = mix(neutral_grout, bright_grout, dark_floor_mix);
+    grout_color = mix(grout_color, dark_grout, light_floor_mix);
+
+    // Keep the original fine grout mask and subtle tile grain, while
+    // separating the joint colour from the selected tile colour.
+    float grout_mask = 1.0 - smoothstep(0.60, 0.90, pattern_value);
+    float tile_grain = clamp((pattern_value - 0.94) * 0.16, -0.018, 0.018);
+    vec3 tile_color = tile_base * (1.0 + tile_grain);
+
+    ALBEDO = mix(tile_color, grout_color, grout_mask);
+    ROUGHNESS = surface_roughness;
+    METALLIC = 0.0;
+    SPECULAR = 0.22;
+}
+"""
 const INTERIOR_WALL_TEXTURE_SIZE := 256
 const INTERIOR_CEILING_TEXTURE_SIZE := 256
 const INTERIOR_WALL_CLADDING_THICKNESS := 0.012
@@ -210,6 +245,7 @@ static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_pattern_textures: Dictionary = {}
 static var _stage_5_3_floor_material_cache: Dictionary = {}
+static var _stage_5_3_floor_pattern_shader: Shader
 static var _stage_5_4_interior_wall_texture: Texture2D
 static var _stage_5_4_interior_wall_material: StandardMaterial3D
 static var _stage_5_5_interior_ceiling_texture: Texture2D
@@ -1278,29 +1314,31 @@ func _create_stage_5_3_floor_material(
 	selected_color: Color,
 	roughness_value: float,
 	pattern_name: String = DEFAULT_FLOOR_DESIGN
-) -> StandardMaterial3D:
+) -> ShaderMaterial:
 	if not VALID_FLOOR_DESIGNS.has(pattern_name):
 		pattern_name = DEFAULT_FLOOR_DESIGN
 	var color_key := selected_color.to_html(false).to_upper()
 	var cache_key := "%s|%s|%.3f" % [pattern_name, color_key, roughness_value]
 	if _stage_5_3_floor_material_cache.has(cache_key):
-		return _stage_5_3_floor_material_cache[cache_key] as StandardMaterial3D
-	var material := StandardMaterial3D.new()
-	material.albedo_color = selected_color
-	material.albedo_texture = _get_stage_5_3_floor_pattern_texture(pattern_name)
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = roughness_value
-	material.metallic = 0.0
-	material.uv1_triplanar = false
+		return _stage_5_3_floor_material_cache[cache_key] as ShaderMaterial
+
+	if _stage_5_3_floor_pattern_shader == null:
+		_stage_5_3_floor_pattern_shader = Shader.new()
+		_stage_5_3_floor_pattern_shader.code = FLOOR_PATTERN_SHADER_CODE
+
 	var profile := _get_stage_5_3_floor_pattern_profile(pattern_name)
 	var repeat_width := maxf(0.1, float(profile.get("width", FLOOR_TILE_SIZE_METRES)))
 	var repeat_depth := maxf(0.1, float(profile.get("depth", FLOOR_TILE_SIZE_METRES)))
-	material.uv1_scale = Vector3(
-		1.0 / repeat_width,
-		1.0 / repeat_depth,
-		1.0 / repeat_width
+	var material := ShaderMaterial.new()
+	material.shader = _stage_5_3_floor_pattern_shader
+	material.set_shader_parameter("floor_pattern_texture", _get_stage_5_3_floor_pattern_texture(pattern_name))
+	material.set_shader_parameter("floor_base_color", selected_color)
+	material.set_shader_parameter(
+		"tile_uv_scale",
+		Vector2(1.0 / repeat_width, 1.0 / repeat_depth)
 	)
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.set_shader_parameter("surface_roughness", roughness_value)
+
 	if _stage_5_3_floor_material_cache.size() >= 36:
 		_stage_5_3_floor_material_cache.clear()
 	_stage_5_3_floor_material_cache[cache_key] = material
