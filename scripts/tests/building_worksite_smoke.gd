@@ -1772,8 +1772,11 @@ func _run_building_worksite_test() -> void:
 		if narrow_room_id.is_empty() or int(narrow_four_room_opening_counts.get(narrow_room_id, 0)) < 1:
 			every_narrow_room_has_an_exterior_opening = false
 			break
-	if not bool(narrow_four_room_result.get("ok", false)) or narrow_four_room_building == null or not narrow_four_room_footprint.is_equal_approx(Vector2(18.0, 16.0)) or int(factory.get("floor_count")) != 10 or int(factory.get("rooms_per_floor")) != 4 or int(narrow_four_room_building.get_meta("window_room_owner_count", -1)) != 40 or not bool(narrow_four_room_building.get_meta("window_room_coverage_complete", false)) or not every_narrow_room_has_an_exterior_opening:
+	if not bool(narrow_four_room_result.get("ok", false)) or narrow_four_room_building == null or not narrow_four_room_footprint.is_equal_approx(Vector2(20.0, 16.0)) or int(factory.get("floor_count")) != 10 or int(factory.get("rooms_per_floor")) != 4 or int(narrow_four_room_building.get_meta("window_room_owner_count", -1)) != 40 or not bool(narrow_four_room_building.get_meta("window_room_coverage_complete", false)) or not every_narrow_room_has_an_exterior_opening:
 		_fail("The original 18 x 16 m, ten-floor, four-room configuration must build with all 40 rooms owning aligned facade openings without reducing the selected room count.")
+		return
+	if narrow_four_room_footprint.x > 18.0 and not narrow_four_room_result.get("automatic_adjustments", []).any(func(adjustment: String) -> bool: return str(adjustment).contains("Building width automatically adjusted")):
+		_fail("The Test Factory must explain the automatic two-metre footprint increase needed to preserve four rooms and the centred entrance lobby.")
 		return
 
 	factory.queue_free()
