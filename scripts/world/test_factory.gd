@@ -2070,6 +2070,9 @@ func _build_test_factory_building() -> void:
 	window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glass_geometry := SurfaceTool.new()
 	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glazing_collision_geometry := SurfaceTool.new()
+	glazing_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glazing_collision_mesh: ArrayMesh
 	var stair_geometry := SurfaceTool.new()
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_fixture_geometry := SurfaceTool.new()
@@ -2313,7 +2316,9 @@ func _build_test_factory_building() -> void:
 			facade_graphite_geometry,
 			unit_box
 		)
-	_append_stage_3_3_entrance_detail(facade_secondary_geometry, glass_geometry, unit_box)
+	_append_stage_3_3_entrance_detail(
+		facade_secondary_geometry, glass_geometry, glazing_collision_geometry, unit_box
+	)
 	_append_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
 		balcony_collision_geometry, unit_box
@@ -2328,7 +2333,6 @@ func _build_test_factory_building() -> void:
 		balcony_deck_geometry.index()
 		balcony_metal_geometry.generate_normals()
 		balcony_metal_geometry.index()
-		balcony_glass_geometry.generate_normals()
 		balcony_glass_geometry.index()
 		balcony_collision_geometry.generate_normals()
 		balcony_collision_geometry.index()
@@ -2478,11 +2482,16 @@ func _build_test_factory_building() -> void:
 		return
 	combined_mesh = _apply_building_space_planar_uvs(combined_mesh)
 
-	glass_geometry.generate_normals()
 	glass_geometry.index()
 	var glazing_mesh := glass_geometry.commit()
 	if glazing_mesh == null or glazing_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined window glazing mesh could not be generated.")
+		push_error("[TestFactory] Combined planar entrance glazing mesh could not be generated.")
+		return
+	glazing_collision_geometry.generate_normals()
+	glazing_collision_geometry.index()
+	glazing_collision_mesh = glazing_collision_geometry.commit()
+	if glazing_collision_mesh == null or glazing_collision_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Depth-preserving entrance glazing collision mesh could not be generated.")
 		return
 
 	interior_detail_geometry.generate_normals()
@@ -2653,6 +2662,8 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
 		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 		balcony_glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
+		balcony_glass_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
+		balcony_glass_visual.set_meta("glass_panel_depth_metres", 0.0)
 		balcony_glass_visual.set_meta("finish_profile", "opaque_reflective_blue_architectural_glass")
 		balcony_glass_visual.set_meta("glass_reflection_profile", "shared_skyscraper_blue_architectural_glass_reflection")
 		balcony_glass_visual.set_meta("glass_transparency_enabled", false)
@@ -2953,6 +2964,8 @@ func _build_test_factory_building() -> void:
 	var glazing_material_profile := _get_building_glass_profile_name()
 	glazing_visual.set_meta("glazing_material_profile", glazing_material_profile)
 	glazing_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
+	glazing_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
+	glazing_visual.set_meta("glazing_collision_retains_original_panel_depth", true)
 	glazing_visual.set_meta("glazing_surface_base_tint", "#4F91B2")
 	glazing_visual.set_meta("glazing_surface_metallic", 0.16)
 	glazing_visual.set_meta("glazing_surface_roughness", 0.22)
@@ -2980,7 +2993,7 @@ func _build_test_factory_building() -> void:
 	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
 	if building_body_type == "Conventional Body":
 		collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(glazing_mesh, 0, Transform3D.IDENTITY)
+	collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)
 	if skyscraper_curtainwall_mesh != null:
 		collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
 	if balcony_collision_mesh != null:
@@ -4143,6 +4156,7 @@ func _append_short_facade_band_with_elevator_clearance(
 func _append_stage_3_3_entrance_detail(
 	facade_detail_tool: SurfaceTool,
 	glass_tool: SurfaceTool,
+	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
 	# The front entrance is on positive Z. Moving door leaves are separate animated
@@ -4170,10 +4184,24 @@ func _append_stage_3_3_entrance_detail(
 		Vector3(0.0, 2.79, entry_frame_z))
 
 	for side_center_x in [-sidelight_center, sidelight_center]:
-		_append_box(glass_tool, unit_box, Vector3(sidelight_width, 2.50, GLASS_PANE_DEPTH),
-			Vector3(side_center_x, 1.40, pane_z))
-	_append_box(glass_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
-		Vector3(0.0, 3.05, pane_z))
+		SkyscraperFacadeBuilder.append_planar_glass_panel(
+			glass_tool,
+			Vector3(side_center_x, 1.40, pane_z + GLASS_PANE_DEPTH * 0.5),
+			Vector3.RIGHT, sidelight_width, 2.50, Vector3.BACK
+		)
+		_append_box(
+			collision_tool, unit_box, Vector3(sidelight_width, 2.50, GLASS_PANE_DEPTH),
+			Vector3(side_center_x, 1.40, pane_z)
+		)
+	SkyscraperFacadeBuilder.append_planar_glass_panel(
+		glass_tool,
+		Vector3(0.0, 3.05, pane_z + GLASS_PANE_DEPTH * 0.5),
+		Vector3.RIGHT, 6.78, 0.34, Vector3.BACK
+	)
+	_append_box(
+		collision_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
+		Vector3(0.0, 3.05, pane_z)
+	)
 
 
 
@@ -4424,10 +4452,21 @@ func _create_entrance_door_leaf_mesh(
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(leaf_width, rail_width, frame_depth),
 			Vector3(0.0, center_y + side * (half_height - rail_width * 0.5), 0.0), frame_color)
-	var entrance_panel_tool := glass_tool if door_design == "Glass" else tool
-	_append_colored_box(entrance_panel_tool,
-		Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
-		Vector3(0.0, center_y, 0.0), panel_color)
+	if door_design == "Glass":
+		SkyscraperFacadeBuilder.append_planar_glass_panel(
+			glass_tool,
+			Vector3(0.0, center_y, 0.0),
+			Vector3.RIGHT,
+			leaf_width - rail_width * 2.0,
+			leaf_height - rail_width * 2.0,
+			Vector3.BACK
+		)
+	else:
+		_append_colored_box(
+			tool,
+			Vector3(leaf_width - rail_width * 2.0, leaf_height - rail_width * 2.0, 0.035),
+			Vector3(0.0, center_y, 0.0), panel_color
+		)
 
 	var handle_x := half_width - 0.13
 	for face_sign in [-1.0, 1.0]:
@@ -4441,7 +4480,6 @@ func _create_entrance_door_leaf_mesh(
 	tool.generate_normals()
 	tool.index()
 	if door_design == "Glass":
-		glass_tool.generate_normals()
 		glass_tool.index()
 		var glass_door_mesh := ArrayMesh.new()
 		tool.commit(glass_door_mesh)
@@ -5221,9 +5259,14 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 	var inset_color: Color = profile["inset_color"]
 	var trim_color: Color = profile["trim_color"]
 	var hardware_color: Color = profile["hardware_color"]
-	var base_panel_tool := glass_tool if is_glass_door else tool
-	_append_colored_box(base_panel_tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
-		Vector3(0.0, center_y, 0.0), panel_color)
+	if is_glass_door:
+		SkyscraperFacadeBuilder.append_planar_glass_panel(
+			glass_tool, Vector3(0.0, center_y, 0.0), Vector3.RIGHT,
+			leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, Vector3.BACK
+		)
+	else:
+		_append_colored_box(tool, Vector3(leaf_width - 0.08, ROOM_DOOR_HEIGHT - 0.08, 0.13),
+			Vector3(0.0, center_y, 0.0), panel_color)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(tool, Vector3(0.08, ROOM_DOOR_HEIGHT, 0.17),
 			Vector3(side * (half_width - 0.04), center_y, 0.0), frame_color)
@@ -5252,29 +5295,47 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 				var layer_depth := float(face_layer["depth"])
 				var layer_z := float(face_layer["z"])
 				var layer_color: Color = face_layer["color"]
-				var layer_tool := glass_tool if is_glass_door and layer_color.is_equal_approx(panel_color) else tool
+				var is_glass_layer := is_glass_door and layer_color.is_equal_approx(panel_color)
+				var layer_tool := glass_tool if is_glass_layer else tool
 				var left_width := pocket_left + layer_half_width
 				var right_width := layer_half_width - pocket_right
 				var bottom_height := pocket_bottom - layer_bottom
 				var top_height := layer_top - pocket_top
 				if left_width > 0.001:
-					_append_colored_box(layer_tool, Vector3(left_width, pocket_top - pocket_bottom, layer_depth),
-						Vector3((-layer_half_width + pocket_left) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
+					var left_center := Vector3((-layer_half_width + pocket_left) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z)
+					if is_glass_layer:
+						SkyscraperFacadeBuilder.append_planar_glass_panel(glass_tool, left_center, Vector3.RIGHT, left_width, pocket_top - pocket_bottom, Vector3(0.0, 0.0, face_side))
+					else:
+						_append_colored_box(layer_tool, Vector3(left_width, pocket_top - pocket_bottom, layer_depth), left_center, layer_color)
 				if right_width > 0.001:
-					_append_colored_box(layer_tool, Vector3(right_width, pocket_top - pocket_bottom, layer_depth),
-						Vector3((pocket_right + layer_half_width) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z), layer_color)
+					var right_center := Vector3((pocket_right + layer_half_width) * 0.5, (pocket_bottom + pocket_top) * 0.5, layer_z)
+					if is_glass_layer:
+						SkyscraperFacadeBuilder.append_planar_glass_panel(glass_tool, right_center, Vector3.RIGHT, right_width, pocket_top - pocket_bottom, Vector3(0.0, 0.0, face_side))
+					else:
+						_append_colored_box(layer_tool, Vector3(right_width, pocket_top - pocket_bottom, layer_depth), right_center, layer_color)
 				if bottom_height > 0.001:
-					_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), bottom_height, layer_depth),
-						Vector3(0.0, (layer_bottom + pocket_bottom) * 0.5, layer_z), layer_color)
+					var bottom_center := Vector3(0.0, (layer_bottom + pocket_bottom) * 0.5, layer_z)
+					if is_glass_layer:
+						SkyscraperFacadeBuilder.append_planar_glass_panel(glass_tool, bottom_center, Vector3.RIGHT, float(face_layer["width"]), bottom_height, Vector3(0.0, 0.0, face_side))
+					else:
+						_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), bottom_height, layer_depth), bottom_center, layer_color)
 				if top_height > 0.001:
-					_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), top_height, layer_depth),
-						Vector3(0.0, (pocket_top + layer_top) * 0.5, layer_z), layer_color)
+					var top_center := Vector3(0.0, (pocket_top + layer_top) * 0.5, layer_z)
+					if is_glass_layer:
+						SkyscraperFacadeBuilder.append_planar_glass_panel(glass_tool, top_center, Vector3.RIGHT, float(face_layer["width"]), top_height, Vector3(0.0, 0.0, face_side))
+					else:
+						_append_colored_box(layer_tool, Vector3(float(face_layer["width"]), top_height, layer_depth), top_center, layer_color)
 		else:
 			_append_colored_box(tool, Vector3(leaf_width - 0.24, ROOM_DOOR_HEIGHT - 0.25, 0.025),
 				Vector3(0.0, center_y, face_z), inset_color)
-			var hinged_panel_tool := glass_tool if is_glass_door else tool
-			_append_colored_box(hinged_panel_tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
-				Vector3(0.0, center_y, face_side * 0.099), panel_color)
+			if is_glass_door:
+				SkyscraperFacadeBuilder.append_planar_glass_panel(
+					glass_tool, Vector3(0.0, center_y, face_side * 0.099), Vector3.RIGHT,
+					leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, Vector3(0.0, 0.0, face_side)
+				)
+			else:
+				_append_colored_box(tool, Vector3(leaf_width - 0.34, ROOM_DOOR_HEIGHT - 0.35, 0.018),
+					Vector3(0.0, center_y, face_side * 0.099), panel_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
 			Vector3(0.0, center_y + 0.55, face_side * 0.111), trim_color)
 		_append_colored_box(tool, Vector3(leaf_width - 0.56, 0.035, 0.018),
@@ -5309,7 +5370,6 @@ func _create_room_door_leaf_mesh() -> ArrayMesh:
 	tool.generate_normals()
 	tool.index()
 	if is_glass_door:
-		glass_tool.generate_normals()
 		glass_tool.index()
 		var glass_room_door_mesh := ArrayMesh.new()
 		tool.commit(glass_room_door_mesh)
@@ -6564,9 +6624,11 @@ func _build_openable_window_system(
 	var pane_height := glass_height - sash_width * 2.0 - 0.035
 	var pane_geometry := SurfaceTool.new()
 	pane_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pane_box := BoxMesh.new()
-	pane_box.size = Vector3(pane_width, pane_height, GLASS_PANE_DEPTH * 0.86)
-	pane_geometry.append_from(pane_box, 0, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.014)))
+	SkyscraperFacadeBuilder.append_planar_glass_panel(
+		pane_geometry,
+		Vector3(0.0, 0.0, -0.014 - GLASS_PANE_DEPTH * 0.86 * 0.5),
+		Vector3.RIGHT, pane_width, pane_height, Vector3.BACK
+	)
 	for side in [-1.0, 1.0]:
 		_append_colored_box(panel_geometry,
 			Vector3(sash_width, glass_height, 0.075),
@@ -6613,7 +6675,6 @@ func _build_openable_window_system(
 	if window_panel_mesh == null or window_panel_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Combined horizontal sliding-window sash mesh could not be generated.")
 		return
-	pane_geometry.generate_normals()
 	pane_geometry.index()
 	var window_pane_mesh := pane_geometry.commit()
 	if window_pane_mesh == null or window_pane_mesh.get_surface_count() != 1:
@@ -6683,6 +6744,9 @@ func _build_openable_window_system(
 	window_glass_multimesh.set_meta("texture_count", 0)
 	window_glass_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 	window_glass_multimesh.set_meta("glazing_material_shared_across_all_building_glass", true)
+	window_glass_multimesh.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
+	window_glass_multimesh.set_meta("glass_panel_depth_metres", 0.0)
+	window_glass_multimesh.set_meta("window_collision_retains_original_depth", true)
 	window_glass_multimesh.set_meta("glazing_tint_hex", "#4F91B2")
 	window_glass_multimesh.set_meta("glazing_surface_metallic", 0.16)
 	window_glass_multimesh.set_meta("glazing_surface_roughness", 0.22)
@@ -6798,13 +6862,14 @@ func _create_balcony_door_panel_mesh() -> ArrayMesh:
 
 	var glass_tool := SurfaceTool.new()
 	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_append_box(
+	SkyscraperFacadeBuilder.append_planar_glass_panel(
 		glass_tool,
-		unit_box,
-		Vector3(leaf_width - 0.14, BALCONY_DOOR_HEIGHT - 0.14, 0.045),
-		Vector3.ZERO
+		Vector3.ZERO,
+		Vector3.RIGHT,
+		leaf_width - 0.14,
+		BALCONY_DOOR_HEIGHT - 0.14,
+		Vector3.BACK
 	)
-	glass_tool.generate_normals()
 	glass_tool.index()
 	glass_tool.set_material(_create_conventional_vision_glass_material())
 
@@ -6902,6 +6967,8 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("fixed_leaf_count", balcony_data.size())
 	balcony_door_multimesh.set_meta("track_separation_metres", BALCONY_DOOR_TRACK_OFFSET * 2.0)
 	balcony_door_multimesh.set_meta("glazing_material_profile", _get_building_glass_profile_name())
+	balcony_door_multimesh.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
+	balcony_door_multimesh.set_meta("glass_panel_depth_metres", 0.0)
 	balcony_door_multimesh.set_meta("glass_surface_index", 0)
 	balcony_door_multimesh.set_meta("frame_surface_index", 1)
 	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_and_balcony", true)
@@ -7708,7 +7775,11 @@ func _append_balcony_visuals(
 			var panel_center_x: float = center_x + float(panel_side) * front_panel_center_offset
 			var front_glass := Vector3(front_panel_width, BALCONY_GLASS_HEIGHT, 0.045)
 			var front_glass_center := Vector3(panel_center_x, glass_center_y, outer_rail_z)
-			_append_box(glass_tool, unit_box, front_glass, front_glass_center)
+			SkyscraperFacadeBuilder.append_planar_glass_panel(
+				glass_tool,
+				front_glass_center + Vector3(0.0, 0.0, outward * front_glass.z * 0.5),
+				Vector3.RIGHT, front_glass.x, front_glass.y, Vector3(0.0, 0.0, outward)
+			)
 			_append_box(collision_tool, unit_box, front_glass, front_glass_center)
 			var side_glass := Vector3(0.045, BALCONY_GLASS_HEIGHT, BALCONY_DEPTH - 0.20)
 			var side_center := Vector3(
@@ -7716,7 +7787,12 @@ func _append_balcony_visuals(
 				glass_center_y,
 				wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.04)
 			)
-			_append_box(glass_tool, unit_box, side_glass, side_center)
+			SkyscraperFacadeBuilder.append_planar_glass_panel(
+				glass_tool,
+				side_center + Vector3(panel_side * side_glass.x * 0.5, 0.0, 0.0),
+				Vector3(0.0, 0.0, -panel_side), side_glass.z, side_glass.y,
+				Vector3(panel_side, 0.0, 0.0)
+			)
 			_append_box(collision_tool, unit_box, side_glass, side_center)
 
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_WIDTH + 0.10, 0.075, 0.085),
