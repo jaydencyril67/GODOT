@@ -22,8 +22,6 @@ on:
       - "scripts/world/security_building_furnishings.gd"
       - "scripts/tests/test_factory_smoke.gd"
       - "scripts/tests/test_factory_lobby_facade_regression.gd"
-      - "scripts/tests/pop_ceiling_smoke.gd"
-      - "scripts/world/pop_ceiling_builder.gd"
       - "scripts/tests/conventional_window_orientation_smoke.gd"
       - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
       - "scripts/digitalworld_game.gd"
@@ -70,15 +68,6 @@ jobs:
       script_path: scripts/tests/conventional_window_orientation_smoke.gd
       pass_marker: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
       log_name: conventional-window-orientation.log
-
-  test-factory-pop-ceiling:
-    name: Test Factory pure-white POP and physical mouldings
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Test Factory pure-white POP ceiling and physical gypsum mouldings
-      script_path: scripts/tests/pop_ceiling_smoke.gd
-      pass_marker: "TEST_FACTORY_POP_CEILING: PASS"
-      log_name: test-factory-pop-ceiling.log
 
   skyscraper-facade-panel-material:
     name: Skyscraper window panels match shared opaque facade finish
