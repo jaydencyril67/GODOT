@@ -1207,6 +1207,15 @@ func _run_building_worksite_test() -> void:
 	if not _mesh_surface_triangles_are_xy_planes(fixed_glass_entrance_mesh, 1) or not _mesh_surface_triangles_are_xy_planes(fixed_glass_room_mesh, 1):
 		_fail("Selectable Glass entrance and room door panes must also be planar glazing surfaces; frame and hardware meshes remain separate.")
 		return
+	var entrance_material_test_visual := MeshInstance3D.new()
+	entrance_material_test_visual.mesh = fixed_glass_entrance_mesh
+	factory.call("_apply_entrance_door_materials", entrance_material_test_visual, fixed_glass_door_frame_material)
+	var assigned_entrance_frame := entrance_material_test_visual.get_surface_override_material(0) as StandardMaterial3D
+	var assigned_entrance_glass := entrance_material_test_visual.get_surface_override_material(1) as ShaderMaterial
+	if entrance_material_test_visual.material_override != null or assigned_entrance_frame != fixed_glass_door_frame_material or assigned_entrance_glass == null or assigned_entrance_glass.get_shader_parameter("base_tint") != Color("#11161C") or str(assigned_entrance_glass.get_meta("door_glass_material_profile", "")) != "black_reflective_opaque_architectural_door_glass":
+		_fail("The entrance Glass material assignment must keep the frame separate and apply the black reflective door-glass shader directly to pane surface 1.")
+		return
+	entrance_material_test_visual.free()
 	factory.set("door_design", original_door_design)
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
 		_fail("The replaced building and its old elevator must be removed cleanly.")
