@@ -2214,6 +2214,7 @@ func _build_test_factory_building() -> void:
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
 		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
+		var branch_door_assignments := _get_branch_facing_room_door_assignments(rear_row_layout)
 		var rear_row_door_centers: Array[float] = []
 		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
@@ -2222,6 +2223,9 @@ func _build_test_factory_building() -> void:
 		var rear_partition_passage_openings: Array[Vector2] = []
 		var front_partition_passage_openings: Array[Vector2] = []
 		for room_record in rear_row_layout:
+			var room_column := int(room_record["column_index"])
+			if branch_door_assignments.has(room_column):
+				continue
 			var rear_door_center := float(room_record["center_x"])
 			rear_row_door_centers.append(rear_door_center)
 			rear_partition_door_openings.append(Vector2(rear_door_center - ROOM_DOOR_WIDTH * 0.5, rear_door_center + ROOM_DOOR_WIDTH * 0.5))
@@ -2254,13 +2258,32 @@ func _build_test_factory_building() -> void:
 			PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
 		)
 		for branch_rect in _get_corridor_branch_rectangles():
-			_append_axis_box(interior_wall_geometry, unit_box, 1, branch_rect.position.x,
-				branch_rect.position.y, branch_rect.end.y, PARTITION_HEIGHT,
-				PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
-			_append_axis_box(interior_wall_geometry, unit_box, 1, branch_rect.end.x,
-				branch_rect.position.y, branch_rect.end.y, PARTITION_HEIGHT,
-				PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
-
+			var left_branch_door_centers: Array[float] = []
+			var right_branch_door_centers: Array[float] = []
+			for assignment_value in branch_door_assignments.values():
+				var assignment: Dictionary = assignment_value
+				var wall_x := float(assignment["wall_x"])
+				var center_z := float(assignment["center_z"])
+				if is_equal_approx(wall_x, branch_rect.position.x):
+					left_branch_door_centers.append(center_z)
+				elif is_equal_approx(wall_x, branch_rect.end.x):
+					right_branch_door_centers.append(center_z)
+			var left_branch_openings: Array[Vector2] = []
+			for center_z in left_branch_door_centers:
+				left_branch_openings.append(Vector2(center_z - ROOM_DOOR_WIDTH * 0.5, center_z + ROOM_DOOR_WIDTH * 0.5))
+			var right_branch_openings: Array[Vector2] = []
+			for center_z in right_branch_door_centers:
+				right_branch_openings.append(Vector2(center_z - ROOM_DOOR_WIDTH * 0.5, center_z + ROOM_DOOR_WIDTH * 0.5))
+			_append_partition_with_door_and_passage_openings(
+				interior_wall_geometry, unit_box, 1, branch_rect.position.x,
+				branch_rect.position.y, branch_rect.end.y, left_branch_openings, [],
+				PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
+			)
+			_append_partition_with_door_and_passage_openings(
+				interior_wall_geometry, unit_box, 1, branch_rect.end.x,
+				branch_rect.position.y, branch_rect.end.y, right_branch_openings, [],
+				PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
+			)
 		if building_body_type == "Conventional Body":
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
 			# wall. Panels stop at each window and the entrance, so glazing stays clear.
@@ -2287,6 +2310,23 @@ func _build_test_factory_building() -> void:
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, 1.6, -building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
 			front_row_door_centers, true)
+		for branch_rect in _get_corridor_branch_rectangles():
+			var left_branch_door_centers: Array[float] = []
+			var right_branch_door_centers: Array[float] = []
+			for assignment_value in branch_door_assignments.values():
+				var assignment: Dictionary = assignment_value
+				var wall_x := float(assignment["wall_x"])
+				var center_z := float(assignment["center_z"])
+				if is_equal_approx(wall_x, branch_rect.position.x):
+					left_branch_door_centers.append(center_z)
+				elif is_equal_approx(wall_x, branch_rect.end.x):
+					right_branch_door_centers.append(center_z)
+			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+				1, branch_rect.position.x, branch_rect.position.y, branch_rect.end.y,
+				left_branch_door_centers, true)
+		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+				1, branch_rect.end.x, branch_rect.position.y, branch_rect.end.y,
+				right_branch_door_centers, true)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, rear_row_layout, -building_size.y * 0.5 + 0.2, -1.6)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
@@ -3121,20 +3161,16 @@ func _append_partition_detail_run(
 	# Fine low-profile skirting follows each exposed face and stops exactly at door openings.
 	for side in [-1.0, 1.0]:
 		var face_position: float = fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.018)
-		if axis == 0 and not sorted_centers.is_empty():
-			var cursor := start
-			for center in sorted_centers:
-				var opening_start := center - ROOM_DOOR_WIDTH * 0.5
-				var opening_finish := center + ROOM_DOOR_WIDTH * 0.5
-				if opening_start > cursor:
-					_append_axis_box(tool, unit_box, axis, face_position, cursor, opening_start,
-						0.12, 0.06, 0.035, floor_y + 0.001)
-				cursor = maxf(cursor, opening_finish)
-			if cursor < finish:
-				_append_axis_box(tool, unit_box, axis, face_position, cursor, finish,
+		var cursor := start
+		for center in sorted_centers:
+			var opening_start := center - ROOM_DOOR_WIDTH * 0.5
+			var opening_finish := center + ROOM_DOOR_WIDTH * 0.5
+			if opening_start > cursor:
+				_append_axis_box(tool, unit_box, axis, face_position, cursor, opening_start,
 					0.12, 0.06, 0.035, floor_y + 0.001)
-		else:
-			_append_axis_box(tool, unit_box, axis, face_position, start, finish,
+			cursor = maxf(cursor, opening_finish)
+		if cursor < finish:
+			_append_axis_box(tool, unit_box, axis, face_position, cursor, finish,
 				0.12, 0.06, 0.035, floor_y + 0.001)
 
 	# A narrow top cap gives every partition a finished edge without adding a node per wall.
@@ -3146,11 +3182,20 @@ func _append_partition_detail_run(
 			for side in [-1.0, 1.0]:
 				var frame_face: float = fixed_position + side * (PARTITION_THICKNESS * 0.5 + 0.025)
 				for jamb_side in [-1.0, 1.0]:
-					_append_box(tool, unit_box, Vector3(0.075, ROOM_DOOR_HEIGHT + 0.08, 0.045),
-						Vector3(center + jamb_side * (ROOM_DOOR_WIDTH * 0.5 + 0.0375),
-							floor_y + ROOM_DOOR_HEIGHT * 0.5, frame_face))
-				_append_box(tool, unit_box, Vector3(ROOM_DOOR_WIDTH + 0.15, 0.075, 0.045),
-					Vector3(center, floor_y + ROOM_DOOR_HEIGHT + 0.0375, frame_face))
+					if axis == 0:
+						_append_box(tool, unit_box, Vector3(0.075, ROOM_DOOR_HEIGHT + 0.08, 0.045),
+							Vector3(center + jamb_side * (ROOM_DOOR_WIDTH * 0.5 + 0.0375),
+								floor_y + ROOM_DOOR_HEIGHT * 0.5, frame_face))
+					else:
+						_append_box(tool, unit_box, Vector3(0.045, ROOM_DOOR_HEIGHT + 0.08, 0.075),
+							Vector3(frame_face, floor_y + ROOM_DOOR_HEIGHT * 0.5,
+								center + jamb_side * (ROOM_DOOR_WIDTH * 0.5 + 0.0375)))
+				if axis == 0:
+					_append_box(tool, unit_box, Vector3(ROOM_DOOR_WIDTH + 0.15, 0.075, 0.045),
+						Vector3(center, floor_y + ROOM_DOOR_HEIGHT + 0.0375, frame_face))
+				else:
+					_append_box(tool, unit_box, Vector3(0.045, 0.075, ROOM_DOOR_WIDTH + 0.15),
+						Vector3(frame_face, floor_y + ROOM_DOOR_HEIGHT + 0.0375, center))
 
 
 
@@ -3617,6 +3662,70 @@ func _get_corridor_branch_rectangles() -> Array[Rect2]:
 	return BuildingInternalLayoutScript.get_corridor_branch_rectangles(
 		corridor_layout, building_size.x, building_size.y, true
 	)
+
+
+func _get_branch_facing_room_door_assignments(rear_row_layout: Array[Dictionary]) -> Dictionary:
+	var assignments: Dictionary = {}
+	if corridor_layout != "L-shaped" and corridor_layout != "T-shaped":
+		return assignments
+	var branches := _get_corridor_branch_rectangles()
+	if branches.is_empty():
+		return assignments
+	var branch_rect: Rect2 = branches[0]
+	var branch_center_z := branch_rect.position.y + branch_rect.size.y * 0.5
+
+	if corridor_layout == "L-shaped":
+		var selected_room: Dictionary = {}
+		var best_distance := INF
+		for room_record in rear_row_layout:
+			var room_left := float(room_record["left_x"])
+			if room_left < branch_rect.end.x - 0.05:
+				continue
+			var distance := absf(room_left - branch_rect.end.x)
+			if distance < best_distance:
+				best_distance = distance
+				selected_room = room_record
+		if not selected_room.is_empty():
+			assignments[int(selected_room["column_index"])] = {
+				"wall_x": branch_rect.end.x,
+				"center_z": branch_center_z,
+				"rotation_y": PI * 0.5,
+				"entry_side": "L-branch"
+			}
+		return assignments
+
+	var left_room: Dictionary = {}
+	var right_room: Dictionary = {}
+	var left_edge_distance := INF
+	var right_edge_distance := INF
+	for room_record in rear_row_layout:
+		var room_left := float(room_record["left_x"])
+		var room_right := float(room_record["right_x"])
+		if room_right <= branch_rect.position.x + 0.05:
+			var distance_to_branch := absf(room_right - branch_rect.position.x)
+			if distance_to_branch < left_edge_distance:
+				left_edge_distance = distance_to_branch
+				left_room = room_record
+		if room_left >= branch_rect.end.x - 0.05:
+			var distance_to_branch := absf(room_left - branch_rect.end.x)
+			if distance_to_branch < right_edge_distance:
+				right_edge_distance = distance_to_branch
+				right_room = room_record
+	if not left_room.is_empty():
+		assignments[int(left_room["column_index"])] = {
+			"wall_x": branch_rect.position.x,
+			"center_z": branch_center_z,
+			"rotation_y": -PI * 0.5,
+			"entry_side": "T-left-branch"
+		}
+	if not right_room.is_empty():
+		assignments[int(right_room["column_index"])] = {
+			"wall_x": branch_rect.end.x,
+			"center_z": branch_center_z,
+			"rotation_y": PI * 0.5,
+			"entry_side": "T-right-branch"
+		}
+	return assignments
 
 
 func _get_floor_rectangular_regions(start_z: float, finish_z: float, exclusions: Array[Rect2]) -> Array[Rect2]:
@@ -4368,10 +4477,14 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.name = "EntranceDoorLeafVisual"
 		door_visual.mesh = leaf_mesh
 		door_visual.position.x = leaf_panel_offset_x
-		door_visual.material_override = door_material
 		if door_design == "Glass":
+			# Set each surface independently. A broad material_override masks the
+			# pane override and prevents the entrance from using the black door glass.
+			door_visual.set_surface_override_material(0, door_material)
 			door_visual.set_surface_override_material(1, _create_black_door_glass_material())
 			door_visual.set_meta("glass_surface_index", 1)
+		else:
+			door_visual.material_override = door_material
 			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", false)
 			door_visual.set_meta("glass_surface_material_profile", "black_reflective_opaque_architectural_door_glass")
 			door_visual.set_meta("glass_surface_base_tint", "#11161C")
@@ -4949,17 +5062,17 @@ func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[D
 	var front_capacity := BuildingInternalLayoutScript.get_row_capacity(front_segments)
 	var rear_capacity := BuildingInternalLayoutScript.get_row_capacity(rear_segments)
 	var front_count := floori(float(rooms_per_floor) * 0.5)
-	if floor_index == 0 and corridor_layout != "Cross-shaped":
+	if floor_index == 0:
 		front_count = _get_ground_front_room_count()
 		if front_count % 2 == 0:
 			front_count -= 1
 	var minimum_front := maxi(0, rooms_per_floor - rear_capacity)
 	front_count = clampi(front_count, minimum_front, mini(rooms_per_floor, front_capacity))
-	if floor_index == 0 and corridor_layout != "Cross-shaped" and front_count > 1 and front_count % 2 == 0:
+	if floor_index == 0 and front_count > 1 and front_count % 2 == 0:
 		front_count = mini(front_capacity, front_count + 1)
 	var rear_count := rooms_per_floor - front_count
 	if is_front_row:
-		var merge_lobby := floor_index == 0 and corridor_layout != "Cross-shaped" and front_segments.size() == 1
+		var merge_lobby := floor_index == 0 and front_segments.size() == 1
 		return _build_room_row_layout_in_segments(front_count, front_segments, merge_lobby)
 	return _build_room_row_layout_in_segments(rear_count, rear_segments, false)
 
@@ -5168,17 +5281,30 @@ func _build_room_door_system(building: Node3D) -> void:
 	var door_index := 0
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
+		var branch_door_assignments := _get_branch_facing_room_door_assignments(rear_row_layout)
 		for is_front_row in [false, true]:
 			var partition_z := 1.6 if is_front_row else -1.6
-			for room_layout in _get_room_layout_for_floor(floor_index, is_front_row):
+			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+			for room_layout in row_layout:
 				var center_x := float(room_layout["center_x"])
+				var branch_assignment: Dictionary = {}
+				if not is_front_row:
+					branch_assignment = branch_door_assignments.get(int(room_layout["column_index"]), {})
+				var base_rotation_y := float(branch_assignment.get("rotation_y", 0.0))
 				var door_origin := Vector3(center_x, floor_y, partition_z)
-				var left_hinge_position := door_origin + Vector3(-ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
-				var right_hinge_position := door_origin + Vector3(ROOM_DOOR_WIDTH * 0.5, 0.0, 0.0)
+				if not branch_assignment.is_empty():
+					door_origin = Vector3(float(branch_assignment["wall_x"]), floor_y, float(branch_assignment["center_z"]))
+				var door_horizontal_axis := Vector3.RIGHT.rotated(Vector3.UP, base_rotation_y)
+				var left_hinge_position := door_origin - door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
+				var right_hinge_position := door_origin + door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
 				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row else ROOM_DOOR_SWING_ANGLE
 				var room_identity := _get_room_identity_profile(floor_index, partition_z, center_x)
 				room_door_data.append({
 					"position": door_origin,
+					"base_rotation_y": base_rotation_y,
+					"corridor_branch_entry": not branch_assignment.is_empty(),
+					"corridor_entry_side": str(branch_assignment.get("entry_side", "spine")),
 					"left_hinge_position": left_hinge_position,
 					"right_hinge_position": right_hinge_position,
 					"swing_angle": swing_angle,
@@ -5219,6 +5345,7 @@ func _build_room_door_system(building: Node3D) -> void:
 				opening_target_box.size = Vector3(ROOM_DOOR_WIDTH, ROOM_DOOR_HEIGHT, 0.30)
 				opening_target_shape.shape = opening_target_box
 				opening_target_shape.position = door_origin + Vector3.UP * (ROOM_DOOR_HEIGHT * 0.5)
+				opening_target_shape.rotation.y = base_rotation_y
 				opening_target_shape.set_meta("interaction_index", door_index)
 				opening_target_area.add_child(opening_target_shape)
 				door_index += 1
@@ -5435,19 +5562,19 @@ func _get_room_door_leaf_transform(door_index: int, leaf_index: int, progress: f
 		return Transform3D.IDENTITY
 	var door_record: Dictionary = room_door_data[door_index]
 	var is_right_leaf := leaf_index == 1
+	var base_rotation_y := float(door_record.get("base_rotation_y", 0.0))
 	if str(door_record.get("door_type", room_door_type)) == "Sliding":
 		var slide_direction := 1.0 if is_right_leaf else -1.0
 		var slide_distance := ROOM_DOOR_WIDTH * 0.5 * clampf(progress, 0.0, 1.0)
-		var base_center := float(door_record["position"].x) + slide_direction * ROOM_DOOR_WIDTH * 0.25
-		var sliding_center := Vector3(base_center + slide_direction * slide_distance,
-			float(door_record["position"].y), float(door_record["position"].z))
-		var sliding_basis := Basis(Vector3.UP, PI) if is_right_leaf else Basis.IDENTITY
+		var horizontal_axis := Vector3.RIGHT.rotated(Vector3.UP, base_rotation_y)
+		var sliding_center: Vector3 = door_record["position"] + horizontal_axis * slide_direction * (ROOM_DOOR_WIDTH * 0.25 + slide_distance)
+		var sliding_basis := Basis(Vector3.UP, base_rotation_y + (PI if is_right_leaf else 0.0))
 		return Transform3D(sliding_basis, sliding_center)
 	var hinge_position: Vector3 = door_record["right_hinge_position"] if is_right_leaf else door_record["left_hinge_position"]
 	var swing_angle := float(door_record["swing_angle"]) * clampf(progress, 0.0, 1.0)
 	if is_right_leaf:
 		swing_angle = PI - swing_angle
-	var rotation_basis := Basis(Vector3.UP, swing_angle)
+	var rotation_basis := Basis(Vector3.UP, base_rotation_y + swing_angle)
 	var leaf_center := hinge_position + rotation_basis * Vector3(ROOM_DOOR_WIDTH * 0.25, 0.0, 0.0)
 	return Transform3D(rotation_basis, leaf_center)
 
