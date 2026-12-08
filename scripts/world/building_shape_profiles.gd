@@ -271,6 +271,10 @@ static func get_max_supported_rooms_per_floor(
 	minimum_room_width: float = ROOM_WINDOW_BAY_CLEARANCE,
 	reserve_stairwell: bool = true
 ) -> int:
+	# Circle changes only the perimeter shell. Room counts and core clearance
+	# must therefore match the same orthogonal Square interior configuration.
+	if normalise(shape) == "Circle":
+		return get_max_supported_rooms_per_floor("Square", width, depth, minimum_room_width, reserve_stairwell)
 	var outline := get_outline(shape, width, depth)
 	if reserve_stairwell and not _rect_inside(outline, STAIR_CLEARANCE):
 		return 0
