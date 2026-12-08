@@ -135,14 +135,16 @@ func _run_internal_layout_smoke() -> void:
 			"Staircase entry-lobby floor %d must have a box collider matching its visible slab at the exact floor height." % floor_number
 		):
 			return
+		actual_stair_lobby_floor_collisions += 1
 		var ray_from := initial_stair_root.to_global(Vector3(0.0, floor_y + 0.35, lobby_center_z))
 		var ray_to := initial_stair_root.to_global(Vector3(0.0, floor_y - 0.15, lobby_center_z))
 		var lobby_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
 		var lobby_hit := factory.get_world_3d().direct_space_state.intersect_ray(lobby_query)
+		var lobby_hit_position: Vector3 = lobby_hit.get("position", Vector3.ZERO)
 		if not _check(
 			not lobby_hit.is_empty()
 			and lobby_hit.get("collider") == initial_stair_collision
-			and absf(float((lobby_hit.get("position") as Vector3).y) - initial_stair_root.to_global(Vector3(0.0, floor_y, lobby_center_z)).y) < 0.04,
+			and absf(lobby_hit_position.y - initial_stair_root.to_global(Vector3(0.0, floor_y, lobby_center_z)).y) < 0.04,
 			"The player must have a physical floor beneath the staircase-room lobby on upper floor %d; the old version allowed falling through." % floor_number
 		):
 			return
