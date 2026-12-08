@@ -2551,7 +2551,7 @@ func _run_test_factory_test() -> void:
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	var compact_multi_interior := minimum_multi_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	if compact_multi_interior == null or compact_multi_interior.mesh == null or compact_multi_interior.mesh.get_surface_count() != 2 or not bool(compact_multi_interior.get_meta("wall_ceiling_merged_mesh", false)):
+	if not compact_stair_void.size.is_zero_approx() or compact_multi_interior == null or compact_multi_interior.mesh == null or compact_multi_interior.mesh.get_surface_count() != 2 or not bool(compact_multi_interior.get_meta("wall_ceiling_merged_mesh", false)):
 		_fail("The compact multi-floor building must generate the same shared flat ceiling and full-height wall mesh.")
 		return
 
