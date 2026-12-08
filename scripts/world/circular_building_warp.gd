@@ -103,6 +103,10 @@ static func map_point(point: Vector3, footprint: Vector2) -> Vector3:
 	var radius := get_shell_radius(footprint)
 	var front_back_distance := absf(absf(point.z) - half_depth)
 	var side_distance := absf(absf(point.x) - half_width)
+	# Preserve origins and any non-perimeter vertices inside shell-mounted
+	# containers (for example the root transform of the window-system node).
+	if minf(front_back_distance, side_distance) > 2.0:
+		return point
 	if front_back_distance <= side_distance:
 		var clamped_x := clampf(point.x, -radius, radius)
 		var boundary_z := sqrt(maxf(0.0, radius * radius - clamped_x * clamped_x))
