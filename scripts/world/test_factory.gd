@@ -2271,6 +2271,20 @@ func _build_test_factory_building() -> void:
 				if is_equal_approx(region.end.y, building_size.y * 0.5):
 					_append_circular_room_floor_extension(room_floor_geometry, floor_y, region.position.x, region.end.x, true, false)
 					_append_circular_room_floor_extension(room_floor_finish_geometry, floor_y, region.position.x, region.end.x, true, true)
+			for region in rear_floor_regions:
+				if is_equal_approx(region.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
+					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
+				if is_equal_approx(region.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
+					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
+			for region in front_floor_regions:
+				if is_equal_approx(region.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
+					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
+				if is_equal_approx(region.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
+					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
 		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
 			corridor_spine_regions,
 			true, open_bottom_slab_mesh, stair_surface_plane)
@@ -3427,6 +3441,14 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 						float(room_record.get("left_x", 0.0)) + POP_ROOM_DETAIL_EDGE_CLEARANCE,
 						float(room_record.get("right_x", 0.0)) - POP_ROOM_DETAIL_EDGE_CLEARANCE,
 						is_front_row
+					)
+					if float(room_record.get("left_x", 0.0)) <= -building_size.x * 0.5 + 0.21:
+						_append_circular_room_side_ceiling_extension(
+							geometry, ceiling_y, room_bounds.position.y, room_bounds.end.y, false
+						)
+					if float(room_record.get("right_x", 0.0)) >= building_size.x * 0.5 - 0.21:
+						_append_circular_room_side_ceiling_extension(
+							geometry, ceiling_y, room_bounds.position.y, room_bounds.end.y, true
 					)
 
 		# The corridor is its own continuous POP bay, joined edge-to-edge with the rooms.
@@ -5544,6 +5566,95 @@ func _append_circular_room_ceiling_extension(
 		else:
 			_append_planar_mesh_triangle(tool, p0, p1, p2)
 			_append_planar_mesh_triangle(tool, p0, p2, p3)
+
+
+func _append_circular_room_side_floor_extension(
+	tool: SurfaceTool,
+	floor_y: float,
+	start_z: float,
+	finish_z: float,
+	is_right_side: bool,
+	finish_only: bool
+) -> void:
+	if building_shape != "Circle" or finish_z <= start_z + 0.001:
+		return
+	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var half_width := building_size.x * 0.5
+	var side_sign := 1.0 if is_right_side else -1.0
+	var inner_x := side_sign * half_width
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.5))
+	for segment_index in range(segment_count):
+		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
+		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - z0 * z0))
+		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - z1 * z1))
+		var outer_x0 := side_sign * maxf(half_width, boundary0 - WALL_THICKNESS * 0.5)
+		var outer_x1 := side_sign * maxf(half_width, boundary1 - WALL_THICKNESS * 0.5)
+		if absf(outer_x0 - inner_x) <= 0.001 and absf(outer_x1 - inner_x) <= 0.001:
+			continue
+		var top_y := floor_y + (FLOOR_FINISH_SURFACE_OFFSET if finish_only else 0.0)
+		var p0 := Vector3(inner_x, top_y, z0)
+		var p1 := Vector3(outer_x0, top_y, z0)
+		var p2 := Vector3(outer_x1, top_y, z1)
+		var p3 := Vector3(inner_x, top_y, z1)
+		if is_right_side:
+			_append_planar_mesh_triangle(tool, p0, p2, p1)
+			_append_planar_mesh_triangle(tool, p0, p3, p2)
+		else:
+			_append_planar_mesh_triangle(tool, p0, p1, p2)
+			_append_planar_mesh_triangle(tool, p0, p2, p3)
+		if finish_only:
+			continue
+		var bottom_y := floor_y - FLOOR_SLAB_THICKNESS
+		var q0 := Vector3(inner_x, bottom_y, z0)
+		var q1 := Vector3(outer_x0, bottom_y, z0)
+		var q2 := Vector3(outer_x1, bottom_y, z1)
+		var q3 := Vector3(inner_x, bottom_y, z1)
+		if is_right_side:
+			_append_planar_mesh_triangle(tool, q0, q1, q2)
+			_append_planar_mesh_triangle(tool, q0, q2, q3)
+			_append_planar_mesh_triangle(tool, p1, p2, q2)
+			_append_planar_mesh_triangle(tool, p1, q2, q1)
+		else:
+			_append_planar_mesh_triangle(tool, q0, q2, q1)
+			_append_planar_mesh_triangle(tool, q0, q3, q2)
+			_append_planar_mesh_triangle(tool, p1, q2, p2)
+			_append_planar_mesh_triangle(tool, p1, q1, q2)
+
+
+func _append_circular_room_side_ceiling_extension(
+	tool: SurfaceTool,
+	ceiling_y: float,
+	start_z: float,
+	finish_z: float,
+	is_right_side: bool
+) -> void:
+	if building_shape != "Circle" or finish_z <= start_z + 0.001:
+		return
+	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var half_width := building_size.x * 0.5
+	var side_sign := 1.0 if is_right_side else -1.0
+	var inner_x := side_sign * (half_width - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.5))
+	for segment_index in range(segment_count):
+		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
+		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - z0 * z0))
+		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - z1 * z1))
+		var outer_x0 := side_sign * maxf(absf(inner_x), boundary0 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		var outer_x1 := side_sign * maxf(absf(inner_x), boundary1 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		if absf(outer_x0 - inner_x) <= 0.001 and absf(outer_x1 - inner_x) <= 0.001:
+			continue
+		var p0 := Vector3(inner_x, ceiling_y, z0)
+		var p1 := Vector3(outer_x0, ceiling_y, z0)
+		var p2 := Vector3(outer_x1, ceiling_y, z1)
+		var p3 := Vector3(inner_x, ceiling_y, z1)
+		if is_right_side:
+			_append_planar_mesh_triangle(tool, p0, p1, p2)
+			_append_planar_mesh_triangle(tool, p0, p2, p3)
+		else:
+			_append_planar_mesh_triangle(tool, p0, p2, p1)
+			_append_planar_mesh_triangle(tool, p0, p3, p2)
 
 
 func _append_room_row_dividers(
