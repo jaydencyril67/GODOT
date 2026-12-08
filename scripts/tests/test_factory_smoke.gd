@@ -521,13 +521,13 @@ func _run_test_factory_test() -> void:
 
 	# The ceiling rebuild deliberately removes the slab underside from the render
 	# mesh. Prove that the separate walkable floor supports remain in physics.
-	var expected_floor_collision_count := 3 + 9 * 3
+	var expected_floor_collision_count := 174
 	var actual_floor_collision_count := 0
 	for collision_child in building_collision.get_children():
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor"):
 			actual_floor_collision_count += 1
 	if actual_floor_collision_count != expected_floor_collision_count:
-		_fail("The integrated floor system must retain 30 dedicated walkable slab collision regions with external stairs; found %d." % actual_floor_collision_count)
+		_fail("The integrated floor system must retain 174 dedicated walkable slab collision regions around the internal elevator and staircase cores; found %d." % actual_floor_collision_count)
 		return
 	if int(building.get_meta("floor_plate_collision_shape_count", -1)) != expected_floor_collision_count:
 		_fail("The building must report the same verified walkable floor collider count as its shared physics body.")
@@ -742,7 +742,7 @@ func _run_test_factory_test() -> void:
 		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
 		return
 	if interior_floors.material_override != null or int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_floors.get_meta("room_floor_zone_count", -1)) != 20 or int(interior_floors.get_meta("corridor_floor_zone_count", -1)) != 10 or int(interior_floors.get_meta("structural_surface_count", -1)) != 2 or interior_floors.get_meta("pattern_surface_indices") != [2, 3] or not bool(interior_floors.get_meta("floor_pattern_repeat_enabled", false)) or not is_equal_approx(float(interior_floors.get_meta("floor_tile_size_metres", -1.0)), 0.8) or not is_equal_approx(float(interior_floors.get_meta("grout_width_metres", -1.0)), 0.0094):
-		_fail("Room and corridor floors must cover their interior zones with 0.8 m square tiles and subtle grout; the external stair finish stays separate.")
+		_fail("Room and corridor floors must cover their interior zones with 0.8 m square tiles and subtle grout; the internal stair finish stays in its dedicated stairwell room.")
 		return
 	if room_floor_material == corridor_floor_material:
 		_fail("Room and corridor zones must not share the same finish material.")
@@ -1038,7 +1038,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("stair_surface_finish_tread_count", -1)) != 216 or int(building.get_meta("stair_surface_finish_landing_count", -1)) != 18 or int(building.get_meta("stair_surface_finish_render_batch_count", -1)) != 1:
 		_fail("All 216 stair treads and 18 landings must receive one combined satin surface finish.")
 		return
-	var stair_surface_finish_visual := building.find_child("ExternalStairWalkableFinishes", true, false) as MeshInstance3D
+	var stair_surface_finish_visual := building.find_child("InternalStairWalkableFinishes", true, false) as MeshInstance3D
 	if (
 		interior_floors == null
 		or int(interior_floors.get_meta("stair_surface_index", -1)) != -1
@@ -1050,17 +1050,17 @@ func _run_test_factory_test() -> void:
 		or int(stair_surface_finish_visual.get_meta("tread_surface_count", -1)) != 216
 		or int(stair_surface_finish_visual.get_meta("landing_surface_count", -1)) != 28
 	):
-		_fail("The external staircase must own the tread and landing finish mesh; the main building floor mesh must contain no stair surfaces.")
+		_fail("The dedicated internal staircase room must own the tread and landing finish mesh; the main building floor mesh must contain no stair surfaces.")
 		return
 	var stair_surface_finish_material := stair_surface_finish_visual.material_override as ShaderMaterial
 	if stair_surface_finish_material == null or stair_surface_finish_material.get_shader_parameter("floor_pattern_texture") != floor_tile_texture or stair_surface_finish_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD") or not is_equal_approx(float(stair_surface_finish_material.get_shader_parameter("surface_roughness")), 0.82):
-		_fail("External stair surfaces must reuse the shared tile map with a satin finish.")
+		_fail("Internal stair surfaces must reuse the shared tile map with a satin finish.")
 		return
 	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("External stair surface finishing must remain one low-cost, shadow-free geometry batch.")
+		_fail("Internal stair surface finishing must remain one low-cost, shadow-free geometry batch.")
 		return
 	if not factory_source.contains("func _append_switchback_stair_surface_finishes(") or not factory_source.contains("_append_switchback_stair_surface_finishes(external_stair_surface_geometry, stair_surface_plane, floor_y)"):
-		_fail("The external staircase must build its tread and landing finishes inside the separate tower.")
+		_fail("The internal staircase room must build its tread and landing finishes in its dedicated room.")
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
@@ -1142,7 +1142,7 @@ func _run_test_factory_test() -> void:
 		_fail("Every visible stair flight needs a walkable continuous ramp collider.")
 		return
 	if int(building.get_meta("stair_ramp_collision_nodes", -1)) != 18 or int(building.get_meta("stair_landing_collision_nodes", -1)) != 18:
-		_fail("The separate external stair collider must contain all 18 ramps and 18 landing platforms.")
+		_fail("The internal stairwell collider must contain all 18 ramps and 18 landing platforms.")
 		return
 	var ramp_collision_count := 0
 	var landing_collision_count := 0
