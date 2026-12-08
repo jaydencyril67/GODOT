@@ -580,6 +580,11 @@ func _run_test_factory_test() -> void:
 		return
 	var saved_room_count := int(factory.get("rooms_per_floor"))
 	factory.set("rooms_per_floor", 27)
+	factory.call("_sync_floor_count_derived_values")
+	var clamped_capacity_room_count := int(factory.get("rooms_per_floor"))
+	if clamped_capacity_room_count != int(building.get_meta("maximum_supported_rooms_per_floor", -1)):
+		_fail("Room-count changes must clamp to the calculated footprint capacity before laying out the entrance.")
+		return
 	var maximum_capacity_lobby_width := 0.0
 	var maximum_capacity_front_layout: Array = factory.call("_get_room_layout_for_floor", 0, true)
 	for maximum_capacity_room in maximum_capacity_front_layout:
@@ -588,6 +593,7 @@ func _run_test_factory_test() -> void:
 			break
 	var maximum_capacity_entry_width := float(factory.call("_get_front_entry_door_width"))
 	factory.set("rooms_per_floor", saved_room_count)
+	factory.call("_sync_floor_count_derived_values")
 	if maximum_capacity_lobby_width <= 0.0 or maximum_capacity_entry_width > maximum_capacity_lobby_width - 0.29 or maximum_capacity_entry_width < 4.8:
 		_fail("At maximum room capacity, the entrance opening must adapt to its own lobby bay and preserve both structural piers.")
 		return
