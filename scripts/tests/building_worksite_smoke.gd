@@ -226,20 +226,18 @@ func _run_building_worksite_test() -> void:
 	var roof_access_button := worksite.find_child("BuildingAutomaticRoofAccessButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
+	var vertical_access_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
+	var corridor_layout_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
-	var first_page := worksite.find_child("BuildingConfigurationPage_0", true, false) as GridContainer
-	var second_page := worksite.find_child("BuildingConfigurationPage_1", true, false) as GridContainer
-	var page_previous := worksite.find_child("BuildingConfigurationPagePrevious", true, false) as Button
-	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
-	var page_indicator := worksite.find_child("BuildingConfigurationPageIndicator", true, false) as Label
+	var component_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
 	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
 	var actions_row := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or first_page == null or second_page == null or page_previous == null or page_next == null or page_indicator == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
-		_fail("The Worksite must expose the same framed header, component grid, centered pagination and bottom actions as the phone research scene.")
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
 		_fail("The Worksite header must keep the responsive back, centered title and right-side workspace status columns.")
@@ -247,14 +245,19 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if (first_page.columns != 2 and first_page.columns != 3) or first_page.get_child_count() != 6 or second_page.get_child_count() != 6:
-		_fail("The Worksite must expose six structural settings and seven secondary settings across two pages.")
+	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 14 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
+		_fail("All fourteen building settings must be visible together in a single responsive grid with at least three tiles per row.")
+		return
+	for tile in component_grid.get_children():
+		var configuration_tile := tile as Button
+		if configuration_tile == null or configuration_tile.get_parent() != component_grid or not bool(configuration_tile.get_meta("building_configuration_component", false)):
+			_fail("Every Worksite configuration tile must belong to the shared custom component grid.")
+			return
+	if worksite.find_child("BuildingConfigurationPages", true, false) != null or worksite.find_child("BuildingConfigurationPageNavigation", true, false) != null or worksite.find_child("BuildingConfigurationPagePrevious", true, false) != null or worksite.find_child("BuildingConfigurationPageNext", true, false) != null or worksite.find_child("BuildingConfigurationPageIndicator", true, false) != null:
+		_fail("The Building Worksite must not contain pagination containers, arrows or page indicators.")
 		return
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
-		return
-	if not first_page.visible or second_page.visible or page_indicator.text != "PAGE 1 / 2" or not page_previous.disabled or page_next.disabled:
-		_fail("The first Worksite page must display PAGE 1 / 2 with only the previous arrow disabled.")
 		return
 	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nDOUBLE-STEP COVE TRAY" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
@@ -326,14 +329,6 @@ func _run_building_worksite_test() -> void:
 	if str(worksite.get_meta("selected_building_shape", "")) != "Square":
 		_fail("The Worksite must restore Square before validating the default footprint capacity.")
 		return
-	page_next.pressed.emit()
-	await process_frame
-	if first_page.visible or not second_page.visible or page_indicator.text != "PAGE 2 / 2" or page_previous.disabled:
-		_fail("The Building Worksite must navigate to the second settings page.")
-		return
-	page_previous.pressed.emit()
-	await process_frame
-
 	roof_access_button.pressed.emit()
 	await process_frame
 	var roof_access_modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
