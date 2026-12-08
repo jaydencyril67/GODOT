@@ -407,6 +407,14 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("All three POP ceiling designs must generate physical gypsum cornices, coffer ribs/panel frames and concentric medallion mouldings.")
 		return
+	if (
+		not factory_source.contains("const PARTITION_HEIGHT := WALL_HEIGHT")
+		or not factory_source.contains("PARTITION_TOP_CAP_HEIGHT, PARTITION_HEIGHT - PARTITION_TOP_CAP_HEIGHT * 0.5")
+		or not factory_source.contains("PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y")
+		or not factory_source.contains("var wall_center_y := floor_y - FLOOR_BASE_EMBED_DEPTH + PARTITION_HEIGHT * 0.5")
+	):
+		_fail("Room, corridor, branch and stairwell walls must use the shared full-height slab-aligned partition datum.")
+		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], floor_count > 1") != 1 or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1, [], false") != 1:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and the east lift opening and west stair entrance must remain clear.")
 		return
@@ -1104,6 +1112,16 @@ func _run_test_factory_test() -> void:
 	var interior_floor_bounds := interior_floors.mesh.get_aabb()
 	var interior_wall_bounds := interior_walls.mesh.get_aabb()
 	var interior_ceiling_bounds := interior_ceilings.mesh.get_aabb()
+	var expected_partition_top_y := float(building.get_meta("floor_count", 0)) * float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0))
+	var partition_top_clearance := float(interior_walls.get_meta("partition_top_clearance_to_upper_slab_metres", INF))
+	if (
+		not bool(interior_walls.get_meta("partition_top_joins_upper_slab", false))
+		or absf(partition_top_clearance) > 0.0001
+		or absf(interior_wall_bounds.end.y - expected_partition_top_y) > 0.01
+		or not is_equal_approx(float(interior_walls.get_meta("partition_height_metres", 0.0)), float(building.get_meta("interior_partition_height_metres", -1.0)))
+	):
+		_fail("Internal partition tops must join the ceiling/slab underside on every floor without a head gap. Wall mesh top %.3f m; expected %.3f m; clearance %.4f m." % [interior_wall_bounds.end.y, expected_partition_top_y, partition_top_clearance])
+		return
 	var building_bounds := building_visual_bounds.merge(interior_floor_bounds).merge(interior_wall_bounds).merge(interior_ceiling_bounds)
 	var expected_structure_height := float(building.get_meta("total_height_metres", 0.0))
 	if building_bounds.size.y < expected_structure_height - 0.5 or building_bounds.size.y > expected_structure_height + 0.2:
