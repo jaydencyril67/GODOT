@@ -83,8 +83,8 @@ jobs:
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
       test_name: Building Worksite custom buttons, sliders, cards, dropdowns and modal controls
-      script_path: scripts/tests/building_worksite_smoke.gd
-      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+      script_path: scripts/tests/building_worksite_theme_smoke.gd
+      pass_marker: "BUILDING_WORKSITE_THEME_SMOKE_TEST: PASS"
       log_name: building-worksite-ui-smoke.log
 
   security-building-performance:
