@@ -1992,7 +1992,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_tread_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_landing_count", (floor_count - 1) * 2)
 	building.set_meta("stair_opening_count", 0)
-	building.set_meta("external_staircase_opening_count", floor_count if floor_count > 1 else 0)
+	building.set_meta("external_staircase_opening_count", 0)
 	building.set_meta("stair_ramp_collision_count", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_count", (floor_count - 1) * 2)
 	building.set_meta("stair_tread_nosing_count", (floor_count - 1) * 2 * STAIR_STEPS_PER_FLIGHT)
