@@ -170,6 +170,16 @@ func _run_window_orientation_test() -> void:
 	if facade_glass_mesh == null or not _mesh_surface_faces_box_outward(facade_glass_mesh, 10.0, 8.0):
 		_fail("Skyscraper curtain-wall glass winding must face outward on front, rear, left and right elevations.")
 		return
+	var awning_pane_mesh := factory.call("_create_skyscraper_awning_window_pane_mesh", 2.4, 1.8) as ArrayMesh
+	if awning_pane_mesh == null or not _mesh_surface_faces_expected_normal(awning_pane_mesh, 0, Vector3.BACK):
+		_fail("Skyscraper operable awning glass must retain an outward-facing local front surface.")
+		return
+	for outward_normal in [Vector3.BACK, Vector3.FORWARD]:
+		var tangent_axis := Vector3.RIGHT if outward_normal.z > 0.0 else Vector3.LEFT
+		var awning_basis := Basis(tangent_axis, Vector3.UP, outward_normal)
+		if (awning_basis * Vector3.BACK).normalized().dot(outward_normal) < 0.999:
+			_fail("Skyscraper front/rear awning glass transforms must keep their reflective face outside.")
+			return
 
 	# Exterior reflection is front-face only; the room-facing side stays visible but matte.
 	var glass_shader_code := shared_glass.shader.code if shared_glass.shader != null else ""
