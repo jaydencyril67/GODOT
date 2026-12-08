@@ -438,13 +438,24 @@ func _configure_action_buttons() -> void:
 	for child in _actions.get_children():
 		if child is Button and child.visible:
 			visible_buttons.append(child)
-	var button_count := visible_buttons.size()
 	for button in visible_buttons:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.size_flags_stretch_ratio = 1.0
 		button.custom_minimum_size.x = 0.0
 	# Equal stretch ratios divide the complete row among only visible buttons.
 	# One visible button therefore receives the entire row; three receive thirds.
+func add_action_button(button_text: String, action: Callable, primary: bool = false) -> Button:
+	var button := Button.new()
+	button.text = button_text.to_upper()
+	button.custom_minimum_size = Vector2(0.0, _confirm_button.custom_minimum_size.y)
+	_style_button(button, primary)
+	button.pressed.connect(func() -> void:
+		if action.is_valid():
+			action.call()
+	)
+	_actions.add_child(button)
+	_configure_action_buttons()
+	return button
 
 func _clear_custom_content() -> void:
 	_close_custom_picker()
