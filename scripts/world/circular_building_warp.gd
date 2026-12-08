@@ -137,14 +137,55 @@ static func _warp_collision_shape(
 	var source := collision.shape as ConcavePolygonShape3D
 	var old_faces := source.get_faces()
 	var mapped_faces := PackedVector3Array()
-	mapped_faces.resize(old_faces.size())
 	var inverse_new := new_transform.affine_inverse()
-	for index in range(old_faces.size()):
-		var old_point := old_transform * old_faces[index]
-		mapped_faces[index] = inverse_new * map_point(old_point, footprint)
+	for triangle_index in range(floori(float(old_faces.size()) / 3.0)):
+		_append_warped_collision_triangle(
+			mapped_faces,
+			old_faces[triangle_index * 3],
+			old_faces[triangle_index * 3 + 1],
+			old_faces[triangle_index * 3 + 2],
+			old_transform, inverse_new, footprint, 0
+		)
 	var result := ConcavePolygonShape3D.new()
 	result.set_faces(mapped_faces)
 	collision.shape = result
+
+
+static func _append_warped_collision_triangle(
+	faces: PackedVector3Array,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	old_transform: Transform3D,
+	inverse_new: Transform3D,
+	footprint: Vector2,
+	depth: int
+) -> void:
+	var mapped_a := map_point(old_transform * a, footprint)
+	var mapped_b := map_point(old_transform * b, footprint)
+	var mapped_c := map_point(old_transform * c, footprint)
+	var ab := (a + b) * 0.5
+	var bc := (b + c) * 0.5
+	var ca_mid := (c + a) * 0.5
+	var mapped_ab := map_point(old_transform * ab, footprint)
+	var mapped_bc := map_point(old_transform * bc, footprint)
+	var mapped_ca := map_point(old_transform * ca_mid, footprint)
+	var curve_error := maxf(
+		(mapped_ab - (mapped_a + mapped_b) * 0.5).length(),
+		maxf(
+			(mapped_bc - (mapped_b + mapped_c) * 0.5).length(),
+			(mapped_ca - (mapped_c + mapped_a) * 0.5).length()
+		)
+	)
+	if depth < MAX_TESSELLATION_DEPTH and curve_error > MAX_CURVE_ERROR_METRES:
+		_append_warped_collision_triangle(faces, a, ab, ca_mid, old_transform, inverse_new, footprint, depth + 1)
+		_append_warped_collision_triangle(faces, ab, b, bc, old_transform, inverse_new, footprint, depth + 1)
+		_append_warped_collision_triangle(faces, ca_mid, bc, c, old_transform, inverse_new, footprint, depth + 1)
+		_append_warped_collision_triangle(faces, ab, bc, ca_mid, old_transform, inverse_new, footprint, depth + 1)
+		return
+	faces.append(inverse_new * mapped_a)
+	faces.append(inverse_new * mapped_b)
+	faces.append(inverse_new * mapped_c)
 
 
 static func _warp_mesh(
