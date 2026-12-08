@@ -298,15 +298,15 @@ func _run_internal_layout_smoke() -> void:
 		if expected_branches > 0:
 			var pop_arrays: Array = pop_visual.mesh.surface_get_arrays(int(pop_visual.get_meta("ceiling_surface_index", 5)))
 			var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
+			var branch_ceiling_vertex_count := 0
+			var branch_ceiling_min_y := INF
+			var branch_ceiling_max_y := -INF
 			for branch_rect_value in expected_branch_rectangles:
 				var branch_rect: Rect2 = branch_rect_value
 				var branch_min_x := branch_rect.position.x + 0.025
 				var branch_max_x := branch_rect.end.x - 0.025
 				var branch_min_z := branch_rect.position.y + 0.025
 				var branch_max_z := -1.64
-				var branch_ceiling_vertex_count := 0
-				var branch_ceiling_min_y := INF
-				var branch_ceiling_max_y := -INF
 				for ceiling_vertex in pop_vertices:
 					if ceiling_vertex.x < branch_min_x or ceiling_vertex.x > branch_max_x or ceiling_vertex.z < branch_min_z or ceiling_vertex.z > branch_max_z:
 						continue
@@ -315,8 +315,8 @@ func _run_internal_layout_smoke() -> void:
 					branch_ceiling_vertex_count += 1
 					branch_ceiling_min_y = minf(branch_ceiling_min_y, ceiling_vertex.y)
 					branch_ceiling_max_y = maxf(branch_ceiling_max_y, ceiling_vertex.y)
-			if not _check(branch_ceiling_vertex_count > 100 and branch_ceiling_max_y <= 3.41 and branch_ceiling_min_y > 2.7, "%s must render a real lowered POP ceiling surface across every branch corridor. Branch ceiling vertices: %d, vertical range: %.3f..%.3f m" % [layout_name, branch_ceiling_vertex_count, branch_ceiling_min_y, branch_ceiling_max_y]):
-					return
+			if not _check(branch_ceiling_vertex_count > expected_branches * 100 and branch_ceiling_max_y <= 3.41 and branch_ceiling_min_y > 2.7, "%s must render a real lowered POP ceiling surface across every branch corridor. Branch ceiling vertices: %d, vertical range: %.3f..%.3f m" % [layout_name, branch_ceiling_vertex_count, branch_ceiling_min_y, branch_ceiling_max_y]):
+				return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
 		var branch_door_counts_by_floor: Dictionary = {}
