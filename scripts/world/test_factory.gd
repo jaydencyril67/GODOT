@@ -31,8 +31,8 @@ const POP_SUSPENDED_CEILING_DROP_METRES := 0.18
 const POP_PROFILE_EDGE_DROP_METRES := PopCeilingBuilder.PERIMETER_RECESS_DEPTH_METRES
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
-# Walls begin 4 cm below the floor datum; add that embed back so their top
-# terminates flush against the next slab underside instead of leaving a gap.
+# Perimeter walls begin 4 cm below the floor datum; add that embed back so
+# their top terminates flush against the next structural slab underside.
 const WALL_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
@@ -3032,7 +3032,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("fixture_count", floor_count * (rooms_per_floor + 8))
 	interior_floor_visual.set_meta("room_fixture_count", floor_count * rooms_per_floor)
 	interior_floor_visual.set_meta("corridor_fixture_count", floor_count * 8)
-	interior_floor_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
 	interior_floor_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
 	interior_floor_visual.set_meta("ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
 	interior_floor_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
