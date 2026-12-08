@@ -4843,9 +4843,12 @@ func _set_entrance_door_leaf_open(leaf_index: int, open: bool) -> void:
 	entrance_door_leaf_tweens[leaf_index] = tween
 	if room_door_type == "Sliding":
 		var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
+		var target_position := Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22)
+		if building_shape == "Circle":
+			target_position = CircularBuildingWarpScript.map_point(target_position, building_size)
 		tween.tween_property(
 			door_leaf, "position",
-			Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22),
+			target_position,
 			ENTRANCE_DOOR_TRANSITION_SECONDS
 		).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	else:
@@ -4911,7 +4914,7 @@ func _is_player_on_entrance_exterior_side() -> bool:
 		return true
 	if is_instance_valid(entrance_door_system):
 		var local_player_position := entrance_door_system.to_local(player.global_position)
-		var entrance_plane_z := building_size.y * 0.5 + 0.22
+		var entrance_plane_z := _get_building_front_edge_metres() + 0.22
 		return local_player_position.z >= entrance_plane_z - 0.25
 	return player.global_position.z >= 0.0
 
