@@ -57,7 +57,14 @@ func _run_building_worksite_test() -> void:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
 	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
-		_fail("The default 48 × 32 m Test Factory must calculate room dimensions from its footprint and selected room count, without fixed room-size limits.")
+		_fail("Default room-capacity metadata mismatch: auto=%s, mode=%s, max=%s, shape=%s, width=%s, depth=%s." % [
+			str(factory.get_meta("room_dimensions_auto_calculated", false)),
+			str(factory.get_meta("room_sizing_mode", "")),
+			str(factory.get_meta("maximum_supported_rooms_per_floor", -1)),
+			str(factory.get("building_shape")),
+			str(factory.get("building_size").x),
+			str(factory.get("building_size").y)
+		])
 		return
 	if int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) < 2 or int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0)) >= 12 or int(factory.call("get_max_supported_rooms_per_floor", 60.0, 32.0)) < 13 or int(factory.call("get_max_supported_rooms_per_floor", 348.0, 32.0)) != 100:
 		_fail("The capacity calculator must support smaller buildings with fewer rooms, unlock more than twelve rooms at 60 m, and support one hundred at 348 × 32 m.")
