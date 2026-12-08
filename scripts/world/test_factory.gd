@@ -1887,7 +1887,7 @@ func _build_test_factory_building() -> void:
 	var entrance_is_sliding := room_door_type == "Sliding"
 	var entrance_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if entrance_is_sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
 	var entrance_pair_width := entrance_leaf_width * 2.0
-	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "active_leaf_with_independent_secondary_wide_access_push_pull"
+	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "paired_synchronized_push_pull_swing"
 	building.set_meta("front_entry_glass_panel_count", 5 if entrance_uses_glazing else 3)
 	building.set_meta("front_entry_fixed_glass_panel_count", 3)
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
@@ -1898,9 +1898,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_wide_clear_passage_width_metres", entrance_pair_width)
 	building.set_meta("front_entry_door_primary_leaf_index", 0)
 	building.set_meta("front_entry_door_primary_leaf_active_by_default", not entrance_is_sliding)
-	building.set_meta("front_entry_door_secondary_leaf_independent", not entrance_is_sliding)
-	building.set_meta("front_entry_door_secondary_leaf_role", "paired_sliding_leaf" if entrance_is_sliding else "independent_wide_access")
-	building.set_meta("front_entry_door_normal_opening_mode", "paired_sliding" if entrance_is_sliding else "single_active_leaf")
+	building.set_meta("front_entry_door_secondary_leaf_independent", false)
+	building.set_meta("front_entry_door_secondary_leaf_role", "paired_sliding_leaf" if entrance_is_sliding else "paired_swing_leaf")
+	building.set_meta("front_entry_door_normal_opening_mode", "paired_sliding" if entrance_is_sliding else "paired_synchronized_swing")
 	building.set_meta("front_entry_door_push_pull_direction_profile", "not_applicable" if entrance_is_sliding else "push_from_exterior_pull_from_interior")
 	building.set_meta("front_entry_door_state", "closed")
 	building.set_meta("front_entry_door_type", room_door_type)
