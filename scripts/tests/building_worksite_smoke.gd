@@ -97,8 +97,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
 		_fail("The Building Engine must reject values outside the supported 2–100 room-count range.")
 		return
-	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "building_shape_generation":
-		_fail("Unimplemented non-square shape selections must fail explicitly instead of silently producing a square building.")
+	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "configuration_validation":
+		_fail("The shape catalogue must reject every shape except Square and Circle.")
 		return
 	if (
 		not bool(factory.call("can_support_vertical_access", 1, 10.0))
@@ -285,19 +285,27 @@ func _run_building_worksite_test() -> void:
 	building_shape_button.pressed.emit()
 	await process_frame
 	var shape_grid := root.find_child("BuildingShapeGrid", true, false) as GridContainer
-	if shape_grid == null or shape_grid.get_child_count() != 15:
-		_fail("The Building Worksite must display all fifteen structural shape choices.")
+	if shape_grid == null or shape_grid.get_child_count() != 2:
+		_fail("The Building Worksite must display exactly two structural shapes: Square and Circle.")
 		return
-	var star_option: Button
+	var square_option: Button
+	var circle_option: Button
 	for child in shape_grid.get_children():
 		var option := child as Button
-		if option != null and str(option.get_meta("building_shape_value", "")) == "Star":
-			star_option = option
-			break
-	if star_option == null:
-		_fail("The structural shape catalogue must include Star.")
+		if option == null:
+			continue
+		var shape_value := str(option.get_meta("building_shape_value", ""))
+		if shape_value == "Square":
+			square_option = option
+		elif shape_value == "Circle":
+			circle_option = option
+		else:
+			_fail("Only Square and Circle may appear in the structural shape picker.")
+			return
+	if square_option == null or circle_option == null:
+		_fail("The structural shape picker must contain both Square and Circle.")
 		return
-	star_option.pressed.emit()
+	circle_option.pressed.emit()
 	await process_frame
 	var shape_modal := root.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
 	if not is_instance_valid(shape_modal):
@@ -305,24 +313,26 @@ func _run_building_worksite_test() -> void:
 	if is_instance_valid(shape_modal):
 		shape_modal.call("_confirm")
 	await process_frame
-	if building_shape_button.text != "BUILDING SHAPE\nSTAR" or str(worksite.get_meta("selected_building_shape", "")) != "Star":
-		_fail("Applying Star must update the visible Worksite selection.")
+	if building_shape_button.text != "BUILDING SHAPE\nCIRCLE" or str(worksite.get_meta("selected_building_shape", "")) != "Circle":
+		_fail("Applying Circle must update the visible Worksite selection.")
 		return
-	# Restore the default footprint before asserting its twelve-room capacity below.
+	# Restore the default Square selection before checking the existing room-capacity behaviour.
 	building_shape_button.pressed.emit()
 	await process_frame
 	var square_shape_grid := root.find_child("BuildingShapeGrid", true, false) as GridContainer
-	var square_option: Button
-	if square_shape_grid != null:
-		for child in square_shape_grid.get_children():
-			var option := child as Button
-			if option != null and str(option.get_meta("building_shape_value", "")) == "Square":
-				square_option = option
-				break
-	if square_option == null:
+	if square_shape_grid == null or square_shape_grid.get_child_count() != 2:
+		_fail("The shape picker must retain only the two supported choices after reopening.")
+		return
+	var restored_square_option: Button
+	for child in square_shape_grid.get_children():
+		var option := child as Button
+		if option != null and str(option.get_meta("building_shape_value", "")) == "Square":
+			restored_square_option = option
+			break
+	if restored_square_option == null:
 		_fail("The structural shape picker must retain the default Square option.")
 		return
-	square_option.pressed.emit()
+	restored_square_option.pressed.emit()
 	await process_frame
 	shape_modal.call("_confirm")
 	await process_frame
