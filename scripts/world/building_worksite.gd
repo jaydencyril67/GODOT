@@ -168,12 +168,7 @@ var title_label: Label
 var create_building_button: Button
 var workspace: Control
 var configuration_stack: VBoxContainer
-var component_page_viewport: VBoxContainer
-var component_page_grids: Array[GridContainer] = []
-var component_page_indicator: Label
-var component_page_previous: Button
-var component_page_next: Button
-var component_page_index := 0
+var component_grid: GridContainer
 var configuration_buttons: Array[Button] = []
 var actions_row: BoxContainer
 var cancel_button: Button
@@ -819,112 +814,93 @@ func _build_configuration_controls() -> void:
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	configuration_stack.add_child(heading)
 
-	component_page_viewport = VBoxContainer.new()
-	component_page_viewport.name = "BuildingConfigurationPages"
-	component_page_viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	component_page_viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	component_page_viewport.add_theme_constant_override("separation", 0)
-	configuration_stack.add_child(component_page_viewport)
-
-	component_page_grids.clear()
 	configuration_buttons.clear()
-	var page_grid := GridContainer.new()
-	page_grid.name = "BuildingConfigurationPage_0"
-	page_grid.columns = 3 if not _is_narrow_layout() else 2
-	page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
-	page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-	component_page_grids.append(page_grid)
-	component_page_viewport.add_child(page_grid)
-
-	var second_page_grid := GridContainer.new()
-	second_page_grid.name = "BuildingConfigurationPage_1"
-	second_page_grid.columns = 3 if not _is_narrow_layout() else 2
-	second_page_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	second_page_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	second_page_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
-	second_page_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
-	second_page_grid.visible = false
-	component_page_grids.append(second_page_grid)
-	component_page_viewport.add_child(second_page_grid)
+	component_grid = GridContainer.new()
+	component_grid.name = "BuildingConfigurationGrid"
+	component_grid.columns = 4 if not _is_narrow_layout() else 3
+	component_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	component_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	component_grid.add_theme_constant_override("h_separation", roundi(_scaled(10.0)))
+	component_grid.add_theme_constant_override("v_separation", roundi(_scaled(10.0)))
+	component_grid.set_meta("single_screen_configuration_grid", true)
+	configuration_stack.add_child(component_grid)
 
 	floor_count_button = _create_configuration_button(
 		"BuildingFloorCountButton", _open_floor_count_picker
 	)
-	page_grid.add_child(floor_count_button)
+	component_grid.add_child(floor_count_button)
 	configuration_buttons.append(floor_count_button)
 
 	building_body_type_button = _create_configuration_button(
 		"BuildingBodyTypeButton", _open_building_body_type_picker
 	)
-	page_grid.add_child(building_body_type_button)
+	component_grid.add_child(building_body_type_button)
 	configuration_buttons.append(building_body_type_button)
 
 	rooms_per_floor_button = _create_configuration_button(
 		"BuildingRoomsPerFloorButton", _open_rooms_per_floor_picker
 	)
-	page_grid.add_child(rooms_per_floor_button)
+	component_grid.add_child(rooms_per_floor_button)
 	configuration_buttons.append(rooms_per_floor_button)
 
 	building_width_button = _create_configuration_button(
 		"BuildingWidthButton", _open_building_width_picker
 	)
-	page_grid.add_child(building_width_button)
+	component_grid.add_child(building_width_button)
 	configuration_buttons.append(building_width_button)
 
 	building_depth_button = _create_configuration_button(
 		"BuildingDepthButton", _open_building_depth_picker
 	)
-	page_grid.add_child(building_depth_button)
+	component_grid.add_child(building_depth_button)
 	configuration_buttons.append(building_depth_button)
 
 	building_shape_button = _create_configuration_button(
 		"BuildingShapeButton", _open_building_shape_picker
 	)
-	page_grid.add_child(building_shape_button)
+	component_grid.add_child(building_shape_button)
 	configuration_buttons.append(building_shape_button)
 
 	door_type_button = _create_configuration_button(
 		"BuildingDoorTypeButton", _open_door_type_picker
 	)
-	second_page_grid.add_child(door_type_button)
+	second_component_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
 
 	balcony_button = _create_configuration_button(
 		"BuildingBalconyButton", _open_balcony_picker
 	)
-	second_page_grid.add_child(balcony_button)
+	second_component_grid.add_child(balcony_button)
 	configuration_buttons.append(balcony_button)
 
 	floor_design_button = _create_configuration_button(
 		"BuildingFloorDesignButton", _open_floor_design_picker
 	)
-	second_page_grid.add_child(floor_design_button)
+	second_component_grid.add_child(floor_design_button)
 	configuration_buttons.append(floor_design_button)
 
 	ceiling_design_button = _create_configuration_button(
 		"BuildingCeilingDesignButton", _open_ceiling_design_picker
 	)
-	second_page_grid.add_child(ceiling_design_button)
+	second_component_grid.add_child(ceiling_design_button)
 	configuration_buttons.append(ceiling_design_button)
 
 	paint_button = _create_configuration_button(
 		"BuildingPaintButton", _open_paint_picker
 	)
-	second_page_grid.add_child(paint_button)
+	second_component_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
 	vertical_access_button = _create_configuration_button(
 		"BuildingVerticalAccessButton", _open_vertical_access_picker
 	)
-	second_page_grid.add_child(vertical_access_button)
+	second_component_grid.add_child(vertical_access_button)
 	configuration_buttons.append(vertical_access_button)
 
 	corridor_layout_button = _create_configuration_button(
 		"BuildingCorridorLayoutButton", _open_corridor_layout_picker
 	)
-	second_page_grid.add_child(corridor_layout_button)
+	second_component_grid.add_child(corridor_layout_button)
 	configuration_buttons.append(corridor_layout_button)
 
 	var roof_access_button := _create_configuration_button(
@@ -932,14 +908,13 @@ func _build_configuration_controls() -> void:
 	)
 	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
-	second_page_grid.add_child(roof_access_button)
+	second_component_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
 	set_meta("automatic_roof_access_configuration_available", true)
 	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
 	set_meta("single_floor_vertical_access_policy", "no_stairs_no_elevator")
 
 	_update_floor_count_display()
-	_build_configuration_page_navigation()
 
 	if _is_narrow_layout():
 		actions_row = VBoxContainer.new()
@@ -1265,60 +1240,6 @@ func _create_configuration_button(button_name: String, open_picker: Callable) ->
 	return button
 
 
-func _build_configuration_page_navigation() -> void:
-	var navigation := HBoxContainer.new()
-	navigation.name = "BuildingConfigurationPageNavigation"
-	navigation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	navigation.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
-	navigation.add_theme_constant_override("separation", roundi(_scaled(14.0)))
-	configuration_stack.add_child(navigation)
-
-	component_page_previous = _button("‹", false, TEXT_MUTED)
-	component_page_previous.name = "BuildingConfigurationPagePrevious"
-	component_page_previous.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
-	component_page_previous.pressed.connect(_show_previous_configuration_page)
-	navigation.add_child(component_page_previous)
-
-	component_page_indicator = Label.new()
-	component_page_indicator.name = "BuildingConfigurationPageIndicator"
-	component_page_indicator.text = ""
-	component_page_indicator.custom_minimum_size.x = _scaled(92.0)
-	component_page_indicator.add_theme_font_size_override("font_size", _scaled_font(12))
-	component_page_indicator.add_theme_color_override("font_color", TEXT_MUTED)
-	component_page_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	component_page_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	navigation.add_child(component_page_indicator)
-
-	component_page_next = _button("›", false, TEXT_MUTED)
-	component_page_next.name = "BuildingConfigurationPageNext"
-	component_page_next.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
-	component_page_next.pressed.connect(_show_next_configuration_page)
-	navigation.add_child(component_page_next)
-
-	_show_configuration_page(0)
-
-
-func _show_configuration_page(page_index: int) -> void:
-	if component_page_grids.is_empty():
-		return
-	component_page_index = clampi(page_index, 0, component_page_grids.size() - 1)
-	for index in range(component_page_grids.size()):
-		component_page_grids[index].visible = index == component_page_index
-	if is_instance_valid(component_page_indicator):
-		component_page_indicator.text = "PAGE %d / %d" % [component_page_index + 1, component_page_grids.size()]
-	if is_instance_valid(component_page_previous):
-		component_page_previous.disabled = component_page_index <= 0
-	if is_instance_valid(component_page_next):
-		component_page_next.disabled = component_page_index >= component_page_grids.size() - 1
-
-func _show_previous_configuration_page() -> void:
-	_show_configuration_page(component_page_index - 1)
-
-
-func _show_next_configuration_page() -> void:
-	_show_configuration_page(component_page_index + 1)
-
 func _apply_shell_layout() -> void:
 	var narrow := _is_narrow_layout()
 	if is_instance_valid(frame_container):
@@ -1342,23 +1263,14 @@ func _apply_shell_layout() -> void:
 		_apply_worksite_typography(worksite_status_value, 15 if narrow else 17)
 	if is_instance_valid(configuration_stack):
 		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	if is_instance_valid(component_page_viewport):
-		component_page_viewport.add_theme_constant_override("separation", 0)
-	for page_grid in component_page_grids:
-		page_grid.columns = 2 if narrow else 3
-		page_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0 if narrow else 10.0)))
-		page_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0 if narrow else 10.0)))
+	if is_instance_valid(component_grid):
+		component_grid.columns = 3 if narrow else 4
+		component_grid.add_theme_constant_override("h_separation", roundi(_scaled(7.0 if narrow else 10.0)))
+		component_grid.add_theme_constant_override("v_separation", roundi(_scaled(7.0 if narrow else 10.0)))
 	for button in configuration_buttons:
 		if is_instance_valid(button):
-			button.custom_minimum_size = Vector2(_scaled(150.0 if narrow else 180.0), _scaled(58.0))
-			_apply_worksite_typography(button, 15 if narrow else 18)
-	if is_instance_valid(component_page_previous):
-		component_page_previous.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
-	if is_instance_valid(component_page_next):
-		component_page_next.custom_minimum_size = Vector2(_scaled(42.0), _scaled(34.0))
-	if is_instance_valid(component_page_indicator):
-		component_page_indicator.custom_minimum_size.x = _scaled(92.0)
-		_apply_worksite_typography(component_page_indicator, 12)
+			button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 160.0), _scaled(52.0 if narrow else 58.0))
+			_apply_worksite_typography(button, 13 if narrow else 17)
 	if is_instance_valid(actions_row):
 		actions_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
 	if is_instance_valid(cancel_button):
