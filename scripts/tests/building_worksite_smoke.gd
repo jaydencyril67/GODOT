@@ -97,7 +97,6 @@ func _run_building_worksite_test() -> void:
 	var invalid_interior_gradient_direction: Dictionary = invalid_engine.apply_configuration(factory, {"interior_paint_gradient_direction": 4})
 	var invalid_floor_design: Dictionary = invalid_engine.apply_configuration(factory, {"floor_design": "Random Pattern"})
 	var invalid_floor_color: Dictionary = invalid_engine.apply_configuration(factory, {"floor_color": "not-a-color"})
-	var invalid_ceiling_design: Dictionary = invalid_engine.apply_configuration(factory, {"ceiling_design": "Random Pattern"})
 	var invalid_building_body_type: Dictionary = invalid_engine.apply_configuration(factory, {"building_body_type": "Concrete Tower"})
 	var retired_style_input: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Glass House"})
 	var legacy_glass_type_input: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Transparent"})
@@ -152,8 +151,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_exterior_gradient_paint.get("ok", true)) or bool(invalid_interior_gradient_direction.get("ok", true)):
 		_fail("The Building Engine must reject invalid gradient endpoint colors and unsupported gradient directions.")
 		return
-	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)) or bool(invalid_ceiling_design.get("ok", true)):
-		_fail("The Building Engine must reject unsupported floor designs, POP ceiling designs and malformed floor colors.")
+	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)):
+		_fail("The Building Engine must reject unsupported floor designs and malformed floor colors.")
 		return
 	if bool(invalid_building_body_type.get("ok", true)) or bool(retired_style_input.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
 		_fail("The Building Engine must reject unsupported body types, retired style inputs and balcony density values.")
@@ -234,7 +233,6 @@ func _run_building_worksite_test() -> void:
 	var building_body_type_button := worksite.find_child("BuildingBodyTypeButton", true, false) as Button
 	var balcony_button := worksite.find_child("BuildingBalconyButton", true, false) as Button
 	var floor_design_button := worksite.find_child("BuildingFloorDesignButton", true, false) as Button
-	var ceiling_design_button := worksite.find_child("BuildingCeilingDesignButton", true, false) as Button
 	var paint_button := worksite.find_child("BuildingPaintButton", true, false) as Button
 	var roof_access_button := worksite.find_child("BuildingAutomaticRoofAccessButton", true, false) as Button
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
@@ -249,7 +247,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or ceiling_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -258,8 +256,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 14 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
-		_fail("All fourteen building settings must be visible together in a single responsive grid with at least three tiles per row.")
+	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 13 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
+		_fail("All thirteen building settings must be visible together in a single responsive grid with at least three tiles per row.")
 		return
 	for tile in component_grid.get_children():
 		var configuration_tile := tile as Button
@@ -272,7 +270,7 @@ func _run_building_worksite_test() -> void:
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or ceiling_design_button.text != "CEILING DESIGN\nDOUBLE-STEP COVE TRAY" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -287,7 +285,7 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingStyleButton", true, false) != null or worksite.find_child("BuildingStyleGrid", true, false) != null or worksite.has_meta("building_style_configuration_available"):
 		_fail("The obsolete Glass House / Block & Windows style selector must be completely removed; body type is the only structural choice.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("building_shape_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("ceiling_design_configuration_available", false)) or not bool(worksite.get_meta("fixed_dark_reflective_glazing", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("building_shape_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("fixed_dark_reflective_glazing", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated configuration controls and use fixed dark reflective glazing without a Glass Type selector.")
 		return
 	if worksite.find_child("BuildingGlassTypeButton", true, false) != null or worksite.find_child("BuildingGlassTypeGrid", true, false) != null or worksite.has_meta("glass_type_configuration_available") or worksite.has_meta("selected_glass_type"):
@@ -833,41 +831,6 @@ func _run_building_worksite_test() -> void:
 		_fail("Applying floor design and color must keep the Worksite open until Create Building is pressed.")
 		return
 
-	ceiling_design_button.pressed.emit()
-	await process_frame
-	var ceiling_design_content := modal.find_child("BuildingCeilingDesignPickerContent", true, false) as VBoxContainer
-	var ceiling_design_full_screen := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
-	var ceiling_design_grid := modal.find_child("BuildingCeilingDesignGrid", true, false) as GridContainer
-	var expected_ceiling_options := [
-		"BuildingCeilingDesignOption_Double-StepCoveTray", "BuildingCeilingDesignOption_ModernCofferedGrid",
-		"BuildingCeilingDesignOption_CircularMedallionFeature"
-	]
-	if ceiling_design_content == null or ceiling_design_full_screen == null or ceiling_design_grid == null or ceiling_design_grid.get_child_count() != 3 or not modal.visible:
-		_fail("The reusable alert must display exactly three POP ceiling designs together.")
-		return
-	for option_name in expected_ceiling_options:
-		if ceiling_design_grid.find_child(option_name, true, false) == null:
-			_fail("The POP Ceiling catalogue is missing " + option_name)
-			return
-	var medallion_option := ceiling_design_grid.find_child("BuildingCeilingDesignOption_CircularMedallionFeature", true, false) as Button
-	if medallion_option == null:
-		_fail("The Circular Medallion Feature POP ceiling option is missing.")
-		return
-	medallion_option.pressed.emit()
-	await process_frame
-	var ceiling_design_current := ceiling_design_content.find_child("BuildingCeilingDesignCurrentValue", true, false) as Label
-	if ceiling_design_current == null or ceiling_design_current.text != "SELECTED: CIRCULAR MEDALLION FEATURE":
-		_fail("Selecting a POP ceiling design must update the visible selected value.")
-		return
-	modal.call("_confirm")
-	await process_frame
-	if ceiling_design_button.text != "CEILING DESIGN\nCIRCULAR MEDALLION FEATURE" or str(worksite.get_meta("selected_ceiling_design", "")) != "Circular Medallion Feature":
-		_fail("Applying the POP ceiling design must save it into the Building Worksite configuration.")
-		return
-	if factory.find_child("BuildingWorksite", true, false) != worksite:
-		_fail("Applying a POP ceiling selection must keep the Worksite open until Create Building is pressed.")
-		return
-
 	balcony_button.pressed.emit()
 	await process_frame
 	var balcony_picker := modal.find_child("BuildingBalconyPickerContent", true, false) as VBoxContainer
@@ -1348,16 +1311,32 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("floor_design", "")) != "Brick Bond" or str(rebuilt_building.get_meta("floor_color", "")) != "#8FC6A4":
 		_fail("The rebuilt Test Factory must store the selected floor pattern and independent HEX color.")
 		return
-	if str(rebuilt_building.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or str(rebuilt_building.get_meta("building_engine_ceiling_design", "")) != "Circular Medallion Feature":
-		_fail("The rebuilt Test Factory must retain the selected POP ceiling design.")
+	var merged_interior_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if (
+		merged_interior_visual == null
+		or merged_interior_visual.mesh == null
+		or merged_interior_visual.mesh.get_surface_count() != 2
+		or not bool(merged_interior_visual.get_meta("wall_ceiling_merged_mesh", false))
+		or not bool(merged_interior_visual.get_meta("flat_ceiling_integrated", false))
+		or not bool(merged_interior_visual.get_meta("partition_top_joins_flat_ceiling", false))
+		or float(merged_interior_visual.get_meta("partition_top_clearance_to_flat_ceiling_metres", INF)) > 0.001
+	):
+		_fail("Interior walls and the flat white ceiling must be combined in one two-surface mesh, with partitions reaching the ceiling.")
 		return
-	var pop_ceiling_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-	if pop_ceiling_visual == null or pop_ceiling_visual.mesh == null or pop_ceiling_visual.mesh.get_surface_count() != 7 or not bool(pop_ceiling_visual.get_meta("pop_geometry_integrated", false)) or not bool(pop_ceiling_visual.get_meta("physical_moulding_geometry_enabled", false)) or not bool(pop_ceiling_visual.get_meta("suspended_ceiling_enabled", false)) or not is_equal_approx(float(pop_ceiling_visual.get_meta("pop_suspended_drop_metres", 0.0)), 0.18) or str(pop_ceiling_visual.get_meta("pop_ceiling_construction_version", "")) != "5.0_suspended_gypsum_mouldings" or str(pop_ceiling_visual.get_meta("ceiling_design", "")) != "Circular Medallion Feature" or rebuilt_building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
-		_fail("The selected POP design must rebuild the integrated architectural ceiling, not a separate decoration mesh.")
+	var flat_ceiling_material := merged_interior_visual.get_surface_override_material(1) as StandardMaterial3D
+	if flat_ceiling_material == null or not flat_ceiling_material.albedo_color.is_equal_approx(Color("#FFFFFF")):
+		_fail("The integrated flat ceiling surface must retain its plain matte white finish.")
 		return
-	var pop_ceiling_material := pop_ceiling_visual.get_surface_override_material(5) as StandardMaterial3D
-	if pop_ceiling_material == null or not pop_ceiling_material.albedo_color.is_equal_approx(Color("#FFFFFF")):
-		_fail("Integrated POP mouldings must share the white matte gypsum ceiling finish.")
+	var flat_ceiling_arrays: Array = merged_interior_visual.mesh.surface_get_arrays(1)
+	var flat_ceiling_vertices := flat_ceiling_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	if flat_ceiling_vertices.is_empty():
+		_fail("The combined interior mesh must contain real flat ceiling geometry.")
+		return
+	var ceiling_y_values: Dictionary = {}
+	for vertex in flat_ceiling_vertices:
+		ceiling_y_values[snappedf(vertex.y, 0.001)] = true
+	if ceiling_y_values.size() != int(merged_interior_visual.get_meta("ceiling_floor_count", 0)):
+		_fail("The flat ceiling mesh must provide a continuous horizontal ceiling surface for every floor.")
 		return
 	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
