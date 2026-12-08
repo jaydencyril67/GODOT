@@ -1351,9 +1351,9 @@ func _run_building_worksite_test() -> void:
 		var design_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", design_name)
 		var repeat_width := float(design_profile.get("width", 0.8))
 		var repeat_depth := float(design_profile.get("depth", 0.8))
-		var expected_scale := Vector3(1.0 / repeat_width, 1.0 / repeat_depth, 1.0 / repeat_width)
-		var design_material := factory.call("_create_stage_5_3_floor_material", Color("#8FC6A4"), 0.82, design_name) as StandardMaterial3D
-		if design_material == null or design_material.albedo_texture != generated_pattern or not design_material.uv1_scale.is_equal_approx(expected_scale):
+		var expected_scale := Vector2(1.0 / repeat_width, 1.0 / repeat_depth)
+		var design_material := factory.call("_create_stage_5_3_floor_material", Color("#8FC6A4"), 0.82, design_name) as ShaderMaterial
+		if design_material == null or design_material.get_shader_parameter("floor_pattern_texture") != generated_pattern or design_material.get_shader_parameter("tile_uv_scale") != expected_scale:
 			_fail("Every floor design must have its own exact texture and intended building-space tile scale: " + design_name)
 			return
 	var sliding_doors := rebuilt_building.find_child("AllRoomDoorsMultiMesh", true, false) as MultiMeshInstance3D
