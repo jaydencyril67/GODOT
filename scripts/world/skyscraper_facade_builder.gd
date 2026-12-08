@@ -55,6 +55,39 @@ static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
 	return _shared_skyscraper_blue_glass_material
 
 
+static func append_planar_glass_panel(
+	tool: SurfaceTool,
+	center: Vector3,
+	width_axis: Vector3,
+	width_metres: float,
+	height_metres: float,
+	facing_normal: Vector3
+) -> void:
+	if width_metres <= 0.005 or height_metres <= 0.005:
+		return
+	var horizontal_axis := width_axis.normalized()
+	var vertical_axis := Vector3.UP
+	var face_normal := facing_normal.normalized()
+	var lower_left := center - horizontal_axis * width_metres * 0.5 - vertical_axis * height_metres * 0.5
+	var lower_right := center + horizontal_axis * width_metres * 0.5 - vertical_axis * height_metres * 0.5
+	var upper_right := center + horizontal_axis * width_metres * 0.5 + vertical_axis * height_metres * 0.5
+	var upper_left := center - horizontal_axis * width_metres * 0.5 + vertical_axis * height_metres * 0.5
+	var points: Array[Vector3] = [lower_left, lower_right, upper_right, upper_left]
+	var uvs: Array[Vector2] = [
+		Vector2(0.0, 0.0),
+		Vector2(width_metres, 0.0),
+		Vector2(width_metres, height_metres),
+		Vector2(0.0, height_metres)
+	]
+	var triangle_indices: Array[int] = [0, 1, 2, 0, 2, 3]
+	if horizontal_axis.cross(vertical_axis).dot(face_normal) < 0.0:
+		triangle_indices = [0, 2, 1, 0, 3, 2]
+	for point_index in triangle_indices:
+		tool.set_normal(face_normal)
+		tool.set_uv(uvs[point_index])
+		tool.add_vertex(points[point_index])
+
+
 static func append_facade(
 	glass_tool: SurfaceTool,
 	frame_tool: SurfaceTool,
