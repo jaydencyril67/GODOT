@@ -3660,7 +3660,7 @@ func _get_internal_core_room_rectangles() -> Array[Rect2]:
 
 func _get_corridor_branch_rectangles() -> Array[Rect2]:
 	return BuildingInternalLayoutScript.get_corridor_branch_rectangles(
-		corridor_layout, building_size.x, building_size.y, true
+		corridor_layout, building_size.x, building_size.y
 	)
 
 
@@ -5061,10 +5061,10 @@ func _get_ground_front_room_count() -> int:
 
 func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[Dictionary]:
 	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true, true
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true
 	)
 	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false, false
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false
 	)
 	var front_capacity := BuildingInternalLayoutScript.get_row_capacity(front_segments)
 	var rear_capacity := BuildingInternalLayoutScript.get_row_capacity(rear_segments)
@@ -5305,7 +5305,7 @@ func _build_room_door_system(building: Node3D) -> void:
 				var door_horizontal_axis := Vector3.RIGHT.rotated(Vector3.UP, base_rotation_y)
 				var left_hinge_position := door_origin - door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
 				var right_hinge_position := door_origin + door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
-				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row else ROOM_DOOR_SWING_ANGLE
+				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row or not branch_assignment.is_empty() else ROOM_DOOR_SWING_ANGLE
 				var room_identity := _get_room_identity_profile(floor_index, partition_z, center_x)
 				room_door_data.append({
 					"position": door_origin,
@@ -5316,7 +5316,7 @@ func _build_room_door_system(building: Node3D) -> void:
 					"right_hinge_position": right_hinge_position,
 					"swing_angle": swing_angle,
 					"hinge_side": "outer_edges",
-					"swing_into": "front_room" if is_front_row else "rear_room",
+					"swing_into": "branch_adjacent_room" if not branch_assignment.is_empty() else ("front_room" if is_front_row else "rear_room"),
 					"room_id": str(room_identity["room_id"]),
 					"floor_index": floor_index,
 					"floor_name": str(room_identity["floor_name"]),
