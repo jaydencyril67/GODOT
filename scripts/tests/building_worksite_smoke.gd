@@ -301,6 +301,13 @@ func _run_building_worksite_test() -> void:
 	if shape_grid == null or shape_grid.get_child_count() != 2:
 		_fail("The Building Worksite must display exactly two structural shapes: Square and Circle.")
 		return
+	if shape_grid.columns != 2 or shape_grid.size_flags_horizontal != Control.SIZE_SHRINK_CENTER:
+		_fail("Square and Circle must occupy a centered two-column row without reserving unused option columns.")
+		return
+	var shape_content := root.find_child("BuildingShapePickerContent", true, false) as VBoxContainer
+	if shape_content == null or shape_content.size_flags_vertical != Control.SIZE_SHRINK_BEGIN:
+		_fail("The two-option shape picker must size its height to its content instead of expanding into unused vertical space.")
+		return
 	var square_option: Button
 	var circle_option: Button
 	for child in shape_grid.get_children():
