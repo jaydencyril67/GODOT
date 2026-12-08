@@ -103,6 +103,51 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
+
+	# Upper core floor plates are cut away around the stairwell. The visible
+	# entry-lobby slab on each upper level therefore needs its own physical box.
+	var expected_stair_lobby_floor_collisions := int(factory.get("floor_count")) - 1
+	var actual_stair_lobby_floor_collisions := 0
+	var lobby_depth := float(initial_stair_root.get_meta("stairwell_room_lobby_floor_collision_depth_metres", 0.0))
+	var lobby_center_z := float(initial_stair_root.get_meta("stairwell_room_lobby_floor_collision_center_z_metres", 0.0))
+	var stair_room_width := float(initial_stair_root.get_meta("stairwell_room_width_metres", 0.0))
+	if not _check(
+		bool(initial_stair_root.get_meta("stairwell_room_lobby_floor_collision_enabled", false))
+		and int(initial_stair_root.get_meta("stairwell_room_lobby_floor_collision_count", -1)) == expected_stair_lobby_floor_collisions
+		and lobby_depth > 0.1 and stair_room_width > 0.1,
+		"Every upper staircase-room entry lobby must own a separate walkable floor collider."
+	):
+		return
+	for floor_index in range(1, int(factory.get("floor_count"))):
+		var floor_number := floor_index + 1
+		var lobby_floor_shape := initial_stair_collision.find_child(
+			"StairwellRoomLobbyFloorCollision_Floor%02d" % floor_number, false, false
+		) as CollisionShape3D
+		var lobby_floor_box := lobby_floor_shape.shape as BoxShape3D if lobby_floor_shape != null else null
+		var floor_y := float(floor_index) * 3.6
+		if not _check(
+			lobby_floor_box != null
+			and is_equal_approx(lobby_floor_box.size.x, stair_room_width)
+			and is_equal_approx(lobby_floor_box.size.z, lobby_depth)
+			and lobby_floor_box.size.y > 0.05 and lobby_floor_box.size.y < 0.30
+			and is_equal_approx(lobby_floor_shape.position.y, floor_y - lobby_floor_box.size.y * 0.5)
+			and is_equal_approx(lobby_floor_shape.position.z, lobby_center_z),
+			"Staircase entry-lobby floor %d must have a box collider matching its visible slab at the exact floor height." % floor_number
+		):
+			return
+		var ray_from := initial_stair_root.to_global(Vector3(0.0, floor_y + 0.35, lobby_center_z))
+		var ray_to := initial_stair_root.to_global(Vector3(0.0, floor_y - 0.15, lobby_center_z))
+		var lobby_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+		var lobby_hit := factory.get_world_3d().direct_space_state.intersect_ray(lobby_query)
+		if not _check(
+			not lobby_hit.is_empty()
+			and lobby_hit.get("collider") == initial_stair_collision
+			and absf(float((lobby_hit.get("position") as Vector3).y) - initial_stair_root.to_global(Vector3(0.0, floor_y, lobby_center_z)).y) < 0.04,
+			"The player must have a physical floor beneath the staircase-room lobby on upper floor %d; the old version allowed falling through." % floor_number
+		):
+			return
+	if not _check(actual_stair_lobby_floor_collisions == expected_stair_lobby_floor_collisions, "All upper staircase-room lobby floors must be included in the collision batch."):
+		return
 	var initial_building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if not _check(int(building.get_meta("elevator_facade_door_opening_count", -1)) == 0 and int(building.get_meta("staircase_facade_door_opening_count", -1)) == 0 and bool(building.get_meta("elevator_facade_openings_covered", false)) and bool(building.get_meta("side_facade_legacy_vertical_access_openings_removed", false)) and _side_facades_have_closed_legacy_access_bays(building, initial_building_visual), "Both short side elevations must have continuous building-body wall geometry through the former exterior elevator and staircase door bays."):
 		return
