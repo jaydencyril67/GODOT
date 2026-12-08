@@ -217,7 +217,7 @@ static func _warp_mesh(
 		var has_uvs := source_uvs.size() == source_vertices.size()
 		var has_uv2 := source_uv2.size() == source_vertices.size()
 		var has_colors := source_colors.size() == source_vertices.size()
-		var triangle_surface := source.surface_get_primitive_type(surface_index) == Mesh.PRIMITIVE_TRIANGLES
+		var triangle_surface: bool = source.surface_get_primitive_type(surface_index) == Mesh.PRIMITIVE_TRIANGLES
 
 		if triangle_surface:
 			var triangle_count := floori(float(source_indices.size()) / 3.0) if not source_indices.is_empty() else floori(float(source_vertices.size()) / 3.0)
