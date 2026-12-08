@@ -34,6 +34,36 @@ func _get_array_property(target: Object, property_name: String) -> Array:
 	return value if value is Array else []
 
 
+func _side_facades_have_closed_legacy_access_bays(building: Node3D, visual: MeshInstance3D) -> bool:
+	if building == null or visual == null or visual.mesh == null or visual.mesh.get_surface_count() < 1:
+		return false
+	var footprint: Vector2 = building.get_meta("footprint_metres", Vector2(48.0, 32.0))
+	var half_width := footprint.x * 0.5
+	var arrays: Array = visual.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if vertices.is_empty() or indices.is_empty():
+		return false
+	var west_filled := false
+	var east_filled := false
+	for triangle_start in range(0, indices.size(), 3):
+		var a: Vector3 = vertices[indices[triangle_start]]
+		var b: Vector3 = vertices[indices[triangle_start + 1]]
+		var c: Vector3 = vertices[indices[triangle_start + 2]]
+		var normal := (b - a).cross(c - a)
+		if normal.length_squared() <= 0.000001:
+			continue
+		normal = normal.normalized()
+		var center := (a + b + c) / 3.0
+		if absf(normal.x) < 0.999 or absf(absf(center.x) - half_width) > 0.20 or absf(center.z) > 1.10 or center.y < 0.10 or center.y > 2.40:
+			continue
+		if center.x < 0.0:
+			west_filled = true
+		else:
+			east_filled = true
+	return west_filled and east_filled
+
+
 func _run_internal_layout_smoke() -> void:
 	print("BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: START")
 	var factory := TestFactoryScene.instantiate() as Node3D
@@ -73,8 +103,40 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
+	var initial_building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	if not _check(int(building.get_meta("elevator_facade_door_opening_count", -1)) == 0 and int(building.get_meta("staircase_facade_door_opening_count", -1)) == 0 and bool(building.get_meta("elevator_facade_openings_covered", false)) and bool(building.get_meta("side_facade_legacy_vertical_access_openings_removed", false)) and _side_facades_have_closed_legacy_access_bays(building, initial_building_visual), "Both short side elevations must have continuous building-body wall geometry through the former exterior elevator and staircase door bays."):
+		return
 	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and room doorways must retain solid wall headers."):
 		return
+
+	# Door glass has a dedicated black reflective material; it must not recolour
+	# the shared blue glazing used by windows, curtain walls or balcony doors.
+	var original_door_design := str(factory.get("door_design"))
+	factory.set("door_design", "Glass")
+	var glass_door_profile: Dictionary = factory.call("_get_door_design_profile")
+	var black_door_glass := factory.call("_create_black_door_glass_material") as ShaderMaterial
+	var shared_window_glass := factory.call("_create_conventional_vision_glass_material") as ShaderMaterial
+	var glass_entrance_mesh := factory.call("_create_entrance_door_leaf_mesh", 1.10, 2.50) as ArrayMesh
+	var glass_room_mesh := factory.call("_create_room_door_leaf_mesh") as ArrayMesh
+	if not _check(
+		black_door_glass != null
+		and shared_window_glass != null
+		and black_door_glass != shared_window_glass
+		and black_door_glass.get_shader_parameter("base_tint") == Color("#11161C")
+		and black_door_glass.get_shader_parameter("reflected_sky_tint") == Color("#59636E")
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_roughness")), 0.16)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_metallic")), 0.24)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("specular_strength")), 0.88)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("fresnel_strength")), 0.42)
+		and str(black_door_glass.get_meta("door_glass_material_profile", "")) == "black_reflective_opaque_architectural_door_glass"
+		and glass_door_profile.get("panel_color", Color.TRANSPARENT) == Color("#11161C")
+		and glass_door_profile.get("entrance_panel_color", Color.TRANSPARENT) == Color("#11161C")
+		and glass_entrance_mesh != null and glass_entrance_mesh.get_surface_count() == 2
+		and glass_room_mesh != null and glass_room_mesh.get_surface_count() == 2,
+		"Glass-mode entrance and room doors must use dedicated black reflective panes on separate surfaces while shared building glazing remains blue."
+	):
+		return
+	factory.set("door_design", original_door_design)
 
 	var door_header_tool := SurfaceTool.new()
 	door_header_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
