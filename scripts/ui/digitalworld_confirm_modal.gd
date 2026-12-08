@@ -32,6 +32,7 @@ func show_confirmation(title_text: String, message_text: String, action_text: St
 	_confirm_button.text = action_text.to_upper()
 	_cancel_button.text = "CANCEL"
 	_cancel_button.show()
+	_configure_action_buttons()
 	_open_overlay()
 
 
@@ -65,6 +66,7 @@ func show_action_prompt(title_text: String, message_text: String, action_text: S
 	_cancel_button.custom_minimum_size.x = 0
 	_confirm_button.custom_minimum_size.x = 0
 	_cancel_button.show()
+	_configure_action_buttons()
 	_open_overlay()
 
 
@@ -77,10 +79,8 @@ func show_notice(title_text: String, message_text: String) -> void:
 	_message.text = message_text
 	_confirm_button.text = "GOT IT"
 	_cancel_button.hide()
-	_open_overlay()
-
-
-func show_custom_prompt(
+	_configure_action_buttons()
+	_open_overlay()(
 	title_text: String,
 	message_text: String,
 	custom_content: Control,
@@ -441,6 +441,16 @@ func _close_custom_picker() -> void:
 		_picker_overlay.queue_free()
 	_picker_overlay = null
 
+func _configure_action_buttons() -> void:
+	if not is_instance_valid(_actions):
+		return
+	# Center alignment prevents expanding buttons from using the modal's full width.
+	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cancel_button.custom_minimum_size.x = 0.0
+	_confirm_button.custom_minimum_size.x = 0.0
 
 func _clear_custom_content() -> void:
 	_close_custom_picker()
@@ -527,7 +537,8 @@ func _build_modal() -> void:
 	else:
 		actions = HBoxContainer.new()
 	_actions = actions
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.alignment = BoxContainer.ALIGNMENT_BEGIN
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("separation", 12 if compact else 14)
 	_content.add_child(actions)
 
