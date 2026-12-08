@@ -5,6 +5,7 @@ extends RefCounted
 ## while the structural slab remains above it and the concealed cavity stays hidden.
 
 const SURFACE_INSET_METRES := 0.012
+const SUSPENDED_DROP_METRES := 0.18
 const PERIMETER_RECESS_DEPTH_METRES := 0.22
 ## Slightly coarser tessellation keeps the full ten-floor POP skin within a mobile-friendly mesh budget.
 const MAX_GRID_SPACING_METRES := 0.25
