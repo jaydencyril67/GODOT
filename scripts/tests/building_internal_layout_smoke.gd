@@ -350,14 +350,10 @@ func _run_internal_layout_smoke() -> void:
 	var worksite := factory.find_child("BuildingWorksite", true, false) as CanvasLayer
 	if not _check(worksite != null, "The Building Worksite must open from the Test Factory."):
 		return
-	var page_next := worksite.find_child("BuildingConfigurationPageNext", true, false) as Button
-	if not _check(page_next != null, "The Worksite must expose its second configuration page."):
-		return
-	page_next.pressed.emit()
-	await process_frame
+	var configuration_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
 	var vertical_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
 	var corridor_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
-	if not _check(vertical_button != null and corridor_button != null, "The Worksite must expose independent Vertical Access and Corridor Layout controls."):
+	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 14 and vertical_button != null and corridor_button != null and vertical_button.get_parent() == configuration_grid and corridor_button.get_parent() == configuration_grid, "All fourteen Worksite settings, including Vertical Access and Corridor Layout, must be available together in one multi-column grid."):
 		return
 	if not _check(vertical_button.text.contains("VERTICAL ACCESS") and corridor_button.text.contains("CORRIDOR LAYOUT"), "Both new Worksite tiles must show their selected configuration."):
 		return
