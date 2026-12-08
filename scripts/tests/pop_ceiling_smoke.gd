@@ -85,7 +85,7 @@ func _run_pop_ceiling_test() -> void:
 	var slab_underside_y := float(floor_visual.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
 	var slab_clearance := slab_underside_y - pop_max_y
 	if not is_equal_approx(slab_clearance, float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0))) or slab_clearance < 0.191 or slab_clearance > 0.193 or pop_max_y - pop_min_y < 0.20:
-		_fail("The suspended POP underside must maintain 192 mm structural-slab clearance and form a visible stepped profile.")
+		_fail("The suspended POP underside clearance/profile check failed. Measured slab clearance %.4f m, expected %.4f m, profile depth %.4f m." % [slab_clearance, float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0)), pop_max_y - pop_min_y])
 		return
 	if float(downward_vertex_count) / float(pop_normals.size()) < 0.15:
 		_fail("The combined POP mesh must retain its downward-facing room-side plaster surface.")
