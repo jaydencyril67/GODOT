@@ -159,7 +159,8 @@ func _run_internal_layout_smoke() -> void:
 	var initial_building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if not _check(int(building.get_meta("elevator_facade_door_opening_count", -1)) == 0 and int(building.get_meta("staircase_facade_door_opening_count", -1)) == 0 and bool(building.get_meta("elevator_facade_openings_covered", false)) and bool(building.get_meta("side_facade_legacy_vertical_access_openings_removed", false)) and _side_facades_have_closed_legacy_access_bays(building, initial_building_visual), "Both short side elevations must have continuous building-body wall geometry through the former exterior elevator and staircase door bays."):
 		return
-	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), 0.6) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and room doorways must retain solid wall headers."):
+	var expected_door_header_height := float(building.get_meta("interior_partition_height_metres", 0.0)) - float(building.get_meta("interior_partition_door_opening_height_metres", 0.0))
+	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and expected_door_header_height > 0.5 and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), expected_door_header_height) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and every room doorway must retain a solid header to the suspended POP ceiling."):
 		return
 
 	# Door glass has a dedicated black reflective material; it must not recolour
@@ -281,6 +282,7 @@ func _run_internal_layout_smoke() -> void:
 			return
 		building = factory.find_child("TestBuilding01", true, false) as Node3D
 		var expected_branches := int(corridor_expectations[layout_name])
+		var expected_branch_rectangles: Array[Rect2] = BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
 		if not _check(str(building.get_meta("corridor_layout", "")) == layout_name and int(building.get_meta("corridor_branch_count", -1)) == expected_branches, "%s corridor metadata must match its generated floor plan." % layout_name):
 			return
 		var pop_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
@@ -297,8 +299,9 @@ func _run_internal_layout_smoke() -> void:
 			var pop_arrays: Array = pop_visual.mesh.surface_get_arrays(int(pop_visual.get_meta("ceiling_surface_index", 5)))
 			var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
 			var branch_center_y := float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20)) - float(building.get_meta("pop_suspended_ceiling_drop_metres", 0.18)) - float(building.get_meta("pop_surface_inset_metres", 0.012))
-			for branch_rect in expected_branch_rectangles:
-				var branch_center := branch_rect.get_center()
+			for branch_rect_value in expected_branch_rectangles:
+				var branch_rect: Rect2 = branch_rect_value
+				var branch_center: Vector2 = branch_rect.get_center()
 				var branch_ceiling_vertex_found := false
 				for ceiling_vertex in pop_vertices:
 					if absf(ceiling_vertex.x - branch_center.x) <= 0.45 and absf(ceiling_vertex.z - branch_center.y) <= 0.45 and absf(ceiling_vertex.y - branch_center_y) <= 0.005:
@@ -309,7 +312,6 @@ func _run_internal_layout_smoke() -> void:
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
 		var branch_door_counts_by_floor: Dictionary = {}
-		var expected_branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
 		var expected_branch_center_z := 0.0
 		if not expected_branch_rectangles.is_empty():
 			var branch_rect: Rect2 = expected_branch_rectangles[0]
