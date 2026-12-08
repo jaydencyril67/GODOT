@@ -322,9 +322,9 @@ func _run_test_factory_test() -> void:
 		return
 	var open_landing_left := landing_door_body.find_child("LandingDoorLeaf_1_F02_1", true, false) as CollisionShape3D
 	var open_landing_right := landing_door_body.find_child("LandingDoorLeaf_1_F02_2", true, false) as CollisionShape3D
-	var east_car := elevator_system.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
-	var open_cabin_left := east_car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D
-	var open_cabin_right := east_car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D
+	var west_car := elevator_system.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
+	var open_cabin_left := west_car.find_child("CabinDoorLeafCollision_1", true, false) as CollisionShape3D if west_car != null else null
+	var open_cabin_right := west_car.find_child("CabinDoorLeafCollision_2", true, false) as CollisionShape3D if west_car != null else null
 	if open_landing_left == null or open_landing_right == null or open_cabin_left == null or open_cabin_right == null:
 		_fail("Both landing and cabin sliding door leaves must have live colliders.")
 		return
