@@ -4251,6 +4251,22 @@ func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
 	return records
 
 
+func _facade_surface_distance(axis: int, fixed_position: float, from_along: float, to_along: float) -> float:
+	if building_shape != "Circle":
+		return absf(to_along - from_along)
+	var segment_count := 24
+	var previous := Vector3(from_along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, from_along)
+	previous = CircularBuildingWarpScript.map_point(previous, building_size)
+	var distance := 0.0
+	for segment_index in range(1, segment_count + 1):
+		var along := lerpf(from_along, to_along, float(segment_index) / float(segment_count))
+		var point := Vector3(along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, along)
+		point = CircularBuildingWarpScript.map_point(point, building_size)
+		distance += previous.distance_to(point)
+		previous = point
+	return distance
+
+
 func _facade_pier_clears_openings(
 	axis: int,
 	fixed_position: float,
@@ -4258,26 +4274,20 @@ func _facade_pier_clears_openings(
 	pier_width: float,
 	opening_records: Array[Dictionary]
 ) -> bool:
-	var pier_point := Vector3(pier_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center)
-	var pier_left := Vector3(pier_center - pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center - pier_width * 0.5)
-	var pier_right := Vector3(pier_center + pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center + pier_width * 0.5)
-	var mapped_pier_center := CircularBuildingWarpScript.map_point(pier_point, building_size) if building_shape == "Circle" else pier_point
-	var mapped_pier_half_width := 0.5 * (
-		(CircularBuildingWarpScript.map_point(pier_left, building_size) if building_shape == "Circle" else pier_left).distance_to(mapped_pier_center)
-		+ (CircularBuildingWarpScript.map_point(pier_right, building_size) if building_shape == "Circle" else pier_right).distance_to(mapped_pier_center)
+	var pier_half_width := pier_width * 0.5
+	var mapped_pier_half_width := maxf(
+		_facade_surface_distance(axis, fixed_position, pier_center, pier_center - pier_half_width),
+		_facade_surface_distance(axis, fixed_position, pier_center, pier_center + pier_half_width)
 	)
 	for opening in opening_records:
 		var opening_center := float(opening.get("center", 0.0))
-		var opening_width := float(opening.get("width", WINDOW_WIDTH))
-		var opening_point := Vector3(opening_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center)
-		var opening_left := Vector3(opening_center - opening_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center - opening_width * 0.5)
-		var opening_right := Vector3(opening_center + opening_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center + opening_width * 0.5)
-		var mapped_opening_center := CircularBuildingWarpScript.map_point(opening_point, building_size) if building_shape == "Circle" else opening_point
-		var mapped_opening_half_width := 0.5 * (
-			(CircularBuildingWarpScript.map_point(opening_left, building_size) if building_shape == "Circle" else opening_left).distance_to(mapped_opening_center)
-			+ (CircularBuildingWarpScript.map_point(opening_right, building_size) if building_shape == "Circle" else opening_right).distance_to(mapped_opening_center)
+		var opening_half_width := float(opening.get("width", WINDOW_WIDTH)) * 0.5
+		var mapped_opening_half_width := maxf(
+			_facade_surface_distance(axis, fixed_position, opening_center, opening_center - opening_half_width),
+			_facade_surface_distance(axis, fixed_position, opening_center, opening_center + opening_half_width)
 		)
-		if mapped_pier_center.distance_to(mapped_opening_center) <= mapped_pier_half_width + mapped_opening_half_width + 0.10:
+		var centreline_gap := _facade_surface_distance(axis, fixed_position, pier_center, opening_center)
+		if centreline_gap <= mapped_pier_half_width + mapped_opening_half_width + 0.14:
 			return false
 	return true
 
@@ -4298,7 +4308,7 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 		var safe_right := right_window - minimum_clearance
 		if safe_right >= safe_left:
 			var candidate := (safe_left + safe_right) * 0.5
-			if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, candidate, LONG_FACADE_PIER_WIDTH, opening_records):
+			if _facade_pier_clears_openings(0, (1.0 if is_front_row else -1.0) * (building_size.y * 0.5 + 0.26), candidate, LONG_FACADE_PIER_WIDTH, opening_records):
 				safe_centers.append(candidate)
 	if not is_front_row:
 		var core_rooms := BuildingInternalLayoutScript.get_core_room_layout(
@@ -4309,10 +4319,10 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 			var core_right := float(core_rooms[core_rooms.size() - 1]["right_x"])
 			for index in range(3):
 				var core_pier_x := lerpf(core_left, core_right, float(index + 1) / 4.0)
-				if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, core_pier_x, LONG_FACADE_PIER_WIDTH, opening_records):
+				if _facade_pier_clears_openings(0, (1.0 if is_front_row else -1.0) * (building_size.y * 0.5 + 0.26), core_pier_x, LONG_FACADE_PIER_WIDTH, opening_records):
 					safe_centers.append(core_pier_x)
 	for edge_x in [-half_width + 0.9, half_width - 0.9]:
-		if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, edge_x, LONG_FACADE_PIER_WIDTH, opening_records):
+		if _facade_pier_clears_openings(0, (1.0 if is_front_row else -1.0) * (building_size.y * 0.5 + 0.26), edge_x, LONG_FACADE_PIER_WIDTH, opening_records):
 			safe_centers.append(edge_x)
 	safe_centers.sort()
 	var preferred_centers: Array[float] = LONG_FACADE_PIER_X_CENTERS
@@ -4331,7 +4341,7 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 					break
 			if already_selected:
 				continue
-			if not _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, candidate_x, LONG_FACADE_PIER_WIDTH, opening_records):
+			if not _facade_pier_clears_openings(0, (1.0 if is_front_row else -1.0) * (building_size.y * 0.5 + 0.26), candidate_x, LONG_FACADE_PIER_WIDTH, opening_records):
 				continue
 			var distance := absf(preferred_x - candidate_x)
 			if distance < best_distance:
@@ -4368,7 +4378,7 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 		})
 	var safe_centers: Array[float] = []
 	for candidate in candidates:
-		if _facade_pier_clears_openings(1, building_size.x * 0.5 + 0.26, candidate, 0.64, opening_records):
+		if _facade_pier_clears_openings(1, building_size.x * 0.5 + 0.26, candidate, 0.64, opening_records) and _facade_pier_clears_openings(1, -building_size.x * 0.5 - 0.26, candidate, 0.64, opening_records):
 			safe_centers.append(candidate)
 	return safe_centers
 
