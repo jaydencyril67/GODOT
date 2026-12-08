@@ -441,3 +441,16 @@ static func _warp_runtime_records(owner: Node, footprint: Vector2) -> void:
 		record["circular_door_center"] = map_point(old_center, footprint)
 		record["circular_door_basis"] = _jacobian(old_center, footprint) * old_basis
 	owner.set("balcony_data", balconies)
+
+	# Skyscraper awning panels keep independent base/current transforms for their
+	# animated open/close motion. Move both transform arrays onto the same curved
+	# facade so future animations do not snap back to the old flat elevations.
+	var awning_base_transforms: Array[Transform3D] = owner.get("skyscraper_awning_window_base_transforms")
+	var awning_current_transforms: Array[Transform3D] = owner.get("skyscraper_awning_window_transforms")
+	for index in range(awning_base_transforms.size()):
+		var mapped_transform := _warp_transform(awning_base_transforms[index], footprint)
+		awning_base_transforms[index] = mapped_transform
+		if index < awning_current_transforms.size():
+			awning_current_transforms[index] = mapped_transform
+	owner.set("skyscraper_awning_window_base_transforms", awning_base_transforms)
+	owner.set("skyscraper_awning_window_transforms", awning_current_transforms)
