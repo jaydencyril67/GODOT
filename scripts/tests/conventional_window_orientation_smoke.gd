@@ -112,10 +112,21 @@ func _run_window_orientation_test() -> void:
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 	factory.call("_append_balcony_visuals", deck_tool, metal_tool, glass_tool, collision_tool, unit_box)
-	glass_tool.index()
 	var balcony_glass_mesh := glass_tool.commit() as ArrayMesh
-	if balcony_glass_mesh == null or balcony_glass_mesh.get_surface_count() != 1 or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0) or not _mesh_surface_faces_outward_from_origin(balcony_glass_mesh, 0):
-		_fail("Balcony guard glass must be planar and every front/side panel must face away from the building; the separate box collision geometry remains intact.")
+	var expected_guard_normals: Array[Vector3] = []
+	for balcony_record_value in test_balcony_records:
+		var balcony_record: Dictionary = balcony_record_value
+		var outward_sign := signf(float(balcony_record.get("fixed_wall_position", 0.0)))
+		for panel_side in [-1.0, 1.0]:
+			expected_guard_normals.append(Vector3(0.0, 0.0, outward_sign))
+			expected_guard_normals.append(Vector3(float(panel_side), 0.0, 0.0))
+	if (
+		balcony_glass_mesh == null
+		or balcony_glass_mesh.get_surface_count() != 1
+		or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0)
+		or not _mesh_surface_faces_expected_panel_normals(balcony_glass_mesh, 0, expected_guard_normals)
+	):
+		_fail("Every balcony front guard and both side guards must have exterior-facing winding; the separate box collision geometry remains intact.")
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
@@ -221,7 +232,7 @@ func _mesh_surface_faces_expected_normal(mesh: ArrayMesh, surface_index: int, ex
 	return true
 
 
-func _mesh_surface_faces_outward_from_origin(mesh: ArrayMesh, surface_index: int) -> bool:
+func _mesh_surface_faces_expected_panel_normals(mesh: ArrayMesh, surface_index: int, expected_normals: Array[Vector3]) -> bool:
 	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
 		return false
 	var arrays := mesh.surface_get_arrays(surface_index)
@@ -230,19 +241,18 @@ func _mesh_surface_faces_outward_from_origin(mesh: ArrayMesh, surface_index: int
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var count := indices.size() if not indices.is_empty() else vertices.size()
-	if count < 3 or count % 3 != 0:
+	if count != expected_normals.size() * 6:
 		return false
-	for start in range(0, count, 3):
-		var ia := int(indices[start]) if not indices.is_empty() else start
-		var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
-		var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
-		var a := vertices[ia]
-		var b := vertices[ib]
-		var c := vertices[ic]
-		var normal := (b - a).cross(c - a).normalized()
-		var radial_outward := Vector3((a.x + b.x + c.x) / 3.0, 0.0, (a.z + b.z + c.z) / 3.0).normalized()
-		if normal.length_squared() < 0.99 or radial_outward.length_squared() < 0.99 or normal.dot(radial_outward) < 0.25:
-			return false
+	for panel_index in range(expected_normals.size()):
+		var expected := expected_normals[panel_index].normalized()
+		for triangle_in_panel in range(2):
+			var start := panel_index * 6 + triangle_in_panel * 3
+			var ia := int(indices[start]) if not indices.is_empty() else start
+			var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
+			var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
+			var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
+			if normal.length_squared() < 0.99 or normal.dot(expected) < 0.999:
+				return false
 	return true
 
 
