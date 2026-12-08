@@ -115,7 +115,7 @@ func _run_circular_building_smoke() -> void:
 	for window_record in perimeter_window_records:
 		if not window_record is Dictionary:
 			continue
-		var window_position: Vector3 = window_record.get("position", Vector3.ZERO)
+		var window_position: Vector3 = window_record.get("frame_center", Vector3.ZERO)
 		if absf(Vector2(window_position.x, window_position.z).length() - expected_shell_radius) > 0.6:
 			_fail("A room-owned window is no longer aligned with the curved perimeter shell.")
 			return
