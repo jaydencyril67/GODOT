@@ -102,6 +102,7 @@ func show_notice(title_text: String, message_text: String) -> void:
 	if is_instance_valid(_custom_content):
 		_content.add_child(_custom_content)
 		_content.move_child(_custom_content, _actions.get_index())
+	_configure_action_buttons()
 	_open_overlay()
 
 
