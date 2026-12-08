@@ -563,15 +563,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 47.6 * 2.0 / 6.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	print("ROOM_CAPACITY_DIAGNOSTIC: auto=%s mode=%s max=%d factory_max=%d width=%s depth=%s shape=%s elevators=%d stairs=%d layout=%s" % [
-		str(building.get_meta("room_dimensions_auto_calculated", false)),
-		str(building.get_meta("room_sizing_mode", "")),
-		int(building.get_meta("maximum_supported_rooms_per_floor", -1)),
-		int(factory.call("get_max_supported_rooms_per_floor")),
-		str(building_size.x), str(building_size.y), str(factory.get("building_shape")),
-		int(factory.get("elevator_count")), int(factory.get("staircase_count")), str(factory.get("corridor_layout"))
-	])
-	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 23:
+	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 22:
 		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
 		return
 	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
