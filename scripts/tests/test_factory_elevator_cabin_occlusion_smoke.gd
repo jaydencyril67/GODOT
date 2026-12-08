@@ -4,7 +4,7 @@ const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const BUILDING_HALF_LENGTH := 24.0
 const SHORT_FACADE_GRAPHITE_X_CENTER := 24.18
 const SHORT_FACADE_GRAPHITE_X_TOLERANCE := 0.40
-const EXPECTED_FACADE_SHAFT_CLEAR_WIDTH := 4.8
+const LEGACY_FACADE_SHAFT_HALF_WIDTH := 2.4
 const CABIN_DEPTH := 2.82
 const CABIN_WIDTH := 3.78
 const CABIN_HEIGHT := 2.72
@@ -39,40 +39,78 @@ func _run_elevator_cabin_occlusion_test() -> void:
 		_fail("The shaft must remain free of repeated horizontal graphite floor bands.")
 		return
 
-	# Verify the exterior graphite mesh itself leaves the complete lift-shaft
-	# footprint clear on both short elevations. Cabin-only checks cannot catch
-	# decorative façade geometry that physically overlaps the moving car.
+	# The elevator and staircase are now internal. The old access bays on both
+	# short elevations must be filled by the building body, and their graphite
+	# floor datums must run continuously across the former 4.8 m cut-out.
 	var building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if building_visual == null or building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
-		_fail("The combined building facade mesh is required for the shaft-clearance regression.")
+		_fail("The combined building facade mesh is required for the side-facade closure regression.")
 		return
-	if not is_equal_approx(float(building_visual.get_meta("short_facade_elevator_clear_width_metres", 0.0)), EXPECTED_FACADE_SHAFT_CLEAR_WIDTH):
-		_fail("Both short elevations must reserve the full elevator-shaft facade clearance.")
+	if not is_zero_approx(float(building_visual.get_meta("short_facade_elevator_clear_width_metres", -1.0))):
+		_fail("The short elevations must no longer reserve an exterior shaft opening.")
 		return
-	if int(building_visual.get_meta("short_facade_elevator_floor_band_segment_count", -1)) != 36 or int(building_visual.get_meta("short_facade_elevator_crown_segment_count", -1)) != 0:
-		_fail("Ten-floor buildings must retain shaft-clear floor bands but omit roof-crown geometry to stay roofless.")
+	if int(building_visual.get_meta("short_facade_elevator_floor_band_segment_count", -1)) != 18 or int(building_visual.get_meta("short_facade_elevator_crown_segment_count", -1)) != 0:
+		_fail("Ten-floor buildings must use one uninterrupted graphite floor-band run per short elevation and remain roofless.")
+		return
+	if not bool(building_visual.get_meta("side_facade_legacy_vertical_access_openings_removed", false)):
+		_fail("The building facade must report that the obsolete exterior elevator and staircase openings have been removed.")
 		return
 	if int(building_visual.get_meta("long_facade_floor_band_run_count", -1)) != 18:
 		_fail("The long elevations must retain all continuous graphite floor-band runs.")
 		return
+
+	# Check the actual body shell, not just metadata: both side elevations must
+	# have opaque wall triangles below the former lift/stair door head height.
+	var body_arrays: Array = building_visual.mesh.surface_get_arrays(0)
+	var body_vertices: PackedVector3Array = body_arrays[Mesh.ARRAY_VERTEX]
+	var body_indices: PackedInt32Array = body_arrays[Mesh.ARRAY_INDEX]
+	var side_body_fill := {"west": false, "east": false}
+	for triangle_start in range(0, body_indices.size(), 3):
+		var a: Vector3 = body_vertices[body_indices[triangle_start]]
+		var b: Vector3 = body_vertices[body_indices[triangle_start + 1]]
+		var c: Vector3 = body_vertices[body_indices[triangle_start + 2]]
+		var face_normal := (b - a).cross(c - a)
+		if face_normal.length_squared() <= 0.000001:
+			continue
+		face_normal = face_normal.normalized()
+		var center := (a + b + c) / 3.0
+		if absf(face_normal.x) < 0.999 or absf(absf(center.x) - BUILDING_HALF_LENGTH) > 0.20 or absf(center.z) > 1.10 or center.y < 0.10 or center.y > 2.40:
+			continue
+		if center.x < 0.0:
+			side_body_fill["west"] = true
+		else:
+			side_body_fill["east"] = true
+	if not bool(side_body_fill["west"]) or not bool(side_body_fill["east"]):
+		_fail("The actual building body must fill both former side-facade vertical-access door bays below the old doorway height.")
+		return
+
 	var graphite_arrays: Array = building_visual.mesh.surface_get_arrays(2)
 	var graphite_vertices: PackedVector3Array = graphite_arrays[Mesh.ARRAY_VERTEX]
 	if graphite_vertices.is_empty():
 		_fail("The combined graphite facade surface must not be empty.")
 		return
-	var shaft_clear_half_width := EXPECTED_FACADE_SHAFT_CLEAR_WIDTH * 0.5
+	var legacy_band_split_edge_detected := false
+	var continuous_short_band_end_detected := false
 	var long_facade_band_corner_preserved := false
 	for vertex in graphite_vertices:
 		var near_short_facade_band_depth := absf(absf(vertex.x) - SHORT_FACADE_GRAPHITE_X_CENTER) <= SHORT_FACADE_GRAPHITE_X_TOLERANCE
-		if near_short_facade_band_depth and absf(vertex.z) < shaft_clear_half_width - 0.001:
-			_fail("Black graphite facade geometry still intrudes into the elevator shaft clearance on a short elevation.")
-			return
-		var at_long_facade_band_edge := absf(absf(vertex.x) - (BUILDING_HALF_LENGTH + 0.25)) < 0.001 and absf(absf(vertex.z) - (16.0 + 0.18 + 0.23)) < 0.001
 		var at_first_floor_band_edge := absf(vertex.y - (3.6 - 0.08 - 0.10)) < 0.001 or absf(vertex.y - (3.6 - 0.08 + 0.10)) < 0.001
+		if near_short_facade_band_depth and at_first_floor_band_edge:
+			if absf(absf(vertex.z) - LEGACY_FACADE_SHAFT_HALF_WIDTH) < 0.001:
+				legacy_band_split_edge_detected = true
+			if absf(absf(vertex.z) - (16.0 + 0.25)) < 0.001:
+				continuous_short_band_end_detected = true
+		var at_long_facade_band_edge := absf(absf(vertex.x) - (BUILDING_HALF_LENGTH + 0.25)) < 0.001 and absf(absf(vertex.z) - (16.0 + 0.18 + 0.23)) < 0.001
 		if at_long_facade_band_edge and at_first_floor_band_edge:
 			long_facade_band_corner_preserved = true
+	if legacy_band_split_edge_detected:
+		_fail("Short-elevation graphite bands still contain the old central elevator/staircase split.")
+		return
+	if not continuous_short_band_end_detected:
+		_fail("Both short-elevation graphite bands must span the complete former shaft opening.")
+		return
 	if not long_facade_band_corner_preserved:
-		_fail("Splitting the elevator-facing bands must not remove the continuous long-elevation facade bands.")
+		_fail("The short-elevation closure change must not remove the continuous long-elevation facade bands.")
 		return
 
 	var cabin_bodies: Array[AnimatableBody3D] = []
