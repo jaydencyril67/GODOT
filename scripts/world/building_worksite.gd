@@ -275,6 +275,7 @@ var paint_draft_interior_gradient_enabled := false
 var paint_draft_interior_gradient_color := DEFAULT_PAINT_GRADIENT_COLOR
 var paint_draft_interior_gradient_direction := 0
 var ui_scale := 1.0
+var worksite_theme: Theme
 var creation_pending := false
 var creation_debug_overlay: Control
 var creation_debug_log := ""
@@ -426,6 +427,8 @@ func _ready() -> void:
 	set_meta("footprint_configuration_available", true)
 	set_meta("room_capacity_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
+	worksite_theme = _create_worksite_theme()
+	set_meta("worksite_custom_theme_ready", worksite_theme != null)
 	_build_shell()
 	_build_configuration_controls()
 	_apply_shell_layout()
@@ -451,6 +454,202 @@ func _scaled(value: float) -> float:
 
 func _scaled_font(value: int) -> int:
 	return maxi(9, roundi(float(value) * ui_scale))
+
+
+
+func _make_worksite_stylebox(
+	background: Color,
+	border: Color,
+	corner_radius: int = 9,
+	border_width: int = 1,
+	content_margin: float = 10.0
+) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(corner_radius)
+	style.anti_aliasing = true
+	var margin := _scaled(content_margin) if content_margin > 0.0 else 0.0
+	style.content_margin_left = margin
+	style.content_margin_right = margin
+	style.content_margin_top = margin
+	style.content_margin_bottom = margin
+	return style
+
+
+func _make_worksite_toggle_icon(enabled: bool, disabled: bool = false) -> Texture2D:
+	var image := Image.create(42, 24, false, Image.FORMAT_RGBA8)
+	var track_color := Color("#3B4144") if disabled else (Color("#805821") if enabled else Color("#252A2D"))
+	var border_color := Color("#51575A") if disabled else (ACCENT if enabled else Color("#596064"))
+	var thumb_color := Color("#989B9B") if disabled else Color("#F0C98F")
+	var thumb_center := Vector2(30.0 if enabled else 12.0, 11.5)
+	for y in range(24):
+		for x in range(42):
+			var nearest_x := clampf(float(x), 11.0, 30.0)
+			var track_distance := Vector2(float(x) - nearest_x, float(y) - 11.5).length()
+			if track_distance <= 9.5:
+				image.set_pixel(x, y, border_color if track_distance >= 7.8 else track_color)
+			if Vector2(float(x), float(y)).distance_to(thumb_center) <= 6.0:
+				image.set_pixel(x, y, thumb_color)
+	return ImageTexture.create_from_image(image)
+
+
+func _make_worksite_dropdown_icon() -> Texture2D:
+	var image := Image.create(18, 12, false, Image.FORMAT_RGBA8)
+	for y in range(7):
+		var half_width := y + 2
+		for x in range(9 - half_width, 10 + half_width):
+			if x >= 0 and x < 18:
+				image.set_pixel(x, y + 1, Color("#D2A15C"))
+	return ImageTexture.create_from_image(image)
+
+
+func _create_worksite_theme() -> Theme:
+	var custom_theme := Theme.new()
+	var worksite_font := FontVariation.new()
+	worksite_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
+	worksite_font.variation_embolden = 0.38
+	custom_theme.default_font = worksite_font
+	custom_theme.default_font_size = _scaled_font(13)
+
+	custom_theme.set_color("font_color", "Label", TEXT_MAIN)
+	custom_theme.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.38))
+	custom_theme.set_font_size("font_size", "Label", _scaled_font(13))
+
+	for control_type in ["Button", "OptionButton", "CheckButton", "CheckBox"]:
+		var normal := _make_worksite_stylebox(Color("#202326"), Color("#5A5144"), 9, 1, 10.0)
+		var hover := _make_worksite_stylebox(Color("#2D3235"), Color("#A77A3C"), 9, 1, 10.0)
+		var pressed := _make_worksite_stylebox(Color("#171B1D"), Color("#C58A3A"), 9, 2, 10.0)
+		var focus := _make_worksite_stylebox(Color("#25292B"), Color("#D2A15C"), 9, 2, 10.0)
+		var disabled := _make_worksite_stylebox(Color("#242628"), Color("#393C3D"), 9, 1, 10.0)
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var style: StyleBoxFlat = normal
+			match state:
+				"hover":
+					style = hover
+				"pressed":
+					style = pressed
+				"focus":
+					style = focus
+				"disabled":
+					style = disabled
+			custom_theme.set_stylebox(state, control_type, style)
+		custom_theme.set_color("font_color", control_type, TEXT_MAIN)
+		custom_theme.set_color("font_hover_color", control_type, Color.WHITE)
+		custom_theme.set_color("font_pressed_color", control_type, Color("#FFF1D8"))
+		custom_theme.set_color("font_focus_color", control_type, Color("#FFF1D8"))
+		custom_theme.set_color("font_disabled_color", control_type, Color("#77736B"))
+		custom_theme.set_font_size("font_size", control_type, _scaled_font(14))
+
+	var toggle_on := _make_worksite_toggle_icon(true)
+	var toggle_off := _make_worksite_toggle_icon(false)
+	var toggle_disabled_on := _make_worksite_toggle_icon(true, true)
+	var toggle_disabled_off := _make_worksite_toggle_icon(false, true)
+	for control_type in ["CheckButton", "CheckBox"]:
+		custom_theme.set_icon("checked", control_type, toggle_on)
+		custom_theme.set_icon("unchecked", control_type, toggle_off)
+		custom_theme.set_icon("checked_disabled", control_type, toggle_disabled_on)
+		custom_theme.set_icon("unchecked_disabled", control_type, toggle_disabled_off)
+	custom_theme.set_icon("arrow", "OptionButton", _make_worksite_dropdown_icon())
+
+	for control_type in ["HSlider", "VSlider"]:
+		var track := _make_worksite_stylebox(Color("#252A2D"), Color("#45413A"), 6, 1, 3.0)
+		track.content_margin_top = 4.0
+		track.content_margin_bottom = 4.0
+		var filled := _make_worksite_stylebox(Color("#A87535"), Color("#A87535"), 6, 0, 3.0)
+		filled.content_margin_top = 4.0
+		filled.content_margin_bottom = 4.0
+		var highlighted := filled.duplicate() as StyleBoxFlat
+		highlighted.bg_color = Color("#D2A15C")
+		custom_theme.set_stylebox("slider", control_type, track)
+		custom_theme.set_stylebox("grabber_area", control_type, filled)
+		custom_theme.set_stylebox("grabber_area_highlight", control_type, highlighted)
+		custom_theme.set_icon("grabber", control_type, _make_worksite_slider_grabber(false))
+		custom_theme.set_icon("grabber_highlight", control_type, _make_worksite_slider_grabber(true))
+
+	for state in ["normal", "focus", "read_only", "disabled"]:
+		var field_background := Color("#202326")
+		var field_border := Color("#514B40")
+		if state == "focus":
+			field_border = Color("#D2A15C")
+		elif state == "disabled":
+			field_background = Color("#1A1D1F")
+			field_border = Color("#363A3C")
+		var field_style := _make_worksite_stylebox(field_background, field_border, 7, 1, 8.0)
+		custom_theme.set_stylebox(state, "LineEdit", field_style)
+	custom_theme.set_color("font_color", "LineEdit", TEXT_MAIN)
+	custom_theme.set_color("font_selected_color", "LineEdit", Color.WHITE)
+	custom_theme.set_color("font_placeholder_color", "LineEdit", TEXT_MUTED)
+	custom_theme.set_color("caret_color", "LineEdit", Color("#D2A15C"))
+	custom_theme.set_color("selection_color", "LineEdit", Color(0.77, 0.54, 0.23, 0.40))
+	custom_theme.set_font_size("font_size", "LineEdit", _scaled_font(12))
+
+	for state in ["normal", "focus", "read_only"]:
+		var editor_background := Color("#101518") if state != "focus" else Color("#131A1E")
+		var editor_border := Color("#454B4E") if state != "focus" else Color("#D2A15C")
+		custom_theme.set_stylebox(state, "TextEdit", _make_worksite_stylebox(editor_background, editor_border, 8, 1, 8.0))
+	custom_theme.set_color("font_color", "TextEdit", Color("#D8DED9"))
+	custom_theme.set_color("font_selected_color", "TextEdit", Color.WHITE)
+	custom_theme.set_color("caret_color", "TextEdit", Color("#D2A15C"))
+	custom_theme.set_color("selection_color", "TextEdit", Color(0.77, 0.54, 0.23, 0.38))
+	custom_theme.set_color("current_line_color", "TextEdit", Color(0.77, 0.54, 0.23, 0.08))
+	custom_theme.set_font_size("font_size", "TextEdit", _scaled_font(12))
+
+	for control_type in ["PanelContainer", "Panel", "PopupPanel"]:
+		custom_theme.set_stylebox(
+			"panel", control_type,
+			_make_worksite_stylebox(Color("#171C20"), Color("#5B4932"), 14, 1, 12.0)
+		)
+
+	custom_theme.set_stylebox("panel", "PopupMenu", _make_worksite_stylebox(Color("#171C20"), Color("#6A5436"), 9, 1, 5.0))
+	custom_theme.set_stylebox("hover", "PopupMenu", _make_worksite_stylebox(Color("#805821"), Color("#D2A15C"), 6, 1, 5.0))
+	custom_theme.set_stylebox("pressed", "PopupMenu", _make_worksite_stylebox(Color("#60431F"), Color("#D2A15C"), 6, 1, 5.0))
+	custom_theme.set_stylebox("disabled", "PopupMenu", _make_worksite_stylebox(Color("#202326"), Color("#393C3D"), 6, 1, 5.0))
+	custom_theme.set_color("font_color", "PopupMenu", TEXT_MAIN)
+	custom_theme.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	custom_theme.set_color("font_disabled_color", "PopupMenu", Color("#77736B"))
+	custom_theme.set_color("font_accelerator_color", "PopupMenu", TEXT_MUTED)
+	custom_theme.set_font_size("font_size", "PopupMenu", _scaled_font(12))
+
+	for control_type in ["ScrollBar", "VScrollBar", "HScrollBar"]:
+		custom_theme.set_stylebox("scroll", control_type, _make_worksite_stylebox(Color("#151A1D"), Color("#353B3E"), 6, 1, 2.0))
+		custom_theme.set_stylebox("grabber", control_type, _make_worksite_stylebox(Color("#805821"), Color("#C58A3A"), 6, 1, 2.0))
+		custom_theme.set_stylebox("grabber_highlight", control_type, _make_worksite_stylebox(Color("#A87535"), Color("#E0B875"), 6, 1, 2.0))
+		custom_theme.set_stylebox("grabber_pressed", control_type, _make_worksite_stylebox(Color("#6D4A20"), Color("#D2A15C"), 6, 1, 2.0))
+
+	custom_theme.set_stylebox("panel", "TabContainer", _make_worksite_stylebox(Color("#171C20"), Color("#49443B"), 10, 1, 8.0))
+	for state in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]:
+		var tab_background := Color("#805821") if state == "tab_selected" else Color("#202326")
+		var tab_border := ACCENT if state == "tab_selected" or state == "tab_hovered" else Color("#49443B")
+		custom_theme.set_stylebox(state, "TabBar", _make_worksite_stylebox(tab_background, tab_border, 7, 1, 6.0))
+	custom_theme.set_color("font_selected_color", "TabBar", Color("#FFF1D8"))
+	custom_theme.set_color("font_unselected_color", "TabBar", TEXT_MUTED)
+	custom_theme.set_color("font_hovered_color", "TabBar", Color.WHITE)
+	custom_theme.set_color("font_disabled_color", "TabBar", Color("#77736B"))
+
+	custom_theme.set_stylebox("background", "ProgressBar", _make_worksite_stylebox(Color("#202629"), Color("#454B4E"), 6, 1, 2.0))
+	custom_theme.set_stylebox("fill", "ProgressBar", _make_worksite_stylebox(Color("#A87535"), Color("#A87535"), 6, 0, 2.0))
+	custom_theme.set_color("font_color", "ProgressBar", TEXT_MAIN)
+
+	custom_theme.set_stylebox("panel", "ItemList", _make_worksite_stylebox(Color("#151A1D"), Color("#454B4E"), 8, 1, 6.0))
+	custom_theme.set_stylebox("selected", "ItemList", _make_worksite_stylebox(Color("#805821"), Color("#D2A15C"), 5, 1, 4.0))
+	custom_theme.set_stylebox("selected_focus", "ItemList", _make_worksite_stylebox(Color("#805821"), Color("#E0B875"), 5, 2, 4.0))
+	custom_theme.set_color("font_color", "ItemList", TEXT_MAIN)
+	custom_theme.set_color("font_selected_color", "ItemList", Color.WHITE)
+
+	custom_theme.set_stylebox("normal", "RichTextLabel", _make_worksite_stylebox(Color("#111619"), Color("#454B4E"), 8, 1, 8.0))
+	custom_theme.set_color("default_color", "RichTextLabel", TEXT_MAIN)
+	return custom_theme
+
+
+func _apply_worksite_theme(control: Control) -> void:
+	if not is_instance_valid(control):
+		return
+	if worksite_theme == null:
+		worksite_theme = _create_worksite_theme()
+	control.theme = worksite_theme
+	control.set_meta("custom_worksite_theme_applied", true)
 
 
 func _format_floor_count(value: int) -> String:
@@ -496,6 +695,7 @@ func _build_shell() -> void:
 	screen_root.name = "BuildingWorksiteScreen"
 	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_apply_worksite_theme(screen_root)
 	add_child(screen_root)
 
 	var background := ColorRect.new()
@@ -792,6 +992,7 @@ func _open_vertical_access_picker() -> void:
 	elevator_count_selection_draft = maxi(1, selected_elevator_count)
 	var content := VBoxContainer.new()
 	content.name = "BuildingVerticalAccessPickerContent"
+	_apply_worksite_theme(content)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 
@@ -955,16 +1156,19 @@ func _open_vertical_access_picker() -> void:
 	)
 
 
+
+func _show_worksite_notice(title_text: String, message_text: String) -> void:
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if is_instance_valid(confirm_modal) and confirm_modal.has_method("show_notice"):
+		confirm_modal.call("show_notice", title_text, message_text)
+
+
 func _show_vertical_access_single_floor_info() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.name = "BuildingSingleFloorAccessInfo"
-	dialog.title = "SINGLE-FLOOR BUILDING"
-	dialog.dialog_text = "A one-floor building does not need an elevator shaft or a staircase room. Add another floor to configure vertical access."
-	dialog.ok_button_text = "UNDERSTOOD"
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.close_requested.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(480, 220))
+	_show_worksite_notice(
+		"SINGLE-FLOOR BUILDING",
+		"A one-floor building does not need an elevator shaft or a staircase room. Add another floor to configure vertical access."
+	)
 
 
 func _apply_vertical_access_selection(selection: Dictionary) -> void:
@@ -1041,16 +1245,10 @@ func _apply_corridor_layout_selection() -> void:
 	_update_floor_count_display()
 
 
-func _show_automatic_roof_access_info() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.name = "BuildingAutomaticRoofAccessInfo"
-	dialog.title = "AUTOMATIC BUILDING STRUCTURE"
-	dialog.dialog_text = "1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
-	dialog.ok_button_text = "UNDERSTOOD"
-	add_child(dialog)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.close_requested.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(560, 340))
+	_show_worksite_notice(
+		"AUTOMATIC BUILDING STRUCTURE",
+		"1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
+	)
 
 
 func _create_configuration_button(button_name: String, open_picker: Callable) -> Button:
@@ -1192,20 +1390,32 @@ func _button(value: String, primary: bool, accent: Color) -> Button:
 	_apply_worksite_typography(button, 17)
 	button.add_theme_color_override("font_color", TEXT_MAIN)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("#805821") if primary else Color("#202326")
-	normal.border_color = accent
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(8)
-	normal.content_margin_left = roundi(_scaled(14.0))
-	normal.content_margin_right = roundi(_scaled(14.0))
-	normal.content_margin_top = roundi(_scaled(9.0))
-	normal.content_margin_bottom = roundi(_scaled(9.0))
+	button.add_theme_color_override("font_pressed_color", Color("#FFF1D8"))
+	button.add_theme_color_override("font_disabled_color", Color("#77736B"))
+	var normal := _make_worksite_stylebox(Color("#805821") if primary else Color("#202326"), accent, 8, 1, 14.0)
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color("#956A2E") if primary else Color("#2A2E30")
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#6D4A20") if primary else Color("#171B1D")
+	var focus := normal.duplicate() as StyleBoxFlat
+	focus.border_color = Color("#E0B875")
+	focus.set_border_width_all(2)
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color("#242628")
+	disabled.border_color = Color("#393C3D")
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style: StyleBoxFlat = normal
+		match state:
+			"hover":
+				style = hover
+			"pressed":
+				style = pressed
+			"focus":
+				style = focus
+			"disabled":
+				style = disabled
+		button.add_theme_stylebox_override(state, style)
+	button.set_meta("custom_worksite_button", true)
 	return button
 
 
@@ -1311,6 +1521,7 @@ func _open_numeric_picker(
 
 	var picker_content := VBoxContainer.new()
 	picker_content.name = component_id + "PickerContent"
+	_apply_worksite_theme(picker_content)
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
@@ -1555,6 +1766,7 @@ func _open_building_choice_picker(
 
 	var picker_content := VBoxContainer.new()
 	picker_content.name = content_name
+	_apply_worksite_theme(picker_content)
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
@@ -1673,6 +1885,7 @@ func _open_door_type_picker() -> void:
 	door_design_selection_draft = selected_door_design
 	var picker_content := VBoxContainer.new()
 	picker_content.name = "BuildingDoorTypePickerContent"
+	_apply_worksite_theme(picker_content)
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
@@ -1843,6 +2056,7 @@ func _open_floor_design_picker() -> void:
 func _build_floor_design_picker_content() -> void:
 	floor_design_picker_content = VBoxContainer.new()
 	floor_design_picker_content.name = "BuildingFloorDesignPickerContent"
+	_apply_worksite_theme(floor_design_picker_content)
 	floor_design_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	floor_design_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	floor_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
@@ -2064,6 +2278,7 @@ func _open_ceiling_design_picker() -> void:
 func _build_ceiling_design_picker_content() -> void:
 	ceiling_design_picker_content = VBoxContainer.new()
 	ceiling_design_picker_content.name = "BuildingCeilingDesignPickerContent"
+	_apply_worksite_theme(ceiling_design_picker_content)
 	ceiling_design_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ceiling_design_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ceiling_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
@@ -2230,6 +2445,7 @@ func _open_paint_picker() -> void:
 func _build_paint_picker_content() -> void:
 	paint_picker_content = VBoxContainer.new()
 	paint_picker_content.name = "BuildingPaintPickerContent"
+	_apply_worksite_theme(paint_picker_content)
 	paint_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	paint_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paint_picker_content.add_theme_constant_override("separation", roundi(_scaled(7.0)))
@@ -2715,20 +2931,29 @@ func _format_component_value(component_id: String, value: int) -> String:
 
 func _style_floor_option(option_button: Button, selected: bool) -> void:
 	option_button.set_meta("selected_floor_option", selected)
-	for state in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#805821") if selected else Color("#202326")
-		style.border_color = ACCENT if selected else Color("#49443B")
-		if state == "hover":
-			style.bg_color = Color("#956A2E") if selected else Color("#2A2E30")
-		elif state == "pressed":
-			style.bg_color = Color("#6D4A20") if selected else Color("#191C1E")
-		style.set_border_width_all(1 if not selected else 2)
-		style.set_corner_radius_all(7)
-		style.content_margin_left = 0
-		style.content_margin_right = 0
-		style.content_margin_top = 0
-		style.content_margin_bottom = 0
+	option_button.set_meta("custom_worksite_button", true)
+	option_button.focus_mode = Control.FOCUS_NONE
+	option_button.add_theme_color_override("font_color", TEXT_MAIN)
+	option_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	option_button.add_theme_color_override("font_pressed_color", Color("#FFF1D8"))
+	option_button.add_theme_color_override("font_disabled_color", Color("#77736B"))
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var background := Color("#805821") if selected else Color("#202326")
+		var border := ACCENT if selected else Color("#49443B")
+		var border_width := 2 if selected else 1
+		match state:
+			"hover":
+				background = Color("#956A2E") if selected else Color("#2A2E30")
+				border = Color("#E0B875") if selected else Color("#8D704A")
+			"pressed":
+				background = Color("#6D4A20") if selected else Color("#191C1E")
+			"focus":
+				border = Color("#E0B875")
+				border_width = 2
+			"disabled":
+				background = Color("#242628")
+				border = Color("#393C3D")
+		var style := _make_worksite_stylebox(background, border, 7, border_width, 0.0)
 		option_button.add_theme_stylebox_override(state, style)
 
 
