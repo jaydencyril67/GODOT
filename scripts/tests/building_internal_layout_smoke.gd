@@ -389,7 +389,7 @@ func _run_internal_layout_smoke() -> void:
 	var configuration_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
 	var vertical_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
 	var corridor_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
-	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 14 and vertical_button != null and corridor_button != null and vertical_button.get_parent() == configuration_grid and corridor_button.get_parent() == configuration_grid, "All fourteen Worksite settings, including Vertical Access and Corridor Layout, must be available together in one multi-column grid."):
+	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 13 and vertical_button != null and corridor_button != null and vertical_button.get_parent() == configuration_grid and corridor_button.get_parent() == configuration_grid, "All thirteen remaining Worksite settings, including Vertical Access and Corridor Layout, must be available together in one multi-column grid."):
 		return
 	if not _check(vertical_button.text.contains("VERTICAL ACCESS") and corridor_button.text.contains("CORRIDOR LAYOUT"), "Both new Worksite tiles must show their selected configuration."):
 		return
