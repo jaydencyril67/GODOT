@@ -80,6 +80,21 @@ func _validate_facade_clearance(factory: Node3D, expected_shape: String) -> bool
 	return true
 
 
+func _surface_distance(shape: String, footprint: Vector2, axis: int, fixed_position: float, from_along: float, to_along: float) -> float:
+	if shape != "Circle":
+		return absf(to_along - from_along)
+	var previous := Vector3(from_along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, from_along)
+	previous = _map_point(previous, shape, footprint)
+	var distance := 0.0
+	for segment_index in range(1, 25):
+		var along := lerpf(from_along, to_along, float(segment_index) / 24.0)
+		var point := Vector3(along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, along)
+		point = _map_point(point, shape, footprint)
+		distance += previous.distance_to(point)
+		previous = point
+	return distance
+
+
 func _pier_clears_openings(
 	shape: String,
 	footprint: Vector2,
@@ -89,29 +104,22 @@ func _pier_clears_openings(
 	pier_width: float,
 	openings: Array
 ) -> bool:
-	var pier_point := Vector3(pier_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center)
-	var pier_left := Vector3(pier_center - pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center - pier_width * 0.5)
-	var pier_right := Vector3(pier_center + pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center + pier_width * 0.5)
-	var mapped_pier_center := _map_point(pier_point, shape, footprint)
-	var mapped_pier_half_width := 0.5 * (
-		_map_point(pier_left, shape, footprint).distance_to(mapped_pier_center)
-		+ _map_point(pier_right, shape, footprint).distance_to(mapped_pier_center)
+	var mapped_pier_half_width := maxf(
+		_surface_distance(shape, footprint, axis, fixed_position, pier_center, pier_center - pier_width * 0.5),
+		_surface_distance(shape, footprint, axis, fixed_position, pier_center, pier_center + pier_width * 0.5)
 	)
 	for opening_variant in openings:
 		if not opening_variant is Dictionary:
 			continue
 		var opening: Dictionary = opening_variant
 		var center := float(opening.get("center", 0.0))
-		var width := float(opening.get("width", 0.0))
-		var opening_point := Vector3(center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center)
-		var opening_left := Vector3(center - width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center - width * 0.5)
-		var opening_right := Vector3(center + width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center + width * 0.5)
-		var mapped_center := _map_point(opening_point, shape, footprint)
-		var mapped_half_width := 0.5 * (
-			_map_point(opening_left, shape, footprint).distance_to(mapped_center)
-			+ _map_point(opening_right, shape, footprint).distance_to(mapped_center)
+		var half_width := float(opening.get("width", 0.0)) * 0.5
+		var mapped_half_width := maxf(
+			_surface_distance(shape, footprint, axis, fixed_position, center, center - half_width),
+			_surface_distance(shape, footprint, axis, fixed_position, center, center + half_width)
 		)
-		if mapped_pier_center.distance_to(mapped_center) <= mapped_pier_half_width + mapped_half_width + 0.10:
+		var centreline_gap := _surface_distance(shape, footprint, axis, fixed_position, pier_center, center)
+		if centreline_gap <= mapped_pier_half_width + mapped_half_width + 0.14:
 			return false
 	return true
 
