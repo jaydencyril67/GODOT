@@ -1,11 +1,8 @@
 extends RefCounted
-## Converts the existing procedural building into a true, solid circular-footprint
-## building. The square generator remains the source of all interior detail; this
-## post-process bends its surfaces, room geometry and collision onto a disk.
-##
-## A radial square-to-disk map keeps the centre full and maps the complete
-## rectangular perimeter onto one continuous circular boundary. It does not
-## create a ring-shaped building or a central void.
+## Curves only the building perimeter shell and shell-mounted components.
+## Orthogonal room partitions, corridor walls, room doors and floor-plan geometry
+## remain in their original square-generator coordinates. The shell uses both
+## a curved exterior face and a matching curved room-facing inner face.
 
 const MAX_TESSELLATION_DEPTH := 4
 const MAX_CURVE_ERROR_METRES := 0.08
@@ -17,38 +14,108 @@ static func apply_to_building(owner: Node, building: Node3D, footprint: Vector2)
 	if footprint.x <= 0.0 or footprint.y <= 0.0:
 		return {"ok": false, "error": "The circular building footprint is invalid."}
 
-	var old_children := building.get_children()
-	for child in old_children:
-		if child is Node3D:
-			_warp_node(child as Node3D, Transform3D.IDENTITY, Transform3D.IDENTITY, footprint)
-
+	_warp_perimeter_shell_components(building, footprint)
 	_warp_runtime_records(owner, footprint)
-	var diameter := minf(footprint.x, footprint.y)
+
+	var radius := get_shell_radius(footprint)
+	var diameter := radius * 2.0
 	building.set_meta("building_shape", "Circle")
-	building.set_meta("building_shape_geometry_profile", "solid_circular_floorplates_curved_exterior_and_radial_interior")
+	building.set_meta("building_shape_geometry_profile", "curved_outer_and_inner_perimeter_shell_with_orthogonal_interior")
 	building.set_meta("circular_footprint_enabled", true)
 	building.set_meta("circular_diameter_metres", diameter)
-	building.set_meta("circular_radius_metres", diameter * 0.5)
+	building.set_meta("circular_radius_metres", radius)
 	building.set_meta("circular_central_void", false)
 	building.set_meta("circular_floor_surface_is_solid", true)
 	building.set_meta("circular_boundary_segment_profile", "adaptive_mesh_tessellation_under_3_5cm_curve_error")
-	building.set_meta("circular_room_and_corridor_geometry_warped", true)
+	building.set_meta("circular_shell_outer_face_curved", true)
+	building.set_meta("circular_shell_inner_face_curved", true)
+	building.set_meta("circular_room_and_corridor_geometry_warped", false)
+	building.set_meta("circular_internal_partition_geometry_preserved", true)
+	building.set_meta("circular_corridor_geometry_preserved", true)
+	building.set_meta("circular_room_doors_preserved", true)
 	building.set_meta("circular_collision_geometry_warped", true)
-	return {"ok": true, "diameter": diameter}
+	building.set_meta("circular_collision_scope", "perimeter_shell_and_shell_mounted_openings_only")
+	return {"ok": true, "diameter": diameter, "radius": radius}
+
+
+static func get_shell_radius(footprint: Vector2) -> float:
+	# The interior plan keeps its full rectangular dimensions. A circumscribing
+	# circle is therefore required to wrap every original square-plan corner.
+	return Vector2(footprint.x * 0.5, footprint.y * 0.5).length()
+
+
+static func _warp_perimeter_shell_components(building: Node3D, footprint: Vector2) -> void:
+	# These batches contain only the curved perimeter shell or geometry mounted
+	# directly into its curved window/balcony/entrance openings. Internal room
+	# partitions, corridor geometry, room doors, ceilings and floor plates are
+	# deliberately excluded.
+	var curved_component_names: Array[String] = [
+		"TestBuildingMesh",
+		"TestBuildingCircularInteriorShell",
+		"TestBuildingCurtainWallGlass",
+		"TestBuildingBalconyDecks",
+		"TestBuildingBalconyMetalwork",
+		"TestBuildingBalconyGlassRailings",
+		"TestBuildingWindowFrames",
+		"TestBuildingWindowDetails",
+		"TestBuildingGlazing",
+		"TestBuildingOpenableWindows",
+		"TestBuildingOpenableWindowGlass",
+		"OpenableWindowInteractionArea",
+		"EntranceDoorSystem",
+		"TestBuildingBalconyDoors",
+		"OpenableBalconyDoorInteractionArea",
+		"BalconyDoorCollisionBody",
+		"TestBuildingSkyscraperAwningWindowSystem",
+		"SkyscraperAwningWindowInteractionArea"
+	]
+	for component_name in curved_component_names:
+		var component := building.get_node_or_null(NodePath(component_name)) as Node3D
+		if is_instance_valid(component):
+			_warp_node(component, Transform3D.IDENTITY, Transform3D.IDENTITY, footprint)
+
+	# The main static body also owns unchanged room/floor collision. Warp only the
+	# dedicated curved-shell shape and window-panel shapes, never its floor boxes
+	# or orthogonal interior-wall collision.
+	var building_collision := building.get_node_or_null("TestBuildingCollision") as StaticBody3D
+	if is_instance_valid(building_collision):
+		for child in building_collision.get_children():
+			if not child is CollisionShape3D:
+				continue
+			var child_name := str(child.name)
+			if child_name == "TestBuildingCollisionShape" or child_name.begins_with("WindowPanelCollision_") or child_name.begins_with("SkyscraperAwningWindowCollision_"):
+				_warp_node(child as CollisionShape3D, Transform3D.IDENTITY, Transform3D.IDENTITY, footprint)
+
+	# Balcony door colliders are mounted to the curved balcony facade. Their
+	# separate body is safe to traverse because it contains no floor/room shapes.
+	var balcony_collision := building.get_node_or_null("BalconyDoorCollisionBody") as StaticBody3D
+	if is_instance_valid(balcony_collision):
+		for child in balcony_collision.get_children():
+			if child is CollisionShape3D:
+				_warp_node(child as CollisionShape3D, Transform3D.IDENTITY, Transform3D.IDENTITY, footprint)
 
 
 static func map_point(point: Vector3, footprint: Vector2) -> Vector3:
+	# Map a point on/near the rectangular perimeter onto the circumscribing
+	# circle while preserving its along-wall coordinate. This lets room dividers
+	# remain straight and square: only their outer endpoints extend to the shell.
 	var half_width := maxf(0.001, footprint.x * 0.5)
 	var half_depth := maxf(0.001, footprint.y * 0.5)
-	var u := point.x / half_width
-	var v := point.z / half_depth
-	var maximum_axis := maxf(absf(u), absf(v))
-	var input_length := sqrt(u * u + v * v)
-	if input_length <= 0.000001 or maximum_axis <= 0.000001:
-		return Vector3(0.0, point.y, 0.0)
-	var radius := minf(footprint.x, footprint.y) * 0.5
-	var mapped := Vector2(u, v) * (radius * maximum_axis / input_length)
-	return Vector3(mapped.x, point.y, mapped.y)
+	var radius := get_shell_radius(footprint)
+	var front_back_distance := absf(absf(point.z) - half_depth)
+	var side_distance := absf(absf(point.x) - half_width)
+	if front_back_distance <= side_distance:
+		var clamped_x := clampf(point.x, -radius, radius)
+		var boundary_z := sqrt(maxf(0.0, radius * radius - clamped_x * clamped_x))
+		var wall_offset := absf(point.z) - half_depth
+		var z_sign := -1.0 if point.z < 0.0 else 1.0
+		return Vector3(point.x, point.y, z_sign * (boundary_z + wall_offset))
+
+	var clamped_z := clampf(point.z, -radius, radius)
+	var boundary_x := sqrt(maxf(0.0, radius * radius - clamped_z * clamped_z))
+	var side_offset := absf(point.x) - half_width
+	var x_sign := -1.0 if point.x < 0.0 else 1.0
+	return Vector3(x_sign * (boundary_x + side_offset), point.y, point.z)
 
 
 static func _jacobian(point: Vector3, footprint: Vector2) -> Basis:
@@ -449,21 +516,8 @@ static func _read_color(values: PackedColorArray, index: int) -> Color:
 
 
 static func _warp_runtime_records(owner: Node, footprint: Vector2) -> void:
-	var doors: Array = owner.get("room_door_data")
-	for record_variant in doors:
-		if not record_variant is Dictionary:
-			continue
-		var record: Dictionary = record_variant
-		var old_position: Vector3 = record.get("position", Vector3.ZERO)
-		var old_yaw := float(record.get("base_rotation_y", 0.0))
-		for key in ["position", "left_hinge_position", "right_hinge_position"]:
-			if record.has(key):
-				record[key] = map_point(record[key], footprint)
-		var old_right := Vector3.RIGHT.rotated(Vector3.UP, old_yaw)
-		var mapped_right := _jacobian(old_position, footprint) * old_right
-		record["base_rotation_y"] = atan2(-mapped_right.z, mapped_right.x)
-	owner.set("room_door_data", doors)
-
+	# room_door_data is intentionally untouched: these doors belong to straight
+	# orthogonal partitions and must keep the exact Square-building transforms.
 	var windows: Array = owner.get("window_data")
 	var mapped_slide_directions: Dictionary = {}
 	for index in range(windows.size()):
