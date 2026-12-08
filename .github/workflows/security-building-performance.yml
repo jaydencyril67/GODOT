@@ -16,6 +16,7 @@ on:
       - "scripts/world/building_engine.gd"
       - "scripts/world/building_worksite.gd"
       - "scripts/tests/building_worksite_smoke.gd"
+      - "scripts/tests/building_worksite_theme_smoke.gd"
       - "scripts/tests/building_internal_layout_smoke.gd"
       - "scripts/world/building_internal_layout.gd"
       - "scripts/world/security_building_furnishings.gd"
