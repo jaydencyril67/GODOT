@@ -217,8 +217,12 @@ func _run_internal_layout_smoke() -> void:
 	var corridor_expectations := {
 		"Straight": 0,
 		"L-shaped": 1,
-		"T-shaped": 1,
-		"Cross-shaped": 2
+		"T-shaped": 1
+	}
+	var corridor_door_expectations := {
+		"Straight": 0,
+		"L-shaped": 1,
+		"T-shaped": 2
 	}
 	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
 		var branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0, true)
@@ -275,6 +279,26 @@ func _run_internal_layout_smoke() -> void:
 			return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
+		var branch_door_counts_by_floor: Dictionary = {}
+		var expected_branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0, true)
+		var expected_branch_center_z := 0.0
+		if not expected_branch_rectangles.is_empty():
+			var branch_rect: Rect2 = expected_branch_rectangles[0]
+			expected_branch_center_z = branch_rect.position.y + branch_rect.size.y * 0.5
+		for door_record_value in _get_array_property(factory, "room_door_data"):
+			var door_record: Dictionary = door_record_value
+			if not bool(door_record.get("corridor_branch_entry", false)):
+				continue
+			var door_floor := int(door_record.get("floor_index", -1))
+			branch_door_counts_by_floor[door_floor] = int(branch_door_counts_by_floor.get(door_floor, 0)) + 1
+			var entry_side := str(door_record.get("corridor_entry_side", ""))
+			var expected_rotation := PI * 0.5 if entry_side in ["L-branch", "T-right-branch"] else -PI * 0.5
+			var door_position: Vector3 = door_record.get("position", Vector3.ZERO)
+			if not _check(is_equal_approx(float(door_record.get("base_rotation_y", 0.0)), expected_rotation) and is_equal_approx(door_position.z, expected_branch_center_z), "%s branch-facing doors must align with their wall opening and face into the adjacent room." % layout_name):
+				return
+		for floor_key in range(10):
+			if not _check(int(branch_door_counts_by_floor.get(floor_key, 0)) == int(corridor_door_expectations[layout_name]), "%s must place its expected branch-facing room doors on floor %d." % [layout_name, floor_key + 1]):
+				return
 
 	var elevators_only := common_settings.duplicate(true)
 	elevators_only["stairs_enabled"] = false
@@ -361,13 +385,9 @@ func _run_internal_layout_smoke() -> void:
 	corridor_button.pressed.emit()
 	await process_frame
 	var cross_option := modal.find_child("BuildingCorridorLayoutOption_Crossshaped", true, false) as Button
-	if not _check(cross_option != null, "The corridor picker must include the Cross-shaped layout."):
+	if not _check(cross_option == null, "Cross-shaped must be absent from the corridor layout picker."):
 		return
-	cross_option.pressed.emit()
-	await process_frame
-	modal.call("_confirm")
-	await process_frame
-	if not _check(str(worksite.get_meta("selected_corridor_layout", "")) == "Cross-shaped", "The Worksite must apply the selected corridor topology."):
+	if not _check(BuildingInternalLayoutScript.normalise_corridor_layout("Cross-shaped") == "Straight", "Legacy Cross-shaped settings must safely normalize to Straight."):
 		return
 
 	factory.queue_free()
