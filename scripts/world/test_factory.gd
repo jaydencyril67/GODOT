@@ -4481,15 +4481,15 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	var design_profile := _get_door_design_profile()
 	var sliding := room_door_type == "Sliding"
 	var leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
-	var opening_style := "paired_center_split_horizontal_sliding_apart" if sliding else "active_leaf_with_independent_secondary_wide_access_push_pull"
+	var opening_style := "paired_center_split_horizontal_sliding_apart" if sliding else "paired_synchronized_push_pull_swing"
 	entrance_door_system.set_meta("initial_state", "closed")
 	entrance_door_system.set_meta("door_type", room_door_type)
 	entrance_door_system.set_meta("door_design", door_design)
 	entrance_door_system.set_meta("opening_style", opening_style)
 	entrance_door_system.set_meta("leaf_width_metres", leaf_width)
-	entrance_door_system.set_meta("normal_entry_leaf_count", 1)
+	entrance_door_system.set_meta("normal_entry_leaf_count", 2)
 	entrance_door_system.set_meta("wide_access_leaf_count", 2)
-	entrance_door_system.set_meta("secondary_leaf_requires_manual_activation", not sliding)
+	entrance_door_system.set_meta("secondary_leaf_requires_manual_activation", false)
 	entrance_door_system.set_meta("push_from_exterior_pull_from_interior", not sliding)
 	entrance_door_system.set_meta("closed_clearance_gap_metres", 0.0)
 	entrance_door_system.set_meta("leaf_hardware_profile", str(design_profile["hardware_profile"]))
@@ -4549,10 +4549,10 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_leaf.set_meta("door_type", room_door_type)
 		door_leaf.set_meta("door_design", door_design)
 		door_leaf.set_meta("leaf_index", leaf_index)
-		door_leaf.set_meta("door_role", "sliding_leaf" if sliding else ("primary_active" if leaf_index == 0 else "secondary_wide_access"))
-		door_leaf.set_meta("normal_entry_leaf", sliding or leaf_index == 0)
-		door_leaf.set_meta("secondary_leaf_requires_manual_activation", not sliding and leaf_index == 1)
-		door_leaf.set_meta("independently_operable", not sliding)
+		door_leaf.set_meta("door_role", "sliding_leaf" if sliding else ("paired_primary" if leaf_index == 0 else "paired_secondary"))
+		door_leaf.set_meta("normal_entry_leaf", true)
+		door_leaf.set_meta("secondary_leaf_requires_manual_activation", false)
+		door_leaf.set_meta("independently_operable", false)
 		door_leaf.set_meta("door_open", false)
 		door_leaf.set_meta("door_closing", false)
 		door_leaf.set_meta("door_transitioning", false)
@@ -4787,11 +4787,10 @@ func _append_colored_box(
 
 func _set_entrance_door_open(open: bool, leaf_index: int = 0) -> void:
 	if open:
-		if room_door_type == "Sliding":
-			for index in range(entrance_door_leaves.size()):
-				_set_entrance_door_leaf_open(index, true)
-		else:
-			_set_entrance_door_leaf_open(leaf_index, true)
+		# One entrance interaction controls the complete paired doorway.
+		# Both sliding panels or both hinged leaves move together.
+		for index in range(entrance_door_leaves.size()):
+			_set_entrance_door_leaf_open(index, true)
 		return
 	for index in range(entrance_door_leaves.size()):
 		var door_leaf := entrance_door_leaves[index]
