@@ -101,6 +101,12 @@ func _run_internal_layout_smoke() -> void:
 		for collision_child in initial_stair_collision.get_children():
 			if collision_child is CollisionShape3D and str(collision_child.name).begins_with("StairwellRoomWallCollision_"):
 				initial_stair_wall_collision_count += 1
+				var wall_shape := collision_child.shape as BoxShape3D
+				var wall_floor_number := int(str(collision_child.name).get_slice("_Floor", 1).get_slice("_", 0))
+				var expected_wall_top_y := float(wall_floor_number) * float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20))
+				var actual_wall_top_y := building.to_local(collision_child.global_position).y + wall_shape.size.y * 0.5 if wall_shape != null else -INF
+				if not _check(wall_shape != null and wall_floor_number > 0 and absf(actual_wall_top_y - expected_wall_top_y) <= 0.001, "Stairwell wall collision %s must reach the slab underside without a vertical gap." % str(collision_child.name)):
+					return
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
 
