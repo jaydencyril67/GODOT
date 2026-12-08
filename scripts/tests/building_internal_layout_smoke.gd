@@ -286,7 +286,6 @@ func _run_internal_layout_smoke() -> void:
 		if not _check(str(building.get_meta("corridor_layout", "")) == layout_name and int(building.get_meta("corridor_branch_count", -1)) == expected_branches, "%s corridor metadata must match its generated floor plan." % layout_name):
 			return
 		var flat_ceiling_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-		var expected_branch_ceiling_count := int(building.get_meta("floor_count", 0)) * expected_branches
 		if not _check(
 			flat_ceiling_visual != null and flat_ceiling_visual.mesh != null
 			and flat_ceiling_visual.mesh.get_surface_count() == 2
