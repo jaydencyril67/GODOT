@@ -89,19 +89,21 @@ func _run_circular_building_smoke() -> void:
 		_fail("The exterior mesh does not occupy the expected 16 m circular radius (measured %.2f m)." % maximum_exterior_radius)
 		return
 
-	var centre_floor_vertex_found := false
+	var centre_floor_triangle_found := false
 	for surface_index in range(interior_floor_visual.mesh.get_surface_count()):
 		var arrays := interior_floor_visual.mesh.surface_get_arrays(surface_index)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		for vertex in vertices:
-			var building_point := building.to_local(interior_floor_visual.to_global(vertex))
-			if absf(building_point.y) < 0.35 and Vector2(building_point.x, building_point.z).length() < 0.65:
-				centre_floor_vertex_found = true
+		for vertex_index in range(0, vertices.size() - 2, 3):
+			var a := building.to_local(interior_floor_visual.to_global(vertices[vertex_index]))
+			var b := building.to_local(interior_floor_visual.to_global(vertices[vertex_index + 1]))
+			var c := building.to_local(interior_floor_visual.to_global(vertices[vertex_index + 2]))
+			if absf((a.y + b.y + c.y) / 3.0) < 0.35 and _point_in_triangle_xz(Vector2.ZERO, a, b, c):
+				centre_floor_triangle_found = true
 				break
-		if centre_floor_vertex_found:
+		if centre_floor_triangle_found:
 			break
-	if not centre_floor_vertex_found:
-		_fail("The first-floor centre has no walkable floor vertex; Circle must not become a hollow ring.")
+	if not centre_floor_triangle_found:
+		_fail("The first-floor centre has no walkable floor triangle; Circle must not become a hollow ring.")
 		return
 
 	var square_result: Dictionary = engine.apply_configuration(factory, {"building_shape": "Square"})
@@ -120,6 +122,27 @@ func _run_circular_building_smoke() -> void:
 	factory.queue_free()
 	print("CIRCULAR_BUILDING_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _point_in_triangle_xz(point: Vector2, a: Vector3, b: Vector3, c: Vector3) -> bool:
+	var a2 := Vector2(a.x, a.z)
+	var b2 := Vector2(b.x, b.z)
+	var c2 := Vector2(c.x, c.z)
+	var v0 := c2 - a2
+	var v1 := b2 - a2
+	var v2 := point - a2
+	var dot00 := v0.dot(v0)
+	var dot01 := v0.dot(v1)
+	var dot02 := v0.dot(v2)
+	var dot11 := v1.dot(v1)
+	var dot12 := v1.dot(v2)
+	var denominator := dot00 * dot11 - dot01 * dot01
+	if absf(denominator) <= 0.000001:
+		return false
+	var inverse := 1.0 / denominator
+	var u := (dot11 * dot02 - dot01 * dot12) * inverse
+	var v := (dot00 * dot12 - dot01 * dot02) * inverse
+	return u >= -0.001 and v >= -0.001 and u + v <= 1.001
 
 
 func _fail(message: String) -> void:
