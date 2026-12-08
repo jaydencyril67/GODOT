@@ -507,6 +507,10 @@ var stairs_enabled := true
 var elevators_enabled := true
 var staircase_count := 1
 var elevator_count := 2
+var _preferred_multi_floor_stairs_enabled := true
+var _preferred_multi_floor_elevators_enabled := true
+var _preferred_multi_floor_staircase_count := 1
+var _preferred_multi_floor_elevator_count := 2
 var corridor_layout := "Straight"
 var active_elevator_system_index := -1
 var building_worksite: CanvasLayer
@@ -694,6 +698,10 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 
 
 func _ready() -> void:
+	_preferred_multi_floor_stairs_enabled = stairs_enabled
+	_preferred_multi_floor_elevators_enabled = elevators_enabled
+	_preferred_multi_floor_staircase_count = staircase_count
+	_preferred_multi_floor_elevator_count = elevator_count
 	_sync_floor_count_derived_values()
 	building_engine = BuildingEngineScript.new()
 	set_meta("test_factory", true)
@@ -9532,6 +9540,19 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_elevators_enabled := bool(requested_configuration.get("elevators_enabled", elevators_enabled))
 	var requested_staircase_count := int(requested_configuration.get("staircase_count", staircase_count))
 	var requested_elevator_count := int(requested_configuration.get("elevator_count", elevator_count))
+	var has_requested_stairs_setting := requested_configuration.has("stairs_enabled")
+	var has_requested_elevators_setting := requested_configuration.has("elevators_enabled")
+	var has_requested_staircase_count := requested_configuration.has("staircase_count")
+	var has_requested_elevator_count := requested_configuration.has("elevator_count")
+	if requested_floor_count > 1:
+		if not has_requested_stairs_setting and not requested_stairs_enabled:
+			requested_stairs_enabled = _preferred_multi_floor_stairs_enabled
+		if not has_requested_elevators_setting and not requested_elevators_enabled:
+			requested_elevators_enabled = _preferred_multi_floor_elevators_enabled
+		if requested_stairs_enabled and not has_requested_staircase_count and requested_staircase_count < 1:
+			requested_staircase_count = _preferred_multi_floor_staircase_count
+		if requested_elevators_enabled and not has_requested_elevator_count and requested_elevator_count < 1:
+			requested_elevator_count = _preferred_multi_floor_elevator_count
 	var requested_corridor_layout := BuildingInternalLayoutScript.normalise_corridor_layout(
 		requested_configuration.get("corridor_layout", corridor_layout)
 	)
@@ -9794,6 +9815,11 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	elevators_enabled = requested_elevators_enabled
 	staircase_count = requested_staircase_count
 	elevator_count = requested_elevator_count
+	if requested_floor_count > 1:
+		_preferred_multi_floor_stairs_enabled = requested_stairs_enabled
+		_preferred_multi_floor_elevators_enabled = requested_elevators_enabled
+		_preferred_multi_floor_staircase_count = requested_staircase_count
+		_preferred_multi_floor_elevator_count = requested_elevator_count
 	corridor_layout = requested_corridor_layout
 	rooms_per_floor = requested_rooms_per_floor
 	building_size = Vector2(requested_building_width, requested_building_depth)
