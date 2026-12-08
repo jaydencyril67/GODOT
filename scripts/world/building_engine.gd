@@ -31,12 +31,8 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const VALID_BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
-const VALID_CEILING_DESIGNS := [
-	"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
-]
 const VALID_FLOOR_DESIGNS := [
 	"Square Grid",
 	"Seamless",
@@ -208,7 +204,6 @@ var configuration: Dictionary = {
 	"interior_paint_gradient_direction": 0,
 	"floor_design": DEFAULT_FLOOR_DESIGN,
 	"floor_color": DEFAULT_FLOOR_COLOR,
-	"ceiling_design": DEFAULT_CEILING_DESIGN,
 	"balcony_enabled": false,
 	"balcony_density": DEFAULT_BALCONY_DENSITY,
 	"stairs_enabled": true,
@@ -319,7 +314,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_floor_color := _normalise_paint_color(
 		incoming.get("floor_color", configuration.get("floor_color", DEFAULT_FLOOR_COLOR))
 	)
-	var requested_ceiling_design := str(incoming.get("ceiling_design", configuration.get("ceiling_design", DEFAULT_CEILING_DESIGN)))
 
 	if not VALID_BUILDING_SHAPES.has(requested_building_shape):
 		return _failure_result("Choose Square or Circle as the building structural shape.", "configuration_validation", incoming, preview_target)
@@ -480,8 +474,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Choose one of the ten supported floor designs.", "configuration_validation", incoming, preview_target)
 	if requested_floor_color.is_empty():
 		return _failure_result("Choose a valid six-digit HEX floor color.", "configuration_validation", incoming, preview_target)
-	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
-		return _failure_result("Choose one of the three supported POP ceiling designs.", "configuration_validation", incoming, preview_target)
 
 	var requested_configuration := {
 		"building_shape": requested_building_shape,
@@ -509,7 +501,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"interior_paint_gradient_direction": requested_interior_gradient_direction,
 		"floor_design": requested_floor_design,
 		"floor_color": requested_floor_color,
-		"ceiling_design": requested_ceiling_design,
 		"floor_function_availability": floor_function_availability.duplicate(true),
 		"roof_enabled": bool(floor_function_availability["roof"]),
 		"automatic_roof_policy": "hip_roof_1_to_4_floors_roofless_5_plus",
@@ -552,7 +543,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_interior_paint_gradient_direction", requested_interior_gradient_direction)
 	preview_target.set_meta("building_engine_floor_design", requested_floor_design)
 	preview_target.set_meta("building_engine_floor_color", requested_floor_color)
-	preview_target.set_meta("building_engine_ceiling_design", requested_ceiling_design)
 	preview_target.set_meta("building_engine_automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
 	preview_target.set_meta("building_engine_single_floor_vertical_access", "no_stairs_no_elevator")
 	preview_target.set_meta("building_engine_automatic_adjustments", automatic_adjustments.duplicate())
