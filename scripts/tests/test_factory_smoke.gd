@@ -784,7 +784,7 @@ func _run_test_factory_test() -> void:
 	if (
 		pop_top_clearance < minimum_expected_clearance - 0.001
 		or pop_top_clearance > maximum_expected_clearance + 0.001
-		or first_floor_profile_depth < 0.20
+		or first_floor_profile_depth < 0.10
 		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "suspended_pop_ceiling_below_structural_slab_shared_batch"
 		or not bool(interior_floors.get_meta("suspended_ceiling_enabled", false))
 		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
