@@ -78,6 +78,15 @@ jobs:
       pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
       log_name: skyscraper-facade-panel-material.log
 
+  building-worksite-ui-smoke:
+    name: Building Worksite complete custom UI theme regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Building Worksite custom buttons, sliders, cards, dropdowns and modal controls
+      script_path: scripts/tests/building_worksite_smoke.gd
+      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+      log_name: building-worksite-ui-smoke.log
+
   security-building-performance:
     name: Six security buildings and shared collision regression
     runs-on: ubuntu-latest
