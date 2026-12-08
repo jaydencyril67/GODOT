@@ -48,7 +48,7 @@ jobs:
     name: Test Factory room-owned facade coverage regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Every room gets an aligned facade window on the compact multi-floor configuration
+      test_name: Every room gets an aligned facade window or entrance opening on the compact multi-floor configuration
       script_path: scripts/tests/test_factory_lobby_facade_regression.gd
       pass_marker: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
       log_name: test-factory-lobby-facade-regression.log
