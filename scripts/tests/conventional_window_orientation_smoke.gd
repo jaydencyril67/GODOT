@@ -51,6 +51,11 @@ func _run_window_orientation_test() -> void:
 		if panel_basis.z.normalized().dot(expected_interior_normal) < 0.999:
 			_fail("%s points its handle away from the room interior." % window_id)
 			return
+		var expected_exterior_normal := -expected_interior_normal
+		var transformed_glass_normal := (panel_basis * Vector3.FORWARD).normalized()
+		if transformed_glass_normal.dot(expected_exterior_normal) < 0.999:
+			_fail("%s glass coating is not oriented toward the exterior after its MultiMesh transform." % window_id)
+			return
 
 		var elevation := str(record.get("elevation", ""))
 		if not elevation_counts.has(elevation):
@@ -72,6 +77,7 @@ func _run_window_orientation_test() -> void:
 		or window_glass_mesh == null
 		or window_glass.material_override != shared_glass
 		or not _mesh_surface_is_xy_planar(window_glass_mesh, 0)
+		or not _mesh_surface_faces_expected_normal(window_glass_mesh, 0, Vector3.FORWARD)
 	):
 		_fail("All conventional operable window panes must be planar glass sheets using the exact skyscraper material.")
 		return
@@ -82,6 +88,7 @@ func _run_window_orientation_test() -> void:
 		or entrance_glazing.mesh == null
 		or entrance_glazing.material_override != shared_glass
 		or not _mesh_surface_is_xy_planar(entrance_glazing.mesh as ArrayMesh, 0)
+		or not _mesh_surface_faces_expected_normal(entrance_glazing.mesh as ArrayMesh, 0, Vector3.BACK)
 		or not bool(entrance_glazing.get_meta("glazing_collision_retains_original_panel_depth", false))
 	):
 		_fail("Fixed entrance side lights and transom must render as planar skyscraper-style glass while retaining their original collision depth.")
@@ -107,8 +114,8 @@ func _run_window_orientation_test() -> void:
 	factory.call("_append_balcony_visuals", deck_tool, metal_tool, glass_tool, collision_tool, unit_box)
 	glass_tool.index()
 	var balcony_glass_mesh := glass_tool.commit() as ArrayMesh
-	if balcony_glass_mesh == null or balcony_glass_mesh.get_surface_count() != 1 or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0):
-		_fail("Balcony front and side glass guards must be planar architectural sheets; the separate box collision geometry remains intact.")
+	if balcony_glass_mesh == null or balcony_glass_mesh.get_surface_count() != 1 or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0) or not _mesh_surface_faces_outward_from_origin(balcony_glass_mesh, 0):
+		_fail("Balcony guard glass must be planar and every front/side panel must face away from the building; the separate box collision geometry remains intact.")
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
@@ -117,8 +124,50 @@ func _run_window_orientation_test() -> void:
 		or balcony_door_mesh.get_surface_count() != 2
 		or balcony_door_mesh.surface_get_material(0) != shared_glass
 		or not _mesh_surface_is_xy_planar(balcony_door_mesh, 0)
+		or not _mesh_surface_faces_expected_normal(balcony_door_mesh, 0, Vector3.BACK)
 	):
-		_fail("Balcony sliding-door glass must be a planar sheet on its own surface, with the existing frame on surface 1.")
+		_fail("Balcony sliding-door glass must be an outward-facing planar sheet on its own surface, with the existing frame on surface 1.")
+		return
+	for balcony_index in range(test_balcony_records.size()):
+		var balcony_record: Dictionary = test_balcony_records[balcony_index]
+		var outward_sign := signf(float(balcony_record.get("fixed_wall_position", 0.0)))
+		var expected_door_outward := Vector3(0.0, 0.0, outward_sign)
+		var door_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", balcony_index, 0, 0.0)
+		if is_zero_approx(outward_sign) or (door_transform.basis * Vector3.BACK).normalized().dot(expected_door_outward) < 0.999:
+			_fail("Balcony door %d must orient its reflective glass face toward the outside on its own elevation." % balcony_index)
+			return
+
+	# The skyscraper's fixed curtain wall must face outward on all four elevations.
+	var facade_glass_tool := SurfaceTool.new()
+	var facade_frame_tool := SurfaceTool.new()
+	facade_glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	facade_frame_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var facade_unit_box := BoxMesh.new()
+	facade_unit_box.size = Vector3.ONE
+	var facade_size := Vector2(20.0, 16.0)
+	var facade_elevations: Array[Dictionary] = [
+		{"axis": 0, "fixed_position": -8.0, "start": -10.0, "finish": 10.0, "openings": []},
+		{"axis": 0, "fixed_position": 8.0, "start": -10.0, "finish": 10.0, "openings": []},
+		{"axis": 1, "fixed_position": -10.0, "start": -8.0, "finish": 8.0, "openings": []},
+		{"axis": 1, "fixed_position": 10.0, "start": -8.0, "finish": 8.0, "openings": []}
+	]
+	SkyscraperFacadeBuilderScript.append_facade(
+		facade_glass_tool, facade_frame_tool, facade_unit_box, facade_size, 30.0, facade_elevations
+	)
+	facade_glass_tool.index()
+	var facade_glass_mesh := facade_glass_tool.commit() as ArrayMesh
+	if facade_glass_mesh == null or not _mesh_surface_faces_box_outward(facade_glass_mesh, 10.0, 8.0):
+		_fail("Skyscraper curtain-wall glass winding must face outward on front, rear, left and right elevations.")
+		return
+
+	# Exterior reflection is front-face only; the room-facing side stays visible but matte.
+	var glass_shader_code := shared_glass.shader.code if shared_glass.shader != null else ""
+	if (
+		not glass_shader_code.contains("bool exterior_face = FRONT_FACING;")
+		or not glass_shader_code.contains("METALLIC = exterior_face ? surface_metallic : 0.0;")
+		or not glass_shader_code.contains("SPECULAR = exterior_face ? specular_strength : 0.0;")
+	):
+		_fail("The shared glass shader must reserve metallic and specular reflection for its exterior-facing front face.")
 		return
 
 	# The selectable Glass entrance and room-door finishes use the same flat pane geometry too.
@@ -148,6 +197,84 @@ func _fail(message: String) -> void:
 	print("CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: FAIL")
 	quit(1)
 
+
+
+
+func _mesh_surface_faces_expected_normal(mesh: ArrayMesh, surface_index: int, expected_normal: Vector3) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays := mesh.surface_get_arrays(surface_index)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var count := indices.size() if not indices.is_empty() else vertices.size()
+	if count < 3 or count % 3 != 0:
+		return false
+	for start in range(0, count, 3):
+		var ia := int(indices[start]) if not indices.is_empty() else start
+		var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
+		var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
+		var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
+		if normal.length_squared() < 0.99 or normal.dot(expected_normal.normalized()) < 0.999:
+			return false
+	return true
+
+
+func _mesh_surface_faces_outward_from_origin(mesh: ArrayMesh, surface_index: int) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays := mesh.surface_get_arrays(surface_index)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var count := indices.size() if not indices.is_empty() else vertices.size()
+	if count < 3 or count % 3 != 0:
+		return false
+	for start in range(0, count, 3):
+		var ia := int(indices[start]) if not indices.is_empty() else start
+		var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
+		var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
+		var a := vertices[ia]
+		var b := vertices[ib]
+		var c := vertices[ic]
+		var normal := (b - a).cross(c - a).normalized()
+		var radial_outward := Vector3((a.x + b.x + c.x) / 3.0, 0.0, (a.z + b.z + c.z) / 3.0).normalized()
+		if normal.length_squared() < 0.99 or radial_outward.length_squared() < 0.99 or normal.dot(radial_outward) < 0.25:
+			return false
+	return true
+
+
+func _mesh_surface_faces_box_outward(mesh: ArrayMesh, half_width: float, half_depth: float) -> bool:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return false
+	var arrays := mesh.surface_get_arrays(0)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var count := indices.size() if not indices.is_empty() else vertices.size()
+	if count < 3 or count % 3 != 0:
+		return false
+	for start in range(0, count, 3):
+		var ia := int(indices[start]) if not indices.is_empty() else start
+		var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
+		var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
+		var a := vertices[ia]
+		var b := vertices[ib]
+		var c := vertices[ic]
+		var normal := (b - a).cross(c - a).normalized()
+		var expected := Vector3.ZERO
+		if absf(a.x - b.x) < 0.0001 and absf(a.x - c.x) < 0.0001 and absf(absf(a.x) - (half_width + 0.035)) < 0.001:
+			expected = Vector3(signf(a.x), 0.0, 0.0)
+		elif absf(a.z - b.z) < 0.0001 and absf(a.z - c.z) < 0.0001 and absf(absf(a.z) - (half_depth + 0.035)) < 0.001:
+			expected = Vector3(0.0, 0.0, signf(a.z))
+		else:
+			return false
+		if normal.length_squared() < 0.99 or normal.dot(expected) < 0.999:
+			return false
+	return true
 
 
 func _mesh_surface_is_xy_planar(mesh: ArrayMesh, surface_index: int) -> bool:
