@@ -9459,6 +9459,12 @@ func _apply_building_paint_visuals(
 		solid_interior_material.albedo_color = next_interior_color
 		interior_material = solid_interior_material
 	interior_visual.material_override = interior_material
+	# Conventional buildings carry the curved room-facing perimeter finish as
+	# surface 3 of the combined shell mesh. It shares the same paint material as
+	# the straight interior partitions so paint changes remain visually unified.
+	if exterior_visual.mesh != null and exterior_visual.mesh.get_surface_count() > 3:
+		exterior_visual.set_surface_override_material(3, interior_material)
+		exterior_visual.set_meta("curved_inner_shell_uses_shared_interior_paint", true)
 
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
