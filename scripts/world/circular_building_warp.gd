@@ -65,7 +65,6 @@ static func _warp_perimeter_shell_components(building: Node3D, footprint: Vector
 		"EntranceDoorSystem",
 		"TestBuildingBalconyDoors",
 		"OpenableBalconyDoorInteractionArea",
-		"BalconyDoorCollisionBody",
 		"TestBuildingSkyscraperAwningWindowSystem",
 		"SkyscraperAwningWindowInteractionArea"
 	]
