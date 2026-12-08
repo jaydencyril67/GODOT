@@ -667,6 +667,12 @@ func _run_test_factory_test() -> void:
 		expected_ceiling_levels[snappedf(ceiling_vertex.y, 0.001)] = true
 		if ceiling_normals[vertex_index].y < -0.45:
 			downward_normal_count += 1
+	print("CEILING_DIAGNOSTIC: levels=%d vertices=%d normals=%d downward=%d ratio=%f y_levels=%s" % [
+		expected_ceiling_levels.size(), ceiling_vertices.size(), ceiling_normals.size(),
+		downward_normal_count,
+		float(downward_normal_count) / maxf(1.0, float(ceiling_normals.size())),
+		str(expected_ceiling_levels.keys())
+	])
 	if expected_ceiling_levels.size() != 10 or downward_normal_count < int(ceiling_normals.size() * 0.95):
 		_fail("The combined ceiling mesh must provide one flat, downward-facing ceiling plane on every floor.")
 		return
