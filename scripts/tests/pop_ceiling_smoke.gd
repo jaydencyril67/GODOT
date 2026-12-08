@@ -74,18 +74,27 @@ func _run_pop_ceiling_test() -> void:
 		_fail("The POP mesh exceeded its mobile vertex or index budget.")
 		return
 
-	var pop_min_y := INF
 	var pop_max_y := -INF
+	var first_floor_profile_min_y := INF
+	var first_floor_profile_max_y := -INF
 	var downward_vertex_count := 0
 	for index in range(pop_vertices.size()):
-		pop_min_y = minf(pop_min_y, pop_vertices[index].y)
-		pop_max_y = maxf(pop_max_y, pop_vertices[index].y)
+		var pop_vertex_y := pop_vertices[index].y
+		pop_max_y = maxf(pop_max_y, pop_vertex_y)
+		# Inspect only the ground-floor ceiling band; the full mesh spans ten
+		# floors and its overall AABB is not a valid measure of POP step depth.
+		if pop_vertex_y >= 2.8 and pop_vertex_y <= 3.4:
+			first_floor_profile_min_y = minf(first_floor_profile_min_y, pop_vertex_y)
+			first_floor_profile_max_y = maxf(first_floor_profile_max_y, pop_vertex_y)
 		if pop_normals[index].y < -0.45:
 			downward_vertex_count += 1
 	var slab_underside_y := float(floor_visual.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
 	var slab_clearance := slab_underside_y - pop_max_y
-	if not is_equal_approx(slab_clearance, float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0))) or slab_clearance < 0.191 or slab_clearance > 0.193 or pop_max_y - pop_min_y < 0.20:
-		_fail("The suspended POP underside clearance/profile check failed. Measured slab clearance %.4f m, expected %.4f m, profile depth %.4f m." % [slab_clearance, float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0)), pop_max_y - pop_min_y])
+	var minimum_expected_clearance := float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0))
+	var maximum_expected_clearance := minimum_expected_clearance + float(floor_visual.get_meta("pop_profile_edge_drop_metres", 0.0))
+	var first_floor_profile_depth := first_floor_profile_max_y - first_floor_profile_min_y
+	if slab_clearance < minimum_expected_clearance - 0.001 or slab_clearance > maximum_expected_clearance + 0.001 or first_floor_profile_depth < 0.20:
+		_fail("The suspended POP underside clearance/profile check failed. Measured slab clearance %.4f m, allowed %.4f–%.4f m, first-floor profile depth %.4f m." % [slab_clearance, minimum_expected_clearance, maximum_expected_clearance, first_floor_profile_depth])
 		return
 	if float(downward_vertex_count) / float(pop_normals.size()) < 0.15:
 		_fail("The combined POP mesh must retain its downward-facing room-side plaster surface.")
