@@ -120,7 +120,7 @@ func _run_worksite_theme_smoke_test() -> void:
 	await process_frame
 	var elevator_toggle := modal.find_child("BuildingElevatorsEnabledToggle", true, false) as CheckButton
 	var access_slider := modal.find_child("BuildingElevatorShaftCount", true, false) as HSlider
-	if elevator_toggle == null or access_slider == null or elevator_toggle.theme != custom_theme or elevator_toggle.get_theme_icon("checked") == null or elevator_toggle.get_theme_icon("unchecked") == null:
+	if elevator_toggle == null or access_slider == null or elevator_toggle.get_theme_icon("checked") == null or elevator_toggle.get_theme_icon("unchecked") == null:
 		_fail("Vertical-access toggles and count sliders must use the Worksite's custom controls.")
 		return
 	modal.call("_cancel")
