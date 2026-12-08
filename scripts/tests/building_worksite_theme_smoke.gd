@@ -86,6 +86,27 @@ func _run_worksite_theme_smoke_test() -> void:
 		_fail("The Worksite must use the shared game-designed confirmation modal.")
 		return
 
+	# Shared modal footer regression: two actions must stretch evenly, while a
+	# one-action notice must not leave an empty second-button slot.
+	modal.call("show_confirmation", "LAYOUT TEST", "Two actions", "CONFIRM", Callable())
+	await process_frame
+	var shared_actions := modal.get("_actions") as BoxContainer
+	var shared_confirm := modal.get("_confirm_button") as Button
+	var shared_cancel := modal.get("_cancel_button") as Button
+	if shared_actions == null or shared_confirm == null or shared_cancel == null or shared_actions.alignment != BoxContainer.ALIGNMENT_BEGIN:
+		_fail("Shared modal action rows must use full-width leading alignment.")
+		return
+	if not bool(shared_confirm.size_flags_horizontal & Control.SIZE_EXPAND_FILL) or not bool(shared_cancel.size_flags_horizontal & Control.SIZE_EXPAND_FILL):
+		_fail("Both shared modal actions must expand to fill their available width.")
+		return
+	modal.call("show_notice", "LAYOUT TEST", "One action only")
+	await process_frame
+	if shared_cancel.visible or not shared_confirm.visible or not bool(shared_confirm.size_flags_horizontal & Control.SIZE_EXPAND_FILL):
+		_fail("One-action notices must hide the unused button and let the remaining action fill the footer.")
+		return
+	modal.call("dismiss")
+	await process_frame
+
 	var floor_button := worksite.find_child("BuildingFloorCountButton", true, false) as Button
 	if floor_button == null:
 		_fail("The Worksite is missing its floor-count card.")
