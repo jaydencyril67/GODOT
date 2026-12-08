@@ -2036,10 +2036,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("pop_ceiling_catalogue_count", VALID_CEILING_DESIGNS.size())
 	building.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
 	building.set_meta("pop_ceiling_layered_profile", "stepped_bulkhead_recessed_tray_shadow_reveal_and_moulded_return")
-	building.set_meta("pop_ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	building.set_meta("pop_ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
+	building.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
 	building.set_meta("pop_ceiling_cove_lighting_integrated", true)
 	building.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
-	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8))
+	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
 	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
 	building.set_meta("interior_ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
 	building.set_meta("interior_ceiling_transition_detail_level_count", floor_count)
@@ -3002,10 +3003,11 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("ceiling_design", ceiling_design)
 	interior_floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
 	interior_floor_visual.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
-	interior_floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	interior_floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
+	interior_floor_visual.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
 	interior_floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	interior_floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
-	interior_floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
+	interior_floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
+	interior_floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
 	interior_floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
 	interior_floor_visual.set_meta("pop_geometry_integrated", true)
 	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
@@ -3018,7 +3020,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
 	interior_floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	interior_floor_visual.set_meta("physical_moulding_geometry_enabled", true)
-	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
+	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1 + _get_corridor_branch_rectangles().size()))
 	interior_floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
 	interior_floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
 	interior_floor_visual.set_meta("separate_ceiling_mesh_count", 0)
@@ -3504,6 +3506,12 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 			CORRIDOR_HALF_WIDTH * 2.0 + 0.08, ceiling_y,
 			_get_corridor_detail_centers(8)
 		)
+		# L/T branches are separate passage bays; generate a matching POP surface
+		# so their side walls also terminate directly at the ceiling perimeter.
+		for branch_rect in _get_corridor_branch_rectangles():
+			var branch_ceiling_bounds := _get_pop_corridor_branch_ceiling_bounds(branch_rect)
+			if branch_ceiling_bounds.size.x > 0.6 and branch_ceiling_bounds.size.y > 0.6:
+				PopCeilingBuilder.append_room_ceiling_surface(geometry, design_name, branch_ceiling_bounds, ceiling_y)
 		if building_shape == "Circle":
 			var corridor_bounds := Rect2(
 				Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH),
@@ -3948,6 +3956,20 @@ func _get_corridor_branch_rectangles() -> Array[Rect2]:
 	)
 
 
+func _get_pop_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
+	# The branch meets the main corridor at its negative-Z edge. Extend that
+	# endpoint by the same 40 mm as the main corridor ceiling and inset the
+	# remaining edges into their walls so the POP surfaces meet without gaps.
+	var edge := POP_ROOM_DETAIL_EDGE_CLEARANCE
+	var start_z := branch_rect.position.y + edge
+	var finish_z := -CORRIDOR_HALF_WIDTH - 0.04
+	var branch_width := branch_rect.size.x - edge * 2.0
+	var branch_depth := finish_z - start_z
+	if branch_width <= 0.6 or branch_depth <= 0.6:
+		return Rect2()
+	return Rect2(Vector2(branch_rect.position.x + edge, start_z), Vector2(branch_width, branch_depth))
+
+
 func _get_branch_facing_room_door_assignments(rear_row_layout: Array[Dictionary]) -> Dictionary:
 	var assignments: Dictionary = {}
 	if corridor_layout != "L-shaped" and corridor_layout != "T-shaped":
@@ -4158,6 +4180,10 @@ func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: 
 			var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
 			PopCeilingBuilder.append_room_cove_lights(tool, unit_box, room_bounds, ceiling_y, ceiling_design)
 	PopCeilingBuilder.append_corridor_cove_lights(tool, unit_box, building_size.x - 2.0, 2.78, ceiling_y)
+	for branch_rect in _get_corridor_branch_rectangles():
+		var branch_ceiling_bounds := _get_pop_corridor_branch_ceiling_bounds(branch_rect)
+		if branch_ceiling_bounds.size.x > 0.6 and branch_ceiling_bounds.size.y > 0.6:
+			PopCeilingBuilder.append_room_cove_lights(tool, unit_box, branch_ceiling_bounds, ceiling_y, ceiling_design)
 
 
 func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
@@ -9607,10 +9633,11 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("ceiling_design", next_ceiling_design)
 	floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
 	floor_visual.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
-	floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2))
+	floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
+	floor_visual.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
 	floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8))
-	floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8))
+	floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
+	floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
 	floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
 	floor_visual.set_meta("pop_geometry_integrated", true)
 	floor_visual.set_meta("architectural_ceiling_mesh", true)
@@ -9623,7 +9650,7 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
 	floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	floor_visual.set_meta("physical_moulding_geometry_enabled", true)
-	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
+	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1 + _get_corridor_branch_rectangles().size()))
 	floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
 	floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
 	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
