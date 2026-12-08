@@ -5191,24 +5191,30 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 		var flank_room_count := room_count - 1
 		var left_flank_count := floori(float(flank_room_count) * 0.5)
 		var right_flank_count := flank_room_count - left_flank_count
-		# A lobby uses two standard bays. Its size is derived from the
-		# available width and selected room count, never a fixed metre value.
-		# Even room counts can leave an odd number of flank rooms, so distribute
-		# the remainder to the right instead of silently dropping a room.
+		var maximum_flank_count := maxi(left_flank_count, right_flank_count)
+		# Keep the lobby centred and reserve enough width on both sides for the
+		# denser flank to retain the minimum room width. The opposite flank can
+		# use fewer, wider rooms when an even room count creates an odd remainder.
 		var standard_bay_width := usable_width / float(room_count + 1)
-		var lobby_width := standard_bay_width * 2.0
-		var flank_width := standard_bay_width
-		for index in range(left_flank_count):
-			var room_left := left_edge + float(index) * flank_width
-			var room_right := room_left + flank_width
-			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
+		var desired_lobby_width := standard_bay_width * 2.0
+		var maximum_lobby_width := usable_width - float(maximum_flank_count * 2) * BuildingEngineScript.MIN_ROOM_WIDTH_METRES
+		var lobby_width := minf(desired_lobby_width, maximum_lobby_width)
+		var side_span := (usable_width - lobby_width) * 0.5
 		var lobby_left := (left_edge + right_edge - lobby_width) * 0.5
 		var lobby_right := lobby_left + lobby_width
+		if left_flank_count > 0:
+			var left_room_width := side_span / float(left_flank_count)
+			for index in range(left_flank_count):
+				var room_left := left_edge + float(index) * left_room_width
+				var room_right := left_edge + float(index + 1) * left_room_width
+				layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
 		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true, "merged_bay_count": 2, "standard_bay_width_metres": standard_bay_width})
-		for index in range(right_flank_count):
-			var room_left := lobby_right + float(index) * flank_width
-			var room_right := room_left + flank_width
-			layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
+		if right_flank_count > 0:
+			var right_room_width := side_span / float(right_flank_count)
+			for index in range(right_flank_count):
+				var room_left := lobby_right + float(index) * right_room_width
+				var room_right := lobby_right + float(index + 1) * right_room_width
+				layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
 		return layout
 	var room_width := usable_width / float(room_count)
 	for index in range(room_count):
