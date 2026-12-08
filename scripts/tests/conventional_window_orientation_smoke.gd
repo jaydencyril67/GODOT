@@ -112,6 +112,7 @@ func _run_window_orientation_test() -> void:
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 	factory.call("_append_balcony_visuals", deck_tool, metal_tool, glass_tool, collision_tool, unit_box)
+	glass_tool.index()
 	var balcony_glass_mesh := glass_tool.commit() as ArrayMesh
 	var expected_guard_normals: Array[Vector3] = []
 	for balcony_record_value in test_balcony_records:
