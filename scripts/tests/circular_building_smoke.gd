@@ -56,24 +56,43 @@ func _run_circular_building_smoke() -> void:
 	if bool(building.get_meta("circular_central_void", true)) or not bool(building.get_meta("circular_floor_surface_is_solid", false)):
 		_fail("Circle must have solid usable floors and no central donut hole.")
 		return
-	if not is_equal_approx(float(building.get_meta("circular_diameter_metres", 0.0)), 32.0):
-		_fail("The circle must use the smaller footprint dimension as its diameter.")
+	var expected_shell_radius := Vector2(24.0, 16.0).length()
+	if not is_equal_approx(float(building.get_meta("circular_radius_metres", 0.0)), expected_shell_radius):
+		_fail("The circular shell must wrap the full 48 x 32 m orthogonal interior plan.")
+		return
+	if not is_equal_approx(float(building.get_meta("circular_diameter_metres", 0.0)), expected_shell_radius * 2.0):
+		_fail("The circular shell diameter must be derived from the rectangular plan's diagonal.")
+		return
+	if not bool(building.get_meta("circular_shell_outer_face_curved", false)) or not bool(building.get_meta("circular_shell_inner_face_curved", false)):
+		_fail("Both the exterior-facing and room-facing shell surfaces must follow the circular perimeter.")
+		return
+	if bool(building.get_meta("circular_room_and_corridor_geometry_warped", true)) or not bool(building.get_meta("circular_internal_partition_geometry_preserved", false)) or not bool(building.get_meta("circular_room_doors_preserved", false)):
+		_fail("Circle must preserve the original orthogonal room, corridor and room-door geometry.")
 		return
 
 	var exterior_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var interior_floor_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	var interior_wall_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	var window_detail_visual := building.find_child("TestBuildingWindowDetails", true, false) as MeshInstance3D
 	var collision_visual := building.find_child("TestBuildingCollisionShape", true, false) as CollisionShape3D
-	if exterior_visual == null or exterior_visual.mesh == null or exterior_visual.mesh.get_surface_count() == 0:
-		_fail("The circular exterior shell mesh was not generated.")
+	var interior_collision_visual := building.find_child("TestBuildingInteriorCollisionShape", true, false) as CollisionShape3D
+	if exterior_visual == null or exterior_visual.mesh == null or exterior_visual.mesh.get_surface_count() < 4:
+		_fail("The circular exterior shell must include a separate curved room-facing surface.")
+		return
+	if interior_wall_visual == null or interior_wall_visual.mesh == null or not bool(interior_wall_visual.get_meta("orthogonal_partition_geometry_only", false)) or not interior_wall_visual.transform.is_equal_approx(Transform3D.IDENTITY):
+		_fail("Internal room partitions must remain in their original straight, unwarped coordinate system.")
+		return
+	if window_detail_visual == null or window_detail_visual.mesh == null or not bool(window_detail_visual.get_meta("curved_perimeter_window_detail_geometry", false)):
+		_fail("Window tracks and seals must follow the curved perimeter instead of remaining on a flat wall.")
 		return
 	if interior_floor_visual == null or interior_floor_visual.mesh == null or interior_floor_visual.mesh.get_surface_count() == 0:
 		_fail("The circular building is missing its interior floor geometry.")
 		return
-	if collision_visual == null or not collision_visual.shape is ConcavePolygonShape3D:
-		_fail("The circular exterior and interior collision shell was not generated.")
+	if collision_visual == null or not collision_visual.shape is ConcavePolygonShape3D or interior_collision_visual == null or not interior_collision_visual.shape is ConcavePolygonShape3D:
+		_fail("The curved perimeter and unchanged interior collision meshes must both be generated.")
 		return
-	if (collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30:
-		_fail("The circular building collision mesh contains too few faces.")
+	if (collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30 or (interior_collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30:
+		_fail("The split shell/interior collision meshes contain too few faces.")
 		return
 
 	var maximum_exterior_radius := 0.0
@@ -85,9 +104,21 @@ func _run_circular_building_smoke() -> void:
 			var building_point := building.to_local(exterior_visual.to_global(vertex))
 			maximum_exterior_radius = maxf(maximum_exterior_radius, Vector2(building_point.x, building_point.z).length())
 			exterior_vertex_count += 1
-	if exterior_vertex_count == 0 or maximum_exterior_radius < 15.0 or maximum_exterior_radius > 19.0:
-		_fail("The exterior mesh does not occupy the expected 16 m circular radius (measured %.2f m)." % maximum_exterior_radius)
+	if exterior_vertex_count == 0 or absf(maximum_exterior_radius - expected_shell_radius) > 1.0:
+		_fail("The exterior and inner shell surfaces do not occupy the expected circumscribed radius %.2f m (measured %.2f m)." % [expected_shell_radius, maximum_exterior_radius])
 		return
+
+	var perimeter_window_records: Array = factory.get("window_data")
+	if perimeter_window_records.is_empty():
+		_fail("The curved perimeter lost its room-owned window catalogue.")
+		return
+	for window_record in perimeter_window_records:
+		if not window_record is Dictionary:
+			continue
+		var window_position: Vector3 = window_record.get("position", Vector3.ZERO)
+		if absf(Vector2(window_position.x, window_position.z).length() - expected_shell_radius) > 0.6:
+			_fail("A room-owned window is no longer aligned with the curved perimeter shell.")
+			return
 
 	var centre_floor_triangle_found := false
 	for surface_index in range(interior_floor_visual.mesh.get_surface_count()):
@@ -104,6 +135,16 @@ func _run_circular_building_smoke() -> void:
 			break
 	if not centre_floor_triangle_found:
 		_fail("The first-floor centre has no walkable floor triangle; Circle must not become a hollow ring.")
+		return
+	var maximum_floor_radius := 0.0
+	for surface_index in range(interior_floor_visual.mesh.get_surface_count()):
+		var floor_arrays := interior_floor_visual.mesh.surface_get_arrays(surface_index)
+		var floor_vertices: PackedVector3Array = floor_arrays[Mesh.ARRAY_VERTEX]
+		for vertex in floor_vertices:
+			var floor_point := building.to_local(interior_floor_visual.to_global(vertex))
+			maximum_floor_radius = maxf(maximum_floor_radius, Vector2(floor_point.x, floor_point.z).length())
+	if maximum_floor_radius < expected_shell_radius - 1.0:
+		_fail("The perimeter rooms' walkable floor extensions do not reach the curved shell.")
 		return
 
 	var square_result: Dictionary = engine.apply_configuration(factory, {"building_shape": "Square"})
