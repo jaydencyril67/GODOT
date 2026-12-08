@@ -289,10 +289,17 @@ static func _append_planar_quad(
 			Vector2(start, bottom_y), Vector2(finish, bottom_y), Vector2(finish, top_y),
 			Vector2(start, bottom_y), Vector2(finish, top_y), Vector2(start, top_y)
 		]
-	for index in range(points.size()):
+	# Keep triangle winding aligned with the requested exterior-facing normal
+	# on every elevation. The same point order faces +Z on both Z elevations
+	# and -X on both X elevations unless corrected here.
+	var triangle_indices: Array[int] = [0, 1, 2, 3, 4, 5]
+	var first_face_normal := (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+	if first_face_normal.dot(normal) < 0.0:
+		triangle_indices = [0, 2, 1, 3, 5, 4]
+	for vertex_index in triangle_indices:
 		tool.set_normal(normal)
-		tool.set_uv(uvs[index])
-		tool.add_vertex(points[index])
+		tool.set_uv(uvs[vertex_index])
+		tool.add_vertex(points[vertex_index])
 
 
 static func _append_vertical_member(
