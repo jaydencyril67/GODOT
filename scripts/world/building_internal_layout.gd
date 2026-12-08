@@ -104,8 +104,7 @@ static func get_required_building_depth_metres(staircase_count: int, elevator_co
 static func get_corridor_branch_rectangles(
 	corridor_layout: String,
 	building_width_metres: float,
-	building_depth_metres: float,
-	include_front_branch: bool = true
+	building_depth_metres: float
 ) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	var layout := normalise_corridor_layout(corridor_layout)
@@ -130,8 +129,7 @@ static func get_room_row_segments(
 	elevator_count: int,
 	staircase_count: int,
 	corridor_layout: String,
-	is_front_row: bool,
-	include_front_branch: bool = true
+	is_front_row: bool
 ) -> Array[Vector2]:
 	var left_edge := -building_width_metres * 0.5 + ROOM_EDGE_MARGIN_METRES
 	var right_edge := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES
