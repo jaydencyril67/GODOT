@@ -12,7 +12,10 @@ class VerticalAccessAdjustmentTarget extends Node:
 		requested_floor_count: int,
 		requested_depth: float,
 		requested_width: float,
-		_requested_shape: String
+		_requested_shape: String,
+		_requested_elevator_count: int,
+		_requested_staircase_count: int,
+		_requested_corridor_layout: String
 	) -> bool:
 		return requested_floor_count <= 1 or (requested_depth >= 10.0 and requested_width >= 10.0)
 
