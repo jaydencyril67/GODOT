@@ -3478,6 +3478,17 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 			CORRIDOR_HALF_WIDTH * 2.0 + 0.08, ceiling_y,
 			_get_corridor_detail_centers(8)
 		)
+		if building_shape == "Circle":
+			var corridor_bounds := Rect2(
+				Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH),
+				Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0)
+			)
+			_append_circular_room_side_ceiling_extension(
+				geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
+			)
+			_append_circular_room_side_ceiling_extension(
+				geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, true
+			)
 
 		# The stair tower is outside the shell, leaving all internal POP ceilings continuous.
 	return true
