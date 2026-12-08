@@ -18,12 +18,8 @@ const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
 const BALCONY_DENSITIES := ["Low", "Medium", "High"]
 const DEFAULT_BALCONY_DENSITY := "Medium"
-const VALID_CEILING_DESIGNS := [
-	"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
-]
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
@@ -188,15 +184,9 @@ var floor_design_picker_content: VBoxContainer
 var floor_design_grid: GridContainer
 var floor_design_current_value: Label
 var balcony_button: Button
-var ceiling_design_button: Button
-var ceiling_design_picker_content: VBoxContainer
-var ceiling_design_grid: GridContainer
-var ceiling_design_current_value: Label
-var selected_ceiling_design := DEFAULT_CEILING_DESIGN
 var selected_balcony_enabled := false
 var selected_balcony_density := DEFAULT_BALCONY_DENSITY
 var balcony_selection_draft := "Disabled"
-var ceiling_design_selection_draft := DEFAULT_CEILING_DESIGN
 var floor_color_spectrum: PaintColorSpectrum
 var floor_color_hue_bar: PaintHueBar
 var floor_color_hex_input: LineEdit
@@ -288,7 +278,6 @@ func configure(
 	initial_floor_design: String = DEFAULT_FLOOR_DESIGN,
 	initial_floor_color: String = DEFAULT_FLOOR_COLOR,
 	initial_door_design: String = DEFAULT_DOOR_DESIGN,
-	initial_ceiling_design: String = DEFAULT_CEILING_DESIGN,
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
 	initial_balcony_enabled: bool = false,
@@ -393,8 +382,6 @@ func configure(
 	floor_design_selection_draft = selected_floor_design
 	selected_floor_color = _normalise_paint_hex(initial_floor_color, DEFAULT_FLOOR_COLOR)
 	floor_color_selection_draft = selected_floor_color
-	selected_ceiling_design = VALID_CEILING_DESIGNS[0] if not VALID_CEILING_DESIGNS.has(initial_ceiling_design) else initial_ceiling_design
-	ceiling_design_selection_draft = selected_ceiling_design
 
 
 func _normalise_paint_hex(value: String, fallback: String) -> String:
@@ -418,7 +405,6 @@ func _ready() -> void:
 	set_meta("paint_configuration_available", true)
 	set_meta("floor_design_configuration_available", true)
 	set_meta("floor_color_configuration_available", true)
-	set_meta("ceiling_design_configuration_available", true)
 	set_meta("footprint_configuration_available", true)
 	set_meta("room_capacity_configuration_available", true)
 	ui_scale = _calculate_ui_scale()
@@ -879,11 +865,6 @@ func _build_configuration_controls() -> void:
 	component_grid.add_child(floor_design_button)
 	configuration_buttons.append(floor_design_button)
 
-	ceiling_design_button = _create_configuration_button(
-		"BuildingCeilingDesignButton", _open_ceiling_design_picker
-	)
-	component_grid.add_child(ceiling_design_button)
-	configuration_buttons.append(ceiling_design_button)
 
 	paint_button = _create_configuration_button(
 		"BuildingPaintButton", _open_paint_picker
@@ -2185,83 +2166,6 @@ func _on_floor_design_option_pressed(design_name: String) -> void:
 				_style_floor_option(option_button, str(option_button.get_meta("floor_design_value", "")) == design_name)
 
 
-func _open_ceiling_design_picker() -> void:
-	if not is_instance_valid(confirm_modal):
-		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
-	if not is_instance_valid(confirm_modal):
-		return
-	ceiling_design_selection_draft = selected_ceiling_design
-	_build_ceiling_design_picker_content()
-	confirm_modal.call("show_fullscreen_custom_prompt", "POP CEILING DESIGN", ceiling_design_picker_content,
-		"APPLY", Callable(self, "_apply_ceiling_design_selection"))
-
-
-func _build_ceiling_design_picker_content() -> void:
-	ceiling_design_picker_content = VBoxContainer.new()
-	ceiling_design_picker_content.name = "BuildingCeilingDesignPickerContent"
-	_apply_worksite_theme(ceiling_design_picker_content)
-	ceiling_design_picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ceiling_design_picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ceiling_design_picker_content.add_theme_constant_override("separation", roundi(_scaled(8.0)))
-	var heading := Label.new()
-	heading.name = "BuildingCeilingDesignCatalogueTitle"
-	heading.text = "3 REAL-WORLD POP CEILING SYSTEMS  •  TRAY, COFFERED AND MEDALLION GYPSUM"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	heading.add_theme_font_size_override("font_size", _scaled_font(12))
-	heading.add_theme_color_override("font_color", ACCENT)
-	ceiling_design_picker_content.add_child(heading)
-	ceiling_design_current_value = Label.new()
-	ceiling_design_current_value.name = "BuildingCeilingDesignCurrentValue"
-	ceiling_design_current_value.text = "SELECTED: " + ceiling_design_selection_draft.to_upper()
-	ceiling_design_current_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ceiling_design_current_value.add_theme_font_size_override("font_size", _scaled_font(15))
-	ceiling_design_current_value.add_theme_color_override("font_color", TEXT_MAIN)
-	ceiling_design_picker_content.add_child(ceiling_design_current_value)
-	ceiling_design_grid = GridContainer.new()
-	ceiling_design_grid.name = "BuildingCeilingDesignGrid"
-	ceiling_design_grid.columns = 5 if get_viewport().get_visible_rect().size.x >= 600.0 else 2
-	ceiling_design_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ceiling_design_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	ceiling_design_grid.add_theme_constant_override("h_separation", roundi(_scaled(9.0)))
-	ceiling_design_grid.add_theme_constant_override("v_separation", roundi(_scaled(9.0)))
-	ceiling_design_picker_content.add_child(ceiling_design_grid)
-	for design_name in VALID_CEILING_DESIGNS:
-		var option_button := Button.new()
-		option_button.name = "BuildingCeilingDesignOption_" + design_name.replace(" ", "").replace("/", "")
-		option_button.text = design_name.to_upper()
-		option_button.tooltip_text = design_name + " POP gypsum ceiling"
-		option_button.set_meta("ceiling_design_value", design_name)
-		option_button.custom_minimum_size = Vector2(_scaled(112.0), _scaled(48.0))
-		option_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		option_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		option_button.focus_mode = Control.FOCUS_NONE
-		option_button.add_theme_font_size_override("font_size", _scaled_font(11))
-		option_button.add_theme_color_override("font_color", TEXT_MAIN)
-		option_button.add_theme_color_override("font_hover_color", Color.WHITE)
-		_style_floor_option(option_button, design_name == ceiling_design_selection_draft)
-		option_button.pressed.connect(_on_ceiling_design_option_pressed.bind(design_name))
-		ceiling_design_grid.add_child(option_button)
-
-
-func _on_ceiling_design_option_pressed(design_name: String) -> void:
-	if not VALID_CEILING_DESIGNS.has(design_name):
-		return
-	ceiling_design_selection_draft = design_name
-	if is_instance_valid(ceiling_design_current_value):
-		ceiling_design_current_value.text = "SELECTED: " + design_name.to_upper()
-	if is_instance_valid(ceiling_design_grid):
-		for child in ceiling_design_grid.get_children():
-			var option_button := child as Button
-			if is_instance_valid(option_button):
-				_style_floor_option(option_button, str(option_button.get_meta("ceiling_design_value", "")) == design_name)
-
-
-func _apply_ceiling_design_selection() -> void:
-	selected_ceiling_design = VALID_CEILING_DESIGNS[0] if not VALID_CEILING_DESIGNS.has(ceiling_design_selection_draft) else ceiling_design_selection_draft
-	_update_floor_count_display()
-
-
 func _active_floor_color_draft() -> Color:
 	return Color(floor_color_selection_draft)
 
@@ -3007,8 +2911,6 @@ func _update_floor_count_display() -> void:
 		balcony_button.text = "BALCONY\n%s" % ("NOT AVAILABLE FOR THIS SHAPE" if selected_balcony_enabled and selected_building_shape != DEFAULT_BUILDING_SHAPE else (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED"))
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
-	if is_instance_valid(ceiling_design_button):
-		ceiling_design_button.text = "CEILING DESIGN\n%s" % selected_ceiling_design.to_upper()
 	if is_instance_valid(vertical_access_button):
 		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count), str(selected_staircase_count)]
 		vertical_access_button.disabled = selected_floor_count <= 1
@@ -3055,7 +2957,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_interior_paint_gradient_direction", selected_interior_paint_gradient_direction)
 	set_meta("selected_floor_design", selected_floor_design)
 	set_meta("selected_floor_color", selected_floor_color)
-	set_meta("selected_ceiling_design", selected_ceiling_design)
 
 func _on_create_building_pressed() -> void:
 	if creation_pending:
@@ -3088,7 +2989,6 @@ func _on_create_building_pressed() -> void:
 		"interior_paint_gradient_direction": selected_interior_paint_gradient_direction,
 		"floor_design": selected_floor_design,
 		"floor_color": selected_floor_color,
-		"ceiling_design": selected_ceiling_design
 	})
 
 
