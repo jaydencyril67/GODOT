@@ -25,53 +25,39 @@ func _run_test_factory_test() -> void:
 	if initial_building == null:
 		_fail("The initial multi-floor Test Factory building must exist.")
 		return
-	var external_stair_root := initial_building.find_child("ExternalStaircaseSystem", true, false) as Node3D
+	var external_stair_root := initial_building.find_child("InternalStaircaseSystem_01", true, false) as Node3D
 	var initial_stairwell_core := initial_building.find_child("StairwellRoomCore", true, false) as Node3D
+	var initial_stairwell_bounds: Rect2 = initial_building.get_meta("stairwell_room_bounds_xz", Rect2())
+	var initial_footprint: Vector2 = initial_building.get_meta("footprint_metres", Vector2.ZERO)
 	if (
 		external_stair_root == null
 		or initial_stairwell_core == null
 		or initial_stairwell_core.get_parent() != external_stair_root
-		or not bool(external_stair_root.get_meta("external_attached_structure", false))
-		or str(external_stair_root.get_meta("attachment_side", "")) != "west"
+		or not bool(external_stair_root.get_meta("is_internal_staircase_room", false))
+		or bool(external_stair_root.get_meta("external_attached_structure", true))
+		or str(external_stair_root.get_meta("attachment_side", "")) != "inside_rear_core"
 		or int(external_stair_root.get_meta("building_connection_count", -1)) != 10
 		or int(external_stair_root.get_meta("staircase_flight_count", -1)) != 18
 		or int(external_stair_root.get_meta("staircase_tread_count", -1)) != 216
 		or not bool(external_stair_root.get_meta("walkable_collision_enabled", false))
 		or not bool(initial_stairwell_core.get_meta("is_dedicated_stairwell", false))
-		or not bool(initial_stairwell_core.get_meta("attached_externally", false))
+		or bool(initial_stairwell_core.get_meta("attached_externally", true))
 		or not bool(initial_stairwell_core.get_meta("excluded_from_normal_room_count", false))
 		or int(initial_building.get_meta("stairwell_room_count", -1)) != 1
-		or not bool(initial_building.get_meta("stairwell_room_attached_externally", false))
-		or str(initial_building.get_meta("stairwell_room_attachment_side", "")) != "west"
-		or str(initial_building.get_meta("external_staircase_attachment_side", "")) != "west"
-		or int(initial_building.get_meta("internal_stairwell_room_count", -1)) != 0
+		or bool(initial_building.get_meta("stairwell_room_attached_externally", true))
+		or str(initial_building.get_meta("stairwell_room_attachment_side", "")) != "inside_rear_core"
+		or int(initial_building.get_meta("internal_stairwell_room_count", -1)) != 1
+		or initial_stairwell_bounds.position.x < -initial_footprint.x * 0.5 - 0.01
+		or initial_stairwell_bounds.end.x > initial_footprint.x * 0.5 + 0.01
 	):
-		_fail("Every multi-floor building must attach a dedicated walkable staircase tower outside the west facade, without consuming an interior room.")
-		return
-	var initial_stairwell_bounds: Rect2 = initial_building.get_meta("stairwell_room_bounds_xz", Rect2())
-	if initial_stairwell_bounds.end.x > -float(initial_building.get_meta("footprint_metres", Vector2.ZERO).x) * 0.5 + 0.01:
-		_fail("The external stair tower bounds must remain outside the west facade.")
-		return
-	var stairwell_entry_zone: Rect2 = initial_building.get_meta("stairwell_entry_clear_zone_xz", Rect2())
-	if (
-		not is_equal_approx(float(initial_building.get_meta("stairwell_entry_clear_depth_metres", 0.0)), 2.2)
-		or not is_equal_approx(stairwell_entry_zone.size.y, 2.2)
-		or not bool(initial_building.get_meta("stairwell_upper_floor_exits_available", false))
-		or int(initial_building.get_meta("stairwell_upper_floor_exit_landing_count", -1)) != 9
-		or not is_equal_approx(float(initial_building.get_meta("stair_exit_landing_depth_metres", 0.0)), 1.2)
-		or not is_equal_approx(float(initial_building.get_meta("stair_flight_start_x", 0.0)), -1.8)
-		or not is_equal_approx(float(initial_building.get_meta("stair_flight_end_x", 0.0)), 1.8)
-		or not is_equal_approx(float(initial_building.get_meta("stair_flight_side_clearance_metres", 0.0)), 0.4)
-		or not is_equal_approx(float(initial_building.get_meta("stairwell_entrance_flight_edge_clearance_metres", 0.0)), 0.1)
-	):
-		_fail("The external stairs must have a clear 2.2 m entry lobby, centered flights with 0.4 m side clearance and a physical exit landing on every upper floor.")
+		_fail("Every multi-floor building must contain a dedicated, walkable internal staircase room excluded from the normal room count.")
 		return
 	for upper_floor_number in range(1, 10):
 		var upper_landing_name := "StairLandingCollision_Floor%02d_Upper" % upper_floor_number
 		var upper_landing := external_stair_root.find_child(upper_landing_name, true, false) as CollisionShape3D
 		var upper_landing_shape := upper_landing.shape as BoxShape3D if upper_landing != null else null
 		if upper_landing_shape == null or not is_equal_approx(upper_landing_shape.size.x, 1.2):
-			_fail("Every upper floor must have a matching, physically walkable 1.2 m external stair-exit landing.")
+			_fail("Every upper floor must have a matching, physically walkable 1.2 m stair-exit landing.")
 			return
 	for room_floor_index in range(10):
 		var rear_layout: Array = factory.call("_get_room_layout_for_floor", room_floor_index, false)
@@ -80,7 +66,7 @@ func _run_test_factory_test() -> void:
 				float(rear_room["left_x"]) < initial_stairwell_bounds.end.x - 0.01
 				and float(rear_room["right_x"]) > initial_stairwell_bounds.position.x + 0.01
 			):
-				_fail("Normal rear rooms must remain inside the building shell, separate from the outside staircase.")
+				_fail("Normal rear rooms must remain separate from the dedicated internal staircase room.")
 				return
 	if elevator_system == null:
 		_fail("One east-side elevator and the separate west-side staircase must be installed in the Test Factory.")
@@ -1137,8 +1123,8 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("stair_finish_profile", "")) != "low_profile_satin_nosings_on_all_treads_and_landing_transitions" or int(building.get_meta("stair_finish_render_batch_count", -1)) != 1:
 		_fail("Stair refinements must share the existing satin interior-detail render batch.")
 		return
-	if int(building.get_meta("stair_opening_count", -1)) != 0 or int(building.get_meta("external_staircase_opening_count", -1)) != 10:
-		_fail("Every main-building floor slab must remain continuous, with one outside stair entrance at each floor.")
+	if int(building.get_meta("stair_opening_count", -1)) != 0 or int(building.get_meta("external_staircase_opening_count", -1)) != 0:
+		_fail("Every main-building floor slab must remain continuous because the dedicated staircase is housed inside the building footprint.")
 		return
 	if int(building.get_meta("stair_ramp_collision_count", -1)) != 18:
 		_fail("Every visible stair flight needs a walkable continuous ramp collider.")
@@ -1148,9 +1134,9 @@ func _run_test_factory_test() -> void:
 		return
 	var ramp_collision_count := 0
 	var landing_collision_count := 0
-	var external_stair_collision := external_stair_root.find_child("ExternalStairCollision", true, false) as StaticBody3D
+	var external_stair_collision := external_stair_root.find_child("InternalStairCollision", true, false) as StaticBody3D
 	if external_stair_collision == null:
-		_fail("The external staircase must own an independent walkable collision body.")
+		_fail("The internal staircase room must own an independent walkable collision body.")
 		return
 	for collision_child in external_stair_collision.get_children():
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("StairRampCollision_"):
@@ -1158,7 +1144,7 @@ func _run_test_factory_test() -> void:
 		elif collision_child is CollisionShape3D and collision_child.name.begins_with("StairLandingCollision_"):
 			landing_collision_count += 1
 	if ramp_collision_count != 18 or landing_collision_count != 18:
-		_fail("The stair ramps and transfer landings must be inside the external staircase collider.")
+		_fail("The stair ramps and transfer landings must be inside the dedicated staircase-room collider.")
 		return
 	if external_stair_collision.find_child("ExternalStairStructureCollisionShape", false, false) != null or not bool(building.get_meta("stair_full_mesh_collider_removed", false)):
 		_fail("The solid stair-step trimesh must be absent so its vertical risers cannot block the player.")
@@ -2495,7 +2481,7 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(minimum_single_building.get_meta("calculated_room_depth_metres", 0.0)), 3.2):
 		_fail("The minimum-depth rooms must derive their 3.2 m depth from the 10 m building depth and the corridor clearance.")
 
-	# Multi-floor minimum footprint: external vertical access must not expand
+	# Multi-floor minimum footprint: dedicated internal vertical access must not expand
 	# the requested 10 × 16 m interior building footprint.
 	var minimum_multi_floor_result := bool(factory.call("apply_building_configuration", {
 		"floor_count": 2,
@@ -2504,13 +2490,13 @@ func _run_test_factory_test() -> void:
 		"building_depth_metres": 16
 	}))
 	if not minimum_multi_floor_result:
-		_fail("A compact multi-floor request with external vertical access must build without footprint expansion.")
+		_fail("A compact multi-floor request with dedicated internal vertical access must build without footprint expansion.")
 		return
 	await process_frame
 	var minimum_multi_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var minimum_multi_elevator := factory.find_child("TestFactoryElevatorSystem", true, false) as Node3D
 	if minimum_multi_building == null or minimum_multi_elevator == null or not bool(minimum_multi_building.get_meta("window_room_coverage_complete", false)) or int(minimum_multi_building.get_meta("window_room_owner_count", -1)) != 4:
-		_fail("The two-floor building must rebuild all four normal rooms and create one elevator plus the separate west-side staircase.")
+		_fail("The two-floor building must rebuild all four normal rooms and create one elevator plus a dedicated internal staircase room.")
 		return
 
 	var compact_multi_identity := minimum_multi_building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
@@ -2524,19 +2510,23 @@ func _run_test_factory_test() -> void:
 			_fail("On the 10 × 16 m footprint, every room board must remain on a verified solid wall and clear of every window.")
 			return
 	var compact_stairwell_core := minimum_multi_building.find_child("StairwellRoomCore", true, false) as Node3D
+	var compact_stair_root := minimum_multi_building.find_child("InternalStaircaseSystem_01", true, false) as Node3D
 	var compact_stairwell_bounds: Rect2 = minimum_multi_building.get_meta("stairwell_room_bounds_xz", Rect2())
 	if (
 		compact_stairwell_core == null
+		or compact_stair_root == null
 		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_width_metres", 0.0)), 6.8)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_depth_metres", 0.0)), 5.4)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).x), 10.0)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).y), 16.0)
-		or compact_stairwell_core.get_parent().name != "ExternalStaircaseSystem"
-		or not bool(minimum_multi_building.get_meta("stairwell_room_attached_externally", false))
-		or str(minimum_multi_building.get_meta("stairwell_room_attachment_side", "")) != "west"
-		or compact_stairwell_bounds.end.x > -5.0 + 0.01
+		or compact_stairwell_core.get_parent() != compact_stair_root
+		or not bool(compact_stair_root.get_meta("is_internal_staircase_room", false))
+		or bool(minimum_multi_building.get_meta("stairwell_room_attached_externally", true))
+		or str(minimum_multi_building.get_meta("stairwell_room_attachment_side", "")) != "inside_rear_core"
+		or compact_stairwell_bounds.position.x < -5.0 - 0.01
+		or compact_stairwell_bounds.end.x > 5.0 + 0.01
 	):
-		_fail("The compact multi-floor build must keep its requested 10 × 16 m footprint and attach the stair tower outside the west facade.")
+		_fail("The compact multi-floor build must keep its requested 10 × 16 m footprint and reserve a dedicated internal staircase room.")
 		return
 	var compact_rear_layout: Array = factory.call("_get_room_layout_for_floor", 0, false)
 	for compact_rear_room in compact_rear_layout:
