@@ -4833,7 +4833,7 @@ func _append_colored_box(
 			tool.add_vertex(local_position + face[vertex_index])
 
 
-func _set_entrance_door_open(open: bool, leaf_index: int = 0) -> void:
+func _set_entrance_door_open(open: bool, _leaf_index: int = 0) -> void:
 	if open:
 		# One entrance interaction controls the complete paired doorway.
 		# Both sliding panels or both hinged leaves move together.
