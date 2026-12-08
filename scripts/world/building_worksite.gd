@@ -1146,6 +1146,13 @@ func _show_vertical_access_single_floor_info() -> void:
 	)
 
 
+func _show_automatic_roof_access_info() -> void:
+	_show_worksite_notice(
+		"AUTOMATIC BUILDING STRUCTURE",
+		"1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
+	)
+
+
 func _apply_vertical_access_selection(selection: Dictionary) -> void:
 	selected_elevators_enabled = bool(selection.get("elevators_enabled", true))
 	selected_stairs_enabled = bool(selection.get("stairs_enabled", true))
