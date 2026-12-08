@@ -280,7 +280,7 @@ func _run_internal_layout_smoke() -> void:
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
 		var branch_door_counts_by_floor: Dictionary = {}
-		var expected_branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0, true)
+		var expected_branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
 		var expected_branch_center_z := 0.0
 		if not expected_branch_rectangles.is_empty():
 			var branch_rect: Rect2 = expected_branch_rectangles[0]
