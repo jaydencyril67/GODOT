@@ -710,8 +710,6 @@ func _run_test_factory_test() -> void:
 	var room_floor_material := interior_floors.get_surface_override_material(2) as ShaderMaterial
 	var corridor_floor_material := interior_floors.get_surface_override_material(3) as ShaderMaterial
 	var stair_floor_material := interior_floors.get_surface_override_material(4) as ShaderMaterial
-	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
-	var interior_ceiling_material := interior_ceilings.get_surface_override_material(5) as StandardMaterial3D
 	if floor_structure_material == null or floor_corridor_structure_material == null or room_floor_material == null or corridor_floor_material == null or stair_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
 		_fail("Structural slabs, all patterned walking surfaces, walls and ceilings must have assigned materials.")
 		return
@@ -793,7 +791,7 @@ func _run_test_factory_test() -> void:
 		_fail("Procedural floor texture grain must repeat without visible seams.")
 		return
 	var cached_wall_base := factory.call("_create_stage_5_4_interior_wall_material") as StandardMaterial3D
-	var cached_ceiling_material := factory.call("_create_stage_5_5_interior_ceiling_material") as StandardMaterial3D
+	var cached_ceiling_material := factory.call("_create_flat_interior_ceiling_material") as StandardMaterial3D
 	if cached_wall_base == null or cached_wall_base == interior_wall_material or cached_wall_base.albedo_texture != interior_wall_material.albedo_texture or cached_ceiling_material != interior_ceiling_material:
 		_fail("Stage 5.7 must share the cached wall texture while giving each building an independent paintable wall material instance.")
 		return
@@ -952,7 +950,7 @@ func _run_test_factory_test() -> void:
 		_fail("The shared interior-detail and stair-rail materials must be assigned.")
 		return
 	if interior_detail_material.albedo_texture != null or interior_detail_material.albedo_color != Color("#B7C0BF") or not is_equal_approx(interior_detail_material.roughness, 0.62):
-		_fail("Baseboards, partition caps, door casings and ceiling borders must share the satin-neutral finish.")
+		_fail("Baseboards, partition caps and door casings must share the satin-neutral finish without separate ceiling mouldings.")
 		return
 	if stair_rail_material.albedo_texture != null or stair_rail_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_material.roughness, 0.62) or not is_equal_approx(stair_rail_material.metallic, 0.22):
 		_fail("Stair handrails must use the selected matte graphite powder-coated finish.")
