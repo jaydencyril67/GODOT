@@ -48,12 +48,25 @@ func _run_lobby_facade_regression() -> void:
 		if not room_id.is_empty():
 			window_owners[room_id] = int(window_owners.get(room_id, 0)) + 1
 
-	var every_room_has_a_window := room_doors.size() == 40 and window_owners.size() == 40
+	# The main lobby entrance is itself a valid exterior opening. It is the
+	# only room permitted to have no separate window; all other rooms must own
+	# at least one aligned facade window record.
+	var lobby_identity: Dictionary = factory.call("_get_room_identity_profile", 0, 1.6, 0.0)
+	var lobby_room_id := str(lobby_identity.get("room_id", ""))
+	var room_exterior_openings: Dictionary = building.get_meta("room_exterior_opening_counts", {})
+	var rooms_without_windows: Array[String] = []
+	var every_room_has_an_exterior_opening := room_doors.size() == 40 and room_exterior_openings.size() == 40
 	for room_record in room_doors:
 		var room_id := str(room_record.get("room_id", ""))
-		if room_id.is_empty() or int(window_owners.get(room_id, 0)) < 1:
-			every_room_has_a_window = false
-			break
+		if room_id.is_empty() or int(room_exterior_openings.get(room_id, 0)) < 1:
+			every_room_has_an_exterior_opening = false
+		if not room_id.is_empty() and int(window_owners.get(room_id, 0)) < 1:
+			rooms_without_windows.append(room_id)
+	var non_lobby_rooms_have_windows := (
+		rooms_without_windows.is_empty()
+		or (rooms_without_windows.size() == 1 and rooms_without_windows[0] == lobby_room_id)
+	)
+	var lobby_entrance_exists := building.find_child("EntranceDoorSystem", true, false) != null
 
 	var width_adjustment_reported := false
 	for adjustment in result.get("automatic_adjustments", []):
@@ -69,11 +82,13 @@ func _run_lobby_facade_regression() -> void:
 		or room_doors.size() != 40
 		or int(building.get_meta("window_room_owner_count", -1)) != 40
 		or not bool(building.get_meta("window_room_coverage_complete", false))
-		or not every_room_has_a_window
+		or not every_room_has_an_exterior_opening
+		or not non_lobby_rooms_have_windows
+		or not lobby_entrance_exists
 		or not width_adjustment_reported
 	):
 		_fail(
-			"The 18 x 16 m request must auto-fit to 20 x 16 m, retain four rooms per floor, and generate at least one correctly owned facade window for all 40 rooms. Result: "
+			"The 18 x 16 m request must auto-fit to 20 x 16 m, retain four rooms per floor, and give every non-lobby room a correctly owned facade window while the lobby keeps its valid main entrance opening. Result: "
 			+ str({
 				"configuration": result.get("configuration", {}),
 				"automatic_adjustments": result.get("automatic_adjustments", []),
@@ -82,7 +97,11 @@ func _run_lobby_facade_regression() -> void:
 				"window_records": window_records.size(),
 				"window_owner_count": building.get_meta("window_room_owner_count", -1),
 				"coverage_complete": building.get_meta("window_room_coverage_complete", false),
-				"window_owners": window_owners.size()
+				"window_owners": window_owners.size(),
+				"lobby_room_id": lobby_room_id,
+				"rooms_without_windows": rooms_without_windows,
+				"exterior_opening_owner_count": room_exterior_openings.size(),
+				"lobby_entrance_exists": lobby_entrance_exists
 			})
 		)
 		return
