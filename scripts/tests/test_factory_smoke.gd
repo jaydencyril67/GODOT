@@ -340,7 +340,7 @@ func _run_test_factory_test() -> void:
 		_fail("The lift safety sensor needs the active player body.")
 		return
 	var saved_player_position := lift_test_player.global_position
-	lift_test_player.global_position = Vector3(24.0, 3.6, 0.0)
+	lift_test_player.global_position = elevator_system.to_global(Vector3(0.0, 3.6, 0.0))
 	elevator_system.call("request_floor", 0, 2)
 	elevator_system.call("_update_elevator", 0, 1.0 / 60.0)
 	var obstruction_state: Dictionary = elevator_system.call("get_elevator_state", 0)
