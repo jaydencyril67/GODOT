@@ -39,8 +39,8 @@ func _validate_facade_clearance(factory: Node3D, expected_shape: String) -> bool
 	var visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if building == null or visual == null or visual.mesh == null:
 		return _fail("The %s building and combined facade mesh must be present." % expected_shape)
-	if visual.mesh.get_surface_count() != 3:
-		return _fail("The %s facade must retain its three-surface combined mesh." % expected_shape)
+	if visual.mesh.get_surface_count() != 4:
+		return _fail("The %s facade must include the additional room-facing perimeter shell surface." % expected_shape)
 	if str(building.get_meta("building_shape", "")) != expected_shape:
 		return _fail("The rebuilt facade did not report the expected %s shape." % expected_shape)
 
