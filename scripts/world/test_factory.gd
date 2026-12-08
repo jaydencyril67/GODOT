@@ -2324,7 +2324,7 @@ func _build_test_factory_building() -> void:
 			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 				1, branch_rect.position.x, branch_rect.position.y, branch_rect.end.y,
 				left_branch_door_centers, true)
-		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
+			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 				1, branch_rect.end.x, branch_rect.position.y, branch_rect.end.y,
 				right_branch_door_centers, true)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
