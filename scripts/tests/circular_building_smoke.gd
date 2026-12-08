@@ -108,6 +108,7 @@ func _run_circular_building_smoke() -> void:
 		_fail("The exterior and inner shell surfaces do not occupy the expected circumscribed radius %.2f m (measured %.2f m)." % [expected_shell_radius, maximum_exterior_radius])
 		return
 
+	var circular_room_door_records: Array = (factory.get("room_door_data") as Array).duplicate(true)
 	var perimeter_window_records: Array = factory.get("window_data")
 	if perimeter_window_records.is_empty():
 		_fail("The curved perimeter lost its room-owned window catalogue.")
@@ -159,6 +160,26 @@ func _run_circular_building_smoke() -> void:
 	if bool(square_building.get_meta("circular_footprint_enabled", true)) or bool(factory.get_meta("circular_building_geometry_generated", true)):
 		_fail("Square must restore the unwarped square generator rather than retaining circular geometry.")
 		return
+	var square_room_door_records: Array = factory.get("room_door_data")
+	if circular_room_door_records.size() != square_room_door_records.size():
+		_fail("Circle must preserve the same internal room-door catalogue as Square.")
+		return
+	for door_index in range(circular_room_door_records.size()):
+		var circular_door: Dictionary = circular_room_door_records[door_index]
+		var square_door: Dictionary = square_room_door_records[door_index]
+		for position_key in ["position", "left_hinge_position", "right_hinge_position"]:
+			if circular_door.has(position_key) != square_door.has(position_key):
+				_fail("Circle and Square room-door records must retain the same hinge/position fields.")
+				return
+			if circular_door.has(position_key):
+				var circular_position: Vector3 = circular_door[position_key]
+				var square_position: Vector3 = square_door[position_key]
+				if (circular_position - square_position).length() > 0.0001:
+					_fail("An internal room door moved when Circle applied its perimeter-only shell curve.")
+					return
+		if absf(float(circular_door.get("base_rotation_y", 0.0)) - float(square_door.get("base_rotation_y", 0.0))) > 0.0001:
+			_fail("An internal room door rotation changed when Circle applied its perimeter-only shell curve.")
+			return
 
 	factory.queue_free()
 	print("CIRCULAR_BUILDING_SMOKE_TEST: PASS")
