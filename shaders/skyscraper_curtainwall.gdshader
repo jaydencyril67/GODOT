@@ -64,13 +64,17 @@ void fragment() {
 		// Compatibility renderer. Convert its outward world normal to view space.
 		reflection_normal = normalize(mat3(VIEW_MATRIX) * awning_world_normal);
 	}
+	// The exterior face is the only reflective coating. cull_disabled keeps
+	// the pane visible from inside, but the back face must not receive the
+	// exterior metallic/Fresnel response as a second mirror surface.
+	bool exterior_face = FRONT_FACING;
 	float facing = clamp(abs(dot(reflection_normal, normalize(VIEW))), 0.0, 1.0);
-	float grazing_reflection = pow(1.0 - facing, 3.2);
+	float grazing_reflection = exterior_face ? pow(1.0 - facing, 3.2) : 0.0;
 	glass_colour = mix(glass_colour, reflected_sky_tint.rgb, grazing_reflection * fresnel_strength);
 
 	ALBEDO = glass_colour;
-	METALLIC = surface_metallic;
-	ROUGHNESS = surface_roughness;
-	SPECULAR = specular_strength;
+	METALLIC = exterior_face ? surface_metallic : 0.0;
+	ROUGHNESS = exterior_face ? surface_roughness : 0.92;
+	SPECULAR = exterior_face ? specular_strength : 0.0;
 	CLEARCOAT = 0.0;
 }
