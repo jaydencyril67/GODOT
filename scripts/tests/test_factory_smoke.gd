@@ -1076,17 +1076,13 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
 		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
-	print("PIER_DIAGNOSTIC: total=%d front=%d rear=%d short=%d" % [
-		int(building.get_meta("vertical_pier_count", -1)),
-		(building.get_meta("long_facade_pier_x_positions", []) as Array).size(),
-		(building.get_meta("rear_long_facade_pier_x_positions", []) as Array).size(),
-		(building.get_meta("short_facade_pier_z_positions", []) as Array).size()
-	])
-	if int(building.get_meta("vertical_pier_count", -1)) != 24:
-		_fail("The exterior must include 24 combined vertical structural piers.")
+	if int(building.get_meta("vertical_pier_count", -1)) != 18:
+		_fail("The exterior must include 18 window-aligned structural piers across all four elevations.")
 		return
 	var front_long_piers: Array = building.get_meta("long_facade_pier_x_positions", [])
 	var rear_long_piers: Array = building.get_meta("rear_long_facade_pier_x_positions", [])
+	var short_facade_piers: Array = building.get_meta("short_facade_pier_z_positions", [])
+	var short_facade_windows: Array = building.get_meta("short_facade_window_centers_z", [])
 	var front_long_windows: Array = building.get_meta("front_long_facade_window_centers_x", [])
 	var rear_long_windows: Array = building.get_meta("long_facade_window_centers_x", [])
 	var ground_front_windows: Array = building.get_meta("ground_front_window_centers_x", [])
@@ -1094,7 +1090,7 @@ func _run_test_factory_test() -> void:
 	var long_pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
 	var long_window_width := float(building.get_meta("window_opening_width_metres", 0.0))
 	var front_entry_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
-	if front_long_piers.size() != 6 or rear_long_piers.size() != 6 or front_long_windows.is_empty() or rear_long_windows.is_empty() or ground_front_windows.is_empty() or ground_rear_windows.is_empty() or long_pier_width <= 0.0 or long_window_width <= 0.0:
+	if front_long_piers.size() != 6 or rear_long_piers.size() != 6 or short_facade_piers.size() != 3 or short_facade_windows.size() != 4 or front_long_windows.is_empty() or rear_long_windows.is_empty() or ground_front_windows.is_empty() or ground_rear_windows.is_empty() or long_pier_width <= 0.0 or long_window_width <= 0.0:
 		_fail("The per-elevation structural pier alignment profile is incomplete.")
 		return
 	var required_window_clearance := (long_pier_width + long_window_width) * 0.5 + 0.001
@@ -1111,6 +1107,10 @@ func _run_test_factory_test() -> void:
 		if not _are_facade_piers_clear_of_windows([pier_x], rear_long_windows, required_window_clearance) or not _are_facade_piers_clear_of_windows([pier_x], ground_rear_windows, required_window_clearance):
 			_fail("A rear-elevation graphite pier overlaps a room window opening.")
 			return
+	var required_short_pier_clearance := (0.64 + long_window_width) * 0.5 + 0.14
+	if not _are_facade_piers_clear_of_windows(short_facade_piers, short_facade_windows, required_short_pier_clearance):
+		_fail("Short-elevation structural piers must sit in the clear wall bays between room windows.")
+		return
 	if int(building.get_meta("floor_band_count", -1)) != 36:
 		_fail("The exterior must include nine levels of floor bands across four elevations.")
 		return
