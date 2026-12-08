@@ -78,7 +78,6 @@ const ELEVATOR_DOOR_WIDTH := 1.8
 const ELEVATOR_DOOR_HEIGHT := 2.52
 # Keep the two short-elevation graphite bands clear of the full lift shaft,
 # with a small tolerance beyond the 4.05 m shaft width.
-const ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH := 4.8
 const WINDOW_TRANSITION_SECONDS := 0.40
 const WINDOW_SASH_FRAME_WIDTH := 0.06
 const WINDOW_TRACK_HEIGHT := 0.035
@@ -1499,6 +1498,28 @@ func _create_conventional_vision_glass_material() -> ShaderMaterial:
 	return SkyscraperFacadeBuilder.create_vision_glass_material()
 
 
+func _create_black_door_glass_material() -> ShaderMaterial:
+	# Door glazing gets its own material instance so the window, curtain-wall,
+	# balcony guard and balcony-door glass remain on the shared blue standard.
+	var shared_glass := _create_conventional_vision_glass_material()
+	if shared_glass == null or shared_glass.shader == null:
+		return null
+	var material := shared_glass.duplicate() as ShaderMaterial
+	if material == null:
+		return null
+	material.resource_name = "DigitalWorldBlackReflectiveDoorGlass"
+	material.set_shader_parameter("base_tint", Color("#11161C"))
+	material.set_shader_parameter("reflected_sky_tint", Color("#59636E"))
+	material.set_shader_parameter("surface_roughness", 0.16)
+	material.set_shader_parameter("surface_metallic", 0.24)
+	material.set_shader_parameter("specular_strength", 0.88)
+	material.set_shader_parameter("fresnel_strength", 0.42)
+	material.set_shader_parameter("module_grid_enabled", false)
+	material.set_meta("door_glass_material_profile", "black_reflective_opaque_architectural_door_glass")
+	material.set_meta("door_glass_base_tint", "#11161C")
+	return material
+
+
 func _get_building_glass_color() -> Color:
 	return DARK_REFLECTIVE_GLASS_COLOR
 
@@ -1814,9 +1835,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("entry_canopy_finish_profile", "no_projecting_entrance_canopy")
 	building.set_meta("vertical_pier_count", _get_long_facade_pier_x_centers(false).size() + _get_long_facade_pier_x_centers(true).size() + _get_short_facade_pier_z_centers().size() * 2)
 	building.set_meta("floor_band_count", (floor_count - 1) * (6 if building_body_type == "Skyscraper Body" else 4))
-	building.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
-	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2 * 2)
-	building.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
+	building.set_meta("short_facade_elevator_clear_width_metres", 0.0)
+	building.set_meta("short_facade_elevator_floor_band_segment_count", (floor_count - 1) * 2)
+	building.set_meta("side_facade_legacy_vertical_access_openings_removed", true)
+	building.set_meta("short_facade_elevator_crown_segment_count", 2 if floor_count > 1 and floor_count <= 4 else 0)
 	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
 	building.set_meta("entrance_portal_component_count", 3)
@@ -1824,14 +1846,14 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
 	building.set_meta("front_entrance_canopy_depth", 0.0)
-	building.set_meta("elevator_facade_door_opening_count", 1 if floor_count > 1 else 0)
-	building.set_meta("staircase_facade_door_opening_count", 1 if floor_count > 1 else 0)
+	building.set_meta("elevator_facade_door_opening_count", 0)
+	building.set_meta("staircase_facade_door_opening_count", 0)
 	building.set_meta("elevator_attachment_side", "east" if floor_count > 1 else "not_applicable")
 	building.set_meta("external_staircase_attachment_side", "west" if floor_count > 1 else "not_applicable")
 	building.set_meta("external_staircase_enabled", floor_count > 1)
 	building.set_meta("external_staircase_is_separate_structure", true)
 	building.set_meta("internal_stairwell_room_count", 0)
-	building.set_meta("elevator_facade_openings_covered", floor_count <= 1)
+	building.set_meta("elevator_facade_openings_covered", true)
 	building.set_meta("stairwell_room_enabled", floor_count > 1)
 	building.set_meta("stairwell_room_count", 1 if floor_count > 1 else 0)
 	building.set_meta("stairwell_room_width_metres", STAIR_ROOM_WIDTH_METRES if floor_count > 1 else 0.0)
@@ -1976,6 +1998,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("elevator_shaft_room_bounds_xz", internal_elevator_bounds)
 	building.set_meta("elevator_facade_door_opening_count", 0)
 	building.set_meta("staircase_facade_door_opening_count", 0)
+	building.set_meta("elevator_facade_openings_covered", true)
+	building.set_meta("side_facade_legacy_vertical_access_openings_removed", true)
 	building.set_meta("external_staircase_enabled", false)
 	building.set_meta("external_staircase_is_separate_structure", false)
 	building.set_meta("external_staircase_removed", true)
@@ -2152,12 +2176,15 @@ func _build_test_factory_building() -> void:
 		_append_opening_wall(geometry, unit_box, 0, building_size.y * 0.5,
 			-building_size.x * 0.5, building_size.x * 0.5, front_windows,
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y, false, front_balcony_doors)
+		# Vertical access is now fully internal. Keep both short elevations solid
+		# except for their normal windows; the former exterior lift/stair door bays
+		# must no longer be subtracted from the building body.
 		_append_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], floor_count > 1)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
 		_append_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1, [], false)
+			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
 
 		# Conventional bodies use room-owned sliding windows. A skyscraper uses
 		# uninterrupted unitised vision-glass modules instead of punched window bays.
@@ -2569,11 +2596,12 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("curtainwall_surface_roughness", float(building.get_meta("curtainwall_surface_roughness", 0.0)))
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
 	visual.set_meta("material_surface_roles", ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_blue_reflective_glass_with_integrated_graphite_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"])
-	visual.set_meta("short_facade_elevator_clear_width_metres", ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH if floor_count > 1 else 0.0)
-	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2 * 2)
-	visual.set_meta("short_facade_elevator_crown_segment_count", 4 if floor_count > 1 and floor_count <= 4 else 0)
+	visual.set_meta("short_facade_elevator_clear_width_metres", 0.0)
+	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2)
+	visual.set_meta("short_facade_elevator_crown_segment_count", 2 if floor_count > 1 and floor_count <= 4 else 0)
+	visual.set_meta("side_facade_legacy_vertical_access_openings_removed", true)
 	visual.set_meta("long_facade_floor_band_run_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2)
-	visual.set_meta("facade_band_profile", "continuous_uniform_shared_opaque_facade_panels_on_all_four_elevations_without_visible_window_grid" if building_body_type == "Skyscraper Body" else "continuous_long_elevations_split_short_elevations_around_elevator_shafts")
+	visual.set_meta("facade_band_profile", "continuous_uniform_shared_opaque_facade_panels_on_all_four_elevations_without_visible_window_grid" if building_body_type == "Skyscraper Body" else "continuous_long_and_short_elevations_with_standard_window_openings_and_no_external_vertical_access_cutouts")
 	visual.set_meta("floor_material_shared_with_building", false)
 	building.add_child(visual)
 	_build_automatic_roof(building)
@@ -4098,7 +4126,7 @@ func _append_stage_3_1_architectural_identity(
 			# The lift cabins occupy the centre of both short elevations. Split these
 			# exterior datums around the shaft so no graphite band overlaps the cabin
 			# side walls or can appear inside the moving passenger compartment.
-			_append_short_facade_band_with_elevator_clearance(
+			_append_short_facade_band(
 				graphite_tool, unit_box, facade_x, band_y, 0.46, 0.20, 0.25
 			)
 
@@ -4109,14 +4137,14 @@ func _append_stage_3_1_architectural_identity(
 			_append_box(graphite_tool, unit_box, Vector3(building_size.x + 0.72, 0.32, 0.64),
 				Vector3(0.0, crown_y, facade_z))
 		for facade_x in [-building_size.x * 0.5 - 0.20, building_size.x * 0.5 + 0.20]:
-			_append_short_facade_band_with_elevator_clearance(
+			_append_short_facade_band(
 				graphite_tool, unit_box, facade_x, crown_y, 0.64, 0.32, 0.36
 			)
 
 	
 
 
-func _append_short_facade_band_with_elevator_clearance(
+func _append_short_facade_band(
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh,
 	facade_x: float,
@@ -4125,32 +4153,15 @@ func _append_short_facade_band_with_elevator_clearance(
 	band_height: float,
 	end_extension: float
 ) -> void:
-	var band_start_z := -building_size.y * 0.5 - end_extension
-	var band_finish_z := building_size.y * 0.5 + end_extension
-	if floor_count <= 1:
-		_append_box(
-			graphite_tool,
-			unit_box,
-			Vector3(band_depth, band_height, building_size.y + end_extension * 2.0),
-			Vector3(facade_x, center_y, 0.0)
-		)
-		return
-	var shaft_clear_half_width := ELEVATOR_SHAFT_FACADE_CLEAR_WIDTH * 0.5
-	var segments: Array[Vector2] = [
-		Vector2(band_start_z, -shaft_clear_half_width),
-		Vector2(shaft_clear_half_width, band_finish_z)
-	]
-	for segment in segments:
-		var segment_start := maxf(segment.x, band_start_z)
-		var segment_finish := minf(segment.y, band_finish_z)
-		if segment_finish - segment_start <= 0.01:
-			continue
-		_append_box(
-			graphite_tool,
-			unit_box,
-			Vector3(band_depth, band_height, segment_finish - segment_start),
-			Vector3(facade_x, center_y, (segment_start + segment_finish) * 0.5)
-		)
+	# The lift and staircase are now inside the building. Keep the graphite
+	# datum continuous across the full short elevation instead of preserving
+	# the obsolete exterior shaft clearance.
+	_append_box(
+		graphite_tool,
+		unit_box,
+		Vector3(band_depth, band_height, building_size.y + end_extension * 2.0),
+		Vector3(facade_x, center_y, 0.0)
+	)
 
 
 func _append_stage_3_3_entrance_detail(
@@ -4322,9 +4333,11 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.position.x = leaf_panel_offset_x
 		door_visual.material_override = door_material
 		if door_design == "Glass":
-			door_visual.set_surface_override_material(1, _create_conventional_vision_glass_material())
+			door_visual.set_surface_override_material(1, _create_black_door_glass_material())
 			door_visual.set_meta("glass_surface_index", 1)
-			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", true)
+			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", false)
+			door_visual.set_meta("glass_surface_material_profile", "black_reflective_opaque_architectural_door_glass")
+			door_visual.set_meta("glass_surface_base_tint", "#11161C")
 		door_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
@@ -4379,13 +4392,13 @@ func _get_door_design_profile() -> Dictionary:
 		"Glass":
 			return {
 				"frame_color": Color("#A6B0B1"),
-				"panel_color": _get_building_glass_color(),
-				"inset_color": DARK_REFLECTIVE_GLASS_RECESS_COLOR,
+				"panel_color": Color("#11161C"),
+				"inset_color": Color("#080B0F"),
 				"trim_color": Color("#D1D8D8"),
 				"hardware_color": Color("#303C42"),
-				"entrance_panel_color": _get_building_glass_color(),
+				"entrance_panel_color": Color("#11161C"),
 				"roughness": 0.12, "metallic": 0.76, "transparent": false,
-				"surface_finish_profile": "satin_aluminium_frame_blue_reflective_opaque_glass_dark_metal_pulls",
+				"surface_finish_profile": "satin_aluminium_frame_black_reflective_opaque_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
 			}
 		"Wood":
@@ -5065,7 +5078,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	var door_material := _create_door_surface_material()
 	if door_design == "Glass":
 		door_mesh.surface_set_material(0, door_material)
-		door_mesh.surface_set_material(1, _create_conventional_vision_glass_material())
+		door_mesh.surface_set_material(1, _create_black_door_glass_material())
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = door_mesh
@@ -5081,7 +5094,9 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("leaf_count", multimesh.instance_count)
 	room_door_multimesh.set_meta("surface_count", door_mesh.get_surface_count())
 	room_door_multimesh.set_meta("glass_surface_index", 1 if door_design == "Glass" else -1)
-	room_door_multimesh.set_meta("glass_surface_material_shared_with_skyscraper", door_design == "Glass")
+	room_door_multimesh.set_meta("glass_surface_material_shared_with_skyscraper", false)
+	room_door_multimesh.set_meta("glass_surface_material_profile", "black_reflective_opaque_architectural_door_glass" if door_design == "Glass" else "not_applicable")
+	room_door_multimesh.set_meta("glass_surface_base_tint", "#11161C" if door_design == "Glass" else "")
 	room_door_multimesh.set_meta("texture_count", 0)
 	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
 	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
