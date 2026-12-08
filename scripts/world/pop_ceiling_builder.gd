@@ -1,9 +1,11 @@
 extends RefCounted
-## Parametric POP gypsum ceiling skins.
-## The underside is a height-deformed surface of the existing floor-slab mesh,
-## not a flat backing plane with mouldings placed over it.
+## Parametric suspended POP gypsum ceiling skins.
+## The visible gypsum skin is lowered beneath the structural floor slab. Its
+## vertices are merged into the floor render batch for mobile-friendly drawing,
+## while the structural slab remains above it and the concealed cavity stays hidden.
 
 const SURFACE_INSET_METRES := 0.012
+const PERIMETER_RECESS_DEPTH_METRES := 0.22
 ## Slightly coarser tessellation keeps the full ten-floor POP skin within a mobile-friendly mesh budget.
 const MAX_GRID_SPACING_METRES := 0.25
 const ROOM_DESIGNS := [
@@ -377,9 +379,9 @@ static func _get_surface_offset(
 
 static func _double_step_offset(edge_distance: float) -> float:
 	if edge_distance <= 0.24:
-		return -0.22
+		return -PERIMETER_RECESS_DEPTH_METRES
 	if edge_distance < 0.40:
-		return lerpf(-0.22, -0.14, _smooth_transition(0.24, 0.40, edge_distance))
+		return lerpf(-PERIMETER_RECESS_DEPTH_METRES, -0.14, _smooth_transition(0.24, 0.40, edge_distance))
 	if edge_distance <= 0.56:
 		return -0.14
 	if edge_distance < 0.78:
@@ -394,9 +396,9 @@ static func _coffer_offset(point: Vector2, width: float, depth: float, edge_dist
 	var nearest_z_line := absf(point.y - roundf(point.y / row_pitch) * row_pitch)
 	var beam_distance := minf(edge_distance, minf(nearest_x_line, nearest_z_line))
 	if beam_distance <= 0.12:
-		return -0.22
+		return -PERIMETER_RECESS_DEPTH_METRES
 	if beam_distance < 0.30:
-		return lerpf(-0.22, 0.0, _smooth_transition(0.12, 0.30, beam_distance))
+		return lerpf(-PERIMETER_RECESS_DEPTH_METRES, 0.0, _smooth_transition(0.12, 0.30, beam_distance))
 	return 0.0
 
 
@@ -407,9 +409,9 @@ static func _medallion_offset(
 	edge_distance: float,
 	medallion_centres: Array[Vector2]
 ) -> float:
-	var offset := -0.22 if edge_distance <= 0.18 else 0.0
+	var offset := -PERIMETER_RECESS_DEPTH_METRES if edge_distance <= 0.18 else 0.0
 	if edge_distance > 0.18 and edge_distance < 0.44:
-		offset = lerpf(-0.22, 0.0, _smooth_transition(0.18, 0.44, edge_distance))
+		offset = lerpf(-PERIMETER_RECESS_DEPTH_METRES, 0.0, _smooth_transition(0.18, 0.44, edge_distance))
 	var radius := minf(1.25, minf(width * 0.27, depth * 0.18))
 	for centre in medallion_centres:
 		var radial_distance := point.distance_to(centre)
