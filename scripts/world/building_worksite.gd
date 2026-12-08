@@ -864,43 +864,43 @@ func _build_configuration_controls() -> void:
 	door_type_button = _create_configuration_button(
 		"BuildingDoorTypeButton", _open_door_type_picker
 	)
-	second_component_grid.add_child(door_type_button)
+	component_grid.add_child(door_type_button)
 	configuration_buttons.append(door_type_button)
 
 	balcony_button = _create_configuration_button(
 		"BuildingBalconyButton", _open_balcony_picker
 	)
-	second_component_grid.add_child(balcony_button)
+	component_grid.add_child(balcony_button)
 	configuration_buttons.append(balcony_button)
 
 	floor_design_button = _create_configuration_button(
 		"BuildingFloorDesignButton", _open_floor_design_picker
 	)
-	second_component_grid.add_child(floor_design_button)
+	component_grid.add_child(floor_design_button)
 	configuration_buttons.append(floor_design_button)
 
 	ceiling_design_button = _create_configuration_button(
 		"BuildingCeilingDesignButton", _open_ceiling_design_picker
 	)
-	second_component_grid.add_child(ceiling_design_button)
+	component_grid.add_child(ceiling_design_button)
 	configuration_buttons.append(ceiling_design_button)
 
 	paint_button = _create_configuration_button(
 		"BuildingPaintButton", _open_paint_picker
 	)
-	second_component_grid.add_child(paint_button)
+	component_grid.add_child(paint_button)
 	configuration_buttons.append(paint_button)
 
 	vertical_access_button = _create_configuration_button(
 		"BuildingVerticalAccessButton", _open_vertical_access_picker
 	)
-	second_component_grid.add_child(vertical_access_button)
+	component_grid.add_child(vertical_access_button)
 	configuration_buttons.append(vertical_access_button)
 
 	corridor_layout_button = _create_configuration_button(
 		"BuildingCorridorLayoutButton", _open_corridor_layout_picker
 	)
-	second_component_grid.add_child(corridor_layout_button)
+	component_grid.add_child(corridor_layout_button)
 	configuration_buttons.append(corridor_layout_button)
 
 	var roof_access_button := _create_configuration_button(
@@ -908,7 +908,7 @@ func _build_configuration_controls() -> void:
 	)
 	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
-	second_component_grid.add_child(roof_access_button)
+	component_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
 	set_meta("automatic_roof_access_configuration_available", true)
 	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
