@@ -2935,14 +2935,29 @@ func _build_test_factory_building() -> void:
 			var external_floor_y := float(external_floor_index) * FLOOR_TO_FLOOR_HEIGHT
 			_add_stair_ramp_collision(external_stair_collision_body, external_floor_index, external_floor_y)
 			_add_stair_landing_collision(external_stair_collision_body, external_floor_index, external_floor_y)
+		var stairwell_room_lobby_floor_collision_count := 0
 		for stair_room_floor_index in range(floor_count):
 			var stair_room_floor_y := float(stair_room_floor_index) * FLOOR_TO_FLOOR_HEIGHT
 			_add_stairwell_room_wall_collisions(external_stair_collision_body, stair_room_floor_index, stair_room_floor_y)
+			# The ordinary upper-floor slabs are deliberately cut around the
+			# internal core. Restore collision for the visible stairwell entry
+			# lobby floor on every upper level; the central flight opening stays open.
+			if stair_room_floor_index > 0 and _add_stairwell_room_lobby_floor_collision(
+				external_stair_collision_body, stair_room_floor_index, stair_room_floor_y
+			):
+				stairwell_room_lobby_floor_collision_count += 1
+		external_stair_collision_body.set_meta("stairwell_room_lobby_floor_collision_count", stairwell_room_lobby_floor_collision_count)
+		external_stair_collision_body.set_meta("stairwell_room_lobby_floor_collision_enabled", stairwell_room_lobby_floor_collision_count == floor_count - 1)
 		external_stair_collision_body.set_meta("stairwell_room_wall_collision_count", floor_count * 3)
 		external_stair_collision_body.set_meta("stairwell_room_walls_physically_blocked", true)
 		internal_stair_root.add_child(external_stair_collision_body)
 		internal_stair_root.set_meta("stairwell_room_wall_collision_count", floor_count * 3)
 		internal_stair_root.set_meta("stairwell_room_walls_physically_blocked", true)
+		internal_stair_root.set_meta("stairwell_room_lobby_floor_collision_count", maxi(0, floor_count - 1))
+		internal_stair_root.set_meta("stairwell_room_lobby_floor_collision_enabled", true)
+		internal_stair_root.set_meta("stairwell_room_lobby_floor_profile", "separate_box_collision_on_each_upper_level_entry_lobby_without_closing_the_stairwell_void")
+		internal_stair_root.set_meta("stairwell_room_lobby_floor_collision_depth_metres", STAIR_ROOM_CORRIDOR_Z - STAIR_OPENING_MAX_Z)
+		internal_stair_root.set_meta("stairwell_room_lobby_floor_collision_center_z_metres", (STAIR_OPENING_MAX_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5)
 		internal_stair_root.set_meta("walkable_collision_enabled", true)
 		internal_stair_root.set_meta("render_batch_count", 4)
 		internal_stair_root.set_meta("is_internal_staircase_room", true)
@@ -3941,6 +3956,28 @@ func _add_stairwell_room_wall_collisions(
 		Vector3(STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X, PARTITION_HEIGHT, PARTITION_THICKNESS),
 		Vector3((STAIR_OPENING_MIN_X + STAIR_OPENING_MAX_X) * 0.5, wall_center_y, STAIR_ROOM_REAR_Z)
 	)
+
+
+func _add_stairwell_room_lobby_floor_collision(
+	collision_body: StaticBody3D,
+	floor_index: int,
+	floor_y: float
+) -> bool:
+	# Match the existing lobby slab generated in _build_test_factory_building.
+	# Core floors are excluded from the general floor plate, so these upper-level
+	# lobby sections need their own physical support. Do not cover the stair shaft.
+	var lobby_depth := STAIR_ROOM_CORRIDOR_Z - STAIR_OPENING_MAX_Z
+	if lobby_depth <= 0.01:
+		return false
+	var lobby_center_z := (STAIR_OPENING_MAX_Z + STAIR_ROOM_CORRIDOR_Z) * 0.5
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.name = "StairwellRoomLobbyFloorCollision_Floor%02d" % (floor_index + 1)
+	var box := BoxShape3D.new()
+	box.size = Vector3(STAIR_ROOM_WIDTH_METRES, FLOOR_SLAB_THICKNESS, lobby_depth)
+	collision_shape.shape = box
+	collision_shape.position = Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, lobby_center_z)
+	collision_body.add_child(collision_shape)
+	return true
 
 
 func _add_named_static_collision_box(
