@@ -7331,13 +7331,15 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 func _create_skyscraper_awning_window_pane_mesh(panel_width: float, panel_height: float) -> ArrayMesh:
 	var half_width := panel_width * 0.5
 	var height := panel_height
+	# The outward normal is +Z. Godot's clockwise front-face convention
+	# requires these two triangles to use the opposite right-hand winding.
 	var points: Array[Vector3] = [
 		Vector3(-half_width, -height, 0.0),
+		Vector3(half_width, 0.0, 0.0),
 		Vector3(half_width, -height, 0.0),
-		Vector3(half_width, 0.0, 0.0),
 		Vector3(-half_width, -height, 0.0),
-		Vector3(half_width, 0.0, 0.0),
-		Vector3(-half_width, 0.0, 0.0)
+		Vector3(-half_width, 0.0, 0.0),
+		Vector3(half_width, 0.0, 0.0)
 	]
 	var mesh_tool := SurfaceTool.new()
 	mesh_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
