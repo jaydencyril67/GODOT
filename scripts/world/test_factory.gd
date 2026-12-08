@@ -5208,7 +5208,7 @@ func _build_room_row_layout(room_count: int, merge_lobby: bool) -> Array[Diction
 				var room_left := left_edge + float(index) * left_room_width
 				var room_right := left_edge + float(index + 1) * left_room_width
 				layout.append({"center_x": (room_left + room_right) * 0.5, "left_x": room_left, "right_x": room_right, "column_index": layout.size(), "is_main_lobby": false})
-		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true, "merged_bay_count": 2, "standard_bay_width_metres": standard_bay_width})
+		layout.append({"center_x": 0.0, "left_x": lobby_left, "right_x": lobby_right, "column_index": layout.size(), "is_main_lobby": true, "merged_bay_count": 2, "standard_bay_width_metres": lobby_width * 0.5})
 		if right_flank_count > 0:
 			var right_room_width := side_span / float(right_flank_count)
 			for index in range(right_flank_count):
