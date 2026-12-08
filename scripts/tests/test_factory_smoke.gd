@@ -1076,7 +1076,7 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
 		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
-		print("PIER_DIAGNOSTIC: total=%d front=%d rear=%d short=%d" % [
+	print("PIER_DIAGNOSTIC: total=%d front=%d rear=%d short=%d" % [
 		int(building.get_meta("vertical_pier_count", -1)),
 		(building.get_meta("long_facade_pier_x_positions", []) as Array).size(),
 		(building.get_meta("rear_long_facade_pier_x_positions", []) as Array).size(),
