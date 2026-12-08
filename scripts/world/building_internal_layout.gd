@@ -9,7 +9,7 @@ const ELEVATOR_SHAFT_DEPTH_METRES := 3.15
 const STAIRCASE_ROOM_WIDTH_METRES := 6.8
 const STAIRCASE_ROOM_DEPTH_METRES := 5.4
 const CORE_SEPARATOR_METRES := 0.30
-const VALID_CORRIDOR_LAYOUTS := ["Straight", "L-shaped", "T-shaped", "Cross-shaped"]
+const VALID_CORRIDOR_LAYOUTS := ["Straight", "L-shaped", "T-shaped"]
 
 
 static func normalise_corridor_layout(value: Variant) -> String:
@@ -85,7 +85,7 @@ static func get_required_building_width_metres(
 	if total_core_count <= 0:
 		return 10.0
 	match normalise_corridor_layout(corridor_layout):
-		"T-shaped", "Cross-shaped":
+		"T-shaped":
 			return maxf(10.0, (total_width + CORRIDOR_HALF_WIDTH_METRES + 0.4) * 2.0)
 		"L-shaped":
 			return maxf(10.0, total_width + CORRIDOR_HALF_WIDTH_METRES * 2.0 + 0.8)
@@ -121,11 +121,6 @@ static func get_corridor_branch_rectangles(
 		Vector2(branch_left, -half_depth),
 		Vector2(branch_width, maxf(0.0, half_depth - CORRIDOR_HALF_WIDTH_METRES))
 	))
-	if layout == "Cross-shaped" and include_front_branch:
-		result.append(Rect2(
-			Vector2(branch_left, CORRIDOR_HALF_WIDTH_METRES),
-			Vector2(branch_width, maxf(0.0, half_depth - CORRIDOR_HALF_WIDTH_METRES))
-		))
 	return result
 
 
@@ -146,7 +141,6 @@ static func get_room_row_segments(
 			reserved.append(Vector2(float(core["left_x"]), float(core["right_x"])))
 	var layout := normalise_corridor_layout(corridor_layout)
 	var reserve_corridor := not is_front_row and layout != "Straight"
-	reserve_corridor = reserve_corridor or (is_front_row and layout == "Cross-shaped" and include_front_branch)
 	if reserve_corridor:
 		var branch_center_x := 0.0
 		if layout == "L-shaped":
