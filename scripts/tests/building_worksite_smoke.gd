@@ -1203,6 +1203,9 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("Glass entrance and room door panels must use their own surface and the exact opaque blue skyscraper glazing resource; their frames and hardware remain separate.")
 		return
+	if not _mesh_surface_triangles_are_xy_planes(fixed_glass_entrance_mesh, 1) or not _mesh_surface_triangles_are_xy_planes(fixed_glass_room_mesh, 1):
+		_fail("Selectable Glass entrance and room door panes must also be planar glazing surfaces; frame and hardware meshes remain separate.")
+		return
 	factory.set("door_design", original_door_design)
 	if is_instance_valid(original_building) or is_instance_valid(original_elevator):
 		_fail("The replaced building and its old elevator must be removed cleanly.")
@@ -1543,6 +1546,13 @@ func _run_building_worksite_test() -> void:
 	if dark_windows == null or dark_window_frame_material == null or not dark_window_frame_material.vertex_color_use_as_albedo or not is_equal_approx(dark_window_frame_material.roughness, 0.42) or not is_equal_approx(dark_window_frame_material.metallic, 0.56) or conventional_window_glass == null or conventional_window_glass_material == null or conventional_window_glass_material != shared_building_glass_material or conventional_window_glass_material != dark_fixed_material or dark_fixed_glazing == null or dark_shaft_walls == null or dark_shaft_material == null or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false)) or not bool(dark_fixed_glazing.get_meta("glazing_material_shared_across_all_building_glass", false)) or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true or dark_fixed_glazing == null or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#4F91B2") or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_shaft_material.albedo_color != Color("#E5E1D8") or not is_equal_approx(dark_shaft_material.roughness, 0.84) or not is_zero_approx(dark_shaft_material.metallic) or str(dark_shaft_walls.get_meta("shaft_wall_finish_profile", "")) != "matte_painted_interior_plaster" or not bool(dark_shaft_walls.get_meta("glazing_replaced", false)):
 		_fail("Conventional windows and fixed entrance panes retain shared blue glazing; the internal elevator shaft uses opaque painted wall panels.")
 		return
+	var conventional_window_pane_mesh := conventional_window_glass.multimesh.mesh as ArrayMesh if conventional_window_glass.multimesh != null else null
+	if conventional_window_pane_mesh == null or not _mesh_surface_triangles_are_xy_planes(conventional_window_pane_mesh, 0):
+		_fail("Every conventional operable window pane must be a planar glass surface, not a depth-bearing box mesh.")
+		return
+	if not bool(dark_fixed_glazing.get_meta("glazing_collision_retains_original_panel_depth", false)) or not _mesh_surface_triangles_are_xy_planes(dark_fixed_glazing.mesh as ArrayMesh, 0):
+		_fail("Entrance side lights and transom must render as planar glazing while retaining the original thick collision geometry.")
+		return
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"balcony_enabled": true,
@@ -1550,15 +1560,19 @@ func _run_building_worksite_test() -> void:
 	})
 	await process_frame
 	var dark_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
+	var dark_balcony_glass_mesh := dark_balcony_glass.mesh as ArrayMesh if dark_balcony_glass != null else null
 	var dark_balcony_material := dark_balcony_glass.material_override as ShaderMaterial if dark_balcony_glass != null else null
 	var dark_balcony_doors := factory.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var dark_balcony_door_mesh: ArrayMesh = dark_balcony_doors.multimesh.mesh as ArrayMesh if dark_balcony_doors != null and dark_balcony_doors.multimesh != null else null
 	var dark_balcony_door_glass_material := dark_balcony_door_mesh.surface_get_material(0) as ShaderMaterial if dark_balcony_door_mesh != null and dark_balcony_door_mesh.get_surface_count() > 0 else null
 	var dark_balcony_door_frame_material := dark_balcony_door_mesh.surface_get_material(1) as StandardMaterial3D if dark_balcony_door_mesh != null and dark_balcony_door_mesh.get_surface_count() > 1 else null
-	if not bool(balcony_enable_result.get("ok", false)) or dark_balcony_glass == null or dark_balcony_material == null or dark_balcony_material != shared_building_glass_material or dark_balcony_material != conventional_window_glass_material or not bool(dark_balcony_glass.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_material.shader == null or not dark_balcony_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_glass.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
+	if not bool(balcony_enable_result.get("ok", false)) or dark_balcony_glass == null or dark_balcony_glass_mesh == null or dark_balcony_material == null or dark_balcony_material != shared_building_glass_material or dark_balcony_material != conventional_window_glass_material or not bool(dark_balcony_glass.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_material.shader == null or not dark_balcony_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_glass.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
 		_fail("Balcony balustrade and side glass must use the same blue reflective architectural glazing and reflection response as the skyscraper.")
 		return
-	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material != dark_balcony_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)):
+	if not _mesh_surface_triangles_are_vertical_planes(dark_balcony_glass_mesh, 0):
+		_fail("Balcony front and side glass panels must each be planar architectural sheets, not six-sided glass boxes.")
+		return
+	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or not _mesh_surface_triangles_are_xy_planes(dark_balcony_door_mesh, 0) or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material != dark_balcony_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)):
 		_fail("Balcony sliding-door panes must reuse the same blue reflective architectural glazing resource and reflection response as conventional windows and the skyscraper.")
 		return
 	if dark_balcony_door_frame_material == null or not dark_balcony_door_frame_material.vertex_color_use_as_albedo or dark_balcony_door_frame_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(dark_balcony_door_frame_material.roughness, 0.58) or not is_equal_approx(dark_balcony_door_frame_material.metallic, 0.22) or dark_balcony_door_frame_material.clearcoat_enabled:
@@ -1725,3 +1739,57 @@ func _mesh_vertex_color_matches(actual: Color, expected: Color) -> bool:
 func _fail(message: String) -> void:
 	push_error("BUILDING_WORKSITE_SMOKE_TEST: FAIL: " + message)
 	quit(1)
+
+
+func _mesh_surface_triangles_are_xy_planes(mesh: ArrayMesh, surface_index: int) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays := mesh.surface_get_arrays(surface_index)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if vertices.size() < 3:
+		return false
+	var triangle_vertex_count := indices.size() if not indices.is_empty() else vertices.size()
+	if triangle_vertex_count < 3 or triangle_vertex_count % 3 != 0:
+		return false
+	for triangle_start in range(0, triangle_vertex_count, 3):
+		var index_a := int(indices[triangle_start]) if not indices.is_empty() else triangle_start
+		var index_b := int(indices[triangle_start + 1]) if not indices.is_empty() else triangle_start + 1
+		var index_c := int(indices[triangle_start + 2]) if not indices.is_empty() else triangle_start + 2
+		var a := vertices[index_a]
+		var b := vertices[index_b]
+		var c := vertices[index_c]
+		if absf(a.z - b.z) > 0.0001 or absf(a.z - c.z) > 0.0001:
+			return false
+	return true
+
+
+func _mesh_surface_triangles_are_vertical_planes(mesh: ArrayMesh, surface_index: int) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays := mesh.surface_get_arrays(surface_index)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if vertices.size() < 3:
+		return false
+	var triangle_vertex_count := indices.size() if not indices.is_empty() else vertices.size()
+	if triangle_vertex_count < 3 or triangle_vertex_count % 3 != 0:
+		return false
+	for triangle_start in range(0, triangle_vertex_count, 3):
+		var index_a := int(indices[triangle_start]) if not indices.is_empty() else triangle_start
+		var index_b := int(indices[triangle_start + 1]) if not indices.is_empty() else triangle_start + 1
+		var index_c := int(indices[triangle_start + 2]) if not indices.is_empty() else triangle_start + 2
+		var a := vertices[index_a]
+		var b := vertices[index_b]
+		var c := vertices[index_c]
+		var face_normal := (b - a).cross(c - a)
+		if face_normal.length_squared() <= 0.0000001:
+			return false
+		face_normal = face_normal.normalized()
+		if absf(face_normal.y) > 0.001 or maxf(absf(face_normal.x), absf(face_normal.z)) < 0.999:
+			return false
+	return true
