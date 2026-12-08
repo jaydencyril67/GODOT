@@ -132,6 +132,34 @@ static func _warp_collision_shape(
 	new_transform: Transform3D,
 	footprint: Vector2
 ) -> void:
+	if collision.shape is BoxShape3D:
+		var box := collision.shape as BoxShape3D
+		var half := box.size * 0.5
+		var corners: Array[Vector3] = [
+			Vector3(-half.x, -half.y, -half.z), Vector3(half.x, -half.y, -half.z),
+			Vector3(-half.x, half.y, -half.z), Vector3(half.x, half.y, -half.z),
+			Vector3(-half.x, -half.y, half.z), Vector3(half.x, -half.y, half.z),
+			Vector3(-half.x, half.y, half.z), Vector3(half.x, half.y, half.z)
+		]
+		var edges: Array[Vector2i] = [
+			Vector2i(0, 1), Vector2i(2, 3), Vector2i(4, 5), Vector2i(6, 7),
+			Vector2i(0, 2), Vector2i(1, 3), Vector2i(4, 6), Vector2i(5, 7),
+			Vector2i(0, 4), Vector2i(1, 5), Vector2i(2, 6), Vector2i(3, 7)
+		]
+		var mapped_points := PackedVector3Array()
+		var inverse_new := new_transform.affine_inverse()
+		for corner in corners:
+			mapped_points.append(inverse_new * map_point(old_transform * corner, footprint))
+		for edge in edges:
+			var a: Vector3 = corners[edge.x]
+			var b: Vector3 = corners[edge.y]
+			for step in range(1, 5):
+				var local_point := a.lerp(b, float(step) / 5.0)
+				mapped_points.append(inverse_new * map_point(old_transform * local_point, footprint))
+		var convex := ConvexPolygonShape3D.new()
+		convex.set_points(mapped_points)
+		collision.shape = convex
+		return
 	if not collision.shape is ConcavePolygonShape3D:
 		return
 	var source := collision.shape as ConcavePolygonShape3D
