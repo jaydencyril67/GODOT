@@ -117,12 +117,22 @@ static func _warp_multimesh(
 	var source := instance.multimesh
 	if source == null or source.mesh == null:
 		return
-	var result := source.duplicate() as MultiMesh
-	result.mesh = _warp_mesh(source.mesh, old_transform, new_transform, footprint)
+	var result := MultiMesh.new()
+	result.transform_format = source.transform_format
+	result.use_colors = source.use_colors
+	result.use_custom_data = source.use_custom_data
+	result.mesh = source.mesh
+	result.instance_count = source.instance_count
+	result.visible_instance_count = source.visible_instance_count
+	var inverse_new := new_transform.affine_inverse()
 	for index in range(source.instance_count):
 		var old_instance := old_transform * source.get_instance_transform(index)
 		var new_instance := _warp_transform(old_instance, footprint)
-		result.set_instance_transform(index, new_transform.affine_inverse() * new_instance)
+		result.set_instance_transform(index, inverse_new * new_instance)
+		if source.use_colors:
+			result.set_instance_color(index, source.get_instance_color(index))
+		if source.use_custom_data:
+			result.set_instance_custom_data(index, source.get_instance_custom_data(index))
 	instance.multimesh = result
 
 
@@ -228,14 +238,32 @@ static func _warp_mesh(
 	var inverse_new := new_transform.affine_inverse()
 	for surface_index in range(source.get_surface_count()):
 		var source_arrays := source.surface_get_arrays(surface_index)
-		var source_vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
+		var source_vertices: PackedVector3Array = PackedVector3Array()
+		var vertices_variant: Variant = source_arrays[Mesh.ARRAY_VERTEX]
+		if vertices_variant is PackedVector3Array:
+			source_vertices = vertices_variant
 		if source_vertices.is_empty():
 			continue
-		var source_normals: PackedVector3Array = source_arrays[Mesh.ARRAY_NORMAL]
-		var source_uvs: PackedVector2Array = source_arrays[Mesh.ARRAY_TEX_UV]
-		var source_uv2: PackedVector2Array = source_arrays[Mesh.ARRAY_TEX_UV2]
-		var source_colors: PackedColorArray = source_arrays[Mesh.ARRAY_COLOR]
-		var source_indices: PackedInt32Array = source_arrays[Mesh.ARRAY_INDEX]
+		var source_normals: PackedVector3Array = PackedVector3Array()
+		var normals_variant: Variant = source_arrays[Mesh.ARRAY_NORMAL]
+		if normals_variant is PackedVector3Array:
+			source_normals = normals_variant
+		var source_uvs: PackedVector2Array = PackedVector2Array()
+		var uvs_variant: Variant = source_arrays[Mesh.ARRAY_TEX_UV]
+		if uvs_variant is PackedVector2Array:
+			source_uvs = uvs_variant
+		var source_uv2: PackedVector2Array = PackedVector2Array()
+		var uv2_variant: Variant = source_arrays[Mesh.ARRAY_TEX_UV2]
+		if uv2_variant is PackedVector2Array:
+			source_uv2 = uv2_variant
+		var source_colors: PackedColorArray = PackedColorArray()
+		var colors_variant: Variant = source_arrays[Mesh.ARRAY_COLOR]
+		if colors_variant is PackedColorArray:
+			source_colors = colors_variant
+		var source_indices: PackedInt32Array = PackedInt32Array()
+		var indices_variant: Variant = source_arrays[Mesh.ARRAY_INDEX]
+		if indices_variant is PackedInt32Array:
+			source_indices = indices_variant
 		var output_vertices := PackedVector3Array()
 		var output_normals := PackedVector3Array()
 		var output_uvs := PackedVector2Array()
