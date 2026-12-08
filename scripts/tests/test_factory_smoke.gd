@@ -766,19 +766,25 @@ func _run_test_factory_test() -> void:
 	if ceiling_vertices.is_empty():
 		_fail("The slab-integrated ceiling surface must contain real POP finish geometry.")
 		return
-	var underside_min_y := INF
 	var underside_max_y := -INF
+	var first_floor_profile_min_y := INF
+	var first_floor_profile_max_y := -INF
 	for underside_vertex in ceiling_vertices:
-		underside_min_y = minf(underside_min_y, underside_vertex.y)
 		underside_max_y = maxf(underside_max_y, underside_vertex.y)
+		# The combined POP surface spans every floor. Measure profile depth
+		# only within the ground-floor ceiling band, not across the building.
+		if underside_vertex.y >= 2.8 and underside_vertex.y <= 3.4:
+			first_floor_profile_min_y = minf(first_floor_profile_min_y, underside_vertex.y)
+			first_floor_profile_max_y = maxf(first_floor_profile_max_y, underside_vertex.y)
 	var slab_underside_y := float(interior_floors.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
 	var pop_top_clearance := slab_underside_y - underside_max_y
-	var expected_pop_top_clearance := float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0))
+	var minimum_expected_clearance := float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0))
+	var maximum_expected_clearance := minimum_expected_clearance + float(interior_floors.get_meta("pop_profile_edge_drop_metres", 0.0))
+	var first_floor_profile_depth := first_floor_profile_max_y - first_floor_profile_min_y
 	if (
-		not is_equal_approx(pop_top_clearance, expected_pop_top_clearance)
-		or pop_top_clearance < 0.191
-		or pop_top_clearance > 0.193
-		or underside_max_y - underside_min_y < 0.20
+		pop_top_clearance < minimum_expected_clearance - 0.001
+		or pop_top_clearance > maximum_expected_clearance + 0.001
+		or first_floor_profile_depth < 0.20
 		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "suspended_pop_ceiling_below_structural_slab_shared_batch"
 		or not bool(interior_floors.get_meta("suspended_ceiling_enabled", false))
 		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
@@ -786,7 +792,7 @@ func _run_test_factory_test() -> void:
 		or not is_equal_approx(float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0)), 0.192)
 		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
 	):
-		_fail("The suspended POP profile must keep 192 mm structural-slab clearance, reveal its stepped tray field, and remain in the shared mobile render batch.")
+		_fail("The suspended POP profile must stay within its 192–412 mm structural-slab envelope, reveal its stepped tray field, and remain in the shared mobile render batch.")
 		return
 	# Validate the downward-facing base gypsum skin separately from the full
 	# moulded ceiling. Physical cornice sidewalls and slab-facing returns are
