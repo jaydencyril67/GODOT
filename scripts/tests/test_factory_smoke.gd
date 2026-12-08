@@ -1610,10 +1610,10 @@ func _run_test_factory_test() -> void:
 	if door_system == null or left_door == null or right_door == null:
 		_fail("The active entrance leaf and independently operable secondary leaf must both exist.")
 		return
-	if str(left_door.get_meta("door_role", "")) != "primary_active" or not bool(left_door.get_meta("normal_entry_leaf", false)) or str(right_door.get_meta("door_role", "")) != "secondary_wide_access" or bool(right_door.get_meta("normal_entry_leaf", true)) or not bool(right_door.get_meta("independently_operable", false)):
+	if str(left_door.get_meta("door_role", "")) != "paired_primary" or not bool(left_door.get_meta("normal_entry_leaf", false)) or str(right_door.get_meta("door_role", "")) != "paired_secondary" or not bool(right_door.get_meta("normal_entry_leaf", false)) or bool(right_door.get_meta("independently_operable", true)):
 		_fail("The left leaf must handle everyday entry; the right leaf must remain independently operable for wider access.")
 		return
-	if str(door_system.get_meta("door_type", "")) != "Push/Pull" or str(door_system.get_meta("door_design", "")) != "Metal" or str(door_system.get_meta("opening_style", "")) != "active_leaf_with_independent_secondary_wide_access_push_pull" or int(door_system.get_meta("normal_entry_leaf_count", -1)) != 1 or int(door_system.get_meta("wide_access_leaf_count", -1)) != 2 or not bool(door_system.get_meta("push_from_exterior_pull_from_interior", false)) or str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_metal_hinges_and_recessed_handles" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
+	if str(door_system.get_meta("door_type", "")) != "Push/Pull" or str(door_system.get_meta("door_design", "")) != "Metal" or str(door_system.get_meta("opening_style", "")) != "paired_synchronized_push_pull_swing" or int(door_system.get_meta("normal_entry_leaf_count", -1)) != 2 or int(door_system.get_meta("wide_access_leaf_count", -1)) != 2 or not bool(door_system.get_meta("push_from_exterior_pull_from_interior", false)) or str(door_system.get_meta("leaf_hardware_profile", "")) != "dark_metal_hinges_and_recessed_handles" or str(door_system.get_meta("finish_detail_stage", "")) != "5.6":
 		_fail("The main entrance must use the selected default hinged opening type and Metal finish.")
 		return
 	if int(factory.get_meta("building_door_collision_body_count", -1)) != 2:
@@ -2036,7 +2036,7 @@ func _run_test_factory_test() -> void:
 	if not closed_left_meeting_edge.is_equal_approx(expected_closed_room_position) or not closed_right_meeting_edge.is_equal_approx(expected_closed_room_position) or not is_equal_approx(closed_room_progress, 0.0):
 		_fail("A closed double door must return both leaves to the exact centre seam and zero animation progress.")
 		return
-	if str(building.get_meta("front_entry_door_type", "")) != "Push/Pull" or str(building.get_meta("front_entry_door_design", "")) != "Metal" or str(building.get_meta("front_entry_door_opening_style", "")) != "active_leaf_with_independent_secondary_wide_access_push_pull":
+	if str(building.get_meta("front_entry_door_type", "")) != "Push/Pull" or str(building.get_meta("front_entry_door_design", "")) != "Metal" or str(building.get_meta("front_entry_door_opening_style", "")) != "paired_synchronized_push_pull_swing":
 		_fail("The entrance must expose the active-plus-independent Push/Pull opening architecture.")
 		return
 	if not is_equal_approx(left_door.position.x, -1.10) or not is_equal_approx(right_door.position.x, 1.10):
@@ -2284,8 +2284,8 @@ func _run_test_factory_test() -> void:
 	player.reset_physics_interpolation()
 	factory.call("_set_entrance_door_open", true)
 	await create_timer(0.50).timeout
-	if not is_equal_approx(left_door.rotation.y, -PI * 0.5) or not is_zero_approx(right_door.rotation.y):
-		_fail("An interior pull must swing the active leaf outward while the second leaf stays closed.")
+	if not is_equal_approx(left_door.rotation.y, -PI * 0.5) or not is_equal_approx(right_door.rotation.y, PI * 0.5):
+		_fail("An interior pull must swing both entrance leaves outward together.")
 		return
 	factory.call("_set_entrance_door_open", false)
 	await create_timer(0.50).timeout
@@ -2299,8 +2299,8 @@ func _run_test_factory_test() -> void:
 	await physics_frame
 	factory.call("_set_entrance_door_open", true)
 	await create_timer(0.50).timeout
-	if not is_equal_approx(left_door.rotation.y, PI * 0.5) or not is_zero_approx(right_door.rotation.y):
-		_fail("An exterior push must swing only the primary active leaf inward while the secondary leaf stays shut.")
+	if not is_equal_approx(left_door.rotation.y, PI * 0.5) or not is_equal_approx(right_door.rotation.y, -PI * 0.5):
+		_fail("An exterior push must swing both entrance leaves inward together.")
 		return
 	factory.call("_update_entrance_door_safety", 4.1)
 	if bool(factory.get("entrance_door_open")) or not bool(factory.get("entrance_door_closing")):
