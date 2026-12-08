@@ -122,7 +122,7 @@ func _run_test_factory_test() -> void:
 	if landing_shape_count != 20:
 		_fail("All twenty landing-door leaves must have matching physical colliders.")
 		return
-	for car_name in ["ElevatorCabinBody_East"]:
+	for car_name in ["ElevatorCabinBody_West"]:
 		var cabin_body := elevator_system.find_child(car_name, true, false) as AnimatableBody3D
 		if cabin_body == null or not cabin_body.sync_to_physics or not bool(cabin_body.get_meta("is_moving_platform", false)) or (int(cabin_body.collision_layer) & 8) != 0:
 			_fail("The single passenger cabin must be a physics-synchronised moving platform; the lift door surfaces must not be clickable interaction targets.")
