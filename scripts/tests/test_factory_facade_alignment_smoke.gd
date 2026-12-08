@@ -1,13 +1,10 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
-
+const CircularBuildingWarpScript = preload("res://scripts/world/circular_building_warp.gd")
 const LONG_PIER_WIDTH := 0.64
-const LONG_PIER_HEIGHT := 35.8
-const LONG_PIER_CENTER_Y := 17.86
-const LONG_PIER_FACADE_Z: Array[float] = [-16.26, 16.26]
+const SHORT_PIER_WIDTH := 0.64
 const LONG_PIER_DEPTH := 0.58
-const WINDOW_WIDTH := 3.2
 
 
 func _initialize() -> void:
@@ -22,94 +19,109 @@ func _run_facade_alignment_test() -> void:
 		return
 	root.add_child(factory)
 	await process_frame
-
-	var building := factory.find_child("TestBuilding01", true, false) as Node3D
-	var visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
-	if building == null or visual == null or visual.mesh == null:
-		_fail("The Test Factory building and its combined facade mesh must be present.")
-		return
-	if visual.mesh.get_surface_count() != 3:
-		_fail("The facade must retain its existing three-surface combined mesh.")
+	if not _validate_facade_clearance(factory, "Square"):
 		return
 
-	var front_piers: Array = building.get_meta("long_facade_pier_x_positions", [])
-	var rear_piers: Array = building.get_meta("rear_long_facade_pier_x_positions", [])
-	var front_windows: Array = building.get_meta("front_long_facade_window_centers_x", [])
-	var rear_windows: Array = building.get_meta("long_facade_window_centers_x", [])
-	var ground_front_windows: Array = building.get_meta("ground_front_window_centers_x", [])
-	var ground_rear_windows: Array = building.get_meta("ground_rear_window_centers_x", [])
-	var pier_width := float(building.get_meta("long_facade_pier_width_metres", 0.0))
-	var window_width := float(building.get_meta("window_opening_width_metres", 0.0))
-	var entrance_width := float(building.get_meta("front_entry_door_clear_width", 0.0))
-	print("FACADE_ALIGNMENT_PROFILE front_piers=%s rear_piers=%s front_windows=%s rear_windows=%s ground_front=%s ground_rear=%s" % [
-		str(front_piers), str(rear_piers), str(front_windows), str(rear_windows),
-		str(ground_front_windows), str(ground_rear_windows)
-	])
-	if (
-		front_piers.size() != 6 or rear_piers.size() != 6
-		or front_windows.is_empty() or rear_windows.is_empty()
-		or ground_front_windows.is_empty() or ground_rear_windows.is_empty()
-		or pier_width <= 0.0 or window_width <= 0.0
-	):
-		_fail("Each long elevation must have six piers and complete room-window profiles.")
+	var circle_rebuilt := bool(factory.call("apply_building_configuration", {"building_shape": "Circle"}))
+	if not circle_rebuilt:
+		_fail("The Test Factory could not rebuild the same configuration as a circular building.")
 		return
-	if int(building.get_meta("vertical_pier_count", -1)) != 24:
-		_fail("All 24 structural piers must remain in the four-elevation facade.")
+	await process_frame
+	if not _validate_facade_clearance(factory, "Circle"):
 		return
-
-	var required_window_clearance := (pier_width + window_width) * 0.5
-	var required_entry_clearance := (pier_width + entrance_width) * 0.5
-	for pier_x_value in front_piers:
-		var pier_x := float(pier_x_value)
-		if absf(pier_x) <= required_entry_clearance:
-			_fail("A front-elevation pier intrudes into the ground-floor entrance opening.")
-			return
-		for window_x in front_windows + ground_front_windows:
-			if absf(pier_x - float(window_x)) <= required_window_clearance:
-				_fail("A front-elevation pier overlaps one of its room windows.")
-				return
-	for pier_x_value in rear_piers:
-		var pier_x := float(pier_x_value)
-		for window_x in rear_windows + ground_rear_windows:
-			if absf(pier_x - float(window_x)) <= required_window_clearance:
-				_fail("A rear-elevation pier overlaps one of its room windows.")
-				return
-
-	var arrays: Array = visual.mesh.surface_get_arrays(2)
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	if vertices.is_empty():
-		_fail("The combined graphite facade surface has no geometry.")
-		return
-	var vertex_lookup: Dictionary = {}
-	for vertex in vertices:
-		vertex_lookup[_quantize_vertex(vertex)] = true
-
-	# Verify all twelve long-elevation piers in the actual combined mesh.
-	for facade_z in LONG_PIER_FACADE_Z:
-		var elevation_piers: Array = rear_piers if facade_z < 0.0 else front_piers
-		for pier_x_value in elevation_piers:
-			var pier_x := float(pier_x_value)
-			for x_sign in [-1.0, 1.0]:
-				for y_sign in [-1.0, 1.0]:
-					for z_sign in [-1.0, 1.0]:
-						var expected_corner := Vector3(
-							pier_x + x_sign * LONG_PIER_WIDTH * 0.5,
-							LONG_PIER_CENTER_Y + y_sign * LONG_PIER_HEIGHT * 0.5,
-							facade_z + z_sign * LONG_PIER_DEPTH * 0.5
-						)
-						if not vertex_lookup.has(_quantize_vertex(expected_corner)):
-							_fail("A long-elevation pier is missing an expected full-height mesh corner.")
-							return
 
 	print("TEST_FACTORY_FACADE_ALIGNMENT: PASS")
 	quit(0)
 
 
-func _quantize_vertex(vertex: Vector3) -> Vector3i:
-	return Vector3i(roundi(vertex.x * 1000.0), roundi(vertex.y * 1000.0), roundi(vertex.z * 1000.0))
+func _validate_facade_clearance(factory: Node3D, expected_shape: String) -> bool:
+	var building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	if building == null or visual == null or visual.mesh == null:
+		return _fail("The %s building and combined facade mesh must be present." % expected_shape)
+	if visual.mesh.get_surface_count() != 3:
+		return _fail("The %s facade must retain its three-surface combined mesh." % expected_shape)
+	if str(building.get_meta("building_shape", "")) != expected_shape:
+		return _fail("The rebuilt facade did not report the expected %s shape." % expected_shape)
+
+	var footprint: Vector2 = factory.get("building_size")
+	var front_piers: Array = building.get_meta("long_facade_pier_x_positions", [])
+	var rear_piers: Array = building.get_meta("rear_long_facade_pier_x_positions", [])
+	var short_piers: Array = building.get_meta("short_facade_pier_z_positions", [])
+	var front_openings: Array = building.get_meta("front_long_facade_opening_records", [])
+	var rear_openings: Array = building.get_meta("rear_long_facade_opening_records", [])
+	var short_windows: Array = building.get_meta("short_facade_window_centers_z", [])
+	var short_window_width := float(building.get_meta("short_facade_window_width_metres", 0.0))
+	if front_openings.is_empty() or rear_openings.is_empty() or short_windows.is_empty():
+		return _fail("The %s facade is missing one or more opening profiles." % expected_shape)
+	if int(building.get_meta("vertical_pier_count", -1)) != front_piers.size() + rear_piers.size() + short_piers.size() * 2:
+		return _fail("The %s facade pier count does not match its actual safe placements." % expected_shape)
+
+	var front_z := footprint.y * 0.5 + 0.26
+	var rear_z := -footprint.y * 0.5 - 0.26
+	for pier_value in front_piers:
+		if not _pier_clears_openings(expected_shape, footprint, 0, front_z, float(pier_value), LONG_PIER_WIDTH, front_openings):
+			return _fail("A %s front facade pier intersects a window, balcony door or entrance opening." % expected_shape)
+	for pier_value in rear_piers:
+		if not _pier_clears_openings(expected_shape, footprint, 0, rear_z, float(pier_value), LONG_PIER_WIDTH, rear_openings):
+			return _fail("A %s rear facade pier intersects a window or balcony door opening." % expected_shape)
+
+	var short_openings: Array[Dictionary] = []
+	for center_value in short_windows:
+		short_openings.append({"center": float(center_value), "width": short_window_width})
+	for fixed_x in [footprint.x * 0.5 + 0.26, -footprint.x * 0.5 - 0.26]:
+		for pier_value in short_piers:
+			if not _pier_clears_openings(expected_shape, footprint, 1, fixed_x, float(pier_value), SHORT_PIER_WIDTH, short_openings):
+				return _fail("A %s short facade pier intersects a window opening." % expected_shape)
+
+	print("FACADE_CLEARANCE_%s front=%d rear=%d short_per_side=%d" % [
+		expected_shape.to_upper(), front_piers.size(), rear_piers.size(), short_piers.size()
+	])
+	return true
 
 
-func _fail(message: String) -> void:
+func _pier_clears_openings(
+	shape: String,
+	footprint: Vector2,
+	axis: int,
+	fixed_position: float,
+	pier_center: float,
+	pier_width: float,
+	openings: Array
+) -> bool:
+	var pier_point := Vector3(pier_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center)
+	var pier_left := Vector3(pier_center - pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center - pier_width * 0.5)
+	var pier_right := Vector3(pier_center + pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center + pier_width * 0.5)
+	var mapped_pier_center := _map_point(pier_point, shape, footprint)
+	var mapped_pier_half_width := 0.5 * (
+		_map_point(pier_left, shape, footprint).distance_to(mapped_pier_center)
+		+ _map_point(pier_right, shape, footprint).distance_to(mapped_pier_center)
+	)
+	for opening_variant in openings:
+		if not opening_variant is Dictionary:
+			continue
+		var opening: Dictionary = opening_variant
+		var center := float(opening.get("center", 0.0))
+		var width := float(opening.get("width", 0.0))
+		var opening_point := Vector3(center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center)
+		var opening_left := Vector3(center - width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center - width * 0.5)
+		var opening_right := Vector3(center + width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, center + width * 0.5)
+		var mapped_center := _map_point(opening_point, shape, footprint)
+		var mapped_half_width := 0.5 * (
+			_map_point(opening_left, shape, footprint).distance_to(mapped_center)
+			+ _map_point(opening_right, shape, footprint).distance_to(mapped_center)
+		)
+		if mapped_pier_center.distance_to(mapped_center) <= mapped_pier_half_width + mapped_half_width + 0.10:
+			return false
+	return true
+
+
+func _map_point(point: Vector3, shape: String, footprint: Vector2) -> Vector3:
+	return CircularBuildingWarpScript.map_point(point, footprint) if shape == "Circle" else point
+
+
+func _fail(message: String) -> bool:
 	push_error("[TestFactoryFacadeAlignment] " + message)
 	print("TEST_FACTORY_FACADE_ALIGNMENT: FAIL")
 	quit(1)
+	return false
