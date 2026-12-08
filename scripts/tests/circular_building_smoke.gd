@@ -108,7 +108,8 @@ func _run_circular_building_smoke() -> void:
 		_fail("The exterior and inner shell surfaces do not occupy the expected circumscribed radius %.2f m (measured %.2f m)." % [expected_shell_radius, maximum_exterior_radius])
 		return
 
-	var circular_room_door_records: Array = (factory.get("room_door_data") as Array).duplicate(true)
+	var circular_room_door_records: Array = factory.get("room_door_data")
+	circular_room_door_records = circular_room_door_records.duplicate(true)
 	var perimeter_window_records: Array = factory.get("window_data")
 	if perimeter_window_records.is_empty():
 		_fail("The curved perimeter lost its room-owned window catalogue.")
