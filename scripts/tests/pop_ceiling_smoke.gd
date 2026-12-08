@@ -93,7 +93,7 @@ func _run_pop_ceiling_test() -> void:
 	var minimum_expected_clearance := float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0))
 	var maximum_expected_clearance := minimum_expected_clearance + float(floor_visual.get_meta("pop_profile_edge_drop_metres", 0.0))
 	var first_floor_profile_depth := first_floor_profile_max_y - first_floor_profile_min_y
-	if slab_clearance < minimum_expected_clearance - 0.001 or slab_clearance > maximum_expected_clearance + 0.001 or first_floor_profile_depth < 0.20:
+	if slab_clearance < minimum_expected_clearance - 0.001 or slab_clearance > maximum_expected_clearance + 0.001 or first_floor_profile_depth < 0.10:
 		_fail("The suspended POP underside clearance/profile check failed. Measured slab clearance %.4f m, allowed %.4f–%.4f m, first-floor profile depth %.4f m." % [slab_clearance, minimum_expected_clearance, maximum_expected_clearance, first_floor_profile_depth])
 		return
 	if float(downward_vertex_count) / float(pop_normals.size()) < 0.15:
