@@ -43,8 +43,8 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	# short elevations must be filled by the building body, and their graphite
 	# floor datums must run continuously across the former 4.8 m cut-out.
 	var building_visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
-	if building_visual == null or building_visual.mesh == null or building_visual.mesh.get_surface_count() != 3:
-		_fail("The combined building facade mesh is required for the side-facade closure regression.")
+	if building_visual == null or building_visual.mesh == null or building_visual.mesh.get_surface_count() != 4:
+		_fail("The combined building facade and room-facing perimeter shell mesh is required for the side-facade closure regression.")
 		return
 	if not is_zero_approx(float(building_visual.get_meta("short_facade_elevator_clear_width_metres", -1.0))):
 		_fail("The short elevations must no longer reserve an exterior shaft opening.")
