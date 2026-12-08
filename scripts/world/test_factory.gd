@@ -2287,6 +2287,20 @@ func _build_test_factory_building() -> void:
 				if is_equal_approx(region.end.x, building_size.x * 0.5):
 					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
 					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
+			for region in corridor_spine_regions:
+				if is_equal_approx(region.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
+					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
+				if is_equal_approx(region.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
+					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
+			for branch_rect in corridor_branches:
+				if is_equal_approx(branch_rect.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, false, false)
+					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, false, true)
+				if is_equal_approx(branch_rect.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, true, false)
+					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, true, true)
 		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
 			corridor_spine_regions,
 			true, open_bottom_slab_mesh, stair_surface_plane)
