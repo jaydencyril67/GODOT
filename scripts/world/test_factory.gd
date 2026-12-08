@@ -9679,7 +9679,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Gradient direction must be between 0 and 3.", requested_configuration)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
 		return _record_build_configuration_failure("configuration_validation", "Floor design is not supported.", requested_configuration)
-		return _record_build_configuration_failure("configuration_validation", "Ceiling design is not supported.", requested_configuration)
 	if floor_hex.length() != 6 or not Color.html_is_valid(floor_hex):
 		return _record_build_configuration_failure("configuration_validation", "Floor color must be a valid six-digit HEX color.", requested_configuration)
 
@@ -10082,7 +10081,7 @@ func _update_movement_diagnostics(
 
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if is_instance_valid(building_worksite):
 		return
 	_update_camera()
