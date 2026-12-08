@@ -80,7 +80,9 @@ static func append_planar_glass_panel(
 		Vector2(0.0, height_metres)
 	]
 	var triangle_indices: Array[int] = [0, 1, 2, 0, 2, 3]
-	if horizontal_axis.cross(vertical_axis).dot(face_normal) < 0.0:
+	# Godot's front-face convention is clockwise. Keep explicit normals outward,
+	# so the front-face winding must have the opposite right-hand cross product.
+	if horizontal_axis.cross(vertical_axis).dot(face_normal) > 0.0:
 		triangle_indices = [0, 2, 1, 0, 3, 2]
 	for point_index in triangle_indices:
 		tool.set_normal(face_normal)
@@ -294,7 +296,7 @@ static func _append_planar_quad(
 	# and -X on both X elevations unless corrected here.
 	var triangle_indices: Array[int] = [0, 1, 2, 3, 4, 5]
 	var first_face_normal := (points[1] - points[0]).cross(points[2] - points[0]).normalized()
-	if first_face_normal.dot(normal) < 0.0:
+	if first_face_normal.dot(normal) > 0.0:
 		triangle_indices = [0, 2, 1, 3, 5, 4]
 	for vertex_index in triangle_indices:
 		tool.set_normal(normal)
