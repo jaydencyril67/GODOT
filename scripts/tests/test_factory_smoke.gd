@@ -408,10 +408,12 @@ func _run_test_factory_test() -> void:
 		_fail("All three POP ceiling designs must generate physical gypsum cornices, coffer ribs/panel frames and concentric medallion mouldings.")
 		return
 	if (
-		not factory_source.contains("const PARTITION_HEIGHT := WALL_HEIGHT")
+		not factory_source.contains("const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES")
 		or not factory_source.contains("PARTITION_TOP_CAP_HEIGHT, PARTITION_HEIGHT - PARTITION_TOP_CAP_HEIGHT * 0.5")
 		or not factory_source.contains("PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y")
 		or not factory_source.contains("var wall_center_y := floor_y - FLOOR_BASE_EMBED_DEPTH + PARTITION_HEIGHT * 0.5")
+		or not factory_source.contains("var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES")
+		or not factory_source.contains("var fixture_center_y := ceiling_y - 0.022")
 	):
 		_fail("Room, corridor, branch and stairwell walls must use the shared full-height slab-aligned partition datum.")
 		return
@@ -649,7 +651,7 @@ func _run_test_factory_test() -> void:
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("ceiling_texture_count", -1)) != 1:
 		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if interior_ceilings.mesh.get_surface_count() != 7 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or not bool(interior_ceilings.get_meta("ceiling_underside_replaced", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "4.0_physical_gypsum_mouldings" or not bool(interior_ceilings.get_meta("physical_moulding_geometry_enabled", false)) or int(interior_ceilings.get_meta("physical_moulding_zone_count", 0)) <= 0 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
+	if interior_ceilings.mesh.get_surface_count() != 7 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or not bool(interior_ceilings.get_meta("ceiling_underside_replaced", false)) or not bool(interior_ceilings.get_meta("suspended_ceiling_enabled", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "5.0_suspended_gypsum_mouldings" or not bool(interior_ceilings.get_meta("physical_moulding_geometry_enabled", false)) or int(interior_ceilings.get_meta("physical_moulding_zone_count", 0)) <= 0 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
 		_fail("Gypsum, stepped POP mouldings and recessed diffusers must be part of one shadow-free architectural ceiling mesh.")
 		return
 	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Double-Step Cove Tray" or str(building.get_meta("pop_ceiling_color", "")) != "#FFFFFF":
@@ -771,15 +773,20 @@ func _run_test_factory_test() -> void:
 		underside_max_y = maxf(underside_max_y, underside_vertex.y)
 	var slab_underside_y := float(interior_floors.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
 	var pop_top_clearance := slab_underside_y - underside_max_y
+	var expected_pop_top_clearance := float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0))
 	if (
-		pop_top_clearance < 0.011
-		or pop_top_clearance > 0.30
+		not is_equal_approx(pop_top_clearance, expected_pop_top_clearance)
+		or pop_top_clearance < 0.191
+		or pop_top_clearance > 0.193
 		or underside_max_y - underside_min_y < 0.20
-		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "integrated_slab_underside_with_extruded_gypsum_mouldings"
+		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "suspended_pop_ceiling_below_structural_slab_shared_batch"
+		or not bool(interior_floors.get_meta("suspended_ceiling_enabled", false))
 		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
+		or not is_equal_approx(float(interior_floors.get_meta("pop_suspended_drop_metres", 0.0)), 0.18)
+		or not is_equal_approx(float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0)), 0.192)
 		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
 	):
-		_fail("The POP profile must keep at least 12 mm slab clearance, reveal its stepped tray field, and remain integrated into the existing floor mesh.")
+		_fail("The suspended POP profile must keep 192 mm structural-slab clearance, reveal its stepped tray field, and remain in the shared mobile render batch.")
 		return
 	# Validate the downward-facing base gypsum skin separately from the full
 	# moulded ceiling. Physical cornice sidewalls and slab-facing returns are
@@ -1112,15 +1119,15 @@ func _run_test_factory_test() -> void:
 	var interior_floor_bounds := interior_floors.mesh.get_aabb()
 	var interior_wall_bounds := interior_walls.mesh.get_aabb()
 	var interior_ceiling_bounds := interior_ceilings.mesh.get_aabb()
-	var expected_partition_top_y := float(building.get_meta("floor_count", 0)) * float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0))
-	var partition_top_clearance := float(interior_walls.get_meta("partition_top_clearance_to_upper_slab_metres", INF))
+	var expected_partition_top_y := float(building.get_meta("floor_count", 0)) * float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0)) - float(building.get_meta("pop_suspended_ceiling_drop_metres", 0.0)) - float(building.get_meta("pop_surface_inset_metres", 0.0)) - float(building.get_meta("pop_profile_edge_drop_metres", 0.0))
+	var partition_top_clearance := float(interior_walls.get_meta("partition_top_clearance_to_pop_ceiling_metres", INF))
 	if (
-		not bool(interior_walls.get_meta("partition_top_joins_upper_slab", false))
+		not bool(interior_walls.get_meta("partition_top_joins_pop_ceiling", false))
 		or absf(partition_top_clearance) > 0.0001
 		or absf(interior_wall_bounds.end.y - expected_partition_top_y) > 0.01
 		or not is_equal_approx(float(interior_walls.get_meta("partition_height_metres", 0.0)), float(building.get_meta("interior_partition_height_metres", -1.0)))
 	):
-		_fail("Internal partition tops must join the ceiling/slab underside on every floor without a head gap. Wall mesh top %.3f m; expected %.3f m; clearance %.4f m." % [interior_wall_bounds.end.y, expected_partition_top_y, partition_top_clearance])
+		_fail("Internal partition tops must meet the lowered POP ceiling edge on every floor with zero visible head gap. Wall mesh top %.3f m; expected %.3f m; clearance %.4f m." % [interior_wall_bounds.end.y, expected_partition_top_y, partition_top_clearance])
 		return
 	var building_bounds := building_visual_bounds.merge(interior_floor_bounds).merge(interior_wall_bounds).merge(interior_ceiling_bounds)
 	var expected_structure_height := float(building.get_meta("total_height_metres", 0.0))
