@@ -1718,6 +1718,37 @@ func _run_building_worksite_test() -> void:
 	if compact_east_cabin == null or compact_elevator.find_child("ElevatorCabinBody_West", true, false) != null or not is_equal_approx(compact_east_cabin.position.x, expected_compact_cabin_offset):
 		_fail("The single east-side passenger cabin must move to the compact building edge while the west side remains reserved for the external staircase.")
 		return
+	# Regress the narrow 18 x 16 m, ten-floor configuration that previously
+	# lost room owners when the ground-floor lobby forced an extra odd bay.
+	var narrow_four_room_result: Dictionary = resized_engine.apply_configuration(factory, {
+		"building_shape": "Square",
+		"floor_count": 10,
+		"rooms_per_floor": 4,
+		"building_width_metres": 18,
+		"building_depth_metres": 16,
+		"stairs_enabled": true,
+		"staircase_count": 1,
+		"elevators_enabled": true,
+		"elevator_count": 2,
+		"corridor_layout": "Straight",
+		"building_body_type": "Conventional Body",
+		"balcony_enabled": false
+	})
+	await process_frame
+	var narrow_four_room_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var narrow_four_room_footprint: Vector2 = narrow_four_room_building.get_meta("footprint_metres", Vector2.ZERO) if narrow_four_room_building != null else Vector2.ZERO
+	var narrow_four_room_doors: Array = factory.get("room_door_data")
+	var narrow_four_room_opening_counts: Dictionary = narrow_four_room_building.get_meta("room_exterior_opening_counts", {}) if narrow_four_room_building != null else {}
+	var every_narrow_room_has_an_exterior_opening := narrow_four_room_doors.size() == 40
+	for narrow_room_record in narrow_four_room_doors:
+		var narrow_room_id := str(narrow_room_record.get("room_id", ""))
+		if narrow_room_id.is_empty() or int(narrow_four_room_opening_counts.get(narrow_room_id, 0)) < 1:
+			every_narrow_room_has_an_exterior_opening = false
+			break
+	if not bool(narrow_four_room_result.get("ok", false)) or narrow_four_room_building == null or not narrow_four_room_footprint.is_equal_approx(Vector2(18.0, 16.0)) or int(factory.get("floor_count")) != 10 or int(factory.get("rooms_per_floor")) != 4 or int(narrow_four_room_building.get_meta("window_room_owner_count", -1)) != 40 or not bool(narrow_four_room_building.get_meta("window_room_coverage_complete", false)) or not every_narrow_room_has_an_exterior_opening:
+		_fail("The original 18 x 16 m, ten-floor, four-room configuration must build with all 40 rooms owning aligned facade openings without reducing the selected room count.")
+		return
+
 	factory.queue_free()
 	await process_frame
 	await physics_frame
