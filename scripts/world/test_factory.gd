@@ -974,8 +974,10 @@ func _build_worksite_floor() -> void:
 		# Fill the space between the real circular footprint and the surrounding
 		# rectangular worksite ground, without leaving corner gaps.
 		var radius := CircularBuildingWarpScript.get_shell_radius(building_size)
-		var half_width := map_size.x * 0.5
-		var half_depth := map_size.y * 0.5
+		# Fill only the four corner wedges between the circular shell and its
+		# bounding square; the four outer ground strips continue beyond that square.
+		var half_width := ground_half_width
+		var half_depth := ground_half_depth
 		var ring_segments := 128
 		for segment_index in range(ring_segments):
 			var angle_a := TAU * float(segment_index) / float(ring_segments)
