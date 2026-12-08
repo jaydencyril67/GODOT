@@ -234,10 +234,22 @@ func _run_test_factory_test() -> void:
 	if not str(factory.call("_get_world_interaction_action", hall_call_button, 0)).is_empty():
 		_fail("The wall-mounted hall-call panel must not display the contextual interaction button.")
 		return
-	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
-	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
-	if nearby_west.is_empty() or not nearby_east.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0:
-		_fail("Only the west corridor end must resolve to the single elevator call point; the east end is reserved for the internal staircase core.")
+	var nearby_internal_shaft: Dictionary = elevator_system.call(
+		"get_nearby_target", elevator_system.to_global(Vector3.ZERO)
+	)
+	var nearby_west_exterior: Dictionary = elevator_system.call(
+		"get_nearby_target", Vector3(-23.0, 0.0, 0.0)
+	)
+	var nearby_east_exterior: Dictionary = elevator_system.call(
+		"get_nearby_target", Vector3(23.0, 0.0, 0.0)
+	)
+	if (
+		nearby_internal_shaft.is_empty()
+		or int(nearby_internal_shaft.get("elevator_index", -1)) != 0
+		or not nearby_west_exterior.is_empty()
+		or not nearby_east_exterior.is_empty()
+	):
+		_fail("The single elevator call target must be located inside its dedicated internal shaft room, with no obsolete exterior corridor call points.")
 		return
 	print("TFSMOKE_STAGE: ELEVATOR_STRUCTURE_CHECKED")
 	elevator_system.call("request_floor", 0, 1)
