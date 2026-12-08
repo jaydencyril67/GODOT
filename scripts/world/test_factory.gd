@@ -4235,27 +4235,67 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	collision_body.add_child(upper_landing)
 
 
+func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
+	for floor_index in range(floor_count):
+		for center_value in _get_room_window_centers_for_floor(floor_index, is_front_row):
+			records.append({"center": float(center_value), "width": WINDOW_WIDTH, "kind": "window"})
+		for center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
+			records.append({"center": float(center_value), "width": BALCONY_DOOR_WIDTH, "kind": "balcony_door"})
+	if is_front_row:
+		records.append({"center": 0.0, "width": _get_front_entry_door_width(), "kind": "entrance"})
+	return records
+
+
+func _facade_pier_clears_openings(
+	axis: int,
+	fixed_position: float,
+	pier_center: float,
+	pier_width: float,
+	opening_records: Array[Dictionary]
+) -> bool:
+	var pier_point := Vector3(pier_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center)
+	var pier_left := Vector3(pier_center - pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center - pier_width * 0.5)
+	var pier_right := Vector3(pier_center + pier_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, pier_center + pier_width * 0.5)
+	var mapped_pier_center := CircularBuildingWarpScript.map_point(pier_point, building_size) if building_shape == "Circle" else pier_point
+	var mapped_pier_half_width := 0.5 * (
+		(CircularBuildingWarpScript.map_point(pier_left, building_size) if building_shape == "Circle" else pier_left).distance_to(mapped_pier_center)
+		+ (CircularBuildingWarpScript.map_point(pier_right, building_size) if building_shape == "Circle" else pier_right).distance_to(mapped_pier_center)
+	)
+	for opening in opening_records:
+		var opening_center := float(opening.get("center", 0.0))
+		var opening_width := float(opening.get("width", WINDOW_WIDTH))
+		var opening_point := Vector3(opening_center, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center)
+		var opening_left := Vector3(opening_center - opening_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center - opening_width * 0.5)
+		var opening_right := Vector3(opening_center + opening_width * 0.5, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, opening_center + opening_width * 0.5)
+		var mapped_opening_center := CircularBuildingWarpScript.map_point(opening_point, building_size) if building_shape == "Circle" else opening_point
+		var mapped_opening_half_width := 0.5 * (
+			(CircularBuildingWarpScript.map_point(opening_left, building_size) if building_shape == "Circle" else opening_left).distance_to(mapped_opening_center)
+			+ (CircularBuildingWarpScript.map_point(opening_right, building_size) if building_shape == "Circle" else opening_right).distance_to(mapped_opening_center)
+		)
+		if mapped_pier_center.distance_to(mapped_opening_center) <= mapped_pier_half_width + mapped_opening_half_width + 0.10:
+			return false
+	return true
+
+
 func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 	var half_width := building_size.x * 0.5
 	var window_centers: Array = []
 	for floor_index in range(mini(floor_count, 2)):
 		window_centers.append_array(_get_room_window_centers_for_floor(floor_index, is_front_row))
 	window_centers.sort()
-
+	var opening_records := _get_long_facade_opening_records(is_front_row)
 	var minimum_clearance := (WINDOW_WIDTH + LONG_FACADE_PIER_WIDTH) * 0.5 + 0.10
 	var safe_centers: Array[float] = []
-	# Each long elevation has its own room/window rhythm. Place piers in the
-	# clear wall spans between that elevation's actual openings.
 	for index in range(window_centers.size() - 1):
 		var left_window := float(window_centers[index])
 		var right_window := float(window_centers[index + 1])
 		var safe_left := left_window + minimum_clearance
 		var safe_right := right_window - minimum_clearance
 		if safe_right >= safe_left:
-			safe_centers.append((safe_left + safe_right) * 0.5)
-
-	# The rear elevation also contains the dedicated vertical-access core.
-	# Its opaque wall span can carry structural piers without competing with rooms.
+			var candidate := (safe_left + safe_right) * 0.5
+			if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, candidate, LONG_FACADE_PIER_WIDTH, opening_records):
+				safe_centers.append(candidate)
 	if not is_front_row:
 		var core_rooms := BuildingInternalLayoutScript.get_core_room_layout(
 			building_size.x, elevator_count, staircase_count
@@ -4265,24 +4305,11 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 			var core_right := float(core_rooms[core_rooms.size() - 1]["right_x"])
 			for index in range(3):
 				var core_pier_x := lerpf(core_left, core_right, float(index + 1) / 4.0)
-				var is_clear := true
-				for window_center_value in window_centers:
-					if absf(core_pier_x - float(window_center_value)) < minimum_clearance:
-						is_clear = false
-						break
-				if is_clear:
+				if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, core_pier_x, LONG_FACADE_PIER_WIDTH, opening_records):
 					safe_centers.append(core_pier_x)
-
-	# Keep an edge pier only when the complete opening/pier clearance fits.
 	for edge_x in [-half_width + 0.9, half_width - 0.9]:
-		var edge_is_clear := true
-		for window_center_value in window_centers:
-			if absf(edge_x - float(window_center_value)) < minimum_clearance:
-				edge_is_clear = false
-				break
-		if edge_is_clear:
+		if _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, edge_x, LONG_FACADE_PIER_WIDTH, opening_records):
 			safe_centers.append(edge_x)
-
 	safe_centers.sort()
 	var preferred_centers: Array[float] = LONG_FACADE_PIER_X_CENTERS
 	if not is_front_row:
@@ -4300,6 +4327,8 @@ func _get_long_facade_pier_x_centers(is_front_row: bool) -> Array[float]:
 					break
 			if already_selected:
 				continue
+			if not _facade_pier_clears_openings(0, building_size.y * 0.5 + 0.26, candidate_x, LONG_FACADE_PIER_WIDTH, opening_records):
+				continue
 			var distance := absf(preferred_x - candidate_x)
 			if distance < best_distance:
 				best_distance = distance
@@ -4316,23 +4345,28 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 	var room_depth := half_depth - CORRIDOR_HALF_WIDTH - 0.2
 	var short_window_centers := _get_short_elevation_window_centers()
 	if short_window_centers.size() < 4:
-		# Compact end elevations omit decorative piers that would overlap
-		# the larger single-window room bays.
 		return []
 	var near_window_center := float(short_window_centers[2])
 	var far_window_center := float(short_window_centers[3])
 	var window_pair_midpoint := (near_window_center + far_window_center) * 0.5
 	var outer_pier_center := half_depth - 1.0
 	var inner_pier_center := CORRIDOR_HALF_WIDTH + maxf(0.5, room_depth * 0.10)
-	var centers: Array[float] = [
-		-outer_pier_center,
-		-window_pair_midpoint,
-		-inner_pier_center,
-		inner_pier_center,
-		window_pair_midpoint,
-		outer_pier_center
+	var candidates: Array[float] = [
+		-outer_pier_center, -window_pair_midpoint, -inner_pier_center,
+		inner_pier_center, window_pair_midpoint, outer_pier_center
 	]
-	return centers
+	var opening_records: Array[Dictionary] = []
+	for center_value in short_window_centers:
+		opening_records.append({
+			"center": float(center_value),
+			"width": _get_window_opening_width(1),
+			"kind": "window"
+		})
+	var safe_centers: Array[float] = []
+	for candidate in candidates:
+		if _facade_pier_clears_openings(1, building_size.x * 0.5 + 0.26, candidate, 0.64, opening_records):
+			safe_centers.append(candidate)
+	return safe_centers
 
 
 func _append_stage_3_1_architectural_identity(
