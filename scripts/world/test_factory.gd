@@ -7215,7 +7215,8 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var floor_y := float(balcony.get("floor_y", 0.0))
 	if balcony.has("circular_door_center"):
 		var circular_center: Vector3 = balcony["circular_door_center"]
-		var circular_basis: Basis = (balcony["circular_door_basis"] as Basis).orthonormalized()
+		var circular_basis: Basis = balcony["circular_door_basis"]
+		circular_basis = circular_basis.orthonormalized()
 		var circular_side := -1.0 if leaf_index == 0 else 1.0
 		var circular_moving_panel := int(balcony_door_moving_panel_indices.get(balcony_index, 0))
 		var circular_slide_direction := float(balcony_door_slide_directions.get(balcony_index, 1.0))
