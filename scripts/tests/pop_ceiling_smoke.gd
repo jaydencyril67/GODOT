@@ -36,8 +36,9 @@ func _run_pop_ceiling_test() -> void:
 		_fail("POP must not create a separate ceiling node or render batch.")
 		return
 	if (
-		str(floor_visual.get_meta("pop_ceiling_construction_version", "")) != "4.0_physical_gypsum_mouldings"
-		or str(floor_visual.get_meta("pop_geometry_mode", "")) != "integrated_slab_underside_with_extruded_gypsum_mouldings"
+		str(floor_visual.get_meta("pop_ceiling_construction_version", "")) != "5.0_suspended_gypsum_mouldings"
+		or str(floor_visual.get_meta("pop_geometry_mode", "")) != "suspended_pop_ceiling_below_structural_slab_shared_batch"
+		or not bool(floor_visual.get_meta("suspended_ceiling_enabled", false))
 		or not bool(floor_visual.get_meta("physical_moulding_geometry_enabled", false))
 		or int(floor_visual.get_meta("physical_moulding_zone_count", 0)) <= 0
 	):
@@ -55,7 +56,9 @@ func _run_pop_ceiling_test() -> void:
 		return
 	if (
 		not is_equal_approx(float(floor_visual.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
-		or not is_equal_approx(float(floor_visual.get_meta("pop_minimum_slab_clearance_metres", 0.0)), 0.012)
+		or not is_equal_approx(float(floor_visual.get_meta("pop_minimum_slab_clearance_metres", 0.0)), 0.192)
+		or not is_equal_approx(float(floor_visual.get_meta("pop_suspended_drop_metres", 0.0)), 0.18)
+		or not is_equal_approx(float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0)), 0.192)
 	):
 		_fail("The POP finish must preserve the specified 12 mm minimum slab clearance.")
 		return
@@ -81,8 +84,8 @@ func _run_pop_ceiling_test() -> void:
 			downward_vertex_count += 1
 	var slab_underside_y := float(floor_visual.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
 	var slab_clearance := slab_underside_y - pop_max_y
-	if slab_clearance < 0.011 or slab_clearance > 0.30 or pop_max_y - pop_min_y < 0.20:
-		_fail("The POP underside must keep at least 12 mm slab clearance and form a visible stepped profile.")
+	if not is_equal_approx(slab_clearance, float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0))) or slab_clearance < 0.191 or slab_clearance > 0.193 or pop_max_y - pop_min_y < 0.20:
+		_fail("The suspended POP underside must maintain 192 mm structural-slab clearance and form a visible stepped profile.")
 		return
 	if float(downward_vertex_count) / float(pop_normals.size()) < 0.15:
 		_fail("The combined POP mesh must retain its downward-facing room-side plaster surface.")
