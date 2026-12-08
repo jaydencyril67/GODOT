@@ -1476,9 +1476,12 @@ func _run_test_factory_test() -> void:
 		return
 
 	var building_mesh_instance_count := 0
+	var building_mesh_child_names: Array[String] = []
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
+			building_mesh_child_names.append(str(building_child.name))
+	print("BUILDING_MESH_DIAGNOSTIC: count=%d names=%s" % [building_mesh_instance_count, str(building_mesh_child_names)])
 	if building_mesh_instance_count != 7:
 		_fail("The building must retain seven combined mesh nodes, with the flat ceiling merged into the shared interior-wall mesh.")
 		return
