@@ -175,14 +175,14 @@ static func _warp_collision_shape(
 	var source := collision.shape as ConcavePolygonShape3D
 	var old_faces := source.get_faces()
 	var mapped_faces := PackedVector3Array()
-	var inverse_new := new_transform.affine_inverse()
+	var inverse_concave := new_transform.affine_inverse()
 	for triangle_index in range(floori(float(old_faces.size()) / 3.0)):
 		_append_warped_collision_triangle(
 			mapped_faces,
 			old_faces[triangle_index * 3],
 			old_faces[triangle_index * 3 + 1],
 			old_faces[triangle_index * 3 + 2],
-			old_transform, inverse_new, footprint, 0
+			old_transform, inverse_concave, footprint, 0
 		)
 	var result := ConcavePolygonShape3D.new()
 	result.set_faces(mapped_faces)
