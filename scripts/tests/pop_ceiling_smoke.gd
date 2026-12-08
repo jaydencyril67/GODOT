@@ -60,7 +60,7 @@ func _run_pop_ceiling_test() -> void:
 		or not is_equal_approx(float(floor_visual.get_meta("pop_suspended_drop_metres", 0.0)), 0.18)
 		or not is_equal_approx(float(floor_visual.get_meta("pop_total_clearance_to_slab_metres", 0.0)), 0.192)
 	):
-		_fail("The POP finish must preserve the specified 12 mm minimum slab clearance.")
+		_fail("The suspended POP finish must preserve the specified 192 mm structural-slab clearance.")
 		return
 
 	var pop_arrays: Array = floor_visual.mesh.surface_get_arrays(5)
