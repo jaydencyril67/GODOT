@@ -4477,14 +4477,9 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		door_visual.name = "EntranceDoorLeafVisual"
 		door_visual.mesh = leaf_mesh
 		door_visual.position.x = leaf_panel_offset_x
+		_apply_entrance_door_materials(door_visual, door_material)
 		if door_design == "Glass":
-			# Set each surface independently. A broad material_override masks the
-			# pane override and prevents the entrance from using the black door glass.
-			door_visual.set_surface_override_material(0, door_material)
-			door_visual.set_surface_override_material(1, _create_black_door_glass_material())
 			door_visual.set_meta("glass_surface_index", 1)
-		else:
-			door_visual.material_override = door_material
 			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", false)
 			door_visual.set_meta("glass_surface_material_profile", "black_reflective_opaque_architectural_door_glass")
 			door_visual.set_meta("glass_surface_base_tint", "#11161C")
@@ -4590,6 +4585,18 @@ func _create_door_surface_material() -> StandardMaterial3D:
 	material.clearcoat = 0.10
 	material.clearcoat_roughness = 0.35
 	return material
+
+
+func _apply_entrance_door_materials(door_visual: MeshInstance3D, door_material: StandardMaterial3D) -> void:
+	if door_visual == null or door_material == null:
+		return
+	if door_design == "Glass":
+		# Keep the metal frame and black reflective pane on their own surfaces.
+		# A broad material_override would mask the pane's black-glass material.
+		door_visual.set_surface_override_material(0, door_material)
+		door_visual.set_surface_override_material(1, _create_black_door_glass_material())
+	else:
+		door_visual.material_override = door_material
 
 
 func _create_entrance_door_leaf_mesh(
