@@ -2,11 +2,7 @@ extends RefCounted
 ## Shared shape catalogue and polygon operations for procedural building generation.
 
 const DEFAULT_SHAPE := "Square"
-const SHAPES := [
-	"Square", "Circle", "Rectangle", "Oval", "Triangle",
-	"Pentagon", "Hexagon", "Heptagon", "Octagon", "Decagon",
-	"Diamond", "Star", "L-Shape", "T-Shape", "U-Shape"
-]
+const SHAPES := ["Square", "Circle"]
 const CORRIDOR_HALF_WIDTH := 1.6
 const ROOM_EDGE_MARGIN := 0.2
 const ROOM_WINDOW_BAY_CLEARANCE := 3.4
@@ -38,7 +34,7 @@ static func get_outline(shape: String, width: float, depth: float) -> PackedVect
 			return PackedVector2Array([Vector2(-x, -z), Vector2(x, -z), Vector2(x, z), Vector2(-x, z)])
 		"Circle":
 			var radius := minf(width, depth) * 0.5
-			return _ellipse_outline(24, radius, radius)
+			return _ellipse_outline(64, radius, radius)
 		"Rectangle":
 			var bevel := minf(width, depth) * 0.075
 			return PackedVector2Array([
@@ -48,7 +44,7 @@ static func get_outline(shape: String, width: float, depth: float) -> PackedVect
 				Vector2(-x, z - bevel), Vector2(-x, -z + bevel)
 			])
 		"Oval":
-			return _ellipse_outline(24, x, z)
+			return _ellipse_outline(64, x, z)
 		"Triangle":
 			return _regular_polygon(3, x, z)
 		"Pentagon":
