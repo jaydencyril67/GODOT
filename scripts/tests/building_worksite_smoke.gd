@@ -165,6 +165,25 @@ func _run_building_worksite_test() -> void:
 	if worksite.layer <= 30:
 		_fail("The Building Worksite must render above the existing Test Factory controls.")
 		return
+	var worksite_screen := worksite.find_child("BuildingWorksiteScreen", true, false) as Control
+	var worksite_theme: Theme = worksite_screen.theme if worksite_screen != null else null
+	if worksite_screen == null or worksite_theme == null or not bool(worksite_screen.get_meta("custom_worksite_theme_applied", false)):
+		_fail("The Building Worksite must apply its own complete local theme instead of inheriting the project-wide Godot theme.")
+		return
+	if (
+		not worksite_theme.has_stylebox("normal", "Button")
+		or not worksite_theme.has_stylebox("disabled", "Button")
+		or not worksite_theme.has_stylebox("slider", "HSlider")
+		or not worksite_theme.has_stylebox("normal", "LineEdit")
+		or not worksite_theme.has_stylebox("disabled", "LineEdit")
+		or not worksite_theme.has_stylebox("normal", "TextEdit")
+		or not worksite_theme.has_stylebox("panel", "PanelContainer")
+		or not worksite_theme.has_stylebox("panel", "PopupMenu")
+		or not worksite_theme.has_icon("checked", "CheckButton")
+		or not worksite_theme.has_icon("arrow", "OptionButton")
+	):
+		_fail("The Worksite theme must provide custom button states, slider tracks, text fields, editor panels, dropdown menus and toggle/dropdown icons.")
+		return
 
 	# Exercise the real Create callback failure path and the in-Worksite copy panel.
 	factory.call("_on_building_worksite_create_requested", {
@@ -317,11 +336,17 @@ func _run_building_worksite_test() -> void:
 
 	roof_access_button.pressed.emit()
 	await process_frame
-	var roof_access_dialog := worksite.find_child("BuildingAutomaticRoofAccessInfo", true, false) as AcceptDialog
-	if roof_access_dialog == null or not roof_access_dialog.visible or not roof_access_dialog.dialog_text.contains("1–4 FLOORS") or not roof_access_dialog.dialog_text.contains("5+ FLOORS"):
-		_fail("The Worksite automatic roof/access information button must explain both roof eligibility ranges.")
+	var roof_access_modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
+	if roof_access_modal == null:
+		roof_access_modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	var roof_access_message := roof_access_modal.get("_message") as Label if roof_access_modal != null else null
+	if roof_access_modal == null or not roof_access_modal.visible or roof_access_message == null or not roof_access_message.text.contains("1–4 FLOORS") or not roof_access_message.text.contains("5+ FLOORS"):
+		_fail("The Worksite automatic roof/access information button must explain both roof eligibility ranges inside the custom game notice modal.")
 		return
-	roof_access_dialog.confirmed.emit()
+	if worksite.find_child("BuildingAutomaticRoofAccessInfo", true, false) != null:
+		_fail("The Building Worksite must not create a native Godot AcceptDialog for information notices.")
+		return
+	roof_access_modal.call("_confirm")
 	await process_frame
 
 	# Ten floors is the exact eligibility boundary: the skyscraper option is enabled here.
@@ -353,11 +378,15 @@ func _run_building_worksite_test() -> void:
 		_fail("Selecting Number of Floors must display the reusable alert modal.")
 		return
 	var full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
+	var floor_picker_content := modal.find_child("BuildingFloorCountPickerContent", true, false) as Control
 	var floor_slider := modal.find_child("BuildingFloorCountSlider", true, false) as HSlider
 	var floor_current_value := modal.find_child("BuildingFloorCountPickerCurrentValue", true, false) as Label
 	var floor_availability_hint := modal.find_child("BuildingFloorCountAvailabilityHint", true, false) as Label
-	if full_screen_picker == null or floor_slider == null or floor_current_value == null or floor_availability_hint == null:
+	if full_screen_picker == null or floor_picker_content == null or floor_slider == null or floor_current_value == null or floor_availability_hint == null:
 		_fail("The reusable alert must display the floor count as a custom slider with a live building-feature preview.")
+		return
+	if floor_picker_content.theme != worksite_theme or not bool(floor_picker_content.get_meta("custom_worksite_theme_applied", false)):
+		_fail("Picker content must keep the Building Worksite theme when it is moved into the shared fullscreen modal.")
 		return
 	if not is_equal_approx(floor_slider.min_value, 1.0) or not is_equal_approx(floor_slider.max_value, 30.0) or not is_equal_approx(floor_slider.step, 1.0) or not bool(floor_slider.get_meta("custom_worksite_slider", false)):
 		_fail("The floor slider must cover one through thirty floors with one-floor steps and the custom Worksite styling.")
@@ -655,6 +684,9 @@ func _run_building_worksite_test() -> void:
 		return
 	if not modal.visible or modal.find_child("FullScreenSelectionPrompt", true, false) == null:
 		_fail("The Paint color editor must run inside the reusable full-screen alert modal.")
+		return
+	if paint_picker.theme != worksite_theme or paint_gradient_direction.get_theme_icon("arrow") == null:
+		_fail("Paint controls and the gradient dropdown must use the Worksite theme, including its custom dropdown arrow.")
 		return
 
 	paint_hex.text = "#58A6D6"
