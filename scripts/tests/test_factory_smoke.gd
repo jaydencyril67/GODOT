@@ -1,7 +1,6 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
-const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
 
 
@@ -375,47 +374,18 @@ func _run_test_factory_test() -> void:
 	var factory_source := factory_script_file.get_as_text()
 	factory_script_file.close()
 	if (
-		factory_source.contains("var ceiling_finish_geometry")
-		or factory_source.contains("func _append_ceiling_finish(")
-		or factory_source.contains("func _build_pop_ceiling_design_mesh(")
-		or factory_source.contains("func _build_combined_pop_ceiling_mesh(")
-		or factory_source.contains("PopCeilingBuilder.create_room_template(")
-		or factory_source.contains("PopCeilingBuilder.append_room_instance(")
-		or factory_source.contains("func _append_integrated_pop_underside_backing(")
-		or not factory_source.contains("func _append_pop_ceiling_design_geometry(")
-		or not factory_source.contains("PopCeilingBuilder.append_room_ceiling_surface(")
-		or not factory_source.contains("PopCeilingBuilder.append_corridor_ceiling_surface(")
-		or not factory_source.contains("var floor_underside_geometry := SurfaceTool.new()")
-		or not factory_source.contains("floor_underside_geometry.commit_to_arrays()")
-		or not factory_source.contains("combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)")
+		factory_source.contains("PopCeilingBuilder")
+		or factory_source.contains("POP_SUSPENDED_CEILING")
+		or factory_source.contains("func _append_pop_ceiling_design_geometry(")
+		or not factory_source.contains("func _append_flat_ceiling_geometry(")
+		or not factory_source.contains("var flat_ceiling_geometry := SurfaceTool.new()")
+		or not factory_source.contains("const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH")
+		or not factory_source.contains("CEILING_WALL_JOIN_OVERLAP_METRES")
+		or not factory_source.contains("var combined_interior_mesh := ArrayMesh.new()")
+		or not factory_source.contains("wall_ceiling_merged_mesh")
+		or not factory_source.contains("partition_top_joins_flat_ceiling")
 	):
-		_fail("POP geometry must form the height-deformed underside skin of the existing floor-slab mesh; a flat backing plane or detached ceiling mesh is forbidden.")
-		return
-	var pop_builder_file := FileAccess.open("res://scripts/world/pop_ceiling_builder.gd", FileAccess.READ)
-	if pop_builder_file == null:
-		_fail("The procedural POP geometry builder could not be inspected.")
-		return
-	var pop_builder_source := pop_builder_file.get_as_text()
-	pop_builder_file.close()
-	if (
-		not pop_builder_source.contains("func _append_room_design_mouldings(")
-		or not pop_builder_source.contains("func _append_double_step_mouldings(")
-		or not pop_builder_source.contains("func _append_coffered_mouldings(")
-		or not pop_builder_source.contains("func _append_medallion_mouldings(")
-		or not pop_builder_source.contains("func _append_medallion_moulding(")
-		or not pop_builder_source.contains("_append_room_design_mouldings(tool, design_name, target_bounds, center, ceiling_y, medallion_centres)")
-	):
-		_fail("All three POP ceiling designs must generate physical gypsum cornices, coffer ribs/panel frames and concentric medallion mouldings.")
-		return
-	if (
-		not factory_source.contains("const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES")
-		or not factory_source.contains("PARTITION_TOP_CAP_HEIGHT, PARTITION_HEIGHT - PARTITION_TOP_CAP_HEIGHT * 0.5")
-		or not factory_source.contains("PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y")
-		or not factory_source.contains("var wall_center_y := floor_y - FLOOR_BASE_EMBED_DEPTH + PARTITION_HEIGHT * 0.5")
-		or not factory_source.contains("var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES")
-		or not factory_source.contains("var fixture_center_y := ceiling_y - 0.022")
-	):
-		_fail("Room, corridor, branch and stairwell walls must use the shared full-height slab-aligned partition datum.")
+		_fail("The factory must generate a plain flat ceiling and full-height walls in one shared interior mesh, with no POP system.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], floor_count > 1") != 1 or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, floor_count > 1, [], false") != 1:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and the east lift opening and west stair entrance must remain clear.")
@@ -539,9 +509,9 @@ func _run_test_factory_test() -> void:
 	if building == null or building_visual == null or building_collision == null or collision_shape == null:
 		_fail("The plain white building mesh or its shared static collision is missing.")
 		return
-	var integrated_pop_ceiling := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-	if integrated_pop_ceiling == null or not bool(integrated_pop_ceiling.get_meta("pop_geometry_integrated", false)) or not bool(integrated_pop_ceiling.get_meta("ceiling_underside_replaced", false)) or not bool(integrated_pop_ceiling.get_meta("room_bounds_enforced", false)) or not bool(integrated_pop_ceiling.get_meta("stairwell_void_clearance_enforced", false)) or building.find_child("TestBuildingInteriorCeilings", true, false) != null or building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
-		_fail("POP profiles must be integrated into the architectural ceiling mesh and remain constrained to room and stairwell bounds.")
+	var merged_wall_ceiling := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if merged_wall_ceiling == null or merged_wall_ceiling.mesh == null or merged_wall_ceiling.mesh.get_surface_count() != 2 or not bool(merged_wall_ceiling.get_meta("wall_ceiling_merged_mesh", false)) or not bool(merged_wall_ceiling.get_meta("partition_top_joins_flat_ceiling", false)):
+		_fail("The flat ceiling and full-height partitions must share the combined interior mesh.")
 		return
 	var building_size: Vector2 = building.get_meta("footprint_metres")
 	if not building_size.is_equal_approx(Vector2(48.0, 32.0)):
