@@ -225,7 +225,7 @@ func _run_internal_layout_smoke() -> void:
 		"T-shaped": 2
 	}
 	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
-		var branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0, true)
+		var branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
 		var capacity := BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(48.0, 32.0, 2, 1, layout_name)
 		if not _check(branch_rectangles.size() == int(corridor_expectations[layout_name]), "%s corridor must generate the expected branch count." % layout_name):
 			return
@@ -294,7 +294,7 @@ func _run_internal_layout_smoke() -> void:
 			var entry_side := str(door_record.get("corridor_entry_side", ""))
 			var expected_rotation := PI * 0.5 if entry_side in ["L-branch", "T-right-branch"] else -PI * 0.5
 			var door_position: Vector3 = door_record.get("position", Vector3.ZERO)
-			if not _check(is_equal_approx(float(door_record.get("base_rotation_y", 0.0)), expected_rotation) and is_equal_approx(door_position.z, expected_branch_center_z), "%s branch-facing doors must align with their wall opening and face into the adjacent room." % layout_name):
+			if not _check(is_equal_approx(float(door_record.get("base_rotation_y", 0.0)), expected_rotation) and is_equal_approx(door_position.z, expected_branch_center_z) and float(door_record.get("swing_angle", 0.0)) < 0.0 and str(door_record.get("swing_into", "")) == "branch_adjacent_room", "%s branch-facing doors must align with their wall opening, face into the adjacent room and swing into it." % layout_name):
 				return
 		for floor_key in range(10):
 			if not _check(int(branch_door_counts_by_floor.get(floor_key, 0)) == int(corridor_door_expectations[layout_name]), "%s must place its expected branch-facing room doors on floor %d." % [layout_name, floor_key + 1]):
