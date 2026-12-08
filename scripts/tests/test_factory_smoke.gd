@@ -529,7 +529,7 @@ func _run_test_factory_test() -> void:
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor"):
 			actual_floor_collision_count += 1
 	if actual_floor_collision_count != expected_floor_collision_count:
-		_fail("The integrated POP floor system must retain 30 dedicated walkable slab collision regions with external stairs; found %d." % actual_floor_collision_count)
+		_fail("The integrated floor system must retain 30 dedicated walkable slab collision regions with external stairs; found %d." % actual_floor_collision_count)
 		return
 	if int(building.get_meta("floor_plate_collision_shape_count", -1)) != expected_floor_collision_count:
 		_fail("The building must report the same verified walkable floor collider count as its shared physics body.")
@@ -607,87 +607,76 @@ func _run_test_factory_test() -> void:
 		return
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	var interior_ceilings := interior_floors
-	if interior_floors == null or interior_walls == null or interior_ceilings == null or building.find_child("TestBuildingInteriorCeilings", true, false) != null or building.find_child("TestBuildingPopCeilingDetails", true, false) != null:
-		_fail("Stage 4.1 must provide combined floor, interior partition and integrated architectural ceiling meshes.")
+	var interior_ceilings := interior_walls
+	if interior_floors == null or interior_walls == null or building.find_child("TestBuildingInteriorCeilings", true, false) != null:
+		_fail("Stage 4.1 must provide a floor mesh and one shared wall/flat-ceiling mesh without a separate ceiling object.")
 		return
-	for surface_mesh in [interior_walls, interior_ceilings]:
-		var expected_surface_count := 7 if surface_mesh == interior_ceilings else 1
+	for surface_mesh in [interior_floors, interior_walls]:
+		var expected_surface_count := 6 if surface_mesh == interior_floors else 2
 		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != expected_surface_count:
-			_fail("The floor plate mesh must also own the POP underside and diffuser surfaces; walls remain single-surface.")
+			_fail("The floor finish mesh must retain six surfaces and the merged wall/ceiling mesh must have two surfaces.")
 			return
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
-	if int(interior_walls.get_meta("texture_count", -1)) != 1 or int(interior_ceilings.get_meta("ceiling_texture_count", -1)) != 1:
-		_fail("Stage 5.4 wall plaster and Stage 5.5 ceiling finishes must each use one shared texture.")
-	if interior_ceilings.mesh.get_surface_count() != 7 or interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED or not bool(interior_ceilings.get_meta("pop_geometry_integrated", false)) or not bool(interior_ceilings.get_meta("architectural_ceiling_mesh", false)) or not bool(interior_ceilings.get_meta("ceiling_underside_replaced", false)) or not bool(interior_ceilings.get_meta("suspended_ceiling_enabled", false)) or str(interior_ceilings.get_meta("pop_ceiling_construction_version", "")) != "5.0_suspended_gypsum_mouldings" or not bool(interior_ceilings.get_meta("physical_moulding_geometry_enabled", false)) or int(interior_ceilings.get_meta("physical_moulding_zone_count", 0)) <= 0 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", 0)) <= 0:
-		_fail("Gypsum, stepped POP mouldings and recessed diffusers must be part of one shadow-free architectural ceiling mesh.")
+	if int(interior_walls.get_meta("texture_count", -1)) != 2 or int(interior_walls.get_meta("ceiling_texture_count", -1)) != 1:
+		_fail("The merged wall and ceiling mesh must retain separate wall and ceiling finish materials.")
 		return
-	if str(interior_ceilings.get_meta("ceiling_design", "")) != "Double-Step Cove Tray" or str(building.get_meta("pop_ceiling_color", "")) != "#FFFFFF":
-		_fail("The Test Factory must start with its default integrated layered POP design and warm off-white plaster finish.")
+	if not bool(interior_walls.get_meta("wall_ceiling_merged_mesh", false)) or not bool(interior_walls.get_meta("flat_ceiling_integrated", false)) or not bool(interior_walls.get_meta("partition_top_joins_flat_ceiling", false)) or absf(float(interior_walls.get_meta("partition_top_clearance_to_flat_ceiling_metres", INF))) > 0.0001:
+		_fail("All partitions must reach the flat ceiling plane without a visible head gap.")
 		return
-	var pop_finish_material := interior_ceilings.get_surface_override_material(5) as StandardMaterial3D
-	if pop_finish_material == null or not pop_finish_material.albedo_color.is_equal_approx(Color("#FFFFFF")):
-		_fail("The visible base ceiling must use the selected POP gypsum off-white finish.")
+	if int(interior_walls.get_meta("ceiling_floor_count", -1)) != 10 or not is_equal_approx(float(interior_walls.get_meta("ceiling_plane_y_metres", -1.0)), float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0))):
+		_fail("The flat ceiling must cover all ten floors at the structural slab underside.")
 		return
-	var all_pop_designs := [
-		"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
-	]
-	var pop_profile_average_heights: Array[float] = []
-	for pop_design_name in all_pop_designs:
-		var generated_pop_tool := SurfaceTool.new()
-		generated_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if not bool(factory.call("_append_pop_ceiling_design_geometry", generated_pop_tool, pop_design_name)):
-			_fail("The selected POP catalogue design could not write into the floor geometry: " + pop_design_name)
+	if interior_floors.mesh.get_surface_count() != 6 or int(interior_floors.get_meta("texture_count", -1)) != 2 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
+		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
+		return
+	if _surface_has_downward_horizontal_faces(interior_floors.mesh, 0) or _surface_has_downward_horizontal_faces(interior_floors.mesh, 1):
+		_fail("Structural floor slabs must not retain downward-facing underside polygons in the walkable floor mesh.")
+		return
+	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
+		_fail("Textured floor surfaces must not introduce shadow or GI rendering cost.")
+		return
+	if int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_walls.get_meta("floor_count", -1)) != 10:
+		_fail("The shared floor and wall/ceiling finish meshes must span all ten floors.")
+		return
+	if not bool(interior_walls.get_meta("combined_partition_mesh", false)):
+		_fail("All room partitions must remain in one shared interior-wall mesh.")
+		return
+
+	var ceiling_surface_arrays: Array = interior_walls.mesh.surface_get_arrays(1)
+	var ceiling_vertices := ceiling_surface_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var ceiling_normals := ceiling_surface_arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	if ceiling_vertices.is_empty() or ceiling_normals.size() != ceiling_vertices.size():
+		_fail("The merged ceiling surface must contain flat geometry with complete vertex normals.")
+		return
+	if ceiling_vertices.size() > 280000:
+		_fail("The ten-floor flat ceiling exceeded its mobile geometry budget of 280,000 vertices.")
+		return
+	var expected_ceiling_levels: Dictionary = {}
+	var downward_normal_count := 0
+	for vertex_index in range(ceiling_vertices.size()):
+		var ceiling_vertex := ceiling_vertices[vertex_index]
+		if absf(ceiling_vertex.x) > building_size.x * 0.5 + 0.02 or absf(ceiling_vertex.z) > building_size.y * 0.5 + 0.02:
+			_fail("Flat ceiling geometry must remain inside the structural building footprint.")
 			return
-		generated_pop_tool.generate_normals()
-		generated_pop_tool.index()
-		var pop_arrays: Array = generated_pop_tool.commit_to_arrays()
-		var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
-		if pop_vertices.is_empty():
-			_fail("The POP profile must contain visible raised geometry: " + pop_design_name)
-			return
-		var height_total := 0.0
-		for pop_vertex in pop_vertices:
-			height_total += pop_vertex.y
-		pop_profile_average_heights.append(height_total / float(pop_vertices.size()))
-	if (
-		pop_profile_average_heights.size() != 3
-		or absf(pop_profile_average_heights[0] - pop_profile_average_heights[1]) < 0.002
-		or absf(pop_profile_average_heights[0] - pop_profile_average_heights[2]) < 0.002
-		or absf(pop_profile_average_heights[1] - pop_profile_average_heights[2]) < 0.002
-	):
-		_fail("The three POP ceiling choices must produce measurably different slab-height profiles.")
+		expected_ceiling_levels[snappedf(ceiling_vertex.y, 0.001)] = true
+		if ceiling_normals[vertex_index].y < -0.45:
+			downward_normal_count += 1
+	if expected_ceiling_levels.size() != 10 or downward_normal_count < int(ceiling_normals.size() * 0.95):
+		_fail("The combined ceiling mesh must provide one flat, downward-facing ceiling plane on every floor.")
 		return
-	var structural_shell_bounds_before_pop := building_visual.mesh.get_aabb()
+	var ceiling_indices := ceiling_surface_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	var stair_void_bounds: Rect2 = building.get_meta("stair_opening_clearance_rect_xz", Rect2())
-	for pop_design_name in all_pop_designs:
-		var bounded_pop_tool := SurfaceTool.new()
-		bounded_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if not bool(factory.call("_append_pop_ceiling_design_geometry", bounded_pop_tool, pop_design_name)):
-			_fail("A POP design could not be written for bounds verification: " + pop_design_name)
+	for face_index in range(0, ceiling_face_index_count, 3):
+		var index_a := int(ceiling_indices[face_index]) if not ceiling_indices.is_empty() else face_index
+		var index_b := int(ceiling_indices[face_index + 1]) if not ceiling_indices.is_empty() else face_index + 1
+		var index_c := int(ceiling_indices[face_index + 2]) if not ceiling_indices.is_empty() else face_index + 2
+		var face_center := (ceiling_vertices[index_a] + ceiling_vertices[index_b] + ceiling_vertices[index_c]) / 3.0
+		if face_center.y < 35.0 and stair_void_bounds.has_point(Vector2(face_center.x, face_center.z)):
+			_fail("The flat ceiling must preserve the real stairwell opening on upper floors.")
 			return
-		bounded_pop_tool.generate_normals()
-		bounded_pop_tool.index()
-		var bounded_pop_arrays: Array = bounded_pop_tool.commit_to_arrays()
-		var bounded_pop_vertices: PackedVector3Array = bounded_pop_arrays[Mesh.ARRAY_VERTEX]
-		for pop_vertex in bounded_pop_vertices:
-			if absf(pop_vertex.x) > building_size.x * 0.5 + 0.001 or absf(pop_vertex.z) > building_size.y * 0.5 + 0.001:
-				_fail("POP detail must remain inside the actual building footprint for every design: " + pop_design_name)
-				return
-			var pop_floor_index := floori(pop_vertex.y / 3.6)
-			if pop_floor_index < 9 and (
-				pop_vertex.x > stair_void_bounds.position.x + 0.02
-				and pop_vertex.x < stair_void_bounds.end.x - 0.02
-				and pop_vertex.z > stair_void_bounds.position.y + 0.02
-				and pop_vertex.z < stair_void_bounds.end.y - 0.02
-			):
-				_fail("POP detail must remain inside the continuous building ceiling envelope: " + pop_design_name)
-				return
-	if not building_visual.mesh.get_aabb().is_equal_approx(structural_shell_bounds_before_pop):
-		_fail("Changing POP ceiling profiles must never change the building's structural shell bounds.")
-		return
 	var generated_window_records: Array = factory.get("window_data")
 	for window_index_a in range(generated_window_records.size()):
 		var window_a: Dictionary = generated_window_records[window_index_a]
@@ -705,127 +694,14 @@ func _run_test_factory_test() -> void:
 			):
 				_fail("Two windows must never overlap on the same wall and floor.")
 				return
-	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 7 or int(interior_floors.get_meta("texture_count", -1)) != 2 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
+	if interior_floors.mesh == null or interior_floors.mesh.get_surface_count() != 6 or int(interior_floors.get_meta("texture_count", -1)) != 2 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
-		return
-	if _surface_has_downward_horizontal_faces(interior_floors.mesh, 0) or _surface_has_downward_horizontal_faces(interior_floors.mesh, 1):
-		_fail("Structural floor slabs must not retain their old underside faces beneath the integrated POP ceiling.")
 		return
 	if interior_floors.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_floors.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("Textured floor surfaces must not introduce shadow or GI rendering cost.")
 		return
-	if int(interior_floors.get_meta("floor_plate_count", -1)) != 10 or int(interior_walls.get_meta("floor_count", -1)) != 10:
-		_fail("The shared floor and partition finish meshes must span all ten floors.")
-		return
-	if not bool(interior_walls.get_meta("combined_partition_mesh", false)):
-		_fail("All room partitions must remain in one shared interior-wall mesh.")
-		return
-	if int(interior_ceilings.get_meta("ceiling_floor_count", -1)) != 10 or int(interior_ceilings.get_meta("ceiling_region_count", -1)) != 37 or int(interior_ceilings.get_meta("ceiling_cove_led_run_count", -1)) != 500:
-		_fail("The combined ceiling finish must cover all ten floors continuously; the staircase is external to the ceiling envelope.")
-		return
-	var actual_pop_surface_index := int(interior_floors.get_meta("ceiling_surface_index", -1))
-	if actual_pop_surface_index != 5 or actual_pop_surface_index >= interior_floors.mesh.get_surface_count():
-		_fail("The POP ceiling surface must be explicitly identified by metadata as surface index 5.")
-		return
-	var ceiling_surface_arrays: Array = interior_ceilings.mesh.surface_get_arrays(actual_pop_surface_index)
-	var ceiling_vertices: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_VERTEX]
-	var ceiling_indices: PackedInt32Array = ceiling_surface_arrays[Mesh.ARRAY_INDEX]
-	if ceiling_vertices.size() > 280000 or ceiling_indices.size() > 1600000:
-		_fail("The ten-floor POP surface exceeded its mobile geometry budget of 280,000 vertices and 1,600,000 indices.")
-		return
-	if ceiling_vertices.is_empty():
-		_fail("The slab-integrated ceiling surface must contain real POP finish geometry.")
-		return
-	var underside_max_y := -INF
-	var first_floor_profile_min_y := INF
-	var first_floor_profile_max_y := -INF
-	for underside_vertex in ceiling_vertices:
-		underside_max_y = maxf(underside_max_y, underside_vertex.y)
-		# The combined POP surface spans every floor. Measure profile depth
-		# only within the ground-floor ceiling band, not across the building.
-		if underside_vertex.y >= 2.8 and underside_vertex.y <= 3.4:
-			first_floor_profile_min_y = minf(first_floor_profile_min_y, underside_vertex.y)
-			first_floor_profile_max_y = maxf(first_floor_profile_max_y, underside_vertex.y)
-	var slab_underside_y := float(interior_floors.get_meta("ceiling_floor_count", 0)) * 3.6 - 0.20
-	var pop_top_clearance := slab_underside_y - underside_max_y
-	var minimum_expected_clearance := float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0))
-	var maximum_expected_clearance := minimum_expected_clearance + float(interior_floors.get_meta("pop_profile_edge_drop_metres", 0.0))
-	var first_floor_profile_depth := first_floor_profile_max_y - first_floor_profile_min_y
-	if (
-		pop_top_clearance < minimum_expected_clearance - 0.001
-		or pop_top_clearance > maximum_expected_clearance + 0.001
-		or first_floor_profile_depth < 0.10
-		or str(interior_floors.get_meta("pop_geometry_mode", "")) != "suspended_pop_ceiling_below_structural_slab_shared_batch"
-		or not bool(interior_floors.get_meta("suspended_ceiling_enabled", false))
-		or not is_equal_approx(float(interior_floors.get_meta("pop_surface_inset_metres", 0.0)), 0.012)
-		or not is_equal_approx(float(interior_floors.get_meta("pop_suspended_drop_metres", 0.0)), 0.18)
-		or not is_equal_approx(float(interior_floors.get_meta("pop_total_clearance_to_slab_metres", 0.0)), 0.192)
-		or int(interior_floors.get_meta("separate_ceiling_mesh_count", -1)) != 0
-	):
-		_fail("The suspended POP profile must stay within its 192–412 mm structural-slab envelope, reveal its stepped tray field, and remain in the shared mobile render batch.")
-		return
-	# Validate the downward-facing base gypsum skin separately from the full
-	# moulded ceiling. Physical cornice sidewalls and slab-facing returns are
-	# expected to add vertical and upward-facing triangles to the combined mesh.
-	var base_skin_tool := SurfaceTool.new()
-	base_skin_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	PopCeilingBuilder.append_room_ceiling_base_surface(
-		base_skin_tool, "Double-Step Cove Tray",
-		Rect2(Vector2(-2.0, -7.0), Vector2(4.0, 14.0)), 10.0
-	)
-	base_skin_tool.generate_normals()
-	base_skin_tool.index()
-	var base_skin_arrays: Array = base_skin_tool.commit_to_arrays()
-	var base_skin_vertices: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_VERTEX]
-	var base_skin_normals: PackedVector3Array = base_skin_arrays[Mesh.ARRAY_NORMAL]
-	if base_skin_vertices.is_empty() or base_skin_normals.size() != base_skin_vertices.size():
-		_fail("The reusable POP gypsum base skin must produce complete vertex normals.")
-		return
-	var base_downward_normal_count := 0
-	for base_normal in base_skin_normals:
-		if base_normal.y < -0.45:
-			base_downward_normal_count += 1
-	if base_downward_normal_count < int(base_skin_normals.size() * 0.95):
-		_fail("The underlying POP gypsum skin must face down into the occupied room.")
-		return
-
-	var ceiling_normals: PackedVector3Array = ceiling_surface_arrays[Mesh.ARRAY_NORMAL]
-	if ceiling_normals.size() != ceiling_vertices.size():
-		_fail("The integrated moulded ceiling mesh must have generated normals for every vertex.")
-		return
-	var downward_normal_count := 0
-	for ceiling_normal in ceiling_normals:
-		if ceiling_normal.y < -0.45:
-			downward_normal_count += 1
-	if downward_normal_count < int(ceiling_normals.size() * 0.15):
-		_fail("The combined POP mesh must retain its downward-facing gypsum skin alongside physical moulding sidewalls.")
-		return
-	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
-	var ceiling_triangle_count := floori(float(ceiling_face_index_count) / 3.0)
-	var downward_triangle_count := 0
-	for face_index in range(0, ceiling_face_index_count, 3):
-		var index_a := int(ceiling_indices[face_index]) if not ceiling_indices.is_empty() else face_index
-		var index_b := int(ceiling_indices[face_index + 1]) if not ceiling_indices.is_empty() else face_index + 1
-		var index_c := int(ceiling_indices[face_index + 2]) if not ceiling_indices.is_empty() else face_index + 2
-		var face_a := ceiling_vertices[index_a]
-		var face_b := ceiling_vertices[index_b]
-		var face_c := ceiling_vertices[index_c]
-		# Godot uses clockwise front-face winding, so this order matches its generated normals.
-		var godot_face_normal := (face_c - face_a).cross(face_b - face_a).normalized()
-		if godot_face_normal.y < -0.45:
-			downward_triangle_count += 1
-		var face_center := (face_a + face_b + face_c) / 3.0
-		var inside_stair_opening := stair_void_bounds.has_point(Vector2(face_center.x, face_center.z))
-		if face_center.y < 35.0 and inside_stair_opening:
-			_fail("Slab-integrated POP finish must remain inside the main building; no internal stairwell opening exists.")
-			return
-	if downward_triangle_count < int(float(ceiling_triangle_count) * 0.10):
-		_fail("The combined POP mesh must retain visible downward-facing ceiling faces using Godot's clockwise front-face convention.")
-		return
-	var pop_diagnostic_report := str(factory.call("_get_pop_debug_report"))
-	if not pop_diagnostic_report.contains("POP surface index: 5") or not pop_diagnostic_report.contains("Triangle orientation (Godot clockwise front-face convention)") or not pop_diagnostic_report.contains("POP geometry workload"):
-		_fail("The live POP diagnostic report must expose the verified surface index, engine-facing orientation and geometry budget.")
-		return
+	var interior_wall_material := interior_walls.get_surface_override_material(0) as StandardMaterial3D
+	var interior_ceiling_material := interior_ceilings.get_surface_override_material(1) as StandardMaterial3D
 	if str(interior_floors.get_meta("floor_design", "")) != "Square Grid" or str(interior_floors.get_meta("floor_color", "")) != "#C9C6BD":
 		_fail("The Test Factory must start with the Building Engine's default Square Grid design and neutral floor color.")
 		return
@@ -967,14 +843,11 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("material_inspection_stage", "")) != "5.8" or int(building.get_meta("material_inspection_elevation_count", -1)) != 4 or int(building.get_meta("material_inspection_floor_count", -1)) != 10 or int(building.get_meta("material_inspection_room_count", -1)) != 120 or str(building.get_meta("reflection_finish_profile", "")) != "blue_reflective_architectural_glass_satin_aluminium_and_graphite_mullions" or not bool(building.get_meta("stage_5_8_preserves_stage_5_7_mapping", false)):
 		_fail("Stage 5.8 must cover four exterior elevations, all ten floors and every room while preserving the Stage 5.7 UV/material mapping.")
 		return
-	if str(interior_ceilings.get_meta("finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
+	if str(interior_ceilings.get_meta("ceiling_finish_stage", "")) != "5.5" or int(interior_ceilings.get_meta("texture_size_px", -1)) != 256:
 		_fail("The combined ceiling surface must identify the Stage 5.5 premium finish.")
 		return
 	if str(building.get_meta("interior_ceiling_finish_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_4_preserved", false)) or not bool(building.get_meta("stage_5_5_preserved", false)):
 		_fail("Stage 5.5 must be recorded while preserving all completed Stage 5.4 wall work.")
-		return
-	if str(building.get_meta("interior_ceiling_design_profile", "")) != "real_world_pop_gypsum_double_step_tray_recessed_shadow_gap_concealed_cove":
-		_fail("The default layered POP ceiling profile must be active across the building.")
 		return
 	if str(factory.get_meta("finish_detail_stage", "")) != "5.6" or str(building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(building.get_meta("stage_5_6_preserves_opening_and_hinge_logic", false)):
 		_fail("Stage 5.6 finishes must be recorded while preserving the Stage 5.5 ceiling and all door/window mechanisms.")
@@ -1004,13 +877,9 @@ func _run_test_factory_test() -> void:
 	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
 		return
-	if int(interior_ceilings.get_meta("ceiling_panel_frame_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_nested_room_panel_frame_count", -1)) != 120 or int(interior_ceilings.get_meta("ceiling_fixture_surround_count", -1)) != 200 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10 or str(interior_ceilings.get_meta("ceiling_detail_finish_stage", "")) != "5.5":
-		_fail("Stage 5.5 must integrate room panels, recessed surrounds and consistent transitions into the architectural ceiling across all ten levels.")
-		return
 	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
 		_fail("The Stage 5.5 ceiling transformation must preserve all 200 existing fixture positions.")
 		return
-	# The actual integrated POP mesh is checked below for room bounds and stairwell clearance.
 	for detail_mesh in [interior_details, stair_railings, external_stair_details]:
 		if detail_mesh.mesh == null or detail_mesh.mesh.get_surface_count() != 1 or int(detail_mesh.get_meta("texture_count", -1)) != 0:
 			_fail("Stage 4.2 details must remain textureless single-surface combined meshes.")
@@ -1018,8 +887,8 @@ func _run_test_factory_test() -> void:
 		if detail_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or detail_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Stage 4.2 details must not introduce shadow or GI rendering cost.")
 			return
-	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 0 or int(interior_ceilings.get_meta("ceiling_transition_detail_level_count", -1)) != 10:
-		_fail("Every room opening must have a frame, while ceiling-edge mouldings belong to the integrated POP mesh on every floor.")
+	if int(interior_details.get_meta("room_door_frame_count", -1)) != 120 or int(interior_details.get_meta("ceiling_edge_detail_level_count", -1)) != 0:
+		_fail("Every room opening must retain its frame without adding separate ceiling-edge mouldings.")
 		return
 	if int(external_stair_details.get_meta("stair_tread_nosing_count", -1)) != 216 or int(external_stair_details.get_meta("stair_landing_edge_detail_count", -1)) != 18:
 		_fail("Stage 4.4 tread nosings and landing-edge accents must use the separate combined external-stair detail mesh.")
@@ -1095,15 +964,15 @@ func _run_test_factory_test() -> void:
 	var interior_floor_bounds := interior_floors.mesh.get_aabb()
 	var interior_wall_bounds := interior_walls.mesh.get_aabb()
 	var interior_ceiling_bounds := interior_ceilings.mesh.get_aabb()
-	var expected_partition_top_y := float(building.get_meta("floor_count", 0)) * float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0)) - float(building.get_meta("pop_suspended_ceiling_drop_metres", 0.0)) - float(building.get_meta("pop_surface_inset_metres", 0.0)) - float(building.get_meta("pop_profile_edge_drop_metres", 0.0))
-	var partition_top_clearance := float(interior_walls.get_meta("partition_top_clearance_to_pop_ceiling_metres", INF))
+	var expected_partition_top_y := float(building.get_meta("floor_count", 0)) * float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0))
+	var partition_top_clearance := float(interior_walls.get_meta("partition_top_clearance_to_flat_ceiling_metres", INF))
 	if (
-		not bool(interior_walls.get_meta("partition_top_joins_pop_ceiling", false))
+		not bool(interior_walls.get_meta("partition_top_joins_flat_ceiling", false))
 		or absf(partition_top_clearance) > 0.0001
 		or absf(interior_wall_bounds.end.y - expected_partition_top_y) > 0.01
 		or not is_equal_approx(float(interior_walls.get_meta("partition_height_metres", 0.0)), float(building.get_meta("interior_partition_height_metres", -1.0)))
 	):
-		_fail("Internal partition tops must meet the lowered POP ceiling edge on every floor with zero visible head gap. Wall mesh top %.3f m; expected %.3f m; clearance %.4f m." % [interior_wall_bounds.end.y, expected_partition_top_y, partition_top_clearance])
+		_fail("Internal partitions must meet the flat ceiling at the structural slab height with zero visible head gap. Wall mesh top %.3f m; expected %.3f m; clearance %.4f m." % [interior_wall_bounds.end.y, expected_partition_top_y, partition_top_clearance])
 		return
 	var building_bounds := building_visual_bounds.merge(interior_floor_bounds).merge(interior_wall_bounds).merge(interior_ceiling_bounds)
 	var expected_structure_height := float(building.get_meta("total_height_metres", 0.0))
@@ -1603,7 +1472,7 @@ func _run_test_factory_test() -> void:
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
 	if building_mesh_instance_count != 7:
-		_fail("The building must retain seven combined mesh nodes, with POP construction and recessed diffusers merged into the existing floor mesh.")
+		_fail("The building must retain seven combined mesh nodes, with the flat ceiling merged into the shared interior-wall mesh.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D
 	var left_door := building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
@@ -2609,23 +2478,10 @@ func _run_test_factory_test() -> void:
 		if not bool(compact_single_layout.get("wall_support_verified", false)) or not bool(compact_single_layout.get("window_clearance_verified", false)) or not bool(factory.call("_room_identity_panel_clear_of_windows", compact_single_layout)):
 			_fail("On the minimum 10 × 10 m footprint, every room board must remain on a verified solid wall and clear of every window.")
 			return
-	for pop_design_name in all_pop_designs:
-		var compact_pop_tool := SurfaceTool.new()
-		compact_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if not bool(factory.call("_append_pop_ceiling_design_geometry", compact_pop_tool, pop_design_name)):
-			_fail("Every POP design must write directly into the floor underside on the minimum 10 × 10 m footprint: " + pop_design_name)
-			return
-		compact_pop_tool.generate_normals()
-		compact_pop_tool.index()
-		var compact_pop_arrays: Array = compact_pop_tool.commit_to_arrays()
-		var compact_pop_vertices: PackedVector3Array = compact_pop_arrays[Mesh.ARRAY_VERTEX]
-		if compact_pop_vertices.is_empty():
-			_fail("Compact-building POP geometry must not be empty: " + pop_design_name)
-			return
-		for compact_vertex in compact_pop_vertices:
-			if absf(compact_vertex.x) > 5.001 or absf(compact_vertex.z) > 5.001:
-				_fail("Compact-building POP geometry must remain inside the 10 × 10 m shell: " + pop_design_name)
-				return
+	var compact_single_interior := minimum_single_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if compact_single_interior == null or compact_single_interior.mesh == null or compact_single_interior.mesh.get_surface_count() != 2 or not bool(compact_single_interior.get_meta("wall_ceiling_merged_mesh", false)):
+		_fail("The minimum 10 × 10 m building must still have one merged wall and flat-ceiling mesh.")
+		return
 	if (
 		minimum_single_building.find_child("AutomaticHipRoof", true, false) == null
 		or factory.find_child("TestFactoryElevatorSystem", true, false) != null
@@ -2696,29 +2552,10 @@ func _run_test_factory_test() -> void:
 		_fail("The single east elevator must align with the requested 10 m building width without expanding the interior floorplan.")
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
-	for pop_design_name in all_pop_designs:
-		var compact_multi_pop_tool := SurfaceTool.new()
-		compact_multi_pop_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if not bool(factory.call("_append_pop_ceiling_design_geometry", compact_multi_pop_tool, pop_design_name)):
-			_fail("Every POP design must write directly into the floor underside on a compact two-floor building: " + pop_design_name)
-			return
-		compact_multi_pop_tool.generate_normals()
-		compact_multi_pop_tool.index()
-		var compact_multi_pop_arrays: Array = compact_multi_pop_tool.commit_to_arrays()
-		var compact_multi_vertices: PackedVector3Array = compact_multi_pop_arrays[Mesh.ARRAY_VERTEX]
-		if compact_multi_vertices.is_empty():
-			_fail("Compact multi-floor POP geometry must not be empty: " + pop_design_name)
-			return
-		for compact_multi_vertex in compact_multi_vertices:
-			var compact_floor_index := floori(compact_multi_vertex.y / 3.6)
-			if compact_floor_index < 1 and (
-				compact_multi_vertex.x > compact_stair_void.position.x + 0.02
-				and compact_multi_vertex.x < compact_stair_void.end.x - 0.02
-				and compact_multi_vertex.z > compact_stair_void.position.y + 0.02
-				and compact_multi_vertex.z < compact_stair_void.end.y - 0.02
-			):
-				_fail("Compact multi-floor POP details must remain within the building shell; the stair tower is external: " + pop_design_name)
-				return
+	var compact_multi_interior := minimum_multi_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if compact_multi_interior == null or compact_multi_interior.mesh == null or compact_multi_interior.mesh.get_surface_count() != 2 or not bool(compact_multi_interior.get_meta("wall_ceiling_merged_mesh", false)):
+		_fail("The compact multi-floor building must generate the same shared flat ceiling and full-height wall mesh.")
+		return
 
 	print("TEST_FACTORY_SMOKE_TEST: PASS")
 	quit(0)
