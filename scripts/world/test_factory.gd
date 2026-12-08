@@ -5520,7 +5520,7 @@ func _append_circular_room_floor_extension(
 	var half_depth := building_size.y * 0.5
 	var side_sign := 1.0 if is_front_row else -1.0
 	var inner_z := side_sign * half_depth
-	var segment_count := maxi(2, ceili((right_x - left_x) / 1.5))
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.0))
 	for segment_index in range(segment_count):
 		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
 		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
@@ -5577,7 +5577,7 @@ func _append_circular_room_ceiling_extension(
 	var half_depth := building_size.y * 0.5
 	var side_sign := 1.0 if is_front_row else -1.0
 	var inner_z := side_sign * (half_depth - POP_ROOM_DETAIL_EDGE_CLEARANCE)
-	var segment_count := maxi(2, ceili((right_x - left_x) / 1.5))
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.0))
 	for segment_index in range(segment_count):
 		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
 		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
@@ -5614,7 +5614,7 @@ func _append_circular_room_side_floor_extension(
 	var half_width := building_size.x * 0.5
 	var side_sign := 1.0 if is_right_side else -1.0
 	var inner_x := side_sign * half_width
-	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.5))
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.0))
 	for segment_index in range(segment_count):
 		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
 		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
@@ -5667,7 +5667,7 @@ func _append_circular_room_side_ceiling_extension(
 	var half_width := building_size.x * 0.5
 	var side_sign := 1.0 if is_right_side else -1.0
 	var inner_x := side_sign * (half_width - POP_ROOM_DETAIL_EDGE_CLEARANCE)
-	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.5))
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.0))
 	for segment_index in range(segment_count):
 		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
 		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
