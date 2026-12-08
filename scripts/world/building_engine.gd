@@ -414,7 +414,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var automatic_adjustments: Array[String] = []
 	if requested_building_width != original_building_width:
 		automatic_adjustments.append(
-			"Building width automatically adjusted from %d m to %d m for the selected internal core and corridor layout."
+			"Building width automatically adjusted from %d m to %d m for the selected internal core, corridor and ground-floor lobby layout."
 			% [original_building_width, requested_building_width]
 		)
 	if requested_building_depth != original_building_depth:
