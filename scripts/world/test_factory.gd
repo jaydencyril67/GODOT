@@ -554,7 +554,14 @@ var selected_elevator_floor := -1
 func _sync_footprint_derived_values() -> void:
 	building_size.x = clampf(roundf(building_size.x / 2.0) * 2.0, 10.0, 400.0)
 	building_size.y = clampf(roundf(building_size.y / 2.0) * 2.0, 10.0, 400.0)
-	map_size = Vector2(maxf(MAP_SIZE.x, building_size.x + 24.0), maxf(MAP_SIZE.y, building_size.y + 24.0))
+	var required_map_width := building_size.x + 24.0
+	var required_map_depth := building_size.y + 24.0
+	if building_shape == "Circle":
+		# The circular shell circumscribes the unchanged rectangular interior plan.
+		var shell_diameter := CircularBuildingWarpScript.get_shell_radius(building_size) * 2.0
+		required_map_width = maxf(required_map_width, shell_diameter + 24.0)
+		required_map_depth = maxf(required_map_depth, shell_diameter + 24.0)
+	map_size = Vector2(maxf(MAP_SIZE.x, required_map_width), maxf(MAP_SIZE.y, required_map_depth))
 	map_half = map_size * 0.5
 	stair_start_x = STAIR_START_X
 	stair_end_x = STAIR_END_X
@@ -796,12 +803,9 @@ func _build_elevator_system() -> void:
 			var elevator_room := Node3D.new()
 			elevator_room.name = "ElevatorShaftRoom_%02d" % (elevator_index + 1)
 			var elevator_origin := Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
-			if building_shape == "Circle":
-				elevator_room.transform = CircularBuildingWarpScript._warp_transform(
-					Transform3D(Basis.IDENTITY, elevator_origin), building_size
-				)
-			else:
-				elevator_room.position = elevator_origin
+			# Vertical-access rooms are part of the orthogonal interior plan.
+			# They must not follow the circular perimeter-shell deformation.
+			elevator_room.position = elevator_origin
 			elevator_room.set_meta("is_dedicated_elevator_shaft_room", true)
 			elevator_room.set_meta("excluded_from_normal_room_count", true)
 			elevator_room.set_meta("elevator_shaft_index", elevator_index)
@@ -944,18 +948,24 @@ func _build_worksite_floor() -> void:
 	var floor_visual := MeshInstance3D.new()
 	floor_visual.name = "TestFactoryWorksiteFloor"
 
-	# The exterior ground must not render beneath the building's first-floor slab.
-	# Four surrounding strips leave the exact 48 x 32 m building footprint empty,
-	# eliminating coplanar green/white surfaces instead of hiding the flicker.
-	var outer_x := (map_size.x - building_size.x) * 0.5
-	var outer_z := (map_size.y - building_size.y) * 0.5
-	var side_center_x := building_size.x * 0.5 + outer_x * 0.5
-	var front_back_center_z := building_size.y * 0.5 + outer_z * 0.5
+	# Keep the ground outside the true building footprint. Square buildings leave
+	# their rectangular plan empty; Circle buildings leave the full circular shell
+	# envelope empty, including the curved extensions beyond the original rectangle.
+	var ground_half_width := building_size.x * 0.5
+	var ground_half_depth := building_size.y * 0.5
+	if building_shape == "Circle":
+		var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+		ground_half_width = shell_radius
+		ground_half_depth = shell_radius
+	var outer_x := (map_size.x - ground_half_width * 2.0) * 0.5
+	var outer_z := (map_size.y - ground_half_depth * 2.0) * 0.5
+	var side_center_x := ground_half_width + outer_x * 0.5
+	var front_back_center_z := ground_half_depth + outer_z * 0.5
 	var ground_regions: Array[Dictionary] = [
 		{"size": Vector2(map_size.x, outer_z), "center": Vector2(0.0, -front_back_center_z)},
 		{"size": Vector2(map_size.x, outer_z), "center": Vector2(0.0, front_back_center_z)},
-		{"size": Vector2(outer_x, building_size.y), "center": Vector2(-side_center_x, 0.0)},
-		{"size": Vector2(outer_x, building_size.y), "center": Vector2(side_center_x, 0.0)}
+		{"size": Vector2(outer_x, ground_half_depth * 2.0), "center": Vector2(-side_center_x, 0.0)},
+		{"size": Vector2(outer_x, ground_half_depth * 2.0), "center": Vector2(side_center_x, 0.0)}
 	]
 
 	var ground_geometry := SurfaceTool.new()
@@ -963,10 +973,10 @@ func _build_worksite_floor() -> void:
 	if building_shape == "Circle":
 		# Fill the space between the real circular footprint and the surrounding
 		# rectangular worksite ground, without leaving corner gaps.
-		var radius := minf(building_size.x, building_size.y) * 0.5
-		var half_width := building_size.x * 0.5
-		var half_depth := building_size.y * 0.5
-		var ring_segments := 96
+		var radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+		var half_width := map_size.x * 0.5
+		var half_depth := map_size.y * 0.5
+		var ring_segments := 128
 		for segment_index in range(ring_segments):
 			var angle_a := TAU * float(segment_index) / float(ring_segments)
 			var angle_b := TAU * float(segment_index + 1) / float(ring_segments)
@@ -1083,7 +1093,7 @@ func _build_environment() -> void:
 
 
 func _get_building_front_edge_metres() -> float:
-	return minf(building_size.x, building_size.y) * 0.5 if building_shape == "Circle" else building_size.y * 0.5
+	return CircularBuildingWarpScript.get_shell_radius(building_size) if building_shape == "Circle" else building_size.y * 0.5
 
 
 func _update_entrance_approach_positions() -> void:
@@ -2179,6 +2189,10 @@ func _build_test_factory_building() -> void:
 	stair_surface_plane.subdivide_depth = 1
 	var interior_wall_geometry := SurfaceTool.new()
 	interior_wall_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var perimeter_interior_shell_geometry := SurfaceTool.new()
+	perimeter_interior_shell_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var window_detail_geometry := SurfaceTool.new()
+	window_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var floor_underside_geometry := SurfaceTool.new()
 	floor_underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_record_pop_debug("SurfaceTool created", "Floor underside geometry buffer initialized.")
@@ -2248,6 +2262,15 @@ func _build_test_factory_building() -> void:
 
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, rear_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, front_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
+		if building_shape == "Circle":
+			for region in rear_floor_regions:
+				if is_equal_approx(region.position.y, -building_size.y * 0.5):
+					_append_circular_room_floor_extension(room_floor_geometry, floor_y, region.position.x, region.end.x, false, false)
+					_append_circular_room_floor_extension(room_floor_finish_geometry, floor_y, region.position.x, region.end.x, false, true)
+			for region in front_floor_regions:
+				if is_equal_approx(region.end.y, building_size.y * 0.5):
+					_append_circular_room_floor_extension(room_floor_geometry, floor_y, region.position.x, region.end.x, true, false)
+					_append_circular_room_floor_extension(room_floor_finish_geometry, floor_y, region.position.x, region.end.x, true, true)
 		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
 			corridor_spine_regions,
 			true, open_bottom_slab_mesh, stair_surface_plane)
@@ -2295,13 +2318,15 @@ func _build_test_factory_building() -> void:
 				building_size.x * 0.5, end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
-			_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+			# Window tracks and seals belong to the curved perimeter shell, not the
+			# straight internal partition/detail batch.
+			_append_window_finish_details(window_detail_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
-			_append_window_finish_details(interior_detail_geometry, unit_box, 0,
+			_append_window_finish_details(window_detail_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
-			_append_window_finish_details(interior_detail_geometry, unit_box, 1,
+			_append_window_finish_details(window_detail_geometry, unit_box, 1,
 				-building_size.x * 0.5, end_wall_windows, floor_y)
-			_append_window_finish_details(interior_detail_geometry, unit_box, 1,
+			_append_window_finish_details(window_detail_geometry, unit_box, 1,
 				building_size.x * 0.5, end_wall_windows, floor_y)
 
 		# Configure room bays while preserving the entrance-floor double-width lobby.
@@ -2381,19 +2406,22 @@ func _build_test_factory_building() -> void:
 		if building_body_type == "Conventional Body":
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
 			# wall. Panels stop at each window and the entrance, so glazing stays clear.
+			# Room-facing perimeter cladding is the inner face of the outer shell.
+			# Keep it separate so it curves with the exterior face while all actual
+			# room partitions remain straight and orthogonal.
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
-				interior_wall_geometry, unit_box, 0, -building_size.y * 0.5,
+				perimeter_interior_shell_geometry, unit_box, 0, -building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, rear_windows, false, 0.0, floor_y, false, rear_balcony_doors)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
-				interior_wall_geometry, unit_box, 0, building_size.y * 0.5,
+				perimeter_interior_shell_geometry, unit_box, 0, building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, front_windows,
 				floor_index == 0, 0.0, floor_y, false, front_balcony_doors)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
-				interior_wall_geometry, unit_box, 1, -building_size.x * 0.5,
+				perimeter_interior_shell_geometry, unit_box, 1, -building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
 				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
-				interior_wall_geometry, unit_box, 1, building_size.x * 0.5,
+				perimeter_interior_shell_geometry, unit_box, 1, building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
 				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
 	
@@ -2580,6 +2608,25 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
+	var perimeter_interior_shell_mesh: ArrayMesh
+	if building_body_type == "Conventional Body":
+		perimeter_interior_shell_geometry.generate_normals()
+		perimeter_interior_shell_geometry.index()
+		perimeter_interior_shell_mesh = perimeter_interior_shell_geometry.commit()
+		if perimeter_interior_shell_mesh == null or perimeter_interior_shell_mesh.get_surface_count() != 1:
+			push_error("[TestFactory] Curved room-facing perimeter shell mesh could not be generated.")
+			return
+		perimeter_interior_shell_mesh = _apply_building_space_planar_uvs(perimeter_interior_shell_mesh)
+
+	var window_detail_mesh: ArrayMesh
+	if building_body_type == "Conventional Body":
+		window_detail_geometry.generate_normals()
+		window_detail_geometry.index()
+		window_detail_mesh = window_detail_geometry.commit()
+		if window_detail_mesh == null or window_detail_mesh.get_surface_count() != 1:
+			push_error("[TestFactory] Curved perimeter window finish-detail mesh could not be generated.")
+			return
+
 	_record_pop_debug("Generating profile", "Design: %s | Floors: %d | Building: %.1f × %.1f m" % [ceiling_design, floor_count, building_size.x, building_size.y])
 	if not _append_pop_ceiling_design_geometry(floor_underside_geometry, ceiling_design):
 		push_error("[TestFactory] The selected POP profile could not be written directly into the floor-slab underside.")
@@ -2636,8 +2683,12 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Graphite facade geometry could not be generated.")
 		return
 	combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, facade_graphite_mesh.surface_get_arrays(0))
+	var perimeter_inner_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
+	perimeter_inner_material.albedo_color = interior_paint_color
+	if perimeter_interior_shell_mesh != null:
+		combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, perimeter_interior_shell_mesh.surface_get_arrays(0))
 
-	var expected_facade_surface_count := 3
+	var expected_facade_surface_count := 3 + (1 if perimeter_interior_shell_mesh != null else 0)
 	if combined_mesh.get_surface_count() != expected_facade_surface_count:
 		push_error("[TestFactory] Combined facade mesh has an unexpected material surface count.")
 		return
@@ -2704,11 +2755,13 @@ func _build_test_factory_building() -> void:
 	visual.set_surface_override_material(0, exterior_concrete_material)
 	visual.set_surface_override_material(1, secondary_concrete_material)
 	visual.set_surface_override_material(2, graphite_facade_material)
+	if perimeter_interior_shell_mesh != null:
+		visual.set_surface_override_material(3, perimeter_inner_material)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
-	visual.set_meta("material_count", 3)
+	visual.set_meta("material_count", combined_mesh.get_surface_count())
 	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_blue_reflective_curtainwall_with_satin_graphite_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
@@ -2945,8 +2998,11 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("texture_count", 1)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	interior_wall_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_1_25m_repeat")
+	# Preserve Stage 5.4 coverage metadata while the curved perimeter finish
+	# occupies its own surface in the combined building shell mesh.
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
 	interior_wall_visual.set_meta("perimeter_wall_run_count", floor_count * 4)
+	interior_wall_visual.set_meta("orthogonal_partition_geometry_only", true)
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	interior_wall_visual.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.add_child(interior_wall_visual)
@@ -2968,14 +3024,31 @@ func _build_test_factory_building() -> void:
 	interior_detail_visual.set_meta("stair_tread_nosing_count", 0)
 	interior_detail_visual.set_meta("stair_landing_edge_detail_count", 0)
 	interior_detail_visual.set_meta("stair_finish_profile", "stair_edge_details_are_built_in_the_external_stair_module")
-	interior_detail_visual.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
-	interior_detail_visual.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
-	interior_detail_visual.set_meta("window_sill_drip_detail_count", window_data.size())
-	interior_detail_visual.set_meta("window_finish_detail_component_count", window_data.size() * 5)
-	interior_detail_visual.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
+	interior_detail_visual.set_meta("window_horizontal_track_run_count", 0)
+	interior_detail_visual.set_meta("window_vertical_seal_run_count", 0)
+	interior_detail_visual.set_meta("window_sill_drip_detail_count", 0)
+	interior_detail_visual.set_meta("window_finish_detail_component_count", 0)
 	interior_detail_visual.set_meta("surface_count", interior_detail_mesh.get_surface_count())
 	interior_detail_visual.set_meta("texture_count", 0)
+	interior_detail_visual.set_meta("orthogonal_internal_detail_geometry", true)
 	building.add_child(interior_detail_visual)
+
+	if window_detail_mesh != null:
+		var window_detail_visual := MeshInstance3D.new()
+		window_detail_visual.name = "TestBuildingWindowDetails"
+		window_detail_visual.mesh = window_detail_mesh
+		window_detail_visual.material_override = interior_detail_material
+		window_detail_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		window_detail_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		window_detail_visual.set_meta("window_horizontal_track_run_count", window_data.size() * 2)
+		window_detail_visual.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
+		window_detail_visual.set_meta("window_sill_drip_detail_count", window_data.size())
+		window_detail_visual.set_meta("window_finish_detail_component_count", window_data.size() * 5)
+		window_detail_visual.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
+		window_detail_visual.set_meta("surface_count", window_detail_mesh.get_surface_count())
+		window_detail_visual.set_meta("texture_count", 0)
+		window_detail_visual.set_meta("curved_perimeter_window_detail_geometry", true)
+		building.add_child(window_detail_visual)
 
 	var stair_rail_material := StandardMaterial3D.new()
 	stair_rail_material.albedo_color = Color("#343A3D")
@@ -3158,31 +3231,45 @@ func _build_test_factory_building() -> void:
 	collision_body.name = "TestBuildingCollision"
 	collision_body.collision_layer = 1
 	collision_body.collision_mask = 1
+	var shell_collision_geometry := SurfaceTool.new()
+	shell_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	shell_collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
+	shell_collision_geometry.append_from(facade_secondary_mesh, 0, Transform3D.IDENTITY)
+	shell_collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
+	if building_body_type == "Conventional Body":
+		shell_collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
+	shell_collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)
+	if skyscraper_curtainwall_mesh != null:
+		shell_collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
+	if balcony_collision_mesh != null:
+		shell_collision_geometry.append_from(balcony_collision_mesh, 0, Transform3D.IDENTITY)
+	shell_collision_geometry.generate_normals()
+	shell_collision_geometry.index()
+	var shell_collision_mesh := shell_collision_geometry.commit()
+	if shell_collision_mesh == null:
+		push_error("[TestFactory] Curved perimeter shell collision mesh could not be generated.")
+		return
+
+	var interior_collision_geometry := SurfaceTool.new()
+	interior_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	interior_collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.generate_normals()
+	interior_collision_geometry.index()
+	var interior_collision_mesh := interior_collision_geometry.commit()
+	if interior_collision_mesh == null:
+		push_error("[TestFactory] Orthogonal interior floor and partition collision mesh could not be generated.")
+		return
+
 	var collision := CollisionShape3D.new()
 	collision.name = "TestBuildingCollisionShape"
-	var collision_geometry := SurfaceTool.new()
-	collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(facade_secondary_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
-	if building_body_type == "Conventional Body":
-		collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)
-	if skyscraper_curtainwall_mesh != null:
-		collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
-	if balcony_collision_mesh != null:
-		collision_geometry.append_from(balcony_collision_mesh, 0, Transform3D.IDENTITY)
-	collision_geometry.generate_normals()
-	collision_geometry.index()
-	var collision_mesh := collision_geometry.commit()
-	if collision_mesh == null:
-		push_error("[TestFactory] Combined building and glazing collision mesh could not be generated.")
-		return
-	collision.shape = collision_mesh.create_trimesh_shape()
+	collision.shape = shell_collision_mesh.create_trimesh_shape()
 	collision_body.add_child(collision)
+	var interior_collision := CollisionShape3D.new()
+	interior_collision.name = "TestBuildingInteriorCollisionShape"
+	interior_collision.shape = interior_collision_mesh.create_trimesh_shape()
+	collision_body.add_child(interior_collision)
 	var floor_plate_collision_count := _add_floor_plate_collisions(collision_body)
 	collision_body.set_meta("walkable_floor_plate_collision_count", floor_plate_collision_count)
 	building.set_meta("floor_plate_collision_shape_count", floor_plate_collision_count)
@@ -3223,13 +3310,16 @@ func _build_test_factory_building() -> void:
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
 	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
-	building.set_meta("combined_collision_mesh_surface_count", collision_mesh.get_surface_count())
+	building.set_meta("combined_collision_mesh_surface_count", shell_collision_mesh.get_surface_count() + interior_collision_mesh.get_surface_count())
+	building.set_meta("shell_collision_mesh_surface_count", shell_collision_mesh.get_surface_count())
+	building.set_meta("interior_collision_mesh_surface_count", interior_collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", building_body_type == "Conventional Body")
 	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
 	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
 	building.set_meta("balcony_door_interaction_shape_count", balcony_door_interaction_shapes.size())
 	var body_render_batch_base := 18 if not balcony_data.is_empty() else 17
-	set_meta("building_render_batch_count", body_render_batch_base + (2 if building_body_type == "Skyscraper Body" else 0))
+	var separated_perimeter_finish_batch_count := 2 if building_body_type == "Conventional Body" else 0
+	set_meta("building_render_batch_count", body_render_batch_base + separated_perimeter_finish_batch_count + (2 if building_body_type == "Skyscraper Body" else 0))
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
@@ -3240,6 +3330,7 @@ func _build_test_factory_building() -> void:
 			return
 		set_meta("circular_building_geometry_generated", true)
 		set_meta("circular_building_diameter_metres", float(circular_result.get("diameter", 0.0)))
+		set_meta("circular_building_shell_radius_metres", float(circular_result.get("radius", 0.0)))
 	else:
 		building.set_meta("building_shape", "Square")
 		building.set_meta("circular_footprint_enabled", false)
@@ -3330,6 +3421,13 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
 				PopCeilingBuilder.append_room_ceiling_surface(geometry, design_name, room_bounds, ceiling_y)
+				if building_shape == "Circle":
+					_append_circular_room_ceiling_extension(
+						geometry, ceiling_y,
+						float(room_record.get("left_x", 0.0)) + POP_ROOM_DETAIL_EDGE_CLEARANCE,
+						float(room_record.get("right_x", 0.0)) - POP_ROOM_DETAIL_EDGE_CLEARANCE,
+						is_front_row
+					)
 
 		# The corridor is its own continuous POP bay, joined edge-to-edge with the rooms.
 		PopCeilingBuilder.append_corridor_ceiling_surface(
@@ -5357,10 +5455,18 @@ func _append_room_row_dividers(
 ) -> void:
 	for index in range(room_layout.size() - 1):
 		var divider_x := float(room_layout[index]["right_x"])
-		_append_axis_box(wall_tool, unit_box, 1, divider_x, row_start_z, row_end_z,
+		var resolved_end_z := row_end_z
+		if building_shape == "Circle":
+			# Keep each room divider straight and at its original X coordinate.
+			# Extend only its outer endpoint until it meets the curved inner shell.
+			var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+			var boundary_z := sqrt(maxf(0.0, shell_radius * shell_radius - divider_x * divider_x))
+			var z_sign := -1.0 if row_end_z < 0.0 else 1.0
+			resolved_end_z = z_sign * maxf(absf(row_start_z) + 0.2, boundary_z - WALL_THICKNESS * 0.5)
+		_append_axis_box(wall_tool, unit_box, 1, divider_x, row_start_z, resolved_end_z,
 			PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
 		_append_partition_detail_run(detail_tool, unit_box, floor_y,
-			1, divider_x, row_start_z, row_end_z, [], false)
+			1, divider_x, row_start_z, resolved_end_z, [], false)
 
 
 func _build_room_door_system(building: Node3D) -> void:
