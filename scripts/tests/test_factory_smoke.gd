@@ -1174,7 +1174,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("architecture_render_batches", -1)) != 19 or int(building.get_meta("exterior_material_render_batch_count", -1)) != 3:
 		_fail("Stage 4.5 must add one operable-window render batch while preserving the combined building geometry strategy.")
 		return
-	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.022") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)"):
+	if not factory_source.contains("var fixture_center_y := ceiling_y - 0.0125") or not factory_source.contains("for room_record in _get_room_layout_for_floor(floor_index, is_front_row):") or not factory_source.contains("var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)"):
 		_fail("Stage 5.5 must not move or re-space any existing ceiling fixture.")
 		return
 	if int(building.get_meta("ceiling_fixture_count", -1)) != 200:
@@ -1192,15 +1192,15 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("dynamic_interior_light_count", -1)) != 0 or int(building.get_meta("interior_light_shadow_count", -1)) != 0:
 		_fail("The interior lighting pass must not add real-time or shadow-casting lights.")
 		return
-	if building.find_child("TestBuildingCeilingFixtures", true, false) != null or interior_ceilings.mesh.get_surface_count() != 7:
-		_fail("Ceiling diffusers must be integrated as the second material surface of the architectural ceiling mesh.")
+	if building.find_child("TestBuildingCeilingFixtures", true, false) != null or interior_floors.mesh.get_surface_count() != 6:
+		_fail("Flush ceiling light panels must remain batched on the existing floor finish mesh, not a separate fixture node.")
 		return
-	if int(interior_ceilings.get_meta("fixture_count", -1)) != 200 or int(interior_ceilings.get_meta("room_fixture_count", -1)) != 120 or int(interior_ceilings.get_meta("corridor_fixture_count", -1)) != 80:
+	if int(interior_floors.get_meta("fixture_count", -1)) != 200 or int(interior_floors.get_meta("room_fixture_count", -1)) != 120 or int(interior_floors.get_meta("corridor_fixture_count", -1)) != 80 or not bool(interior_floors.get_meta("ceiling_fixtures_flush_to_flat_ceiling", false)):
 		_fail("The integrated ceiling must contain 120 room and 80 corridor diffusers.")
 		return
-	var fixture_material := interior_ceilings.get_surface_override_material(6) as StandardMaterial3D
+	var fixture_material := interior_floors.get_surface_override_material(5) as StandardMaterial3D
 	if fixture_material == null or fixture_material.albedo_texture != null or not fixture_material.emission_enabled or fixture_material.emission_energy_multiplier <= 0.0:
-		_fail("Recessed ceiling diffusers must use one textureless warm emissive material surface.")
+		_fail("Flush ceiling light panels must use one textureless warm emissive material surface on the shared floor mesh.")
 		return
 	if fixture_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
 		_fail("Recessed diffusers must remain consistently visible without expensive lighting.")
