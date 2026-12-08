@@ -12,6 +12,7 @@ const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const CircularBuildingWarpScript = preload("res://scripts/world/circular_building_warp.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
 const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
@@ -794,7 +795,13 @@ func _build_elevator_system() -> void:
 			var record: Dictionary = elevator_records[elevator_index]
 			var elevator_room := Node3D.new()
 			elevator_room.name = "ElevatorShaftRoom_%02d" % (elevator_index + 1)
-			elevator_room.position = Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
+			var elevator_origin := Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
+			if building_shape == "Circle":
+				elevator_room.transform = CircularBuildingWarpScript._warp_transform(
+					Transform3D(Basis.IDENTITY, elevator_origin), building_size
+				)
+			else:
+				elevator_room.position = elevator_origin
 			elevator_room.set_meta("is_dedicated_elevator_shaft_room", true)
 			elevator_room.set_meta("excluded_from_normal_room_count", true)
 			elevator_room.set_meta("elevator_shaft_index", elevator_index)
@@ -814,7 +821,8 @@ func _build_elevator_system() -> void:
 			lift.set_meta("excluded_from_normal_room_count", true)
 			lift.set("floor_count", floor_count)
 			elevator_room.add_child(lift)
-			lift.call("initialize", player, building_size.x, true)
+			var elevator_footprint_width := minf(building_size.x, building_size.y) if building_shape == "Circle" else building_size.x
+			lift.call("initialize", player, elevator_footprint_width, true)
 			elevator_systems.append(lift)
 		if not elevator_systems.is_empty():
 			elevator_system = elevator_systems[0]
@@ -952,6 +960,36 @@ func _build_worksite_floor() -> void:
 
 	var ground_geometry := SurfaceTool.new()
 	ground_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if building_shape == "Circle":
+		# Fill the space between the real circular footprint and the surrounding
+		# rectangular worksite ground, without leaving corner gaps.
+		var radius := minf(building_size.x, building_size.y) * 0.5
+		var half_width := building_size.x * 0.5
+		var half_depth := building_size.y * 0.5
+		var ring_segments := 96
+		for segment_index in range(ring_segments):
+			var angle_a := TAU * float(segment_index) / float(ring_segments)
+			var angle_b := TAU * float(segment_index + 1) / float(ring_segments)
+			var direction_a := Vector2(cos(angle_a), sin(angle_a))
+			var direction_b := Vector2(cos(angle_b), sin(angle_b))
+			var distance_a := minf(
+				half_width / maxf(0.0001, absf(direction_a.x)),
+				half_depth / maxf(0.0001, absf(direction_a.y))
+			)
+			var distance_b := minf(
+				half_width / maxf(0.0001, absf(direction_b.x)),
+				half_depth / maxf(0.0001, absf(direction_b.y))
+			)
+			var inner_a := direction_a * radius
+			var inner_b := direction_b * radius
+			var outer_a := direction_a * distance_a
+			var outer_b := direction_b * distance_b
+			ground_geometry.add_vertex(Vector3(inner_a.x, 0.0, inner_a.y))
+			ground_geometry.add_vertex(Vector3(outer_b.x, 0.0, outer_b.y))
+			ground_geometry.add_vertex(Vector3(outer_a.x, 0.0, outer_a.y))
+			ground_geometry.add_vertex(Vector3(inner_a.x, 0.0, inner_a.y))
+			ground_geometry.add_vertex(Vector3(inner_b.x, 0.0, inner_b.y))
+			ground_geometry.add_vertex(Vector3(outer_b.x, 0.0, outer_b.y))
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "TestFactoryGroundCollider"
 	ground_body.position.y = -0.5
@@ -986,6 +1024,12 @@ func _build_worksite_floor() -> void:
 		push_error("[TestFactory] Ground perimeter mesh could not be generated.")
 		return
 	floor_visual.mesh = ground_mesh
+	if building_shape == "Circle":
+		var circular_ground_collision := CollisionShape3D.new()
+		circular_ground_collision.name = "CircularWorksiteGroundCollision"
+		circular_ground_collision.position.y = 0.5
+		circular_ground_collision.shape = ground_mesh.create_trimesh_shape()
+		ground_body.add_child(circular_ground_collision)
 
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#69735F")
@@ -1038,8 +1082,12 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
+func _get_building_front_edge_metres() -> float:
+	return minf(building_size.x, building_size.y) * 0.5 if building_shape == "Circle" else building_size.y * 0.5
+
+
 func _update_entrance_approach_positions() -> void:
-	var approach_z := building_size.y * 0.5 + 4.0
+	var approach_z := _get_building_front_edge_metres() + 4.0
 	var approach := find_child("TestFactoryEntranceApproach", true, false) as Node3D
 	if is_instance_valid(approach):
 		approach.position.z = approach_z
@@ -1055,7 +1103,7 @@ func _build_entrance_approach() -> void:
 	var approach_mesh := PlaneMesh.new()
 	approach_mesh.size = Vector2(8.0, 8.0)
 	approach.mesh = approach_mesh
-	approach.position = Vector3(0.0, 0.012, building_size.y * 0.5 + 4.0)
+	approach.position = Vector3(0.0, 0.012, _get_building_front_edge_metres() + 4.0)
 	var approach_material := StandardMaterial3D.new()
 	approach_material.albedo_color = Color("#858A83")
 	approach_material.roughness = 1.0
@@ -1073,7 +1121,7 @@ func _build_entrance_approach() -> void:
 		var marker_mesh := BoxMesh.new()
 		marker_mesh.size = Vector3(0.10, 0.018, 7.0)
 		marker.mesh = marker_mesh
-		marker.position = Vector3(side * 3.35, 0.026, building_size.y * 0.5 + 4.0)
+		marker.position = Vector3(side * 3.35, 0.026, _get_building_front_edge_metres() + 4.0)
 		marker.material_override = marker_material
 		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		marker.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -1618,6 +1666,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("footprint_metres", building_size)
 	building.set_meta("footprint_width_metres", building_size.x)
 	building.set_meta("footprint_depth_metres", building_size.y)
+	building.set_meta("building_shape", building_shape)
+	building.set_meta("circular_footprint_enabled", false)
+	building.set_meta("circular_central_void", false)
+	building.set_meta("building_shape_geometry_profile", "orthogonal_square_footprint")
 	building.set_meta("map_dimensions_metres", map_size)
 	building.set_meta("floor_count", floor_count)
 	var building_floor_features := BuildingEngineScript.get_floor_function_availability(floor_count)
@@ -3177,7 +3229,19 @@ func _build_test_factory_building() -> void:
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
-
+	if building_shape == "Circle":
+		var circular_result := CircularBuildingWarpScript.apply_to_building(self, building, building_size)
+		if not bool(circular_result.get("ok", false)):
+			push_error("[TestFactory] Circular building geometry could not be generated: %s" % str(circular_result.get("error", "Unknown geometry error.")))
+			return
+		set_meta("circular_building_geometry_generated", true)
+		set_meta("circular_building_diameter_metres", float(circular_result.get("diameter", 0.0)))
+	else:
+		building.set_meta("building_shape", "Square")
+		building.set_meta("circular_footprint_enabled", false)
+		building.set_meta("circular_central_void", false)
+		building.set_meta("building_shape_geometry_profile", "orthogonal_square_footprint")
+		set_meta("circular_building_geometry_generated", false)
 
 
 func _append_partition_detail_run(
@@ -7149,6 +7213,17 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var balcony: Dictionary = balcony_data[balcony_index]
 	var center_x := float(balcony.get("center_along_wall", 0.0))
 	var floor_y := float(balcony.get("floor_y", 0.0))
+	if balcony.has("circular_door_center"):
+		var circular_center: Vector3 = balcony["circular_door_center"]
+		var circular_basis: Basis = (balcony["circular_door_basis"] as Basis).orthonormalized()
+		var circular_side := -1.0 if leaf_index == 0 else 1.0
+		var circular_moving_panel := int(balcony_door_moving_panel_indices.get(balcony_index, 0))
+		var circular_slide_direction := float(balcony_door_slide_directions.get(balcony_index, 1.0))
+		var circular_slide := BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0) * circular_slide_direction if leaf_index == circular_moving_panel else 0.0
+		var circular_track_offset := BALCONY_DOOR_TRACK_OFFSET if leaf_index == 0 else -BALCONY_DOOR_TRACK_OFFSET
+		var circular_position := circular_center + circular_basis.x * (circular_side * BALCONY_DOOR_WIDTH * 0.25 + circular_slide)
+		circular_position += circular_basis.z * (WALL_THICKNESS * 0.5 + 0.075 + circular_track_offset)
+		return Transform3D(circular_basis, circular_position)
 	var wall_z := float(balcony.get("fixed_wall_position", building_size.y * 0.5))
 	var outward := signf(wall_z)
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
@@ -8418,7 +8493,7 @@ func _append_partition_with_doors(
 func _build_character() -> void:
 	player = CharacterBody3D.new()
 	player.name = "PlayerCharacter"
-	player.position = Vector3(0.0, 0.0, building_size.y * 0.5 + 6.0)
+	player.position = Vector3(0.0, 0.0, _get_building_front_edge_metres() + 6.0)
 	player.collision_layer = 1
 	player.collision_mask = 1
 	player.floor_snap_length = 0.28
@@ -9191,9 +9266,7 @@ func _record_build_configuration_failure(stage: String, message: String, request
 
 
 func supports_building_shape(shape: String) -> bool:
-	# The Worksite shape catalogue/capacity preview is present, but this live
-	# Test Factory geometry generator currently builds the Square footprint only.
-	return BuildingShapeProfiles.normalise(shape) == DEFAULT_BUILDING_SHAPE
+	return BuildingShapeProfiles.SHAPES.has(shape)
 
 
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
@@ -9332,8 +9405,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			% [roundi(original_requested_depth), roundi(requested_building_depth), requested_floor_count]
 		)
 	set_meta("last_build_configuration_automatic_adjustments", automatic_adjustments.duplicate())
-	if requested_building_shape != DEFAULT_BUILDING_SHAPE:
-		return _record_build_configuration_failure("building_shape_generation", "The selected shape is listed in the Worksite picker, but the live Test Factory generator currently builds Square footprints only. Shape-specific shell, room and circulation geometry remains a blocker.", requested_configuration)
 	# Capacity depends on the configuration being requested, not the factory's
 	# previous floor count. In particular, a one-floor 10 × 10 m building has
 	# no stairwell reservation even when rebuilding from a multi-floor preview.
@@ -9377,7 +9448,8 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var next_interior_gradient_color := Color.from_string("#" + interior_gradient_hex, interior_paint_gradient_color)
 	var next_floor_color := Color.from_string("#" + floor_hex, floor_color)
 	var structure_changed := (
-		requested_floor_count != floor_count
+		requested_building_shape != building_shape
+		or requested_floor_count != floor_count
 		or requested_rooms_per_floor != rooms_per_floor
 		or not is_equal_approx(requested_building_width, building_size.x)
 		or not is_equal_approx(requested_building_depth, building_size.y)
@@ -9516,7 +9588,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	_update_entrance_approach_positions()
 	if is_instance_valid(player):
 		player.velocity = Vector3.ZERO
-		player.global_position = Vector3(0.0, 0.0, building_size.y * 0.5 + 6.0)
+		player.global_position = Vector3(0.0, 0.0, _get_building_front_edge_metres() + 6.0)
 		player.reset_physics_interpolation()
 	_build_test_factory_building()
 
