@@ -88,8 +88,9 @@ func _run_test_factory_test() -> void:
 		return
 	if int(elevator_system.get_meta("elevator_count", -1)) != 1 or int(elevator_system.get_meta("floor_count", -1)) != 10:
 		_fail("The Test Factory must have one lift serving all ten floors.")
-	if int(factory.find_child("TestBuilding01", true, false).get_meta("elevator_facade_door_opening_count", -1)) != 1:
-		_fail("Multi-floor buildings must preserve one east-side elevator opening and one west-side stair entrance.")
+	var vertical_access_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if int(vertical_access_building.get_meta("elevator_facade_door_opening_count", -1)) != 0 or int(vertical_access_building.get_meta("staircase_facade_door_opening_count", -1)) != 0 or not bool(vertical_access_building.get_meta("elevator_facade_openings_covered", false)) or not bool(vertical_access_building.get_meta("side_facade_legacy_vertical_access_openings_removed", false)):
+		_fail("Multi-floor buildings must close the obsolete east-side elevator and west-side staircase facade openings because vertical access is internal.")
 		return
 	if int(elevator_system.get_meta("landing_count", -1)) != 10 or int(elevator_system.get_meta("landing_door_leaf_count", -1)) != 20:
 		_fail("Each lift must have a separate landing door at every floor.")
