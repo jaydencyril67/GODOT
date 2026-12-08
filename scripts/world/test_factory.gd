@@ -2779,7 +2779,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	visual.set_meta("megacolumn_count", 0)
 	visual.set_meta("secondary_structural_column_count", 0 if building_body_type == "Skyscraper Body" else 20)
-	visual.set_meta("vertical_structural_column_count", int(building.get_meta("curtainwall_vertical_mullion_run_count", 0)) if building_body_type == "Skyscraper Body" else 24)
+	visual.set_meta("vertical_structural_column_count", int(building.get_meta("curtainwall_vertical_mullion_run_count", 0)) if building_body_type == "Skyscraper Body" else int(building.get_meta("vertical_pier_count", 0)))
 	visual.set_meta("curtainwall_panel_count", int(building.get_meta("curtainwall_panel_count", 0)))
 	visual.set_meta("curtainwall_spandrel_panel_count", int(building.get_meta("curtainwall_spandrel_panel_count", 0)))
 	visual.set_meta("curtainwall_integrated_mullions", building_body_type == "Skyscraper Body")
@@ -4442,6 +4442,7 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 	var inner_pier_center := CORRIDOR_HALF_WIDTH + maxf(0.5, room_depth * 0.10)
 	var candidates: Array[float] = [
 		-outer_pier_center, -window_pair_midpoint, -inner_pier_center,
+		0.0,
 		inner_pier_center, window_pair_midpoint, outer_pier_center
 	]
 	var opening_records: Array[Dictionary] = []
