@@ -117,24 +117,6 @@ jobs:
       pass_marker: "CIRCULAR_BUILDING_SMOKE_TEST: PASS"
       log_name: circular-building-smoke.log
 
-  building-worksite-shape-smoke:
-    name: Building Worksite Square/Circle selection and two-shape catalogue
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Building Worksite Square and Circle shape picker regression
-      script_path: scripts/tests/building_worksite_smoke.gd
-      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
-      log_name: building-worksite-shape-smoke.log
-
-  circular-building-smoke:
-    name: Live circular building mesh, interior floor and collision generation
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Circular building geometry and Square restoration
-      script_path: scripts/tests/circular_building_smoke.gd
-      pass_marker: "CIRCULAR_BUILDING_SMOKE_TEST: PASS"
-      log_name: circular-building-smoke.log
-
   building-internal-layout-smoke:
     name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
