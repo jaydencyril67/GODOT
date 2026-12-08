@@ -236,8 +236,8 @@ func _run_test_factory_test() -> void:
 		return
 	var nearby_west: Dictionary = elevator_system.call("get_nearby_target", Vector3(-23.0, 0.0, 0.0))
 	var nearby_east: Dictionary = elevator_system.call("get_nearby_target", Vector3(23.0, 0.0, 0.0))
-	if not nearby_west.is_empty() or nearby_east.is_empty() or int(nearby_east.get("elevator_index", -1)) != 0:
-		_fail("Only the east corridor end must resolve to the single elevator call point; the west end is reserved for the staircase.")
+	if nearby_west.is_empty() or not nearby_east.is_empty() or int(nearby_west.get("elevator_index", -1)) != 0:
+		_fail("Only the west corridor end must resolve to the single elevator call point; the east end is reserved for the internal staircase core.")
 		return
 	print("TFSMOKE_STAGE: ELEVATOR_STRUCTURE_CHECKED")
 	elevator_system.call("request_floor", 0, 1)
