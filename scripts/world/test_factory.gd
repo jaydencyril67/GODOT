@@ -27,6 +27,8 @@ const FLOOR_TO_FLOOR_HEIGHT := 3.6
 const FLOOR_SLAB_THICKNESS := 0.20
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const POP_UNDERSIDE_SURFACE_INSET_METRES := 0.012
+const POP_SUSPENDED_CEILING_DROP_METRES := 0.18
+const POP_PROFILE_EDGE_DROP_METRES := PopCeilingBuilder.PERIMETER_RECESS_DEPTH_METRES
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
 # Walls begin 4 cm below the floor datum; add that embed back so their top
@@ -176,9 +178,9 @@ const STAIR_RAIL_CONNECTOR_HEIGHT := 0.11
 const STAIR_RAIL_CONNECTOR_DEPTH := 0.13
 const STAIR_OPENING_MIN_X := STAIR_ROOM_MIN_X
 const STAIR_OPENING_MAX_X := STAIR_ROOM_MAX_X
-# Internal partitions share the perimeter-wall datum. Their 4 cm base embed
-# makes each room, corridor, branch and stairwell wall meet the slab underside.
-const PARTITION_HEIGHT := WALL_HEIGHT
+# Internal partitions terminate at the lowest perimeter edge of the lowered POP
+# profile. The ceiling hides the cavity above them, without an exposed head gap.
+const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES
 const PARTITION_TOP_CAP_HEIGHT := 0.055
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
@@ -1696,6 +1698,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("floor_slab_thickness_metres", FLOOR_SLAB_THICKNESS)
+	building.set_meta("pop_suspended_ceiling_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
+	building.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
+	building.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
+	building.set_meta("pop_wall_head_datum_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
@@ -2055,8 +2061,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("perimeter_wall_top_merges_with_upper_slab", true)
 	building.set_meta("perimeter_wall_top_clearance_to_upper_slab_metres", maxf(0.0, (FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS) - (WALL_HEIGHT - FLOOR_BASE_EMBED_DEPTH)))
 	building.set_meta("interior_partition_height_metres", PARTITION_HEIGHT)
-	building.set_meta("interior_partition_top_joins_upper_slab", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT))
+	building.set_meta("interior_partition_top_joins_upper_slab", false)
 	building.set_meta("interior_partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
+	building.set_meta("interior_partition_top_joins_pop_ceiling", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES))
+	building.set_meta("interior_partition_top_clearance_to_pop_ceiling_metres", (FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES) - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
 	building.set_meta("interior_partition_door_headers_enabled", true)
 	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
 	building.set_meta("interior_partition_door_header_count", total_room_door_count + (floor_count * (elevator_count + staircase_count) if floor_count > 1 else 0))
@@ -3003,7 +3011,12 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
 	interior_floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	interior_floor_visual.set_meta("ceiling_underside_replaced", true)
-	interior_floor_visual.set_meta("pop_geometry_mode", "integrated_slab_underside_with_extruded_gypsum_mouldings")
+	interior_floor_visual.set_meta("pop_geometry_mode", "suspended_pop_ceiling_below_structural_slab_shared_batch")
+	interior_floor_visual.set_meta("suspended_ceiling_enabled", true)
+	interior_floor_visual.set_meta("pop_suspended_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
+	interior_floor_visual.set_meta("pop_total_clearance_to_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
+	interior_floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
+	interior_floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	interior_floor_visual.set_meta("physical_moulding_geometry_enabled", true)
 	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	interior_floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
@@ -3037,9 +3050,11 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
 	interior_wall_visual.set_meta("floor_count", floor_count)
 	interior_wall_visual.set_meta("partition_height_metres", PARTITION_HEIGHT)
-	interior_wall_visual.set_meta("partition_top_joins_upper_slab", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT))
+	interior_wall_visual.set_meta("partition_top_joins_upper_slab", false)
 	interior_wall_visual.set_meta("partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
-	interior_wall_visual.set_meta("partition_connection_profile", "full_height_to_integrated_pop_ceiling_without_head_gap")
+	interior_wall_visual.set_meta("partition_top_joins_pop_ceiling", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES))
+	interior_wall_visual.set_meta("partition_top_clearance_to_pop_ceiling_metres", (FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES) - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
+	interior_wall_visual.set_meta("partition_connection_profile", "full_height_to_suspended_pop_ceiling_edge_without_visible_head_gap")
 	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
 	interior_wall_visual.set_meta("texture_count", 1)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
@@ -3462,7 +3477,7 @@ func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: Str
 	if not VALID_CEILING_DESIGNS.has(design_name):
 		return false
 	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
 		for is_front_row in [false, true]:
 			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
@@ -4137,7 +4152,7 @@ func _get_room_row_center_z() -> float:
 
 
 func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
-	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
 	for is_front_row in [false, true]:
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
 			var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
@@ -4147,7 +4162,7 @@ func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: 
 
 func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
 	var fixture_center_y := ceiling_y - 0.022
 	# Thin warm diffusers sit slightly above the visible gypsum plane, inside
 	# the recessed POP surrounds, so their edges do not look surface-mounted.
@@ -9601,7 +9616,12 @@ func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: Stri
 	floor_visual.set_meta("architectural_ceiling_mesh", true)
 	floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
 	floor_visual.set_meta("ceiling_underside_replaced", true)
-	floor_visual.set_meta("pop_geometry_mode", "integrated_slab_underside_with_extruded_gypsum_mouldings")
+	floor_visual.set_meta("pop_geometry_mode", "suspended_pop_ceiling_below_structural_slab_shared_batch")
+	floor_visual.set_meta("suspended_ceiling_enabled", true)
+	floor_visual.set_meta("pop_suspended_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
+	floor_visual.set_meta("pop_total_clearance_to_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
+	floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
+	floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	floor_visual.set_meta("physical_moulding_geometry_enabled", true)
 	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1))
 	floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
