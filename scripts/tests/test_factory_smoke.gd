@@ -2511,7 +2511,11 @@ func _run_test_factory_test() -> void:
 		"floor_count": 2,
 		"rooms_per_floor": 2,
 		"building_width_metres": 10,
-		"building_depth_metres": 16
+		"building_depth_metres": 16,
+		"elevators_enabled": true,
+		"elevator_count": 1,
+		"stairs_enabled": true,
+		"staircase_count": 1
 	}))
 	if not minimum_multi_floor_result:
 		_fail("A compact multi-floor request with dedicated internal vertical access must build without footprint expansion.")
