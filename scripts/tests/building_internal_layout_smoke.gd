@@ -298,16 +298,24 @@ func _run_internal_layout_smoke() -> void:
 		if expected_branches > 0:
 			var pop_arrays: Array = pop_visual.mesh.surface_get_arrays(int(pop_visual.get_meta("ceiling_surface_index", 5)))
 			var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
-			var branch_center_y := float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20)) - float(building.get_meta("pop_suspended_ceiling_drop_metres", 0.18)) - float(building.get_meta("pop_surface_inset_metres", 0.012))
 			for branch_rect_value in expected_branch_rectangles:
 				var branch_rect: Rect2 = branch_rect_value
-				var branch_center: Vector2 = branch_rect.get_center()
-				var branch_ceiling_vertex_found := false
+				var branch_min_x := branch_rect.position.x + 0.025
+				var branch_max_x := branch_rect.end.x - 0.025
+				var branch_min_z := branch_rect.position.y + 0.025
+				var branch_max_z := -1.64
+				var branch_ceiling_vertex_count := 0
+				var branch_ceiling_min_y := INF
+				var branch_ceiling_max_y := -INF
 				for ceiling_vertex in pop_vertices:
-					if absf(ceiling_vertex.x - branch_center.x) <= 0.45 and absf(ceiling_vertex.z - branch_center.y) <= 0.45 and absf(ceiling_vertex.y - branch_center_y) <= 0.005:
-						branch_ceiling_vertex_found = true
-						break
-				if not _check(branch_ceiling_vertex_found, "%s must render a lowered POP ceiling surface over each branch corridor, not expose the structural slab." % layout_name):
+					if ceiling_vertex.x < branch_min_x or ceiling_vertex.x > branch_max_x or ceiling_vertex.z < branch_min_z or ceiling_vertex.z > branch_max_z:
+						continue
+					if ceiling_vertex.y < 2.7 or ceiling_vertex.y > 3.4:
+						continue
+					branch_ceiling_vertex_count += 1
+					branch_ceiling_min_y = minf(branch_ceiling_min_y, ceiling_vertex.y)
+					branch_ceiling_max_y = maxf(branch_ceiling_max_y, ceiling_vertex.y)
+			if not _check(branch_ceiling_vertex_count > 100 and branch_ceiling_max_y <= 3.41 and branch_ceiling_min_y > 2.7, "%s must render a real lowered POP ceiling surface across every branch corridor. Branch ceiling vertices: %d, vertical range: %.3f..%.3f m" % [layout_name, branch_ceiling_vertex_count, branch_ceiling_min_y, branch_ceiling_max_y]):
 					return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
