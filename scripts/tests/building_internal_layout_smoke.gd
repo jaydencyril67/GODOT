@@ -285,10 +285,12 @@ func _run_internal_layout_smoke() -> void:
 			return
 		var pop_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 		var expected_branch_ceiling_count := int(building.get_meta("floor_count", 0)) * expected_branches
+		var expected_branch_cove_run_count := int(building.get_meta("floor_count", 0)) * (int(building.get_meta("rooms_per_floor", 0)) * 4 + 2 + expected_branches * 4)
 		if not _check(
 			pop_visual != null and pop_visual.mesh != null
-			and int(pop_visual.get_meta("pop_corridor_branch_ceiling_count", -1)) == expected_branch_ceiling_count,
-			"%s must build one suspended POP ceiling bay for every corridor branch on every floor." % layout_name
+			and int(pop_visual.get_meta("pop_corridor_branch_ceiling_count", -1)) == expected_branch_ceiling_count
+			and int(pop_visual.get_meta("ceiling_cove_led_run_count", -1)) == expected_branch_cove_run_count,
+			"%s must build a suspended POP ceiling and four cove LED runs for every corridor branch on every floor." % layout_name
 		):
 			return
 		if expected_branches > 0:
