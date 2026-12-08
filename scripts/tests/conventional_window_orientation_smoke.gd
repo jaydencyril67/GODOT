@@ -77,7 +77,7 @@ func _run_window_orientation_test() -> void:
 		or window_glass_mesh == null
 		or window_glass.material_override != shared_glass
 		or not _mesh_surface_is_xy_planar(window_glass_mesh, 0)
-		or not _mesh_surface_faces_expected_normal(window_glass_mesh, 0, Vector3.FORWARD)
+		or not _mesh_surface_has_outward_front_winding(window_glass_mesh, 0, Vector3.FORWARD)
 	):
 		_fail("All conventional operable window panes must be planar glass sheets using the exact skyscraper material.")
 		return
@@ -88,7 +88,7 @@ func _run_window_orientation_test() -> void:
 		or entrance_glazing.mesh == null
 		or entrance_glazing.material_override != shared_glass
 		or not _mesh_surface_is_xy_planar(entrance_glazing.mesh as ArrayMesh, 0)
-		or not _mesh_surface_faces_expected_normal(entrance_glazing.mesh as ArrayMesh, 0, Vector3.BACK)
+		or not _mesh_surface_has_outward_front_winding(entrance_glazing.mesh as ArrayMesh, 0, Vector3.BACK)
 		or not bool(entrance_glazing.get_meta("glazing_collision_retains_original_panel_depth", false))
 	):
 		_fail("Fixed entrance side lights and transom must render as planar skyscraper-style glass while retaining their original collision depth.")
@@ -125,7 +125,7 @@ func _run_window_orientation_test() -> void:
 		balcony_glass_mesh == null
 		or balcony_glass_mesh.get_surface_count() != 1
 		or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0)
-		or not _mesh_surface_faces_expected_panel_normals(balcony_glass_mesh, 0, expected_guard_normals)
+		or not _mesh_surface_has_outward_panel_front_winding(balcony_glass_mesh, 0, expected_guard_normals)
 	):
 		_fail("Every balcony front guard and both side guards must have exterior-facing winding; the separate box collision geometry remains intact.")
 		return
@@ -136,7 +136,7 @@ func _run_window_orientation_test() -> void:
 		or balcony_door_mesh.get_surface_count() != 2
 		or balcony_door_mesh.surface_get_material(0) != shared_glass
 		or not _mesh_surface_is_xy_planar(balcony_door_mesh, 0)
-		or not _mesh_surface_faces_expected_normal(balcony_door_mesh, 0, Vector3.BACK)
+		or not _mesh_surface_has_outward_front_winding(balcony_door_mesh, 0, Vector3.BACK)
 	):
 		_fail("Balcony sliding-door glass must be an outward-facing planar sheet on its own surface, with the existing frame on surface 1.")
 		return
@@ -172,7 +172,7 @@ func _run_window_orientation_test() -> void:
 		_fail("Skyscraper curtain-wall glass winding must face outward on front, rear, left and right elevations.")
 		return
 	var awning_pane_mesh := factory.call("_create_skyscraper_awning_window_pane_mesh", 2.4, 1.8) as ArrayMesh
-	if awning_pane_mesh == null or not _mesh_surface_faces_expected_normal(awning_pane_mesh, 0, Vector3.BACK):
+	if awning_pane_mesh == null or not _mesh_surface_has_outward_front_winding(awning_pane_mesh, 0, Vector3.BACK):
 		_fail("Skyscraper operable awning glass must retain an outward-facing local front surface.")
 		return
 	for outward_normal in [Vector3.BACK, Vector3.FORWARD]:
@@ -222,7 +222,9 @@ func _fail(message: String) -> void:
 
 
 
-func _mesh_surface_faces_expected_normal(mesh: ArrayMesh, surface_index: int, expected_normal: Vector3) -> bool:
+func _mesh_surface_has_outward_front_winding(mesh: ArrayMesh, surface_index: int, expected_normal: Vector3) -> bool:
+	# Godot uses clockwise triangle winding for front faces. The right-hand
+	# cross product therefore points opposite the intended outward normal.
 	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
 		return false
 	var arrays := mesh.surface_get_arrays(surface_index)
@@ -238,12 +240,12 @@ func _mesh_surface_faces_expected_normal(mesh: ArrayMesh, surface_index: int, ex
 		var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
 		var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
 		var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
-		if normal.length_squared() < 0.99 or normal.dot(expected_normal.normalized()) < 0.999:
+		if normal.length_squared() < 0.99 or normal.dot(expected_normal.normalized()) > -0.999:
 			return false
 	return true
 
 
-func _mesh_surface_faces_expected_panel_normals(mesh: ArrayMesh, surface_index: int, expected_normals: Array[Vector3]) -> bool:
+func _mesh_surface_has_outward_panel_front_winding(mesh: ArrayMesh, surface_index: int, expected_normals: Array[Vector3]) -> bool:
 	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
 		return false
 	var arrays := mesh.surface_get_arrays(surface_index)
@@ -262,7 +264,7 @@ func _mesh_surface_faces_expected_panel_normals(mesh: ArrayMesh, surface_index: 
 			var ib := int(indices[start + 1]) if not indices.is_empty() else start + 1
 			var ic := int(indices[start + 2]) if not indices.is_empty() else start + 2
 			var normal := (vertices[ib] - vertices[ia]).cross(vertices[ic] - vertices[ia]).normalized()
-			if normal.length_squared() < 0.99 or normal.dot(expected) < 0.999:
+			if normal.length_squared() < 0.99 or normal.dot(expected) > -0.999:
 				return false
 	return true
 
@@ -293,7 +295,7 @@ func _mesh_surface_faces_box_outward(mesh: ArrayMesh, half_width: float, half_de
 			expected = Vector3(0.0, 0.0, signf(a.z))
 		else:
 			return false
-		if normal.length_squared() < 0.99 or normal.dot(expected) < 0.999:
+		if normal.length_squared() < 0.99 or normal.dot(expected) > -0.999:
 			return false
 	return true
 
