@@ -176,7 +176,10 @@ const STAIR_RAIL_CONNECTOR_HEIGHT := 0.11
 const STAIR_RAIL_CONNECTOR_DEPTH := 0.13
 const STAIR_OPENING_MIN_X := STAIR_ROOM_MIN_X
 const STAIR_OPENING_MAX_X := STAIR_ROOM_MAX_X
-const PARTITION_HEIGHT := 3.0
+# Internal partitions share the perimeter-wall datum. Their 4 cm base embed
+# makes each room, corridor, branch and stairwell wall meet the slab underside.
+const PARTITION_HEIGHT := WALL_HEIGHT
+const PARTITION_TOP_CAP_HEIGHT := 0.055
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
 const MIN_ROOMS_PER_FLOOR := 2
@@ -1692,6 +1695,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_body_available", bool(building_floor_features["skyscraper_body"]))
 	building.set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
+	building.set_meta("floor_slab_thickness_metres", FLOOR_SLAB_THICKNESS)
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
@@ -2050,6 +2054,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("perimeter_wall_height_metres", WALL_HEIGHT)
 	building.set_meta("perimeter_wall_top_merges_with_upper_slab", true)
 	building.set_meta("perimeter_wall_top_clearance_to_upper_slab_metres", maxf(0.0, (FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS) - (WALL_HEIGHT - FLOOR_BASE_EMBED_DEPTH)))
+	building.set_meta("interior_partition_height_metres", PARTITION_HEIGHT)
+	building.set_meta("interior_partition_top_joins_upper_slab", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT))
+	building.set_meta("interior_partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
 	building.set_meta("interior_partition_door_headers_enabled", true)
 	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
 	building.set_meta("interior_partition_door_header_count", total_room_door_count + (floor_count * (elevator_count + staircase_count) if floor_count > 1 else 0))
@@ -3029,6 +3036,10 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
 	interior_wall_visual.set_meta("floor_count", floor_count)
+	interior_wall_visual.set_meta("partition_height_metres", PARTITION_HEIGHT)
+	interior_wall_visual.set_meta("partition_top_joins_upper_slab", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT))
+	interior_wall_visual.set_meta("partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
+	interior_wall_visual.set_meta("partition_connection_profile", "full_height_to_integrated_pop_ceiling_without_head_gap")
 	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
 	interior_wall_visual.set_meta("texture_count", 1)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
@@ -3407,7 +3418,7 @@ func _append_partition_detail_run(
 
 	# A narrow top cap gives every partition a finished edge without adding a node per wall.
 	_append_axis_box(tool, unit_box, axis, fixed_position, start, finish,
-		0.055, PARTITION_HEIGHT - 0.025, PARTITION_THICKNESS + 0.04, floor_y - FLOOR_BASE_EMBED_DEPTH)
+		PARTITION_TOP_CAP_HEIGHT, PARTITION_HEIGHT - PARTITION_TOP_CAP_HEIGHT * 0.5, PARTITION_THICKNESS + 0.04, floor_y - FLOOR_BASE_EMBED_DEPTH)
 
 	if add_door_frames:
 		for center in sorted_centers:
