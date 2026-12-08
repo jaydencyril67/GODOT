@@ -6933,7 +6933,12 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 		floor_y + BALCONY_DOOR_HEIGHT * 0.5,
 		wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075 + track_offset)
 	)
-	return Transform3D(Basis.IDENTITY, panel_position)
+	# The reusable door mesh is authored with its +Z face pointing outward.
+	# Rear-elevation doors need a 180-degree Y rotation so that the same local
+	# reflective face remains on the exterior without changing the door tracks
+	# or the world-space sliding direction.
+	var outward_basis := Basis.IDENTITY if outward > 0.0 else Basis(Vector3.UP, PI)
+	return Transform3D(outward_basis, panel_position)
 
 
 func _build_balcony_door_system(building: Node3D) -> void:
