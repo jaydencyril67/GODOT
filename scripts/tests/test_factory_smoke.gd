@@ -1008,11 +1008,11 @@ func _run_test_factory_test() -> void:
 	if concrete_image == null or concrete_image.get_width() != 128 or concrete_image.get_height() != 128 or concrete_image.get_format() != Image.FORMAT_L8 or concrete_image.get_mipmap_count() <= 0:
 		_fail("The shared concrete map must remain one 128×128 luminance texture with generated mipmaps.")
 		return
-	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 3 or int(building_visual.get_meta("render_batch_count", -1)) != 3 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
-		_fail("The three-material exterior must remain one combined mesh with three grouped material surfaces.")
+	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 4 or int(building_visual.get_meta("render_batch_count", -1)) != 4 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
+		_fail("The four-surface exterior must remain one combined mesh, including the curved room-facing perimeter finish.")
 		return
-	if building_visual.mesh.get_surface_count() != 3 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]:
-		_fail("The conventional exterior must contain the three approved material surfaces, with no roof-crown role on the ten-floor roofless building.")
+	if building_visual.mesh.get_surface_count() != 4 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands", "curved_room_facing_perimeter_shell_cladding"]:
+		_fail("The conventional exterior must contain its four approved material surfaces, including the curved room-facing perimeter finish, with no roof-crown role on the ten-floor roofless building.")
 		return
 	if str(building.get_meta("architectural_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.5":
 		_fail("The building must identify current Stage 5.5 while preserving Stages 5.1–5.4 and all completed Stage 4 architectural work.")
