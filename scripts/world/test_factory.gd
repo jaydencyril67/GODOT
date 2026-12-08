@@ -15,7 +15,6 @@ const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profil
 const CircularBuildingWarpScript = preload("res://scripts/world/circular_building_warp.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
-const PopCeilingBuilder = preload("res://scripts/world/pop_ceiling_builder.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
@@ -26,9 +25,6 @@ const FLOOR_COUNT := 10
 const FLOOR_TO_FLOOR_HEIGHT := 3.6
 const FLOOR_SLAB_THICKNESS := 0.20
 const FLOOR_BASE_EMBED_DEPTH := 0.04
-const POP_UNDERSIDE_SURFACE_INSET_METRES := PopCeilingBuilder.SURFACE_INSET_METRES
-const POP_SUSPENDED_CEILING_DROP_METRES := PopCeilingBuilder.SUSPENDED_DROP_METRES
-const POP_PROFILE_EDGE_DROP_METRES := PopCeilingBuilder.PERIMETER_RECESS_DEPTH_METRES
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
 # Perimeter walls begin 4 cm below the floor datum; add that embed back so
@@ -37,7 +33,7 @@ const WALL_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH
 const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_OPENING_CLEARANCE := 0.12
-const POP_ROOM_DETAIL_EDGE_CLEARANCE := 0.025
+const CEILING_WALL_JOIN_OVERLAP_METRES := 0.01
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
@@ -178,9 +174,8 @@ const STAIR_RAIL_CONNECTOR_HEIGHT := 0.11
 const STAIR_RAIL_CONNECTOR_DEPTH := 0.13
 const STAIR_OPENING_MIN_X := STAIR_ROOM_MIN_X
 const STAIR_OPENING_MAX_X := STAIR_ROOM_MAX_X
-# Internal partitions terminate at the lowest perimeter edge of the lowered POP
-# profile. The ceiling hides the cavity above them, without an exposed head gap.
-const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES
+# Internal partitions reach the structural slab underside with no head gap.
+const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH
 const PARTITION_TOP_CAP_HEIGHT := 0.055
 const PARTITION_THICKNESS := 0.18
 const DEFAULT_ROOMS_PER_FLOOR := 12
@@ -221,17 +216,12 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
-const DEFAULT_POP_CEILING_COLOR := Color("#FFFFFF")
-const POP_CEILING_CONSTRUCTION_VERSION := "5.0_suspended_gypsum_mouldings"
+const DEFAULT_CEILING_COLOR := Color("#FFFFFF")
 const DARK_REFLECTIVE_GLASS_COLOR := Color("#4F91B2")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
 const DEFAULT_BUILDING_BODY_TYPE := "Conventional Body"
-const DEFAULT_CEILING_DESIGN := "Double-Step Cove Tray"
-const VALID_CEILING_DESIGNS := [
-	"Double-Step Cove Tray", "Modern Coffered Grid", "Circular Medallion Feature"
-]
 const VALID_FLOOR_DESIGNS := [
 	"Square Grid",
 	"Seamless",
@@ -543,7 +533,6 @@ var interior_paint_gradient_color := Color("#536DFE")
 var interior_paint_gradient_direction := 0
 var floor_design := DEFAULT_FLOOR_DESIGN
 var floor_color := DEFAULT_FLOOR_COLOR
-var ceiling_design := DEFAULT_CEILING_DESIGN
 var building_total_height := BUILDING_TOTAL_HEIGHT
 var window_opening_count := WINDOW_OPENING_COUNT
 var total_room_count := FLOOR_COUNT * DEFAULT_ROOMS_PER_FLOOR
@@ -756,7 +745,6 @@ func _ready() -> void:
 	_build_character()
 	_build_camera()
 	_build_interface()
-	_create_pop_debug_panel()
 	_build_elevator_system()
 	_update_camera()
 
@@ -1156,7 +1144,6 @@ func _apply_building_space_planar_uvs(source_mesh: ArrayMesh) -> ArrayMesh:
 		if vertices.is_empty():
 			push_error("[TestFactory] Stage 5.7 could not map an empty mesh surface.")
 			return source_mesh
-		# Some combined surfaces (notably appended POP/fixture arrays) arrive
 		# without normals even though their triangle data is valid. Generate
 		# per-vertex normals here instead of abandoning UV mapping for the
 		# entire mesh.
@@ -1283,7 +1270,7 @@ func _sample_seamless_floor_noise(noise: FastNoiseLite, x: float, y: float, tile
 	return lerpf(top_edge, bottom_edge, blend_y)
 
 
-func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
+func _create_flat_interior_ceiling_material() -> StandardMaterial3D:
 	if _stage_5_5_interior_ceiling_material != null:
 		return _stage_5_5_interior_ceiling_material
 	if _stage_5_5_interior_ceiling_texture == null:
@@ -1312,7 +1299,7 @@ func _create_stage_5_5_interior_ceiling_material() -> StandardMaterial3D:
 		_stage_5_5_interior_ceiling_texture = ImageTexture.create_from_image(ceiling_image)
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = DEFAULT_POP_CEILING_COLOR
+	material.albedo_color = DEFAULT_CEILING_COLOR
 	material.albedo_texture = _stage_5_5_interior_ceiling_texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.94
@@ -1698,10 +1685,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("floor_slab_thickness_metres", FLOOR_SLAB_THICKNESS)
-	building.set_meta("pop_suspended_ceiling_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
-	building.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
-	building.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
-	building.set_meta("pop_wall_head_datum_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
@@ -1728,9 +1711,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	building.set_meta("floor_design", floor_design)
 	building.set_meta("floor_color", "#" + floor_color.to_html(false).to_upper())
-	building.set_meta("ceiling_design", ceiling_design)
-	building.set_meta("building_engine_ceiling_design", ceiling_design)
-	building.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
 	building.set_meta("building_engine_floor_design", floor_design)
 	building.set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
 	building.set_meta("first_floor_room_count", rooms_per_floor)
@@ -2032,14 +2012,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_5_5_preserved", true)
 	building.set_meta("ceiling_fixture_positions_preserved", true)
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
-	building.set_meta("interior_ceiling_design_profile", _get_pop_ceiling_design_profile(ceiling_design))
-	building.set_meta("pop_ceiling_catalogue_count", VALID_CEILING_DESIGNS.size())
-	building.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
-	building.set_meta("pop_ceiling_layered_profile", "stepped_bulkhead_recessed_tray_shadow_reveal_and_moulded_return")
-	building.set_meta("pop_ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
-	building.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
-	building.set_meta("pop_ceiling_cove_lighting_integrated", true)
-	building.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
+	building.set_meta("interior_surface_profile", "flat_white_matte_ceiling_joined_to_full_height_interior_partitions")
+	building.set_meta("wall_ceiling_merged_mesh", true)
 	building.set_meta("interior_ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
 	building.set_meta("interior_ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
 	building.set_meta("interior_ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
@@ -2062,10 +2036,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("perimeter_wall_top_merges_with_upper_slab", true)
 	building.set_meta("perimeter_wall_top_clearance_to_upper_slab_metres", maxf(0.0, (FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS) - (WALL_HEIGHT - FLOOR_BASE_EMBED_DEPTH)))
 	building.set_meta("interior_partition_height_metres", PARTITION_HEIGHT)
-	building.set_meta("interior_partition_top_joins_upper_slab", false)
-	building.set_meta("interior_partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
-	building.set_meta("interior_partition_top_joins_pop_ceiling", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES))
-	building.set_meta("interior_partition_top_clearance_to_pop_ceiling_metres", (FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES) - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
+	building.set_meta("interior_partition_top_joins_upper_slab", true)
+	building.set_meta("interior_partition_top_clearance_to_upper_slab_metres", 0.0)
+	building.set_meta("interior_partition_top_joins_flat_ceiling", true)
+	building.set_meta("interior_partition_top_clearance_to_flat_ceiling_metres", 0.0)
 	building.set_meta("interior_partition_door_headers_enabled", true)
 	building.set_meta("interior_partition_door_opening_height_metres", ROOM_DOOR_HEIGHT)
 	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
@@ -2089,7 +2063,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_railing_connector_count", (floor_count - 1) * 4 * STAIR_STEPS_PER_FLIGHT)
 	building.set_meta("stair_railing_handrail_segment_count", (floor_count - 1) * 4 * (STAIR_STEPS_PER_FLIGHT - 1))
 	building.set_meta("ceiling_edge_detail_level_count", 0)
-	building.set_meta("ceiling_pop_construction_level_count", floor_count)
 	building.set_meta("stair_railing_collision_included", floor_count > 1 and stairs_enabled)
 	var internal_core_layout_for_metadata := BuildingInternalLayoutScript.get_core_room_layout(
 		building_size.x, elevator_count, staircase_count
@@ -2212,9 +2185,8 @@ func _build_test_factory_building() -> void:
 	perimeter_interior_shell_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_detail_geometry := SurfaceTool.new()
 	window_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var floor_underside_geometry := SurfaceTool.new()
-	floor_underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_record_pop_debug("SurfaceTool created", "Floor underside geometry buffer initialized.")
+	var flat_ceiling_geometry := SurfaceTool.new()
+	flat_ceiling_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_frame_geometry := SurfaceTool.new()
@@ -2525,9 +2497,10 @@ func _build_test_factory_building() -> void:
 			_append_switchback_stair_geometry(external_stair_geometry, unit_box, floor_y)
 			_append_switchback_stair_surface_finishes(external_stair_surface_geometry, stair_surface_plane, floor_y)
 
-		# Stage 3.4: one fixture panel per room plus eight corridor panels per floor.
+		# Create the flat ceiling at the exact structural slab underside.
+		_append_flat_ceiling_geometry(flat_ceiling_geometry, floor_index)
+		# Keep the existing slim lighting panels flush against the ceiling.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
-		_append_pop_cove_lights(ceiling_fixture_geometry, unit_box, floor_index)
 
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
 	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
@@ -2655,6 +2628,14 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
+	flat_ceiling_geometry.generate_normals()
+	flat_ceiling_geometry.index()
+	var flat_ceiling_mesh := flat_ceiling_geometry.commit()
+	if flat_ceiling_mesh == null or flat_ceiling_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Continuous flat ceiling geometry could not be generated.")
+		return
+	flat_ceiling_mesh = _apply_building_space_planar_uvs(flat_ceiling_mesh)
+
 	var perimeter_interior_shell_mesh: ArrayMesh
 	if building_body_type == "Conventional Body":
 		perimeter_interior_shell_geometry.generate_normals()
@@ -2674,17 +2655,6 @@ func _build_test_factory_building() -> void:
 			push_error("[TestFactory] Curved perimeter window finish-detail mesh could not be generated.")
 			return
 
-	_record_pop_debug("Generating profile", "Design: %s | Floors: %d | Building: %.1f × %.1f m" % [ceiling_design, floor_count, building_size.x, building_size.y])
-	if not _append_pop_ceiling_design_geometry(floor_underside_geometry, ceiling_design):
-		push_error("[TestFactory] The selected suspended POP profile could not be generated below the structural floor slab.")
-		return
-	floor_underside_geometry.generate_normals()
-	floor_underside_geometry.index()
-	var integrated_floor_underside_arrays: Array = floor_underside_geometry.commit_to_arrays()
-	_record_pop_debug("Profile generated", "Vertex array: %d | Index array: %d" % [(integrated_floor_underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() if not integrated_floor_underside_arrays.is_empty() else 0, (integrated_floor_underside_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if not integrated_floor_underside_arrays.is_empty() else 0])
-	if integrated_floor_underside_arrays.is_empty() or (integrated_floor_underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		push_error("[TestFactory] POP floor-slab underside arrays could not be generated.")
-		return
 
 	# Keep a legacy empty surface; the real stairs are in the external tower.
 	# Preserve the required mesh surface without extending the building bounds below grade.
@@ -2773,17 +2743,12 @@ func _build_test_factory_building() -> void:
 	ceiling_fixture_geometry.index()
 	var ceiling_fixture_arrays: Array = ceiling_fixture_geometry.commit_to_arrays()
 	if ceiling_fixture_arrays.is_empty() or (ceiling_fixture_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		push_error("[TestFactory] Combined recessed ceiling diffuser arrays could not be generated.")
+		push_error("[TestFactory] Combined flush ceiling-light arrays could not be generated.")
 		return
-	# The POP relief replaces the omitted bottom faces of the actual slab geometry.
-	# Both surfaces are added as raw arrays to the original floor ArrayMesh. No
-	# intermediate POP mesh resource or detached ceiling object is created.
-	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, integrated_floor_underside_arrays)
-	_record_pop_debug("Underside attached", "POP geometry appended to combined floor mesh. Surface count: %d" % combined_floor_mesh.get_surface_count())
 	combined_floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ceiling_fixture_arrays)
 	combined_floor_mesh = _apply_building_space_planar_uvs(combined_floor_mesh)
-	if combined_floor_mesh.get_surface_count() != 7:
-		push_error("[TestFactory] Structural plates, POP underside and recessed fixtures must share exactly seven surfaces.")
+	if combined_floor_mesh.get_surface_count() != 6:
+		push_error("[TestFactory] Structural plates, walking finishes and flush ceiling lights must share exactly six floor surfaces.")
 		return
 
 	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
@@ -2954,8 +2919,7 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_surface_override_material(2, room_floor_material)
 	interior_floor_visual.set_surface_override_material(3, corridor_floor_material)
 	interior_floor_visual.set_surface_override_material(4, stair_surface_finish_material)
-	interior_floor_visual.set_surface_override_material(5, _create_stage_5_5_interior_ceiling_material())
-	interior_floor_visual.set_surface_override_material(6, _create_ceiling_fixture_material())
+	interior_floor_visual.set_surface_override_material(5, _create_ceiling_fixture_material())
 	interior_floor_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_floor_visual.set_meta("floor_plate_count", floor_count)
@@ -2993,73 +2957,43 @@ func _build_test_factory_building() -> void:
 	interior_floor_visual.set_meta("stair_finish_profile", "selected_floor_design_and_color_on_all_tread_and_landing_top_surfaces")
 	interior_floor_visual.set_meta("floor_finish_profile", "selected_floor_design_on_every_walkable_room_corridor_and_stair_top_surface_with_0_8m_base_tile_scale")
 	building.add_child(interior_floor_visual)
-	_record_pop_debug("Ceiling mesh attached", "TestBuildingInteriorFloors added to building. Surface count: %d" % (interior_floor_visual.mesh.get_surface_count() if interior_floor_visual.mesh != null else 0))
-	interior_floor_visual.set_meta("ceiling_floor_count", floor_count)
-	interior_floor_visual.set_meta("ceiling_region_count", (floor_count - 1) * 4 + 1)
-	interior_floor_visual.set_meta("ceiling_texture_count", 1)
-	interior_floor_visual.set_meta("finish_stage", "5.5")
-	interior_floor_visual.set_meta("texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
-	interior_floor_visual.set_meta("finish_profile", "pure_white_matte_gypsum_with_extruded_architectural_mouldings")
-	interior_floor_visual.set_meta("pop_ceiling_color", "#" + DEFAULT_POP_CEILING_COLOR.to_html(false).to_upper())
-	interior_floor_visual.set_meta("ceiling_design", ceiling_design)
-	interior_floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(ceiling_design))
-	interior_floor_visual.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
-	interior_floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
-	interior_floor_visual.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
-	interior_floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	interior_floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
-	interior_floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
-	interior_floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	interior_floor_visual.set_meta("pop_geometry_integrated", true)
-	interior_floor_visual.set_meta("architectural_ceiling_mesh", true)
-	interior_floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
-	interior_floor_visual.set_meta("ceiling_underside_replaced", true)
-	interior_floor_visual.set_meta("pop_geometry_mode", "suspended_pop_ceiling_below_structural_slab_shared_batch")
-	interior_floor_visual.set_meta("suspended_ceiling_enabled", true)
-	interior_floor_visual.set_meta("pop_suspended_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
-	interior_floor_visual.set_meta("pop_total_clearance_to_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
-	interior_floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
-	interior_floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
-	interior_floor_visual.set_meta("physical_moulding_geometry_enabled", true)
-	interior_floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1 + _get_corridor_branch_rectangles().size()))
-	interior_floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
-	interior_floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
-	interior_floor_visual.set_meta("separate_ceiling_mesh_count", 0)
-	interior_floor_visual.set_meta("room_bounds_enforced", true)
-	interior_floor_visual.set_meta("stairwell_void_clearance_enforced", true)
-	interior_floor_visual.set_meta("render_batch_count", 1)
-	interior_floor_visual.set_meta("pop_gypsum_finish", true)
-	interior_floor_visual.set_meta("fixture_material_surface_index", 6)
-	interior_floor_visual.set_meta("fixture_count", floor_count * (rooms_per_floor + 8))
-	interior_floor_visual.set_meta("room_fixture_count", floor_count * rooms_per_floor)
-	interior_floor_visual.set_meta("corridor_fixture_count", floor_count * 8)
-	interior_floor_visual.set_meta("ceiling_panel_frame_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
-	interior_floor_visual.set_meta("ceiling_nested_room_panel_frame_count", floor_count * rooms_per_floor)
-	interior_floor_visual.set_meta("ceiling_fixture_surround_count", floor_count * (rooms_per_floor + 8))
-	interior_floor_visual.set_meta("ceiling_transition_detail_level_count", floor_count)
-	interior_floor_visual.set_meta("ceiling_detail_finish_stage", "5.5")
-	interior_floor_visual.set_meta("ceiling_surface_index", 5)
-	interior_floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
 
 	var interior_wall_material := _create_stage_5_4_interior_wall_material().duplicate() as StandardMaterial3D
 	interior_wall_material.albedo_color = interior_paint_color
 
+	var combined_interior_mesh := ArrayMesh.new()
+	combined_interior_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, interior_wall_mesh.surface_get_arrays(0))
+	combined_interior_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat_ceiling_mesh.surface_get_arrays(0))
+	combined_interior_mesh = _apply_building_space_planar_uvs(combined_interior_mesh)
+	if combined_interior_mesh.get_surface_count() != 2:
+		push_error("[TestFactory] Interior walls and flat ceiling must share one combined mesh.")
+		return
+	var flat_ceiling_material := _create_flat_interior_ceiling_material()
 	var interior_wall_visual := MeshInstance3D.new()
 	interior_wall_visual.name = "TestBuildingInteriorWalls"
-	interior_wall_visual.mesh = interior_wall_mesh
-	interior_wall_visual.material_override = interior_wall_material
+	interior_wall_visual.mesh = combined_interior_mesh
+	interior_wall_visual.set_surface_override_material(0, interior_wall_material)
+	interior_wall_visual.set_surface_override_material(1, flat_ceiling_material)
 	interior_wall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_wall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
+	interior_wall_visual.set_meta("wall_ceiling_merged_mesh", true)
+	interior_wall_visual.set_meta("flat_ceiling_integrated", true)
+	interior_wall_visual.set_meta("ceiling_surface_index", 1)
+	interior_wall_visual.set_meta("ceiling_floor_count", floor_count)
+	interior_wall_visual.set_meta("ceiling_texture_count", 1)
+	interior_wall_visual.set_meta("ceiling_finish_stage", "5.5")
+	interior_wall_visual.set_meta("ceiling_finish_profile", "flat_white_matte_ceiling")
+	interior_wall_visual.set_meta("ceiling_plane_y_metres", FLOOR_WALL_HEIGHT)
 	interior_wall_visual.set_meta("floor_count", floor_count)
 	interior_wall_visual.set_meta("partition_height_metres", PARTITION_HEIGHT)
-	interior_wall_visual.set_meta("partition_top_joins_upper_slab", false)
-	interior_wall_visual.set_meta("partition_top_clearance_to_upper_slab_metres", FLOOR_WALL_HEIGHT - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
-	interior_wall_visual.set_meta("partition_top_joins_pop_ceiling", is_equal_approx(PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH, FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES))
-	interior_wall_visual.set_meta("partition_top_clearance_to_pop_ceiling_metres", (FLOOR_WALL_HEIGHT - POP_SUSPENDED_CEILING_DROP_METRES - POP_UNDERSIDE_SURFACE_INSET_METRES - POP_PROFILE_EDGE_DROP_METRES) - (PARTITION_HEIGHT - FLOOR_BASE_EMBED_DEPTH))
-	interior_wall_visual.set_meta("partition_connection_profile", "full_height_to_suspended_pop_ceiling_edge_without_visible_head_gap")
-	interior_wall_visual.set_meta("surface_count", interior_wall_mesh.get_surface_count())
-	interior_wall_visual.set_meta("texture_count", 1)
+	interior_wall_visual.set_meta("partition_top_joins_upper_slab", true)
+	interior_wall_visual.set_meta("partition_top_clearance_to_upper_slab_metres", 0.0)
+	interior_wall_visual.set_meta("partition_top_joins_flat_ceiling", true)
+	interior_wall_visual.set_meta("partition_top_clearance_to_flat_ceiling_metres", 0.0)
+	interior_wall_visual.set_meta("partition_connection_profile", "full_height_partitions_join_flat_ceiling_in_shared_mesh")
+	interior_wall_visual.set_meta("surface_count", combined_interior_mesh.get_surface_count())
+	interior_wall_visual.set_meta("texture_count", 2)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	interior_wall_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_1_25m_repeat")
 	# Preserve Stage 5.4 coverage metadata while the curved perimeter finish
@@ -3460,10 +3394,6 @@ func _append_partition_detail_run(
 
 
 
-func _get_pop_ceiling_design_profile(design_name: String) -> String:
-	return PopCeilingBuilder.get_profile_name(design_name)
-
-
 func _create_ceiling_fixture_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("#FFF1D5")
@@ -3476,153 +3406,121 @@ func _create_ceiling_fixture_material() -> StandardMaterial3D:
 
 
 
-func _append_pop_ceiling_design_geometry(geometry: SurfaceTool, design_name: String) -> bool:
-	if not VALID_CEILING_DESIGNS.has(design_name):
-		return false
-	for floor_index in range(floor_count):
-		var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
-		for is_front_row in [false, true]:
-			for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-				var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
-				PopCeilingBuilder.append_room_ceiling_surface(geometry, design_name, room_bounds, ceiling_y)
-				if building_shape == "Circle":
-					_append_circular_room_ceiling_extension(
-						geometry, ceiling_y,
-						float(room_record.get("left_x", 0.0)) + POP_ROOM_DETAIL_EDGE_CLEARANCE,
-						float(room_record.get("right_x", 0.0)) - POP_ROOM_DETAIL_EDGE_CLEARANCE,
-						is_front_row
-					)
-					if float(room_record.get("left_x", 0.0)) <= -building_size.x * 0.5 + 0.21:
-						_append_circular_room_side_ceiling_extension(
-							geometry, ceiling_y, room_bounds.position.y, room_bounds.end.y, false
-						)
-					if float(room_record.get("right_x", 0.0)) >= building_size.x * 0.5 - 0.21:
-						_append_circular_room_side_ceiling_extension(
-							geometry, ceiling_y, room_bounds.position.y, room_bounds.end.y, true
-					)
+func _append_flat_ceiling_geometry(geometry: SurfaceTool, floor_index: int) -> void:
+	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
+	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true
+	)
+	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false
+	)
+	var half_width := building_size.x * 0.5
+	var half_depth := building_size.y * 0.5
+	var outer_x_min := -half_width + WALL_THICKNESS * 0.5 - CEILING_WALL_JOIN_OVERLAP_METRES
+	var outer_x_max := half_width - WALL_THICKNESS * 0.5 + CEILING_WALL_JOIN_OVERLAP_METRES
+	var outer_z := half_depth - WALL_THICKNESS * 0.5 + CEILING_WALL_JOIN_OVERLAP_METRES
 
-		# The corridor is its own continuous POP bay, joined edge-to-edge with the rooms.
-		PopCeilingBuilder.append_corridor_ceiling_surface(
-			geometry, design_name, building_size.x - 0.04,
-			CORRIDOR_HALF_WIDTH * 2.0 + 0.08, ceiling_y,
-			_get_corridor_detail_centers(8)
+	for row_index in range(2):
+		var is_front_row := row_index == 0
+		var segments: Array[Vector2] = front_segments if is_front_row else rear_segments
+		var row_inner_z := CORRIDOR_HALF_WIDTH if is_front_row else -CORRIDOR_HALF_WIDTH
+		var row_outer_z := outer_z if is_front_row else -outer_z
+		for segment_index in range(segments.size()):
+			var segment := segments[segment_index]
+			var left_x := segment.x
+			var right_x := segment.y
+			if segment_index == 0 and left_x <= -half_width + 0.21:
+				left_x = outer_x_min
+			if segment_index == segments.size() - 1 and right_x >= half_width - 0.21:
+				right_x = outer_x_max
+			if right_x <= left_x + 0.05:
+				continue
+			var room_bounds: Rect2
+			if is_front_row:
+				room_bounds = Rect2(Vector2(left_x, row_inner_z), Vector2(right_x - left_x, row_outer_z - row_inner_z))
+			else:
+				room_bounds = Rect2(Vector2(left_x, row_outer_z), Vector2(right_x - left_x, row_inner_z - row_outer_z))
+			_append_flat_ceiling_region(geometry, room_bounds, ceiling_y, floor_index)
+			if building_shape == "Circle":
+				_append_circular_room_flat_ceiling_extension(geometry, ceiling_y, left_x, right_x, is_front_row)
+
+	var corridor_join := CEILING_WALL_JOIN_OVERLAP_METRES
+	var corridor_bounds := Rect2(
+		Vector2(outer_x_min, -CORRIDOR_HALF_WIDTH - corridor_join),
+		Vector2(outer_x_max - outer_x_min, CORRIDOR_HALF_WIDTH * 2.0 + corridor_join * 2.0)
+	)
+	_append_flat_ceiling_region(geometry, corridor_bounds, ceiling_y, floor_index)
+	for branch_rect in _get_corridor_branch_rectangles():
+		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
+		if branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6:
+			_append_flat_ceiling_region(geometry, branch_bounds, ceiling_y, floor_index)
+	if building_shape == "Circle":
+		_append_circular_room_side_flat_ceiling_extension(
+			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
 		)
-		# L/T branches are separate passage bays; generate a matching POP surface
-		# so their side walls also terminate directly at the ceiling perimeter.
-		for branch_rect in _get_corridor_branch_rectangles():
-			var branch_ceiling_bounds := _get_pop_corridor_branch_ceiling_bounds(branch_rect)
-			if branch_ceiling_bounds.size.x > 0.6 and branch_ceiling_bounds.size.y > 0.6:
-				PopCeilingBuilder.append_room_ceiling_surface(geometry, design_name, branch_ceiling_bounds, ceiling_y)
-		if building_shape == "Circle":
-			var corridor_bounds := Rect2(
-				Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH),
-				Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0)
-			)
-			_append_circular_room_side_ceiling_extension(
-				geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
-			)
-			_append_circular_room_side_ceiling_extension(
-				geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, true
-			)
-
-		# The stair tower is outside the shell, leaving all internal POP ceilings continuous.
-	return true
+		_append_circular_room_side_flat_ceiling_extension(
+			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, true
+		)
 
 
-func _append_stairwell_pop_ceiling_regions(
-	geometry: SurfaceTool,
-	design_name: String,
+func _get_flat_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
+	var edge := CEILING_WALL_JOIN_OVERLAP_METRES
+	var start_z := branch_rect.position.y - edge
+	var finish_z := -CORRIDOR_HALF_WIDTH - edge
+	var branch_width := branch_rect.size.x + edge * 2.0
+	var branch_depth := finish_z - start_z
+	if branch_width <= 0.6 or branch_depth <= 0.6:
+		return Rect2()
+	return Rect2(Vector2(branch_rect.position.x - edge, start_z), Vector2(branch_width, branch_depth))
+
+
+func _append_flat_ceiling_region(
+	tool: SurfaceTool,
+	bounds: Rect2,
 	ceiling_y: float,
 	floor_index: int
 ) -> void:
-	var edge := POP_ROOM_DETAIL_EDGE_CLEARANCE
-	var core_left := STAIR_OPENING_MIN_X + edge
-	var core_width := STAIR_OPENING_MAX_X - STAIR_OPENING_MIN_X - edge * 2.0
-	var core_back := -building_size.y * 0.5 + edge
-	var core_front := -CORRIDOR_HALF_WIDTH - edge
-	if core_width <= 0.6 or core_front <= core_back:
+	if bounds.size.x <= 0.05 or bounds.size.y <= 0.05:
+		return
+	if floor_index >= floor_count - 1:
+		_append_flat_ceiling_rect(tool, bounds, ceiling_y)
 		return
 
-	if floor_index == floor_count - 1:
-		PopCeilingBuilder.append_room_ceiling_surface(
-			geometry, design_name,
-			Rect2(Vector2(core_left, core_back), Vector2(core_width, core_front - core_back)),
-			ceiling_y
-		)
+	var stair_void := Rect2(
+		Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
+		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
+	)
+	if not bounds.intersects(stair_void):
+		_append_flat_ceiling_rect(tool, bounds, ceiling_y)
 		return
 
-	var rear_finish := minf(STAIR_OPENING_MIN_Z - edge, core_front)
-	if rear_finish > core_back + 0.6:
-		PopCeilingBuilder.append_room_ceiling_surface(
-			geometry, design_name,
-			Rect2(Vector2(core_left, core_back), Vector2(core_width, rear_finish - core_back)),
-			ceiling_y
-		)
-	var front_start := maxf(STAIR_OPENING_MAX_Z + edge, core_back)
-	if core_front > front_start + 0.6:
-		PopCeilingBuilder.append_room_ceiling_surface(
-			geometry, design_name,
-			Rect2(Vector2(core_left, front_start), Vector2(core_width, core_front - front_start)),
-			ceiling_y
-		)
+	var cutout := bounds.intersection(stair_void)
+	var left_width := cutout.position.x - bounds.position.x
+	var right_width := bounds.end.x - cutout.end.x
+	var lower_depth := cutout.position.y - bounds.position.y
+	var upper_depth := bounds.end.y - cutout.end.y
+	if left_width > 0.05:
+		_append_flat_ceiling_rect(tool, Rect2(bounds.position, Vector2(left_width, bounds.size.y)), ceiling_y)
+	if right_width > 0.05:
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.end.x, bounds.position.y), Vector2(right_width, bounds.size.y)), ceiling_y)
+	if lower_depth > 0.05:
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, bounds.position.y), Vector2(cutout.size.x, lower_depth)), ceiling_y)
+	if upper_depth > 0.05:
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, cutout.end.y), Vector2(cutout.size.x, upper_depth)), ceiling_y)
 
 
-func _get_room_pop_detail_bounds(
-	room_record: Dictionary,
-	is_front_row: bool,
-	floor_index: int
-) -> Rect2:
-	var left_x := float(room_record.get("left_x", 0.0)) + POP_ROOM_DETAIL_EDGE_CLEARANCE
-	var right_x := float(room_record.get("right_x", 0.0)) - POP_ROOM_DETAIL_EDGE_CLEARANCE
-	var inner_z := CORRIDOR_HALF_WIDTH + POP_ROOM_DETAIL_EDGE_CLEARANCE
-	var outer_z := building_size.y * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE
-	if right_x <= left_x or outer_z <= inner_z:
-		return Rect2()
-
-	var bounds: Rect2
-	if is_front_row:
-		bounds = Rect2(Vector2(left_x, inner_z), Vector2(right_x - left_x, outer_z - inner_z))
-	else:
-		bounds = Rect2(Vector2(left_x, -outer_z), Vector2(right_x - left_x, outer_z - inner_z))
-
-	# Upper-floor stair openings are genuine voids. Remove the intersecting
-	# rectangle from the decoration region and fit the POP profile to the
-	# largest remaining clear region, rather than bridging the opening.
-	if floor_index < floor_count - 1:
-		var stair_void := Rect2(
-			Vector2(stair_opening_min_x, STAIR_OPENING_MIN_Z),
-			Vector2(
-				stair_opening_max_x - stair_opening_min_x,
-				STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z
-			)
-		)
-		bounds = _get_largest_clear_rect(bounds, stair_void)
-	return bounds
+func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: float) -> void:
+	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
+		return
+	var p0 := Vector3(bounds.position.x, ceiling_y, bounds.position.y)
+	var p1 := Vector3(bounds.end.x, ceiling_y, bounds.position.y)
+	var p2 := Vector3(bounds.end.x, ceiling_y, bounds.end.y)
+	var p3 := Vector3(bounds.position.x, ceiling_y, bounds.end.y)
+	_append_planar_mesh_triangle(tool, p0, p2, p1)
+	_append_planar_mesh_triangle(tool, p0, p3, p2)
 
 
-func _get_largest_clear_rect(bounds: Rect2, cutout: Rect2) -> Rect2:
-	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
-		return Rect2()
-	if not bounds.intersects(cutout):
-		return bounds
-
-	var overlap := bounds.intersection(cutout)
-	var candidates: Array[Rect2] = [
-		Rect2(bounds.position, Vector2(overlap.position.x - bounds.position.x, bounds.size.y)),
-		Rect2(Vector2(overlap.end.x, bounds.position.y), Vector2(bounds.end.x - overlap.end.x, bounds.size.y)),
-		Rect2(bounds.position, Vector2(bounds.size.x, overlap.position.y - bounds.position.y)),
-		Rect2(Vector2(bounds.position.x, overlap.end.y), Vector2(bounds.size.x, bounds.end.y - overlap.end.y))
-	]
-	var largest := Rect2()
-	var largest_area := 0.0
-	for candidate in candidates:
-		if candidate.size.x <= 0.10 or candidate.size.y <= 0.10:
-			continue
-		var candidate_area := candidate.size.x * candidate.size.y
-		if candidate_area > largest_area:
-			largest = candidate
-			largest_area = candidate_area
-	return largest
 func _get_corridor_detail_centers(count: int) -> Array[float]:
 	var centers: Array[float] = []
 	var first_x := -building_size.x * 0.5 + 4.0
@@ -3957,20 +3855,6 @@ func _get_corridor_branch_rectangles() -> Array[Rect2]:
 	)
 
 
-func _get_pop_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
-	# The branch meets the main corridor at its negative-Z edge. Extend that
-	# endpoint by the same 40 mm as the main corridor ceiling and inset the
-	# remaining edges into their walls so the POP surfaces meet without gaps.
-	var edge := POP_ROOM_DETAIL_EDGE_CLEARANCE
-	var start_z := branch_rect.position.y + edge
-	var finish_z := -CORRIDOR_HALF_WIDTH - 0.04
-	var branch_width := branch_rect.size.x - edge * 2.0
-	var branch_depth := finish_z - start_z
-	if branch_width <= 0.6 or branch_depth <= 0.6:
-		return Rect2()
-	return Rect2(Vector2(branch_rect.position.x + edge, start_z), Vector2(branch_width, branch_depth))
-
-
 func _get_branch_facing_room_door_assignments(rear_row_layout: Array[Dictionary]) -> Dictionary:
 	var assignments: Dictionary = {}
 	if corridor_layout != "L-shaped" and corridor_layout != "T-shaped":
@@ -4174,25 +4058,11 @@ func _get_room_row_center_z() -> float:
 	return (CORRIDOR_HALF_WIDTH + building_size.y * 0.5) * 0.5
 
 
-func _append_pop_cove_lights(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
-	var ceiling_y := float(floor_index + 1) * FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
-	for is_front_row in [false, true]:
-		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-			var room_bounds := _get_room_pop_detail_bounds(room_record, is_front_row, floor_index)
-			PopCeilingBuilder.append_room_cove_lights(tool, unit_box, room_bounds, ceiling_y, ceiling_design)
-	PopCeilingBuilder.append_corridor_cove_lights(tool, unit_box, building_size.x - 2.0, 2.78, ceiling_y)
-	for branch_rect in _get_corridor_branch_rectangles():
-		var branch_ceiling_bounds := _get_pop_corridor_branch_ceiling_bounds(branch_rect)
-		if branch_ceiling_bounds.size.x > 0.6 and branch_ceiling_bounds.size.y > 0.6:
-			PopCeilingBuilder.append_room_cove_lights(tool, unit_box, branch_ceiling_bounds, ceiling_y, ceiling_design)
-
-
 func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-	var ceiling_y := floor_y + FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS - POP_SUSPENDED_CEILING_DROP_METRES
-	var fixture_center_y := ceiling_y - 0.022
-	# Thin warm diffusers sit slightly above the visible gypsum plane, inside
-	# the recessed POP surrounds, so their edges do not look surface-mounted.
+	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
+	var fixture_center_y := ceiling_y - 0.0125
+	# Slim warm light panels sit flush against the flat ceiling plane.
 	for is_front_row in [false, true]:
 		var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
@@ -5617,7 +5487,7 @@ func _append_circular_room_floor_extension(
 			_append_planar_mesh_triangle(tool, p1, p2, q2)
 
 
-func _append_circular_room_ceiling_extension(
+func _append_circular_room_flat_ceiling_extension(
 	tool: SurfaceTool,
 	ceiling_y: float,
 	left_x: float,
@@ -5629,22 +5499,21 @@ func _append_circular_room_ceiling_extension(
 	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
 	var half_depth := building_size.y * 0.5
 	var side_sign := 1.0 if is_front_row else -1.0
-	var inner_z := side_sign * (half_depth - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+	var inner_z := side_sign * (half_depth - CEILING_WALL_JOIN_OVERLAP_METRES)
 	var segment_count := maxi(2, ceili((right_x - left_x) / 1.0))
 	for segment_index in range(segment_count):
 		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
 		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
 		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - x0 * x0))
 		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - x1 * x1))
-		var outer_z0 := side_sign * maxf(absf(inner_z), boundary0 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
-		var outer_z1 := side_sign * maxf(absf(inner_z), boundary1 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		var outer_z0 := side_sign * maxf(absf(inner_z), boundary0 - WALL_THICKNESS * 0.5 - CEILING_WALL_JOIN_OVERLAP_METRES)
+		var outer_z1 := side_sign * maxf(absf(inner_z), boundary1 - WALL_THICKNESS * 0.5 - CEILING_WALL_JOIN_OVERLAP_METRES)
 		if absf(outer_z0 - inner_z) <= 0.001 and absf(outer_z1 - inner_z) <= 0.001:
 			continue
 		var p0 := Vector3(x0, ceiling_y, inner_z)
 		var p1 := Vector3(x0, ceiling_y, outer_z0)
 		var p2 := Vector3(x1, ceiling_y, outer_z1)
 		var p3 := Vector3(x1, ceiling_y, inner_z)
-		# POP is the room underside, so its visible face points downward.
 		if is_front_row:
 			_append_planar_mesh_triangle(tool, p0, p2, p1)
 			_append_planar_mesh_triangle(tool, p0, p3, p2)
@@ -5707,7 +5576,7 @@ func _append_circular_room_side_floor_extension(
 			_append_planar_mesh_triangle(tool, p1, q1, q2)
 
 
-func _append_circular_room_side_ceiling_extension(
+func _append_circular_room_side_flat_ceiling_extension(
 	tool: SurfaceTool,
 	ceiling_y: float,
 	start_z: float,
@@ -5719,15 +5588,15 @@ func _append_circular_room_side_ceiling_extension(
 	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
 	var half_width := building_size.x * 0.5
 	var side_sign := 1.0 if is_right_side else -1.0
-	var inner_x := side_sign * (half_width - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+	var inner_x := side_sign * (half_width - CEILING_WALL_JOIN_OVERLAP_METRES)
 	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.0))
 	for segment_index in range(segment_count):
 		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
 		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
 		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - z0 * z0))
 		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - z1 * z1))
-		var outer_x0 := side_sign * maxf(absf(inner_x), boundary0 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
-		var outer_x1 := side_sign * maxf(absf(inner_x), boundary1 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		var outer_x0 := side_sign * maxf(absf(inner_x), boundary0 - WALL_THICKNESS * 0.5 - CEILING_WALL_JOIN_OVERLAP_METRES)
+		var outer_x1 := side_sign * maxf(absf(inner_x), boundary1 - WALL_THICKNESS * 0.5 - CEILING_WALL_JOIN_OVERLAP_METRES)
 		if absf(outer_x0 - inner_x) <= 0.001 and absf(outer_x1 - inner_x) <= 0.001:
 			continue
 		var p0 := Vector3(inner_x, ceiling_y, z0)
@@ -7947,8 +7816,8 @@ func _update_window_collision(window_index: int) -> void:
 func _create_open_bottom_slab_mesh() -> ArrayMesh:
 	var geometry := SurfaceTool.new()
 	geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Five structural faces only. The underside is omitted so POP gypsum becomes
-	# the actual visible bottom skin of the slab instead of a layer below it.
+	# Five structural faces only. The flat ceiling is generated with the partitions
+	# and merged into their shared interior mesh.
 	_append_surface_quad(geometry, Vector3(-0.5, 0.5, -0.5), Vector3(-0.5, 0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(0.5, 0.5, -0.5))
 	_append_surface_quad(geometry, Vector3(-0.5, -0.5, 0.5), Vector3(0.5, -0.5, 0.5), Vector3(0.5, 0.5, 0.5), Vector3(-0.5, 0.5, 0.5))
 	_append_surface_quad(geometry, Vector3(0.5, -0.5, -0.5), Vector3(-0.5, -0.5, -0.5), Vector3(-0.5, 0.5, -0.5), Vector3(0.5, 0.5, -0.5))
@@ -9543,7 +9412,7 @@ func _apply_building_paint_visuals(
 		var solid_interior_material := interior_base_material.duplicate() as StandardMaterial3D
 		solid_interior_material.albedo_color = next_interior_color
 		interior_material = solid_interior_material
-	interior_visual.material_override = interior_material
+	interior_visual.set_surface_override_material(0, interior_material)
 	# Conventional buildings carry the curved room-facing perimeter finish as
 	# surface 3 of the combined shell mesh. It shares the same paint material as
 	# the straight interior partitions so paint changes remain visually unified.
@@ -9574,98 +9443,6 @@ func _apply_building_paint_visuals(
 	building.set_meta("interior_paint_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
 	return true
 
-
-func _build_pop_floor_underside_surface_arrays(design_name: String) -> Array:
-	if not VALID_CEILING_DESIGNS.has(design_name):
-		return []
-	var underside_geometry := SurfaceTool.new()
-	underside_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if not _append_pop_ceiling_design_geometry(underside_geometry, design_name):
-		return []
-	underside_geometry.generate_normals()
-	underside_geometry.index()
-	var underside_arrays: Array = underside_geometry.commit_to_arrays()
-	if underside_arrays.is_empty() or (underside_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		return []
-
-	var fixture_geometry := SurfaceTool.new()
-	fixture_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var unit_box := BoxMesh.new()
-	unit_box.size = Vector3.ONE
-	for floor_index in range(floor_count):
-		_append_ceiling_fixtures(fixture_geometry, unit_box, floor_index)
-		_append_pop_cove_lights(fixture_geometry, unit_box, floor_index)
-	fixture_geometry.generate_normals()
-	fixture_geometry.index()
-	var fixture_arrays: Array = fixture_geometry.commit_to_arrays()
-	if fixture_arrays.is_empty() or (fixture_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
-		return []
-	return [underside_arrays, fixture_arrays]
-
-
-func _apply_building_ceiling_visuals(building: Node3D, next_ceiling_design: String) -> bool:
-	if not is_instance_valid(building) or not VALID_CEILING_DESIGNS.has(next_ceiling_design):
-		return false
-	var floor_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-	if floor_visual == null or floor_visual.mesh == null or floor_visual.mesh.get_surface_count() != 7:
-		return false
-	var replacement_underside_surfaces: Array = _build_pop_floor_underside_surface_arrays(next_ceiling_design)
-	if replacement_underside_surfaces.size() != 2:
-		return false
-
-	var combined := ArrayMesh.new()
-	var preserved_materials: Array[Material] = []
-	for surface_index in range(5):
-		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, floor_visual.mesh.surface_get_arrays(surface_index))
-		preserved_materials.append(floor_visual.get_surface_override_material(surface_index))
-	for underside_surface_arrays in replacement_underside_surfaces:
-		combined.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, underside_surface_arrays)
-	combined = _apply_building_space_planar_uvs(combined)
-	if combined == null or combined.get_surface_count() != 7:
-		return false
-
-	floor_visual.mesh = combined
-	for surface_index in range(5):
-		floor_visual.set_surface_override_material(surface_index, preserved_materials[surface_index])
-	floor_visual.set_surface_override_material(5, _create_stage_5_5_interior_ceiling_material().duplicate() as StandardMaterial3D)
-	floor_visual.set_surface_override_material(6, _create_ceiling_fixture_material())
-	floor_visual.set_meta("surface_count", 7)
-	floor_visual.set_meta("finish_profile", "pure_white_matte_gypsum_with_extruded_architectural_mouldings")
-	floor_visual.set_meta("ceiling_design", next_ceiling_design)
-	floor_visual.set_meta("design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
-	floor_visual.set_meta("pop_ceiling_construction_version", POP_CEILING_CONSTRUCTION_VERSION)
-	floor_visual.set_meta("ceiling_cove_led_run_count", floor_count * (rooms_per_floor * 4 + 2 + _get_corridor_branch_rectangles().size() * 4))
-	floor_visual.set_meta("pop_corridor_branch_ceiling_count", floor_count * _get_corridor_branch_rectangles().size())
-	floor_visual.set_meta("ceiling_moulded_layer_count", floor_count * 3)
-	floor_visual.set_meta("recessed_tray_panel_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
-	floor_visual.set_meta("shadow_reveal_detail_count", floor_count * (rooms_per_floor + 8 + _get_corridor_branch_rectangles().size()))
-	floor_visual.set_meta("design_count", VALID_CEILING_DESIGNS.size())
-	floor_visual.set_meta("pop_geometry_integrated", true)
-	floor_visual.set_meta("architectural_ceiling_mesh", true)
-	floor_visual.set_meta("ceiling_geometry_owner", "TestBuildingInteriorFloors")
-	floor_visual.set_meta("ceiling_underside_replaced", true)
-	floor_visual.set_meta("pop_geometry_mode", "suspended_pop_ceiling_below_structural_slab_shared_batch")
-	floor_visual.set_meta("suspended_ceiling_enabled", true)
-	floor_visual.set_meta("pop_suspended_drop_metres", POP_SUSPENDED_CEILING_DROP_METRES)
-	floor_visual.set_meta("pop_total_clearance_to_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
-	floor_visual.set_meta("pop_profile_edge_drop_metres", POP_PROFILE_EDGE_DROP_METRES)
-	floor_visual.set_meta("pop_edge_world_drop_from_slab_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES + POP_PROFILE_EDGE_DROP_METRES)
-	floor_visual.set_meta("physical_moulding_geometry_enabled", true)
-	floor_visual.set_meta("physical_moulding_zone_count", floor_count * (rooms_per_floor + 1 + _get_corridor_branch_rectangles().size()))
-	floor_visual.set_meta("pop_surface_inset_metres", POP_UNDERSIDE_SURFACE_INSET_METRES)
-	floor_visual.set_meta("pop_minimum_slab_clearance_metres", POP_SUSPENDED_CEILING_DROP_METRES + POP_UNDERSIDE_SURFACE_INSET_METRES)
-	floor_visual.set_meta("separate_ceiling_mesh_count", 0)
-	floor_visual.set_meta("room_bounds_enforced", true)
-	floor_visual.set_meta("stairwell_void_clearance_enforced", true)
-	floor_visual.set_meta("render_batch_count", 1)
-	floor_visual.set_meta("pop_gypsum_finish", true)
-	floor_visual.set_meta("fixture_material_surface_index", 6)
-	floor_visual.set_meta("ceiling_surface_index", 5)
-	floor_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_2_4m_repeat")
-	building.set_meta("ceiling_design", next_ceiling_design)
-	building.set_meta("building_engine_ceiling_design", next_ceiling_design)
-	building.set_meta("interior_ceiling_design_profile", _get_pop_ceiling_design_profile(next_ceiling_design))
-	return true
 
 func _apply_building_floor_visuals(
 	building: Node3D,
@@ -9782,7 +9559,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		"interior_paint_gradient_direction", interior_paint_gradient_direction
 	))
 	var requested_floor_design := str(requested_configuration.get("floor_design", floor_design))
-	var requested_ceiling_design := str(requested_configuration.get("ceiling_design", ceiling_design))
 	var floor_hex := str(requested_configuration.get(
 		"floor_color", "#" + floor_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
@@ -9905,7 +9681,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Gradient direction must be between 0 and 3.", requested_configuration)
 	if not VALID_FLOOR_DESIGNS.has(requested_floor_design):
 		return _record_build_configuration_failure("configuration_validation", "Floor design is not supported.", requested_configuration)
-	if not VALID_CEILING_DESIGNS.has(requested_ceiling_design):
 		return _record_build_configuration_failure("configuration_validation", "Ceiling design is not supported.", requested_configuration)
 	if floor_hex.length() != 6 or not Color.html_is_valid(floor_hex):
 		return _record_build_configuration_failure("configuration_validation", "Floor color must be a valid six-digit HEX color.", requested_configuration)
@@ -9946,7 +9721,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		floor_design != requested_floor_design
 		or not floor_color.is_equal_approx(next_floor_color)
 	)
-	var ceiling_visual_changed := ceiling_design != requested_ceiling_design
 	var existing_building := find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(existing_building):
 		return _record_build_configuration_failure("preview_validation", "The existing Test Factory building node is missing.", requested_configuration)
@@ -9966,8 +9740,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			return _record_build_configuration_failure("paint_update", "Paint could not be applied to the existing exterior and interior wall surfaces.", requested_configuration)
 		if floor_visual_changed and not _apply_building_floor_visuals(existing_building, requested_floor_design, next_floor_color):
 			return _record_build_configuration_failure("floor_visual_update", "Floor design and color could not be applied to the existing floor surfaces.", requested_configuration)
-		if ceiling_visual_changed and not _apply_building_ceiling_visuals(existing_building, requested_ceiling_design):
-			return _record_build_configuration_failure("ceiling_visual_update", "The selected POP ceiling profile could not be applied to the live ceiling geometry.", requested_configuration)
 		exterior_paint_color = next_exterior_color
 		interior_paint_color = next_interior_color
 		exterior_paint_gradient_enabled = requested_exterior_gradient_enabled
@@ -9978,7 +9750,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		interior_paint_gradient_direction = requested_interior_gradient_direction
 		floor_design = requested_floor_design
 		floor_color = next_floor_color
-		ceiling_design = requested_ceiling_design
 		_sync_floor_count_derived_values()
 		set_meta("building_engine_floor_count", floor_count)
 		set_meta("building_engine_rooms_per_floor", rooms_per_floor)
@@ -9994,7 +9765,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		set_meta("building_engine_interior_paint_gradient_direction", interior_paint_gradient_direction)
 		set_meta("building_engine_floor_design", floor_design)
 		set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
-		set_meta("building_engine_ceiling_design", ceiling_design)
 		set_meta("last_build_configuration_failure", "")
 		set_meta("last_build_configuration_failure_stage", "")
 		return true
@@ -10044,7 +9814,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	interior_paint_gradient_direction = requested_interior_gradient_direction
 	floor_design = requested_floor_design
 	floor_color = next_floor_color
-	ceiling_design = requested_ceiling_design
 	_sync_floor_count_derived_values()
 	var old_ground := find_child("TestFactoryWorksiteFloor", true, false)
 	if is_instance_valid(old_ground):
@@ -10109,7 +9878,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_engine_interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("building_engine_floor_design", floor_design)
 	set_meta("building_engine_floor_color", "#" + floor_color.to_html(false).to_upper())
-	set_meta("building_engine_ceiling_design", ceiling_design)
 	set_meta("building_floor_count", floor_count)
 	set_meta("rooms_per_floor", rooms_per_floor)
 	set_meta("building_wall_height_metres", building_total_height)
@@ -10165,7 +9933,6 @@ func _open_building_worksite() -> void:
 		floor_design,
 		"#" + floor_color.to_html(false).to_upper(),
 		door_design,
-		ceiling_design,
 		building_size.x,
 		building_size.y,
 		balcony_enabled,
@@ -10318,7 +10085,6 @@ func _update_movement_diagnostics(
 
 
 func _process(delta: float) -> void:
-	_update_pop_debug_panel(delta)
 	if is_instance_valid(building_worksite):
 		return
 	_update_camera()
@@ -10399,167 +10165,3 @@ func _rotate_camera(relative_motion: Vector2) -> void:
 	camera_pitch = clampf(camera_pitch + relative_motion.y * LOOK_SENSITIVITY * 0.72, -1.42, 1.25)
 
 
-var pop_debug_events: Array[String] = []
-var pop_debug_panel: PanelContainer
-var pop_debug_body: VBoxContainer
-var pop_debug_output: RichTextLabel
-var pop_debug_toggle: Button
-var pop_debug_collapsed := false
-var pop_debug_refresh_elapsed := 0.0
-
-
-func _record_pop_debug(stage: String, detail: String) -> void:
-	var stamp := Time.get_datetime_string_from_system()
-	pop_debug_events.append("[%s] %s — %s" % [stamp, stage, detail])
-	if pop_debug_events.size() > 80:
-		pop_debug_events.pop_front()
-
-
-func _create_pop_debug_panel() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "POPCeilingDebugLayer"
-	layer.layer = 30
-	add_child(layer)
-	pop_debug_panel = PanelContainer.new()
-	pop_debug_panel.name = "POPCeilingDebugPanel"
-	pop_debug_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	pop_debug_panel.position = Vector2(12.0, 12.0)
-	pop_debug_panel.custom_minimum_size = Vector2(320.0, 0.0)
-	pop_debug_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	layer.add_child(pop_debug_panel)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 6)
-	pop_debug_panel.add_child(outer)
-	var header := HBoxContainer.new()
-	outer.add_child(header)
-	pop_debug_toggle = Button.new()
-	pop_debug_toggle.text = "POP DEBUG  ▼"
-	pop_debug_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pop_debug_toggle.pressed.connect(_toggle_pop_debug_panel)
-	header.add_child(pop_debug_toggle)
-	var copy_button := Button.new()
-	copy_button.text = "COPY LOG"
-	copy_button.pressed.connect(_copy_pop_debug_log)
-	header.add_child(copy_button)
-	pop_debug_body = VBoxContainer.new()
-	pop_debug_body.add_theme_constant_override("separation", 4)
-	outer.add_child(pop_debug_body)
-	var hint := Label.new()
-	hint.text = "Live mesh-generation diagnostics"
-	hint.add_theme_color_override("font_color", Color("#AFC7D8"))
-	pop_debug_body.add_child(hint)
-	pop_debug_output = RichTextLabel.new()
-	pop_debug_output.fit_content = true
-	pop_debug_output.scroll_active = true
-	pop_debug_output.custom_minimum_size = Vector2(300.0, 210.0)
-	pop_debug_output.bbcode_enabled = false
-	pop_debug_output.add_theme_font_size_override("normal_font_size", 12)
-	pop_debug_body.add_child(pop_debug_output)
-	_record_pop_debug("Panel initialized", "Collapsible diagnostics and clipboard export are active.")
-
-
-func _toggle_pop_debug_panel() -> void:
-	pop_debug_collapsed = not pop_debug_collapsed
-	if is_instance_valid(pop_debug_body):
-		pop_debug_body.visible = not pop_debug_collapsed
-	if is_instance_valid(pop_debug_toggle):
-		pop_debug_toggle.text = "POP DEBUG  ▶" if pop_debug_collapsed else "POP DEBUG  ▼"
-
-
-func _copy_pop_debug_log() -> void:
-	var report := _get_pop_debug_report()
-	DisplayServer.clipboard_set(report)
-	if is_instance_valid(pop_debug_output):
-		pop_debug_output.text = report + "\n\n[Copied to clipboard]"
-
-
-func _get_pop_debug_report() -> String:
-	var lines: Array[String] = [
-		"DIGITAL WORLD — POP CEILING LIVE DIAGNOSTICS",
-		"Time: " + Time.get_datetime_string_from_system(),
-		"Selected design: " + ceiling_design,
-		"Configured floors: " + str(floor_count),
-		"Building footprint: %.2f × %.2f m" % [building_size.x, building_size.y]
-	]
-	var building := find_child("TestBuilding01", true, false) as Node3D
-	if building == null:
-		lines.append("BUILD RESULT: BUILDING NODE NOT FOUND")
-	else:
-		var ceiling_mesh := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
-		if ceiling_mesh == null or ceiling_mesh.mesh == null:
-			lines.append("BUILD RESULT: INTERIOR FLOOR/CEILING MESH MISSING")
-		else:
-			var mesh := ceiling_mesh.mesh
-			var pop_surface_index := int(ceiling_mesh.get_meta("ceiling_surface_index", -1))
-			lines.append("BUILD RESULT: MESH ATTACHED")
-			lines.append("Actual surfaces: %d | POP surface index: %d (expected 5)" % [mesh.get_surface_count(), pop_surface_index])
-			lines.append("Actual metadata underside flag: %s" % str(ceiling_mesh.get_meta("ceiling_underside_replaced", false)))
-			if pop_surface_index >= 0 and pop_surface_index < mesh.get_surface_count():
-				var arrays: Array = mesh.surface_get_arrays(pop_surface_index)
-				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-				var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-				var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-				lines.append("POP surface vertices: %d | indices: %d" % [vertices.size(), indices.size()])
-				lines.append("POP geometry workload: %d / 280000 vertices | %d / 1600000 indices" % [vertices.size(), indices.size()])
-				if not vertices.is_empty():
-					var min_y := INF
-					var max_y := -INF
-					var min_profile_y := INF
-					var max_profile_y := -INF
-					for vertex in vertices:
-						min_y = minf(min_y, vertex.y)
-						max_y = maxf(max_y, vertex.y)
-						var floor_local_y := fposmod(vertex.y, FLOOR_TO_FLOOR_HEIGHT)
-						min_profile_y = minf(min_profile_y, floor_local_y)
-						max_profile_y = maxf(max_profile_y, floor_local_y)
-					lines.append("POP world Y range: %.4f to %.4f m" % [min_y, max_y])
-					lines.append("Per-floor profile range: %.4f to %.4f m | variation: %.4f m" % [min_profile_y, max_profile_y, max_profile_y - min_profile_y])
-					var downward_vertex_normals := 0
-					if normals.size() == vertices.size():
-						for vertex_normal in normals:
-							if vertex_normal.y < -0.45:
-								downward_vertex_normals += 1
-					var triangle_count := floori(float(indices.size()) / 3.0) if not indices.is_empty() else floori(float(vertices.size()) / 3.0)
-					var downward := 0
-					var upward := 0
-					for tri in range(triangle_count):
-						var ia := int(indices[tri * 3]) if not indices.is_empty() else tri * 3
-						var ib := int(indices[tri * 3 + 1]) if not indices.is_empty() else tri * 3 + 1
-						var ic := int(indices[tri * 3 + 2]) if not indices.is_empty() else tri * 3 + 2
-						if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
-							continue
-						# Godot treats clockwise triangle winding as front-facing. Reverse the
-						# right-hand cross-product order to report the same facing as generated normals.
-						var normal := (vertices[ic] - vertices[ia]).cross(vertices[ib] - vertices[ia]).normalized()
-						if normal.y < -0.45:
-							downward += 1
-						elif normal.y > 0.45:
-							upward += 1
-					lines.append("Surface normals: %d downward / %d total" % [downward_vertex_normals, normals.size()])
-					lines.append("Triangle orientation (Godot clockwise front-face convention): %d downward | %d upward | %d total" % [downward, upward, triangle_count])
-					var profile_ok := max_profile_y - min_profile_y > 0.05
-					var normals_ok := normals.size() == vertices.size() and downward_vertex_normals >= int(normals.size() * 0.70)
-					var orientation_ok := triangle_count > 0 and downward >= int(triangle_count * 0.70)
-					var budget_ok := vertices.size() <= 280000 and indices.size() <= 1600000
-					var surface_ok := pop_surface_index == 5 and mesh.get_surface_count() == 7
-					var geometry_ok := profile_ok and normals_ok and orientation_ok and budget_ok and surface_ok
-					lines.append("GEOMETRY CHECK: %s" % ("PASS — non-flat profile, downward underside and mobile mesh budget" if geometry_ok else "FAIL — profile, orientation, surface index or mesh budget check"))
-				else:
-					lines.append("GEOMETRY CHECK: FAIL — POP vertex array is empty")
-			else:
-				lines.append("GEOMETRY CHECK: FAIL — POP surface metadata index is invalid")
-	lines.append("")
-	lines.append("GENERATION EVENTS:")
-	for event in pop_debug_events:
-		lines.append(event)
-	return "\\n".join(lines)
-
-
-func _update_pop_debug_panel(delta: float) -> void:
-	if not is_instance_valid(pop_debug_output) or pop_debug_collapsed:
-		return
-	pop_debug_refresh_elapsed += delta
-	if pop_debug_refresh_elapsed < 1.0:
-		return
-	pop_debug_refresh_elapsed = 0.0
-	pop_debug_output.text = _get_pop_debug_report()
