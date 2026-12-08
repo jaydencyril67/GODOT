@@ -840,9 +840,9 @@ func _run_test_factory_test() -> void:
 		return
 	var floor_structure_material := interior_floors.get_surface_override_material(0) as StandardMaterial3D
 	var floor_corridor_structure_material := interior_floors.get_surface_override_material(1) as StandardMaterial3D
-	var room_floor_material := interior_floors.get_surface_override_material(2) as StandardMaterial3D
-	var corridor_floor_material := interior_floors.get_surface_override_material(3) as StandardMaterial3D
-	var stair_floor_material := interior_floors.get_surface_override_material(4) as StandardMaterial3D
+	var room_floor_material := interior_floors.get_surface_override_material(2) as ShaderMaterial
+	var corridor_floor_material := interior_floors.get_surface_override_material(3) as ShaderMaterial
+	var stair_floor_material := interior_floors.get_surface_override_material(4) as ShaderMaterial
 	var interior_wall_material := interior_walls.material_override as StandardMaterial3D
 	var interior_ceiling_material := interior_ceilings.get_surface_override_material(5) as StandardMaterial3D
 	if floor_structure_material == null or floor_corridor_structure_material == null or room_floor_material == null or corridor_floor_material == null or stair_floor_material == null or interior_wall_material == null or interior_ceiling_material == null:
@@ -851,20 +851,29 @@ func _run_test_factory_test() -> void:
 	if floor_structure_material != floor_corridor_structure_material or floor_structure_material.albedo_texture != null or floor_structure_material.albedo_color != Color("#C9C6BD"):
 		_fail("Structural slab faces must share the selected solid color and must not receive a pattern texture.")
 		return
-	if room_floor_material.albedo_texture == null or corridor_floor_material.albedo_texture != room_floor_material.albedo_texture or stair_floor_material.albedo_texture != room_floor_material.albedo_texture:
+	var floor_tile_texture := room_floor_material.get_shader_parameter("floor_pattern_texture") as Texture2D
+	if floor_tile_texture == null or corridor_floor_material.get_shader_parameter("floor_pattern_texture") != floor_tile_texture or stair_floor_material.get_shader_parameter("floor_pattern_texture") != floor_tile_texture:
 		_fail("Room, corridor and stair walking tops must reuse one identical selected-design texture.")
 		return
-	if room_floor_material.albedo_color != Color("#C9C6BD") or corridor_floor_material.albedo_color != Color("#C9C6BD") or stair_floor_material.albedo_color != Color("#C9C6BD"):
-		_fail("Every patterned walking surface must retain the selected floor color.")
+	if room_floor_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD") or corridor_floor_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD") or stair_floor_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD"):
+		_fail("Every patterned walking surface must retain the selected floor color independently of its grout contrast.")
 		return
-	if not is_equal_approx(room_floor_material.roughness, 0.84) or not is_equal_approx(corridor_floor_material.roughness, 0.72) or not is_equal_approx(stair_floor_material.roughness, 0.82):
+	if not is_equal_approx(float(room_floor_material.get_shader_parameter("surface_roughness")), 0.84) or not is_equal_approx(float(corridor_floor_material.get_shader_parameter("surface_roughness")), 0.72) or not is_equal_approx(float(stair_floor_material.get_shader_parameter("surface_roughness")), 0.82):
 		_fail("Room, corridor and stair finishes must retain the existing finish profiles.")
 		return
+	var expected_floor_uv_scale := Vector2(1.25, 1.25)
 	for tile_material in [room_floor_material, corridor_floor_material, stair_floor_material]:
-		if tile_material.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or tile_material.uv1_triplanar or not tile_material.uv1_scale.is_equal_approx(Vector3.ONE * (1.0 / 0.8)) or tile_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
-			_fail("Every patterned surface must use consistent 0.8 m building-space mapping and mipmapped filtering.")
+		if tile_material.shader == null or tile_material.shader != room_floor_material.shader or tile_material.get_shader_parameter("tile_uv_scale") != expected_floor_uv_scale:
+			_fail("Every patterned surface must use the shared contrast-aware shader and consistent 0.8 m building-space mapping.")
 			return
-	var floor_tile_texture := room_floor_material.albedo_texture as Texture2D
+	if not room_floor_material.shader.code.contains("dark_floor_mix") or not room_floor_material.shader.code.contains("light_floor_mix") or not room_floor_material.shader.code.contains("grout_mask"):
+		_fail("The floor shader must independently adapt grout contrast for both dark and light tile colours.")
+		return
+	var dark_floor_test_material := factory.call("_create_stage_5_3_floor_material", Color("#121820"), 0.84) as ShaderMaterial
+	var light_floor_test_material := factory.call("_create_stage_5_3_floor_material", Color("#E8E4DA"), 0.84) as ShaderMaterial
+	if dark_floor_test_material == null or light_floor_test_material == null or dark_floor_test_material.get_shader_parameter("floor_base_color") != Color("#121820") or light_floor_test_material.get_shader_parameter("floor_base_color") != Color("#E8E4DA"):
+		_fail("Dark and light floor colours must remain unchanged while the shader adjusts only their grout contrast.")
+		return
 	var floor_tile_image := floor_tile_texture.get_image() if floor_tile_texture != null else null
 	if floor_tile_image == null or floor_tile_image.get_width() != 256 or floor_tile_image.get_height() != 256 or floor_tile_image.get_format() != Image.FORMAT_L8 or floor_tile_image.get_mipmap_count() <= 0:
 		_fail("Large-format flooring must use a compact 256×256 luminance tile map with mipmaps.")
@@ -987,9 +996,9 @@ func _run_test_factory_test() -> void:
 	if stair_floors == null or stair_railings == null or window_frames == null:
 		_fail("The staircase finish surfaces and railings must both exist.")
 		return
-	var stair_finish_material := stair_floors.get_surface_override_material(4) as StandardMaterial3D
+	var stair_finish_material := stair_floors.get_surface_override_material(4) as ShaderMaterial
 	var stair_rail_palette_material := stair_railings.material_override as StandardMaterial3D
-	if stair_finish_material == null or stair_finish_material.albedo_color != Color("#C9C6BD") or not is_equal_approx(stair_finish_material.roughness, 0.82):
+	if stair_finish_material == null or stair_finish_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD") or not is_equal_approx(float(stair_finish_material.get_shader_parameter("surface_roughness")), 0.82):
 		_fail("The staircase must use the selected floor color with its separate matte stone roughness.")
 		return
 	if stair_rail_palette_material == null or stair_rail_palette_material.albedo_color != Color("#343A3D") or not is_equal_approx(stair_rail_palette_material.roughness, 0.62) or not is_equal_approx(stair_rail_palette_material.metallic, 0.22) or str(stair_railings.get_meta("stair_rail_finish_profile", "")) != "matte_graphite_powder_coated_metal":
@@ -1177,8 +1186,8 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("The external staircase must own the tread and landing finish mesh; the main building floor mesh must contain no stair surfaces.")
 		return
-	var stair_surface_finish_material := stair_surface_finish_visual.material_override as StandardMaterial3D
-	if stair_surface_finish_material == null or stair_surface_finish_material.albedo_texture != floor_tile_texture or stair_surface_finish_material.albedo_color != Color("#C9C6BD") or not is_equal_approx(stair_surface_finish_material.roughness, 0.82):
+	var stair_surface_finish_material := stair_surface_finish_visual.material_override as ShaderMaterial
+	if stair_surface_finish_material == null or stair_surface_finish_material.get_shader_parameter("floor_pattern_texture") != floor_tile_texture or stair_surface_finish_material.get_shader_parameter("floor_base_color") != Color("#C9C6BD") or not is_equal_approx(float(stair_surface_finish_material.get_shader_parameter("surface_roughness")), 0.82):
 		_fail("External stair surfaces must reuse the shared tile map with a satin finish.")
 		return
 	if stair_surface_finish_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or stair_surface_finish_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
