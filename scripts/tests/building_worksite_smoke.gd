@@ -2,6 +2,7 @@ extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
 
 
@@ -110,12 +111,14 @@ func _run_building_worksite_test() -> void:
 	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "configuration_validation":
 		_fail("The shape catalogue must reject every shape except Square and Circle.")
 		return
+	var minimum_internal_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(2, 1, "Straight")
+	var minimum_internal_core_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(1, 2)
 	if (
 		not bool(factory.call("can_support_vertical_access", 1, 10.0))
-		or bool(factory.call("can_support_vertical_access", 2, 10.0, 8.0))
-		or not bool(factory.call("can_support_vertical_access", 2, 10.0, 10.0))
+		or bool(factory.call("can_support_vertical_access", 2, minimum_internal_core_depth, minimum_internal_core_width - 2.0))
+		or not bool(factory.call("can_support_vertical_access", 2, minimum_internal_core_depth, minimum_internal_core_width))
 	):
-		_fail("The external stair tower and single lift must remain available on multi-floor buildings without reserving their core inside the building footprint.")
+		_fail("The vertical-access capacity check must honour the calculated minimum footprint for its two-lift and one-staircase core.")
 		return
 	if (
 		not bool(adjusted_multifloor_result.get("ok", false))
