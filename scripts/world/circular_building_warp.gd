@@ -51,6 +51,7 @@ static func _warp_perimeter_shell_components(building: Node3D, footprint: Vector
 	# deliberately excluded.
 	var curved_component_names: Array[String] = [
 		"TestBuildingMesh",
+		"AutomaticHipRoof",
 		"TestBuildingCircularInteriorShell",
 		"TestBuildingCurtainWallGlass",
 		"TestBuildingBalconyDecks",
