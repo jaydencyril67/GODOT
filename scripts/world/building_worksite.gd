@@ -1687,7 +1687,10 @@ func _open_building_choice_picker(
 	picker_content.name = content_name
 	_apply_worksite_theme(picker_content)
 	picker_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var is_shape_grid := grid_name == "BuildingShapeGrid"
+	# The two-choice shape picker should wrap its content instead of reserving
+	# the tall expandable area used by larger configuration pickers.
+	picker_content.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if is_shape_grid else Control.SIZE_EXPAND_FILL
 	picker_content.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 
 	var heading := Label.new()
@@ -1707,9 +1710,8 @@ func _open_building_choice_picker(
 
 	var option_grid := GridContainer.new()
 	option_grid.name = grid_name
-	var is_shape_grid := grid_name == "BuildingShapeGrid"
-	option_grid.columns = (5 if not _is_narrow_layout() else 3) if is_shape_grid else 2
-	option_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	option_grid.columns = 2
+	option_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if is_shape_grid else Control.SIZE_EXPAND_FILL
 	option_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	option_grid.add_theme_constant_override("h_separation", roundi(_scaled(12.0)))
 	option_grid.add_theme_constant_override("v_separation", roundi(_scaled(12.0)))
