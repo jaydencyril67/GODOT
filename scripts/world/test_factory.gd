@@ -5443,6 +5443,109 @@ func _get_main_lobby_width_metres() -> float:
 	return 0.0
 
 
+func _append_planar_mesh_triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	tool.set_uv(Vector2(a.x, a.z))
+	tool.add_vertex(a)
+	tool.set_uv(Vector2(b.x, b.z))
+	tool.add_vertex(b)
+	tool.set_uv(Vector2(c.x, c.z))
+	tool.add_vertex(c)
+
+
+func _append_circular_room_floor_extension(
+	tool: SurfaceTool,
+	floor_y: float,
+	left_x: float,
+	right_x: float,
+	is_front_row: bool,
+	finish_only: bool
+) -> void:
+	if building_shape != "Circle" or right_x <= left_x + 0.001:
+		return
+	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var half_depth := building_size.y * 0.5
+	var side_sign := 1.0 if is_front_row else -1.0
+	var inner_z := side_sign * half_depth
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.5))
+	for segment_index in range(segment_count):
+		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
+		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - x0 * x0))
+		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - x1 * x1))
+		var outer_z0 := side_sign * maxf(half_depth, boundary0 - WALL_THICKNESS * 0.5)
+		var outer_z1 := side_sign * maxf(half_depth, boundary1 - WALL_THICKNESS * 0.5)
+		if absf(outer_z0 - inner_z) <= 0.001 and absf(outer_z1 - inner_z) <= 0.001:
+			continue
+		var top_y := floor_y + (FLOOR_FINISH_SURFACE_OFFSET if finish_only else 0.0)
+		var p0 := Vector3(x0, top_y, inner_z)
+		var p1 := Vector3(x0, top_y, outer_z0)
+		var p2 := Vector3(x1, top_y, outer_z1)
+		var p3 := Vector3(x1, top_y, inner_z)
+		# Keep the walkable top face upward-facing on both the front and rear rows.
+		if is_front_row:
+			_append_planar_mesh_triangle(tool, p0, p1, p2)
+			_append_planar_mesh_triangle(tool, p0, p2, p3)
+		else:
+			_append_planar_mesh_triangle(tool, p0, p2, p1)
+			_append_planar_mesh_triangle(tool, p0, p3, p2)
+		if finish_only:
+			continue
+
+		var bottom_y := floor_y - FLOOR_SLAB_THICKNESS
+		var q0 := Vector3(x0, bottom_y, inner_z)
+		var q1 := Vector3(x0, bottom_y, outer_z0)
+		var q2 := Vector3(x1, bottom_y, outer_z1)
+		var q3 := Vector3(x1, bottom_y, inner_z)
+		# Close the structural slab underside with downward-facing triangles.
+		if is_front_row:
+			_append_planar_mesh_triangle(tool, q0, q2, q1)
+			_append_planar_mesh_triangle(tool, q0, q3, q2)
+			# Curved outside edge of the slab meets the shell's inner face.
+			_append_planar_mesh_triangle(tool, p1, q1, q2)
+			_append_planar_mesh_triangle(tool, p1, q2, p2)
+		else:
+			_append_planar_mesh_triangle(tool, q0, q1, q2)
+			_append_planar_mesh_triangle(tool, q0, q2, q3)
+			_append_planar_mesh_triangle(tool, p1, q2, q1)
+			_append_planar_mesh_triangle(tool, p1, p2, q2)
+
+
+func _append_circular_room_ceiling_extension(
+	tool: SurfaceTool,
+	ceiling_y: float,
+	left_x: float,
+	right_x: float,
+	is_front_row: bool
+) -> void:
+	if building_shape != "Circle" or right_x <= left_x + 0.001:
+		return
+	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var half_depth := building_size.y * 0.5
+	var side_sign := 1.0 if is_front_row else -1.0
+	var inner_z := side_sign * (half_depth - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.5))
+	for segment_index in range(segment_count):
+		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
+		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, shell_radius * shell_radius - x0 * x0))
+		var boundary1 := sqrt(maxf(0.0, shell_radius * shell_radius - x1 * x1))
+		var outer_z0 := side_sign * maxf(absf(inner_z), boundary0 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		var outer_z1 := side_sign * maxf(absf(inner_z), boundary1 - WALL_THICKNESS * 0.5 - POP_ROOM_DETAIL_EDGE_CLEARANCE)
+		if absf(outer_z0 - inner_z) <= 0.001 and absf(outer_z1 - inner_z) <= 0.001:
+			continue
+		var p0 := Vector3(x0, ceiling_y, inner_z)
+		var p1 := Vector3(x0, ceiling_y, outer_z0)
+		var p2 := Vector3(x1, ceiling_y, outer_z1)
+		var p3 := Vector3(x1, ceiling_y, inner_z)
+		# POP is the room underside, so its visible face points downward.
+		if is_front_row:
+			_append_planar_mesh_triangle(tool, p0, p2, p1)
+			_append_planar_mesh_triangle(tool, p0, p3, p2)
+		else:
+			_append_planar_mesh_triangle(tool, p0, p1, p2)
+			_append_planar_mesh_triangle(tool, p0, p2, p3)
+
+
 func _append_room_row_dividers(
 	wall_tool: SurfaceTool,
 	detail_tool: SurfaceTool,
