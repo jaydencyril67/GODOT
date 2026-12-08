@@ -7,8 +7,8 @@ extends RefCounted
 ## rectangular perimeter onto one continuous circular boundary. It does not
 ## create a ring-shaped building or a central void.
 
-const MAX_TESSELLATION_DEPTH := 5
-const MAX_CURVE_ERROR_METRES := 0.035
+const MAX_TESSELLATION_DEPTH := 4
+const MAX_CURVE_ERROR_METRES := 0.08
 
 
 static func apply_to_building(owner: Node, building: Node3D, footprint: Vector2) -> Dictionary:
