@@ -53,6 +53,8 @@ const ROOM_EDGE_MARGIN_METRES := 0.2
 const CORRIDOR_HALF_WIDTH_METRES := 1.6
 const MIN_ROOM_WIDTH_METRES := 3.4
 const MIN_ROOM_DEPTH_METRES := 3.2
+const MIN_FRONT_ENTRY_CLEAR_WIDTH_METRES := 4.8
+const MIN_FRONT_ENTRY_PIER_PAIR_METRES := 0.30
 
 
 static func get_minimum_building_width_for_floor_count(requested_floor_count: int) -> int:
@@ -61,6 +63,42 @@ static func get_minimum_building_width_for_floor_count(requested_floor_count: in
 
 static func get_minimum_building_depth_for_floor_count(requested_floor_count: int) -> int:
 	return MIN_BUILDING_DEPTH_METRES if requested_floor_count <= 1 else MIN_MULTIFLOOR_VERTICAL_ACCESS_DEPTH_METRES
+
+
+static func supports_ground_floor_lobby_layout(
+	room_count: int,
+	building_width: float,
+	building_depth: float,
+	elevator_count: int,
+	staircase_count: int,
+	corridor_layout: String
+) -> bool:
+	if room_count <= 1:
+		return true
+	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_width, building_depth, elevator_count, staircase_count, corridor_layout, true
+	)
+	if front_segments.size() != 1:
+		return true
+	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
+		building_width, building_depth, elevator_count, staircase_count, corridor_layout, false
+	)
+	var front_capacity := BuildingInternalLayoutScript.get_row_capacity(front_segments, MIN_ROOM_WIDTH_METRES)
+	var rear_capacity := BuildingInternalLayoutScript.get_row_capacity(rear_segments, MIN_ROOM_WIDTH_METRES)
+	var front_count := floori(float(room_count) * 0.5)
+	if front_count % 2 == 0:
+		front_count -= 1
+	var minimum_front := maxi(0, room_count - rear_capacity)
+	front_count = clampi(front_count, minimum_front, mini(room_count, front_capacity))
+	if front_count <= 1:
+		return true
+	var flank_count := front_count - 1
+	var left_flank_count := floori(float(flank_count) * 0.5)
+	var right_flank_count := flank_count - left_flank_count
+	var maximum_flank_count := maxi(left_flank_count, right_flank_count)
+	var usable_width := building_width - ROOM_EDGE_MARGIN_METRES * 2.0
+	var maximum_lobby_width := usable_width - float(maximum_flank_count * 2) * MIN_ROOM_WIDTH_METRES
+	return maximum_lobby_width + 0.001 >= MIN_FRONT_ENTRY_CLEAR_WIDTH_METRES + MIN_FRONT_ENTRY_PIER_PAIR_METRES
 
 
 static func get_floor_function_availability(requested_floor_count: int) -> Dictionary:
@@ -356,6 +394,17 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 			"The selected internal elevator and staircase rooms do not fit within the building footprint.",
 			"vertical_access_capacity", incoming, preview_target
 		)
+
+	# The conventional ground-floor lobby merges two standard bays. When an
+	# even room count forces three or another odd number of flank rooms onto
+	# one elevation, preserve the minimum room widths and entrance piers by
+	# expanding the footprint before considering any room-count reduction.
+	if requested_building_body_type == "Conventional Body":
+		while not supports_ground_floor_lobby_layout(
+			requested_rooms_per_floor, float(requested_building_width), float(requested_building_depth),
+			requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		) and requested_building_width < MAX_BUILDING_WIDTH_METRES:
+			requested_building_width += BUILDING_DIMENSION_STEP_METRES
 
 	var automatic_adjustments: Array[String] = []
 	if requested_building_width != original_building_width:
