@@ -1175,33 +1175,34 @@ func _run_building_worksite_test() -> void:
 	factory.set("door_design", "Glass")
 	var fixed_glass_door_profile: Dictionary = factory.call("_get_door_design_profile")
 	var fixed_glass_door_frame_material := factory.call("_create_door_surface_material") as StandardMaterial3D
-	var fixed_glass_shared_material := factory.call("_create_conventional_vision_glass_material") as ShaderMaterial
+	var fixed_glass_shared_material := factory.call("_create_black_door_glass_material") as ShaderMaterial
 	var fixed_glass_entrance_mesh := factory.call("_create_entrance_door_leaf_mesh", 1.10, 2.50) as ArrayMesh
 	var fixed_glass_room_mesh := factory.call("_create_room_door_leaf_mesh") as ArrayMesh
 	var fixed_glass_door_panel: Color = fixed_glass_door_profile.get("panel_color", Color.TRANSPARENT)
 	if (
-		fixed_glass_door_panel != Color("#4F91B2")
+		fixed_glass_door_panel != Color("#11161C")
 		or bool(fixed_glass_door_profile.get("transparent", true))
-		or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("blue_reflective_opaque_glass") < 0
+		or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("black_reflective_opaque_glass") < 0
 		or fixed_glass_door_frame_material == null
 		or fixed_glass_door_frame_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 		or fixed_glass_shared_material == null
-		or fixed_glass_shared_material != SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
+		or fixed_glass_shared_material == SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
 		or fixed_glass_shared_material.shader == null
 		or not fixed_glass_shared_material.shader.code.contains("depth_draw_opaque")
-		or fixed_glass_shared_material.get_shader_parameter("base_tint") != Color("#4F91B2")
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_roughness")), 0.22)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_metallic")), 0.16)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("specular_strength")), 0.72)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("fresnel_strength")), 0.30)
-		or fixed_glass_shared_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
+		or fixed_glass_shared_material.get_shader_parameter("base_tint") != Color("#11161C")
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_roughness")), 0.16)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_metallic")), 0.24)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("specular_strength")), 0.88)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("fresnel_strength")), 0.42)
+		or fixed_glass_shared_material.get_shader_parameter("reflected_sky_tint") != Color("#59636E")
+		or str(fixed_glass_shared_material.get_meta("door_glass_material_profile", "")) != "black_reflective_opaque_architectural_door_glass"
 		or bool(fixed_glass_shared_material.get_shader_parameter("module_grid_enabled"))
 		or fixed_glass_entrance_mesh == null
 		or fixed_glass_entrance_mesh.get_surface_count() != 2
 		or fixed_glass_room_mesh == null
 		or fixed_glass_room_mesh.get_surface_count() != 2
 	):
-		_fail("Glass entrance and room door panels must use their own surface and the exact opaque blue skyscraper glazing resource; their frames and hardware remain separate.")
+		_fail("Glass entrance and room door panels must use a dedicated black reflective glass material; their frames and hardware must remain separate from the glazing.")
 		return
 	if not _mesh_surface_triangles_are_xy_planes(fixed_glass_entrance_mesh, 1) or not _mesh_surface_triangles_are_xy_planes(fixed_glass_room_mesh, 1):
 		_fail("Selectable Glass entrance and room door panes must also be planar glazing surfaces; frame and hardware meshes remain separate.")
