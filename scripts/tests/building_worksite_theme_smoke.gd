@@ -99,6 +99,17 @@ func _run_worksite_theme_smoke_test() -> void:
 	if not bool(shared_confirm.size_flags_horizontal & Control.SIZE_EXPAND_FILL) or not bool(shared_cancel.size_flags_horizontal & Control.SIZE_EXPAND_FILL):
 		_fail("Both shared modal actions must expand to fill their available width.")
 		return
+	var third_action := modal.call("add_action_button", "THIRD", Callable(), false) as Button
+	await process_frame
+	var visible_action_count := 0
+	for action_child in shared_actions.get_children():
+		if action_child is Button and action_child.visible:
+			visible_action_count += 1
+	if third_action == null or visible_action_count != 3 or third_action.size_flags_stretch_ratio != 1.0 or shared_confirm.size_flags_stretch_ratio != 1.0 or shared_cancel.size_flags_stretch_ratio != 1.0:
+		_fail("Three visible modal actions must share one full-width row equally.")
+		return
+	third_action.queue_free()
+	await process_frame
 	modal.call("show_notice", "LAYOUT TEST", "One action only")
 	await process_frame
 	if shared_cancel.visible or not shared_confirm.visible or not bool(shared_confirm.size_flags_horizontal & Control.SIZE_EXPAND_FILL):
