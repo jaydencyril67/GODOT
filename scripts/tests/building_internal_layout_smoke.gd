@@ -103,9 +103,9 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 				var wall_shape := collision_child.shape as BoxShape3D
 				var wall_floor_number := int(str(collision_child.name).get_slice("_Floor", 1).get_slice("_", 0))
-				var expected_wall_top_y := float(wall_floor_number) * float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20)) - float(building.get_meta("pop_suspended_ceiling_drop_metres", 0.18)) - float(building.get_meta("pop_surface_inset_metres", 0.012)) - float(building.get_meta("pop_profile_edge_drop_metres", 0.22))
+				var expected_wall_top_y := float(wall_floor_number) * float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20))
 				var actual_wall_top_y := building.to_local(collision_child.global_position).y + wall_shape.size.y * 0.5 if wall_shape != null else -INF
-				if not _check(wall_shape != null and wall_floor_number > 0 and absf(actual_wall_top_y - expected_wall_top_y) <= 0.001, "Stairwell wall collision %s must meet the lowered POP ceiling edge without a vertical gap." % str(collision_child.name)):
+				if not _check(wall_shape != null and wall_floor_number > 0 and absf(actual_wall_top_y - expected_wall_top_y) <= 0.001, "Stairwell wall collision %s must meet the flat ceiling at the slab underside without a vertical gap." % str(collision_child.name)):
 					return
 	if not _check(initial_stair_wall_collision_count == 30 and bool(initial_stair_root.get_meta("stairwell_room_walls_physically_blocked", false)), "Every floor of the internal staircase room must have three matching physical wall blockers."):
 		return
@@ -160,7 +160,7 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(int(building.get_meta("elevator_facade_door_opening_count", -1)) == 0 and int(building.get_meta("staircase_facade_door_opening_count", -1)) == 0 and bool(building.get_meta("elevator_facade_openings_covered", false)) and bool(building.get_meta("side_facade_legacy_vertical_access_openings_removed", false)) and _side_facades_have_closed_legacy_access_bays(building, initial_building_visual), "Both short side elevations must have continuous building-body wall geometry through the former exterior elevator and staircase door bays."):
 		return
 	var expected_door_header_height := float(building.get_meta("interior_partition_height_metres", 0.0)) - float(building.get_meta("interior_partition_door_opening_height_metres", 0.0))
-	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and expected_door_header_height > 0.5 and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), expected_door_header_height) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and every room doorway must retain a solid header to the suspended POP ceiling."):
+	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and expected_door_header_height > 0.5 and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), expected_door_header_height) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and every room doorway must retain a solid header up to the flat ceiling."):
 		return
 
 	# Door glass has a dedicated black reflective material; it must not recolour
@@ -285,38 +285,35 @@ func _run_internal_layout_smoke() -> void:
 		var expected_branch_rectangles: Array[Rect2] = BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
 		if not _check(str(building.get_meta("corridor_layout", "")) == layout_name and int(building.get_meta("corridor_branch_count", -1)) == expected_branches, "%s corridor metadata must match its generated floor plan." % layout_name):
 			return
-		var pop_visual := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+		var flat_ceiling_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 		var expected_branch_ceiling_count := int(building.get_meta("floor_count", 0)) * expected_branches
-		var expected_branch_cove_run_count := int(building.get_meta("floor_count", 0)) * (int(building.get_meta("rooms_per_floor", 0)) * 4 + 2 + expected_branches * 4)
 		if not _check(
-			pop_visual != null and pop_visual.mesh != null
-			and int(pop_visual.get_meta("pop_corridor_branch_ceiling_count", -1)) == expected_branch_ceiling_count
-			and int(pop_visual.get_meta("ceiling_cove_led_run_count", -1)) == expected_branch_cove_run_count,
-			"%s must build a suspended POP ceiling and four cove LED runs for every corridor branch on every floor." % layout_name
+			flat_ceiling_visual != null and flat_ceiling_visual.mesh != null
+			and flat_ceiling_visual.mesh.get_surface_count() == 2
+			and bool(flat_ceiling_visual.get_meta("wall_ceiling_merged_mesh", false))
+			and int(flat_ceiling_visual.get_meta("ceiling_floor_count", -1)) == int(building.get_meta("floor_count", 0)),
+			"%s must keep the flat ceiling merged with full-height walls across every floor." % layout_name
 		):
 			return
 		if expected_branches > 0:
-			var pop_arrays: Array = pop_visual.mesh.surface_get_arrays(int(pop_visual.get_meta("ceiling_surface_index", 5)))
-			var pop_vertices: PackedVector3Array = pop_arrays[Mesh.ARRAY_VERTEX]
-			var branch_ceiling_vertex_count := 0
-			var branch_ceiling_min_y := INF
-			var branch_ceiling_max_y := -INF
+			var flat_ceiling_arrays: Array = flat_ceiling_visual.mesh.surface_get_arrays(1)
+			var flat_ceiling_vertices: PackedVector3Array = flat_ceiling_arrays[Mesh.ARRAY_VERTEX]
 			for branch_rect_value in expected_branch_rectangles:
 				var branch_rect: Rect2 = branch_rect_value
-				var branch_min_x := branch_rect.position.x + 0.025
-				var branch_max_x := branch_rect.end.x - 0.025
-				var branch_min_z := branch_rect.position.y + 0.025
-				var branch_max_z := -1.64
-				for ceiling_vertex in pop_vertices:
-					if ceiling_vertex.x < branch_min_x or ceiling_vertex.x > branch_max_x or ceiling_vertex.z < branch_min_z or ceiling_vertex.z > branch_max_z:
+				var branch_vertex_count := 0
+				for ceiling_vertex in flat_ceiling_vertices:
+					if absf(ceiling_vertex.y - 3.4) > 0.01:
 						continue
-					if ceiling_vertex.y < 2.7 or ceiling_vertex.y > 3.4:
+					if (
+						ceiling_vertex.x < branch_rect.position.x - 0.02
+						or ceiling_vertex.x > branch_rect.end.x + 0.02
+						or ceiling_vertex.z < branch_rect.position.y - 0.02
+						or ceiling_vertex.z > branch_rect.end.y + 0.02
+					):
 						continue
-					branch_ceiling_vertex_count += 1
-					branch_ceiling_min_y = minf(branch_ceiling_min_y, ceiling_vertex.y)
-					branch_ceiling_max_y = maxf(branch_ceiling_max_y, ceiling_vertex.y)
-			if not _check(branch_ceiling_vertex_count > expected_branches * 100 and branch_ceiling_max_y <= 3.41 and branch_ceiling_min_y > 2.7, "%s must render a real lowered POP ceiling surface across every branch corridor. Branch ceiling vertices: %d, vertical range: %.3f..%.3f m" % [layout_name, branch_ceiling_vertex_count, branch_ceiling_min_y, branch_ceiling_max_y]):
-				return
+					branch_vertex_count += 1
+				if not _check(branch_vertex_count >= 4, "%s must include a flat ceiling over each corridor branch." % layout_name):
+					return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
 		var branch_door_counts_by_floor: Dictionary = {}
