@@ -63,24 +63,14 @@ static func get_core_room_layout(
 				"bounds_xz": Rect2(Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES), Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES))
 			})
 	else:
-		# Spacious buildings keep all vertical-access rooms on the rear side.
-		# Centre the stairwell to match its dedicated wall and flight geometry;
-		# place the elevator bank beside it with a clear separator.
-		var stair_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
-		for index in range(safe_stairs):
-			var room_left := stair_left + float(index) * (STAIRCASE_ROOM_WIDTH_METRES + CORE_SEPARATOR_METRES)
-			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-			result.append({
-				"kind": "staircase", "index": index, "row": "rear",
-				"left_x": room_left, "right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
-				"center_x": room_left + STAIRCASE_ROOM_WIDTH_METRES * 0.5,
-				"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
-				"width": STAIRCASE_ROOM_WIDTH_METRES, "depth": STAIRCASE_ROOM_DEPTH_METRES,
-				"bounds_xz": Rect2(Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES), Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES))
-			})
-		var elevator_left := STAIRCASE_ROOM_WIDTH_METRES * 0.5 + CORE_SEPARATOR_METRES
+		# Spacious buildings retain the established right-aligned rear core
+		# arrangement, preserving facade, collision and room-capacity geometry.
+		var total_width := elevator_total_width + stair_total_width
+		if safe_elevators + safe_stairs > 1:
+			total_width += CORE_SEPARATOR_METRES
+		var cursor_x := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES - total_width
 		for index in range(safe_elevators):
-			var room_left := elevator_left + float(index) * (ELEVATOR_SHAFT_WIDTH_METRES + CORE_SEPARATOR_METRES)
+			var room_left := cursor_x
 			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
 			result.append({
 				"kind": "elevator", "index": index, "row": "rear",
@@ -90,6 +80,19 @@ static func get_core_room_layout(
 				"width": ELEVATOR_SHAFT_WIDTH_METRES, "depth": ELEVATOR_SHAFT_DEPTH_METRES,
 				"bounds_xz": Rect2(Vector2(room_left, room_top_z - ELEVATOR_SHAFT_DEPTH_METRES), Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES))
 			})
+			cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + CORE_SEPARATOR_METRES
+		for index in range(safe_stairs):
+			var room_left := cursor_x
+			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+			result.append({
+				"kind": "staircase", "index": index, "row": "rear",
+				"left_x": room_left, "right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
+				"center_x": room_left + STAIRCASE_ROOM_WIDTH_METRES * 0.5,
+				"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
+				"width": STAIRCASE_ROOM_WIDTH_METRES, "depth": STAIRCASE_ROOM_DEPTH_METRES,
+				"bounds_xz": Rect2(Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES), Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES))
+			})
+			cursor_x += STAIRCASE_ROOM_WIDTH_METRES + CORE_SEPARATOR_METRES
 	return result
 
 
