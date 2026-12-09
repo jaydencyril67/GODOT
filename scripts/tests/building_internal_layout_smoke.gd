@@ -311,7 +311,12 @@ func _run_internal_layout_smoke() -> void:
 					):
 						continue
 					branch_vertex_count += 1
-				if not _check(branch_vertex_count >= 4, "%s must include a flat ceiling over each corridor branch." % layout_name):
+				if not _check(
+					branch_vertex_count >= 4,
+					"%s must include a flat ceiling over each corridor branch. Branch bounds: %s; ceiling vertices on soffit plane: %d." % [
+						layout_name, str(branch_rect), branch_vertex_count
+					]
+				):
 					return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
