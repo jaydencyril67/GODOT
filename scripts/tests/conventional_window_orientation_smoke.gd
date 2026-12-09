@@ -186,8 +186,17 @@ func _run_window_orientation_test() -> void:
 	factory.set("balcony_enabled", true)
 	var test_balcony_records: Array = factory.call("_create_balcony_layout")
 	if test_balcony_records.is_empty():
-		_fail("The balcony railing test could not produce a valid balcony record.")
+		_fail("The balcony railing test could not produce a valid raised-floor balcony record.")
 		return
+	var expected_balcony_floor_indices: Array = factory.call("_get_balcony_floor_indices")
+	if expected_balcony_floor_indices.size() != int(factory.get("floor_count")) - 1 or int(expected_balcony_floor_indices[0]) != 1:
+		_fail("Balcony decks and access doors must begin on the first upper floor, never on the ground floor.")
+		return
+	for balcony_record_value in test_balcony_records:
+		var balcony_record: Dictionary = balcony_record_value
+		if int(balcony_record.get("floor_index", -1)) <= 0:
+			_fail("The conventional and skyscraper balcony catalogue must never create a ground-floor balcony door.")
+			return
 	factory.set("balcony_data", test_balcony_records)
 	factory.set("building_body_type", "Conventional Body")
 	var deck_tool := SurfaceTool.new()
@@ -231,6 +240,15 @@ func _run_window_orientation_test() -> void:
 			expected_guard_normals.append(Vector3.LEFT)
 
 	factory.set("building_body_type", "Skyscraper Body")
+	var skyscraper_balcony_records: Array = factory.call("_create_balcony_layout")
+	if skyscraper_balcony_records.size() != test_balcony_records.size():
+		_fail("Skyscraper balconies must use the same upper-floor-only access catalogue as conventional balconies.")
+		return
+	for skyscraper_balcony_record_value in skyscraper_balcony_records:
+		var skyscraper_balcony_record: Dictionary = skyscraper_balcony_record_value
+		if int(skyscraper_balcony_record.get("floor_index", -1)) <= 0:
+			_fail("Skyscraper buildings must not create ground-floor balcony doors.")
+			return
 	var skyscraper_deck_tool := SurfaceTool.new()
 	var skyscraper_metal_tool := SurfaceTool.new()
 	var skyscraper_glass_tool := SurfaceTool.new()
