@@ -675,19 +675,36 @@ func _run_test_factory_test() -> void:
 	if ceiling_vertices.size() > 280000:
 		_fail("The ten-floor flat ceiling exceeded its mobile geometry budget of 280,000 vertices.")
 		return
-	var expected_ceiling_levels: Dictionary = {}
-	var downward_normal_count := 0
+	var expected_flat_ceiling_levels: Dictionary = {}
+	var flat_plane_vertex_counts: Dictionary = {}
+	var flat_plane_downward_counts: Dictionary = {}
+	var floor_spacing := float(building.get_meta("floor_to_floor_height_metres", 3.6))
+	var first_ceiling_y := float(interior_walls.get_meta("ceiling_plane_y_metres", 3.4))
 	for vertex_index in range(ceiling_vertices.size()):
 		var ceiling_vertex := ceiling_vertices[vertex_index]
 		if absf(ceiling_vertex.x) > building_size.x * 0.5 + 0.02 or absf(ceiling_vertex.z) > building_size.y * 0.5 + 0.02:
 			_fail("Flat ceiling geometry must remain inside the structural building footprint.")
 			return
-		expected_ceiling_levels[snappedf(ceiling_vertex.y, 0.001)] = true
-		if ceiling_normals[vertex_index].y < -0.45:
-			downward_normal_count += 1
-	if expected_ceiling_levels.size() != 10 or downward_normal_count < int(ceiling_normals.size() * 0.95):
-		_fail("The combined ceiling mesh must provide one flat, downward-facing ceiling plane on every floor.")
+		# Raised plaster rings and recessed panels deliberately add lower and
+		# slightly embedded vertices. Validate the actual continuous soffit at
+		# the slab underside separately from those decorative tier surfaces.
+		var candidate_floor := roundi((ceiling_vertex.y - first_ceiling_y) / floor_spacing)
+		if candidate_floor < 0 or candidate_floor >= int(building.get_meta("floor_count", 0)):
+			continue
+		var expected_plane_y := first_ceiling_y + float(candidate_floor) * floor_spacing
+		if absf(ceiling_vertex.y - expected_plane_y) > 0.001:
+			continue
+		expected_flat_ceiling_levels[candidate_floor] = true
+		flat_plane_vertex_counts[candidate_floor] = int(flat_plane_vertex_counts.get(candidate_floor, 0)) + 1
+		if ceiling_normals[vertex_index].y < -0.99:
+			flat_plane_downward_counts[candidate_floor] = int(flat_plane_downward_counts.get(candidate_floor, 0)) + 1
+	if expected_flat_ceiling_levels.size() != 10:
+		_fail("The combined mesh must retain a separate flat, downward-facing soffit plane at the structural slab underside on all ten floors.")
 		return
+	for ceiling_floor_index in range(10):
+		if int(flat_plane_vertex_counts.get(ceiling_floor_index, 0)) < 4 or int(flat_plane_downward_counts.get(ceiling_floor_index, 0)) < 4:
+			_fail("Floor %d is missing the continuous downward-facing flat ceiling plane beneath its raised ceiling details." % (ceiling_floor_index + 1))
+			return
 	var ceiling_indices := ceiling_surface_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
 	var stair_void_bounds: Rect2 = building.get_meta("stair_opening_clearance_rect_xz", Rect2())
