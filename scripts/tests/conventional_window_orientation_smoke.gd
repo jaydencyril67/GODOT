@@ -181,7 +181,9 @@ func _run_window_orientation_test() -> void:
 			return
 
 	# Generate the balcony guard glass with the same production helper while leaving
-	# the building's actual deck, posts, rails and supports untouched.
+	# the building's actual deck, posts, rails and supports untouched. Ground level
+	# is an open terrace, so guard glass starts on the first raised floor.
+	factory.set("floor_count", maxi(2, int(factory.get("floor_count"))))
 	factory.set("balcony_enabled", true)
 	var test_balcony_records: Array = factory.call("_create_balcony_layout")
 	if test_balcony_records.is_empty():
@@ -204,7 +206,7 @@ func _run_window_orientation_test() -> void:
 	var balcony_depth := 1.85
 	var outer_half_width := test_footprint.x * 0.5 + balcony_depth
 	var outer_half_depth := test_footprint.y * 0.5 + balcony_depth
-	for _floor_index in range(int(factory.get("floor_count"))):
+	for _floor_index in range(1, int(factory.get("floor_count"))):
 		var front_rear_panel_count := ceili((outer_half_width * 2.0) / 2.4)
 		var side_panel_count := ceili((outer_half_depth * 2.0) / 2.4)
 		for _panel_index in range(front_rear_panel_count):
