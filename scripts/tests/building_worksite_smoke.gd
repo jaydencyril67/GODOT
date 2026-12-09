@@ -1348,7 +1348,6 @@ func _run_building_worksite_test() -> void:
 	if floor_visual.get_meta("pattern_surface_indices") != [2, 3, 4] or str(floor_visual.get_meta("pattern_scope", "")) != "all_room_corridor_and_stair_walkable_top_surfaces":
 		_fail("The live Test Factory preview must apply the selected design to every walking-surface top.")
 		return
-	var brick_bond_texture := floor_room_material.albedo_texture
 	var all_floor_designs := [
 		"Square Grid", "Seamless", "Straight Lay", "Brick Bond", "Diagonal Grid",
 		"Herringbone", "Chevron", "Basket Weave", "Versailles Pattern", "Hexagonal"
@@ -1522,7 +1521,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var floor_only_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var floor_only_visual := floor_only_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D if floor_only_building != null else null
-	var floor_only_room_material := floor_only_visual.get_surface_override_material(2) as StandardMaterial3D if floor_only_visual != null else null
+	var floor_only_room_material := floor_only_visual.get_surface_override_material(2) as ShaderMaterial if floor_only_visual != null else null
 	if not bool(floor_only_result.get("ok", false)) or floor_only_building != rebuilt_building:
 		_fail("A floor-only edit must update the existing preview without rebuilding the building structure.")
 		return
@@ -1532,13 +1531,14 @@ func _run_building_worksite_test() -> void:
 	if str(floor_only_visual.get_meta("floor_design", "")) != "Hexagonal" or str(floor_only_visual.get_meta("floor_color", "")) != "#A9C5D8":
 		_fail("Floor-only edits must persist the new pattern and color on the live floor surface.")
 		return
-	var floor_only_corridor_material := floor_only_visual.get_surface_override_material(3) as StandardMaterial3D
-	var floor_only_stair_material := floor_only_visual.get_surface_override_material(4) as StandardMaterial3D
+	var floor_only_corridor_material := floor_only_visual.get_surface_override_material(3) as ShaderMaterial
+	var floor_only_stair_material := floor_only_visual.get_surface_override_material(4) as ShaderMaterial
 	var floor_only_structure_material := floor_only_visual.get_surface_override_material(0) as StandardMaterial3D
-	if floor_only_room_material.albedo_texture == null or floor_only_room_material.albedo_texture == brick_bond_texture or floor_only_corridor_material.albedo_texture != floor_only_room_material.albedo_texture or floor_only_stair_material.albedo_texture != floor_only_room_material.albedo_texture or not floor_only_room_material.albedo_color.is_equal_approx(Color("#A9C5D8")) or not floor_only_corridor_material.albedo_color.is_equal_approx(Color("#A9C5D8")) or not floor_only_stair_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
+	var hexagonal_texture := floor_only_room_material.get_shader_parameter("floor_pattern_texture") as Texture2D
+	if hexagonal_texture == null or hexagonal_texture == brick_bond_texture or floor_only_corridor_material.get_shader_parameter("floor_pattern_texture") != hexagonal_texture or floor_only_stair_material.get_shader_parameter("floor_pattern_texture") != hexagonal_texture or floor_only_room_material.get_shader_parameter("floor_base_color") != Color("#A9C5D8") or floor_only_corridor_material.get_shader_parameter("floor_base_color") != Color("#A9C5D8") or floor_only_stair_material.get_shader_parameter("floor_base_color") != Color("#A9C5D8"):
 		_fail("Floor-only edits must update the selected layout and color on every room, corridor, stair and landing top.")
 		return
-	if floor_only_structure_material.albedo_texture != null or not floor_only_structure_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
+	if floor_only_structure_material == null or floor_only_structure_material.albedo_texture != null or not floor_only_structure_material.albedo_color.is_equal_approx(Color("#A9C5D8")):
 		_fail("Floor-only edits must recolor the plain structural slab faces without applying the pattern to them.")
 		return
 
