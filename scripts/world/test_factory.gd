@@ -19,6 +19,7 @@ const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
+const CIRCULAR_APPROACH_GROUND_MARGIN_METRES := 10.0
 const MAP_HALF := MAP_SIZE * 0.5
 const BUILDING_SIZE := Vector2(48.0, 32.0)
 const FLOOR_COUNT := 10
@@ -971,17 +972,25 @@ func _build_worksite_floor() -> void:
 	# envelope empty, including the curved extensions beyond the original rectangle.
 	var ground_half_width := building_size.x * 0.5
 	var ground_half_depth := building_size.y * 0.5
+	var ground_map_size := map_size
 	if building_shape == "Circle":
 		var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
 		ground_half_width = shell_radius
 		ground_half_depth = shell_radius
-	var outer_x := (map_size.x - ground_half_width * 2.0) * 0.5
-	var outer_z := (map_size.y - ground_half_depth * 2.0) * 0.5
+		# The Circle shell is wider than the original rectangular footprint.
+		# Preserve the full entry approach and spawn area outside that shell.
+		var required_ground_half_extent := shell_radius + CIRCULAR_APPROACH_GROUND_MARGIN_METRES
+		ground_map_size = Vector2(
+			maxf(map_size.x, required_ground_half_extent * 2.0),
+			maxf(map_size.y, required_ground_half_extent * 2.0)
+		)
+	var outer_x := (ground_map_size.x - ground_half_width * 2.0) * 0.5
+	var outer_z := (ground_map_size.y - ground_half_depth * 2.0) * 0.5
 	var side_center_x := ground_half_width + outer_x * 0.5
 	var front_back_center_z := ground_half_depth + outer_z * 0.5
 	var ground_regions: Array[Dictionary] = [
-		{"size": Vector2(map_size.x, outer_z), "center": Vector2(0.0, -front_back_center_z)},
-		{"size": Vector2(map_size.x, outer_z), "center": Vector2(0.0, front_back_center_z)},
+		{"size": Vector2(ground_map_size.x, outer_z), "center": Vector2(0.0, -front_back_center_z)},
+		{"size": Vector2(ground_map_size.x, outer_z), "center": Vector2(0.0, front_back_center_z)},
 		{"size": Vector2(outer_x, ground_half_depth * 2.0), "center": Vector2(-side_center_x, 0.0)},
 		{"size": Vector2(outer_x, ground_half_depth * 2.0), "center": Vector2(side_center_x, 0.0)}
 	]
@@ -1022,6 +1031,11 @@ func _build_worksite_floor() -> void:
 			ground_geometry.add_vertex(Vector3(outer_b.x, 0.0, outer_b.y))
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "TestFactoryGroundCollider"
+	ground_body.set_meta("ground_map_dimensions_metres", ground_map_size)
+	ground_body.set_meta(
+		"circular_approach_ground_margin_metres",
+		CIRCULAR_APPROACH_GROUND_MARGIN_METRES if building_shape == "Circle" else 0.0
+	)
 	ground_body.position.y = -0.5
 
 	for region_index in range(ground_regions.size()):
@@ -1070,6 +1084,7 @@ func _build_worksite_floor() -> void:
 	floor_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	floor_visual.set_meta("texture_count", 0)
 	floor_visual.set_meta("ground_section_count", ground_regions.size())
+	floor_visual.set_meta("ground_map_dimensions_metres", ground_map_size)
 	floor_visual.set_meta("building_footprint_excluded", true)
 	floor_visual.set_meta("ground_surface_height_metres", 0.0)
 	add_child(floor_visual)
