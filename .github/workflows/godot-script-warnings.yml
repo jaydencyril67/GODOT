@@ -33,18 +33,6 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Start Android Debug Bridge daemon
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! command -v adb >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y adb
-          fi
-          adb start-server
-          adb devices
-          echo "ADB daemon is running and accepting connections on 127.0.0.1:5037."
-
       - name: Report Godot version
         run: godot --version
 
@@ -52,8 +40,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          adb start-server >/dev/null
-          adb devices >/dev/null
           BACKUP="$RUNNER_TEMP/project.godot.before-warning-scan"
           LOG="$RUNNER_TEMP/godot-warning-scan-import.log"
           cp project.godot "$BACKUP"
@@ -104,8 +90,6 @@ jobs:
             echo "===== ${resource_path} =====" >> gdscript-warning-scan.log
 
             script_log="$(mktemp)"
-            adb start-server >/dev/null
-            adb devices >/dev/null
             if timeout --signal=TERM --kill-after=1s 10s \
               godot --headless --path . --check-only --script "${resource_path}" --debug \
               > "$script_log" 2>&1; then
