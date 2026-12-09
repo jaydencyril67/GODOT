@@ -19,7 +19,8 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 
 	if not bool(factory.call("apply_building_configuration", {
 		"floor_count": 10,
-		"building_body_type": "Skyscraper Body"
+		"building_body_type": "Skyscraper Body",
+		"balcony_enabled": true
 	})):
 		_fail("The Test Factory could not rebuild as a ten-floor Skyscraper Body.")
 		return
@@ -28,7 +29,14 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	var building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var facade := building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if building != null else null
 	var operable_panels := building.find_child("TestBuildingSkyscraperAwningWindows", true, false) as MultiMeshInstance3D if building != null else null
-	if building == null or facade == null or facade.mesh == null or operable_panels == null or operable_panels.multimesh == null:
+	var balcony_glass := building.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D if building != null else null
+	var balcony_metalwork := building.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D if building != null else null
+	if (
+		building == null or facade == null or facade.mesh == null
+		or operable_panels == null or operable_panels.multimesh == null
+		or balcony_glass == null or balcony_glass.mesh == null
+		or balcony_metalwork == null or balcony_metalwork.mesh == null
+	):
 		_fail("The skyscraper curtain wall and its real operable window-panel system must both be generated.")
 		return
 	if (
@@ -57,6 +65,25 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		return
 	if int(building.get_meta("front_entry_side_panel_grid_member_count", 0)) < 2:
 		_fail("The entrance-side skyscraper glass infills must carry real graphite panel members aligned to the main curtain-wall grid.")
+		return
+	var balcony_joint_count := int(building.get_meta("balcony_guard_panel_joint_count", 0))
+	var balcony_metal_material := balcony_metalwork.material_override as StandardMaterial3D
+	if (
+		balcony_glass.mesh.get_surface_count() != 1
+		or balcony_metalwork.mesh.get_surface_count() != 1
+		or balcony_glass.material_override != facade.material_override
+		or balcony_joint_count <= 0
+		or int(balcony_metalwork.get_meta("panel_grid_joint_count", 0)) != balcony_joint_count
+		or str(balcony_metalwork.get_meta("panel_grid_profile", "")) != "shared_skyscraper_curtainwall_grid"
+		or not is_equal_approx(float(balcony_metalwork.get_meta("panel_grid_pitch_metres", 0.0)), SkyscraperFacadeBuilderScript.TILE_PITCH_METRES)
+		or int(balcony_glass.get_meta("glass_panel_count", 0)) != int(building.get_meta("balcony_guard_panel_count", -1))
+		or not is_equal_approx(float(balcony_glass.get_meta("glass_panel_pitch_metres", 0.0)), SkyscraperFacadeBuilderScript.TILE_PITCH_METRES)
+		or balcony_metal_material == null
+		or balcony_metal_material.albedo_color != Color("#343A3D")
+		or not is_equal_approx(balcony_metal_material.roughness, 0.62)
+		or not is_equal_approx(balcony_metal_material.metallic, 0.22)
+	):
+		_fail("Skyscraper balcony guards must use the shared blue glass, 1.35 m curtain-wall module spacing, matching graphite mullions and the existing graphite rail finish.")
 		return
 	if not is_equal_approx(float(building.get_meta("skyscraper_awning_window_max_open_angle_degrees", 0.0)), 30.0):
 		_fail("Operable skyscraper awning windows must open to thirty degrees.")
