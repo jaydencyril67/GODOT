@@ -802,7 +802,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "BALCONY\nCONTINUOUS · 17 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 17:
+	if balcony_button.text != "BALCONY\nCONTINUOUS · 17 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 17 or not bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", false)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
 		_fail("Applying Continuous Perimeter must enable one wraparound balcony per floor and save the layout to the Worksite.")
 		return
 
