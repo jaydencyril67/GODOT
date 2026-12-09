@@ -73,7 +73,7 @@ func _run_lobby_facade_regression() -> void:
 			"center": candidate_center,
 			"opening_width": factory.call("_get_window_opening_width", 0, 0, candidate_center, "front"),
 			"owned": factory.call("_is_window_opening_room_owned", 0, 0, "front", candidate_center),
-			"owner": factory.call("_get_window_adjacent_room_id", 0, factory_building_size.y * 0.5, candidate_center)
+			"owner": factory.call("_get_window_adjacent_room_id", 0, 0, factory_building_size.y * 0.5, candidate_center)
 		})
 
 	var width_adjustment_reported := false
