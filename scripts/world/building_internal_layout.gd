@@ -259,7 +259,10 @@ static func get_room_row_segments(
 static func get_row_capacity(segments: Array[Vector2], minimum_room_width: float = MIN_ROOM_WIDTH_METRES) -> int:
 	var result := 0
 	for segment in segments:
-		result += maxi(0, floori((segment.y - segment.x) / maxf(0.1, minimum_room_width)))
+		# Guard exact whole-room boundaries against binary float underflow
+		# (for example 47.6 / 3.4 evaluating just below 14.0).
+		var usable_width := segment.y - segment.x
+		result += maxi(0, floori((usable_width + 0.0001) / maxf(0.1, minimum_room_width)))
 	return result
 
 
