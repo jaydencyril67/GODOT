@@ -362,17 +362,17 @@ func _run_internal_layout_smoke() -> void:
 						branch_vertices_at_any_height += 1
 						branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
 				var diagnostic_branch_bounds: Rect2 = factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect)
-			var diagnostic_tool := SurfaceTool.new()
-				diagnostic_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-				factory.call("_append_flat_ceiling_rect", diagnostic_tool, diagnostic_branch_bounds, 3.4)
-				diagnostic_tool.generate_normals()
-				diagnostic_tool.index()
-			var diagnostic_mesh := diagnostic_tool.commit()
-			var diagnostic_vertex_count := 0
-			if diagnostic_mesh != null and diagnostic_mesh.get_surface_count() > 0:
-				var diagnostic_arrays: Array = diagnostic_mesh.surface_get_arrays(0)
-				var diagnostic_vertices: PackedVector3Array = diagnostic_arrays[Mesh.ARRAY_VERTEX]
-				diagnostic_vertex_count = diagnostic_vertices.size()
+				var diagnostic_tool := SurfaceTool.new()
+					diagnostic_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+					factory.call("_append_flat_ceiling_rect", diagnostic_tool, diagnostic_branch_bounds, 3.4)
+					diagnostic_tool.generate_normals()
+					diagnostic_tool.index()
+				var diagnostic_mesh := diagnostic_tool.commit()
+				var diagnostic_vertex_count := 0
+				if diagnostic_mesh != null and diagnostic_mesh.get_surface_count() > 0:
+					var diagnostic_arrays: Array = diagnostic_mesh.surface_get_arrays(0)
+					var diagnostic_vertices: PackedVector3Array = diagnostic_arrays[Mesh.ARRAY_VERTEX]
+					diagnostic_vertex_count = diagnostic_vertices.size()
 			if not _check(
 				branch_vertex_count >= 4,
 				"%s branch ceiling missing. Bounds: %s; soffit vertices: %d; any-height vertices: %d; X-only: %d; Z-only: %d; Y levels: %s; mesh X %.2f..%.2f Z %.2f..%.2f; helper mesh vertices: %d; production bounds: %s." % [
