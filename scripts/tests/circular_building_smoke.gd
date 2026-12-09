@@ -101,6 +101,9 @@ func _run_circular_building_smoke() -> void:
 	if not _verify_circular_entry_ground_support(factory, building, expected_shell_radius):
 		return
 
+	if not _verify_circular_interior_collision(factory, building, expected_shell_radius):
+		return
+
 	var maximum_exterior_radius := 0.0
 	var exterior_vertex_count := 0
 	for surface_index in range(exterior_visual.mesh.get_surface_count()):
@@ -244,6 +247,154 @@ func _verify_circular_entry_ground_support(factory: Node3D, building: Node3D, sh
 		if hit.is_empty() or hit.get("collider") != ground_body:
 			_fail("The circular entrance approach has no solid ground collision at %.2f m from the centre." % sample_z)
 			return false
+	return true
+
+
+func _verify_circular_interior_collision(factory: Node3D, building: Node3D, shell_radius: float) -> bool:
+	var collision_body := building.find_child("TestBuildingCollision", true, false) as StaticBody3D
+	var footprint: Vector2 = building.get_meta("footprint_metres", Vector2.ZERO)
+	var floor_count := int(building.get_meta("floor_count", 0))
+	if collision_body == null or floor_count < 1 or footprint.x <= 0.0 or footprint.y <= 0.0:
+		_fail("The circular building is missing its shared static body or valid floor-plan dimensions.")
+		return false
+
+	var world_3d := factory.get_world_3d()
+	if world_3d == null:
+		_fail("The circular interior physics world is unavailable.")
+		return false
+	var space_state := world_3d.direct_space_state
+	var room_row_center_z := float(factory.call("_get_room_row_center_z"))
+	var ray_count := 0
+
+	for floor_index in range(floor_count):
+		var floor_y := float(floor_index) * 3.6
+		if floor_index == 0:
+			# The lobby/entry threshold sits in the front circular slab extension,
+			# beyond the original rectangular 32 m-deep interior footprint.
+			if not _verify_circular_floor_raycast(
+				space_state, building, collision_body, floor_index,
+				Vector2(0.0, shell_radius - 1.6), "main entrance lobby"
+			):
+				return false
+			ray_count += 1
+			if not _verify_circular_floor_raycast(
+				space_state, building, collision_body, floor_index,
+				Vector2(0.0, shell_radius - 0.45), "entrance threshold"
+			):
+				return false
+			ray_count += 1
+
+		# A separate live physics ray verifies the corridor slab on every level.
+		if not _verify_circular_floor_raycast(
+			space_state, building, collision_body, floor_index,
+			Vector2.ZERO, "main corridor"
+		):
+			return false
+		ray_count += 1
+
+		for is_front_row in [false, true]:
+			var room_layout_value: Variant = factory.call(
+				"_get_room_layout_for_floor", floor_index, is_front_row
+			)
+			if not room_layout_value is Array:
+				_fail("Floor %d %s room layout is unavailable for collision probing." % [
+					floor_index + 1, "front" if is_front_row else "rear"
+				])
+				return false
+			var room_layout: Array = room_layout_value
+			if room_layout.is_empty():
+				_fail("Floor %d %s row has no generated rooms to collision-test." % [
+					floor_index + 1, "front" if is_front_row else "rear"
+				])
+				return false
+
+			var row_z := room_row_center_z if is_front_row else -room_row_center_z
+			for room_index in range(room_layout.size()):
+				var room_value: Variant = room_layout[room_index]
+				if not room_value is Dictionary:
+					_fail("Floor %d room %d has invalid generated layout data." % [
+						floor_index + 1, room_index + 1
+					])
+					return false
+			var room_record: Dictionary = room_value
+				var room_center_x := float(room_record.get(
+					"center_x",
+					(float(room_record.get("left_x", 0.0)) + float(room_record.get("right_x", 0.0))) * 0.5
+				))
+				if not _verify_circular_floor_raycast(
+					space_state, building, collision_body, floor_index,
+					Vector2(room_center_x, row_z),
+					"%s room %d" % ["front" if is_front_row else "rear", room_index + 1]
+				):
+					return false
+				ray_count += 1
+
+			# Probe the curved extension attached to this actual room row. This
+			# sample lies outside the original rectangle but inside the circular
+			# walkable slab and therefore cannot be satisfied by a floor plate box.
+			var extension_room: Dictionary = room_layout[room_layout.size() / 2]
+			var extension_x := float(extension_room.get("center_x", 0.0))
+			var extension_boundary_z := sqrt(maxf(
+				0.0, shell_radius * shell_radius - extension_x * extension_x
+			))
+			var extension_z := (1.0 if is_front_row else -1.0) * (extension_boundary_z - 0.45)
+			if absf(extension_z) <= footprint.y * 0.5 + 0.05:
+				_fail("The calculated %s circular extension probe does not lie beyond the original footprint." % (
+					"front" if is_front_row else "rear"
+				))
+				return false
+			if not _verify_circular_floor_raycast(
+				space_state, building, collision_body, floor_index,
+				Vector2(extension_x, extension_z),
+				"%s circular perimeter extension" % ("front" if is_front_row else "rear")
+			):
+				return false
+			ray_count += 1
+
+		# Side extensions are built from the outermost front/rear slab regions.
+		# Test both sides beyond x=+/-24 m, still safely inside the curved edge.
+		var side_probe_boundary_x := sqrt(maxf(
+			0.0, shell_radius * shell_radius - row_z * row_z
+		))
+		var side_probe_x := side_probe_boundary_x - 0.45
+		if side_probe_x > footprint.x * 0.5 + 0.05:
+			for side_sign in [-1.0, 1.0]:
+				if not _verify_circular_floor_raycast(
+					space_state, building, collision_body, floor_index,
+					Vector2(side_probe_x * float(side_sign), row_z),
+					"%s-side circular perimeter extension" % ("left" if side_sign < 0.0 else "right")
+				):
+					return false
+				ray_count += 1
+
+	print("CIRCULAR_BUILDING_INTERIOR_COLLISION_RAYS: %d across %d floors" % [ray_count, floor_count])
+	return true
+
+
+func _verify_circular_floor_raycast(
+	space_state: PhysicsDirectSpaceState3D,
+	building: Node3D,
+	collision_body: StaticBody3D,
+	floor_index: int,
+	local_xz: Vector2,
+	probe_label: String
+) -> bool:
+	var floor_y := float(floor_index) * 3.6
+	var ray_from := building.to_global(Vector3(local_xz.x, floor_y + 0.35, local_xz.y))
+	var ray_to := building.to_global(Vector3(local_xz.x, floor_y - 0.25, local_xz.y))
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	query.hit_back_faces = true
+	var hit := space_state.intersect_ray(query)
+	if hit.is_empty():
+		_fail("%s has no live floor collision on floor %d at local X/Z (%.2f, %.2f)." % [
+			probe_label, floor_index + 1, local_xz.x, local_xz.y
+		])
+		return false
+	if hit.get("collider") != collision_body:
+		_fail("%s ray on floor %d hit %s instead of the building's physical floor body." % [
+			probe_label, floor_index + 1, str(hit.get("collider", "an unknown collider"))
+		])
+		return false
 	return true
 
 
