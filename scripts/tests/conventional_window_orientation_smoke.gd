@@ -227,9 +227,13 @@ func _run_window_orientation_test() -> void:
 	var balcony_depth := 1.85
 	var outer_half_width := test_footprint.x * 0.5 + balcony_depth
 	var outer_half_depth := test_footprint.y * 0.5 + balcony_depth
+	var front_rear_panel_count := ceili(
+		(outer_half_width * 2.0) / SkyscraperFacadeBuilderScript.TILE_PITCH_METRES
+	)
+	var side_panel_count := ceili(
+		(outer_half_depth * 2.0) / SkyscraperFacadeBuilderScript.TILE_PITCH_METRES
+	)
 	for _floor_index in range(1, int(factory.get("floor_count"))):
-		var front_rear_panel_count := ceili((outer_half_width * 2.0) / 2.4)
-		var side_panel_count := ceili((outer_half_depth * 2.0) / 2.4)
 		for _panel_index in range(front_rear_panel_count):
 			expected_guard_normals.append(Vector3.BACK)
 		for _panel_index in range(front_rear_panel_count):
@@ -256,6 +260,12 @@ func _run_window_orientation_test() -> void:
 	for geometry_tool in [skyscraper_deck_tool, skyscraper_metal_tool, skyscraper_glass_tool, skyscraper_collision_tool]:
 		geometry_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	factory.call("_append_balcony_visuals", skyscraper_deck_tool, skyscraper_metal_tool, skyscraper_glass_tool, skyscraper_collision_tool, unit_box)
+	var expected_guard_joint_count := (
+		2 * (front_rear_panel_count - 1) + 2 * (side_panel_count - 1)
+	) * (int(factory.get("floor_count")) - 1)
+	if int(factory.get("balcony_guard_panel_joint_count")) != expected_guard_joint_count:
+		_fail("Skyscraper balcony guard panes must receive one physical graphite mullion at each internal shared-body panel joint.")
+		return
 	skyscraper_glass_tool.index()
 	var balcony_glass_mesh := skyscraper_glass_tool.commit() as ArrayMesh
 	var balcony_glass_index_count := 0
