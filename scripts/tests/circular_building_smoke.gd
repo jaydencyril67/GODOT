@@ -76,6 +76,8 @@ func _run_circular_building_smoke() -> void:
 	var window_detail_visual := building.find_child("TestBuildingWindowDetails", true, false) as MeshInstance3D
 	var collision_visual := building.find_child("TestBuildingCollisionShape", true, false) as CollisionShape3D
 	var interior_collision_visual := building.find_child("TestBuildingInteriorCollisionShape", true, false) as CollisionShape3D
+	var corridor_collision_visual := building.find_child("TestBuildingCorridorCollisionShape", true, false) as CollisionShape3D
+	var interior_wall_collision_visual := building.find_child("TestBuildingInteriorWallCollisionShape", true, false) as CollisionShape3D
 	if exterior_visual == null or exterior_visual.mesh == null or exterior_visual.mesh.get_surface_count() < 4:
 		_fail("The circular exterior shell must include a separate curved room-facing surface.")
 		return
@@ -88,11 +90,11 @@ func _run_circular_building_smoke() -> void:
 	if interior_floor_visual == null or interior_floor_visual.mesh == null or interior_floor_visual.mesh.get_surface_count() == 0:
 		_fail("The circular building is missing its interior floor geometry.")
 		return
-	if collision_visual == null or not collision_visual.shape is ConcavePolygonShape3D or interior_collision_visual == null or not interior_collision_visual.shape is ConcavePolygonShape3D:
-		_fail("The curved perimeter and unchanged interior collision meshes must both be generated.")
+	if collision_visual == null or not collision_visual.shape is ConcavePolygonShape3D or interior_collision_visual == null or not interior_collision_visual.shape is ConcavePolygonShape3D or corridor_collision_visual == null or not corridor_collision_visual.shape is ConcavePolygonShape3D or interior_wall_collision_visual == null or not interior_wall_collision_visual.shape is ConcavePolygonShape3D:
+		_fail("The curved shell, direct room-floor, corridor-floor and partition collision meshes must all be generated.")
 		return
-	if (collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30 or (interior_collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30:
-		_fail("The split shell/interior collision meshes contain too few faces.")
+	if (collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30 or (interior_collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30 or (corridor_collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30 or (interior_wall_collision_visual.shape as ConcavePolygonShape3D).get_faces().size() < 30:
+		_fail("One or more direct shell/interior collision meshes contain too few faces.")
 		return
 
 	# Wait for the rebuilt static bodies to enter the physics space before ray testing.
