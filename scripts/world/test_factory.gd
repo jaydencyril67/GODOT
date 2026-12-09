@@ -3505,7 +3505,9 @@ func _append_flat_ceiling_geometry(
 				var branch_arrays: Array = branch_mesh.surface_get_arrays(0)
 				var branch_vertices: PackedVector3Array = branch_arrays[Mesh.ARRAY_VERTEX]
 				branch_mesh_vertex_count = branch_vertices.size()
-				if branch_mesh_vertex_count >= 6:
+				# Indexing merges the two triangles' shared corners, so a valid
+				# rectangular soffit has four unique vertices, not six.
+				if branch_mesh_vertex_count >= 4:
 					geometry.append_from(branch_mesh, 0, Transform3D.IDENTITY)
 					branch_mesh_attached = true
 		branch_debug_records.append({
