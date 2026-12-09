@@ -364,7 +364,7 @@ func _run_building_worksite_test() -> void:
 		return
 	floor_slider.value = 17.0
 	await process_frame
-	if not floor_availability_hint.text.contains("EXTERNAL STAIR + SINGLE ELEVATOR") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 10 M × 10 M"):
+	if not floor_availability_hint.text.contains("INTERNAL VERTICAL ACCESS IS CONFIGURABLE") or not floor_availability_hint.text.contains("ROOFLESS") or not floor_availability_hint.text.contains("MINIMUM FOOTPRINT: 10 M × 10 M"):
 		_fail("Sliding to seventeen floors must immediately preview the access systems, roof rule and required footprint.")
 		return
 	modal.call("_confirm")
@@ -397,7 +397,7 @@ func _run_building_worksite_test() -> void:
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
 	):
-		_fail("Increasing from one to seventeen floors must enable the external stair and lift without expanding the selected 10 m building depth.")
+		_fail("Increasing from one to seventeen floors must enable internal stairs and elevators without expanding the selected 10 m building depth.")
 		return
 
 	building_body_type_button.pressed.emit()
