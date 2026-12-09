@@ -2598,8 +2598,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(minimum_single_building.get_meta("calculated_room_depth_metres", 0.0)), 3.2):
 		_fail("The minimum-depth rooms must derive their 3.2 m depth from the 10 m building depth and the corridor clearance.")
 
-	# Multi-floor minimum footprint: dedicated internal vertical access must not expand
-	# the requested 10 × 16 m interior building footprint.
+	# Multi-floor core clearance: a 10 × 16 m request widens to the first legal
+	# even-width footprint so the dedicated lift and stair rooms remain inside.
 	var minimum_multi_floor_result := bool(factory.call("apply_building_configuration", {
 		"floor_count": 2,
 		"rooms_per_floor": 2,
@@ -2611,7 +2611,7 @@ func _run_test_factory_test() -> void:
 		"staircase_count": 1
 	}))
 	if not minimum_multi_floor_result:
-		_fail("A compact multi-floor request with dedicated internal vertical access must build without footprint expansion.")
+		_fail("A compact multi-floor request must safely expand for its dedicated internal lift and stair cores.")
 		return
 	await process_frame
 	var minimum_multi_building := factory.find_child("TestBuilding01", true, false) as Node3D
@@ -2622,13 +2622,13 @@ func _run_test_factory_test() -> void:
 
 	var compact_multi_identity := minimum_multi_building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
 	if compact_multi_identity == null:
-		_fail("The 10 × 16 m building must generate its room identity architecture system.")
+		_fail("The adjusted 16 × 16 m building must generate its room identity architecture system.")
 		return
 	var compact_multi_layouts: Array = compact_multi_identity.get_meta("room_panel_layouts", []) + compact_multi_identity.get_meta("lobby_wall_panel_layouts", [])
 	for compact_multi_variant in compact_multi_layouts:
 		var compact_multi_layout: Dictionary = compact_multi_variant
 		if not bool(compact_multi_layout.get("wall_support_verified", false)) or not bool(compact_multi_layout.get("window_clearance_verified", false)) or not bool(factory.call("_room_identity_panel_clear_of_windows", compact_multi_layout)):
-			_fail("On the 10 × 16 m footprint, every room board must remain on a verified solid wall and clear of every window.")
+			_fail("On the adjusted 16 × 16 m footprint, every room board must remain on a verified solid wall and clear of every window.")
 			return
 	var compact_stairwell_core := minimum_multi_building.find_child("StairwellRoomCore", true, false) as Node3D
 	var compact_stair_root := minimum_multi_building.find_child("InternalStaircaseSystem_01", true, false) as Node3D
@@ -2638,16 +2638,16 @@ func _run_test_factory_test() -> void:
 		or compact_stair_root == null
 		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_width_metres", 0.0)), 6.8)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("stairwell_room_depth_metres", 0.0)), 5.4)
-		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).x), 10.0)
+		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).x), 16.0)
 		or not is_equal_approx(float(minimum_multi_building.get_meta("footprint_metres", Vector2.ZERO).y), 16.0)
 		or compact_stairwell_core.get_parent() != compact_stair_root
 		or not bool(compact_stair_root.get_meta("is_internal_staircase_room", false))
 		or bool(minimum_multi_building.get_meta("stairwell_room_attached_externally", true))
 		or str(minimum_multi_building.get_meta("stairwell_room_attachment_side", "")) != "inside_rear_core"
-		or compact_stairwell_bounds.position.x < -5.0 - 0.01
-		or compact_stairwell_bounds.end.x > 5.0 + 0.01
+		or compact_stairwell_bounds.position.x < -8.0 - 0.01
+		or compact_stairwell_bounds.end.x > 8.0 + 0.01
 	):
-		_fail("The compact multi-floor build must keep its requested 10 × 16 m footprint and reserve a dedicated internal staircase room.")
+		_fail("The compact multi-floor build must reserve a dedicated staircase room inside its adjusted 16 × 16 m footprint.")
 		return
 	var compact_rear_layout: Array = factory.call("_get_room_layout_for_floor", 0, false)
 	for compact_rear_room in compact_rear_layout:
@@ -2657,8 +2657,8 @@ func _run_test_factory_test() -> void:
 		):
 			_fail("The compact rear-room plan must leave the full fixed stairwell footprint unoccupied.")
 			return
-	if int(minimum_multi_elevator.get_meta("elevator_count", -1)) != 1 or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 10.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 5.0):
-		_fail("The single east elevator must align with the requested 10 m building width without expanding the interior floorplan.")
+	if int(minimum_multi_elevator.get_meta("elevator_count", -1)) != 1 or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_width_metres", 0.0)), 16.0) or not is_equal_approx(float(minimum_multi_elevator.get_meta("building_half_length_metres", 0.0)), 8.0):
+		_fail("The single east elevator must align with the adjusted 16 m building width without extending outside the interior floorplan.")
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	var compact_multi_interior := minimum_multi_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
