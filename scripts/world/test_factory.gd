@@ -1656,6 +1656,8 @@ func _build_test_factory_building() -> void:
 		2 * ceili((balcony_outer_half_width * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
 		+ 2 * ceili((balcony_outer_half_depth * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
 	)
+	# Floor zero is the open ground-level terrace; raised floors receive all
+	# four guardrail runs. This leaves the main entrance unobstructed.
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_layout", "continuous_wraparound_per_floor" if balcony_enabled else "disabled")
 	building.set_meta("balcony_continuous_perimeter", balcony_enabled)
@@ -1667,8 +1669,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_complete", balcony_room_access_complete)
-	building.set_meta("balcony_guardrail_edge_run_count", balcony_floor_count * 4)
-	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
+	var balcony_guardrail_floor_count := maxi(0, balcony_floor_count - 1)
+	building.set_meta("balcony_guardrail_floor_count", balcony_guardrail_floor_count)
+	building.set_meta("balcony_guardrail_edge_run_count", balcony_guardrail_floor_count * 4)
+	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count)
 	building.set_meta("balcony_deck_bounds_metres", Vector2(building_size.x + BALCONY_DEPTH * 2.0, building_size.y + BALCONY_DEPTH * 2.0))
 	building.set_meta("balcony_deck_layout_profile", "one_continuous_rectangular_perimeter_ring_per_floor")
 	building.set_meta("balcony_guardrail_profile", "segmented_planar_glass_guard_with_continuous_metal_cap_and_base_channels")
@@ -2787,7 +2791,7 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.set_meta("glazing_surface_roughness", 0.22)
 		balcony_glass_visual.set_meta("glazing_surface_specular", 0.72)
 		balcony_glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
-		balcony_glass_visual.set_meta("glass_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
+		balcony_glass_visual.set_meta("glass_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
 
@@ -8205,27 +8209,29 @@ func _append_balcony_visuals(
 				_append_box(metal_tool, unit_box, Vector3(BALCONY_DEPTH * 0.78, 0.20, 0.12),
 					Vector3(side * (building_size.x * 0.5 + BALCONY_DEPTH * 0.48), floor_y - 0.29, bracket_z))
 
-		# Continuous planar-glass guardrails wrap all four exposed sides.
-		_append_wraparound_balcony_guard_run(
-			metal_tool, glass_tool, collision_tool, unit_box, 0,
-			building_size.y * 0.5 + BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
-			Vector3.BACK
-		)
-		_append_wraparound_balcony_guard_run(
-			metal_tool, glass_tool, collision_tool, unit_box, 0,
-			-building_size.y * 0.5 - BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
-			Vector3.FORWARD
-		)
-		_append_wraparound_balcony_guard_run(
-			metal_tool, glass_tool, collision_tool, unit_box, 1,
-			building_size.x * 0.5 + BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
-			Vector3.RIGHT
-		)
-		_append_wraparound_balcony_guard_run(
-			metal_tool, glass_tool, collision_tool, unit_box, 1,
-			-building_size.x * 0.5 - BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
-			Vector3.LEFT
-		)
+		# The ground-floor perimeter is a terrace at grade, so it stays open
+		# for direct entry/exit. Every raised floor receives all four guardrails.
+		if floor_index > 0:
+			_append_wraparound_balcony_guard_run(
+				metal_tool, glass_tool, collision_tool, unit_box, 0,
+				building_size.y * 0.5 + BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
+				Vector3.BACK
+			)
+			_append_wraparound_balcony_guard_run(
+				metal_tool, glass_tool, collision_tool, unit_box, 0,
+				-building_size.y * 0.5 - BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
+				Vector3.FORWARD
+			)
+			_append_wraparound_balcony_guard_run(
+				metal_tool, glass_tool, collision_tool, unit_box, 1,
+				building_size.x * 0.5 + BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
+				Vector3.RIGHT
+			)
+			_append_wraparound_balcony_guard_run(
+				metal_tool, glass_tool, collision_tool, unit_box, 1,
+				-building_size.x * 0.5 - BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
+				Vector3.LEFT
+			)
 
 	# Door surrounds and flush tracks are generated once for each room-access
 	# door record. The moving glass panels remain in their shared MultiMesh.
