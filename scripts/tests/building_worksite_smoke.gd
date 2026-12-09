@@ -1747,13 +1747,13 @@ func _run_building_worksite_test() -> void:
 	if expected_compact_max_rooms <= 0 or int(compact_effective_configuration.get("rooms_per_floor", -1)) != expected_compact_max_rooms or int(factory.get("rooms_per_floor")) != expected_compact_max_rooms or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != expected_compact_max_rooms or not compact_maximum_is_supported or not compact_next_room_count_is_rejected:
 		_fail("The Building Engine and Test Factory must normalize an over-capacity 27-room request to the exact supported maximum for the live 24 × 32 m footprint. expected=%d configured=%s factory=%s metadata=%s maximum_supported=%s next_count_rejected=%s" % [expected_compact_max_rooms, str(compact_effective_configuration.get("rooms_per_floor", -1)), str(factory.get("rooms_per_floor")), str(factory.get_meta("maximum_supported_rooms_per_floor", -1)), str(compact_maximum_is_supported), str(compact_next_room_count_is_rejected)])
 		return
+	var compact_elevator_room := compact_elevator.get_parent() as Node3D
 	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
-	var expected_compact_cabin_offset := 24.0 * 0.5 + 1.65
-	if compact_elevator.get_parent() != compact_building or not is_equal_approx(float(compact_elevator.get("_building_half_length")), 12.0) or not is_equal_approx(float(compact_elevator.get_meta("building_width_metres", 0.0)), 24.0):
-		_fail("The elevator assembly must remain parented to the rebuilt building and derive its half-width from the live 24 m footprint.")
+	if compact_elevator_room == null or compact_elevator_room.get_parent() != compact_building or not bool(compact_elevator_room.get_meta("is_dedicated_elevator_shaft_room", false)) or not is_equal_approx(float(compact_elevator.get("_building_half_length")), 12.0) or not is_equal_approx(float(compact_elevator.get_meta("building_width_metres", 0.0)), 24.0) or str(compact_elevator.get_meta("shaft_mounting_mode", "")) != "internal_vertical_core":
+		_fail("The elevator must remain inside its dedicated shaft room, attach to the rebuilt 24 m building footprint, and use the internal-core mounting mode.")
 		return
-	if compact_east_cabin == null or compact_elevator.find_child("ElevatorCabinBody_West", true, false) != null or not is_equal_approx(compact_east_cabin.position.x, expected_compact_cabin_offset):
-		_fail("The single east-side passenger cabin must move to the compact building edge while the west side remains reserved for the external staircase.")
+	if compact_east_cabin == null or compact_elevator.find_child("ElevatorCabinBody_West", true, false) != null or not is_equal_approx(compact_east_cabin.position.x, 0.0):
+		_fail("The single passenger cabin must remain centred inside the dedicated internal elevator shaft; no obsolete external-edge cabin or west-side shaft may be generated.")
 		return
 	# Regress the narrow 18 x 16 m, ten-floor configuration that previously
 	# lost room owners when the ground-floor lobby forced an extra odd bay.
