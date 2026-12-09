@@ -2032,10 +2032,8 @@ func _run_building_worksite_test() -> void:
 		_fail("Every conventional window must have four generated interior reveal faces using the same independent interior paint material as the room walls.")
 		return
 
-	factory.queue_free()
-	await process_frame
-	await physics_frame
-	await process_frame
+	# Keep the factory alive for the final conventional-body balcony and
+	# entrance-finish regression below.
 	# Rebuild the same preview as a conventional two-floor building to verify
 	# the exterior paint binding, lobby-facing entrance returns and ground-floor
 	# balcony exclusion on the masonry body as well as on the skyscraper above.
