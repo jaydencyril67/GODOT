@@ -3484,24 +3484,12 @@ func _append_flat_ceiling_geometry(
 		Vector2(outer_x_max - outer_x_min, CORRIDOR_HALF_WIDTH * 2.0 + corridor_join * 2.0)
 	)
 	_append_flat_ceiling_region(geometry, corridor_bounds, ceiling_y, floor_index)
-	var branch_ceiling_debug_records: Array[Dictionary] = []
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
-		var branch_ceiling_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
-		if branch_ceiling_appended:
-			# Corridor branches are independent walkable ceiling spans. Keep their
-			# soffit continuous; the stairwell cut-out belongs to the main floor
-			# and room regions and must never erase a branch ceiling rectangle.
+		if branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6:
+			# Branch soffits remain continuous and do not inherit the stairwell cut-out.
 			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
-		branch_ceiling_debug_records.append({
-			"corridor_layout": corridor_layout,
-			"floor_index": floor_index,
-			"ceiling_y": ceiling_y,
-			"branch_rect": branch_rect,
-			"branch_bounds": branch_bounds,
-			"appended": branch_ceiling_appended
-		})
-	set_meta("flat_ceiling_branch_generation_debug", branch_ceiling_debug_records)
+
 	if building_shape == "Circle":
 		_append_circular_room_side_flat_ceiling_extension(
 			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
@@ -7595,6 +7583,21 @@ func _build_openable_window_system(
 		window_interaction_area.add_child(interaction_shape)
 		window_interaction_shapes.append(interaction_shape)
 	building.add_child(window_interaction_area)
+	# Reapply each opening's initial transforms after both render batches are
+	# attached. Keep the glass and aluminium panes synchronized at creation.
+	for window_index in range(window_data.size()):
+		var fixed_transform := _get_fixed_window_panel_transform(window_index)
+		var moving_transform := _get_window_panel_transform(window_index, 0.0)
+		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+		var fixed_panel_index := 1 - moving_panel_index
+		var fixed_instance_index := window_index * 2 + fixed_panel_index
+		var moving_instance_index := window_index * 2 + moving_panel_index
+		window_panel_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
+		window_panel_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+		window_glass_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
+		window_glass_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+	window_panel_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
+	window_glass_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
