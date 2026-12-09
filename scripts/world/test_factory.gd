@@ -1645,7 +1645,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("building_body_geometry_profile", "unitised_highrise_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_mullions" if building_body_type == "Skyscraper Body" else "conventional_perimeter_wall_and_floor_slab_shell")
 	building.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
-	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_satin_graphite_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
+	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_black_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_density", balcony_density)
@@ -1748,7 +1748,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_base_finish_complete", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_roofline_crown_complete", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_corner_cap_count", 4 if building_body_type == "Skyscraper Body" else 0)
-	building.set_meta("skyscraper_facade_frame_profile", "flush_slim_satin_graphite_mullions_with_integrated_base_crown_and_corner_caps" if building_body_type == "Skyscraper Body" else "not_applicable")
+	building.set_meta("skyscraper_facade_frame_profile", "flush_slim_black_mullions_with_integrated_base_crown_and_corner_caps" if building_body_type == "Skyscraper Body" else "not_applicable")
 	building.set_meta("curtainwall_uses_room_window_cutouts", building_body_type == "Skyscraper Body")
 	building.set_meta("curtainwall_floor_to_floor_glazing", false)
 	building.set_meta("curtainwall_square_grid_enabled", false)
@@ -2694,9 +2694,9 @@ func _build_test_factory_building() -> void:
 	var secondary_concrete_material := _create_stage_5_2_secondary_concrete_material()
 	var graphite_facade_material := _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
 	if building_body_type == "Skyscraper Body":
-		# Retain the player's selected hue as a subdued anodised-metal tint,
-		# rather than turning every mullion into a bright silver border.
-		graphite_facade_material.albedo_color = Color("#0A1B2B")
+		# Skyscraper mullions, transoms, rails and corner caps always stay black.
+		# Exterior paint is reserved for conventional building shells.
+		graphite_facade_material.albedo_color = Color("#000000")
 		graphite_facade_material.metallic = 0.24
 		graphite_facade_material.roughness = 0.54
 	var visual := MeshInstance3D.new()
@@ -2712,15 +2712,17 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", combined_mesh.get_surface_count())
-	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_blue_reflective_curtainwall_with_satin_graphite_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
+	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_blue_reflective_curtainwall_with_black_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
 	visual.set_meta("render_batch_count", expected_facade_surface_count)
 	visual.set_meta("single_combined_textured_mesh", true)
-	visual.set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
-	visual.set_meta("painted_surface_index", 2 if building_body_type == "Skyscraper Body" else 0)
-	visual.set_meta("body_visual_profile", "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_graphite_mullions" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
+	visual.set_meta("exterior_paint_color", "#000000" if building_body_type == "Skyscraper Body" else "#" + exterior_paint_color.to_html(false).to_upper())
+	visual.set_meta("painted_surface_index", -1 if building_body_type == "Skyscraper Body" else 0)
+	visual.set_meta("skyscraper_frame_color", "#000000" if building_body_type == "Skyscraper Body" else "")
+	visual.set_meta("skyscraper_frame_uses_exterior_paint", false if building_body_type == "Skyscraper Body" else true)
+	visual.set_meta("body_visual_profile", "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_black_mullions" if building_body_type == "Skyscraper Body" else "solid_concrete_perimeter_shell_with_individual_operable_windows")
 	visual.set_meta("conventional_shell_visual_enabled", building_body_type == "Conventional Body")
 	visual.set_meta("megacolumn_count", 0)
 	visual.set_meta("secondary_structural_column_count", 0 if building_body_type == "Skyscraper Body" else 20)
@@ -2732,7 +2734,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("curtainwall_individual_glass_box_count", 0)
 	visual.set_meta("curtainwall_surface_roughness", float(building.get_meta("curtainwall_surface_roughness", 0.0)))
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
-	var visual_surface_roles: Array = ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_blue_reflective_glass_with_integrated_graphite_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]
+	var visual_surface_roles: Array = ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_blue_reflective_glass_with_integrated_black_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]
 	if perimeter_interior_shell_mesh != null:
 		visual_surface_roles.append("room_facing_perimeter_shell_cladding")
 	visual.set_meta("material_surface_roles", visual_surface_roles)
@@ -9417,7 +9419,7 @@ func _apply_building_paint_visuals(
 	next_interior_gradient_enabled: bool = false,
 	next_interior_gradient_color: Color = Color("#536DFE"),
 	next_interior_gradient_direction: int = 0,
-	preserve_default_skyscraper_graphite: bool = false
+	_preserve_default_skyscraper_graphite: bool = false
 ) -> bool:
 	if not is_instance_valid(building):
 		return false
@@ -9426,38 +9428,34 @@ func _apply_building_paint_visuals(
 	if not is_instance_valid(exterior_visual) or not is_instance_valid(interior_visual):
 		return false
 	var active_building_body_type := str(building.get_meta("building_body_type", building_body_type))
-	var painted_surface_index := 2 if active_building_body_type == "Skyscraper Body" else 0
-	var exterior_base_material := (
-		_create_stage_5_2_graphite_facade_material()
-		if active_building_body_type == "Skyscraper Body"
-		else _create_stage_5_1_exterior_concrete_material()
-	)
-	# Graphite is the default structural finish. Once the player applies paint,
-	# the selected solid color or gradient updates the structural frame while
-	# the separate opaque vision-glass material remains unchanged.
-	var applied_exterior_base_color := (
-		Color("#0A1B2B")
-		if preserve_default_skyscraper_graphite and active_building_body_type == "Skyscraper Body" and not next_exterior_gradient_enabled
-		else next_exterior_color
-	)
+	var is_skyscraper_body := active_building_body_type == "Skyscraper Body"
+	var exterior_material_surface_index := 2 if is_skyscraper_body else 0
 	var exterior_material: Material
-	if next_exterior_gradient_enabled:
-		exterior_material = _create_building_gradient_material(
-			exterior_base_material, applied_exterior_base_color,
-			next_exterior_gradient_color, next_exterior_gradient_direction
-		)
+	if is_skyscraper_body:
+		# The skyscraper's exterior-paint slot is deliberately disabled.
+		# Its integrated curtain-wall frame remains solid black for both solid
+		# and gradient paint selections; the glass and interior remain separate.
+		var black_frame_material := _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
+		black_frame_material.albedo_color = Color("#000000")
+		black_frame_material.metallic = 0.24
+		black_frame_material.roughness = 0.54
+		exterior_material = black_frame_material
+		exterior_visual.set_meta("skyscraper_frame_color", "#000000")
+		exterior_visual.set_meta("skyscraper_frame_uses_exterior_paint", false)
 	else:
-		var solid_exterior_material := exterior_base_material.duplicate() as StandardMaterial3D
-		solid_exterior_material.albedo_color = applied_exterior_base_color
-		if active_building_body_type == "Skyscraper Body":
-			solid_exterior_material.metallic = 0.24
-			solid_exterior_material.roughness = 0.54
-		exterior_material = solid_exterior_material
-	if active_building_body_type == "Skyscraper Body" and next_exterior_gradient_enabled:
-		var skyscraper_gradient_material := exterior_material as ShaderMaterial
-		skyscraper_gradient_material.set_shader_parameter("surface_metallic", 0.24)
-		skyscraper_gradient_material.set_shader_parameter("surface_roughness", 0.54)
-	exterior_visual.set_surface_override_material(painted_surface_index, exterior_material)
+		# Conventional building exterior paint and gradients keep their existing
+		# material path and continue to affect the conventional perimeter shell.
+		var conventional_exterior_base_material := _create_stage_5_1_exterior_concrete_material()
+		if next_exterior_gradient_enabled:
+			exterior_material = _create_building_gradient_material(
+				conventional_exterior_base_material, next_exterior_color,
+				next_exterior_gradient_color, next_exterior_gradient_direction
+			)
+		else:
+			var solid_exterior_material := conventional_exterior_base_material.duplicate() as StandardMaterial3D
+			solid_exterior_material.albedo_color = next_exterior_color
+			exterior_material = solid_exterior_material
+	exterior_visual.set_surface_override_material(exterior_material_surface_index, exterior_material)
 
 	var interior_base_material := _create_stage_5_4_interior_wall_material()
 	var interior_material: Material
@@ -9484,9 +9482,9 @@ func _apply_building_paint_visuals(
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
 	var exterior_gradient_hex := "#" + next_exterior_gradient_color.to_html(false).to_upper()
 	var interior_gradient_hex := "#" + next_interior_gradient_color.to_html(false).to_upper()
-	exterior_visual.set_meta("exterior_paint_color", exterior_hex)
-	exterior_visual.set_meta("painted_surface_index", painted_surface_index)
-	exterior_visual.set_meta("exterior_paint_gradient_enabled", next_exterior_gradient_enabled)
+	exterior_visual.set_meta("exterior_paint_color", "#000000" if is_skyscraper_body else exterior_hex)
+	exterior_visual.set_meta("painted_surface_index", -1 if is_skyscraper_body else 0)
+	exterior_visual.set_meta("exterior_paint_gradient_enabled", false if is_skyscraper_body else next_exterior_gradient_enabled)
 	exterior_visual.set_meta("exterior_paint_gradient_color", exterior_gradient_hex)
 	exterior_visual.set_meta("exterior_paint_gradient_direction", clampi(next_exterior_gradient_direction, 0, 3))
 	interior_visual.set_meta("interior_paint_color", interior_hex)
