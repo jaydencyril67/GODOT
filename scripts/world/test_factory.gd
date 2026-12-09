@@ -9374,7 +9374,9 @@ void fragment() {
 	} else if (gradient_direction == 2) {
 		t = clamp((p.x + p.y) * 0.5, 0.0, 1.0);
 	} else if (gradient_direction == 3) {
-		t = clamp(length((p - vec2(0.5)) * vec2(1.0, building_height / max(horizontal_extent, 0.001))) * 1.4142, 0.0, 1.0);
+		vec2 radial_position_metres = (p - vec2(0.5)) * vec2(horizontal_extent, building_height);
+		float radial_extent_metres = length(vec2(horizontal_extent, building_height)) * 0.5;
+		t = clamp(length(radial_position_metres) / max(radial_extent_metres, 0.001), 0.0, 1.0);
 	}
 	vec3 texture_detail = vec3(1.0);
 	if (has_surface_texture) {
