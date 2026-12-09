@@ -1592,8 +1592,8 @@ func _run_building_worksite_test() -> void:
 	if conventional_window_pane_mesh == null or not _mesh_surface_triangles_are_xy_planes(conventional_window_pane_mesh, 0):
 		_fail("Every conventional operable window pane must be a planar glass surface, not a depth-bearing box mesh.")
 		return
-	if not bool(dark_fixed_glazing.get_meta("glazing_collision_retains_original_panel_depth", false)) or not _mesh_surface_triangles_are_xy_planes(dark_fixed_glazing.mesh as ArrayMesh, 0):
-		_fail("Entrance side lights and transom must render as planar glazing while retaining the original thick collision geometry.")
+	if int(dark_fixed_glazing.get_meta("pane_count", -1)) != 1 or not bool(dark_fixed_glazing.get_meta("glazing_collision_retains_original_panel_depth", false)) or not _mesh_surface_triangles_are_xy_planes(dark_fixed_glazing.mesh as ArrayMesh, 0):
+		_fail("Only the entrance transom must remain as planar glazing; the two side areas must be opaque wall panels with collision.")
 		return
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
