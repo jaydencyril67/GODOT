@@ -802,8 +802,8 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "BALCONY\nCONTINUOUS · 17 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 17 or not bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", false)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
-		_fail("Applying Continuous Perimeter must enable one wraparound balcony per floor and save the layout to the Worksite.")
+	if balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 16 or bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", true)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
+		_fail("Continuous Perimeter must reserve the ground floor for the entrance and generate balconies only on the sixteen upper floors.")
 		return
 
 	create_button.pressed.emit()
@@ -875,22 +875,29 @@ func _run_building_worksite_test() -> void:
 	if not bool(rebuilt_building.get_meta("skyscraper_base_finish_complete", false)) or not bool(rebuilt_building.get_meta("skyscraper_roofline_crown_complete", false)) or int(rebuilt_building.get_meta("skyscraper_corner_cap_count", 0)) != 4 or str(rebuilt_building.get_meta("skyscraper_facade_frame_profile", "")) != "flush_slim_black_mullions_with_integrated_base_crown_and_corner_caps" or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_mullion_width_metres", 0.0)), 0.022) or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_square_tile_pitch_metres", 0.0)), 1.35):
 		_fail("The skyscraper facade must have slim flush black framing, a finished base and crown, and four clean continuous corners.")
 		return
-	var expected_balcony_door_count := int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0))
-	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_layout", "")) != "continuous_wraparound_per_floor" or not bool(rebuilt_building.get_meta("balcony_continuous_perimeter", false)) or int(rebuilt_building.get_meta("balcony_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_deck_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != expected_balcony_door_count or int(rebuilt_building.get_meta("balcony_room_access_door_count", -1)) != expected_balcony_door_count or not bool(rebuilt_building.get_meta("balcony_ground_floor_open_terrace", false)) or not bool(rebuilt_building.get_meta("balcony_room_access_complete", false)):
-		_fail("A seventeen-floor building must generate seventeen continuous perimeter decks and exactly one separately operable balcony door for every room.")
+	var expected_balcony_floor_count := maxi(0, int(rebuilt_building.get_meta("floor_count", 0)) - 1)
+	var expected_balcony_door_count := expected_balcony_floor_count * int(rebuilt_building.get_meta("rooms_per_floor", 0))
+	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_layout", "")) != "continuous_wraparound_per_floor" or not bool(rebuilt_building.get_meta("balcony_continuous_perimeter", false)) or int(rebuilt_building.get_meta("balcony_count", -1)) != expected_balcony_floor_count or int(rebuilt_building.get_meta("balcony_deck_count", -1)) != expected_balcony_floor_count or int(rebuilt_building.get_meta("balcony_door_count", -1)) != expected_balcony_door_count or int(rebuilt_building.get_meta("balcony_room_access_door_count", -1)) != expected_balcony_door_count or bool(rebuilt_building.get_meta("balcony_ground_floor_open_terrace", true)) or bool(rebuilt_building.get_meta("balcony_ground_floor_deck_enabled", true)) or int(rebuilt_building.get_meta("balcony_ground_floor_access_door_count", -1)) != 0 or not bool(rebuilt_building.get_meta("balcony_room_access_complete", false)):
+		_fail("A seventeen-floor skyscraper must have sixteen raised perimeter decks and room-access doors only above the ground floor.")
 		return
 	if not bool(factory.get_meta("building_engine_balcony_enabled", false)) or str(factory.get_meta("building_engine_balcony_layout", "")) != "Continuous Perimeter":
 		_fail("The Building Engine must persist the Continuous Perimeter balcony layout on the live preview target.")
 		return
 	var balcony_floor_indices: Array = rebuilt_building.get_meta("balcony_floor_indices", [])
-	if balcony_floor_indices.size() != 17 or int(rebuilt_building.get_meta("balcony_level_count", -1)) != 17:
-		_fail("Every one of the seventeen floors must receive a continuous perimeter balcony.")
+	if balcony_floor_indices.size() != expected_balcony_floor_count or int(rebuilt_building.get_meta("balcony_level_count", -1)) != expected_balcony_floor_count or int(balcony_floor_indices[0]) != 1 or int(balcony_floor_indices[balcony_floor_indices.size() - 1]) != 16:
+		_fail("A seventeen-floor building must generate balconies on floors two through seventeen only.")
 		return
+	var generated_balcony_records: Array = factory.get("balcony_data")
+	for balcony_record_value in generated_balcony_records:
+		var balcony_record: Dictionary = balcony_record_value
+		if int(balcony_record.get("floor_index", -1)) <= 0:
+			_fail("The ground floor must not receive a balcony sliding door or room-access record.")
+			return
 	factory.set("floor_count", 1)
 	var one_floor_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
 	factory.set("floor_count", 17)
-	if one_floor_balcony_levels.size() != 1 or int(one_floor_balcony_levels[0]) != 0:
-		_fail("The continuous balcony layout must still generate exactly one perimeter on a single-floor building.")
+	if not one_floor_balcony_levels.is_empty():
+		_fail("A single-floor building must not generate a balcony or ground-floor terrace.")
 		return
 	var balcony_decks := rebuilt_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D
 	var balcony_metalwork := rebuilt_building.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D
@@ -919,6 +926,7 @@ func _run_building_worksite_test() -> void:
 		or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y)
 		or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16
 		or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64
+		or int(rebuilt_building.get_meta("balcony_underdeck_support_bracket_count", -1)) != 0
 		or expected_guard_panel_count <= 0
 		or int(balcony_rail_glass.get_meta("glass_panel_count", -1)) != expected_guard_panel_count
 		or int(rebuilt_building.get_meta("balcony_iron_baluster_count", -1)) != 0
@@ -1984,6 +1992,78 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	await physics_frame
 	await process_frame
+	# Rebuild the same preview as a conventional two-floor building to verify
+	# the exterior paint binding, lobby-facing entrance returns and ground-floor
+	# balcony exclusion on the masonry body as well as on the skyscraper above.
+	if not bool(factory.call("apply_building_configuration", {
+		"floor_count": 2,
+		"building_body_type": "Conventional Body",
+		"balcony_enabled": true,
+		"exterior_paint_color": "#58A6D6",
+		"interior_paint_color": "#D89A63"
+	})):
+		_fail("The conventional balcony and entrance-finish regression preview could not be generated.")
+		return
+	var conventional_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var conventional_shell := conventional_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if conventional_building != null else null
+	var conventional_deck := conventional_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if conventional_building != null else null
+	if conventional_building == null or conventional_shell == null or conventional_deck == null or conventional_shell.mesh == null or conventional_shell.mesh.get_surface_count() < 4:
+		_fail("The conventional building must retain its painted balcony deck and separately paintable room-facing perimeter shell.")
+		return
+	var conventional_exterior_material := conventional_shell.get_surface_override_material(0) as StandardMaterial3D
+	var conventional_interior_material := conventional_shell.get_surface_override_material(3) as StandardMaterial3D
+	var conventional_deck_material := conventional_deck.material_override as StandardMaterial3D
+	if (
+		conventional_exterior_material == null
+		or conventional_interior_material == null
+		or conventional_deck_material == null
+		or conventional_exterior_material.albedo_color != Color("#58A6D6")
+		or conventional_interior_material.albedo_color != Color("#D89A63")
+		or conventional_deck_material != conventional_exterior_material
+		or int(conventional_building.get_meta("balcony_count", -1)) != 1
+		or int(conventional_building.get_meta("balcony_door_count", -1)) != int(conventional_building.get_meta("rooms_per_floor", 0))
+		or bool(conventional_building.get_meta("balcony_ground_floor_deck_enabled", true))
+		or int(conventional_building.get_meta("front_entry_interior_side_panel_count", -1)) != 2
+		or str(conventional_building.get_meta("front_entry_interior_side_panel_finish_profile", "")) != "selected_interior_wall_paint"
+	):
+		_fail("Conventional balcony slabs must share exterior paint, while both lobby-facing entrance side returns use the selected interior wall finish.")
+		return
+	var conventional_footprint: Vector2 = conventional_building.get_meta("footprint_metres", Vector2.ZERO)
+	var entrance_leaf_width := float(conventional_building.get_meta("front_entry_door_leaf_width_metres", 0.0))
+	var entrance_pane_z := conventional_footprint.y * 0.5 + 0.075
+	var expected_interior_return_corner := Vector3(
+		entrance_leaf_width,
+		0.15,
+		entrance_pane_z - 0.0225
+	)
+	var interior_shell_arrays: Array = conventional_shell.mesh.surface_get_arrays(3)
+	var interior_shell_vertices: PackedVector3Array = interior_shell_arrays[Mesh.ARRAY_VERTEX]
+	var entrance_interior_return_found := false
+	for vertex in interior_shell_vertices:
+		if vertex.distance_to(expected_interior_return_corner) <= 0.003:
+			entrance_interior_return_found = true
+			break
+	if not entrance_interior_return_found:
+		_fail("The conventional entrance side-wall return must have actual lobby-facing geometry on the interior-painted shell surface.")
+		return
+	var deck_arrays: Array = conventional_deck.mesh.surface_get_arrays(0)
+	var deck_vertices: PackedVector3Array = deck_arrays[Mesh.ARRAY_VERTEX]
+	for vertex in deck_vertices:
+		if vertex.y < 2.0:
+			_fail("The conventional ground floor must not contain balcony deck, fascia or underside support geometry.")
+			return
+	if not bool(factory.call("apply_building_configuration", {
+		"exterior_paint_color": "#7BA65A",
+		"interior_paint_color": "#D89A63"
+	})):
+		_fail("The conventional exterior repaint could not be applied to the existing building.")
+		return
+	conventional_exterior_material = conventional_shell.get_surface_override_material(0) as StandardMaterial3D
+	conventional_deck_material = conventional_deck.material_override as StandardMaterial3D
+	if conventional_exterior_material == null or conventional_deck_material != conventional_exterior_material or conventional_deck_material.albedo_color != Color("#7BA65A"):
+		_fail("Repainting the conventional exterior must immediately update the balcony extension to the same exterior material.")
+		return
+
 	print("BUILDING_WORKSITE_SMOKE_TEST: PASS")
 	quit(0)
 
