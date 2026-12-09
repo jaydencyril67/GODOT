@@ -94,6 +94,21 @@ func _run_internal_layout_smoke() -> void:
 	var elevator_wall_material := elevator_wall_panels.material_override as StandardMaterial3D if elevator_wall_panels != null else null
 	if not _check(elevator_wall_panels != null and factory.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) == null and elevator_wall_material != null and elevator_wall_material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and elevator_wall_material.albedo_color == Color("#E5E1D8") and str(elevator_wall_panels.get_meta("shaft_wall_finish_profile", "")) == "matte_painted_interior_plaster", "Internal elevator shafts must use opaque painted wall panels instead of glass."):
 		return
+	var elevator_room := factory.find_child("ElevatorShaftRoom_01", true, false) as Node3D
+	var first_landing_target := elevator_root.find_child("ElevatorLandingDoorInteraction_1_F01", true, false) as Area3D if elevator_root != null else null
+	var first_cabin := elevator_root.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D if elevator_root != null else null
+	var expected_room_bounds: Rect2 = core_layout[0]["bounds_xz"]
+	if not _check(
+		elevator_room != null
+		and elevator_root.get_parent() == elevator_room
+		and elevator_room.position.is_equal_approx(Vector3(expected_room_bounds.get_center().x, 0.0, expected_room_bounds.get_center().y))
+		and is_equal_approx(elevator_root.rotation.y, -PI * 0.5)
+		and is_equal_approx(float(elevator_root.call("_get_shaft_portal_x", -1.0)), 1.575)
+		and first_landing_target != null and first_landing_target.position.x > 1.575
+		and first_cabin != null and first_cabin.position.is_zero_approx(),
+		"The lift must sit inside its reserved shaft, face the corridor through its local +X opening, and keep its cabin inside the shaft."
+	):
+		return
 	var initial_stair_root := factory.find_child("InternalStaircaseSystem_01", true, false) as Node3D
 	var initial_stair_collision := initial_stair_root.find_child("InternalStairCollision", true, false) as StaticBody3D if initial_stair_root != null else null
 	var initial_stair_wall_collision_count := 0
@@ -220,6 +235,13 @@ func _run_internal_layout_smoke() -> void:
 
 	var core_layout := BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)
 	if not _check(core_layout.size() == 3 and str(core_layout[0]["kind"]) == "elevator" and str(core_layout[1]["kind"]) == "elevator" and str(core_layout[2]["kind"]) == "staircase", "The shared core planner must return two elevator shaft rooms and one staircase room."):
+		return
+	if not _check(
+		float(core_layout[0]["center_x"]) < float(core_layout[2]["center_x"])
+		and float(core_layout[2]["center_x"]) < float(core_layout[1]["center_x"])
+		and is_zero_approx(float(core_layout[2]["center_x"])),
+		"The two lifts must be separated by the centred staircase, not placed together at one corridor end."
+	):
 		return
 	var corridor_expectations := {
 		"Straight": 0,
