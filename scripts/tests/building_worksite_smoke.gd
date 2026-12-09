@@ -493,7 +493,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != small_footprint_room_count:
 		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
 
@@ -519,15 +519,29 @@ func _run_building_worksite_test() -> void:
 	if shrink_width_slider == null or shrink_width_hint == null:
 		_fail("The width picker must expose its live room-capacity preview.")
 		return
+	var expected_small_footprint_room_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
+		18.0, float(worksite.get("building_depth_metres")),
+		bool(worksite.get_meta("selected_stairs_enabled", false)),
+		int(worksite.get_meta("selected_elevator_count", 0)),
+		int(worksite.get_meta("selected_staircase_count", 0)),
+		str(worksite.get_meta("selected_corridor_layout", "Straight"))
+	)
+	var expected_small_footprint_room_count := mini(
+		int(worksite.get_meta("selected_rooms_per_floor", -1)),
+		maxi(BuildingEngineScript.MIN_ROOMS_PER_FLOOR, expected_small_footprint_room_capacity)
+	)
+	var expected_small_footprint_room_label := "ROOMS PER FLOOR\n%d ROOMS" % expected_small_footprint_room_count
 	shrink_width_slider.value = 18.0
 	await process_frame
-	if not shrink_width_hint.text.contains("ROOM CAPACITY: 8") or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: 8"):
-		_fail("Reducing the width slider to 18 m must instantly preview the eight-room capacity and adjusted room count.")
+	if not shrink_width_hint.text.contains("ROOM CAPACITY: %d" % expected_small_footprint_room_capacity) or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: %d" % expected_small_footprint_room_count):
+		_fail("The 18 m width preview must calculate room capacity using the selected internal stair and elevator cores.")
 		return
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 8 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8 or rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS":
-		_fail("Applying the smaller footprint must automatically reduce the ordinary room count to eight because the external staircase uses no interior room area.")
+	var small_footprint_room_capacity := int(worksite.get_meta("maximum_supported_rooms_per_floor", -1))
+	var small_footprint_room_count := int(worksite.get_meta("selected_rooms_per_floor", -1))
+	if small_footprint_room_capacity != expected_small_footprint_room_capacity or small_footprint_room_count != expected_small_footprint_room_count or rooms_button.text != expected_small_footprint_room_label:
+		_fail("Applying the smaller footprint must reconcile room count against the internal vertical-access core and match its preview.")
 		return
 
 	building_width_button.pressed.emit()
@@ -540,7 +554,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != small_footprint_room_count:
 		_fail("Expanding the footprint must restore the room options without increasing the user's reduced room-count selection.")
 		return
 	rooms_button.pressed.emit()
