@@ -7638,6 +7638,9 @@ func _build_openable_window_system(
 
 
 func _apply_initial_window_multimesh_transforms() -> void:
+	# Wait until the newly attached MultiMesh resources have completed their first
+	# scene-tree/render-server synchronization before writing their instance data.
+	await get_tree().process_frame
 	if (
 		window_panel_multimesh == null or window_panel_multimesh.multimesh == null
 		or window_glass_multimesh == null or window_glass_multimesh.multimesh == null
