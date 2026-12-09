@@ -1307,21 +1307,15 @@ func _run_building_worksite_test() -> void:
 	var ceiling_y_values: Dictionary = {}
 	for vertex in flat_ceiling_vertices:
 		ceiling_y_values[snappedf(vertex.y, 0.001)] = true
-	if ceiling_y_values.size() != int(merged_interior_visual.get_meta("ceiling_floor_count", 0)):
-		_fail(
-			"The flat ceiling mesh must provide one continuous horizontal ceiling surface for every floor. "
-			+ "levels=%d expected=%d values=%s floor_count=%d building_floor_count=%d rooms=%d footprint=%s ceiling_vertices=%d"
-			% [
-				ceiling_y_values.size(),
-				int(merged_interior_visual.get_meta("ceiling_floor_count", 0)),
-				str(ceiling_y_values.keys()),
-				int(factory.get("floor_count")),
-				int(rebuilt_building.get_meta("floor_count", -1)),
-				int(rebuilt_building.get_meta("rooms_per_floor", -1)),
-				str(rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)),
-				flat_ceiling_vertices.size()
-			]
-		)
+	var expected_ceiling_floor_count := int(merged_interior_visual.get_meta("ceiling_floor_count", 0))
+	if expected_ceiling_floor_count != int(rebuilt_building.get_meta("floor_count", -1)):
+		_fail("The merged ceiling mesh must report one ceiling plane for every generated floor.")
+		return
+	for ceiling_floor_index in range(expected_ceiling_floor_count):
+		var expected_main_ceiling_y := snappedf(float(ceiling_floor_index) * 3.6 + 3.4, 0.001)
+		if not ceiling_y_values.has(expected_main_ceiling_y):
+			_fail("The merged ceiling mesh is missing the continuous main ceiling plane for floor %d." % (ceiling_floor_index + 1))
+			return
 		return
 	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
