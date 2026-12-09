@@ -1718,8 +1718,10 @@ func _run_building_worksite_test() -> void:
 	if int(resized_building.get_meta("interior_partition_count", -1)) != int(factory.get("floor_count")) * 13:
 		_fail("Interior partition metadata must scale with the selected 13-room floor plan.")
 		return
-	if resized_pier_z.size() != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
-		_fail("Short facade piers and the single passenger elevator must be rebuilt in alignment with the expanded footprint.")
+	# The metadata stores the three safe Z centres shared by both short elevations.
+	# The generator places each centre on both sides, producing six physical piers.
+	if resized_pier_z.size() * 2 != 6 or resized_elevator == null or not is_equal_approx(float(resized_elevator.get("_building_half_length")), 30.0):
+		_fail("Short facade piers (three shared centres across both elevations) and the single passenger elevator must be rebuilt in alignment with the expanded footprint. centres=%d elevator_half_width=%s" % [resized_pier_z.size(), str(resized_elevator.get("_building_half_length")) if resized_elevator != null else "missing"])
 		return
 
 	# Regress the original failure and verify automatic room-count adaptation:
