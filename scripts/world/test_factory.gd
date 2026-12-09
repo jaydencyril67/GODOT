@@ -6788,8 +6788,12 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 			if usable_right - cursor >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
 				free_intervals.append(Vector2(cursor, usable_right))
 			if is_main_lobby:
+				# A lobby may use the narrow fallback only when it can still hold
+				# a full-size operable window. Do not create undersized slits beside
+				# the entrance on minimum-footprint buildings; end-wall glazing
+				# remains available to the lobby in those compact layouts.
 				for free_interval in free_intervals:
-					if free_interval.y - free_interval.x >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
+					if free_interval.y - free_interval.x >= WINDOW_WIDTH - 0.001:
 						centers.append((free_interval.x + free_interval.y) * 0.5)
 			else:
 				var best_interval := Vector2.ZERO
