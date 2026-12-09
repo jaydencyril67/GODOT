@@ -2811,6 +2811,8 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_balcony_enabled", selected_balcony_enabled)
 	set_meta("selected_balcony_layout", "Continuous Perimeter" if selected_balcony_enabled else "Disabled")
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
+	set_meta("selected_balcony_ground_floor_open_terrace", selected_balcony_enabled)
+	set_meta("selected_balcony_guardrail_floor_count", maxi(0, selected_floor_count - 1) if selected_balcony_enabled else 0)
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_exterior_paint_gradient_enabled", selected_exterior_paint_gradient_enabled)
