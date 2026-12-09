@@ -6819,10 +6819,23 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 func _get_window_adjacent_room_id(axis: int, floor_index: int, fixed_position: float, center: float) -> String:
 	if axis == 0:
 		var is_front_row := fixed_position > 0.0
-		var room_identity := _get_room_identity_profile(
-			floor_index, 1.6 if is_front_row else -1.6, center
-		)
-		return str(room_identity.get("room_id", ""))
+		var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
+		for room_record in row_layout:
+			if (
+				center < float(room_record.get("left_x", 0.0)) - 0.001
+				or center > float(room_record.get("right_x", 0.0)) + 0.001
+			):
+				continue
+			# The lobby is a merged physical bay; resolve its identity from its
+			# own centre even when the window is offset beside the entrance.
+			var identity_center := float(room_record.get("center_x", center))
+			if floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false)):
+				identity_center = 0.0
+			var room_identity := _get_room_identity_profile(
+				floor_index, 1.6 if is_front_row else -1.6, identity_center
+			)
+			return str(room_identity.get("room_id", ""))
+		return ""
 
 	if axis == 1:
 		# End-wall windows belong to the room touching that end of the selected
