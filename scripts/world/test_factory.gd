@@ -1646,6 +1646,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	var balcony_floor_indices := _get_balcony_floor_indices()
 	var balcony_floor_count := balcony_floor_indices.size()
+	var balcony_outer_half_width := building_size.x * 0.5 + BALCONY_DEPTH
+	var balcony_outer_half_depth := building_size.y * 0.5 + BALCONY_DEPTH
+	var balcony_guard_panels_per_floor := (
+		2 * ceili((balcony_outer_half_width * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
+		+ 2 * ceili((balcony_outer_half_depth * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
+	)
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_layout", "continuous_wraparound_per_floor" if balcony_enabled else "disabled")
 	building.set_meta("balcony_continuous_perimeter", balcony_enabled)
@@ -1658,6 +1664,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_room_access_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_complete", not balcony_enabled or balcony_data.size() == floor_count * rooms_per_floor)
 	building.set_meta("balcony_guardrail_edge_run_count", balcony_floor_count * 4)
+	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
+	building.set_meta("balcony_deck_bounds_metres", Vector2(building_size.x + BALCONY_DEPTH * 2.0, building_size.y + BALCONY_DEPTH * 2.0))
 	building.set_meta("balcony_deck_layout_profile", "one_continuous_rectangular_perimeter_ring_per_floor")
 	building.set_meta("balcony_guardrail_profile", "segmented_planar_glass_guard_with_continuous_metal_cap_and_base_channels")
 	building.set_meta("window_opening_count", window_opening_count)
@@ -2813,7 +2821,8 @@ func _build_test_factory_building() -> void:
 		balcony_deck_visual.material_override = balcony_deck_material
 		balcony_deck_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_deck_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_deck_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_deck_visual.set_meta("balcony_count", _get_balcony_floor_indices().size())
+		balcony_deck_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_deck_visual.set_meta("finish_profile", "matching_exterior_concrete_with_finished_fascia_and_drip_edge")
 		balcony_deck_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_deck_visual)
@@ -2829,7 +2838,8 @@ func _build_test_factory_building() -> void:
 		balcony_metal_visual.material_override = balcony_metal_material
 		balcony_metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_metal_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_metal_visual.set_meta("balcony_count", _get_balcony_floor_indices().size())
+		balcony_metal_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_metal_visual.set_meta("finish_profile", "satin_graphite_aluminium_supports_cap_rails_and_door_frames")
 		balcony_metal_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_metal_visual)
@@ -2841,7 +2851,8 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.material_override = balcony_glass_material
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_glass_visual.set_meta("balcony_count", _get_balcony_floor_indices().size())
+		balcony_glass_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 		balcony_glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
 		balcony_glass_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
@@ -2853,7 +2864,7 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.set_meta("glazing_surface_roughness", 0.22)
 		balcony_glass_visual.set_meta("glazing_surface_specular", 0.72)
 		balcony_glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
-		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
+		balcony_glass_visual.set_meta("glass_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
 
