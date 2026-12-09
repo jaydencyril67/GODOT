@@ -6673,7 +6673,7 @@ func _get_front_entry_door_width() -> float:
 	var lobby_window_clearance_reserve := (
 		minimum_lobby_window_width * 2.0
 		+ WINDOW_OPENING_CLEARANCE * 4.0
-		+ 0.12
+		+ 0.20
 	)
 	var maximum_entry_width_with_windows := lobby_width - lobby_window_clearance_reserve
 	var maximum_entry_width_inside_lobby := lobby_width - 0.30
