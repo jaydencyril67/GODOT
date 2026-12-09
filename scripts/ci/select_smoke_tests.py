@@ -332,7 +332,7 @@ def get_changed_paths() -> tuple[list[str], bool, str]:
 
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", "--diff-filter=ACMR", revision],
+            ["git", "diff", "--name-only", revision],
             check=True,
             capture_output=True,
             text=True,
@@ -424,10 +424,10 @@ def main() -> int:
     if changed_paths:
         for path in changed_paths:
             print(f"  changed: {path}")
-    if force_full:
-        print("TEST PLAN: full smoke-test suite (safe fallback)")
+    if force_full or selected == set(ALL_TEST_JOBS):
+        print("TEST PLAN: full smoke-test suite (manual, project-wide, or safe fallback)")
     elif selected:
-        print(f"TEST PLAN: {len(selected)} targeted smoke-test job(s)")
+        print(f"TEST PLAN: {len(selected)} change-selected smoke-test job(s)")
     else:
         print("TEST PLAN: no smoke tests required for this documentation/non-runtime change")
 
