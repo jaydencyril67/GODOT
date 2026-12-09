@@ -309,6 +309,166 @@ static func append_balcony_visuals(owner: Node, deck: SurfaceTool, metal: Surfac
 		_oriented_box(metal, box, Vector3(width + 0.10, 0.075, 0.085), rail_center, basis)
 		_oriented_box(collision, box, Vector3(width + 0.10, 0.075, 0.085), rail_center, basis)
 
+static func append_room_floor_extension(owner: Node, tool: SurfaceTool, floor_y: float, left_x: float, right_x: float, is_front_row: bool, finish_only: bool, cfg: Dictionary) -> void:
+	if right_x <= left_x + 0.001:
+		return
+	var footprint: Vector2 = owner.get("building_size")
+	var radius := get_shell_radius(footprint)
+	var half_depth := footprint.y * 0.5
+	var side_sign := 1.0 if is_front_row else -1.0
+	var inner_z := side_sign * half_depth
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.0))
+	for segment_index in range(segment_count):
+		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
+		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, radius * radius - x0 * x0))
+		var boundary1 := sqrt(maxf(0.0, radius * radius - x1 * x1))
+		var outer_z0 := side_sign * maxf(half_depth, boundary0 - float(cfg["wall_thickness"]) * 0.5)
+		var outer_z1 := side_sign * maxf(half_depth, boundary1 - float(cfg["wall_thickness"]) * 0.5)
+		if absf(outer_z0 - inner_z) <= 0.001 and absf(outer_z1 - inner_z) <= 0.001:
+			continue
+		var top_y := floor_y + (float(cfg["floor_finish_offset"]) if finish_only else 0.0)
+		var p0 := Vector3(x0, top_y, inner_z)
+		var p1 := Vector3(x0, top_y, outer_z0)
+		var p2 := Vector3(x1, top_y, outer_z1)
+		var p3 := Vector3(x1, top_y, inner_z)
+		if is_front_row:
+			_tri(tool, p0, p1, p2)
+			_tri(tool, p0, p2, p3)
+		else:
+			_tri(tool, p0, p2, p1)
+			_tri(tool, p0, p3, p2)
+		if finish_only:
+			continue
+		var bottom_y := floor_y - float(cfg["floor_slab"])
+		var q0 := Vector3(x0, bottom_y, inner_z)
+		var q1 := Vector3(x0, bottom_y, outer_z0)
+		var q2 := Vector3(x1, bottom_y, outer_z1)
+		var q3 := Vector3(x1, bottom_y, inner_z)
+		if is_front_row:
+			_tri(tool, q0, q2, q1)
+			_tri(tool, q0, q3, q2)
+			_tri(tool, p1, q1, q2)
+			_tri(tool, p1, q2, p2)
+		else:
+			_tri(tool, q0, q1, q2)
+			_tri(tool, q0, q2, q3)
+			_tri(tool, p1, q2, q1)
+			_tri(tool, p1, p2, q2)
+
+
+static func append_room_flat_ceiling_extension(owner: Node, tool: SurfaceTool, ceiling_y: float, left_x: float, right_x: float, is_front_row: bool, cfg: Dictionary) -> void:
+	if right_x <= left_x + 0.001:
+		return
+	var footprint: Vector2 = owner.get("building_size")
+	var radius := get_shell_radius(footprint)
+	var half_depth := footprint.y * 0.5
+	var side_sign := 1.0 if is_front_row else -1.0
+	var join_overlap := float(cfg["ceiling_join_overlap"])
+	var inner_z := side_sign * (half_depth - join_overlap)
+	var wall_half := float(cfg["wall_thickness"]) * 0.5
+	var segment_count := maxi(2, ceili((right_x - left_x) / 1.0))
+	for segment_index in range(segment_count):
+		var x0 := lerpf(left_x, right_x, float(segment_index) / float(segment_count))
+		var x1 := lerpf(left_x, right_x, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, radius * radius - x0 * x0))
+		var boundary1 := sqrt(maxf(0.0, radius * radius - x1 * x1))
+		var outer_z0 := side_sign * maxf(absf(inner_z), boundary0 - wall_half - join_overlap)
+		var outer_z1 := side_sign * maxf(absf(inner_z), boundary1 - wall_half - join_overlap)
+		if absf(outer_z0 - inner_z) <= 0.001 and absf(outer_z1 - inner_z) <= 0.001:
+			continue
+		var p0 := Vector3(x0, ceiling_y, inner_z)
+		var p1 := Vector3(x0, ceiling_y, outer_z0)
+		var p2 := Vector3(x1, ceiling_y, outer_z1)
+		var p3 := Vector3(x1, ceiling_y, inner_z)
+		if is_front_row:
+			_tri(tool, p0, p2, p1)
+			_tri(tool, p0, p3, p2)
+		else:
+			_tri(tool, p0, p1, p2)
+			_tri(tool, p0, p2, p3)
+
+
+static func append_room_side_floor_extension(owner: Node, tool: SurfaceTool, floor_y: float, start_z: float, finish_z: float, is_right_side: bool, finish_only: bool, cfg: Dictionary) -> void:
+	if finish_z <= start_z + 0.001:
+		return
+	var footprint: Vector2 = owner.get("building_size")
+	var radius := get_shell_radius(footprint)
+	var half_width := footprint.x * 0.5
+	var side_sign := 1.0 if is_right_side else -1.0
+	var inner_x := side_sign * half_width
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.0))
+	for segment_index in range(segment_count):
+		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
+		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, radius * radius - z0 * z0))
+		var boundary1 := sqrt(maxf(0.0, radius * radius - z1 * z1))
+		var outer_x0 := side_sign * maxf(half_width, boundary0 - float(cfg["wall_thickness"]) * 0.5)
+		var outer_x1 := side_sign * maxf(half_width, boundary1 - float(cfg["wall_thickness"]) * 0.5)
+		if absf(outer_x0 - inner_x) <= 0.001 and absf(outer_x1 - inner_x) <= 0.001:
+			continue
+		var top_y := floor_y + (float(cfg["floor_finish_offset"]) if finish_only else 0.0)
+		var p0 := Vector3(inner_x, top_y, z0)
+		var p1 := Vector3(outer_x0, top_y, z0)
+		var p2 := Vector3(outer_x1, top_y, z1)
+		var p3 := Vector3(inner_x, top_y, z1)
+		if is_right_side:
+			_tri(tool, p0, p2, p1)
+			_tri(tool, p0, p3, p2)
+		else:
+			_tri(tool, p0, p1, p2)
+			_tri(tool, p0, p2, p3)
+		if finish_only:
+			continue
+		var bottom_y := floor_y - float(cfg["floor_slab"])
+		var q0 := Vector3(inner_x, bottom_y, z0)
+		var q1 := Vector3(outer_x0, bottom_y, z0)
+		var q2 := Vector3(outer_x1, bottom_y, z1)
+		var q3 := Vector3(inner_x, bottom_y, z1)
+		if is_right_side:
+			_tri(tool, q0, q1, q2)
+			_tri(tool, q0, q2, q3)
+			_tri(tool, p1, p2, q2)
+			_tri(tool, p1, q2, q1)
+		else:
+			_tri(tool, q0, q2, q1)
+			_tri(tool, q0, q3, q2)
+			_tri(tool, p1, q2, p2)
+			_tri(tool, p1, q1, q2)
+
+
+static func append_room_side_flat_ceiling_extension(owner: Node, tool: SurfaceTool, ceiling_y: float, start_z: float, finish_z: float, is_right_side: bool, cfg: Dictionary) -> void:
+	if finish_z <= start_z + 0.001:
+		return
+	var footprint: Vector2 = owner.get("building_size")
+	var radius := get_shell_radius(footprint)
+	var half_width := footprint.x * 0.5
+	var side_sign := 1.0 if is_right_side else -1.0
+	var join_overlap := float(cfg["ceiling_join_overlap"])
+	var wall_half := float(cfg["wall_thickness"]) * 0.5
+	var inner_x := side_sign * (half_width - join_overlap)
+	var segment_count := maxi(2, ceili((finish_z - start_z) / 1.0))
+	for segment_index in range(segment_count):
+		var z0 := lerpf(start_z, finish_z, float(segment_index) / float(segment_count))
+		var z1 := lerpf(start_z, finish_z, float(segment_index + 1) / float(segment_count))
+		var boundary0 := sqrt(maxf(0.0, radius * radius - z0 * z0))
+		var boundary1 := sqrt(maxf(0.0, radius * radius - z1 * z1))
+		var outer_x0 := side_sign * maxf(absf(inner_x), boundary0 - wall_half - join_overlap)
+		var outer_x1 := side_sign * maxf(absf(inner_x), boundary1 - wall_half - join_overlap)
+		if absf(outer_x0 - inner_x) <= 0.001 and absf(outer_x1 - inner_x) <= 0.001:
+			continue
+		var p0 := Vector3(inner_x, ceiling_y, z0)
+		var p1 := Vector3(outer_x0, ceiling_y, z0)
+		var p2 := Vector3(outer_x1, ceiling_y, z1)
+		var p3 := Vector3(inner_x, ceiling_y, z1)
+		if is_right_side:
+			_tri(tool, p0, p1, p2)
+			_tri(tool, p0, p2, p3)
+		else:
+			_tri(tool, p0, p2, p1)
+			_tri(tool, p0, p3, p2)
+
+
 static func _append_full_circle_band(tool: SurfaceTool, footprint: Vector2, y: float, height: float, outer_offset: float, radial_thickness: float) -> void:
 	var outer_radius := get_shell_radius(footprint) + outer_offset
 	var inner_radius := outer_radius - radial_thickness
