@@ -71,9 +71,9 @@ static func get_core_room_layout(
 		if left_elevator_count > 0:
 			var left_zone_width := left_zone_end - left_zone_start
 			var left_gap := maxf(0.0, left_zone_width - float(left_elevator_count) * ELEVATOR_SHAFT_WIDTH_METRES) / float(left_elevator_count + 1)
-			var cursor_x := left_zone_start + left_gap
+			var left_cursor_x := left_zone_start + left_gap
 			for _slot in range(left_elevator_count):
-				var room_left := cursor_x
+				var room_left := left_cursor_x
 				var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
 				elevator_records.append({
 					"kind": "elevator",
@@ -90,15 +90,15 @@ static func get_core_room_layout(
 						Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
 					)
 				})
-				cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + left_gap
+				left_cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + left_gap
 				elevator_index += 1
 
 		if right_elevator_count > 0:
 			var right_zone_width := right_zone_end - right_zone_start
 			var right_gap := maxf(0.0, right_zone_width - float(right_elevator_count) * ELEVATOR_SHAFT_WIDTH_METRES) / float(right_elevator_count + 1)
-			var cursor_x := right_zone_start + right_gap
+			var right_cursor_x := right_zone_start + right_gap
 			for _slot in range(right_elevator_count):
-				var room_left := cursor_x
+				var room_left := right_cursor_x
 				var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
 				elevator_records.append({
 					"kind": "elevator",
@@ -115,18 +115,18 @@ static func get_core_room_layout(
 						Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
 					)
 				})
-				cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + right_gap
+				right_cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + right_gap
 				elevator_index += 1
 		return elevator_records + staircase_records
 
 	# Preserve the compact legacy plan for small legal footprints where the
 	# combined core widths cannot fit without enlarging the requested building.
-	var cursor_x := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES - total_width
+	var fallback_cursor_x := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES - total_width
 	for index in range(safe_elevators):
 		var room_width := ELEVATOR_SHAFT_WIDTH_METRES
 		var room_depth := ELEVATOR_SHAFT_DEPTH_METRES
 		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		var room_left := cursor_x
+		var room_left := fallback_cursor_x
 		elevator_records.append({
 			"kind": "elevator",
 			"index": index,
@@ -142,12 +142,12 @@ static func get_core_room_layout(
 				Vector2(room_width, room_depth)
 			)
 		})
-		cursor_x += room_width + CORE_SEPARATOR_METRES
+		fallback_cursor_x += room_width + CORE_SEPARATOR_METRES
 	for index in range(safe_stairs):
 		var room_width := STAIRCASE_ROOM_WIDTH_METRES
 		var room_depth := STAIRCASE_ROOM_DEPTH_METRES
 		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		var room_left := cursor_x
+		var room_left := fallback_cursor_x
 		staircase_records.append({
 			"kind": "staircase",
 			"index": index,
@@ -163,7 +163,7 @@ static func get_core_room_layout(
 				Vector2(room_width, room_depth)
 			)
 		})
-		cursor_x += room_width + CORE_SEPARATOR_METRES
+		fallback_cursor_x += room_width + CORE_SEPARATOR_METRES
 	return elevator_records + staircase_records
 
 static func get_required_building_width_metres(
