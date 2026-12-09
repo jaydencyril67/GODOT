@@ -4167,7 +4167,7 @@ func _build_room_row_layout_in_segments(
 	var total_width := 0.0
 	for segment in segments:
 		var segment_width := maxf(0.0, segment.y - segment.x)
-		capacities.append(maxi(0, floori(segment_width / BuildingInternalLayoutScript.MIN_ROOM_WIDTH_METRES)))
+		capacities.append(maxi(0, floori((segment_width + 0.0001) / BuildingInternalLayoutScript.MIN_ROOM_WIDTH_METRES)))
 		allocations.append(0)
 		total_width += segment_width
 	if total_width <= 0.0:
