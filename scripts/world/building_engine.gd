@@ -159,6 +159,37 @@ static func get_max_supported_rooms_per_floor(
 		maximum_rooms -= 1
 	return maximum_rooms
 
+
+# Retain one active configuration for the square building generator. Legacy
+# shape fields are deliberately not part of this state.
+var configuration: Dictionary = {
+	"floor_count": 10,
+	"rooms_per_floor": 12,
+	"building_width_metres": 48,
+	"building_depth_metres": 32,
+	"door_type": "Push/Pull",
+	"door_design": DEFAULT_DOOR_DESIGN,
+	"building_body_type": DEFAULT_BUILDING_BODY_TYPE,
+	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
+	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
+	"exterior_paint_gradient_enabled": false,
+	"exterior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
+	"exterior_paint_gradient_direction": 0,
+	"interior_paint_gradient_enabled": false,
+	"interior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
+	"interior_paint_gradient_direction": 0,
+	"floor_design": DEFAULT_FLOOR_DESIGN,
+	"floor_color": DEFAULT_FLOOR_COLOR,
+	"balcony_enabled": false,
+	"balcony_density": DEFAULT_BALCONY_DENSITY,
+	"stairs_enabled": true,
+	"elevators_enabled": true,
+	"staircase_count": 1,
+	"elevator_count": 2,
+	"corridor_layout": "Straight"
+}
+
+
 func _failure_result(message: String, stage: String, incoming: Dictionary, preview_target: Node = null) -> Dictionary:
 	var lines: Array[String] = [
 		"DIGITAL WORLD BUILDING CREATION DIAGNOSTICS",
