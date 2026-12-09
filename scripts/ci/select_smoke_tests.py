@@ -412,10 +412,11 @@ def main() -> int:
 
     changed_paths, force_full, reason = get_changed_paths()
     selected = select_tests(changed_paths, force_full=force_full)
-    runtime_changed = force_full or any(
+    full_suite_selected = selected == set(ALL_TEST_JOBS)
+    runtime_changed = force_full or full_suite_selected or any(
         is_runtime_change(normalize_path(path)) for path in changed_paths
     )
-    run_main_scene = force_full or any(
+    run_main_scene = force_full or full_suite_selected or any(
         normalize_path(path) in MAIN_SCENE_PATHS for path in changed_paths
     )
 
