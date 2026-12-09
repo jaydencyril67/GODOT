@@ -1845,8 +1845,10 @@ func _build_test_factory_building() -> void:
 	var entrance_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if entrance_is_sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
 	var entrance_pair_width := entrance_leaf_width * 2.0
 	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "paired_synchronized_push_pull_swing"
-	building.set_meta("front_entry_glass_panel_count", 5 if entrance_uses_glazing else 3)
-	building.set_meta("front_entry_fixed_glass_panel_count", 3)
+	building.set_meta("front_entry_glass_panel_count", 1 + (2 if entrance_uses_glazing else 0))
+	building.set_meta("front_entry_fixed_glass_panel_count", 1)
+	building.set_meta("front_entry_solid_side_panel_count", 2)
+	building.set_meta("front_entry_solid_side_panel_finish_profile", "opaque_conventional_exterior_wall_infill" if building_body_type == "Conventional Body" else "opaque_skyscraper_graphite_body_panel_infill")
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
 	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
@@ -1867,8 +1869,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
 	building.set_meta("front_entry_door_closed_center_offset_metres", entrance_leaf_width * 0.5)
 	building.set_meta("front_entry_door_open_center_offset_metres", 4.85 if entrance_is_sliding else entrance_leaf_width)
-	building.set_meta("front_entry_door_fixed_sidelight_width_metres", 3.52 - entrance_leaf_width)
-	building.set_meta("front_entry_door_fixed_sidelight_center_offset_metres", (3.52 + entrance_leaf_width) * 0.5)
+	building.set_meta("front_entry_door_fixed_sidelight_width_metres", 0.0)
+	building.set_meta("front_entry_door_fixed_sidelight_center_offset_metres", 0.0)
+	building.set_meta("front_entry_door_solid_side_panel_width_metres", 3.52 - entrance_leaf_width)
+	building.set_meta("front_entry_door_solid_side_panel_center_offset_metres", (3.52 + entrance_leaf_width) * 0.5)
 	building.set_meta("front_entry_door_transition_seconds", ENTRANCE_DOOR_TRANSITION_SECONDS)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
@@ -2453,8 +2457,12 @@ func _build_test_factory_building() -> void:
 			facade_graphite_geometry,
 			unit_box
 		)
+	var entrance_opaque_panel_geometry: SurfaceTool = geometry
+	if building_body_type == "Skyscraper Body":
+		entrance_opaque_panel_geometry = facade_graphite_geometry
 	_append_stage_3_3_entrance_detail(
-		facade_secondary_geometry, glass_geometry, glazing_collision_geometry, unit_box
+		facade_secondary_geometry, entrance_opaque_panel_geometry,
+		glass_geometry, glazing_collision_geometry, unit_box
 	)
 	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
@@ -3139,11 +3147,11 @@ func _build_test_factory_building() -> void:
 	glazing_visual.material_override = glazing_material
 	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", 3)
+	glazing_visual.set_meta("pane_count", 1)
 	glazing_visual.set_meta("window_pane_count", 0)
-	glazing_visual.set_meta("static_glazing_role", "entrance_side_lights_and_transom_only")
-	glazing_visual.set_meta("entrance_panel_count", 3)
-	glazing_visual.set_meta("fixed_mesh_panel_count", 3)
+	glazing_visual.set_meta("static_glazing_role", "entrance_transom_only")
+	glazing_visual.set_meta("entrance_panel_count", 1)
+	glazing_visual.set_meta("fixed_mesh_panel_count", 1)
 	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
 	glazing_visual.set_meta("texture_count", 0)
 	glazing_visual.set_meta("glazing_tint_profile", "blue_reflective_opaque_architectural_glass")
@@ -4628,44 +4636,45 @@ func _append_short_facade_band(
 
 func _append_stage_3_3_entrance_detail(
 	facade_detail_tool: SurfaceTool,
+	opaque_panel_tool: SurfaceTool,
 	glass_tool: SurfaceTool,
 	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
 	# The front entrance is on positive Z. Moving door leaves are separate animated
-	# bodies; this helper contains only the fixed portal frame and side glazing.
+	# bodies; this helper builds the fixed portal frame, opaque side-wall infills
+	# and the narrow glass transom above the door.
 	var entry_frame_z := building_size.y * 0.5 + 0.22
 	var pane_z := building_size.y * 0.5 + 0.075
 
-	# The full portal remains 7.04 m wide. Push/Pull uses a compact central
-	# moving pair; the remaining width becomes fixed side-light glazing.
+	# The full portal remains 7.04 m wide. The moving pair stays central;
+	# both spaces beside the doors are solid parts of the building body.
 	var moving_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if room_door_type == "Sliding" else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
-	var sidelight_inner_edge := moving_leaf_width
-	var sidelight_width := 3.52 - sidelight_inner_edge
-	var sidelight_center := (3.52 + sidelight_inner_edge) * 0.5
+	var side_panel_inner_edge := moving_leaf_width
+	var side_panel_width := 3.52 - side_panel_inner_edge
+	var side_panel_center := (3.52 + side_panel_inner_edge) * 0.5
 	for jamb_x in [-3.52, 3.52]:
 		_append_box(facade_detail_tool, unit_box, Vector3(0.14, 3.28, 0.18),
 			Vector3(jamb_x, 1.70, entry_frame_z))
-	for mullion_x in [-sidelight_inner_edge, sidelight_inner_edge]:
+	for mullion_x in [-side_panel_inner_edge, side_panel_inner_edge]:
 		_append_box(facade_detail_tool, unit_box, Vector3(0.10, 2.74, 0.16),
 			Vector3(mullion_x, 1.43, entry_frame_z))
 
-	# Header and transom divider sit below the existing monumental entrance lintel.
-	_append_box(facade_detail_tool, unit_box, Vector3(7.04, 0.14, 0.18),
-		Vector3(0.0, 3.30, entry_frame_z))
-	_append_box(facade_detail_tool, unit_box, Vector3(7.00, 0.10, 0.16),
-		Vector3(0.0, 2.79, entry_frame_z))
-
-	for side_center_x in [-sidelight_center, sidelight_center]:
-		SkyscraperFacadeBuilder.append_planar_glass_panel(
-			glass_tool,
-			Vector3(side_center_x, 1.40, pane_z + GLASS_PANE_DEPTH * 0.5),
-			Vector3.RIGHT, sidelight_width, 2.50, Vector3.BACK
-		)
+	# Opaque side infills use the building's own wall/body material. Conventional
+	# bodies receive exterior wall panels; skyscrapers receive graphite body panels.
+	for side_center_x in [-side_panel_center, side_panel_center]:
 		_append_box(
-			collision_tool, unit_box, Vector3(sidelight_width, 2.50, GLASS_PANE_DEPTH),
+			opaque_panel_tool, unit_box,
+			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
 			Vector3(side_center_x, 1.40, pane_z)
 		)
+		_append_box(
+			collision_tool, unit_box,
+			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
+			Vector3(side_center_x, 1.40, pane_z)
+		)
+
+	# Keep only the narrow transom glazing above the entrance doors.
 	SkyscraperFacadeBuilder.append_planar_glass_panel(
 		glass_tool,
 		Vector3(0.0, 3.05, pane_z + GLASS_PANE_DEPTH * 0.5),
