@@ -1520,7 +1520,7 @@ func _run_building_worksite_test() -> void:
 	var paint_only_curtainwall := paint_only_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if paint_only_building != null else null
 	var paint_only_glass_material := paint_only_curtainwall.material_override as ShaderMaterial if paint_only_curtainwall != null else null
 	var paint_only_glass_tint: Color = paint_only_glass_material.get_shader_parameter("base_tint") if paint_only_glass_material != null else Color.TRANSPARENT
-	var paint_only_interior_material := paint_only_interior.material_override as StandardMaterial3D
+	var paint_only_interior_material := paint_only_interior.get_surface_override_material(0) as StandardMaterial3D
 	var paint_only_frame_color := paint_only_exterior_material.albedo_color if paint_only_exterior_material != null else Color.TRANSPARENT
 	var paint_only_wall_color := paint_only_interior_material.albedo_color if paint_only_interior_material != null else Color.TRANSPARENT
 	var paint_only_glass_shader_code := paint_only_glass_material.shader.code if paint_only_glass_material != null and paint_only_glass_material.shader != null else ""
