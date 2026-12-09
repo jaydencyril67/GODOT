@@ -98,7 +98,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_building_body_type: Dictionary = invalid_engine.apply_configuration(factory, {"building_body_type": "Concrete Tower"})
 	var retired_style_input: Dictionary = invalid_engine.apply_configuration(factory, {"building_style": "Glass House"})
 	var legacy_glass_type_input: Dictionary = invalid_engine.apply_configuration(factory, {"glass_type": "Transparent"})
-	var invalid_balcony_density: Dictionary = invalid_engine.apply_configuration(factory, {"balcony_density": "Extreme"})
+	var legacy_balcony_density_ignored: Dictionary = invalid_engine.apply_configuration(vertical_access_target, {"balcony_enabled": true, "balcony_density": "Extreme"})
 	if bool(invalid_low.get("ok", true)) or bool(invalid_high.get("ok", true)):
 		_fail("The Building Engine must reject floor counts outside the 1–30 range.")
 		return
@@ -152,8 +152,11 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_floor_design.get("ok", true)) or bool(invalid_floor_color.get("ok", true)):
 		_fail("The Building Engine must reject unsupported floor designs and malformed floor colors.")
 		return
-	if bool(invalid_building_body_type.get("ok", true)) or bool(retired_style_input.get("ok", true)) or bool(invalid_balcony_density.get("ok", true)):
-		_fail("The Building Engine must reject unsupported body types, retired style inputs and balcony density values.")
+	if bool(invalid_building_body_type.get("ok", true)) or bool(retired_style_input.get("ok", true)):
+		_fail("The Building Engine must reject unsupported body types and retired style inputs.")
+		return
+	if not bool(legacy_balcony_density_ignored.get("ok", false)) or str(legacy_balcony_density_ignored.get("configuration", {}).get("balcony_layout", "")) != "Continuous Perimeter":
+		_fail("Legacy balcony-density save data must be ignored and normalized to the continuous perimeter layout.")
 		return
 	if not bool(legacy_glass_type_input.get("ok", false)) or invalid_engine.configuration.has("glass_type") or factory.has_meta("glass_type"):
 		_fail("Legacy Glass Type data must be ignored; the Building Engine must not expose, store or apply a selectable glass type.")
@@ -787,23 +790,23 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var balcony_picker := modal.find_child("BuildingBalconyPickerContent", true, false) as VBoxContainer
 	var balcony_grid := modal.find_child("BuildingBalconyGrid", true, false) as GridContainer
-	if balcony_picker == null or balcony_grid == null or balcony_grid.get_child_count() != 4 or not modal.visible:
-		_fail("Balcony must open the reusable selector with Disabled, Low, Medium and High options.")
+	if balcony_picker == null or balcony_grid == null or balcony_grid.get_child_count() != 2 or not modal.visible:
+		_fail("Balcony must offer only Disabled and Continuous Perimeter; density choices are removed.")
 		return
-	var high_balcony_option := balcony_grid.find_child("BuildingBalconyOption_High", true, false) as Button
-	if high_balcony_option == null:
-		_fail("The balcony selector is missing the High density option.")
+	var continuous_balcony_option := balcony_grid.find_child("BuildingBalconyOption_Continuous", true, false) as Button
+	if continuous_balcony_option == null:
+		_fail("The balcony selector is missing the Continuous Perimeter option.")
 		return
-	high_balcony_option.pressed.emit()
+	continuous_balcony_option.pressed.emit()
 	await process_frame
 	var balcony_current_value := balcony_picker.find_child("BuildingBalconyPickerCurrentValue", true, false) as Label
-	if balcony_current_value == null or balcony_current_value.text != "SELECTED: HIGH":
-		_fail("Selecting High must update the balcony density preview in the modal.")
+	if balcony_current_value == null or balcony_current_value.text != "SELECTED: CONTINUOUS PERIMETER":
+		_fail("Selecting Continuous Perimeter must update the balcony layout preview in the modal.")
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "BALCONY\nHIGH · 34 BALCONIES" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_density", "")) != "High" or int(worksite.get_meta("selected_balcony_count", -1)) != 34:
-		_fail("Applying High must enable balconies and save the selected density to the Worksite.")
+	if balcony_button.text != "BALCONY\nCONTINUOUS · 17 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 17:
+		_fail("Applying Continuous Perimeter must enable one wraparound balcony per floor and save the layout to the Worksite.")
 		return
 
 	create_button.pressed.emit()
@@ -875,32 +878,32 @@ func _run_building_worksite_test() -> void:
 	if not bool(rebuilt_building.get_meta("skyscraper_base_finish_complete", false)) or not bool(rebuilt_building.get_meta("skyscraper_roofline_crown_complete", false)) or int(rebuilt_building.get_meta("skyscraper_corner_cap_count", 0)) != 4 or str(rebuilt_building.get_meta("skyscraper_facade_frame_profile", "")) != "flush_slim_black_mullions_with_integrated_base_crown_and_corner_caps" or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_mullion_width_metres", 0.0)), 0.022) or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_square_tile_pitch_metres", 0.0)), 1.35):
 		_fail("The skyscraper facade must have slim flush black framing, a finished base and crown, and four clean continuous corners.")
 		return
-	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
-		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
+	var expected_balcony_door_count := int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0))
+	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_layout", "")) != "continuous_wraparound_per_floor" or not bool(rebuilt_building.get_meta("balcony_continuous_perimeter", false)) or int(rebuilt_building.get_meta("balcony_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != expected_balcony_door_count or not bool(rebuilt_building.get_meta("balcony_room_access_complete", false)):
+		_fail("A seventeen-floor building must generate one continuous perimeter deck per floor and a separate access door for every exterior-facing room.")
 		return
-	if not bool(factory.get_meta("building_engine_balcony_enabled", false)) or str(factory.get_meta("building_engine_balcony_density", "")) != "High":
-		_fail("The Building Engine must persist balcony enablement and density on the live preview target.")
+	if not bool(factory.get_meta("building_engine_balcony_enabled", false)) or str(factory.get_meta("building_engine_balcony_layout", "")) != "Continuous Perimeter":
+		_fail("The Building Engine must persist the Continuous Perimeter balcony layout on the live preview target.")
 		return
 	var balcony_floor_indices: Array = rebuilt_building.get_meta("balcony_floor_indices", [])
 	if balcony_floor_indices.size() != 17 or int(rebuilt_building.get_meta("balcony_level_count", -1)) != 17:
 		_fail("High density must select each of the seventeen available floors for balconies.")
 		return
-	var low_original_density := str(factory.get("balcony_density"))
+	factory.set("balcony_enabled", true)
 	factory.set("balcony_density", "Low")
-	var low_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
+	var legacy_low_levels: Array = factory.call("_get_balcony_floor_indices")
 	factory.set("balcony_density", "Medium")
-	var medium_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
+	var legacy_medium_levels: Array = factory.call("_get_balcony_floor_indices")
 	factory.set("balcony_density", "High")
-	if low_balcony_levels.size() != 5 or medium_balcony_levels.size() != 9:
-		_fail("Low and Medium density must distribute balconies across 25% and 50% of the selected floors.")
+	var legacy_high_levels: Array = factory.call("_get_balcony_floor_indices")
+	if legacy_low_levels.size() != 17 or legacy_medium_levels.size() != 17 or legacy_high_levels.size() != 17:
+		_fail("Legacy balcony-density values must no longer change the all-floor wraparound balcony layout.")
 		return
 	factory.set("floor_count", 1)
-	factory.set("balcony_density", "Low")
 	var one_floor_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
 	factory.set("floor_count", 17)
-	factory.set("balcony_density", low_original_density)
 	if one_floor_balcony_levels.size() != 1 or int(one_floor_balcony_levels[0]) != 0:
-		_fail("Low density on a single-floor building must still select its only usable floor.")
+		_fail("The continuous balcony layout must still generate exactly one perimeter on a single-floor building.")
 		return
 	var balcony_decks := rebuilt_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D
 	var balcony_metalwork := rebuilt_building.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D
@@ -914,10 +917,10 @@ func _run_building_worksite_test() -> void:
 	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1 or balcony_rail_glass.mesh == null or balcony_rail_glass.mesh.get_surface_count() != 1:
 		_fail("Balcony deck, railing and metalwork geometry must each stay in a single mobile-friendly render batch.")
 		return
-	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != 68 or balcony_door_area.get_child_count() != 34:
-		_fail("Every balcony must receive two sliding glass leaves and one distinct access interaction target.")
+	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count * 2 or balcony_door_area.get_child_count() != expected_balcony_door_count:
+		_fail("Every exterior-facing room must receive two sliding glass leaves and its own distinct balcony access interaction target.")
 		return
-	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != 68 or str(balcony_doors.get_meta("opening_style", "")) != "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf":
+	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != expected_balcony_door_count * 2 or str(balcony_doors.get_meta("opening_style", "")) != "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf":
 		_fail("Balcony access doors must use a two-track bypass slider with an animated physics body for its moving glass leaf.")
 		return
 	var balcony_interaction_shape := balcony_door_area.get_child(0) as CollisionShape3D
@@ -926,8 +929,8 @@ func _run_building_worksite_test() -> void:
 		_fail("Balcony door interaction must be reachable from both the room interior and balcony exterior.")
 		return
 	var balcony_collision_shapes: Array = factory.get("balcony_door_collision_shapes")
-	if balcony_collision_shapes.size() != 68 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
-		_fail("Balcony decks, guardrails and all moving access-door panels must be represented in collision.")
+	if balcony_collision_shapes.size() != expected_balcony_door_count * 2 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
+		_fail("Continuous wraparound decks, glass guardrails and every moving room-access door panel must be represented in collision.")
 		return
 	var expected_openable_window_count := int(rebuilt_building.get_meta("window_opening_count", -2))
 	if str(rebuilt_building.get_meta("building_body_type", "")) == "Skyscraper Body":
@@ -937,8 +940,15 @@ func _run_building_worksite_test() -> void:
 		return
 	var balcony_player := factory.get("player") as CharacterBody3D
 	var balcony_records: Array = factory.get("balcony_data")
-	if balcony_player == null or balcony_records.is_empty():
-		_fail("Balcony side-selection testing requires the live player and generated balcony records.")
+	var room_access_counts: Dictionary = rebuilt_building.get_meta("room_exterior_opening_counts", {})
+	var all_rooms_have_balcony_access := balcony_records.size() == expected_balcony_door_count
+	for room_record in factory.get("room_door_data"):
+		var room_id := str(room_record.get("room_id", ""))
+		if room_id.is_empty() or int(room_access_counts.get(room_id, 0)) < 1:
+			all_rooms_have_balcony_access = false
+			break
+	if balcony_player == null or balcony_records.size() != expected_balcony_door_count or not all_rooms_have_balcony_access:
+		_fail("Every room must own one balcony access door and be counted as having an exterior opening.")
 		return
 	var first_balcony: Dictionary = balcony_records[0]
 	var balcony_center_x := float(first_balcony.get("center_along_wall", 0.0))
@@ -1610,7 +1620,7 @@ func _run_building_worksite_test() -> void:
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"balcony_enabled": true,
-		"balcony_density": "Low"
+		"balcony_layout": "Continuous Perimeter"
 	})
 	await process_frame
 	var dark_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
