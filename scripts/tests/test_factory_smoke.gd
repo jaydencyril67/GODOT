@@ -566,8 +566,17 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("merged_entrance_room_width_metres", 0.0)), 47.6 * 2.0 / 6.0):
 		_fail("The merged entrance room must span the width of the two original central rooms.")
 		return
-	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(building.get_meta("maximum_supported_rooms_per_floor", -1)) != 22:
-		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting.")
+	var reported_maximum_rooms := int(building.get_meta("maximum_supported_rooms_per_floor", -1))
+	var calculated_maximum_rooms := int(factory.call("get_max_supported_rooms_per_floor"))
+	if not bool(building.get_meta("room_dimensions_auto_calculated", false)) or str(building.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or reported_maximum_rooms != 22:
+		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting. Auto=%s; sizing_mode=%s; reported_max=%d; calculated_max=%d; footprint=%s; shape=%s; elevators=%d; stairs=%d; corridor=%s." % [
+			str(building.get_meta("room_dimensions_auto_calculated", false)),
+			str(building.get_meta("room_sizing_mode", "")),
+			reported_maximum_rooms, calculated_maximum_rooms,
+			str(building.get_meta("footprint_metres", Vector2.ZERO)),
+			str(factory.get("building_shape")), int(factory.get("elevator_count")),
+			int(factory.get("staircase_count")), str(factory.get("corridor_layout"))
+		])
 		return
 	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
 	if calculated_widths.size() != 120 or int(building.get_meta("calculated_room_width_count", -1)) != 120 or not is_equal_approx(float(building.get_meta("calculated_room_depth_metres", 0.0)), 14.2):
