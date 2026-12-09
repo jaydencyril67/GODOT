@@ -1322,26 +1322,27 @@ func _run_building_worksite_test() -> void:
 		return
 	var floor_structure_material := floor_visual.get_surface_override_material(0) as StandardMaterial3D
 	var floor_structure_corridor_material := floor_visual.get_surface_override_material(1) as StandardMaterial3D
-	var floor_room_material := floor_visual.get_surface_override_material(2) as StandardMaterial3D
-	var floor_corridor_material := floor_visual.get_surface_override_material(3) as StandardMaterial3D
-	var floor_stair_material := floor_visual.get_surface_override_material(4) as StandardMaterial3D
+	var floor_room_material := floor_visual.get_surface_override_material(2) as ShaderMaterial
+	var floor_corridor_material := floor_visual.get_surface_override_material(3) as ShaderMaterial
+	var floor_stair_material := floor_visual.get_surface_override_material(4) as ShaderMaterial
 	if floor_structure_material == null or floor_structure_corridor_material == null or floor_room_material == null or floor_corridor_material == null or floor_stair_material == null:
 		_fail("The structural floor slabs and all patterned walking-surface materials must be generated.")
 		return
 	if floor_structure_material != floor_structure_corridor_material or floor_structure_material.albedo_texture != null or not floor_structure_material.albedo_color.is_equal_approx(Color("#8FC6A4")):
 		_fail("Structural floor faces must retain the selected color without receiving a floor pattern.")
 		return
-	if floor_room_material.albedo_texture == null or floor_corridor_material.albedo_texture != floor_room_material.albedo_texture or floor_stair_material.albedo_texture != floor_room_material.albedo_texture:
+	var brick_bond_texture := floor_room_material.get_shader_parameter("floor_pattern_texture") as Texture2D
+	if brick_bond_texture == null or floor_corridor_material.get_shader_parameter("floor_pattern_texture") != brick_bond_texture or floor_stair_material.get_shader_parameter("floor_pattern_texture") != brick_bond_texture:
 		_fail("Room floors, corridor, stair treads and landings must use the same selected design texture.")
 		return
-	if not floor_room_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_corridor_material.albedo_color.is_equal_approx(Color("#8FC6A4")) or not floor_stair_material.albedo_color.is_equal_approx(Color("#8FC6A4")):
+	if floor_room_material.get_shader_parameter("floor_base_color") != Color("#8FC6A4") or floor_corridor_material.get_shader_parameter("floor_base_color") != Color("#8FC6A4") or floor_stair_material.get_shader_parameter("floor_base_color") != Color("#8FC6A4"):
 		_fail("The selected color must remain consistent across all patterned walking surfaces.")
 		return
 	var brick_profile: Dictionary = factory.call("_get_stage_5_3_floor_pattern_profile", "Brick Bond")
 	var brick_width := float(brick_profile.get("width", 3.2))
 	var brick_depth := float(brick_profile.get("depth", 1.6))
-	var brick_scale := Vector3(1.0 / brick_width, 1.0 / brick_depth, 1.0 / brick_width)
-	if not floor_room_material.uv1_scale.is_equal_approx(brick_scale) or not floor_corridor_material.uv1_scale.is_equal_approx(brick_scale) or not floor_stair_material.uv1_scale.is_equal_approx(brick_scale):
+	var brick_scale := Vector2(1.0 / brick_width, 1.0 / brick_depth)
+	if floor_room_material.get_shader_parameter("tile_uv_scale") != brick_scale or floor_corridor_material.get_shader_parameter("tile_uv_scale") != brick_scale or floor_stair_material.get_shader_parameter("tile_uv_scale") != brick_scale:
 		_fail("Brick Bond must use one profile-based mapping scale across all building walking surfaces.")
 		return
 	if floor_visual.get_meta("pattern_surface_indices") != [2, 3, 4] or str(floor_visual.get_meta("pattern_scope", "")) != "all_room_corridor_and_stair_walkable_top_surfaces":
