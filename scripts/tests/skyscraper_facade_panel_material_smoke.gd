@@ -55,6 +55,9 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	):
 		_fail("The entrance infills must be actual curtain-wall geometry with exact facade-local UV coordinates.")
 		return
+	if int(building.get_meta("front_entry_side_panel_grid_member_count", 0)) <= 0:
+		_fail("The entrance-side skyscraper glass infills must carry real graphite panel members aligned to the main curtain-wall grid.")
+		return
 	if not is_equal_approx(float(building.get_meta("skyscraper_awning_window_max_open_angle_degrees", 0.0)), 30.0):
 		_fail("Operable skyscraper awning windows must open to thirty degrees.")
 		return
