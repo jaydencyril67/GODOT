@@ -738,8 +738,21 @@ func _run_test_factory_test() -> void:
 		])
 		return
 	for ceiling_floor_index in range(10):
-		if int(flat_plane_vertex_counts.get(ceiling_floor_index, 0)) < 4 or int(flat_plane_downward_counts.get(ceiling_floor_index, 0)) < 4:
-			_fail("Floor %d is missing the continuous downward-facing flat ceiling plane beneath its raised ceiling details." % (ceiling_floor_index + 1))
+		var floor_vertex_count := int(flat_plane_vertex_counts.get(ceiling_floor_index, 0))
+		var floor_downward_count := int(flat_plane_downward_counts.get(ceiling_floor_index, 0))
+		if floor_vertex_count < 4 or floor_downward_count < 4:
+			var floor_vertex_samples: Array[String] = []
+			for sample_index in range(ceiling_vertices.size()):
+				var sample_vertex := ceiling_vertices[sample_index]
+				var sample_floor := roundi((sample_vertex.y - first_ceiling_y) / floor_spacing)
+				var sample_plane_y := first_ceiling_y + float(sample_floor) * floor_spacing
+				if sample_floor == ceiling_floor_index and absf(sample_vertex.y - sample_plane_y) <= CEILING_PLANE_JOIN_TOLERANCE_METRES:
+					floor_vertex_samples.append("p=%s n=%s" % [str(sample_vertex), str(ceiling_normals[sample_index])])
+					if floor_vertex_samples.size() >= 6:
+						break
+			_fail("Floor %d is missing the continuous downward-facing flat ceiling plane. Nearby vertices=%d downward=%d samples=%s" % [
+				ceiling_floor_index + 1, floor_vertex_count, floor_downward_count, str(floor_vertex_samples)
+			])
 			return
 	var ceiling_indices := ceiling_surface_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 	var ceiling_face_index_count := ceiling_indices.size() if not ceiling_indices.is_empty() else ceiling_vertices.size()
