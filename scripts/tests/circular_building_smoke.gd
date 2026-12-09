@@ -353,14 +353,14 @@ func _verify_circular_interior_collision(factory: Node3D, building: Node3D, shel
 			# Side extensions are built from the outermost front/rear slab regions.
 			# Test both sides beyond x=+/-24 m, still safely inside the curved edge.
 			var side_probe_boundary_x := sqrt(maxf(
-				0.0, shell_radius * shell_radius - row_z * row_z
+				0.0, shell_radius * shell_radius - room_row_center_z * room_row_center_z
 			))
 			var side_probe_x := side_probe_boundary_x - 0.45
 			if side_probe_x > footprint.x * 0.5 + 0.05:
 				for side_sign in [-1.0, 1.0]:
 					if not _verify_circular_floor_raycast(
 						space_state, building, collision_body, floor_index,
-						Vector2(side_probe_x * float(side_sign), row_z),
+						Vector2(side_probe_x * float(side_sign), room_row_center_z if is_front_row else -room_row_center_z),
 						"%s-side circular perimeter extension" % ("left" if side_sign < 0.0 else "right")
 					):
 						return false
