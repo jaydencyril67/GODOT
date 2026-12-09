@@ -199,6 +199,9 @@ func _verify_circular_entry_ground_support(factory: Node3D, building: Node3D, sh
 	if ground_body == null or player == null:
 		_fail("The circular building is missing its worksite ground collider or player controller.")
 		return false
+	if not is_equal_approx(float(building.get_meta("circular_radius_metres", 0.0)), shell_radius):
+		_fail("The circular building radius metadata does not match its measured footprint.")
+		return false
 
 	var ground_dimensions: Vector2 = ground_body.get_meta("ground_map_dimensions_metres", Vector2.ZERO)
 	var required_half_extent := shell_radius + 10.0
