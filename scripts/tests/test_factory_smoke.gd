@@ -699,7 +699,18 @@ func _run_test_factory_test() -> void:
 		if ceiling_normals[vertex_index].y < -0.99:
 			flat_plane_downward_counts[candidate_floor] = int(flat_plane_downward_counts.get(candidate_floor, 0)) + 1
 	if expected_flat_ceiling_levels.size() != 10:
-		_fail("The combined mesh must retain a separate flat, downward-facing soffit plane at the structural slab underside on all ten floors.")
+		var ceiling_y_samples: Dictionary = {}
+		var minimum_ceiling_y := INF
+		var maximum_ceiling_y := -INF
+		for ceiling_vertex in ceiling_vertices:
+			minimum_ceiling_y = minf(minimum_ceiling_y, ceiling_vertex.y)
+			maximum_ceiling_y = maxf(maximum_ceiling_y, ceiling_vertex.y)
+			if absf(ceiling_vertex.y - first_ceiling_y) <= 0.10:
+				ceiling_y_samples[snappedf(ceiling_vertex.y, 0.001)] = true
+		_fail("The combined mesh must retain a separate flat soffit plane on all ten floors. Detected %d planes; expected base Y %.3f and spacing %.3f; nearby Y values %s; overall Y range %.3f..%.3f." % [
+			expected_flat_ceiling_levels.size(), first_ceiling_y, floor_spacing,
+			str(ceiling_y_samples.keys()), minimum_ceiling_y, maximum_ceiling_y
+		])
 		return
 	for ceiling_floor_index in range(10):
 		if int(flat_plane_vertex_counts.get(ceiling_floor_index, 0)) < 4 or int(flat_plane_downward_counts.get(ceiling_floor_index, 0)) < 4:
