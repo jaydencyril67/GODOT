@@ -4236,7 +4236,12 @@ func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
 	var records: Array[Dictionary] = []
 	for floor_index in range(floor_count):
 		for center_value in _get_room_window_centers_for_floor(floor_index, is_front_row):
-			records.append({"center": float(center_value), "width": WINDOW_WIDTH, "kind": "window"})
+			var window_center := float(center_value)
+			records.append({
+				"center": window_center,
+				"width": _get_window_opening_width(0, floor_index, window_center, "front" if is_front_row else "rear"),
+				"kind": "window"
+			})
 		for center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
 			records.append({"center": float(center_value), "width": BALCONY_DOOR_WIDTH, "kind": "balcony_door"})
 	if is_front_row:
@@ -7323,7 +7328,7 @@ func _get_window_panel_transform(window_index: int, progress: float) -> Transfor
 func _create_balcony_door_panel_mesh() -> ArrayMesh:
 	# Keep glass and aluminium as separate mesh surfaces so the glass can use
 	# the exact shared skyscraper shader while the frame keeps a satin finish.
-	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
+	var leaf_width := BALCONY_DOOR_WIDTH
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 
@@ -8245,6 +8250,7 @@ func _append_balcony_visuals(
 	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
+	balcony_iron_baluster_count = 0
 	if not balcony_enabled:
 		return
 
@@ -8513,7 +8519,8 @@ func _append_interior_facade_cladding(
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
-		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center)
+		var elevation := "rear" if axis == 0 and fixed_position < 0.0 else "front" if axis == 0 else "left" if fixed_position < 0.0 else "right"
+		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center, elevation)
 		openings.append({
 			"start": center - opening_width * 0.5,
 			"finish": center + opening_width * 0.5,
@@ -8610,7 +8617,8 @@ func _append_opening_wall(
 	var openings: Array[Dictionary] = []
 	for center_value in window_centers:
 		var center := float(center_value)
-		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center)
+		var elevation := "rear" if axis == 0 and fixed_position < 0.0 else "front" if axis == 0 else "left" if fixed_position < 0.0 else "right"
+		var opening_width := _get_window_opening_width(axis, roundi(floor_y / FLOOR_TO_FLOOR_HEIGHT), center, elevation)
 		openings.append({
 			"start": center - opening_width * 0.5,
 			"finish": center + opening_width * 0.5,
