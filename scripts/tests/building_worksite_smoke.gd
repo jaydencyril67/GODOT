@@ -984,6 +984,9 @@ func _run_building_worksite_test() -> void:
 		balcony_access_door_counts[balcony_room_id] = int(balcony_access_door_counts.get(balcony_room_id, 0)) + 1
 	var factory_room_ids: Dictionary = {}
 	for room_record in factory.get("room_door_data"):
+		# Ground-floor rooms intentionally have no balcony access doors.
+		if int(room_record.get("floor_index", -1)) <= 0:
+			continue
 		var room_id := str(room_record.get("room_id", ""))
 		factory_room_ids[room_id] = true
 	var all_rooms_have_balcony_access := (
@@ -1003,7 +1006,7 @@ func _run_building_worksite_test() -> void:
 			all_rooms_have_balcony_access = false
 			room_access_mismatches.append("unexpected_%s:%d" % [balcony_room_id, int(balcony_access_door_counts[balcony_room_id])])
 	if balcony_player == null or not all_rooms_have_balcony_access:
-		_fail("Every room must own exactly one balcony access door. Expected %d rooms; factory=%d, doors=%d; mismatches=%s" % [expected_balcony_door_count, factory_room_ids.size(), balcony_access_door_counts.size(), str(room_access_mismatches.slice(0, 12))])
+		_fail("Every upper-floor room must own exactly one balcony access door, and ground-floor rooms must be excluded. Expected %d upper-floor rooms; factory=%d, doors=%d; mismatches=%s" % [expected_balcony_door_count, factory_room_ids.size(), balcony_access_door_counts.size(), str(room_access_mismatches.slice(0, 12))])
 		return
 	var first_balcony: Dictionary = balcony_records[0]
 	var balcony_center_x := float(first_balcony.get("center_along_wall", 0.0))
