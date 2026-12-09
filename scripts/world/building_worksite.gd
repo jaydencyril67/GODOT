@@ -269,7 +269,6 @@ func configure(
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
 	initial_balcony_enabled: bool = false,
-	_initial_balcony_density: String = "Medium",
 	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE,
 	initial_exterior_paint_gradient_enabled: bool = false,
 	initial_exterior_paint_gradient_color: String = DEFAULT_PAINT_GRADIENT_COLOR,
