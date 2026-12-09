@@ -1171,7 +1171,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("exterior_facade_surface_count", -1)) != 3 or int(building.get_meta("exterior_facade_material_count", -1)) != 3:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
-	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 9 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
+	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 0 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
 		_fail("Stage 5.2 material groups must cover the structural piers, integrated entrance surround, floor bands and roof crown without a projecting canopy.")
 		return
 	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":

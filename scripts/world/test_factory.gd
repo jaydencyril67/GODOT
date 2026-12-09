@@ -246,7 +246,7 @@ const VALID_FLOOR_DESIGNS := [
 
 static var _stage_5_1_exterior_concrete_material: StandardMaterial3D
 static var _stage_5_1_exterior_concrete_texture: Texture2D
-static var _stage_5_2_secondary_concrete_material: StandardMaterial3D
+
 static var _stage_5_2_graphite_facade_material: StandardMaterial3D
 static var _stage_5_3_floor_pattern_textures: Dictionary = {}
 static var _stage_5_3_floor_material_cache: Dictionary = {}
@@ -1485,17 +1485,6 @@ func _get_stage_5_3_floor_pattern_texture(pattern_name: String) -> Texture2D:
 
 
 
-func _create_stage_5_2_secondary_concrete_material() -> StandardMaterial3D:
-	if _stage_5_2_secondary_concrete_material != null:
-		return _stage_5_2_secondary_concrete_material
-	var material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-	material.albedo_color = Color("#AAA89F")
-	material.roughness = 0.94
-	material.metallic = 0.0
-	_stage_5_2_secondary_concrete_material = material
-	return _stage_5_2_secondary_concrete_material
-
-
 func _create_stage_5_2_graphite_facade_material() -> StandardMaterial3D:
 	if _stage_5_2_graphite_facade_material != null:
 		return _stage_5_2_graphite_facade_material
@@ -1856,7 +1845,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_surface_finish_texture_count", 1)
 	building.set_meta("exterior_facade_surface_count", 3)
 	building.set_meta("exterior_facade_material_count", 3)
-	building.set_meta("facade_secondary_concrete_component_count", 9 if building_body_type == "Conventional Body" else 4)
+	building.set_meta("facade_secondary_concrete_component_count", 0)
+	building.set_meta("entrance_separate_body_component_count", 0)
 	building.set_meta("facade_graphite_component_count", 64 if building_body_type == "Conventional Body" else 28 + maxi(0, floor_count - 1) * 6)
 	building.set_meta("exterior_concrete_texture_size_px", 128)
 	building.set_meta("exterior_concrete_uv_mapping", "object_space_triplanar_world_scale")
@@ -3158,7 +3148,6 @@ func _build_test_factory_building() -> void:
 	var shell_collision_geometry := SurfaceTool.new()
 	shell_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	shell_collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)
-	shell_collision_geometry.append_from(facade_secondary_mesh, 0, Transform3D.IDENTITY)
 	shell_collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
 	if building_body_type == "Conventional Body":
 		shell_collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
