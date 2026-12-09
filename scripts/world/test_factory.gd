@@ -8422,12 +8422,12 @@ func _append_balcony_visuals(
 		_append_wraparound_balcony_guard_run(
 			metal_tool, glass_tool, collision_tool, unit_box, 0,
 			building_size.y * 0.5 + BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
-			Vector3.FORWARD
+			Vector3.BACK
 		)
 		_append_wraparound_balcony_guard_run(
 			metal_tool, glass_tool, collision_tool, unit_box, 0,
 			-building_size.y * 0.5 - BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
-			Vector3.BACK
+			Vector3.FORWARD
 		)
 		_append_wraparound_balcony_guard_run(
 			metal_tool, glass_tool, collision_tool, unit_box, 1,
