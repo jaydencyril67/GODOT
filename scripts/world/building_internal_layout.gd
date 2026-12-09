@@ -24,19 +24,110 @@ static func get_core_room_layout(
 ) -> Array[Dictionary]:
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
+	var total_core_count := safe_elevators + safe_stairs
+	if total_core_count <= 0:
+		return []
+
 	var total_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
 	total_width += float(safe_stairs) * STAIRCASE_ROOM_WIDTH_METRES
-	var total_core_count := safe_elevators + safe_stairs
 	if total_core_count > 1:
 		total_width += float(total_core_count - 1) * CORE_SEPARATOR_METRES
+
+	var elevator_records: Array[Dictionary] = []
+	var staircase_records: Array[Dictionary] = []
+	var usable_width := building_width_metres - ROOM_EDGE_MARGIN_METRES * 2.0
+
+	# One stair core owns the central corridor section. Lift rooms are split
+	# across the remaining left/right sections so their entrances never form
+	# an adjacent bank beside the staircase.
+	if safe_stairs == 1 and total_width <= usable_width + 0.001:
+		var stair_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
+		var stair_right := STAIRCASE_ROOM_WIDTH_METRES * 0.5
+		var stair_top_z := -CORRIDOR_HALF_WIDTH_METRES
+		staircase_records.append({
+			"kind": "staircase",
+			"index": 0,
+			"left_x": stair_left,
+			"right_x": stair_right,
+			"center_x": 0.0,
+			"width": STAIRCASE_ROOM_WIDTH_METRES,
+			"depth": STAIRCASE_ROOM_DEPTH_METRES,
+			"corridor_facing_side": "positive_z",
+			"corridor_wall_z": -CORRIDOR_HALF_WIDTH_METRES,
+			"bounds_xz": Rect2(
+				Vector2(stair_left, stair_top_z - STAIRCASE_ROOM_DEPTH_METRES),
+				Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES)
+			)
+		})
+
+		var left_zone_start := -building_width_metres * 0.5 + ROOM_EDGE_MARGIN_METRES
+		var left_zone_end := stair_left - CORE_SEPARATOR_METRES
+		var right_zone_start := stair_right + CORE_SEPARATOR_METRES
+		var right_zone_end := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES
+		var left_elevator_count := ceili(float(safe_elevators) * 0.5)
+		var right_elevator_count := safe_elevators - left_elevator_count
+		var elevator_index := 0
+
+		if left_elevator_count > 0:
+			var left_zone_width := left_zone_end - left_zone_start
+			var left_gap := maxf(0.0, left_zone_width - float(left_elevator_count) * ELEVATOR_SHAFT_WIDTH_METRES) / float(left_elevator_count + 1)
+			var cursor_x := left_zone_start + left_gap
+			for _slot in range(left_elevator_count):
+				var room_left := cursor_x
+				var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+				elevator_records.append({
+					"kind": "elevator",
+					"index": elevator_index,
+					"left_x": room_left,
+					"right_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES,
+					"center_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES * 0.5,
+					"width": ELEVATOR_SHAFT_WIDTH_METRES,
+					"depth": ELEVATOR_SHAFT_DEPTH_METRES,
+					"corridor_facing_side": "positive_z",
+					"corridor_wall_z": -CORRIDOR_HALF_WIDTH_METRES,
+					"bounds_xz": Rect2(
+						Vector2(room_left, room_top_z - ELEVATOR_SHAFT_DEPTH_METRES),
+						Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
+					)
+				})
+				cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + left_gap
+				elevator_index += 1
+
+		if right_elevator_count > 0:
+			var right_zone_width := right_zone_end - right_zone_start
+			var right_gap := maxf(0.0, right_zone_width - float(right_elevator_count) * ELEVATOR_SHAFT_WIDTH_METRES) / float(right_elevator_count + 1)
+			var cursor_x := right_zone_start + right_gap
+			for _slot in range(right_elevator_count):
+				var room_left := cursor_x
+				var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+				elevator_records.append({
+					"kind": "elevator",
+					"index": elevator_index,
+					"left_x": room_left,
+					"right_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES,
+					"center_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES * 0.5,
+					"width": ELEVATOR_SHAFT_WIDTH_METRES,
+					"depth": ELEVATOR_SHAFT_DEPTH_METRES,
+					"corridor_facing_side": "positive_z",
+					"corridor_wall_z": -CORRIDOR_HALF_WIDTH_METRES,
+					"bounds_xz": Rect2(
+						Vector2(room_left, room_top_z - ELEVATOR_SHAFT_DEPTH_METRES),
+						Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
+					)
+				})
+				cursor_x += ELEVATOR_SHAFT_WIDTH_METRES + right_gap
+				elevator_index += 1
+		return elevator_records + staircase_records
+
+	# Preserve the compact legacy plan for small legal footprints where the
+	# combined core widths cannot fit without enlarging the requested building.
 	var cursor_x := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES - total_width
-	var result: Array[Dictionary] = []
 	for index in range(safe_elevators):
-		var room_left := cursor_x
 		var room_width := ELEVATOR_SHAFT_WIDTH_METRES
 		var room_depth := ELEVATOR_SHAFT_DEPTH_METRES
 		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		result.append({
+		var room_left := cursor_x
+		elevator_records.append({
 			"kind": "elevator",
 			"index": index,
 			"left_x": room_left,
@@ -44,6 +135,8 @@ static func get_core_room_layout(
 			"center_x": room_left + room_width * 0.5,
 			"width": room_width,
 			"depth": room_depth,
+			"corridor_facing_side": "positive_z",
+			"corridor_wall_z": -CORRIDOR_HALF_WIDTH_METRES,
 			"bounds_xz": Rect2(
 				Vector2(room_left, room_top_z - room_depth),
 				Vector2(room_width, room_depth)
@@ -51,11 +144,11 @@ static func get_core_room_layout(
 		})
 		cursor_x += room_width + CORE_SEPARATOR_METRES
 	for index in range(safe_stairs):
-		var room_left := cursor_x
 		var room_width := STAIRCASE_ROOM_WIDTH_METRES
 		var room_depth := STAIRCASE_ROOM_DEPTH_METRES
 		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		result.append({
+		var room_left := cursor_x
+		staircase_records.append({
 			"kind": "staircase",
 			"index": index,
 			"left_x": room_left,
@@ -63,14 +156,15 @@ static func get_core_room_layout(
 			"center_x": room_left + room_width * 0.5,
 			"width": room_width,
 			"depth": room_depth,
+			"corridor_facing_side": "positive_z",
+			"corridor_wall_z": -CORRIDOR_HALF_WIDTH_METRES,
 			"bounds_xz": Rect2(
 				Vector2(room_left, room_top_z - room_depth),
 				Vector2(room_width, room_depth)
 			)
 		})
 		cursor_x += room_width + CORE_SEPARATOR_METRES
-	return result
-
+	return elevator_records + staircase_records
 
 static func get_required_building_width_metres(
 	elevator_count: int,
@@ -112,8 +206,13 @@ static func get_corridor_branch_rectangles(
 	var branch_left := branch_center_x - CORRIDOR_HALF_WIDTH_METRES
 	var branch_width := CORRIDOR_HALF_WIDTH_METRES * 2.0
 	var half_depth := building_depth_metres * 0.5
+	var branch_start_z := -half_depth
+	if layout == "T-shaped":
+		# The T stem uses the front side of the corridor. Keep the rear side free
+		# for the dedicated staircase and elevator core rooms.
+		branch_start_z = CORRIDOR_HALF_WIDTH_METRES
 	result.append(Rect2(
-		Vector2(branch_left, -half_depth),
+		Vector2(branch_left, branch_start_z),
 		Vector2(branch_width, maxf(0.0, half_depth - CORRIDOR_HALF_WIDTH_METRES))
 	))
 	return result
@@ -134,7 +233,7 @@ static func get_room_row_segments(
 		for core in get_core_room_layout(building_width_metres, elevator_count, staircase_count):
 			reserved.append(Vector2(float(core["left_x"]), float(core["right_x"])))
 	var layout := normalise_corridor_layout(corridor_layout)
-	var reserve_corridor := not is_front_row and layout != "Straight"
+	var reserve_corridor := (layout == "L-shaped" and not is_front_row) or (layout == "T-shaped" and is_front_row)
 	if reserve_corridor:
 		var branch_center_x := 0.0
 		if layout == "L-shaped":
