@@ -60,7 +60,6 @@ const CURTAINWALL_GLAZING_FACE_OFFSET_METRES := 0.035
 const CURTAINWALL_BASE_RAIL_HEIGHT_METRES := SkyscraperFacadeBuilder.BASE_RAIL_HEIGHT_METRES
 const CURTAINWALL_CROWN_HEIGHT_METRES := SkyscraperFacadeBuilder.CROWN_RAIL_HEIGHT_METRES
 const CURTAINWALL_CORNER_CAP_WIDTH_METRES := SkyscraperFacadeBuilder.CORNER_CAP_WIDTH_METRES
-const DEFAULT_BALCONY_DENSITY := "Medium" # Legacy save compatibility only; density no longer controls the balcony system.
 const BALCONY_DEPTH := 1.85
 const BALCONY_GUARD_PANEL_MAX_WIDTH := 2.4
 const BALCONY_SLAB_THICKNESS := 0.18
@@ -72,7 +71,6 @@ const BALCONY_DOOR_HEIGHT := 2.55
 const BALCONY_DOOR_SLIDE_DISTANCE := BALCONY_DOOR_WIDTH * 0.5
 const BALCONY_DOOR_TRACK_OFFSET := 0.065
 const BALCONY_DOOR_TRANSITION_SECONDS := 0.38
-const BALCONY_DOOR_ROOM_OFFSET := 1.55
 const BALCONY_RAIL_POST_WIDTH := 0.075
 const LONG_FACADE_PIER_X_CENTERS: Array[float] = [-23.0, -16.0, -8.8, 8.8, 16.0, 23.0]
 const LONG_FACADE_PIER_WIDTH := 0.64
@@ -504,7 +502,6 @@ var balcony_door_tweens: Dictionary = {}
 var balcony_door_moving_panel_indices: Dictionary = {}
 var balcony_door_slide_directions: Dictionary = {}
 var balcony_enabled := false
-var balcony_density := DEFAULT_BALCONY_DENSITY
 var elevator_system: Node3D
 var elevator_systems: Array[Node3D] = []
 var external_stair_system: Node3D
@@ -9700,7 +9697,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	door_design = requested_door_design
 	building_body_type = requested_building_body_type
 	balcony_enabled = requested_balcony_enabled
-	balcony_density = DEFAULT_BALCONY_DENSITY
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
 	exterior_paint_gradient_enabled = requested_exterior_gradient_enabled
@@ -9832,7 +9828,6 @@ func _open_building_worksite() -> void:
 		building_size.x,
 		building_size.y,
 		balcony_enabled,
-		balcony_density,
 		building_body_type,
 		exterior_paint_gradient_enabled,
 		"#" + exterior_paint_gradient_color.to_html(false).to_upper(),
