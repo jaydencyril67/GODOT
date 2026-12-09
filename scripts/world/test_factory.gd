@@ -1661,9 +1661,10 @@ func _build_test_factory_building() -> void:
 	)
 	var balcony_outer_half_width := building_size.x * 0.5 + BALCONY_DEPTH
 	var balcony_outer_half_depth := building_size.y * 0.5 + BALCONY_DEPTH
+	var balcony_guard_panel_pitch := CURTAINWALL_TILE_PITCH_METRES if building_body_type == "Skyscraper Body" else BALCONY_GUARD_PANEL_MAX_WIDTH
 	var balcony_guard_panels_per_floor := (
-		2 * ceili((balcony_outer_half_width * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
-		+ 2 * ceili((balcony_outer_half_depth * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
+		2 * ceili((balcony_outer_half_width * 2.0) / balcony_guard_panel_pitch)
+		+ 2 * ceili((balcony_outer_half_depth * 2.0) / balcony_guard_panel_pitch)
 	)
 	# The ground floor remains a normal entrance level; only raised floors
 	# receive cantilevered wraparound decks and their four guardrail runs.
