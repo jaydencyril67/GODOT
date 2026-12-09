@@ -518,7 +518,6 @@ var _preferred_multi_floor_stairs_enabled := true
 var _preferred_multi_floor_elevators_enabled := true
 var _preferred_multi_floor_staircase_count := 1
 var _preferred_multi_floor_elevator_count := 2
-var corridor_layout := "Straight"
 var active_elevator_system_index := -1
 var building_worksite: CanvasLayer
 var building_size := BUILDING_SIZE
@@ -587,7 +586,6 @@ func _sync_floor_count_derived_values() -> void:
 		if not stairs_enabled and not elevators_enabled:
 			stairs_enabled = true
 			staircase_count = 1
-	corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(corridor_layout)
 	var maximum_supported_rooms := get_max_supported_rooms_per_floor()
 	if maximum_supported_rooms >= MIN_ROOMS_PER_FLOOR:
 		rooms_per_floor = mini(rooms_per_floor, maximum_supported_rooms)
@@ -614,7 +612,6 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("internal_elevator_shaft_room_count", elevator_count)
 	set_meta("regular_room_count_per_floor", rooms_per_floor)
 	set_meta("total_internal_room_count_per_floor", rooms_per_floor + staircase_count + elevator_count)
-	set_meta("corridor_layout", corridor_layout)
 	set_meta("automatic_roof_available", bool(floor_features["roof"]))
 	set_meta("skyscraper_body_available", bool(floor_features["skyscraper_body"]))
 	set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
@@ -657,8 +654,7 @@ func can_support_vertical_access(
 	requested_depth: float = -1.0,
 	requested_width: float = -1.0,
 	requested_elevator_count: int = -1,
-	requested_staircase_count: int = -1,
-	requested_corridor_layout: String = ""
+	requested_staircase_count: int = -1
 ) -> bool:
 	if requested_floor_count <= 1:
 		return true
@@ -668,7 +664,6 @@ func can_support_vertical_access(
 		return false
 	if safe_elevator_count + safe_staircase_count <= 0:
 		return false
-	var selected_corridor := corridor_layout if requested_corridor_layout.is_empty() else requested_corridor_layout
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
@@ -684,7 +679,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.can_support_rooms_per_floor(
 		requested_rooms_per_floor, effective_width, effective_depth,
-		stairs_enabled, elevator_count, staircase_count, corridor_layout
+		stairs_enabled, elevator_count, staircase_count
 	)
 
 
@@ -693,7 +688,7 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
 		effective_width, effective_depth,
-		stairs_enabled, elevator_count, staircase_count, corridor_layout
+		stairs_enabled, elevator_count, staircase_count
 	)
 
 
@@ -2022,10 +2017,7 @@ func _build_test_factory_building() -> void:
 			internal_stair_bounds.append(core_record["bounds_xz"])
 		else:
 			internal_elevator_bounds.append(core_record["bounds_xz"])
-	building.set_meta("floor_plan", "user_rooms_and_%s_internal_core_corridor_network" % corridor_layout.to_lower().replace("-", "_"))
-	building.set_meta("corridor_layout", corridor_layout)
-	building.set_meta("corridor_branch_count", _get_corridor_branch_rectangles().size())
-	building.set_meta("corridor_layout_system_enabled", true)
+	building.set_meta("floor_plan", "user_rooms_and_straight_central_corridor")
 	building.set_meta("corridor_center_spine_width_metres", CORRIDOR_HALF_WIDTH * 2.0)
 	building.set_meta("internal_staircase_enabled", floor_count > 1 and stairs_enabled)
 	building.set_meta("internal_stairwell_room_count", internal_stair_bounds.size())
@@ -2174,44 +2166,27 @@ func _build_test_factory_building() -> void:
 	var raised_ceiling_frame_corridor_module_count := 0
 
 	# Upper floor plates are cut around every lift shaft and protected stairwell.
-	# Corridor branches become walkable finished floor regions, not visual-only lines.
+	# The straight central corridor is the only horizontal circulation route.
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		var corridor_branches := _get_corridor_branch_rectangles()
 		var corridor_spine_regions: Array[Rect2] = [
 			Rect2(Vector2(-building_size.x * 0.5, -CORRIDOR_HALF_WIDTH), Vector2(building_size.x, CORRIDOR_HALF_WIDTH * 2.0))
 		]
 		var rear_exclusions: Array[Rect2] = []
-		var front_exclusions: Array[Rect2] = []
 		if floor_index > 0:
 			rear_exclusions.append_array(_get_internal_core_room_rectangles())
-		for branch_rect in corridor_branches:
-			if branch_rect.get_center().y < 0.0:
-				rear_exclusions.append(branch_rect)
-			else:
-				front_exclusions.append(branch_rect)
 		var rear_floor_regions := _get_floor_rectangular_regions(
 			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, rear_exclusions
 		)
 		var front_floor_regions := _get_floor_rectangular_regions(
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, []
 		)
 		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, rear_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_geometry, floor_y, front_floor_regions, false, open_bottom_slab_mesh, stair_surface_plane)
-		_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y,
-			corridor_spine_regions,
-			false, open_bottom_slab_mesh, stair_surface_plane)
-		for branch_rect in corridor_branches:
-			_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y, [branch_rect], false, open_bottom_slab_mesh, stair_surface_plane)
-
+		_append_floor_regions_to_geometry(corridor_floor_geometry, floor_y, corridor_spine_regions, false, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, rear_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, front_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
-		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
-			corridor_spine_regions,
-			true, open_bottom_slab_mesh, stair_surface_plane)
-		for branch_rect in corridor_branches:
-			_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y, [branch_rect], true, open_bottom_slab_mesh, stair_surface_plane)
-
+		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y, corridor_spine_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		# The positive-Z elevation is the FRONT: the player approaches from z=+22.
 		# Keep the rear elevation fully glazed with windows; place the wide entry in front.
 		# Generate one facade opening from each actual room bay. The merged
@@ -2269,21 +2244,12 @@ func _build_test_factory_building() -> void:
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
 		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
-		var branch_rectangles := _get_corridor_branch_rectangles()
-		var branch_on_front_row := not branch_rectangles.is_empty() and branch_rectangles[0].get_center().y > 0.0
-		var branch_row_layout: Array[Dictionary] = front_row_layout if branch_on_front_row else rear_row_layout
-		var branch_door_assignments := _get_branch_facing_room_door_assignments(branch_row_layout)
 		var rear_row_door_centers: Array[float] = []
 		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
 		var rear_partition_door_openings: Array[Vector2] = []
 		var front_partition_door_openings: Array[Vector2] = []
-		var rear_partition_passage_openings: Array[Vector2] = []
-		var front_partition_passage_openings: Array[Vector2] = []
 		for room_record in rear_row_layout:
-			var room_column := int(room_record["column_index"])
-			if not branch_on_front_row and branch_door_assignments.has(room_column):
-				continue
 			var rear_door_center := float(room_record["center_x"])
 			rear_row_door_centers.append(rear_door_center)
 			rear_partition_door_openings.append(Vector2(rear_door_center - ROOM_DOOR_WIDTH * 0.5, rear_door_center + ROOM_DOOR_WIDTH * 0.5))
@@ -2294,56 +2260,21 @@ func _build_test_factory_building() -> void:
 				rear_row_partition_door_centers.append(core_center)
 				rear_partition_door_openings.append(Vector2(core_center - ELEVATOR_DOOR_WIDTH * 0.5, core_center + ELEVATOR_DOOR_WIDTH * 0.5))
 		for room_record in front_row_layout:
-			if branch_on_front_row and branch_door_assignments.has(int(room_record["column_index"])):
-				continue
 			var front_door_center := float(room_record["center_x"])
 			front_row_door_centers.append(front_door_center)
 			front_partition_door_openings.append(Vector2(front_door_center - ROOM_DOOR_WIDTH * 0.5, front_door_center + ROOM_DOOR_WIDTH * 0.5))
-		for branch_rect in _get_corridor_branch_rectangles():
-			var branch_opening := Vector2(branch_rect.position.x, branch_rect.end.x)
-			if branch_rect.get_center().y < 0.0:
-				rear_partition_passage_openings.append(branch_opening)
-			else:
-				front_partition_passage_openings.append(branch_opening)
 		_append_partition_with_door_and_passage_openings(
 			interior_wall_geometry, unit_box, 0, -CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			rear_partition_door_openings, rear_partition_passage_openings,
+			rear_partition_door_openings, [],
 			PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
 		)
 		_append_partition_with_door_and_passage_openings(
 			interior_wall_geometry, unit_box, 0, CORRIDOR_HALF_WIDTH,
 			-building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
-			front_partition_door_openings, front_partition_passage_openings,
+			front_partition_door_openings, [],
 			PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
 		)
-		for branch_rect in _get_corridor_branch_rectangles():
-			var left_branch_door_centers: Array[float] = []
-			var right_branch_door_centers: Array[float] = []
-			for assignment_value in branch_door_assignments.values():
-				var assignment: Dictionary = assignment_value
-				var wall_x := float(assignment["wall_x"])
-				var center_z := float(assignment["center_z"])
-				if is_equal_approx(wall_x, branch_rect.position.x):
-					left_branch_door_centers.append(center_z)
-				elif is_equal_approx(wall_x, branch_rect.end.x):
-					right_branch_door_centers.append(center_z)
-			var left_branch_openings: Array[Vector2] = []
-			for center_z in left_branch_door_centers:
-				left_branch_openings.append(Vector2(center_z - ROOM_DOOR_WIDTH * 0.5, center_z + ROOM_DOOR_WIDTH * 0.5))
-			var right_branch_openings: Array[Vector2] = []
-			for center_z in right_branch_door_centers:
-				right_branch_openings.append(Vector2(center_z - ROOM_DOOR_WIDTH * 0.5, center_z + ROOM_DOOR_WIDTH * 0.5))
-			_append_partition_with_door_and_passage_openings(
-				interior_wall_geometry, unit_box, 1, branch_rect.position.x,
-				branch_rect.position.y, branch_rect.end.y, left_branch_openings, [],
-				PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
-			)
-			_append_partition_with_door_and_passage_openings(
-				interior_wall_geometry, unit_box, 1, branch_rect.end.x,
-				branch_rect.position.y, branch_rect.end.y, right_branch_openings, [],
-				PARTITION_HEIGHT, ROOM_DOOR_HEIGHT, PARTITION_THICKNESS, partition_y
-			)
 		if building_body_type == "Conventional Body":
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
 			# wall. Panels stop at each window and the entrance, so glazing stays clear.
@@ -2373,23 +2304,6 @@ func _build_test_factory_building() -> void:
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
 			0, 1.6, -building_size.x * 0.5 + 0.2, building_size.x * 0.5 - 0.2,
 			front_row_door_centers, true)
-		for branch_rect in _get_corridor_branch_rectangles():
-			var left_branch_door_centers: Array[float] = []
-			var right_branch_door_centers: Array[float] = []
-			for assignment_value in branch_door_assignments.values():
-				var assignment: Dictionary = assignment_value
-				var wall_x := float(assignment["wall_x"])
-				var center_z := float(assignment["center_z"])
-				if is_equal_approx(wall_x, branch_rect.position.x):
-					left_branch_door_centers.append(center_z)
-				elif is_equal_approx(wall_x, branch_rect.end.x):
-					right_branch_door_centers.append(center_z)
-			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
-				1, branch_rect.position.x, branch_rect.position.y, branch_rect.end.y,
-				left_branch_door_centers, true)
-			_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
-				1, branch_rect.end.x, branch_rect.position.y, branch_rect.end.y,
-				right_branch_door_centers, true)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
 			floor_y, partition_y, rear_row_layout, -building_size.y * 0.5 + 0.2, -1.6)
 		_append_room_row_dividers(interior_wall_geometry, interior_detail_geometry, unit_box,
@@ -3382,10 +3296,10 @@ func _append_flat_ceiling_geometry(
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
 	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true
+		building_size.x, building_size.y, elevator_count, staircase_count, true
 	)
 	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false
+		building_size.x, building_size.y, elevator_count, staircase_count, false
 	)
 	var half_width := building_size.x * 0.5
 	var half_depth := building_size.y * 0.5
@@ -3422,42 +3336,6 @@ func _append_flat_ceiling_geometry(
 	# The central corridor strip stays clear of the rear stairwell shaft.
 	# Emit its soffit directly so it remains continuous on every floor.
 	_append_flat_ceiling_rect(geometry, corridor_bounds, ceiling_y, unit_plane)
-	var branch_debug_records: Array = get_meta("flat_ceiling_branch_generation_debug", [])
-	for branch_rect in _get_corridor_branch_rectangles():
-		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
-		var branch_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
-		var branch_mesh_vertex_count := 0
-		var branch_mesh_attached := false
-		if branch_appended:
-			# Build each branch soffit as a dedicated triangle batch, then append
-			# that committed surface to the shared ceiling batch. This keeps the
-			# branch independent of the corridor plane and stairwell subtraction.
-			var branch_geometry := SurfaceTool.new()
-			branch_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-			_append_flat_ceiling_rect(branch_geometry, branch_bounds, ceiling_y, unit_plane)
-			branch_geometry.generate_normals()
-			branch_geometry.index()
-			var branch_mesh := branch_geometry.commit()
-			if branch_mesh != null and branch_mesh.get_surface_count() == 1:
-				var branch_arrays: Array = branch_mesh.surface_get_arrays(0)
-				var branch_vertices: PackedVector3Array = branch_arrays[Mesh.ARRAY_VERTEX]
-				branch_mesh_vertex_count = branch_vertices.size()
-				# Indexing merges the two triangles' shared corners, so a valid
-				# rectangular soffit has four unique vertices, not six.
-				if branch_mesh_vertex_count >= 4:
-					geometry.append_from(branch_mesh, 0, Transform3D.IDENTITY)
-					branch_mesh_attached = true
-		branch_debug_records.append({
-			"layout": corridor_layout,
-			"floor": floor_index,
-			"ceiling_y": ceiling_y,
-			"branch_rect": branch_rect,
-			"branch_bounds": branch_bounds,
-			"appended": branch_mesh_attached,
-			"branch_mesh_vertex_count": branch_mesh_vertex_count,
-		})
-	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
-
 	# Keep the continuous ceiling plane. Add the raised plaster geometry to
 	# this same batch so no separate POP objects or render calls are created.
 	var room_frame_count := 0
@@ -3568,22 +3446,6 @@ func _append_raised_ceiling_frame_ring(
 	_append_box(tool, unit_box, Vector3(beam_width, vertical_size, maxf(0.05, depth - beam_width * 2.0)),
 		Vector3(center_x + half_width - beam_width * 0.5, center_y, center_z))
 
-
-func _get_flat_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
-	var edge := CEILING_WALL_JOIN_OVERLAP_METRES
-	var start_z: float
-	var branch_depth: float
-	if branch_rect.position.y >= 0.0:
-		start_z = CORRIDOR_HALF_WIDTH + edge
-		branch_depth = branch_rect.end.y + edge - start_z
-	else:
-		start_z = branch_rect.position.y - edge
-		var finish_z := -CORRIDOR_HALF_WIDTH - edge
-		branch_depth = finish_z - start_z
-	var branch_width := branch_rect.size.x + edge * 2.0
-	if branch_width <= 0.6 or branch_depth <= 0.6:
-		return Rect2()
-	return Rect2(Vector2(branch_rect.position.x - edge, start_z), Vector2(branch_width, branch_depth))
 
 
 func _append_flat_ceiling_region(
@@ -3969,76 +3831,6 @@ func _get_internal_core_room_rectangles() -> Array[Rect2]:
 	return result
 
 
-func _get_corridor_branch_rectangles() -> Array[Rect2]:
-	return BuildingInternalLayoutScript.get_corridor_branch_rectangles(
-		corridor_layout, building_size.x, building_size.y
-	)
-
-
-func _get_branch_facing_room_door_assignments(rear_row_layout: Array[Dictionary]) -> Dictionary:
-	var assignments: Dictionary = {}
-	if corridor_layout != "L-shaped" and corridor_layout != "T-shaped":
-		return assignments
-	var branches := _get_corridor_branch_rectangles()
-	if branches.is_empty():
-		return assignments
-	var branch_rect: Rect2 = branches[0]
-	var branch_center_z := branch_rect.position.y + branch_rect.size.y * 0.5
-
-	if corridor_layout == "L-shaped":
-		var selected_room: Dictionary = {}
-		var best_distance := INF
-		for room_record in rear_row_layout:
-			var room_left := float(room_record["left_x"])
-			if room_left < branch_rect.end.x - 0.05:
-				continue
-			var distance := absf(room_left - branch_rect.end.x)
-			if distance < best_distance:
-				best_distance = distance
-				selected_room = room_record
-		if not selected_room.is_empty():
-			assignments[int(selected_room["column_index"])] = {
-				"wall_x": branch_rect.end.x,
-				"center_z": branch_center_z,
-				"rotation_y": PI * 0.5,
-				"entry_side": "L-branch"
-			}
-		return assignments
-
-	var left_room: Dictionary = {}
-	var right_room: Dictionary = {}
-	var left_edge_distance := INF
-	var right_edge_distance := INF
-	for room_record in rear_row_layout:
-		var room_left := float(room_record["left_x"])
-		var room_right := float(room_record["right_x"])
-		if room_right <= branch_rect.position.x + 0.05:
-			var distance_to_branch := absf(room_right - branch_rect.position.x)
-			if distance_to_branch < left_edge_distance:
-				left_edge_distance = distance_to_branch
-				left_room = room_record
-		if room_left >= branch_rect.end.x - 0.05:
-			var distance_to_branch := absf(room_left - branch_rect.end.x)
-			if distance_to_branch < right_edge_distance:
-				right_edge_distance = distance_to_branch
-				right_room = room_record
-	if not left_room.is_empty():
-		assignments[int(left_room["column_index"])] = {
-			"wall_x": branch_rect.position.x,
-			"center_z": branch_center_z,
-			"rotation_y": -PI * 0.5,
-			"entry_side": "T-left-branch"
-		}
-	if not right_room.is_empty():
-		assignments[int(right_room["column_index"])] = {
-			"wall_x": branch_rect.end.x,
-			"center_z": branch_center_z,
-			"rotation_y": PI * 0.5,
-			"entry_side": "T-right-branch"
-		}
-	return assignments
-
-
 func _get_floor_rectangular_regions(start_z: float, finish_z: float, exclusions: Array[Rect2]) -> Array[Rect2]:
 	var result: Array[Rect2] = []
 	var left_x := -building_size.x * 0.5
@@ -4237,19 +4029,12 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 		var core_exclusions: Array[Rect2] = []
 		if floor_index > 0:
 			core_exclusions = _get_internal_core_room_rectangles()
-		var branch_rectangles := _get_corridor_branch_rectangles()
 		var rear_exclusions: Array[Rect2] = core_exclusions.duplicate()
-		var front_exclusions: Array[Rect2] = []
-		for branch_rect in branch_rectangles:
-			if branch_rect.get_center().y < 0.0:
-				rear_exclusions.append(branch_rect)
-			else:
-				front_exclusions.append(branch_rect)
 		var rear_regions := _get_floor_rectangular_regions(
 			-building_size.y * 0.5, -CORRIDOR_HALF_WIDTH, rear_exclusions
 		)
 		var front_regions := _get_floor_rectangular_regions(
-			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
+			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, []
 		)
 		var region_index := 0
 		for region in rear_regions:
@@ -4279,16 +4064,6 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 		):
 			collision_count += 1
 		region_index += 1
-		for branch_rect in branch_rectangles:
-			if _add_floor_plate_collision_box(
-				collision_body, floor_index, region_index,
-				Vector3(branch_rect.position.x + branch_rect.size.x * 0.5,
-					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
-					branch_rect.position.y + branch_rect.size.y * 0.5),
-				Vector3(branch_rect.size.x, FLOOR_SLAB_THICKNESS, branch_rect.size.y)
-			):
-				collision_count += 1
-			region_index += 1
 	return collision_count
 
 
@@ -5387,10 +5162,10 @@ func _get_ground_front_room_count() -> int:
 
 func _get_room_layout_for_floor(floor_index: int, is_front_row: bool) -> Array[Dictionary]:
 	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, true
+		building_size.x, building_size.y, elevator_count, staircase_count, true
 	)
 	var rear_segments := BuildingInternalLayoutScript.get_room_row_segments(
-		building_size.x, building_size.y, elevator_count, staircase_count, corridor_layout, false
+		building_size.x, building_size.y, elevator_count, staircase_count, false
 	)
 	var front_capacity := BuildingInternalLayoutScript.get_row_capacity(front_segments)
 	var rear_capacity := BuildingInternalLayoutScript.get_row_capacity(rear_segments)
@@ -5634,39 +5409,26 @@ func _build_room_door_system(building: Node3D) -> void:
 	var door_index := 0
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
-		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
-		var branch_rectangles := _get_corridor_branch_rectangles()
-		var branch_on_front_row := not branch_rectangles.is_empty() and branch_rectangles[0].get_center().y > 0.0
-		var branch_row_layout: Array[Dictionary] = front_row_layout if branch_on_front_row else rear_row_layout
-		var branch_door_assignments := _get_branch_facing_room_door_assignments(branch_row_layout)
-		for is_front_row in [false, true]:
+		for is_front_row in [false, true]:		for is_front_row in [false, true]:
 			var partition_z := 1.6 if is_front_row else -1.6
 			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
 			for room_layout in row_layout:
 				var center_x := float(room_layout["center_x"])
-				var branch_assignment: Dictionary = {}
-				if is_front_row == branch_on_front_row:
-					branch_assignment = branch_door_assignments.get(int(room_layout["column_index"]), {})
-				var base_rotation_y := float(branch_assignment.get("rotation_y", 0.0))
+				var base_rotation_y := 0.0
 				var door_origin := Vector3(center_x, floor_y, partition_z)
-				if not branch_assignment.is_empty():
-					door_origin = Vector3(float(branch_assignment["wall_x"]), floor_y, float(branch_assignment["center_z"]))
-				var door_horizontal_axis := Vector3.RIGHT.rotated(Vector3.UP, base_rotation_y)
+				var door_horizontal_axis := Vector3.RIGHT
 				var left_hinge_position := door_origin - door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
 				var right_hinge_position := door_origin + door_horizontal_axis * (ROOM_DOOR_WIDTH * 0.5)
-				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row or not branch_assignment.is_empty() else ROOM_DOOR_SWING_ANGLE
+				var swing_angle := -ROOM_DOOR_SWING_ANGLE if is_front_row else ROOM_DOOR_SWING_ANGLE
 				var room_identity := _get_room_identity_profile(floor_index, partition_z, center_x)
 				room_door_data.append({
 					"position": door_origin,
 					"base_rotation_y": base_rotation_y,
-					"corridor_branch_entry": not branch_assignment.is_empty(),
-					"corridor_entry_side": str(branch_assignment.get("entry_side", "spine")),
 					"left_hinge_position": left_hinge_position,
 					"right_hinge_position": right_hinge_position,
 					"swing_angle": swing_angle,
 					"hinge_side": "outer_edges",
-					"swing_into": "branch_adjacent_room" if not branch_assignment.is_empty() else ("front_room" if is_front_row else "rear_room"),
+					"swing_into": "front_room" if is_front_row else "rear_room",
 					"room_id": str(room_identity["room_id"]),
 					"floor_index": floor_index,
 					"floor_name": str(room_identity["floor_name"]),
@@ -9597,9 +9359,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			requested_staircase_count = _preferred_multi_floor_staircase_count
 		if requested_elevators_enabled and not has_requested_elevator_count and requested_elevator_count < 1:
 			requested_elevator_count = _preferred_multi_floor_elevator_count
-	var requested_corridor_layout := BuildingInternalLayoutScript.normalise_corridor_layout(
-		requested_configuration.get("corridor_layout", corridor_layout)
-	)
 	var exterior_hex := str(requested_configuration.get(
 		"exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper()
 	)).strip_edges().trim_prefix("#")
@@ -9654,7 +9413,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var original_requested_width := requested_building_width
 	var original_requested_depth := requested_building_depth
 	var minimum_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(
-		requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		requested_elevator_count, requested_staircase_count
 	)
 	var minimum_core_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
 		requested_staircase_count, requested_elevator_count
@@ -9675,7 +9434,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	while (
 		not can_support_vertical_access(
 			requested_floor_count, requested_building_depth, requested_building_width,
-			requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count
 		)
 		and (requested_building_width < 400.0 or requested_building_depth < 400.0)
 	):
@@ -9683,11 +9442,11 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		var can_expand_depth := requested_building_depth + 2.0 <= 400.0
 		var width_candidate_supported := can_expand_width and can_support_vertical_access(
 			requested_floor_count, requested_building_depth, requested_building_width + 2.0,
-			requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count
 		)
 		var depth_candidate_supported := can_expand_depth and can_support_vertical_access(
 			requested_floor_count, requested_building_depth + 2.0, requested_building_width,
-			requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count
 		)
 		if width_candidate_supported:
 			requested_building_width += 2.0
@@ -9700,7 +9459,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 				requested_building_depth += 2.0
 	if not can_support_vertical_access(
 		requested_floor_count, requested_building_depth, requested_building_width,
-		requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		requested_elevator_count, requested_staircase_count
 	):
 		return _record_build_configuration_failure("vertical_access_capacity", "No supported stairwell layout fits within the maximum building footprint.", requested_configuration)
 	var automatic_adjustments: Array[String] = []
@@ -9719,7 +9478,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	# previous floor count. In particular, a one-floor 10 × 10 m building has
 	# no stairwell reservation even when rebuilding from a multi-floor preview.
 	var maximum_supported_rooms := BuildingEngineScript.get_max_supported_rooms_per_floor(
-		requested_building_width, requested_building_depth, requested_stairs_enabled, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		requested_building_width, requested_building_depth, requested_stairs_enabled, requested_elevator_count, requested_staircase_count
 	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
@@ -9768,7 +9527,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		or requested_elevators_enabled != elevators_enabled
 		or requested_staircase_count != staircase_count
 		or requested_elevator_count != elevator_count
-		or requested_corridor_layout != corridor_layout
 	)
 	var paint_changed := (
 		not exterior_paint_color.is_equal_approx(next_exterior_color)
@@ -9862,7 +9620,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		_preferred_multi_floor_elevators_enabled = requested_elevators_enabled
 		_preferred_multi_floor_staircase_count = requested_staircase_count
 		_preferred_multi_floor_elevator_count = requested_elevator_count
-	corridor_layout = requested_corridor_layout
 	rooms_per_floor = requested_rooms_per_floor
 	building_size = Vector2(requested_building_width, requested_building_depth)
 	_sync_footprint_derived_values()
@@ -10014,7 +9771,6 @@ func _open_building_worksite() -> void:
 		elevators_enabled,
 		staircase_count,
 		elevator_count,
-		corridor_layout
 	)
 	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
 	overlay.connect("create_building_requested", Callable(self, "_on_building_worksite_create_requested"))

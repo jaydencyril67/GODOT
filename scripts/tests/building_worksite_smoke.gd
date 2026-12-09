@@ -15,7 +15,6 @@ class VerticalAccessAdjustmentTarget extends Node:
 		requested_width: float,
 		_requested_elevator_count: int,
 		_requested_staircase_count: int,
-		_requested_corridor_layout: String
 	) -> bool:
 		return requested_floor_count <= 1 or (requested_depth >= 10.0 and requested_width >= 10.0)
 
@@ -108,7 +107,7 @@ func _run_building_worksite_test() -> void:
 	if not bool(legacy_shape_payload.get("ok", false)) or legacy_shape_payload.get("configuration", {}).has("building_shape") or invalid_engine.configuration.has("building_shape") or factory.has_meta("building_engine_building_shape"):
 		_fail("Legacy shape settings must be ignored; the active building configuration must remain square-only.")
 		return
-	var minimum_internal_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(2, 1, "Straight")
+	var minimum_internal_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(2, 1)
 	var minimum_internal_core_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(1, 2)
 	if (
 		not bool(factory.call("can_support_vertical_access", 1, 10.0))
@@ -235,7 +234,6 @@ func _run_building_worksite_test() -> void:
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var vertical_access_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
-	var corridor_layout_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
 	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var component_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
@@ -244,7 +242,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -253,8 +251,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 12 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
-		_fail("All twelve building settings must be visible together in a single responsive grid with at least three tiles per row.")
+	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
+		_fail("All eleven building settings must be visible together in a single responsive grid with at least three tiles per row.")
 		return
 	for tile in component_grid.get_children():
 		var configuration_tile := tile as Button
@@ -523,8 +521,7 @@ func _run_building_worksite_test() -> void:
 		18.0, float(worksite.get("building_depth_metres")),
 		bool(worksite.get_meta("selected_stairs_enabled", false)),
 		int(worksite.get_meta("selected_elevator_count", 0)),
-		int(worksite.get_meta("selected_staircase_count", 0)),
-		str(worksite.get_meta("selected_corridor_layout", "Straight"))
+		int(worksite.get_meta("selected_staircase_count", 0))
 	)
 	var expected_small_footprint_room_count := mini(
 		int(worksite.get_meta("selected_rooms_per_floor", -1)),
@@ -1782,7 +1779,6 @@ func _run_building_worksite_test() -> void:
 		"staircase_count": 1,
 		"elevators_enabled": true,
 		"elevator_count": 2,
-		"corridor_layout": "Straight",
 		"building_body_type": "Conventional Body",
 		"balcony_enabled": false
 	})

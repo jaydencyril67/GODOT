@@ -9,15 +9,7 @@ const ELEVATOR_SHAFT_DEPTH_METRES := 3.15
 const STAIRCASE_ROOM_WIDTH_METRES := 6.8
 const STAIRCASE_ROOM_DEPTH_METRES := 5.4
 const CORE_SEPARATOR_METRES := 0.30
-const VALID_CORRIDOR_LAYOUTS := ["Straight", "L-shaped", "T-shaped"]
-
-
-static func normalise_corridor_layout(value: Variant) -> String:
-	var candidate := str(value)
-	return candidate if VALID_CORRIDOR_LAYOUTS.has(candidate) else "Straight"
-
-
-static func get_core_room_layout(
+remove layout registrystatic func get_core_room_layout(
 	building_width_metres: float,
 	elevator_count: int,
 	staircase_count: int
@@ -168,8 +160,7 @@ static func get_core_room_layout(
 
 static func get_required_building_width_metres(
 	elevator_count: int,
-	staircase_count: int,
-	_corridor_layout: String
+	staircase_count: int
 ) -> float:
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
@@ -213,39 +204,11 @@ static func get_required_building_depth_metres(staircase_count: int, elevator_co
 	return 10.0
 
 
-static func get_corridor_branch_rectangles(
-	corridor_layout: String,
-	building_width_metres: float,
-	building_depth_metres: float
-) -> Array[Rect2]:
-	var result: Array[Rect2] = []
-	var layout := normalise_corridor_layout(corridor_layout)
-	if layout == "Straight":
-		return result
-	var branch_center_x := 0.0
-	if layout == "L-shaped":
-		branch_center_x = -building_width_metres * 0.5 + CORRIDOR_HALF_WIDTH_METRES + ROOM_EDGE_MARGIN_METRES
-	var branch_left := branch_center_x - CORRIDOR_HALF_WIDTH_METRES
-	var branch_width := CORRIDOR_HALF_WIDTH_METRES * 2.0
-	var half_depth := building_depth_metres * 0.5
-	var branch_start_z := -half_depth
-	if layout == "T-shaped":
-		# The T stem uses the front side of the corridor. Keep the rear side free
-		# for the dedicated staircase and elevator core rooms.
-		branch_start_z = CORRIDOR_HALF_WIDTH_METRES
-	result.append(Rect2(
-		Vector2(branch_left, branch_start_z),
-		Vector2(branch_width, maxf(0.0, half_depth - CORRIDOR_HALF_WIDTH_METRES))
-	))
-	return result
-
-
-static func get_room_row_segments(
+remove branch rectangle plannerstatic func get_room_row_segments(
 	building_width_metres: float,
 	_building_depth_metres: float,
 	elevator_count: int,
 	staircase_count: int,
-	corridor_layout: String,
 	is_front_row: bool
 ) -> Array[Vector2]:
 	var left_edge := -building_width_metres * 0.5 + ROOM_EDGE_MARGIN_METRES
@@ -254,17 +217,7 @@ static func get_room_row_segments(
 	if not is_front_row:
 		for core in get_core_room_layout(building_width_metres, elevator_count, staircase_count):
 			reserved.append(Vector2(float(core["left_x"]), float(core["right_x"])))
-	var layout := normalise_corridor_layout(corridor_layout)
-	var reserve_corridor := (layout == "L-shaped" and not is_front_row) or (layout == "T-shaped" and is_front_row)
-	if reserve_corridor:
-		var branch_center_x := 0.0
-		if layout == "L-shaped":
-			branch_center_x = -building_width_metres * 0.5 + CORRIDOR_HALF_WIDTH_METRES + ROOM_EDGE_MARGIN_METRES
-		reserved.append(Vector2(
-			branch_center_x - CORRIDOR_HALF_WIDTH_METRES,
-			branch_center_x + CORRIDOR_HALF_WIDTH_METRES
-		))
-	reserved.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+remove alternate row allocation	reserved.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var segments: Array[Vector2] = []
 	var cursor := left_edge
 	for interval in reserved:
@@ -293,20 +246,19 @@ static func get_max_supported_rooms_per_floor(
 	building_depth_metres: float,
 	elevator_count: int,
 	staircase_count: int,
-	corridor_layout: String,
 	minimum_room_width: float = MIN_ROOM_WIDTH_METRES
 ) -> int:
-	if building_width_metres < get_required_building_width_metres(elevator_count, staircase_count, corridor_layout):
+	if building_width_metres < get_required_building_width_metres(elevator_count, staircase_count):
 		return 0
 	if building_depth_metres + 0.001 < get_required_building_depth_metres(staircase_count, elevator_count):
 		return 0
 	var front_segments := get_room_row_segments(
 		building_width_metres, building_depth_metres, elevator_count, staircase_count,
-		corridor_layout, true
+		true
 	)
 	var rear_segments := get_room_row_segments(
 		building_width_metres, building_depth_metres, elevator_count, staircase_count,
-		corridor_layout, false
+		false
 	)
 	var front_capacity := get_row_capacity(front_segments, minimum_room_width)
 	var rear_capacity := get_row_capacity(rear_segments, minimum_room_width)

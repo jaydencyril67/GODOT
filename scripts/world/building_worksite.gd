@@ -172,7 +172,6 @@ var rooms_per_floor_button: Button
 var building_width_button: Button
 var building_depth_button: Button
 var vertical_access_button: Button
-var corridor_layout_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
 var floor_design_button: Button
@@ -231,12 +230,10 @@ var selected_stairs_enabled := true
 var selected_elevators_enabled := true
 var selected_staircase_count := 1
 var selected_elevator_count := 2
-var selected_corridor_layout := "Straight"
 var staircase_count_selection_draft := 1
 var elevator_count_selection_draft := 2
 var stairs_enabled_selection_draft := true
 var elevators_enabled_selection_draft := true
-var corridor_layout_selection_draft := "Straight"
 var selected_exterior_paint_color := DEFAULT_EXTERIOR_PAINT_COLOR
 var selected_interior_paint_color := DEFAULT_INTERIOR_PAINT_COLOR
 var paint_draft_exterior_color := DEFAULT_EXTERIOR_PAINT_COLOR
@@ -287,7 +284,6 @@ func configure(
 	initial_elevators_enabled: bool = true,
 	initial_staircase_count: int = 1,
 	initial_elevator_count: int = 2,
-	initial_corridor_layout: String = "Straight"
 ) -> void:
 	confirm_modal = alert_modal
 	selected_floor_count = clampi(initial_floor_count, 1, 30)
@@ -299,10 +295,8 @@ func configure(
 	if selected_floor_count > 1 and not selected_stairs_enabled and not selected_elevators_enabled:
 		selected_stairs_enabled = true
 		selected_staircase_count = 1
-	selected_corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(initial_corridor_layout)
-	corridor_layout_selection_draft = selected_corridor_layout
 	var required_internal_width := BuildingInternalLayoutScript.get_required_building_width_metres(
-		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+		selected_elevator_count, selected_staircase_count
 	)
 	building_width_metres = clampf(
 		maxf(
@@ -638,14 +632,14 @@ func _normalise_door_type(value: String) -> String:
 func _can_support_room_count(room_count: int) -> bool:
 	return BuildingEngineScript.can_support_rooms_per_floor(
 		room_count, building_width_metres, building_depth_metres,
-		selected_stairs_enabled, selected_elevator_count, selected_staircase_count, selected_corridor_layout
+		selected_stairs_enabled, selected_elevator_count, selected_staircase_count
 	)
 
 
 func _get_max_supported_rooms_per_floor() -> int:
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
 		building_width_metres, building_depth_metres,
-		selected_stairs_enabled, selected_elevator_count, selected_staircase_count, selected_corridor_layout
+		selected_stairs_enabled, selected_elevator_count, selected_staircase_count
 	)
 
 
@@ -862,12 +856,7 @@ func _build_configuration_controls() -> void:
 	component_grid.add_child(vertical_access_button)
 	configuration_buttons.append(vertical_access_button)
 
-	corridor_layout_button = _create_configuration_button(
-		"BuildingCorridorLayoutButton", _open_corridor_layout_picker
-	)
-	component_grid.add_child(corridor_layout_button)
-	configuration_buttons.append(corridor_layout_button)
-
+remove Worksite selector tile
 	var roof_access_button := _create_configuration_button(
 		"BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info
 	)
@@ -1138,7 +1127,7 @@ func _apply_vertical_access_selection(selection: Dictionary) -> void:
 
 func _ensure_internal_core_footprint() -> void:
 	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
-		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+		selected_elevator_count, selected_staircase_count
 	)
 	var required_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
 		selected_staircase_count, selected_elevator_count
@@ -1155,43 +1144,7 @@ func _ensure_internal_core_footprint() -> void:
 	building_depth_selection_draft = roundi(building_depth_metres)
 
 
-func _open_corridor_layout_picker() -> void:
-	corridor_layout_selection_draft = selected_corridor_layout
-	var choices: Array[Dictionary] = []
-	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
-		choices.append({
-			"name": "BuildingCorridorLayoutOption_" + str(layout_name).replace("-", "").replace(" ", ""),
-			"value": str(layout_name),
-			"label": str(layout_name).to_upper()
-		})
-	_open_building_choice_picker(
-		"INTERNAL CORRIDOR LAYOUT",
-		"BuildingCorridorLayoutPickerContent",
-		"BuildingCorridorLayoutGrid",
-		choices,
-		corridor_layout_selection_draft,
-		"corridor_layout_value",
-		Callable(self, "_on_corridor_layout_option_pressed"),
-		Callable(self, "_apply_corridor_layout_selection")
-	)
-
-
-func _on_corridor_layout_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
-	corridor_layout_selection_draft = BuildingInternalLayoutScript.normalise_corridor_layout(value)
-	current_value.text = "SELECTED: " + corridor_layout_selection_draft.to_upper()
-	for child in option_grid.get_children():
-		var option_button := child as Button
-		if is_instance_valid(option_button):
-			_style_floor_option(option_button, str(option_button.get_meta("corridor_layout_value", "")) == corridor_layout_selection_draft)
-
-
-func _apply_corridor_layout_selection() -> void:
-	selected_corridor_layout = BuildingInternalLayoutScript.normalise_corridor_layout(corridor_layout_selection_draft)
-	_ensure_internal_core_footprint()
-	_reconcile_room_capacity()
-	_update_floor_count_display()
-
-
+remove picker implementation
 	_show_worksite_notice(
 		"AUTOMATIC BUILDING STRUCTURE",
 		"1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
@@ -1545,7 +1498,7 @@ func _on_numeric_slider_changed(
 		)
 		var preview_capacity := BuildingEngineScript.get_max_supported_rooms_per_floor(
 			preview_width, preview_depth, selected_stairs_enabled,
-			selected_elevator_count, selected_staircase_count, selected_corridor_layout
+			selected_elevator_count, selected_staircase_count
 		)
 		var rooms_after_apply := mini(
 			selected_rooms_per_floor,
@@ -2749,7 +2702,7 @@ func _apply_floor_count_selection() -> void:
 	var previous_width := building_width_metres
 	var required_width := maxf(
 		float(BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count)),
-		BuildingInternalLayoutScript.get_required_building_width_metres(selected_elevator_count, selected_staircase_count, selected_corridor_layout)
+		BuildingInternalLayoutScript.get_required_building_width_metres(selected_elevator_count, selected_staircase_count)
 	)
 	if building_width_metres < required_width:
 		building_width_metres = ceilf(required_width / float(BUILDING_DIMENSION_STEP_METRES)) * BUILDING_DIMENSION_STEP_METRES
@@ -2806,7 +2759,7 @@ func _reconcile_room_capacity() -> void:
 
 func _apply_building_width_selection() -> void:
 	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
-		selected_elevator_count, selected_staircase_count, selected_corridor_layout
+		selected_elevator_count, selected_staircase_count
 	)
 	building_width_metres = clampf(
 		float(building_width_selection_draft),
@@ -2859,13 +2812,10 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(vertical_access_button):
 		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count), str(selected_staircase_count)]
 		vertical_access_button.disabled = selected_floor_count <= 1
-	if is_instance_valid(corridor_layout_button):
-		corridor_layout_button.text = "CORRIDOR LAYOUT\n%s" % selected_corridor_layout.to_upper()
 	set_meta("selected_stairs_enabled", selected_stairs_enabled)
 	set_meta("selected_elevators_enabled", selected_elevators_enabled)
 	set_meta("selected_staircase_count", selected_staircase_count)
 	set_meta("selected_elevator_count", selected_elevator_count)
-	set_meta("selected_corridor_layout", selected_corridor_layout)
 	set_meta("selected_floor_count", selected_floor_count)
 	var selected_floor_features := BuildingEngineScript.get_floor_function_availability(selected_floor_count)
 	set_meta("selected_floor_function_availability", selected_floor_features.duplicate(true))
@@ -2914,7 +2864,6 @@ func _on_create_building_pressed() -> void:
 		"elevators_enabled": selected_elevators_enabled,
 		"staircase_count": selected_staircase_count,
 		"elevator_count": selected_elevator_count,
-		"corridor_layout": selected_corridor_layout,
 		"building_width_metres": roundi(building_width_metres),
 		"building_depth_metres": roundi(building_depth_metres),
 		"door_type": selected_door_type,

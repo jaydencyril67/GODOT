@@ -584,13 +584,13 @@ func _run_test_factory_test() -> void:
 		or calculated_maximum_rooms < 12
 		or reported_maximum_rooms != calculated_maximum_rooms
 	):
-		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting. Auto=%s; sizing_mode=%s; reported_max=%d; calculated_max=%d; footprint=%s; elevators=%d; stairs=%d; corridor=%s." % [
+		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting. Auto=%s; sizing_mode=%s; reported_max=%d; calculated_max=%d; footprint=%s; elevators=%d; stairs=%d." % [
 			str(building.get_meta("room_dimensions_auto_calculated", false)),
 			str(building.get_meta("room_sizing_mode", "")),
 			reported_maximum_rooms, calculated_maximum_rooms,
 			str(building.get_meta("footprint_metres", Vector2.ZERO)),
 			int(factory.get("elevator_count")),
-			int(factory.get("staircase_count")), str(factory.get("corridor_layout"))
+			int(factory.get("staircase_count"))
 		])
 		return
 	var calculated_widths: Array = building.get_meta("calculated_room_widths_metres", [])
@@ -622,12 +622,11 @@ func _run_test_factory_test() -> void:
 	factory.set("rooms_per_floor", saved_room_count)
 	factory.call("_sync_floor_count_derived_values")
 	if maximum_capacity_lobby_width <= 0.0 or maximum_capacity_entry_width > maximum_capacity_lobby_width - 0.29 or maximum_capacity_entry_width < 4.8:
-		_fail("At maximum room capacity, the entrance opening must adapt to its own lobby bay and preserve both structural piers. Rooms=%d; reported_max=%d; lobby_width=%.3f m; entry_width=%.3f m; corridor=%s; front_rooms=%d." % [
+		_fail("At maximum room capacity, the entrance opening must adapt to its own lobby bay and preserve both structural piers. Rooms=%d; reported_max=%d; lobby_width=%.3f m; entry_width=%.3f m; front_rooms=%d." % [
 			clamped_capacity_room_count,
 			int(building.get_meta("maximum_supported_rooms_per_floor", -1)),
 			maximum_capacity_lobby_width,
 			maximum_capacity_entry_width,
-			str(factory.get("corridor_layout")),
 			maximum_capacity_front_layout.size()
 		])
 		return

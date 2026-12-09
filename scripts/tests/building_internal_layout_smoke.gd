@@ -275,29 +275,11 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(
 		BuildingInternalLayoutScript.get_row_capacity([Vector2(-23.8, 23.8)]) == 14
 		and BuildingEngineScript.get_max_supported_rooms_per_floor(
-			48.0, 32.0, true, 2, 1, "Straight"
+			48.0, 32.0, true, 2, 1
 		) == 21,
 		"The 48 × 32 m building must reserve a second bay-width for its merged entrance lobby, leaving thirteen front-row rooms and eight rear-row rooms (21 total)."
 	):
 		return
-	var corridor_expectations := {
-		"Straight": 0,
-		"L-shaped": 1,
-		"T-shaped": 1
-	}
-	var corridor_door_expectations := {
-		"Straight": 0,
-		"L-shaped": 1,
-		"T-shaped": 2
-	}
-	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
-		var branch_rectangles := BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
-		var capacity := BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(48.0, 32.0, 2, 1, layout_name)
-		if not _check(branch_rectangles.size() == int(corridor_expectations[layout_name]), "%s corridor must generate the expected branch count." % layout_name):
-			return
-		if not _check(capacity >= 7, "%s corridor must retain capacity for seven regular rooms." % layout_name):
-			return
-
 	var engine := BuildingEngineScript.new()
 	var common_settings := {
 		"floor_count": 10,
@@ -308,7 +290,6 @@ func _run_internal_layout_smoke() -> void:
 		"elevators_enabled": true,
 		"staircase_count": 1,
 		"elevator_count": 2,
-		"corridor_layout": "Straight"
 	}
 	var both_disabled := common_settings.duplicate(true)
 	both_disabled["stairs_enabled"] = false
@@ -332,82 +313,8 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(int(building.get_meta("internal_core_room_count_per_floor", -1)) == 3 and int(building.get_meta("regular_room_count_per_floor", -1)) == 7, "The 7 + 2 + 1 plan must expose seven regular rooms and three additional core rooms."):
 		return
 
-	for layout_name in BuildingInternalLayoutScript.VALID_CORRIDOR_LAYOUTS:
-		var layout_settings := common_settings.duplicate(true)
-		layout_settings["corridor_layout"] = layout_name
-		var layout_result: Dictionary = await _apply_configuration(engine, factory, layout_settings)
-		if not _check(bool(layout_result.get("ok", false)), "%s corridor layout must build. Failure: %s" % [layout_name, str(layout_result.get("message", ""))]):
-			return
-		building = factory.find_child("TestBuilding01", true, false) as Node3D
-		var expected_branches := int(corridor_expectations[layout_name])
-		var expected_branch_rectangles: Array[Rect2] = BuildingInternalLayoutScript.get_corridor_branch_rectangles(layout_name, 48.0, 32.0)
-		if not _check(str(building.get_meta("corridor_layout", "")) == layout_name and int(building.get_meta("corridor_branch_count", -1)) == expected_branches, "%s corridor metadata must match its generated floor plan." % layout_name):
-			return
-		var flat_ceiling_visual := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-		if not _check(
-			flat_ceiling_visual != null and flat_ceiling_visual.mesh != null
-			and flat_ceiling_visual.mesh.get_surface_count() == 2
-			and bool(flat_ceiling_visual.get_meta("wall_ceiling_merged_mesh", false))
-			and int(flat_ceiling_visual.get_meta("ceiling_floor_count", -1)) == int(building.get_meta("floor_count", 0)),
-			"%s must keep the flat ceiling merged with full-height walls across every floor." % layout_name
-		):
-			return
-		if expected_branches > 0:
-			var flat_ceiling_arrays: Array = flat_ceiling_visual.mesh.surface_get_arrays(1)
-			var flat_ceiling_vertices: PackedVector3Array = flat_ceiling_arrays[Mesh.ARRAY_VERTEX]
-			for branch_rect_value in expected_branch_rectangles:
-				var branch_rect: Rect2 = branch_rect_value
-				var branch_vertex_count := 0
-				var branch_spatial_vertex_count := 0
-				var branch_min_y := INF
-				var branch_max_y := -INF
-				var branch_y_samples: Array[float] = []
-				var branch_ceiling_bounds: Rect2 = factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect)
-				for ceiling_vertex in flat_ceiling_vertices:
-					if (
-						ceiling_vertex.x < branch_ceiling_bounds.position.x - 0.02
-						or ceiling_vertex.x > branch_ceiling_bounds.end.x + 0.02
-						or ceiling_vertex.z < branch_ceiling_bounds.position.y - 0.02
-					or ceiling_vertex.z > branch_ceiling_bounds.end.y + 0.02
-					):
-						continue
-					branch_spatial_vertex_count += 1
-					branch_min_y = minf(branch_min_y, ceiling_vertex.y)
-					branch_max_y = maxf(branch_max_y, ceiling_vertex.y)
-					if branch_y_samples.size() < 8:
-						branch_y_samples.append(ceiling_vertex.y)
-					if absf(ceiling_vertex.y - 3.4) <= 0.01:
-						branch_vertex_count += 1
-				if not _check(
-					branch_vertex_count >= 4,
-					"%s must include a flat ceiling over each corridor branch. Rectangle=%s; ceiling_bounds=%s; matching_plane_vertices=%d; spatial_vertices=%d; local_y_range=%.4f..%.4f; y_samples=%s; generated=%s." % [
-						layout_name, str(branch_rect), str(branch_ceiling_bounds),
-						branch_vertex_count, branch_spatial_vertex_count, branch_min_y, branch_max_y,
-						str(branch_y_samples), str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
-					]
-				):
-					return
-		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
-			return
-		var branch_door_counts_by_floor: Dictionary = {}
-		var expected_branch_center_z := 0.0
-		if not expected_branch_rectangles.is_empty():
-			var branch_rect: Rect2 = expected_branch_rectangles[0]
-			expected_branch_center_z = branch_rect.position.y + branch_rect.size.y * 0.5
-		for door_record_value in _get_array_property(factory, "room_door_data"):
-			var door_record: Dictionary = door_record_value
-			if not bool(door_record.get("corridor_branch_entry", false)):
-				continue
-			var door_floor := int(door_record.get("floor_index", -1))
-			branch_door_counts_by_floor[door_floor] = int(branch_door_counts_by_floor.get(door_floor, 0)) + 1
-			var entry_side := str(door_record.get("corridor_entry_side", ""))
-			var expected_rotation := PI * 0.5 if entry_side in ["L-branch", "T-right-branch"] else -PI * 0.5
-			var door_position: Vector3 = door_record.get("position", Vector3.ZERO)
-			if not _check(is_equal_approx(float(door_record.get("base_rotation_y", 0.0)), expected_rotation) and is_equal_approx(door_position.z, expected_branch_center_z) and float(door_record.get("swing_angle", 0.0)) < 0.0 and str(door_record.get("swing_into", "")) == "branch_adjacent_room", "%s branch-facing doors must align with their wall opening, face into the adjacent room and swing into it." % layout_name):
-				return
-		for floor_key in range(10):
-			if not _check(int(branch_door_counts_by_floor.get(floor_key, 0)) == int(corridor_door_expectations[layout_name]), "%s must place its expected branch-facing room doors on floor %d." % [layout_name, floor_key + 1]):
-				return
+	if not _check(str(building.get_meta("floor_plan", "")) == "user_rooms_and_straight_central_corridor", "The building generator must expose only one straight central corridor."):
+		return
 
 	var elevators_only := common_settings.duplicate(true)
 	elevators_only["stairs_enabled"] = false
@@ -461,10 +368,9 @@ func _run_internal_layout_smoke() -> void:
 		return
 	var configuration_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
 	var vertical_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
-	var corridor_button := worksite.find_child("BuildingCorridorLayoutButton", true, false) as Button
-	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 12 and vertical_button != null and corridor_button != null and vertical_button.get_parent() == configuration_grid and corridor_button.get_parent() == configuration_grid, "All twelve remaining Worksite settings, including Vertical Access and Corridor Layout, must be available together in one multi-column grid."):
+	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 11 and vertical_button != null and vertical_button.get_parent() == configuration_grid, "All eleven Worksite settings, including Vertical Access, must be available together in one multi-column grid."):
 		return
-	if not _check(vertical_button.text.contains("VERTICAL ACCESS") and corridor_button.text.contains("CORRIDOR LAYOUT"), "Both new Worksite tiles must show their selected configuration."):
+	if not _check(vertical_button.text.contains("VERTICAL ACCESS"), "The Vertical Access tile must show its selected configuration."):
 		return
 
 	vertical_button.pressed.emit()
@@ -487,13 +393,6 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(int(worksite.get_meta("selected_elevator_count", -1)) == 3 and int(worksite.get_meta("selected_staircase_count", -1)) == 2, "The Worksite must apply elevator and staircase counts independently."):
 		return
 
-	corridor_button.pressed.emit()
-	await process_frame
-	var cross_option := modal.find_child("BuildingCorridorLayoutOption_Crossshaped", true, false) as Button
-	if not _check(cross_option == null, "Cross-shaped must be absent from the corridor layout picker."):
-		return
-	if not _check(BuildingInternalLayoutScript.normalise_corridor_layout("Cross-shaped") == "Straight", "Legacy Cross-shaped settings must safely normalize to Straight."):
-		return
 
 	factory.queue_free()
 	await process_frame

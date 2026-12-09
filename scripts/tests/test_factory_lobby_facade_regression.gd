@@ -27,7 +27,6 @@ func _run_lobby_facade_regression() -> void:
 		"staircase_count": 1,
 		"elevators_enabled": true,
 		"elevator_count": 2,
-		"corridor_layout": "Straight",
 		"building_body_type": "Conventional Body",
 		"balcony_enabled": false
 	})
