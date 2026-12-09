@@ -493,7 +493,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != small_footprint_room_count:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
 
