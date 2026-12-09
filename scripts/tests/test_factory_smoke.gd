@@ -392,7 +392,7 @@ func _run_test_factory_test() -> void:
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("func _get_short_elevation_window_centers_for_floor") or not factory_source.contains("var left_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, -building_size.x * 0.5)") or not factory_source.contains("var right_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, building_size.x * 0.5)") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers"):
 		_fail("Both short elevations must cut only room-owned openings that have matching window records; obsolete exterior elevator-door cut-outs must stay closed.")
 		return
-	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box, 1,") != 2:
+	if factory_source.count("_append_generated_window_frames(window_frame_geometry, unit_box, 1,") != 2:
 		_fail("Both short-elevation window frames must be generated through the shared room-aligned frame system.")
 		return
 	var elevator_script_file := FileAccess.open("res://scripts/world/test_factory_elevator_system.gd", FileAccess.READ)
@@ -975,7 +975,7 @@ func _run_test_factory_test() -> void:
 	if int(window_frames.get_meta("window_frame_opening_count", -1)) != 181 or int(window_frames.get_meta("window_frame_component_count", -1)) != 724 or str(window_frames.get_meta("window_frame_material_profile", "")) != "satin_anodized_aluminium" or str(window_frames.get_meta("finish_detail_stage", "")) != "5.6" or not bool(window_frames.get_meta("shared_metalwork_batch", false)):
 		_fail("All 181 fixed window frames must use satin aluminium in their shared combined frame mesh.")
 		return
-	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box,") != 4:
+	if factory_source.count("_append_generated_window_frames(window_frame_geometry, unit_box,") != 4:
 		_fail("All four window elevations must use the shared satin-aluminium frame material.")
 		return
 	if not bool(building.get_meta("ceiling_fixture_positions_preserved", false)) or int(building.get_meta("ceiling_fixture_count", -1)) != 200:
