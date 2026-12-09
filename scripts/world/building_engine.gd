@@ -179,10 +179,18 @@ static func get_max_supported_rooms_per_floor(
 			0,
 			MAX_ROOMS_PER_FLOOR
 		)
-	return BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
+	var maximum_rooms := BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
 		building_width, building_depth, elevator_count, resolved_staircase_count,
 		corridor_layout, MIN_ROOM_WIDTH_METRES
 	)
+	# Do not expose a room count that consumes the entire ground-floor front
+	# row and leaves no merged entrance lobby for the required entry opening.
+	while maximum_rooms >= MIN_ROOMS_PER_FLOOR and not supports_ground_floor_lobby_layout(
+		maximum_rooms, building_width, building_depth, elevator_count,
+		resolved_staircase_count, corridor_layout
+	):
+		maximum_rooms -= 1
+	return maximum_rooms
 
 
 var configuration: Dictionary = {
