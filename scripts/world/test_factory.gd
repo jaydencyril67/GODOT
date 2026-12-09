@@ -6733,10 +6733,12 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 		if not owned_balcony.is_empty() or is_main_lobby:
 			var blocked_intervals: Array[Vector2] = []
 			if is_main_lobby:
-				var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE
+				# Leave a little tolerance beyond the nominal opening clearance so
+				# the final ownership/clearance test is not sitting on a float edge.
+				var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
 				blocked_intervals.append(Vector2(-entry_half_width, entry_half_width))
 			if not owned_balcony.is_empty():
-				var balcony_half_width := BALCONY_DOOR_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
+				var balcony_half_width := BALCONY_DOOR_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
 				var balcony_center := float(owned_balcony.get("center_along_wall", room_center_x))
 				blocked_intervals.append(Vector2(
 					balcony_center - balcony_half_width,
@@ -6755,15 +6757,23 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 				cursor = maxf(cursor, blocked_interval.y)
 			if usable_right - cursor >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
 				free_intervals.append(Vector2(cursor, usable_right))
-			var best_interval := Vector2.ZERO
-			var best_width := 0.0
-			for free_interval in free_intervals:
-				var interval_width := free_interval.y - free_interval.x
-				if interval_width > best_width:
-					best_width = interval_width
-					best_interval = free_interval
-			if best_width >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
-				centers.append((best_interval.x + best_interval.y) * 0.5)
+			if is_main_lobby:
+				# Retain both sides of the entrance whenever each clear interval can
+				# hold a real operable window. Compact lobbies still get the smaller
+				# clear-aperture glazing rather than losing their window entirely.
+				for free_interval in free_intervals:
+					if free_interval.y - free_interval.x >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
+						centers.append((free_interval.x + free_interval.y) * 0.5)
+			else:
+				var best_interval := Vector2.ZERO
+				var best_width := 0.0
+				for free_interval in free_intervals:
+					var interval_width := free_interval.y - free_interval.x
+					if interval_width > best_width:
+						best_width = interval_width
+						best_interval = free_interval
+				if best_width >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
+					centers.append((best_interval.x + best_interval.y) * 0.5)
 			continue
 
 		if _window_interval_fits_room(room_center_x, room_left, room_right):
