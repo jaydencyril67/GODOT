@@ -3484,7 +3484,9 @@ func _append_flat_ceiling_geometry(
 		Vector2(outer_x_min, -CORRIDOR_HALF_WIDTH - corridor_join),
 		Vector2(outer_x_max - outer_x_min, CORRIDOR_HALF_WIDTH * 2.0 + corridor_join * 2.0)
 	)
-	_append_flat_ceiling_region(geometry, corridor_bounds, ceiling_y, floor_index)
+	# The central corridor strip stays clear of the rear stairwell shaft.
+	# Emit its soffit directly so it remains continuous on every floor.
+	_append_flat_ceiling_rect(geometry, corridor_bounds, ceiling_y)
 	var branch_debug_records: Array = get_meta("flat_ceiling_branch_generation_debug", [])
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
