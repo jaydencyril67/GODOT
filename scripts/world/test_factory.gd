@@ -6758,6 +6758,13 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 				centers.append(-lobby_window_offset)
 				centers.append(lobby_window_offset)
 				continue
+			# A single-floor minimum-footprint lobby can have enough wall for a
+			# nominally owned sliver, but not enough for a proper operable window.
+			# Keep that elevation solid; valid end-wall glazing still serves the
+			# lobby. Multi-floor compact lobbies retain the narrower clear-aperture
+			# fallback because their room bays need facade windows between doors.
+			if floor_count == 1:
+				continue
 
 		# Balcony access and the lobby entrance are door openings, never a
 		# substitute for vision glazing. Place each additional room window in a
