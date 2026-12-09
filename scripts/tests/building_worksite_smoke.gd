@@ -843,7 +843,7 @@ func _run_building_worksite_test() -> void:
 	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("depth_draw_opaque") or glass_base_tint != Color("#18364A") or not is_equal_approx(glass_base_tint.a, 1.0) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
 		_fail("Skyscraper Body curtain-wall modules must be fully opaque blue reflective architectural glass—not see-through.")
 		return
-	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 3 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_black_mullions":
+	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 2 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_black_mullions":
 		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
 		return
 	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_shared_opaque_facade_panel_material_no_visible_window_grid":
@@ -1322,7 +1322,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var exterior_paint_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var interior_paint_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	var exterior_frame_material := exterior_paint_visual.get_surface_override_material(2) as StandardMaterial3D if exterior_paint_visual != null else null
+	var exterior_frame_material := exterior_paint_visual.get_surface_override_material(1) as StandardMaterial3D if exterior_paint_visual != null else null
 	var painted_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var painted_curtainwall_material := painted_curtainwall.material_override as ShaderMaterial if painted_curtainwall != null else null
 	var painted_curtainwall_tint: Color = painted_curtainwall_material.get_shader_parameter("base_tint") if painted_curtainwall_material != null else Color.TRANSPARENT
@@ -1616,7 +1616,7 @@ func _run_building_worksite_test() -> void:
 	if paint_only_exterior == null or paint_only_interior == null:
 		_fail("Paint-only preview updates must retain both painted surface batches.")
 		return
-	var paint_only_exterior_material := paint_only_exterior.get_surface_override_material(2) as StandardMaterial3D
+	var paint_only_exterior_material := paint_only_exterior.get_surface_override_material(1) as StandardMaterial3D
 	var paint_only_curtainwall := paint_only_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if paint_only_building != null else null
 	var paint_only_glass_material := paint_only_curtainwall.material_override as ShaderMaterial if paint_only_curtainwall != null else null
 	var paint_only_glass_tint: Color = paint_only_glass_material.get_shader_parameter("base_tint") if paint_only_glass_material != null else Color.TRANSPARENT
@@ -2028,7 +2028,7 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("All three enclosed stairwell walls on every floor must belong to the interior-painted wall batch.")
 		return
-	var narrow_perimeter_interior_material := narrow_exterior_visual.get_surface_override_material(3)
+	var narrow_perimeter_interior_material := narrow_exterior_visual.get_surface_override_material(2)
 	var expected_window_reveals := narrow_window_records.size() * 4
 	if (
 		narrow_window_records.is_empty()
@@ -2059,11 +2059,11 @@ func _run_building_worksite_test() -> void:
 	var conventional_regression_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var conventional_shell := conventional_regression_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if conventional_regression_building != null else null
 	var conventional_deck := conventional_regression_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if conventional_regression_building != null else null
-	if conventional_regression_building == null or conventional_shell == null or conventional_deck == null or conventional_shell.mesh == null or conventional_shell.mesh.get_surface_count() < 4:
+	if conventional_regression_building == null or conventional_shell == null or conventional_deck == null or conventional_shell.mesh == null or conventional_shell.mesh.get_surface_count() < 3:
 		_fail("The conventional building must retain its painted balcony deck and separately paintable room-facing perimeter shell.")
 		return
 	var conventional_exterior_material := conventional_shell.get_surface_override_material(0) as StandardMaterial3D
-	var conventional_interior_material := conventional_shell.get_surface_override_material(3) as StandardMaterial3D
+	var conventional_interior_material := conventional_shell.get_surface_override_material(2) as StandardMaterial3D
 	var conventional_deck_material := conventional_deck.material_override as StandardMaterial3D
 	if (
 		conventional_exterior_material == null

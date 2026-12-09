@@ -2210,8 +2210,6 @@ func _build_test_factory_building() -> void:
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_fixture_geometry := SurfaceTool.new()
 	ceiling_fixture_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var facade_secondary_geometry := SurfaceTool.new()
-	facade_secondary_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var facade_graphite_geometry := SurfaceTool.new()
 	facade_graphite_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var skyscraper_curtainwall_geometry := SurfaceTool.new()
@@ -2436,7 +2434,6 @@ func _build_test_factory_building() -> void:
 	# Skyscraper bodies instead receive a separate glass curtain wall and high-rise frame.
 	if building_body_type == "Conventional Body":
 		_append_stage_3_1_architectural_identity(
-			facade_secondary_geometry,
 			facade_graphite_geometry,
 			unit_box
 		)
@@ -2610,14 +2607,6 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] The selected body shell and stair core could not be generated.")
 		return
 
-	facade_secondary_geometry.generate_normals()
-	facade_secondary_geometry.index()
-	var facade_secondary_mesh := facade_secondary_geometry.commit()
-	if facade_secondary_mesh == null or facade_secondary_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Secondary-concrete facade geometry could not be generated.")
-		return
-	combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, facade_secondary_mesh.surface_get_arrays(0))
-
 	facade_graphite_geometry.generate_normals()
 	facade_graphite_geometry.index()
 	var facade_graphite_mesh := facade_graphite_geometry.commit()
@@ -2630,7 +2619,7 @@ func _build_test_factory_building() -> void:
 	if perimeter_interior_shell_mesh != null:
 		combined_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, perimeter_interior_shell_mesh.surface_get_arrays(0))
 
-	var expected_facade_surface_count := 3 + (1 if perimeter_interior_shell_mesh != null else 0)
+	var expected_facade_surface_count := 2 + (1 if perimeter_interior_shell_mesh != null else 0)
 	if combined_mesh.get_surface_count() != expected_facade_surface_count:
 		push_error("[TestFactory] Combined facade mesh has an unexpected material surface count.")
 		return
@@ -2673,7 +2662,6 @@ func _build_test_factory_building() -> void:
 
 	var exterior_concrete_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
 	exterior_concrete_material.albedo_color = exterior_paint_color
-	var secondary_concrete_material := _create_stage_5_2_secondary_concrete_material()
 	var graphite_facade_material := _create_stage_5_2_graphite_facade_material().duplicate() as StandardMaterial3D
 	if building_body_type == "Skyscraper Body":
 		# Skyscraper mullions, transoms, rails and corner caps always stay black.
@@ -2685,16 +2673,15 @@ func _build_test_factory_building() -> void:
 	visual.name = "TestBuildingMesh"
 	visual.mesh = combined_mesh
 	visual.set_surface_override_material(0, exterior_concrete_material)
-	visual.set_surface_override_material(1, secondary_concrete_material)
-	visual.set_surface_override_material(2, graphite_facade_material)
+	visual.set_surface_override_material(1, graphite_facade_material)
 	if perimeter_interior_shell_mesh != null:
-		visual.set_surface_override_material(3, perimeter_inner_material)
+		visual.set_surface_override_material(2, perimeter_inner_material)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", combined_mesh.get_surface_count())
-	visual.set_meta("material_profile", "skyscraper_stair_core_and_continuous_blue_reflective_curtainwall_with_integrated_doorway" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_with_integrated_doorway_and_graphite_vertical_piers_floor_bands")
+	visual.set_meta("material_profile", "skyscraper_stair_core_and_graphite_integrated_curtainwall_frame_with_separate_continuous_blue_glass" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
@@ -2716,11 +2703,11 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("curtainwall_individual_glass_box_count", 0)
 	visual.set_meta("curtainwall_surface_roughness", float(building.get_meta("curtainwall_surface_roughness", 0.0)))
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
-	var visual_surface_roles: Array = ["opaque_stair_core", "continuous_building_body_around_integrated_doorway", "continuous_planar_blue_reflective_glass_with_integrated_black_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "continuous_building_body_around_integrated_doorway", "graphite_vertical_structural_piers_and_floor_bands"]
+	var visual_surface_roles: Array = ["opaque_stair_core", "graphite_integrated_curtainwall_mullions_transoms_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "graphite_vertical_structural_piers_and_floor_bands"]
 	if perimeter_interior_shell_mesh != null:
 		visual_surface_roles.append("room_facing_perimeter_shell_cladding")
 	visual.set_meta("material_surface_roles", visual_surface_roles)
-	visual.set_meta("perimeter_inner_shell_surface_index", 3 if perimeter_interior_shell_mesh != null else -1)
+	visual.set_meta("perimeter_inner_shell_surface_index", 2 if perimeter_interior_shell_mesh != null else -1)
 	visual.set_meta("perimeter_inner_shell_surface_owner", "TestBuildingMesh" if perimeter_interior_shell_mesh != null else "")
 	visual.set_meta("interior_window_reveal_count", window_data.size() * 4 if perimeter_interior_shell_mesh != null else 0)
 	visual.set_meta("interior_window_reveal_faces_per_window", 4)
@@ -4418,7 +4405,6 @@ func _get_short_facade_pier_z_centers() -> Array[float]:
 
 
 func _append_stage_3_1_architectural_identity(
-	_secondary_tool: SurfaceTool,
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:

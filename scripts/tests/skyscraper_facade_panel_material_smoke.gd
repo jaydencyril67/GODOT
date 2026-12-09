@@ -73,7 +73,7 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 
 	var facade_material := facade.material_override as ShaderMaterial
 	var building_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
-	var black_frame_material := building_visual.get_surface_override_material(2) as StandardMaterial3D if building_visual != null else null
+	var black_frame_material := building_visual.get_surface_override_material(1) as StandardMaterial3D if building_visual != null else null
 	var blue_skyscraper_material := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
 	if (
 		facade_material == null
