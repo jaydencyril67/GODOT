@@ -34,6 +34,24 @@ func _get_array_property(target: Object, property_name: String) -> Array:
 	return value if value is Array else []
 
 
+func _point_is_inside_triangle_2d(point: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
+	var v0 := c - a
+	var v1 := b - a
+	var v2 := point - a
+	var dot00 := v0.dot(v0)
+	var dot01 := v0.dot(v1)
+	var dot02 := v0.dot(v2)
+	var dot11 := v1.dot(v1)
+	var dot12 := v1.dot(v2)
+	var denominator := dot00 * dot11 - dot01 * dot01
+	if absf(denominator) <= 0.000001:
+		return false
+	var inverse_denominator := 1.0 / denominator
+	var u := (dot11 * dot02 - dot01 * dot12) * inverse_denominator
+	var v := (dot00 * dot12 - dot01 * dot02) * inverse_denominator
+	return u >= -0.001 and v >= -0.001 and u + v <= 1.001
+
+
 func _side_facades_have_closed_legacy_access_bays(building: Node3D, visual: MeshInstance3D) -> bool:
 	if building == null or visual == null or visual.mesh == null or visual.mesh.get_surface_count() < 1:
 		return false
@@ -55,7 +73,18 @@ func _side_facades_have_closed_legacy_access_bays(building: Node3D, visual: Mesh
 			continue
 		normal = normal.normalized()
 		var center := (a + b + c) / 3.0
-		if absf(normal.x) < 0.999 or absf(absf(center.x) - half_width) > 0.20 or absf(center.z) > 1.10 or center.y < 0.10 or center.y > 2.40:
+		if absf(normal.x) < 0.999 or absf(absf(center.x) - half_width) > 0.20:
+			continue
+		# Test the former lift/stair doorway itself, not the centroid of a
+		# potentially much larger solid wall triangle. A real doorway gap still
+		# leaves this point uncovered and correctly fails the regression.
+		var access_bay_point := Vector2(0.0, 1.20) # (wall Z, wall Y)
+		if not _point_is_inside_triangle_2d(
+			access_bay_point,
+			Vector2(a.z, a.y),
+			Vector2(b.z, b.y),
+			Vector2(c.z, c.y)
+		):
 			continue
 		if center.x < 0.0:
 			west_filled = true
