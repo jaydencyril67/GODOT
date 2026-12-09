@@ -9,7 +9,13 @@ static func get_shell_radius(footprint: Vector2) -> float:
 	return Vector2(footprint.x * 0.5, footprint.y * 0.5).length()
 
 static func _angle(axis: int, fixed: float, along: float) -> float:
-	return atan2(along if axis == 0 else fixed, fixed if axis == 0 else along)
+	var angle := atan2(along if axis == 0 else fixed, fixed if axis == 0 else along)
+	# Keep the rear (-Z) elevation on the rear half of the circle. atan2 wraps
+	# positive-X rear points to +PI; unwrap them so the arc follows -PI instead
+	# of incorrectly crossing the front half of the building.
+	if axis == 0 and fixed < 0.0 and angle > 0.0:
+		angle -= TAU
+	return angle
 
 static func _coord(axis: int, angle: float, radius: float) -> float:
 	return radius * (sin(angle) if axis == 0 else cos(angle))

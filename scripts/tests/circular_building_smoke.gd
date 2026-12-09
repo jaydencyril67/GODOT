@@ -3,6 +3,7 @@ extends SceneTree
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
+const CircularBuildingGenerator = preload("res://scripts/world/circular_building_generator.gd")
 
 
 func _initialize() -> void:
@@ -57,6 +58,13 @@ func _run_circular_building_smoke() -> void:
 		return
 	if bool(building.get_meta("circular_central_void", true)) or not bool(building.get_meta("circular_floor_surface_is_solid", false)):
 		_fail("Circle must have solid usable floors and no central donut hole.")
+		return
+	var front_arc_length := CircularBuildingGenerator.get_arc_distance(0, 16.0, -24.0, 24.0, Vector2(48.0, 32.0))
+	var rear_arc_length := CircularBuildingGenerator.get_arc_distance(0, -16.0, -24.0, 24.0, Vector2(48.0, 32.0))
+	var left_arc_length := CircularBuildingGenerator.get_arc_distance(1, -24.0, -16.0, 16.0, Vector2(48.0, 32.0))
+	var right_arc_length := CircularBuildingGenerator.get_arc_distance(1, 24.0, -16.0, 16.0, Vector2(48.0, 32.0))
+	if absf(front_arc_length - rear_arc_length) > 0.01 or absf(left_arc_length - right_arc_length) > 0.01:
+		_fail("The four circular perimeter elevations must follow their matching quarter-arcs without crossing the opposite side.")
 		return
 	var expected_shell_radius := Vector2(24.0, 16.0).length()
 	if not is_equal_approx(float(building.get_meta("circular_radius_metres", 0.0)), expected_shell_radius):
