@@ -1723,8 +1723,9 @@ func _run_building_worksite_test() -> void:
 	var reselected_skyscraper_balcony_glass := reselected_skyscraper.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D if reselected_skyscraper != null else null
 	var reselected_skyscraper_balcony_deck := reselected_skyscraper.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if reselected_skyscraper != null else null
 	var reselected_body_glass_material := reselected_skyscraper_curtainwall.material_override as ShaderMaterial if reselected_skyscraper_curtainwall != null else null
-	var reselected_balcony_guard_material := reselected_skyscraper_balcony_glass.material_override as ShaderMaterial if reselected_skyscraper_balcony_glass != null else null
-	var reselected_balcony_floor_material := reselected_skyscraper_balcony_deck.material_override as ShaderMaterial if reselected_skyscraper_balcony_deck != null else null
+	var reselected_balcony_panel_material := reselected_skyscraper_balcony_glass.material_override as ShaderMaterial if reselected_skyscraper_balcony_glass != null else null
+	var reselected_balcony_deck_support_material := reselected_skyscraper_balcony_deck.material_override as StandardMaterial3D if reselected_skyscraper_balcony_deck != null else null
+	var skyscraper_balcony_floor_panels := int(reselected_skyscraper.get_meta("balcony_glass_floor_panel_count", 0)) if reselected_skyscraper != null else 0
 	if (
 		not bool(skyscraper_reselect_result.get("ok", false))
 		or reselected_skyscraper == null
@@ -1732,14 +1733,19 @@ func _run_building_worksite_test() -> void:
 		or reselected_body_glass_material == null
 		or reselected_skyscraper_balcony_glass == null
 		or reselected_skyscraper_balcony_deck == null
-		or reselected_balcony_guard_material != reselected_body_glass_material
-		or reselected_balcony_floor_material != reselected_body_glass_material
+		or reselected_balcony_panel_material != reselected_body_glass_material
+		or reselected_balcony_deck_support_material == null
+		or reselected_balcony_deck_support_material.albedo_color != Color("#151B20")
 		or not bool(reselected_skyscraper_balcony_glass.get_meta("glazing_material_shared_with_skyscraper_body", false))
-		or not bool(reselected_skyscraper_balcony_deck.get_meta("uses_exact_skyscraper_body_glass_material", false))
+		or not bool(reselected_skyscraper_balcony_glass.get_meta("floor_panels_share_exact_skyscraper_body_glass", false))
+		or not bool(reselected_skyscraper_balcony_deck.get_meta("glass_floor_panels_share_exact_body_glass_material", false))
+		or skyscraper_balcony_floor_panels <= 0
+		or int(reselected_skyscraper_balcony_glass.get_meta("glass_floor_panel_count", 0)) != skyscraper_balcony_floor_panels
+		or not bool(reselected_skyscraper.get_meta("balcony_glass_floor_uses_shared_body_glass", false))
 		or int(reselected_skyscraper.get_meta("balcony_iron_baluster_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_panel_count", 0)) <= 0
 	):
-		_fail("Skyscraper balcony guard panels and walkable balcony floor must reuse the exact same blue glass material resource as the curtain-wall body.")
+		_fail("Skyscraper balcony guard panels and horizontal walkable floor tiles must share the exact curtain-wall glass resource; the supporting fascia remains dark structural metal.")
 		return
 	var below_threshold_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"floor_count": 9,
