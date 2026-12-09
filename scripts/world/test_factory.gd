@@ -34,6 +34,14 @@ const WALL_THICKNESS := 0.30
 const WINDOW_WIDTH := 3.2
 const WINDOW_OPENING_CLEARANCE := 0.12
 const CEILING_WALL_JOIN_OVERLAP_METRES := 0.01
+const RAISED_CEILING_FRAME_TIER_COUNT := 3
+const RAISED_CEILING_FRAME_OUTER_DROP_METRES := 0.12
+const RAISED_CEILING_FRAME_MIDDLE_DROP_METRES := 0.23
+const RAISED_CEILING_FRAME_INNER_DROP_METRES := 0.36
+const RAISED_CEILING_FRAME_TOP_EMBED_METRES := 0.002
+const RAISED_CEILING_FRAME_GAP_METRES := 0.10
+const RAISED_CEILING_FRAME_BEAM_WIDTHS := [0.24, 0.19, 0.15]
+const RAISED_CEILING_ROOM_FIXTURE_WIDTH_METRES := 0.78
 const WINDOW_HEIGHT := 2.2
 const WINDOW_BOTTOM := 0.70
 const WINDOW_FRAME_WIDTH := 0.08
@@ -1282,32 +1290,15 @@ func _create_flat_interior_ceiling_material() -> StandardMaterial3D:
 	if _stage_5_5_interior_ceiling_material != null:
 		return _stage_5_5_interior_ceiling_material
 	if _stage_5_5_interior_ceiling_texture == null:
-		# Seamless low-contrast mineral grain gives the ceiling a premium, matte finish
-		# without imported maps or high-frequency noise that shimmers on mobile devices.
+		# Use a true white luminance map. The ceiling's visual depth comes from
+		# geometry and lighting, never from an off-white or mottled texture.
 		var ceiling_image := Image.create(INTERIOR_CEILING_TEXTURE_SIZE, INTERIOR_CEILING_TEXTURE_SIZE, false, Image.FORMAT_L8)
-		var broad_noise := FastNoiseLite.new()
-		broad_noise.seed = 5501
-		broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		broad_noise.frequency = 0.032
-		var fine_noise := FastNoiseLite.new()
-		fine_noise.seed = 5502
-		fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-		fine_noise.frequency = 0.16
-
-		for y in range(INTERIOR_CEILING_TEXTURE_SIZE):
-			for x in range(INTERIOR_CEILING_TEXTURE_SIZE):
-				var broad_grain: float = _sample_seamless_wall_noise(
-					broad_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
-				var fine_grain: float = _sample_seamless_wall_noise(
-					fine_noise, float(x), float(y), float(INTERIOR_CEILING_TEXTURE_SIZE))
-				var luminance := clampf(0.992 + broad_grain * 0.005 + fine_grain * 0.002, 0.982, 1.0)
-				ceiling_image.set_pixel(x, y, Color(luminance, luminance, luminance, 1.0))
-
+		ceiling_image.fill(Color.WHITE)
 		ceiling_image.generate_mipmaps()
 		_stage_5_5_interior_ceiling_texture = ImageTexture.create_from_image(ceiling_image)
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = DEFAULT_CEILING_COLOR
+	material.albedo_color = Color("#FFFFFF")
 	material.albedo_texture = _stage_5_5_interior_ceiling_texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.94
@@ -1318,7 +1309,6 @@ func _create_flat_interior_ceiling_material() -> StandardMaterial3D:
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_stage_5_5_interior_ceiling_material = material
 	return _stage_5_5_interior_ceiling_material
-
 
 func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	if _stage_5_4_interior_wall_material != null:
@@ -2019,7 +2009,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stage_5_5_preserved", true)
 	building.set_meta("ceiling_fixture_positions_preserved", true)
 	building.set_meta("interior_ceiling_texture_size_px", INTERIOR_CEILING_TEXTURE_SIZE)
-	building.set_meta("interior_surface_profile", "flat_white_matte_ceiling_joined_to_full_height_interior_partitions")
+	building.set_meta("interior_surface_profile", "three_tier_raised_rectangular_pure_white_ceiling_joined_to_full_height_interior_partitions")
 	building.set_meta("wall_ceiling_merged_mesh", true)
 	building.set_meta("interior_wall_ceiling_shared_render_batch_count", 1)
 	building.set_meta("interior_wall_texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
@@ -2220,6 +2210,8 @@ func _build_test_factory_building() -> void:
 	var balcony_glass_mesh: ArrayMesh
 	var balcony_collision_mesh: ArrayMesh
 	var interior_facade_cladding_panel_count := 0
+	var raised_ceiling_frame_room_count := 0
+	var raised_ceiling_frame_corridor_module_count := 0
 
 	# Upper floor plates are cut around every lift shaft and protected stairwell.
 	# Corridor branches become walkable finished floor regions, not visual-only lines.
@@ -2499,10 +2491,20 @@ func _build_test_factory_building() -> void:
 			_append_switchback_stair_surface_finishes(external_stair_surface_geometry, stair_surface_plane, floor_y)
 
 		# Create the flat ceiling at the exact structural slab underside.
-		_append_flat_ceiling_geometry(flat_ceiling_geometry, floor_index)
-		# Keep the existing slim lighting panels flush against the ceiling.
+		var raised_ceiling_frame_counts: Dictionary = _append_flat_ceiling_geometry(
+			flat_ceiling_geometry, floor_index, unit_box
+		)
+		raised_ceiling_frame_room_count += int(raised_ceiling_frame_counts.get("rooms", 0))
+		raised_ceiling_frame_corridor_module_count += int(raised_ceiling_frame_counts.get("corridors", 0))
+		# Keep the existing diffusers aligned with the lowered white centre panels.
 		_append_ceiling_fixtures(ceiling_fixture_geometry, unit_box, floor_index)
 
+	building.set_meta("raised_ceiling_frame_room_count", raised_ceiling_frame_room_count)
+	building.set_meta("raised_ceiling_frame_corridor_module_count", raised_ceiling_frame_corridor_module_count)
+	building.set_meta("raised_ceiling_frame_tier_count", RAISED_CEILING_FRAME_TIER_COUNT)
+	building.set_meta("raised_ceiling_frame_geometry_in_shared_mesh", true)
+	building.set_meta("ceiling_pure_white", true)
+	building.set_meta("ceiling_material_color", "#FFFFFF")
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
 	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
 
@@ -2989,7 +2991,13 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("ceiling_floor_count", floor_count)
 	interior_wall_visual.set_meta("ceiling_texture_count", 1)
 	interior_wall_visual.set_meta("ceiling_finish_stage", "5.5")
-	interior_wall_visual.set_meta("ceiling_finish_profile", "flat_white_matte_ceiling")
+	interior_wall_visual.set_meta("ceiling_finish_profile", "three_tier_raised_rectangular_pure_white_matte")
+	interior_wall_visual.set_meta("raised_ceiling_frame_tier_count", RAISED_CEILING_FRAME_TIER_COUNT)
+	interior_wall_visual.set_meta("raised_ceiling_frame_room_count", raised_ceiling_frame_room_count)
+	interior_wall_visual.set_meta("raised_ceiling_frame_corridor_module_count", raised_ceiling_frame_corridor_module_count)
+	interior_wall_visual.set_meta("raised_ceiling_frame_geometry_in_shared_mesh", true)
+	interior_wall_visual.set_meta("ceiling_pure_white", true)
+	interior_wall_visual.set_meta("ceiling_material_color", "#FFFFFF")
 	interior_wall_visual.set_meta("ceiling_plane_y_metres", FLOOR_WALL_HEIGHT)
 	interior_wall_visual.set_meta("floor_count", floor_count)
 	interior_wall_visual.set_meta("partition_height_metres", PARTITION_HEIGHT)
@@ -3402,17 +3410,21 @@ func _append_partition_detail_run(
 
 func _create_ceiling_fixture_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#FFF1D5")
+	material.albedo_color = Color("#FFFFFF")
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.emission_enabled = true
-	material.emission = Color("#FFE8BD")
+	material.emission = Color("#FFFFFF")
 	material.emission_energy_multiplier = 1.15
 	material.roughness = 1.0
 	return material
 
 
 
-func _append_flat_ceiling_geometry(geometry: SurfaceTool, floor_index: int) -> void:
+func _append_flat_ceiling_geometry(
+	geometry: SurfaceTool,
+	floor_index: int,
+	unit_box: BoxMesh
+) -> Dictionary:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
 	var front_segments := BuildingInternalLayoutScript.get_room_row_segments(
@@ -3468,6 +3480,123 @@ func _append_flat_ceiling_geometry(geometry: SurfaceTool, floor_index: int) -> v
 		_append_circular_room_side_flat_ceiling_extension(
 			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, true
 		)
+
+	# Keep the continuous ceiling plane. Add the raised plaster geometry to
+	# this same batch so no separate POP objects or render calls are created.
+	var room_frame_count := 0
+	for is_front_row in [true, false]:
+		var row_inner_z := CORRIDOR_HALF_WIDTH if is_front_row else -CORRIDOR_HALF_WIDTH
+		var row_outer_z := outer_z if is_front_row else -outer_z
+		var row_min_z := minf(row_inner_z, row_outer_z) + 0.32
+		var row_max_z := maxf(row_inner_z, row_outer_z) - 0.32
+		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
+			var room_left := float(room_record.get("left_x", 0.0)) + 0.32
+			var room_right := float(room_record.get("right_x", 0.0)) - 0.32
+			if room_right - room_left < 2.45 or row_max_z - row_min_z < 2.45:
+				continue
+			var center_x := (room_left + room_right) * 0.5
+			var center_z := (row_min_z + row_max_z) * 0.5
+			var frame_width := minf(room_right - room_left - 0.38, 5.6)
+			var frame_depth := minf(row_max_z - row_min_z, frame_width * 1.22)
+			if building_shape == "Circle":
+				var safe_radius := CircularBuildingWarpScript.get_shell_radius(building_size) - WALL_THICKNESS - 0.42
+				var far_corner_radius := Vector2(absf(center_x) + frame_width * 0.5, absf(center_z) + frame_depth * 0.5).length()
+				if far_corner_radius > safe_radius and far_corner_radius > 0.001:
+					var radius_scale := safe_radius / far_corner_radius
+					frame_width *= radius_scale
+					frame_depth *= radius_scale
+			if frame_width >= 2.45 and frame_depth >= 2.45:
+				if _append_three_tier_raised_ceiling_frame(
+					geometry, unit_box, center_x, center_z, frame_width, frame_depth, ceiling_y
+				):
+					room_frame_count += 1
+
+	# Eight repeated rectangular frames align with the existing corridor diffusers.
+	for corridor_index in range(8):
+		var corridor_x := lerpf(
+			-building_size.x * 0.5 + 4.0,
+			building_size.x * 0.5 - 4.0,
+			float(corridor_index) / 7.0
+		)
+		_append_three_tier_raised_ceiling_frame(
+			geometry, unit_box, corridor_x, 0.0, 4.6,
+			CORRIDOR_HALF_WIDTH * 2.0 - 0.58, ceiling_y
+		)
+
+	return {
+		"rooms": room_frame_count,
+		"corridors": 8
+	}
+
+
+func _append_three_tier_raised_ceiling_frame(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	center_x: float,
+	center_z: float,
+	outer_width: float,
+	outer_depth: float,
+	ceiling_y: float
+) -> bool:
+	var tier_width := outer_width
+	var tier_depth := outer_depth
+	for tier_index in range(RAISED_CEILING_FRAME_TIER_COUNT):
+		var beam_width := float(RAISED_CEILING_FRAME_BEAM_WIDTHS[tier_index])
+		if tier_width <= beam_width * 2.0 + 0.42 or tier_depth <= beam_width * 2.0 + 0.42:
+			return false
+		var drop_metres := RAISED_CEILING_FRAME_OUTER_DROP_METRES
+		if tier_index == 1:
+			drop_metres = RAISED_CEILING_FRAME_MIDDLE_DROP_METRES
+		elif tier_index == 2:
+			drop_metres = RAISED_CEILING_FRAME_INNER_DROP_METRES
+		_append_raised_ceiling_frame_ring(
+			tool, unit_box, center_x, center_z, tier_width, tier_depth,
+			beam_width, drop_metres, ceiling_y
+		)
+		if tier_index < RAISED_CEILING_FRAME_TIER_COUNT - 1:
+			var next_inset := 2.0 * (beam_width + RAISED_CEILING_FRAME_GAP_METRES)
+			tier_width -= next_inset
+			tier_depth -= next_inset
+
+	var inner_beam_width := float(RAISED_CEILING_FRAME_BEAM_WIDTHS[2])
+	var panel_width := tier_width - inner_beam_width * 2.0 - 0.04
+	var panel_depth := tier_depth - inner_beam_width * 2.0 - 0.04
+	if panel_width < 0.48 or panel_depth < 0.42:
+		return false
+	var panel_height := RAISED_CEILING_FRAME_INNER_DROP_METRES + RAISED_CEILING_FRAME_TOP_EMBED_METRES * 2.0
+	_append_box(
+		tool,
+		unit_box,
+		Vector3(panel_width, panel_height, panel_depth),
+		Vector3(center_x, ceiling_y - RAISED_CEILING_FRAME_INNER_DROP_METRES * 0.5, center_z)
+	)
+	return true
+
+
+func _append_raised_ceiling_frame_ring(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	center_x: float,
+	center_z: float,
+	width: float,
+	depth: float,
+	beam_width: float,
+	drop_metres: float,
+	ceiling_y: float
+) -> void:
+	var vertical_size := drop_metres + RAISED_CEILING_FRAME_TOP_EMBED_METRES * 2.0
+	var center_y := ceiling_y + RAISED_CEILING_FRAME_TOP_EMBED_METRES - vertical_size * 0.5
+	var half_width := width * 0.5
+	var half_depth := depth * 0.5
+	# Four meeting beams form each ring. The small upper embed closes the join.
+	_append_box(tool, unit_box, Vector3(width, vertical_size, beam_width),
+		Vector3(center_x, center_y, center_z - half_depth + beam_width * 0.5))
+	_append_box(tool, unit_box, Vector3(width, vertical_size, beam_width),
+		Vector3(center_x, center_y, center_z + half_depth - beam_width * 0.5))
+	_append_box(tool, unit_box, Vector3(beam_width, vertical_size, maxf(0.05, depth - beam_width * 2.0)),
+		Vector3(center_x - half_width + beam_width * 0.5, center_y, center_z))
+	_append_box(tool, unit_box, Vector3(beam_width, vertical_size, maxf(0.05, depth - beam_width * 2.0)),
+		Vector3(center_x + half_width - beam_width * 0.5, center_y, center_z))
 
 
 func _get_flat_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
@@ -4069,20 +4198,25 @@ func _get_room_row_center_z() -> float:
 func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index: int) -> void:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
-	var fixture_center_y := ceiling_y - 0.0125
-	# Slim warm light panels sit flush against the flat ceiling plane.
+	# Room and corridor diffusers sit just below the recessed centre panels,
+	# keeping their original X/Z positions and all 200 existing fixtures.
+	var fixture_center_y := (
+		ceiling_y
+		- RAISED_CEILING_FRAME_INNER_DROP_METRES
+		- RAISED_CEILING_FRAME_TOP_EMBED_METRES
+		- 0.0125
+	)
 	for is_front_row in [false, true]:
 		var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
-			_append_box(tool, unit_box, Vector3(1.30, 0.025, 0.34),
+			_append_box(tool, unit_box, Vector3(RAISED_CEILING_ROOM_FIXTURE_WIDTH_METRES, 0.025, 0.22),
 				Vector3(float(room_record["center_x"]), fixture_center_y, room_z))
 
-	# Eight evenly spaced recessed diffusers follow the central corridor axis.
+	# Eight evenly spaced corridor diffusers retain their original positions.
 	for corridor_index in range(8):
 		var corridor_x := lerpf(-building_size.x * 0.5 + 4.0, building_size.x * 0.5 - 4.0, float(corridor_index) / 7.0)
 		_append_box(tool, unit_box, Vector3(1.95, 0.025, 0.22),
 			Vector3(corridor_x, fixture_center_y, 0.0))
-
 
 func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, floor_y: float) -> void:
 	var half_height := FLOOR_TO_FLOOR_HEIGHT * 0.5
