@@ -803,7 +803,7 @@ func _build_elevator_system() -> void:
 			var record: Dictionary = elevator_records[elevator_index]
 			var elevator_room := Node3D.new()
 			elevator_room.name = "ElevatorShaftRoom_%02d" % (elevator_index + 1)
-			var elevator_origin := Vector3(float(record["center_x"]), 0.0, float(record.get("center_z", CORRIDOR_HALF_WIDTH + float(record["depth"]) * 0.5)))
+			var elevator_origin := Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
 			# Vertical-access rooms are part of the orthogonal interior plan.
 			# They must not follow the circular perimeter-shell deformation.
 			elevator_room.position = elevator_origin
