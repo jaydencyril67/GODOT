@@ -984,8 +984,16 @@ func _run_building_worksite_test() -> void:
 		return
 	for balcony_door_index in range(balcony_doors.multimesh.instance_count):
 		var balcony_door_transform := balcony_doors.multimesh.get_instance_transform(balcony_door_index)
-		if balcony_door_transform.origin.y < first_upper_floor_y:
-			_fail("No balcony sliding-door panel may be generated on the ground floor.")
+		var balcony_door_world_position := balcony_doors.global_transform * balcony_door_transform.origin
+		var balcony_door_building_position := rebuilt_building.to_local(balcony_door_world_position)
+		var balcony_door_record: Dictionary = generated_balcony_records[balcony_door_index]
+		var expected_door_floor_y := float(balcony_door_record.get("floor_y", 0.0))
+		if (
+			int(balcony_door_record.get("floor_index", -1)) <= 0
+			or expected_door_floor_y < first_upper_floor_y
+			or balcony_door_building_position.y < expected_door_floor_y + 0.5
+		):
+			_fail("Every balcony sliding-door panel must be positioned on its own raised room floor; none may appear at ground level.")
 			return
 	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != expected_balcony_door_count or str(balcony_doors.get_meta("opening_style", "")) != "single_glass_leaf_sliding_into_adjacent_wall_pocket":
 		_fail("Balcony access doors must use one 1.4 m glass leaf that retracts into the wall pocket with a synchronized collision body.")
