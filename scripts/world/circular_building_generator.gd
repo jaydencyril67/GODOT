@@ -46,6 +46,14 @@ static func _tri(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	tool.add_vertex(b)
 	tool.add_vertex(c)
 
+static func _floor_tri(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	tool.set_uv(Vector2(a.x, a.z))
+	tool.add_vertex(a)
+	tool.set_uv(Vector2(b.x, b.z))
+	tool.add_vertex(b)
+	tool.set_uv(Vector2(c.x, c.z))
+	tool.add_vertex(c)
+
 static func _quad(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	_tri(tool, a, b, c)
 	_tri(tool, a, c, d)
@@ -333,11 +341,11 @@ static func append_room_floor_extension(owner: Node, tool: SurfaceTool, floor_y:
 		var p2 := Vector3(x1, top_y, outer_z1)
 		var p3 := Vector3(x1, top_y, inner_z)
 		if is_front_row:
-			_tri(tool, p0, p1, p2)
-			_tri(tool, p0, p2, p3)
+			_floor_tri(tool, p0, p1, p2)
+			_floor_tri(tool, p0, p2, p3)
 		else:
-			_tri(tool, p0, p2, p1)
-			_tri(tool, p0, p3, p2)
+			_floor_tri(tool, p0, p2, p1)
+			_floor_tri(tool, p0, p3, p2)
 		if finish_only:
 			continue
 		var bottom_y := floor_y - float(cfg["floor_slab"])
@@ -346,15 +354,15 @@ static func append_room_floor_extension(owner: Node, tool: SurfaceTool, floor_y:
 		var q2 := Vector3(x1, bottom_y, outer_z1)
 		var q3 := Vector3(x1, bottom_y, inner_z)
 		if is_front_row:
-			_tri(tool, q0, q2, q1)
-			_tri(tool, q0, q3, q2)
-			_tri(tool, p1, q1, q2)
-			_tri(tool, p1, q2, p2)
+			_floor_tri(tool, q0, q2, q1)
+			_floor_tri(tool, q0, q3, q2)
+			_floor_tri(tool, p1, q1, q2)
+			_floor_tri(tool, p1, q2, p2)
 		else:
-			_tri(tool, q0, q1, q2)
-			_tri(tool, q0, q2, q3)
-			_tri(tool, p1, q2, q1)
-			_tri(tool, p1, p2, q2)
+			_floor_tri(tool, q0, q1, q2)
+			_floor_tri(tool, q0, q2, q3)
+			_floor_tri(tool, p1, q2, q1)
+			_floor_tri(tool, p1, p2, q2)
 
 
 static func append_room_flat_ceiling_extension(owner: Node, tool: SurfaceTool, ceiling_y: float, left_x: float, right_x: float, is_front_row: bool, cfg: Dictionary) -> void:
@@ -382,11 +390,11 @@ static func append_room_flat_ceiling_extension(owner: Node, tool: SurfaceTool, c
 		var p2 := Vector3(x1, ceiling_y, outer_z1)
 		var p3 := Vector3(x1, ceiling_y, inner_z)
 		if is_front_row:
-			_tri(tool, p0, p2, p1)
-			_tri(tool, p0, p3, p2)
+			_floor_tri(tool, p0, p2, p1)
+			_floor_tri(tool, p0, p3, p2)
 		else:
-			_tri(tool, p0, p1, p2)
-			_tri(tool, p0, p2, p3)
+			_floor_tri(tool, p0, p1, p2)
+			_floor_tri(tool, p0, p2, p3)
 
 
 static func append_room_side_floor_extension(owner: Node, tool: SurfaceTool, floor_y: float, start_z: float, finish_z: float, is_right_side: bool, finish_only: bool, cfg: Dictionary) -> void:
@@ -413,11 +421,11 @@ static func append_room_side_floor_extension(owner: Node, tool: SurfaceTool, flo
 		var p2 := Vector3(outer_x1, top_y, z1)
 		var p3 := Vector3(inner_x, top_y, z1)
 		if is_right_side:
-			_tri(tool, p0, p2, p1)
-			_tri(tool, p0, p3, p2)
+			_floor_tri(tool, p0, p2, p1)
+			_floor_tri(tool, p0, p3, p2)
 		else:
-			_tri(tool, p0, p1, p2)
-			_tri(tool, p0, p2, p3)
+			_floor_tri(tool, p0, p1, p2)
+			_floor_tri(tool, p0, p2, p3)
 		if finish_only:
 			continue
 		var bottom_y := floor_y - float(cfg["floor_slab"])
@@ -426,15 +434,15 @@ static func append_room_side_floor_extension(owner: Node, tool: SurfaceTool, flo
 		var q2 := Vector3(outer_x1, bottom_y, z1)
 		var q3 := Vector3(inner_x, bottom_y, z1)
 		if is_right_side:
-			_tri(tool, q0, q1, q2)
-			_tri(tool, q0, q2, q3)
-			_tri(tool, p1, p2, q2)
-			_tri(tool, p1, q2, q1)
+			_floor_tri(tool, q0, q1, q2)
+			_floor_tri(tool, q0, q2, q3)
+			_floor_tri(tool, p1, p2, q2)
+			_floor_tri(tool, p1, q2, q1)
 		else:
-			_tri(tool, q0, q2, q1)
-			_tri(tool, q0, q3, q2)
-			_tri(tool, p1, q2, p2)
-			_tri(tool, p1, q1, q2)
+			_floor_tri(tool, q0, q2, q1)
+			_floor_tri(tool, q0, q3, q2)
+			_floor_tri(tool, p1, q2, p2)
+			_floor_tri(tool, p1, q1, q2)
 
 
 static func append_room_side_flat_ceiling_extension(owner: Node, tool: SurfaceTool, ceiling_y: float, start_z: float, finish_z: float, is_right_side: bool, cfg: Dictionary) -> void:
@@ -462,11 +470,11 @@ static func append_room_side_flat_ceiling_extension(owner: Node, tool: SurfaceTo
 		var p2 := Vector3(outer_x1, ceiling_y, z1)
 		var p3 := Vector3(inner_x, ceiling_y, z1)
 		if is_right_side:
-			_tri(tool, p0, p1, p2)
-			_tri(tool, p0, p2, p3)
+			_floor_tri(tool, p0, p1, p2)
+			_floor_tri(tool, p0, p2, p3)
 		else:
-			_tri(tool, p0, p2, p1)
-			_tri(tool, p0, p3, p2)
+			_floor_tri(tool, p0, p2, p1)
+			_floor_tri(tool, p0, p3, p2)
 
 
 static func _append_full_circle_band(tool: SurfaceTool, footprint: Vector2, y: float, height: float, outer_offset: float, radial_thickness: float) -> void:
