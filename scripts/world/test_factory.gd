@@ -6678,7 +6678,7 @@ func _get_front_entry_door_width() -> float:
 	var maximum_entry_width_with_windows := lobby_width - lobby_window_clearance_reserve
 	var maximum_entry_width_inside_lobby := lobby_width - 0.30
 	var safe_entry_width := minf(maximum_entry_width_inside_lobby, maximum_entry_width_with_windows)
-	return minf(DOOR_WIDTH, maxf(4.8, safe_entry_width))
+	return minf(DOOR_WIDTH, maxf(2.4, safe_entry_width))
 
 
 func _get_planned_window_opening_count() -> int:
