@@ -1341,14 +1341,14 @@ func _run_test_factory_test() -> void:
 	if fixed_glazing_material == null or fixed_glazing_material != SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material() or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
 		_fail("Every fixed facade window and entrance pane must use the shared opaque blue reflective architectural glazing.")
 		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 3:
-		_fail("The static glazing mesh must contain only the two entrance side lights and one transom.")
+	if int(glazing_visual.get_meta("pane_count", -1)) != 1:
+		_fail("The static entrance glazing must contain only the narrow transom above the door.")
 		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 3 or str(glazing_visual.get_meta("static_glazing_role", "")) != "entrance_side_lights_and_transom_only":
-		_fail("The static glazing mesh must contain only the three entrance panels; conventional window glass belongs to the operable-window system.")
+	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 1 or str(glazing_visual.get_meta("static_glazing_role", "")) != "entrance_transom_only":
+		_fail("The static glazing mesh must contain only the entrance transom; the areas beside the door must be opaque building wall panels.")
 		return
-	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 3:
-		_fail("Only the three fixed entrance side-light and transom panels may remain in the static glazing surface.")
+	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 1:
+		_fail("Only the single entrance transom may remain in the static glazing surface.")
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 362 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
@@ -1527,11 +1527,11 @@ func _run_test_factory_test() -> void:
 	if not bool(building.get_meta("stage_3_2_preserved", false)):
 		_fail("Stage 3.3 must preserve all Stage 3.2 window glazing.")
 		return
-	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 3:
-		_fail("The selected Metal doors must keep only the fixed opaque side glazing and transom panels.")
+	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 1:
+		_fail("The selected Metal doors must retain only the top transom as fixed entrance glazing.")
 		return
-	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 3 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2 or int(building.get_meta("front_entry_glass_panel_count", -1)) != 3:
-		_fail("Fixed side glazing and the selected solid Metal entrance leaves must be represented separately.")
+	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 1 or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2:
+		_fail("The entrance must have two solid wall infills beside its paired solid Metal door leaves, with no fixed side glass.")
 		return
 	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
 		_fail("The main entrance must have two glazed sliding door leaves.")
@@ -1548,8 +1548,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_gap_metres", -1.0)), 0.0):
 		_fail("The closed door leaves must meet without a visible gap.")
 		return
-	if not is_equal_approx(float(building.get_meta("front_entry_closed_aperture_coverage_width_metres", 0.0)), 7.04):
-		_fail("Closed doors and fixed side lights must cover the entire portal aperture.")
+	if not is_equal_approx(float(building.get_meta("front_entry_closed_aperture_coverage_width_metres", 0.0)), 7.04) or not is_equal_approx(float(building.get_meta("front_entry_door_fixed_sidelight_width_metres", -1.0)), 0.0):
+		_fail("The paired doors and solid wall infills must cover the full portal aperture without fixed side glass.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_center_offset_metres", 0.0)), 0.55):
 		_fail("The compact 1.10 metre leaves must meet precisely at the centre.")
