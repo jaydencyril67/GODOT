@@ -898,19 +898,35 @@ func _run_building_worksite_test() -> void:
 	var balcony_doors := rebuilt_building.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var balcony_door_area := rebuilt_building.find_child("OpenableBalconyDoorInteractionArea", true, false) as Area3D
 	var balcony_door_collision_body := rebuilt_building.find_child("BalconyDoorCollisionBody", true, false) as AnimatableBody3D
-	if balcony_decks == null or balcony_metalwork == null or balcony_doors == null or balcony_door_area == null or balcony_door_collision_body == null or balcony_rail_glass != null:
-		_fail("Conventional balconies must include their deck, ironwork, single sliding access doors and interaction area, without glass guard panels.")
+	if balcony_decks == null or balcony_metalwork == null or balcony_doors == null or balcony_door_area == null or balcony_door_collision_body == null or balcony_rail_glass == null:
+		_fail("Skyscraper balconies must include their shared-glass guardrails, structural deck, metalwork, single sliding access doors and interaction area.")
 		return
-	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1:
-		_fail("Continuous balcony deck and iron railing geometry must each stay in a single mobile-friendly render batch.")
+	if (
+		balcony_decks.mesh == null
+		or balcony_decks.mesh.get_surface_count() != 1
+		or balcony_metalwork.mesh == null
+		or balcony_metalwork.mesh.get_surface_count() != 1
+		or balcony_rail_glass.mesh == null
+		or balcony_rail_glass.mesh.get_surface_count() != 1
+	):
+		_fail("Continuous skyscraper balcony deck, metalwork and glass guardrails must each stay in a single mobile-friendly render batch.")
 		return
 	var expected_balcony_bounds: Vector2 = rebuilt_building.get_meta("balcony_deck_bounds_metres", Vector2.ZERO)
 	var generated_balcony_bounds := balcony_decks.mesh.get_aabb().size
-	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16 or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) != 0 or int(rebuilt_building.get_meta("balcony_iron_baluster_count", 0)) <= 0:
-		_fail("Each floor must have one gap-free deck; every raised conventional balcony must have four complete iron-baluster guard runs.")
+	var expected_guard_panel_count := int(rebuilt_building.get_meta("balcony_guard_panel_count", 0))
+	if (
+		not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x)
+		or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y)
+		or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16
+		or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64
+		or expected_guard_panel_count <= 0
+		or int(balcony_rail_glass.get_meta("glass_panel_count", -1)) != expected_guard_panel_count
+		or int(rebuilt_building.get_meta("balcony_iron_baluster_count", -1)) != 0
+		or not bool(balcony_rail_glass.get_meta("glazing_material_shared_with_skyscraper_body", false))
+	):
+		_fail("Every raised skyscraper balcony must have four complete glass-guard runs using the skyscraper body glazing; conventional iron balusters must not be generated.")
 		return
 	var balcony_rail_material := balcony_metalwork.material_override as StandardMaterial3D
-	var expected_exterior_color := Color.from_string(str(rebuilt_building.get_meta("exterior_paint_color", "#FFFFFF")), Color.WHITE)
 	var balcony_deck_material := balcony_decks.material_override as StandardMaterial3D
 	if (
 		balcony_rail_material == null
@@ -918,23 +934,18 @@ func _run_building_worksite_test() -> void:
 		or not is_equal_approx(balcony_rail_material.roughness, 0.62)
 		or not is_equal_approx(balcony_rail_material.metallic, 0.22)
 		or balcony_deck_material == null
-		or balcony_deck_material.albedo_color != expected_exterior_color
+		or balcony_deck_material.albedo_color != Color("#151B20")
+		or str(balcony_decks.get_meta("finish_profile", "")) != "dark_skyscraper_structural_fascia_supporting_shared_blue_glass_floor_panels"
 	):
-		_fail("Conventional balcony ironwork must match the staircase graphite finish, while the balcony fascia/deck uses the selected exterior building colour.")
+		_fail("Skyscraper balcony supports must retain graphite metalwork and a dark structural fascia instead of the conventional exterior-paint finish.")
 		return
-	if not bool(rebuilt_building.get_meta("window_room_coverage_complete", false)) or int(rebuilt_building.get_meta("window_room_minimum_windows_per_room", 0)) < 1 or int(rebuilt_building.get_meta("window_room_owner_count", -1)) != int(rebuilt_building.get_meta("total_room_shells", -2)):
-		_fail("Every conventional room must own at least one independent operable window even when its balcony access door occupies the same facade bay.")
-		return
-	var conventional_room_window_counts: Dictionary = rebuilt_building.get_meta("room_window_counts", {})
-	for room_record in factory.get("room_door_data"):
-		var checked_room_id := str(room_record.get("room_id", ""))
-		if checked_room_id.is_empty() or int(conventional_room_window_counts.get(checked_room_id, 0)) < 1:
-			_fail("Room %s is missing its required independent facade window." % checked_room_id)
-			return
-	var main_lobby_identity: Dictionary = factory.call("_get_room_identity_profile", 0, 1.6, 0.0)
-	var main_lobby_room_id := str(main_lobby_identity.get("room_id", ""))
-	if main_lobby_room_id.is_empty() or int(conventional_room_window_counts.get(main_lobby_room_id, 0)) < 1:
-		_fail("The ground-floor main lobby must also own at least one independent facade window.")
+	if (
+		not bool(rebuilt_building.get_meta("room_vision_glass_coverage_complete", false))
+		or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("total_room_shells", -2))
+		or not bool(rebuilt_building.get_meta("balcony_glass_floor_uses_shared_body_glass", false))
+		or int(rebuilt_building.get_meta("balcony_glass_floor_panel_count", 0)) <= 0
+	):
+		_fail("Every skyscraper room and walkable balcony floor must retain the shared opaque architectural-glass coverage.")
 		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count or balcony_door_area.get_child_count() != expected_balcony_door_count:
 		_fail("Every exterior-facing room must receive one single-leaf sliding glass door and its own distinct balcony access interaction target.")
