@@ -60,10 +60,9 @@ const CURTAINWALL_GLAZING_FACE_OFFSET_METRES := 0.035
 const CURTAINWALL_BASE_RAIL_HEIGHT_METRES := SkyscraperFacadeBuilder.BASE_RAIL_HEIGHT_METRES
 const CURTAINWALL_CROWN_HEIGHT_METRES := SkyscraperFacadeBuilder.CROWN_RAIL_HEIGHT_METRES
 const CURTAINWALL_CORNER_CAP_WIDTH_METRES := SkyscraperFacadeBuilder.CORNER_CAP_WIDTH_METRES
-const BALCONY_DENSITIES := ["Low", "Medium", "High"]
-const DEFAULT_BALCONY_DENSITY := "Medium"
-const BALCONY_WIDTH := 3.6
+const DEFAULT_BALCONY_DENSITY := "Medium" # Legacy save compatibility only; density no longer controls the balcony system.
 const BALCONY_DEPTH := 1.85
+const BALCONY_GUARD_PANEL_MAX_WIDTH := 2.4
 const BALCONY_SLAB_THICKNESS := 0.18
 const BALCONY_RAILING_HEIGHT := 1.08
 const BALCONY_GLASS_HEIGHT := 0.82
@@ -594,8 +593,6 @@ func _sync_floor_count_derived_values() -> void:
 		door_design = "Metal"
 	if not BUILDING_BODY_TYPES.has(building_body_type) or (floor_count < MIN_SKYSCRAPER_FLOOR_COUNT and building_body_type == "Skyscraper Body"):
 		building_body_type = DEFAULT_BUILDING_BODY_TYPE
-	if not BALCONY_DENSITIES.has(balcony_density):
-		balcony_density = DEFAULT_BALCONY_DENSITY
 	building_total_height = float(floor_count) * FLOOR_TO_FLOOR_HEIGHT
 	window_opening_count = 0 if building_body_type == "Skyscraper Body" else floor_count * (rooms_per_floor + _get_short_elevation_window_centers().size() * 2) + 1
 	total_room_count = floor_count * rooms_per_floor
@@ -624,9 +621,9 @@ func _sync_floor_count_derived_values() -> void:
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	set_meta("building_engine_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
 	set_meta("balcony_enabled", balcony_enabled)
-	set_meta("balcony_density", balcony_density)
+	set_meta("balcony_layout", "Continuous Perimeter" if balcony_enabled else "Disabled")
 	set_meta("building_engine_balcony_enabled", balcony_enabled)
-	set_meta("building_engine_balcony_density", balcony_density)
+	set_meta("building_engine_balcony_layout", "Continuous Perimeter" if balcony_enabled else "Disabled")
 	set_meta("exterior_paint_color", "#" + exterior_paint_color.to_html(false).to_upper())
 	set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
 	set_meta("floor_design", floor_design)
@@ -1642,12 +1639,42 @@ func _build_test_factory_building() -> void:
 	building.set_meta("skyscraper_curtain_wall_enabled", building_body_type == "Skyscraper Body")
 	building.set_meta("skyscraper_body_architecture_profile", "continuous_opaque_vision_glass_curtainwall_with_uniform_shared_facade_panel_finish_and_integrated_black_mullions" if building_body_type == "Skyscraper Body" else "conventional_punched_window_masonry_shell")
 	building.set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
+	var balcony_floor_indices := _get_balcony_floor_indices()
+	var balcony_floor_count := balcony_floor_indices.size()
+	var balcony_access_room_ids: Dictionary = {}
+	for balcony_access_record in balcony_data:
+		var balcony_access_room_id := str(balcony_access_record.get("room_id", ""))
+		if not balcony_access_room_id.is_empty():
+			balcony_access_room_ids[balcony_access_room_id] = true
+	var balcony_room_access_complete := (
+		not balcony_enabled
+		or (
+			balcony_data.size() == floor_count * rooms_per_floor
+			and balcony_access_room_ids.size() == floor_count * rooms_per_floor
+		)
+	)
+	var balcony_outer_half_width := building_size.x * 0.5 + BALCONY_DEPTH
+	var balcony_outer_half_depth := building_size.y * 0.5 + BALCONY_DEPTH
+	var balcony_guard_panels_per_floor := (
+		2 * ceili((balcony_outer_half_width * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
+		+ 2 * ceili((balcony_outer_half_depth * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
+	)
 	building.set_meta("balcony_enabled", balcony_enabled)
-	building.set_meta("balcony_density", balcony_density)
-	building.set_meta("balcony_floor_indices", _get_balcony_floor_indices())
-	building.set_meta("balcony_level_count", _get_balcony_floor_indices().size())
-	building.set_meta("balcony_count", balcony_data.size())
+	building.set_meta("balcony_layout", "continuous_wraparound_per_floor" if balcony_enabled else "disabled")
+	building.set_meta("balcony_continuous_perimeter", balcony_enabled)
+	building.set_meta("balcony_floor_indices", balcony_floor_indices)
+	building.set_meta("balcony_level_count", balcony_floor_count)
+	building.set_meta("balcony_floor_count", balcony_floor_count)
+	building.set_meta("balcony_count", balcony_floor_count)
+	building.set_meta("balcony_deck_count", balcony_floor_count)
 	building.set_meta("balcony_door_count", balcony_data.size())
+	building.set_meta("balcony_room_access_door_count", balcony_data.size())
+	building.set_meta("balcony_room_access_complete", balcony_room_access_complete)
+	building.set_meta("balcony_guardrail_edge_run_count", balcony_floor_count * 4)
+	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
+	building.set_meta("balcony_deck_bounds_metres", Vector2(building_size.x + BALCONY_DEPTH * 2.0, building_size.y + BALCONY_DEPTH * 2.0))
+	building.set_meta("balcony_deck_layout_profile", "one_continuous_rectangular_perimeter_ring_per_floor")
+	building.set_meta("balcony_guardrail_profile", "segmented_planar_glass_guard_with_continuous_metal_cap_and_base_channels")
 	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("balcony_engine_generated_from_floor_count", true)
 	building.set_meta("building_engine_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
@@ -2720,7 +2747,8 @@ func _build_test_factory_building() -> void:
 		balcony_deck_visual.material_override = balcony_deck_material
 		balcony_deck_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_deck_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_deck_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_deck_visual.set_meta("balcony_count", balcony_floor_count)
+		balcony_deck_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_deck_visual.set_meta("finish_profile", "matching_exterior_concrete_with_finished_fascia_and_drip_edge")
 		balcony_deck_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_deck_visual)
@@ -2736,7 +2764,8 @@ func _build_test_factory_building() -> void:
 		balcony_metal_visual.material_override = balcony_metal_material
 		balcony_metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_metal_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_metal_visual.set_meta("balcony_count", balcony_floor_count)
+		balcony_metal_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_metal_visual.set_meta("finish_profile", "satin_graphite_aluminium_supports_cap_rails_and_door_frames")
 		balcony_metal_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_metal_visual)
@@ -2748,7 +2777,8 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.material_override = balcony_glass_material
 		balcony_glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		balcony_glass_visual.set_meta("balcony_count", balcony_data.size())
+		balcony_glass_visual.set_meta("balcony_count", balcony_floor_count)
+		balcony_glass_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
 		balcony_glass_visual.set_meta("glazing_material_profile", _get_building_glass_profile_name())
 		balcony_glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
 		balcony_glass_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
@@ -2760,7 +2790,7 @@ func _build_test_factory_building() -> void:
 		balcony_glass_visual.set_meta("glazing_surface_roughness", 0.22)
 		balcony_glass_visual.set_meta("glazing_surface_specular", 0.72)
 		balcony_glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
-		balcony_glass_visual.set_meta("glass_panel_count", balcony_data.size() * 4)
+		balcony_glass_visual.set_meta("glass_panel_count", balcony_guard_panels_per_floor * balcony_floor_count)
 		balcony_glass_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_glass_visual)
 
@@ -6444,74 +6474,56 @@ func _update_room_door_collision(door_index: int, progress: float) -> void:
 
 
 func _get_balcony_floor_indices() -> Array[int]:
-	var floor_ratio := 0.5
-	match balcony_density:
-		"Low":
-			floor_ratio = 0.25
-		"Medium":
-			floor_ratio = 0.5
-		"High":
-			floor_ratio = 1.0
-	var active_floor_count := clampi(ceili(float(floor_count) * floor_ratio), 1, floor_count) if balcony_enabled else 0
 	var selected_floors: Array[int] = []
-	for sample_index in range(active_floor_count):
-		var floor_index := clampi(
-			floori((float(sample_index) + 0.5) * float(floor_count) / float(active_floor_count)),
-			0,
-			floor_count - 1
-		)
-		if not selected_floors.has(floor_index):
-			selected_floors.append(floor_index)
+	if not balcony_enabled:
+		return selected_floors
+	for floor_index in range(floor_count):
+		selected_floors.append(floor_index)
 	return selected_floors
 
 
 func _create_balcony_layout() -> Array[Dictionary]:
+	# balcony_data is the room-access catalogue: one operable door for every
+	# exterior-facing room. The deck and guardrail geometry is generated once
+	# per floor by _append_balcony_visuals, not once per door.
 	var layout: Array[Dictionary] = []
 	if not balcony_enabled:
 		return layout
 	for floor_index in _get_balcony_floor_indices():
 		for is_front_row in [true, false]:
 			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
-			if row_layout.is_empty():
-				continue
-			var selected_room: Dictionary = {}
-			var is_main_lobby := false
-			if is_front_row and floor_index == 0:
-				for room_record in row_layout:
-					if bool(room_record.get("is_main_lobby", false)):
-						selected_room = room_record
-						is_main_lobby = true
-						break
-			if selected_room.is_empty():
-				var room_index := clampi(floori(float(row_layout.size()) * 0.5), 0, row_layout.size() - 1)
-				selected_room = row_layout[room_index]
-				if bool(selected_room.get("is_main_lobby", false)):
-					room_index = clampi(room_index + 1, 0, row_layout.size() - 1)
-					selected_room = row_layout[room_index]
-			var room_center_x := float(selected_room["center_x"])
-			var door_offset := BALCONY_DOOR_ROOM_OFFSET if floor_index % 2 == 0 else -BALCONY_DOOR_ROOM_OFFSET
-			if is_main_lobby:
-				var lobby_width := float(selected_room["right_x"]) - float(selected_room["left_x"])
-				door_offset = -minf(5.6, lobby_width * 0.35)
-				room_center_x = 0.0
-			var door_center_x := room_center_x + door_offset
+			var elevation := "front" if is_front_row else "rear"
 			var fixed_wall_position := building_size.y * 0.5 if is_front_row else -building_size.y * 0.5
-			var room_identity := _get_room_identity_profile(
-				floor_index, 1.6 if is_front_row else -1.6, room_center_x
-			)
-			layout.append({
-				"floor_index": floor_index,
-				"floor_y": float(floor_index) * FLOOR_TO_FLOOR_HEIGHT,
-				"elevation": "front" if is_front_row else "rear",
-				"is_front": is_front_row,
-				"fixed_wall_position": fixed_wall_position,
-				"room_center_x": room_center_x,
-				"door_offset": door_offset,
-				"center_along_wall": door_center_x,
-				"room_id": str(room_identity.get("room_id", "")),
-				"is_main_lobby": is_main_lobby
-			})
+			for room_record in row_layout:
+				var is_main_lobby := bool(room_record.get("is_main_lobby", false))
+				var room_center_x := float(room_record.get("center_x", 0.0))
+				var door_offset := 0.0
+				# The merged ground-floor lobby shares the front elevation with the
+				# main entrance. Offset its balcony door into the clear side bay.
+				if is_front_row and floor_index == 0 and is_main_lobby:
+					var lobby_width := float(room_record.get("right_x", room_center_x)) - float(room_record.get("left_x", room_center_x))
+					room_center_x = 0.0
+					door_offset = -minf(5.6, lobby_width * 0.35)
+				var room_identity := _get_room_identity_profile(
+					floor_index, 1.6 if is_front_row else -1.6, room_center_x
+				)
+				layout.append({
+					"floor_index": floor_index,
+					"floor_y": float(floor_index) * FLOOR_TO_FLOOR_HEIGHT,
+					"elevation": elevation,
+					"is_front": is_front_row,
+					"fixed_wall_position": fixed_wall_position,
+					"room_center_x": room_center_x,
+					"door_offset": door_offset,
+					"center_along_wall": room_center_x + door_offset,
+					"room_id": str(room_identity.get("room_id", "")),
+					"room_width_metres": float(room_record.get("right_x", 0.0)) - float(room_record.get("left_x", 0.0)),
+					"is_main_lobby": is_main_lobby,
+					"wraparound_floor_access": true
+				})
 	return layout
+
+
 
 
 func _get_balcony_door_centers_for_floor(floor_index: int, is_front_row: bool) -> Array:
@@ -8138,103 +8150,168 @@ func _append_balcony_visuals(
 	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
+	if not balcony_enabled:
+		return
+
+	var outer_half_width := building_size.x * 0.5 + BALCONY_DEPTH
+	var outer_half_depth := building_size.y * 0.5 + BALCONY_DEPTH
+	for floor_index in _get_balcony_floor_indices():
+		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
+		var deck_y := floor_y - BALCONY_SLAB_THICKNESS * 0.5
+
+		# Four adjoining slab runs form one unbroken rectangular perimeter.
+		# The front/rear slabs span the corners; the side slabs close the gaps
+		# between them without overlapping or creating internal seams.
+		var front_rear_slab := Vector3(outer_half_width * 2.0, BALCONY_SLAB_THICKNESS, BALCONY_DEPTH)
+		for side in [-1.0, 1.0]:
+			var front_rear_center := Vector3(
+				0.0, deck_y, side * (building_size.y * 0.5 + BALCONY_DEPTH * 0.5)
+			)
+			_append_box(deck_tool, unit_box, front_rear_slab, front_rear_center)
+			_append_box(collision_tool, unit_box, front_rear_slab, front_rear_center)
+
+		var side_slab := Vector3(BALCONY_DEPTH, BALCONY_SLAB_THICKNESS, building_size.y)
+		for side in [-1.0, 1.0]:
+			var side_center := Vector3(
+				side * (building_size.x * 0.5 + BALCONY_DEPTH * 0.5), deck_y, 0.0
+			)
+			_append_box(deck_tool, unit_box, side_slab, side_center)
+			_append_box(collision_tool, unit_box, side_slab, side_center)
+
+		# Continuous outer fascia and soffit trims follow all four elevations.
+		_append_axis_box(deck_tool, unit_box, 0, building_size.y * 0.5 + BALCONY_DEPTH - 0.08,
+			-outer_half_width, outer_half_width, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(deck_tool, unit_box, 0, -building_size.y * 0.5 - BALCONY_DEPTH + 0.08,
+			-outer_half_width, outer_half_width, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(collision_tool, unit_box, 0, building_size.y * 0.5 + BALCONY_DEPTH - 0.08,
+			-outer_half_width, outer_half_width, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(collision_tool, unit_box, 0, -building_size.y * 0.5 - BALCONY_DEPTH + 0.08,
+			-outer_half_width, outer_half_width, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(deck_tool, unit_box, 1, building_size.x * 0.5 + BALCONY_DEPTH - 0.08,
+			-outer_half_depth, outer_half_depth, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(deck_tool, unit_box, 1, -building_size.x * 0.5 - BALCONY_DEPTH + 0.08,
+			-outer_half_depth, outer_half_depth, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(collision_tool, unit_box, 1, building_size.x * 0.5 + BALCONY_DEPTH - 0.08,
+			-outer_half_depth, outer_half_depth, 0.20, floor_y - 0.10, 0.11)
+		_append_axis_box(collision_tool, unit_box, 1, -building_size.x * 0.5 - BALCONY_DEPTH + 0.08,
+			-outer_half_depth, outer_half_depth, 0.20, floor_y - 0.10, 0.11)
+
+		# Small anodized cantilever brackets provide a restrained support rhythm.
+		for x in range(ceili(building_size.x / 4.0) + 1):
+			var bracket_x := -building_size.x * 0.5 + minf(float(x) * 4.0, building_size.x)
+			for side in [-1.0, 1.0]:
+				_append_box(metal_tool, unit_box, Vector3(0.12, 0.20, BALCONY_DEPTH * 0.78),
+					Vector3(bracket_x, floor_y - 0.29, side * (building_size.y * 0.5 + BALCONY_DEPTH * 0.48)))
+		for z in range(ceili(building_size.y / 4.0) + 1):
+			var bracket_z := -building_size.y * 0.5 + minf(float(z) * 4.0, building_size.y)
+			for side in [-1.0, 1.0]:
+				_append_box(metal_tool, unit_box, Vector3(BALCONY_DEPTH * 0.78, 0.20, 0.12),
+					Vector3(side * (building_size.x * 0.5 + BALCONY_DEPTH * 0.48), floor_y - 0.29, bracket_z))
+
+		# Continuous planar-glass guardrails wrap all four exposed sides.
+		_append_wraparound_balcony_guard_run(
+			metal_tool, glass_tool, collision_tool, unit_box, 0,
+			building_size.y * 0.5 + BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
+			Vector3.BACK
+		)
+		_append_wraparound_balcony_guard_run(
+			metal_tool, glass_tool, collision_tool, unit_box, 0,
+			-building_size.y * 0.5 - BALCONY_DEPTH, -outer_half_width, outer_half_width, floor_y,
+			Vector3.FORWARD
+		)
+		_append_wraparound_balcony_guard_run(
+			metal_tool, glass_tool, collision_tool, unit_box, 1,
+			building_size.x * 0.5 + BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
+			Vector3.RIGHT
+		)
+		_append_wraparound_balcony_guard_run(
+			metal_tool, glass_tool, collision_tool, unit_box, 1,
+			-building_size.x * 0.5 - BALCONY_DEPTH, -outer_half_depth, outer_half_depth, floor_y,
+			Vector3.LEFT
+		)
+
+	# Door surrounds and flush tracks are generated once for each room-access
+	# door record. The moving glass panels remain in their shared MultiMesh.
 	for balcony in balcony_data:
 		var center_x := float(balcony.get("center_along_wall", 0.0))
 		var floor_y := float(balcony.get("floor_y", 0.0))
 		var wall_z := float(balcony.get("fixed_wall_position", building_size.y * 0.5))
 		var outward := signf(wall_z)
-		var outer_z := wall_z + outward * (BALCONY_DEPTH - 0.08)
-		var deck_center_z := wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.015)
-		var slab := Vector3(BALCONY_WIDTH, BALCONY_SLAB_THICKNESS, BALCONY_DEPTH)
-		var deck_center := Vector3(center_x, floor_y - BALCONY_SLAB_THICKNESS * 0.5, deck_center_z)
-		_append_box(deck_tool, unit_box, slab, deck_center)
-		_append_box(collision_tool, unit_box, slab, deck_center)
-
-		# Finished outer fascia and two understated cantilever brackets.
-		var fascia := Vector3(BALCONY_WIDTH, 0.20, 0.11)
-		var fascia_center := Vector3(center_x, floor_y - 0.10, outer_z)
-		_append_box(deck_tool, unit_box, fascia, fascia_center)
-		_append_box(collision_tool, unit_box, fascia, fascia_center)
-		_append_box(deck_tool, unit_box, Vector3(BALCONY_WIDTH + 0.08, 0.035, 0.14),
-			Vector3(center_x, floor_y - BALCONY_SLAB_THICKNESS - 0.025, outer_z))
-		for bracket_side in [-1.0, 1.0]:
-			var bracket_x: float = center_x + float(bracket_side) * (BALCONY_WIDTH * 0.32)
-			var bracket_center := Vector3(bracket_x, floor_y - 0.30, wall_z + outward * BALCONY_DEPTH * 0.46)
-			_append_box(metal_tool, unit_box, Vector3(0.12, 0.15, BALCONY_DEPTH * 0.76), bracket_center)
-
-		# Low-profile glass balustrade with a satin-metal base channel and cap rail.
-		var rail_center_y := floor_y + BALCONY_RAILING_HEIGHT
-		var glass_center_y := floor_y + BALCONY_GLASS_BOTTOM + BALCONY_GLASS_HEIGHT * 0.5
-		var outer_rail_z := outer_z
-		var front_panel_width := (BALCONY_WIDTH - 0.28) * 0.5
-		var front_panel_center_offset := (front_panel_width * 0.5) + 0.035
-		for panel_side in [-1.0, 1.0]:
-			var panel_center_x: float = center_x + float(panel_side) * front_panel_center_offset
-			var front_glass := Vector3(front_panel_width, BALCONY_GLASS_HEIGHT, 0.045)
-			var front_glass_center := Vector3(panel_center_x, glass_center_y, outer_rail_z)
-			SkyscraperFacadeBuilder.append_planar_glass_panel(
-				glass_tool,
-				front_glass_center + Vector3(0.0, 0.0, outward * front_glass.z * 0.5),
-				Vector3.RIGHT, front_glass.x, front_glass.y, Vector3(0.0, 0.0, outward)
-			)
-			_append_box(collision_tool, unit_box, front_glass, front_glass_center)
-			var side_glass := Vector3(0.045, BALCONY_GLASS_HEIGHT, BALCONY_DEPTH - 0.20)
-			var side_center := Vector3(
-				center_x + panel_side * (BALCONY_WIDTH * 0.5 - 0.045),
-				glass_center_y,
-				wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.04)
-			)
-			SkyscraperFacadeBuilder.append_planar_glass_panel(
-				glass_tool,
-				side_center + Vector3(panel_side * side_glass.x * 0.5, 0.0, 0.0),
-				Vector3(0.0, 0.0, -panel_side), side_glass.z, side_glass.y,
-				Vector3(panel_side, 0.0, 0.0)
-			)
-			_append_box(collision_tool, unit_box, side_glass, side_center)
-
-		_append_box(metal_tool, unit_box, Vector3(BALCONY_WIDTH + 0.10, 0.075, 0.085),
-			Vector3(center_x, rail_center_y, outer_rail_z))
-		_append_box(metal_tool, unit_box, Vector3(BALCONY_WIDTH - 0.04, 0.055, 0.07),
-			Vector3(center_x, floor_y + BALCONY_GLASS_BOTTOM - 0.015, outer_rail_z))
-		_append_box(collision_tool, unit_box, Vector3(BALCONY_WIDTH + 0.10, 0.075, 0.085),
-			Vector3(center_x, rail_center_y, outer_rail_z))
-		for post_side in [-1.0, 0.0, 1.0]:
-			var post_center := Vector3(
-				center_x + post_side * (BALCONY_WIDTH * 0.5 - 0.04),
-				floor_y + BALCONY_RAILING_HEIGHT * 0.5,
-				outer_rail_z
-			)
-			if is_zero_approx(post_side):
-				post_center.x = center_x
-			var post_size := Vector3(BALCONY_RAIL_POST_WIDTH, BALCONY_RAILING_HEIGHT, BALCONY_RAIL_POST_WIDTH)
-			_append_box(metal_tool, unit_box, post_size, post_center)
-			_append_box(collision_tool, unit_box, post_size, post_center)
-		for side in [-1.0, 1.0]:
-			var side_x: float = center_x + float(side) * (BALCONY_WIDTH * 0.5 - 0.045)
-			var side_rail := Vector3(0.075, 0.075, BALCONY_DEPTH - 0.12)
-			var side_rail_center := Vector3(
-				side_x,
-				rail_center_y,
-				wall_z + outward * (BALCONY_DEPTH * 0.5 - 0.02)
-			)
-			_append_box(metal_tool, unit_box, side_rail, side_rail_center)
-			_append_box(collision_tool, unit_box, side_rail, side_rail_center)
-
-		# Door surround and flush threshold finish the access opening.
 		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
 		for jamb_side in [-1.0, 1.0]:
 			_append_box(metal_tool, unit_box, Vector3(0.075, BALCONY_DOOR_HEIGHT, 0.10),
-				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5, floor_y + BALCONY_DOOR_HEIGHT * 0.5, door_frame_z))
+				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5,
+					floor_y + BALCONY_DOOR_HEIGHT * 0.5, door_frame_z))
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.08, 0.075, 0.10),
 			Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT, door_frame_z))
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH, 0.035, 0.24),
 			Vector3(center_x, floor_y + 0.02, door_frame_z))
 		for track_side in [-1.0, 1.0]:
-			var track_z: float = door_frame_z + outward * float(track_side) * BALCONY_DOOR_TRACK_OFFSET
+			var track_z := door_frame_z + outward * float(track_side) * BALCONY_DOOR_TRACK_OFFSET
 			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.026, 0.045),
 				Vector3(center_x, floor_y + 0.048, track_z))
 			_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.035, 0.045),
 				Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT - 0.055, track_z))
+
+
+func _append_wraparound_balcony_guard_run(
+	metal_tool: SurfaceTool,
+	glass_tool: SurfaceTool,
+	collision_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	floor_y: float,
+	outward_normal: Vector3
+) -> void:
+	if finish <= start:
+		return
+	var run_length := finish - start
+	var panel_count := maxi(1, ceili(run_length / BALCONY_GUARD_PANEL_MAX_WIDTH))
+	var panel_span := run_length / float(panel_count)
+	var glass_center_y := floor_y + BALCONY_GLASS_BOTTOM + BALCONY_GLASS_HEIGHT * 0.5
+	var rail_center_y := floor_y + BALCONY_RAILING_HEIGHT
+	var bottom_channel_y := floor_y + BALCONY_GLASS_BOTTOM - 0.015
+	var post_size := Vector3(BALCONY_RAIL_POST_WIDTH, BALCONY_RAILING_HEIGHT, BALCONY_RAIL_POST_WIDTH)
+
+	for panel_index in range(panel_count):
+		var panel_start := start + float(panel_index) * panel_span
+		var panel_finish := start + float(panel_index + 1) * panel_span
+		var panel_width := maxf(0.1, panel_span - 0.075)
+		var panel_center_along := (panel_start + panel_finish) * 0.5
+		var panel_center := Vector3(panel_center_along, glass_center_y, fixed_position) if axis == 0 else Vector3(fixed_position, glass_center_y, panel_center_along)
+		var panel_normal := outward_normal.normalized()
+		var tangent := Vector3.RIGHT if axis == 0 else Vector3(0.0, 0.0, -panel_normal.x)
+		var glass_box_size := Vector3(panel_width, BALCONY_GLASS_HEIGHT, 0.045) if axis == 0 else Vector3(0.045, BALCONY_GLASS_HEIGHT, panel_width)
+		SkyscraperFacadeBuilder.append_planar_glass_panel(
+			glass_tool,
+			panel_center + panel_normal * 0.0225,
+			tangent,
+			panel_width,
+			BALCONY_GLASS_HEIGHT,
+			panel_normal
+		)
+		_append_box(collision_tool, unit_box, glass_box_size, panel_center)
+
+		var rail_size := Vector3(panel_span + 0.025, 0.075, 0.085) if axis == 0 else Vector3(0.085, 0.075, panel_span + 0.025)
+		var channel_size := Vector3(panel_span + 0.015, 0.055, 0.075) if axis == 0 else Vector3(0.075, 0.055, panel_span + 0.015)
+		var rail_center := Vector3(panel_center_along, rail_center_y, fixed_position) if axis == 0 else Vector3(fixed_position, rail_center_y, panel_center_along)
+		var channel_center := Vector3(panel_center_along, bottom_channel_y, fixed_position) if axis == 0 else Vector3(fixed_position, bottom_channel_y, panel_center_along)
+		_append_box(metal_tool, unit_box, rail_size, rail_center)
+		_append_box(collision_tool, unit_box, rail_size, rail_center)
+		_append_box(metal_tool, unit_box, channel_size, channel_center)
+		_append_box(collision_tool, unit_box, channel_size, channel_center)
+
+		var post_center := Vector3(panel_start, floor_y + BALCONY_RAILING_HEIGHT * 0.5, fixed_position) if axis == 0 else Vector3(fixed_position, floor_y + BALCONY_RAILING_HEIGHT * 0.5, panel_start)
+		_append_box(metal_tool, unit_box, post_size, post_center)
+		_append_box(collision_tool, unit_box, post_size, post_center)
+
+	var end_center := Vector3(finish, floor_y + BALCONY_RAILING_HEIGHT * 0.5, fixed_position) if axis == 0 else Vector3(fixed_position, floor_y + BALCONY_RAILING_HEIGHT * 0.5, finish)
+	_append_box(metal_tool, unit_box, post_size, end_center)
+	_append_box(collision_tool, unit_box, post_size, end_center)
+
 
 
 func _append_axis_box(
@@ -9341,7 +9418,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var requested_building_body_type := str(requested_configuration.get("building_body_type", building_body_type))
 	var requested_balcony_enabled := bool(requested_configuration.get("balcony_enabled", balcony_enabled))
-	var requested_balcony_density := str(requested_configuration.get("balcony_density", balcony_density))
 	var requested_stairs_enabled := bool(requested_configuration.get("stairs_enabled", stairs_enabled))
 	var requested_elevators_enabled := bool(requested_configuration.get("elevators_enabled", elevators_enabled))
 	var requested_staircase_count := int(requested_configuration.get("staircase_count", staircase_count))
@@ -9491,8 +9567,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		return _record_build_configuration_failure("configuration_validation", "Building body type is not supported.", requested_configuration)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		requested_building_body_type = DEFAULT_BUILDING_BODY_TYPE
-	if not BALCONY_DENSITIES.has(requested_balcony_density):
-		return _record_build_configuration_failure("configuration_validation", "Balcony density is not supported.", requested_configuration)
 	if exterior_hex.length() != 6 or not Color.html_is_valid(exterior_hex):
 		return _record_build_configuration_failure("configuration_validation", "Exterior paint must be a valid six-digit HEX color.", requested_configuration)
 	if interior_hex.length() != 6 or not Color.html_is_valid(interior_hex):
@@ -9522,7 +9596,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		or requested_door_design != door_design
 		or requested_building_body_type != building_body_type
 		or requested_balcony_enabled != balcony_enabled
-		or requested_balcony_density != balcony_density
 		or requested_stairs_enabled != stairs_enabled
 		or requested_elevators_enabled != elevators_enabled
 		or requested_staircase_count != staircase_count
@@ -9627,7 +9700,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	door_design = requested_door_design
 	building_body_type = requested_building_body_type
 	balcony_enabled = requested_balcony_enabled
-	balcony_density = requested_balcony_density
+	balcony_density = DEFAULT_BALCONY_DENSITY
 	exterior_paint_color = next_exterior_color
 	interior_paint_color = next_interior_color
 	exterior_paint_gradient_enabled = requested_exterior_gradient_enabled
