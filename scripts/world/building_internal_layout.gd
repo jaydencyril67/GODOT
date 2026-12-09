@@ -173,13 +173,35 @@ static func get_required_building_width_metres(
 ) -> float:
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
-	var elevator_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
-	if safe_elevators > 1:
-		elevator_width += float(safe_elevators - 1) * CORE_SEPARATOR_METRES
-	var stair_width := float(safe_stairs) * STAIRCASE_ROOM_WIDTH_METRES
-	var required_width := maxf(elevator_width, stair_width) + ROOM_EDGE_MARGIN_METRES * 2.0
 	if safe_elevators + safe_stairs <= 0:
 		return 10.0
+
+	var required_width := 0.0
+	if safe_stairs == 1 and safe_elevators > 0:
+		# One central stairwell leaves separate left and right lift zones.
+		# Elevators are split between those zones, so the larger bank must fit
+		# entirely on its side of the stairwell with a separator at each join.
+		var elevators_per_side := ceili(float(safe_elevators) * 0.5)
+		var side_bank_width := float(elevators_per_side) * ELEVATOR_SHAFT_WIDTH_METRES
+		if elevators_per_side > 1:
+			side_bank_width += float(elevators_per_side - 1) * CORE_SEPARATOR_METRES
+		required_width = (
+			STAIRCASE_ROOM_WIDTH_METRES
+			+ 2.0 * (ROOM_EDGE_MARGIN_METRES + CORE_SEPARATOR_METRES + side_bank_width)
+		)
+	else:
+		# Multiple stairwells use the linear rear-core arrangement. Validate the
+		# combined bank width, not just the larger of the two independent banks.
+		var elevator_bank_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
+		var staircase_bank_width := float(safe_stairs) * STAIRCASE_ROOM_WIDTH_METRES
+		var core_count := safe_elevators + safe_stairs
+		if core_count > 1:
+			elevator_bank_width += float(maxi(0, safe_elevators - 1)) * CORE_SEPARATOR_METRES
+			staircase_bank_width += float(maxi(0, safe_stairs - 1)) * CORE_SEPARATOR_METRES
+			if safe_elevators > 0 and safe_stairs > 0:
+				elevator_bank_width += CORE_SEPARATOR_METRES
+		required_width = elevator_bank_width + staircase_bank_width + ROOM_EDGE_MARGIN_METRES * 2.0
+
 	return maxf(10.0, ceilf(required_width / 2.0) * 2.0)
 
 
