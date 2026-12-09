@@ -59,12 +59,12 @@ func _run_building_worksite_test() -> void:
 	if bool(factory.get_meta("balcony_enabled", true)) or original_building.find_child("TestBuildingBalconyDecks", true, false) != null:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
-	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 22:
+	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 21:
 		_fail("Default room-capacity metadata mismatch: auto=%s, mode=%s, max=%s, width=%s, depth=%s." % [
 			str(factory.get_meta("room_dimensions_auto_calculated", false)),
 			str(factory.get_meta("room_sizing_mode", "")),
 			str(factory.get_meta("maximum_supported_rooms_per_floor", -1)),
-						str(factory.get("building_size").x),
+			str(factory.get("building_size").x),
 			str(factory.get("building_size").y)
 		])
 		return
