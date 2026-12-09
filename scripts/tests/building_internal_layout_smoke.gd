@@ -330,23 +330,32 @@ func _run_internal_layout_smoke() -> void:
 			for branch_rect_value in expected_branch_rectangles:
 				var branch_rect: Rect2 = branch_rect_value
 				var branch_vertex_count := 0
+				var branch_spatial_vertex_count := 0
+				var branch_min_y := INF
+				var branch_max_y := -INF
+				var branch_y_samples: Array[float] = []
 				var branch_ceiling_bounds: Rect2 = factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect)
 				for ceiling_vertex in flat_ceiling_vertices:
-					if absf(ceiling_vertex.y - 3.4) > 0.01:
-						continue
 					if (
 						ceiling_vertex.x < branch_ceiling_bounds.position.x - 0.02
 						or ceiling_vertex.x > branch_ceiling_bounds.end.x + 0.02
 						or ceiling_vertex.z < branch_ceiling_bounds.position.y - 0.02
-						or ceiling_vertex.z > branch_ceiling_bounds.end.y + 0.02
+					or ceiling_vertex.z > branch_ceiling_bounds.end.y + 0.02
 					):
 						continue
-					branch_vertex_count += 1
+					branch_spatial_vertex_count += 1
+					branch_min_y = minf(branch_min_y, ceiling_vertex.y)
+					branch_max_y = maxf(branch_max_y, ceiling_vertex.y)
+					if branch_y_samples.size() < 8:
+						branch_y_samples.append(ceiling_vertex.y)
+					if absf(ceiling_vertex.y - 3.4) <= 0.01:
+						branch_vertex_count += 1
 				if not _check(
 					branch_vertex_count >= 4,
-					"%s must include a flat ceiling over each corridor branch. Rectangle=%s; ceiling_bounds=%s; generated=%s." % [
+					"%s must include a flat ceiling over each corridor branch. Rectangle=%s; ceiling_bounds=%s; matching_plane_vertices=%d; spatial_vertices=%d; local_y_range=%.4f..%.4f; y_samples=%s; generated=%s." % [
 						layout_name, str(branch_rect), str(branch_ceiling_bounds),
-						str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
+						branch_vertex_count, branch_spatial_vertex_count, branch_min_y, branch_max_y,
+						str(branch_y_samples), str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
 					]
 				):
 					return
