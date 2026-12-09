@@ -26,6 +26,7 @@ const FLOOR_TO_FLOOR_HEIGHT := 3.6
 const FLOOR_SLAB_THICKNESS := 0.20
 const FLOOR_BASE_EMBED_DEPTH := 0.04
 const FLOOR_WALL_HEIGHT := FLOOR_TO_FLOOR_HEIGHT - FLOOR_SLAB_THICKNESS
+const CEILING_PLANE_JOIN_TOLERANCE_METRES := 0.003
 const BUILDING_TOTAL_HEIGHT := FLOOR_COUNT * FLOOR_TO_FLOOR_HEIGHT
 # Perimeter walls begin 4 cm below the floor datum; add that embed back so
 # their top terminates flush against the next structural slab underside.
@@ -3715,7 +3716,7 @@ func _append_flat_ceiling_region(
 func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: float) -> void:
 	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
 		return
-	var vertex_count_before := tool.get_vertex_count()
+	var vertex_count_before: int = tool.get_vertex_count()
 	var p0 := Vector3(bounds.position.x, ceiling_y, bounds.position.y)
 	var p1 := Vector3(bounds.end.x, ceiling_y, bounds.position.y)
 	var p2 := Vector3(bounds.end.x, ceiling_y, bounds.end.y)
