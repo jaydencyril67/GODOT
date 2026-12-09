@@ -3496,7 +3496,7 @@ func _append_flat_ceiling_geometry(
 				continue
 			var center_x := (room_left + room_right) * 0.5
 			var center_z := (row_min_z + row_max_z) * 0.5
-			var frame_width := minf(room_right - room_left - 0.38, 5.6)
+			var frame_width := minf(room_right - room_left - 0.12, 5.6)
 			var frame_depth := minf(row_max_z - row_min_z, frame_width * 1.22)
 			if building_shape == "Circle":
 				var safe_radius := CircularBuildingWarpScript.get_shell_radius(building_size) - WALL_THICKNESS - 0.42
