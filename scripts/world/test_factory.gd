@@ -2344,8 +2344,8 @@ func _build_test_factory_building() -> void:
 		# Stage 5.4: warm plaster returns over the room-facing side of every perimeter
 			# wall. Panels stop at each window and the entrance, so glazing stays clear.
 			# Room-facing perimeter cladding is the inner face of the outer shell.
-			# Keep it separate so it curves with the exterior face while all actual
-			# room partitions remain straight and orthogonal.
+			# Keep it separate so it follows the straight exterior facade plane while
+			# all actual room partitions remain straight and orthogonal.
 			interior_facade_cladding_panel_count += _append_generated_inner_cladding(
 				perimeter_interior_shell_geometry, unit_box, 0, -building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, rear_windows, false, 0.0, floor_y, rear_balcony_doors)
