@@ -9496,7 +9496,7 @@ func _apply_building_paint_visuals(
 		return false
 	var active_building_body_type := str(building.get_meta("building_body_type", building_body_type))
 	var is_skyscraper_body := active_building_body_type == "Skyscraper Body"
-	var exterior_material_surface_index := 2 if is_skyscraper_body else 0
+	var exterior_material_surface_index := 1 if is_skyscraper_body else 0
 	var exterior_material: Material
 	if is_skyscraper_body:
 		# The skyscraper's exterior-paint slot is deliberately disabled.
@@ -9557,11 +9557,11 @@ func _apply_building_paint_visuals(
 		stair_structure.set_meta("stair_structure_gradient_enabled", next_interior_gradient_enabled)
 		stair_structure.set_meta("stair_structure_gradient_color", "#" + next_interior_gradient_color.to_html(false).to_upper())
 		stair_structure.set_meta("stair_structure_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
-	# Conventional buildings carry the room-facing perimeter finish as surface 3
+	# Conventional buildings carry the room-facing perimeter finish as surface 2
 	# of the combined shell mesh. It shares the same paint material as
 	# the straight interior partitions so paint changes remain visually unified.
-	if exterior_visual.mesh != null and exterior_visual.mesh.get_surface_count() > 3:
-		exterior_visual.set_surface_override_material(3, interior_material)
+	if not is_skyscraper_body and exterior_visual.mesh != null and exterior_visual.mesh.get_surface_count() > 2:
+		exterior_visual.set_surface_override_material(2, interior_material)
 		exterior_visual.set_meta("perimeter_inner_shell_uses_shared_interior_paint", true)
 
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()

@@ -32,8 +32,8 @@ func _validate_facade_clearance(factory: Node3D) -> bool:
 	var visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if building == null or visual == null or visual.mesh == null:
 		return _fail("The square building and combined facade mesh must be present.")
-	if visual.mesh.get_surface_count() != 4:
-		return _fail("The facade mesh must include its room-facing surface.")
+	if visual.mesh.get_surface_count() != 3:
+		return _fail("The facade mesh must contain the continuous concrete shell, structural details and room-facing shell finish.")
 
 	var footprint: Vector2 = factory.get("building_size")
 	var front_piers: Array = building.get_meta("long_facade_pier_x_positions", [])
