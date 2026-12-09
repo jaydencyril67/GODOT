@@ -957,8 +957,15 @@ func _run_test_factory_test() -> void:
 	var external_stair_details := building.find_child("ExternalStairStepAndPortalDetails", true, false) as MeshInstance3D
 	var window_frames := building.find_child("TestBuildingWindowFrames", true, false) as MeshInstance3D
 	var stair_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
+	var stair_structure := building.find_child("InternalStairStructure", true, false) as MeshInstance3D
+	var interior_wall_visual_for_stairs := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	var stair_structure_material := stair_structure.material_override as StandardMaterial3D if stair_structure != null else null
+	var interior_wall_paint_material := interior_wall_visual_for_stairs.get_surface_override_material(0) as StandardMaterial3D if interior_wall_visual_for_stairs != null else null
 	if stair_floors == null or stair_railings == null or window_frames == null:
 		_fail("The staircase finish surfaces and railings must both exist.")
+		return
+	if stair_structure == null or stair_structure_material == null or interior_wall_paint_material == null or stair_structure_material != interior_wall_paint_material or not bool(stair_structure.get_meta("stair_structure_uses_interior_wall_material", false)):
+		_fail("The staircase structure must use the selected interior wall paint material, never the exterior building-body finish.")
 		return
 	var stair_finish_material := stair_floors.get_surface_override_material(4) as ShaderMaterial
 	var stair_rail_palette_material := stair_railings.material_override as StandardMaterial3D
@@ -1332,22 +1339,23 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("window_frame_component_count", -1)) != 724:
 		_fail("Every window opening must have four integrated frame rails.")
 		return
-	var glazing_visual := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
-	if glazing_visual == null or glazing_visual.mesh == null or glazing_visual.mesh.get_surface_count() != 1:
-		_fail("All window panes must share one combined glazing mesh surface.")
+	var glazing_visual := building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
+	var fixed_glazing_material := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
+	var conventional_body_material := building_visual.get_surface_override_material(0) as StandardMaterial3D
+	if (
+		glazing_visual != null
+		or conventional_body_material == null
+		or int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
+		or int(building.get_meta("front_entry_upper_body_panel_count", -1)) != 1
+		or int(building.get_meta("front_entry_body_panel_count", -1)) != 3
+		or str(building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
+		or str(building.get_meta("front_entry_solid_side_panel_finish_profile", "")) != "conventional_exterior_body_panels"
+		or conventional_body_material.albedo_color.to_html(false).to_upper() != str(building_visual.get_meta("exterior_paint_color", "")).to_upper()
+	):
+		_fail("The conventional entrance must have two body-material side infills and one solid upper body panel, with no separate transom glass.")
 		return
-	var fixed_glazing_material := glazing_visual.material_override as ShaderMaterial
-	if fixed_glazing_material == null or fixed_glazing_material != SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material() or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")) or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
-		_fail("Every fixed facade window and entrance pane must use the shared opaque blue reflective architectural glazing.")
-		return
-	if int(glazing_visual.get_meta("pane_count", -1)) != 1:
-		_fail("The static entrance glazing must contain only the narrow transom above the door.")
-		return
-	if int(glazing_visual.get_meta("window_pane_count", -1)) != 0 or int(glazing_visual.get_meta("entrance_panel_count", -1)) != 1 or str(glazing_visual.get_meta("static_glazing_role", "")) != "entrance_transom_only":
-		_fail("The static glazing mesh must contain only the entrance transom; the areas beside the door must be opaque building wall panels.")
-		return
-	if int(glazing_visual.get_meta("fixed_mesh_panel_count", -1)) != 1:
-		_fail("Only the single entrance transom may remain in the static glazing surface.")
+	if fixed_glazing_material == null or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")):
+		_fail("The shared opaque blue architectural-glass material must remain available for actual building windows.")
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 362 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:
@@ -1510,27 +1518,24 @@ func _run_test_factory_test() -> void:
 		_fail("Long-wall windows must derive from room centres while end-wall spacing and vertical alignment remain consistent.")
 		return
 
-	var glazing_material := glazing_visual.material_override as ShaderMaterial
+	var glazing_material := fixed_glazing_material
 	if glazing_material == null or glazing_material.shader == null or not glazing_material.shader.code.contains("depth_draw_opaque"):
-		_fail("Window glazing must use one shared opaque shader material without textures.")
+		_fail("Window panes must use one shared opaque shader material without textures.")
 		return
 	if glazing_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_metallic")), 0.16) or bool(glazing_material.get_shader_parameter("module_grid_enabled")):
-		_fail("Fixed facade windows and entrance panes must use the shared blue reflective glazing finish without the curtain-wall module grid.")
+		_fail("Window panes must retain the shared blue reflective glazing finish without the curtain-wall module grid.")
 		return
-	if not is_equal_approx(float(glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or str(glazing_visual.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or str(glazing_visual.get_meta("finish_detail_stage", "")) != "5.6":
-		_fail("Fixed glazing must retain the shared PBR glazing response.")
-		return
-	if glazing_visual.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or glazing_visual.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
-		_fail("Glazing must not introduce real-time shadow or GI rendering cost.")
+	if not is_equal_approx(float(glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2"):
+		_fail("The shared window-glass material must retain its PBR reflection response.")
 		return
 	if not bool(building.get_meta("stage_3_2_preserved", false)):
 		_fail("Stage 3.3 must preserve all Stage 3.2 window glazing.")
 		return
-	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 1:
-		_fail("The selected Metal doors must retain only the top transom as fixed entrance glazing.")
+	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 0:
+		_fail("The selected solid Metal doors and all fixed entrance infills must contain no glass.")
 		return
-	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 1 or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2:
-		_fail("The entrance must have two solid wall infills beside its paired solid Metal door leaves, with no fixed side glass.")
+	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2:
+		_fail("The entrance must retain two solid body side panels and paired solid Metal door leaves, with no fixed entrance glass.")
 		return
 	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
 		_fail("The main entrance must have two glazed sliding door leaves.")
@@ -1561,7 +1566,7 @@ func _run_test_factory_test() -> void:
 		return
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "no_projecting_entrance_canopy":
 		_fail("The entrance must keep its integrated frame without restoring a projecting canopy.")
-	if int(factory.get_meta("building_render_batch_count", -1)) != 19:
+	if int(factory.get_meta("building_render_batch_count", -1)) != 18:
 		_fail("The conventional building must use nineteen batches, including the separate perimeter inner shell and window-detail batches.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
@@ -1584,7 +1589,7 @@ func _run_test_factory_test() -> void:
 	for building_child in building.get_children():
 		if building_child is MeshInstance3D:
 			building_mesh_instance_count += 1
-	if building_mesh_instance_count != 8:
+	if building_mesh_instance_count != 7:
 		_fail("The building must retain eight combined mesh nodes, including room identity boards, with the flat ceiling merged into the shared interior-wall mesh.")
 		return
 	var door_system := building.find_child("EntranceDoorSystem", true, false) as Node3D

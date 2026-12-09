@@ -30,8 +30,8 @@ static func create_glass_material() -> ShaderMaterial:
 
 
 static func create_vision_glass_material() -> ShaderMaterial:
-	# Conventional windows, fixed entrance panes, elevator glazing, balcony
-	# guards and balcony sliders intentionally share the exact skyscraper glass.
+	# Conventional windows, elevator glazing, balcony guards and balcony sliders
+	# intentionally share the exact skyscraper glass. Entrance infills are body panels.
 	return create_skyscraper_blue_glass_material()
 
 
@@ -88,6 +88,22 @@ static func append_planar_glass_panel(
 		tool.set_normal(face_normal)
 		tool.set_uv(uvs[point_index])
 		tool.add_vertex(points[point_index])
+
+
+static func append_facade_body_panel(
+	tool: SurfaceTool,
+	axis: int,
+	fixed_position: float,
+	start: float,
+	finish: float,
+	bottom_y: float,
+	top_y: float
+) -> void:
+	# Entrance infills are part of the continuous curtain wall, not standalone
+	# glass quads. Reuse the facade plane offset and building-local UVs verbatim.
+	if finish - start <= 0.005 or top_y - bottom_y <= 0.005:
+		return
+	_append_planar_quad(tool, axis, fixed_position, start, finish, bottom_y, top_y)
 
 
 static func append_facade(

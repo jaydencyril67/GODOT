@@ -48,7 +48,7 @@ const WINDOW_FRAME_DEPTH := 0.12
 const GLASS_PANE_DEPTH := 0.04
 const SKYSCRAPER_AWNING_WINDOW_WIDTH_METRES := 1.10
 const SKYSCRAPER_AWNING_WINDOW_HEIGHT_METRES := 1.05
-const SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE := 0.383972
+const SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE := 0.523599
 const SKYSCRAPER_AWNING_WINDOW_TRANSITION_SECONDS := 0.42
 const SKYSCRAPER_AWNING_WINDOW_INTERACTION_INSET_METRES := 0.065
 const CURTAINWALL_TILE_PITCH_METRES := SkyscraperFacadeBuilder.TILE_PITCH_METRES
@@ -1869,10 +1869,15 @@ func _build_test_factory_building() -> void:
 	var entrance_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if entrance_is_sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
 	var entrance_pair_width := entrance_leaf_width * 2.0
 	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "paired_synchronized_push_pull_swing"
-	building.set_meta("front_entry_glass_panel_count", 1 + (2 if entrance_uses_glazing else 0))
-	building.set_meta("front_entry_fixed_glass_panel_count", 1)
+	building.set_meta("front_entry_glass_panel_count", 2 if entrance_uses_glazing else 0)
+	building.set_meta("front_entry_fixed_glass_panel_count", 0)
 	building.set_meta("front_entry_solid_side_panel_count", 2)
-	building.set_meta("front_entry_solid_side_panel_finish_profile", "opaque_conventional_exterior_wall_infill" if building_body_type == "Conventional Body" else "opaque_skyscraper_graphite_body_panel_infill")
+	building.set_meta("front_entry_solid_side_panel_finish_profile", "conventional_exterior_body_panels" if building_body_type == "Conventional Body" else "shared_skyscraper_curtainwall_body_panels")
+	building.set_meta("front_entry_upper_body_panel_count", 1)
+	building.set_meta("front_entry_body_panel_count", 3)
+	building.set_meta("front_entry_upper_panel_finish_profile", "conventional_exterior_body_material" if building_body_type == "Conventional Body" else "same_shared_skyscraper_curtainwall_material_and_uvs")
+	building.set_meta("front_entry_side_and_header_panels_share_curtainwall_material", building_body_type == "Skyscraper Body")
+	building.set_meta("front_entry_body_panel_collision_included", true)
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
 	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
@@ -2016,7 +2021,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_partition_door_opening_height_metres", ROOM_DOOR_HEIGHT)
 	building.set_meta("interior_partition_door_header_height_metres", maxf(0.0, PARTITION_HEIGHT - ROOM_DOOR_HEIGHT))
 	building.set_meta("interior_partition_door_header_count", total_room_door_count + (floor_count * (elevator_count + staircase_count) if floor_count > 1 else 0))
-	building.set_meta("architecture_render_batches", 19)
+	building.set_meta("architecture_render_batches", 18)
 	building.set_meta("room_identity_render_batch_count", 1)
 	building.set_meta("room_identity_room_count", total_room_count)
 	building.set_meta("room_identity_floor_count", floor_count)
@@ -2163,8 +2168,6 @@ func _build_test_factory_building() -> void:
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_frame_geometry := SurfaceTool.new()
 	window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glass_geometry := SurfaceTool.new()
-	glass_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glazing_collision_geometry := SurfaceTool.new()
 	glazing_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glazing_collision_mesh: ArrayMesh
@@ -2402,12 +2405,9 @@ func _build_test_factory_building() -> void:
 			facade_graphite_geometry,
 			unit_box
 		)
-	var entrance_opaque_panel_geometry: SurfaceTool = geometry
-	if building_body_type == "Skyscraper Body":
-		entrance_opaque_panel_geometry = facade_graphite_geometry
 	_append_stage_3_3_entrance_detail(
-		facade_secondary_geometry, entrance_opaque_panel_geometry,
-		glass_geometry, glazing_collision_geometry, unit_box
+		facade_secondary_geometry, geometry, skyscraper_curtainwall_geometry,
+		glazing_collision_geometry, unit_box
 	)
 	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
@@ -2592,11 +2592,6 @@ func _build_test_factory_building() -> void:
 		return
 	combined_mesh = _apply_building_space_planar_uvs(combined_mesh)
 
-	glass_geometry.index()
-	var glazing_mesh := glass_geometry.commit()
-	if glazing_mesh == null or glazing_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Combined planar entrance glazing mesh could not be generated.")
-		return
 	glazing_collision_geometry.generate_normals()
 	glazing_collision_geometry.index()
 	glazing_collision_mesh = glazing_collision_geometry.commit()
@@ -2728,6 +2723,9 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("operable_window_panel_role", "full_size_shared_facade_panel_module")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "same_shared_facade_panel_material_color_reflection_and_plane_no_separate_window_signature")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_difference", 0.0)
+		curtainwall_visual.set_meta("entrance_body_panel_count", 3)
+		curtainwall_visual.set_meta("entrance_side_and_header_panels_share_body_material", true)
+		curtainwall_visual.set_meta("entrance_body_panel_uv_profile", "same_building_local_planar_uvs_as_continuous_facade")
 		building.add_child(curtainwall_visual)
 
 		building.set_meta("curtainwall_glass_render_batch_count", 1)
@@ -2975,7 +2973,10 @@ func _build_test_factory_building() -> void:
 		var external_stair_structure := MeshInstance3D.new()
 		external_stair_structure.name = "InternalStairStructure"
 		external_stair_structure.mesh = external_stair_mesh
-		external_stair_structure.material_override = exterior_concrete_material
+		external_stair_structure.material_override = interior_wall_material
+		external_stair_structure.set_meta("stair_structure_finish_profile", "selected_interior_wall_paint")
+		external_stair_structure.set_meta("stair_structure_uses_interior_wall_material", true)
+		external_stair_structure.set_meta("stair_structure_color", "#" + interior_paint_color.to_html(false).to_upper())
 		external_stair_structure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		external_stair_structure.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		internal_stair_root.add_child(external_stair_structure)
@@ -3094,35 +3095,6 @@ func _build_test_factory_building() -> void:
 		window_frame_visual.set_meta("shared_metalwork_batch", true)
 		building.add_child(window_frame_visual)
 
-	var glazing_material: Material = _create_conventional_vision_glass_material()
-
-	var glazing_visual := MeshInstance3D.new()
-	glazing_visual.name = "TestBuildingGlazing"
-	glazing_visual.mesh = glazing_mesh
-	glazing_visual.material_override = glazing_material
-	glazing_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glazing_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	glazing_visual.set_meta("pane_count", 1)
-	glazing_visual.set_meta("window_pane_count", 0)
-	glazing_visual.set_meta("static_glazing_role", "entrance_transom_only")
-	glazing_visual.set_meta("entrance_panel_count", 1)
-	glazing_visual.set_meta("fixed_mesh_panel_count", 1)
-	glazing_visual.set_meta("surface_count", glazing_mesh.get_surface_count())
-	glazing_visual.set_meta("texture_count", 0)
-	glazing_visual.set_meta("glazing_tint_profile", "blue_reflective_opaque_architectural_glass")
-	glazing_visual.set_meta("finish_detail_stage", "5.6")
-	var glazing_material_profile := _get_building_glass_profile_name()
-	glazing_visual.set_meta("glazing_material_profile", glazing_material_profile)
-	glazing_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
-	glazing_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
-	glazing_visual.set_meta("glazing_collision_retains_original_panel_depth", true)
-	glazing_visual.set_meta("glazing_surface_base_tint", "#4F91B2")
-	glazing_visual.set_meta("glazing_surface_metallic", 0.16)
-	glazing_visual.set_meta("glazing_surface_roughness", 0.22)
-	glazing_visual.set_meta("glazing_surface_specular", 0.72)
-	glazing_visual.set_meta("glazing_surface_clearcoat", 0.0)
-	building.add_child(glazing_visual)
-
 	_build_entrance_door_system(building)
 	_build_room_door_system(building)
 	_build_room_identity_architecture(building, unit_box)
@@ -3208,7 +3180,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("stair_ramp_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("stair_landing_collision_nodes", (floor_count - 1) * 2)
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
-	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
+	building.set_meta("glass_mesh_surface_count", 0)
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
 	building.set_meta("combined_collision_mesh_surface_count", shell_collision_mesh.get_surface_count() + interior_collision_mesh.get_surface_count())
 	building.set_meta("shell_collision_mesh_surface_count", shell_collision_mesh.get_surface_count())
@@ -3217,7 +3189,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
 	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
 	building.set_meta("balcony_door_interaction_shape_count", balcony_door_interaction_shapes.size())
-	var body_render_batch_base := 18 if not balcony_data.is_empty() else 17
+	var body_render_batch_base := 17 if not balcony_data.is_empty() else 16
 	var separated_perimeter_finish_batch_count := 2 if building_body_type == "Conventional Body" else 0
 	set_meta("building_render_batch_count", body_render_batch_base + separated_perimeter_finish_batch_count + (2 if building_body_type == "Skyscraper Body" else 0))
 	set_meta("building_collision_body_count", 1)
@@ -4452,19 +4424,22 @@ func _append_short_facade_band(
 
 func _append_stage_3_3_entrance_detail(
 	facade_detail_tool: SurfaceTool,
-	opaque_panel_tool: SurfaceTool,
-	glass_tool: SurfaceTool,
+	body_panel_tool: SurfaceTool,
+	curtainwall_panel_tool: SurfaceTool,
 	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
-	# The front entrance is on positive Z. Moving door leaves are separate animated
-	# bodies; this helper builds the fixed portal frame, opaque side-wall infills
-	# and the narrow glass transom above the door.
+	# Moving door leaves remain independent. Every fixed entrance infill is now
+	# part of the building body: conventional masonry or the actual skyscraper
+	# curtain-wall batch, never a separate blue-glass transom or graphite box.
 	var entry_frame_z := building_size.y * 0.5 + 0.22
 	var pane_z := building_size.y * 0.5 + 0.075
+	var is_skyscraper := building_body_type == "Skyscraper Body"
+	var collision_panel_z := pane_z
+	if is_skyscraper:
+		collision_panel_z = building_size.y * 0.5 + SkyscraperFacadeBuilder.GLAZING_FACE_OFFSET_METRES
 
-	# The full portal remains 7.04 m wide. The moving pair stays central;
-	# both spaces beside the doors are solid parts of the building body.
+	# The portal remains 7.04 m wide, with the paired doors centred in it.
 	var moving_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if room_door_type == "Sliding" else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
 	var side_panel_inner_edge := moving_leaf_width
 	var side_panel_width := 3.52 - side_panel_inner_edge
@@ -4476,30 +4451,38 @@ func _append_stage_3_3_entrance_detail(
 		_append_box(facade_detail_tool, unit_box, Vector3(0.10, 2.74, 0.16),
 			Vector3(mullion_x, 1.43, entry_frame_z))
 
-	# Opaque side infills use the building's own wall/body material. Conventional
-	# bodies receive exterior wall panels; skyscrapers receive graphite body panels.
+	# Side infills share the exact body finish. Skyscraper infills use the same
+	# continuous facade material and building-local UVs as all surrounding panels.
 	for side_center_x in [-side_panel_center, side_panel_center]:
-		_append_box(
-			opaque_panel_tool, unit_box,
+		var side_panel_start := side_center_x - side_panel_width * 0.5
+		var side_panel_finish := side_center_x + side_panel_width * 0.5
+		if is_skyscraper:
+			SkyscraperFacadeBuilder.append_facade_body_panel(
+				curtainwall_panel_tool, 0, building_size.y * 0.5,
+				side_panel_start, side_panel_finish, 0.15, 2.65
+			)
+		else:
+			_append_box(body_panel_tool, unit_box,
+				Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
+				Vector3(side_center_x, 1.40, pane_z))
+		_append_box(collision_tool, unit_box,
 			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
-			Vector3(side_center_x, 1.40, pane_z)
-		)
-		_append_box(
-			collision_tool, unit_box,
-			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
-			Vector3(side_center_x, 1.40, pane_z)
-		)
+			Vector3(side_center_x, 1.40, collision_panel_z))
 
-	# Keep only the narrow transom glazing above the entrance doors.
-	SkyscraperFacadeBuilder.append_planar_glass_panel(
-		glass_tool,
-		Vector3(0.0, 3.05, pane_z + GLASS_PANE_DEPTH * 0.5),
-		Vector3.RIGHT, 6.78, 0.34, Vector3.BACK
-	)
-	_append_box(
-		collision_tool, unit_box, Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
-		Vector3(0.0, 3.05, pane_z)
-	)
+	# Replace the former transom with a solid conventional body panel or a true
+	# continuation of the same skyscraper curtain-wall panel surface.
+	if is_skyscraper:
+		SkyscraperFacadeBuilder.append_facade_body_panel(
+			curtainwall_panel_tool, 0, building_size.y * 0.5,
+			-3.39, 3.39, 2.88, 3.22
+		)
+	else:
+		_append_box(body_panel_tool, unit_box,
+			Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
+			Vector3(0.0, 3.05, pane_z))
+	_append_box(collision_tool, unit_box,
+		Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
+		Vector3(0.0, 3.05, collision_panel_z))
 
 
 
@@ -7944,6 +7927,7 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 		if room_panel_count < 1 or room_panel_count > 3:
 			missing_room_ids.append(validation_room_id)
 	building.set_meta("skyscraper_awning_window_room_coverage_complete", missing_room_ids.is_empty() and room_window_counts.size() == room_door_data.size())
+	building.set_meta("skyscraper_awning_window_max_open_angle_degrees", rad_to_deg(SKYSCRAPER_AWNING_WINDOW_MAX_OPEN_ANGLE))
 	building.set_meta("skyscraper_awning_window_missing_rooms", missing_room_ids)
 	building.set_meta("skyscraper_awning_window_room_panel_counts", room_window_counts)
 	building.set_meta("skyscraper_awning_window_room_panel_ids", room_window_panels)

@@ -31,8 +31,32 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	if building == null or facade == null or facade.mesh == null or operable_panels == null or operable_panels.multimesh == null:
 		_fail("The skyscraper curtain wall and its real operable window-panel system must both be generated.")
 		return
-	if int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2 or str(building.get_meta("front_entry_solid_side_panel_finish_profile", "")) != "opaque_skyscraper_graphite_body_panel_infill" or int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 1:
-		_fail("The skyscraper entrance must replace both side-glass panes with opaque panels matching its graphite body structure, leaving only the top transom.")
+	if (
+		int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2
+		or str(building.get_meta("front_entry_solid_side_panel_finish_profile", "")) != "shared_skyscraper_curtainwall_body_panels"
+		or int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
+		or int(building.get_meta("front_entry_upper_body_panel_count", -1)) != 1
+		or int(building.get_meta("front_entry_body_panel_count", -1)) != 3
+		or not bool(building.get_meta("front_entry_side_and_header_panels_share_curtainwall_material", false))
+		or int(facade.get_meta("entrance_body_panel_count", -1)) != 3
+		or not bool(facade.get_meta("entrance_side_and_header_panels_share_body_material", false))
+	):
+		_fail("The skyscraper entrance infills must be integrated into the continuous curtain-wall material and UV mapping.")
+		return
+	var footprint: Vector2 = building.get_meta("footprint_metres", Vector2.ZERO)
+	var facade_plane_z := footprint.y * 0.5 + SkyscraperFacadeBuilderScript.GLAZING_FACE_OFFSET_METRES
+	var entry_leaf_width := float(building.get_meta("front_entry_door_leaf_width_metres", 0.0))
+	var side_panel_width := 3.52 - entry_leaf_width
+	if (
+		not _mesh_contains_facade_body_panel(facade.mesh as ArrayMesh, facade_plane_z, -3.52, -entry_leaf_width, 0.15, 2.65)
+		or not _mesh_contains_facade_body_panel(facade.mesh as ArrayMesh, facade_plane_z, entry_leaf_width, 3.52, 0.15, 2.65)
+		or not _mesh_contains_facade_body_panel(facade.mesh as ArrayMesh, facade_plane_z, -3.39, 3.39, 2.88, 3.22)
+		or not is_equal_approx(float(building.get_meta("front_entry_solid_side_panel_width_metres", side_panel_width)), side_panel_width)
+	):
+		_fail("The entrance infills must be actual curtain-wall geometry with exact facade-local UV coordinates.")
+		return
+	if not is_equal_approx(float(building.get_meta("skyscraper_awning_window_max_open_angle_degrees", 0.0)), 30.0):
+		_fail("Operable skyscraper awning windows must open to thirty degrees.")
 		return
 	var short_elevation_openings: Array = factory.call("_get_skyscraper_full_height_openings", 1, false)
 	if not short_elevation_openings.is_empty():
@@ -120,6 +144,36 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 
 	print("SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _mesh_contains_facade_body_panel(
+	mesh: ArrayMesh,
+	plane_z: float,
+	start: float,
+	finish: float,
+	bottom_y: float,
+	top_y: float
+) -> bool:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return false
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	if vertices.is_empty() or vertices.size() != uvs.size():
+		return false
+	var corners: Array[Vector3] = [
+		Vector3(start, bottom_y, plane_z), Vector3(finish, bottom_y, plane_z),
+		Vector3(finish, top_y, plane_z), Vector3(start, top_y, plane_z)
+	]
+	for expected in corners:
+		var found := false
+		for index in range(vertices.size()):
+			if vertices[index].distance_to(expected) <= 0.001 and uvs[index].distance_to(Vector2(expected.x, expected.y)) <= 0.001:
+				found = true
+				break
+		if not found:
+			return false
+	return true
 
 
 func _fail(message: String) -> void:

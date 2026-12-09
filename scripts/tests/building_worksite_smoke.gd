@@ -1024,7 +1024,7 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_awning_windows := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindows", true, false) as MultiMeshInstance3D
 	var skyscraper_awning_hardware := rebuilt_building.find_child("TestBuildingSkyscraperAwningWindowInteriorHardware", true, false) as MultiMeshInstance3D
 	var skyscraper_shaft_walls := rebuilt_building.find_child("ElevatorShaftOpaqueWallPanels", true, false) as MeshInstance3D
-	var fixed_glass_material := skyscraper_glazing.material_override as ShaderMaterial if skyscraper_glazing != null else null
+	var fixed_glass_material := skyscraper_curtainwall.material_override as ShaderMaterial if skyscraper_curtainwall != null else null
 	var shaft_wall_material := skyscraper_shaft_walls.material_override as StandardMaterial3D if skyscraper_shaft_walls != null else null
 	var operable_glass_material := skyscraper_windows.material_override as StandardMaterial3D if skyscraper_windows != null else null
 	var awning_glass_material := skyscraper_awning_windows.material_override as ShaderMaterial if skyscraper_awning_windows != null else null
@@ -1076,8 +1076,8 @@ func _run_building_worksite_test() -> void:
 		and awning_glass_material.get_shader_parameter("module_grid_enabled") == false
 		and is_zero_approx(float(awning_glass_material.get_shader_parameter("panel_tint_variation")))
 	)
-	if skyscraper_glazing == null or not fixed_glass_matches_shared_blue_glass or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_walls == null or rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) != null or not shaft_wall_matches_opaque_interior_finish:
-		_fail("The entrance keeps shared blue glazing while the internal elevator shaft uses opaque painted wall panels.")
+	if skyscraper_glazing != null or not fixed_glass_matches_shared_blue_glass or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_walls == null or rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) != null or not shaft_wall_matches_opaque_interior_finish or not bool(rebuilt_building.get_meta("front_entry_side_and_header_panels_share_curtainwall_material", false)):
+		_fail("The skyscraper entrance must be integrated into the continuous curtain wall with no separate transom mesh; the elevator shaft remains opaque painted wall.")
 		return
 	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
 		_fail("Skyscraper awning panes and interior handles must use two instanced render batches; the glass batch must reuse the exact curtain-wall shader material with instance-transform facade UV reconstruction.")
@@ -1146,7 +1146,13 @@ func _run_building_worksite_test() -> void:
 	factory.call("_set_skyscraper_awning_window_progress", 1.0, 0)
 	var opened_awning_transforms: Array = factory.get("skyscraper_awning_window_transforms")
 	var opened_awning_transform: Transform3D = opened_awning_transforms[0]
+	var base_awning_transforms: Array = factory.get("skyscraper_awning_window_base_transforms")
+	var base_awning_transform: Transform3D = base_awning_transforms[0] if not base_awning_transforms.is_empty() else Transform3D.IDENTITY
+	var actual_awning_open_angle := absf((base_awning_transform.basis.inverse() * opened_awning_transform.basis).get_euler().x)
 	var awning_outward_normal: Vector3 = first_awning_record.get("outward_normal", Vector3.BACK)
+	if not is_equal_approx(actual_awning_open_angle, deg_to_rad(30.0)):
+		_fail("The operable skyscraper window must reach the full thirty-degree opening angle.")
+		return
 	var first_awning_height := float(first_awning_record.get("height", 1.05))
 	var first_awning_collision := awning_collision_shapes[0] as CollisionShape3D
 	var first_awning_interaction_shape := awning_interaction_shapes[0] as CollisionShape3D
@@ -1494,7 +1500,6 @@ func _run_building_worksite_test() -> void:
 		"TestBuildingInteriorFloors",
 		"TestBuildingInteriorWalls",
 		"TestBuildingStairRailings",
-		"TestBuildingGlazing",
 		"AllRoomDoorsMultiMesh",
 		"TestBuildingCollision"
 	]:
@@ -1613,18 +1618,45 @@ func _run_building_worksite_test() -> void:
 	var dark_window_frame_material := dark_windows.material_override as StandardMaterial3D if dark_windows != null else null
 	var conventional_window_glass := conventional_building.find_child("TestBuildingOpenableWindowGlass", true, false) as MultiMeshInstance3D if conventional_building != null else null
 	var conventional_window_glass_material := conventional_window_glass.material_override as ShaderMaterial if conventional_window_glass != null else null
-	var dark_fixed_material := dark_fixed_glazing.material_override as ShaderMaterial if dark_fixed_glazing != null else null
+	var dark_fixed_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
 	var dark_shaft_material := dark_shaft_walls.material_override as StandardMaterial3D if dark_shaft_walls != null else null
 	var shared_building_glass_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
-	if dark_windows == null or dark_window_frame_material == null or not dark_window_frame_material.vertex_color_use_as_albedo or not is_equal_approx(dark_window_frame_material.roughness, 0.42) or not is_equal_approx(dark_window_frame_material.metallic, 0.56) or conventional_window_glass == null or conventional_window_glass_material == null or conventional_window_glass_material != shared_building_glass_material or conventional_window_glass_material != dark_fixed_material or dark_fixed_glazing == null or dark_shaft_walls == null or dark_shaft_material == null or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false)) or not bool(dark_fixed_glazing.get_meta("glazing_material_shared_across_all_building_glass", false)) or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true or dark_fixed_glazing == null or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#4F91B2") or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or dark_shaft_material.albedo_color != Color("#E5E1D8") or not is_equal_approx(dark_shaft_material.roughness, 0.84) or not is_zero_approx(dark_shaft_material.metallic) or str(dark_shaft_walls.get_meta("shaft_wall_finish_profile", "")) != "matte_painted_interior_plaster" or not bool(dark_shaft_walls.get_meta("glazing_replaced", false)):
-		_fail("Conventional windows and fixed entrance panes retain shared blue glazing; the internal elevator shaft uses opaque painted wall panels.")
+	if (
+	dark_windows == null or dark_window_frame_material == null
+	or not dark_window_frame_material.vertex_color_use_as_albedo
+	or not is_equal_approx(dark_window_frame_material.roughness, 0.42)
+	or not is_equal_approx(dark_window_frame_material.metallic, 0.56)
+	or conventional_window_glass == null or conventional_window_glass_material == null
+	or conventional_window_glass_material != shared_building_glass_material
+	or conventional_window_glass_material != dark_fixed_material
+	or dark_fixed_glazing != null or dark_shaft_walls == null or dark_shaft_material == null
+	or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false))
+	or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22)
+	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16)
+	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72)
+	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30)
+	or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
+	or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true
+	or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+	or int(conventional_building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
+	or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
+	or not bool(conventional_building.get_meta("front_entry_body_panel_collision_included", false))
+	or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+	or dark_shaft_material.albedo_color != Color("#E5E1D8")
+	or not is_equal_approx(dark_shaft_material.roughness, 0.84)
+	or not is_zero_approx(dark_shaft_material.metallic)
+	or str(dark_shaft_walls.get_meta("shaft_wall_finish_profile", "")) != "matte_painted_interior_plaster"
+	or not bool(dark_shaft_walls.get_meta("glazing_replaced", false))
+):
+	_fail("Conventional windows retain shared blue glass, while entrance infills use opaque body material and the elevator shaft remains painted wall.")
 		return
 	var conventional_window_pane_mesh := conventional_window_glass.multimesh.mesh as ArrayMesh if conventional_window_glass.multimesh != null else null
 	if conventional_window_pane_mesh == null or not _mesh_surface_triangles_are_xy_planes(conventional_window_pane_mesh, 0):
 		_fail("Every conventional operable window pane must be a planar glass surface, not a depth-bearing box mesh.")
 		return
-	if int(dark_fixed_glazing.get_meta("pane_count", -1)) != 1 or not bool(dark_fixed_glazing.get_meta("glazing_collision_retains_original_panel_depth", false)) or not _mesh_surface_triangles_are_xy_planes(dark_fixed_glazing.mesh as ArrayMesh, 0):
-		_fail("Only the entrance transom must remain as planar glazing; the two side areas must be opaque wall panels with collision.")
+	if dark_fixed_glazing != null or int(conventional_building.get_meta("front_entry_upper_body_panel_count", -1)) != 1 or int(conventional_building.get_meta("front_entry_body_panel_count", -1)) != 3:
+		_fail("The conventional entrance upper and side infills must be solid body panels with collision; no separate transom-glass mesh may remain.")
 		return
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
@@ -1654,10 +1686,10 @@ func _run_building_worksite_test() -> void:
 
 	var legacy_glass_type_building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var legacy_glass_type_visual := legacy_glass_type_building.find_child("TestBuildingGlazing", true, false) as MeshInstance3D if legacy_glass_type_building != null else null
-	var legacy_glass_type_material := legacy_glass_type_visual.material_override as ShaderMaterial if legacy_glass_type_visual != null else null
+	var legacy_glass_type_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
 	var legacy_glass_type_ignored: Dictionary = paint_only_engine.call("apply_configuration", factory, {"glass_type": "Transparent"})
 	await process_frame
-	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_material == null or legacy_glass_type_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not legacy_glass_type_material.shader.code.contains("depth_draw_opaque"):
+	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_visual != null or legacy_glass_type_material == null or legacy_glass_type_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not legacy_glass_type_material.shader.code.contains("depth_draw_opaque"):
 		_fail("Legacy Glass Type data must be ignored without rebuilding the current balcony-enabled building or recoloring its opaque blue reflective windows.")
 		return
 
