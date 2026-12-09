@@ -18,7 +18,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test-selection:
+    name: Select smoke tests for changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      selected_tests: \${{ steps.plan.outputs.selected_tests }}
+      run_project_validation: \${{ steps.plan.outputs.run_project_validation }}
+      run_main_scene: \${{ steps.plan.outputs.run_main_scene }}
+    steps:
+      - name: Check out repository and fetch comparison history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate smoke-test selection rules
+        run: python3 scripts/ci/select_smoke_tests.py --self-test
+
+      - name: Select tests affected by this change
+        id: plan
+        env:
+          EVENT_NAME: \${{ github.event_name }}
+          EVENT_PATH: \${{ github.event_path }}
+        run: python3 scripts/ci/select_smoke_tests.py
+
   camera-worksite-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-worksite-smoke') }}
     name: Isolated Camera Creation Worksite smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -100,6 +126,8 @@ jobs:
           fi
 
   building-worksite-shape-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-shape-smoke') }}
     name: Building Worksite Square/Circle selection and two-shape catalogue
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -109,6 +137,8 @@ jobs:
       log_name: building-shape-picker-smoke.log
 
   circular-building-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'circular-building-smoke') }}
     name: Live circular building mesh, interior floor and collision generation
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -118,6 +148,8 @@ jobs:
       log_name: circular-building-smoke.log
 
   facade-opening-clearance-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'facade-opening-clearance-smoke') }}
     name: Facade opening clearance on Square and Circle buildings
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -127,6 +159,8 @@ jobs:
       log_name: facade-opening-clearance-smoke.log
 
   building-internal-layout-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-internal-layout-smoke') }}
     name: Internal elevator, staircase and corridor layout regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -136,6 +170,8 @@ jobs:
       log_name: building-internal-layout-smoke.log
 
   skyscraper-blue-glass-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'skyscraper-blue-glass-smoke') }}
     name: Skyscraper blue architectural-glass and graphite structure regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -145,6 +181,8 @@ jobs:
       log_name: skyscraper-blue-glass-smoke.log
 
   project-import-parse:
+    needs: test-selection
+    if: ${{ needs.test-selection.outputs.run_project_validation == 'true' }}
     name: Import resources and parse project
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -195,6 +233,8 @@ jobs:
           if grep -E 'Parse Error:|SCRIPT ERROR:|ERROR:|cannot connect to daemon at tcp:5037|Connection refused' godot-parse.log; then exit 1; fi
 
   research-dashboard-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'research-dashboard-smoke') }}
     name: Phone, Camera and Processor Research dashboards
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -204,6 +244,8 @@ jobs:
       log_name: research-dashboard-smoke.log
 
   project-dashboard-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
     name: Project app, fence and owned gate catalogues
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -213,6 +255,8 @@ jobs:
       log_name: project-dashboard-smoke.log
 
   ground-construction-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}
     name: Per-plot Ground surfaces and construction configuration
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -222,6 +266,8 @@ jobs:
       log_name: ground-construction-smoke.log
 
   security-building-construction-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'security-building-construction-smoke') }}
     name: Six walk-in Security Buildings and construction workforce
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -231,6 +277,8 @@ jobs:
       log_name: security-building-construction-smoke.log
 
   owned-plot-gates-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'owned-plot-gates-smoke') }}
     name: Owned plot gate catalogue, installation and three-worker crew
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -240,6 +288,8 @@ jobs:
       log_name: owned-plot-gates-smoke.log
 
   processor-worksite-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'processor-worksite-smoke') }}
     name: Processor Worksite and 3D chip preview
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -249,6 +299,8 @@ jobs:
       log_name: processor-worksite-smoke.log
 
   phone-worksite-startup-visibility-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-worksite-startup-visibility-smoke') }}
     name: Phone Worksite startup visibility isolation
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -258,6 +310,8 @@ jobs:
       log_name: phone-worksite-startup-visibility-smoke.log
 
   camera-creation-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-creation-smoke') }}
     name: Camera Creation Worksite full-project smoke test
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -267,6 +321,8 @@ jobs:
       log_name: camera-creation-worksite-smoke.log
 
   lock-screen-designer-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'lock-screen-designer-smoke') }}
     name: Hybrid lock-screen designer
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -276,6 +332,8 @@ jobs:
       log_name: lock-screen-designer-smoke.log
 
   os-phone-model-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-phone-model-smoke') }}
     name: OS handset geometry and display surface
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -285,6 +343,8 @@ jobs:
       log_name: os-worksite-phone-model-smoke.log
 
   xmorph-lock-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'xmorph-lock-screen-smoke') }}
     name: XMorph clocks, media player and notifications
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -294,6 +354,8 @@ jobs:
       log_name: xmorph-lock-screen-smoke.log
 
   pin-entry-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'pin-entry-smoke') }}
     name: Lock-screen swipe-up PIN entry
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -303,6 +365,8 @@ jobs:
       log_name: pin-entry-smoke.log
 
   home-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'home-screen-smoke') }}
     name: One UI home screen and app drawer
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -312,6 +376,8 @@ jobs:
       log_name: home-screen-smoke.log
 
   os-boot-lock-screen-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-boot-lock-screen-smoke') }}
     name: OS boot and automatic lock-screen handoff
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -321,6 +387,8 @@ jobs:
       log_name: os-boot-lock-screen-smoke.log
 
   world-globe-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-globe-smoke') }}
     name: Standalone online Earth globe
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -330,6 +398,8 @@ jobs:
       log_name: world-globe-smoke.log
 
   company-campus-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
     name: Company campus career home and phone apps
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -339,6 +409,8 @@ jobs:
       log_name: company-campus-smoke.log
  
   fence-construction-workers-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'fence-construction-workers-smoke') }}
     name: Physics-driven 10-worker fence construction crew
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -348,6 +420,8 @@ jobs:
       log_name: fence-construction-workers-smoke.log
 
   api-client-session-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'api-client-session-smoke') }}
     name: Device login session persistence and expiry
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
@@ -358,6 +432,8 @@ jobs:
 
 
   main-scene-startup:
+    needs: test-selection
+    if: ${{ needs.test-selection.outputs.run_main_scene == 'true' }}
     name: Main scene startup
     runs-on: ubuntu-latest
     timeout-minutes: 8
