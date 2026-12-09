@@ -925,6 +925,17 @@ func _run_building_worksite_test() -> void:
 	if not bool(rebuilt_building.get_meta("window_room_coverage_complete", false)) or int(rebuilt_building.get_meta("window_room_minimum_windows_per_room", 0)) < 1 or int(rebuilt_building.get_meta("window_room_owner_count", -1)) != int(rebuilt_building.get_meta("total_room_shells", -2)):
 		_fail("Every conventional room must own at least one independent operable window even when its balcony access door occupies the same facade bay.")
 		return
+	var conventional_room_window_counts: Dictionary = rebuilt_building.get_meta("room_window_counts", {})
+	for room_record in factory.get("room_door_data"):
+		var checked_room_id := str(room_record.get("room_id", ""))
+		if checked_room_id.is_empty() or int(conventional_room_window_counts.get(checked_room_id, 0)) < 1:
+			_fail("Room %s is missing its required independent facade window." % checked_room_id)
+			return
+	var main_lobby_identity: Dictionary = factory.call("_get_room_identity_profile", 0, 1.6, 0.0)
+	var main_lobby_room_id := str(main_lobby_identity.get("room_id", ""))
+	if main_lobby_room_id.is_empty() or int(conventional_room_window_counts.get(main_lobby_room_id, 0)) < 1:
+		_fail("The ground-floor main lobby must also own at least one independent facade window.")
+		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count or balcony_door_area.get_child_count() != expected_balcony_door_count:
 		_fail("Every exterior-facing room must receive one single-leaf sliding glass door and its own distinct balcony access interaction target.")
 		return
@@ -1001,6 +1012,7 @@ func _run_building_worksite_test() -> void:
 	if (
 		signf(expected_balcony_door_transform.origin.x - balcony_center_x) != expected_pocket_direction
 		or not is_equal_approx(expected_balcony_door_transform.basis.z.length(), 0.58)
+		or absf(expected_balcony_door_transform.origin.z - balcony_wall_z) >= 0.15
 	):
 		_fail("The single glass leaf must retract completely into the adjacent opaque wall pocket, away from the room window.")
 		return
