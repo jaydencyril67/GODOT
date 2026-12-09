@@ -1670,6 +1670,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_room_access_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_complete", balcony_room_access_complete)
 	var balcony_guardrail_floor_count := maxi(0, balcony_floor_count - 1)
+	building.set_meta("balcony_ground_floor_open_terrace", balcony_enabled)
 	building.set_meta("balcony_guardrail_floor_count", balcony_guardrail_floor_count)
 	building.set_meta("balcony_guardrail_edge_run_count", balcony_guardrail_floor_count * 4)
 	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count)
