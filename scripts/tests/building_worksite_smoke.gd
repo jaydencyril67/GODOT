@@ -119,12 +119,12 @@ func _run_building_worksite_test() -> void:
 		return
 	if (
 		not bool(adjusted_multifloor_result.get("ok", false))
-		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != 14
+		or int(adjusted_multifloor_result.get("configuration", {}).get("building_width_metres", -1)) != minimum_internal_core_width
 		or int(adjusted_multifloor_result.get("configuration", {}).get("building_depth_metres", -1)) != 22
-		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != 14
+		or int(vertical_access_target.applied_configuration.get("building_width_metres", -1)) != minimum_internal_core_width
 		or int(vertical_access_target.applied_configuration.get("building_depth_metres", -1)) != 22
 	):
-		_fail("The Building Engine must preserve a valid 14 × 22 m room-capacity footprint without adding the external stair tower or lift to its interior.")
+		_fail("The Building Engine must automatically adjust a 14 m footprint to the 16 m minimum required by its two internal lifts and staircase, while preserving the 22 m depth.")
 		return
 	var adjusted_floor_functions: Dictionary = adjusted_multifloor_result.get("configuration", {}).get("floor_function_availability", {})
 	if not bool(adjusted_floor_functions.get("stairs", false)) or not bool(adjusted_floor_functions.get("elevators", false)) or bool(adjusted_floor_functions.get("roof", true)) or not bool(adjusted_floor_functions.get("skyscraper_body", false)):
