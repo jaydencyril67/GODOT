@@ -12,6 +12,7 @@ from pathlib import Path
 
 ALL_TEST_JOBS = (
     "camera-worksite-smoke",
+    "building-worksite-square-only-smoke",
     "facade-opening-clearance-smoke",
     "building-internal-layout-smoke",
     "skyscraper-blue-glass-smoke",
