@@ -408,13 +408,14 @@ func _run_test_factory_test() -> void:
 		not factory_source.contains("shell_collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("shell_collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("shell_collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)")
-		or not factory_source.contains("var room_floor_collision_shape := room_floor_mesh.create_trimesh_shape()")
-		or not factory_source.contains("var corridor_floor_collision_shape := corridor_floor_mesh.create_trimesh_shape()")
-		or not factory_source.contains("var interior_wall_collision_shape := interior_wall_mesh.create_trimesh_shape()")
+		or not factory_source.contains("interior_collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)")
+		or not factory_source.contains("interior_collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)")
+		or not factory_source.contains("interior_collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)")
+		or not factory_source.contains("CircularFloorPerimeterExtensionCollision")
 		or not factory_source.contains("func _add_stair_ramp_collision(")
 		or factory_source.contains("shell_collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)")
 	):
-		_fail("Window glazing must remain in the shell collider, room floors, corridor floors and partitions must use separate trimesh colliders, and ramp-based stair collision must remain.")
+		_fail("Window glazing must remain in the shell collider, circular floor extensions need dedicated collision, and the original ramp-based stair collision must remain.")
 		return
 
 	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
