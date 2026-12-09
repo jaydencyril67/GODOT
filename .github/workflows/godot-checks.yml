@@ -23,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      selected_tests: \${{ steps.plan.outputs.selected_tests }}
-      run_project_validation: \${{ steps.plan.outputs.run_project_validation }}
-      run_main_scene: \${{ steps.plan.outputs.run_main_scene }}
+      selected_tests: ${{ steps.plan.outputs.selected_tests }}
+      run_project_validation: ${{ steps.plan.outputs.run_project_validation }}
+      run_main_scene: ${{ steps.plan.outputs.run_main_scene }}
     steps:
       - name: Check out repository and fetch comparison history
         uses: actions/checkout@v7
@@ -38,8 +38,8 @@ jobs:
       - name: Select tests affected by this change
         id: plan
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          EVENT_PATH: \${{ github.event_path }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
         run: python3 scripts/ci/select_smoke_tests.py
 
   camera-worksite-smoke:
