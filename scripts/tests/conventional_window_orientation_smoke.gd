@@ -70,7 +70,7 @@ func _run_window_orientation_test() -> void:
 
 	# Inspect actual rendered mesh triangles and material resources, not metadata alone.
 	var shared_glass := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
-	var window_glass := factory.find_child("TestBuildingOpenableWindowGlass", true, false) as MultiMeshInstance3D
+	var window_glass := factory.get("window_glass_multimesh") as MultiMeshInstance3D
 	var window_glass_mesh := window_glass.multimesh.mesh as ArrayMesh if window_glass != null and window_glass.multimesh != null else null
 	if (
 		window_glass == null
@@ -87,7 +87,7 @@ func _run_window_orientation_test() -> void:
 	# Check the actual rendered MultiMesh instances, not just window metadata.
 	# Each room-owned opening must contain two panes at the expected window
 	# positions, and those glass panes must exactly overlay the two sash leaves.
-	var window_sashes := factory.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
+	var window_sashes := factory.get("window_panel_multimesh") as MultiMeshInstance3D
 	if (
 		window_sashes == null
 		or window_sashes.multimesh == null
