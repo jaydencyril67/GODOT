@@ -217,13 +217,19 @@ func _run_window_orientation_test() -> void:
 			expected_guard_normals.append(Vector3.RIGHT)
 		for _panel_index in range(side_panel_count):
 			expected_guard_normals.append(Vector3.LEFT)
+	var balcony_glass_index_count := 0
+	if balcony_glass_mesh != null and balcony_glass_mesh.get_surface_count() == 1:
+		var balcony_glass_arrays := balcony_glass_mesh.surface_get_arrays(0)
+		if not balcony_glass_arrays.is_empty():
+			var balcony_glass_indices: PackedInt32Array = balcony_glass_arrays[Mesh.ARRAY_INDEX]
+			balcony_glass_index_count = balcony_glass_indices.size()
 	if (
 		balcony_glass_mesh == null
 		or balcony_glass_mesh.get_surface_count() != 1
 		or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0)
 		or not _mesh_surface_has_outward_panel_front_winding(balcony_glass_mesh, 0, expected_guard_normals)
 	):
-		_fail("Every front, rear, left and right run of each continuous balcony perimeter must have exterior-facing planar glass and matching box collision geometry.")
+		_fail("Continuous balcony glass winding failed: expected %d panel indices, received %d; every raised-floor perimeter must have outward-facing planar glass." % [expected_guard_normals.size() * 6, balcony_glass_index_count])
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
