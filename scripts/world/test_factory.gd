@@ -6726,15 +6726,34 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 				owned_balcony = balcony
 				break
 
-		# Balcony access and the lobby entrance are door openings, never a
-		# substitute for vision glazing. Place the room window in the largest
-		# clear facade interval, including compact merged-lobby layouts.
 		var is_main_lobby := floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false))
+
+		# Keep the two lobby windows at a fixed, symmetric distance from the
+		# entrance. Apart from satisfying the architectural layout, this keeps
+		# the lobby windows aligned with the same clear-opening rule used by the
+		# facade regression checks. Do this when there is no balcony door in the
+		# lobby bay; otherwise the additional door must also be avoided.
+		if is_main_lobby and owned_balcony.is_empty():
+			var lobby_window_offset := (
+				_get_front_entry_door_width() * 0.5
+				+ WINDOW_WIDTH * 0.5
+				+ WINDOW_OPENING_CLEARANCE
+			)
+			var window_half_width := WINDOW_WIDTH * 0.5
+			if (
+				-lobby_window_offset - window_half_width >= room_left + WINDOW_OPENING_CLEARANCE - 0.001
+				and lobby_window_offset + window_half_width <= room_right - WINDOW_OPENING_CLEARANCE + 0.001
+			):
+				centers.append(-lobby_window_offset)
+				centers.append(lobby_window_offset)
+				continue
+
+		# Balcony access and the lobby entrance are door openings, never a
+		# substitute for vision glazing. Place each additional room window in a
+		# clear facade interval that avoids both its entry and balcony doors.
 		if not owned_balcony.is_empty() or is_main_lobby:
 			var blocked_intervals: Array[Vector2] = []
 			if is_main_lobby:
-				# Leave a little tolerance beyond the nominal opening clearance so
-				# the final ownership/clearance test is not sitting on a float edge.
 				var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
 				blocked_intervals.append(Vector2(-entry_half_width, entry_half_width))
 			if not owned_balcony.is_empty():
@@ -6758,9 +6777,6 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 			if usable_right - cursor >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
 				free_intervals.append(Vector2(cursor, usable_right))
 			if is_main_lobby:
-				# Retain both sides of the entrance whenever each clear interval can
-				# hold a real operable window. Compact lobbies still get the smaller
-				# clear-aperture glazing rather than losing their window entirely.
 				for free_interval in free_intervals:
 					if free_interval.y - free_interval.x >= BALCONY_MIN_ROOM_WINDOW_WIDTH:
 						centers.append((free_interval.x + free_interval.y) * 0.5)
