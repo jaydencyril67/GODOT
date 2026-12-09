@@ -1922,7 +1922,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
 	building.set_meta("front_entry_door_leaf_width_metres", entrance_leaf_width)
-	building.set_meta("front_entry_door_clear_passage_width", entrance_pair_width if entrance_is_sliding else entrance_leaf_width)
+	building.set_meta("front_entry_door_clear_passage_width", entrance_pair_width)
 	building.set_meta("front_entry_door_wide_clear_passage_width_metres", entrance_pair_width)
 	building.set_meta("front_entry_door_primary_leaf_index", 0)
 	building.set_meta("front_entry_door_primary_leaf_active_by_default", not entrance_is_sliding)
@@ -5419,24 +5419,16 @@ func _handle_world_component_interaction(collider: Object, shape_index: int = -1
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	match interaction_type:
 		"entrance_door":
-			if room_door_type == "Sliding":
-				if entrance_door_closing:
-					_set_entrance_door_open(true)
-				elif entrance_door_open:
-					_request_entrance_door_close()
-				else:
-					_set_entrance_door_open(true)
-				return true
-			var entrance_leaf_index := _get_entrance_door_leaf_index(interaction_node)
-			if entrance_leaf_index < 0:
+			# Either physical leaf or handle controls the complete paired entrance.
+			# Keep the target validation so unrelated interaction areas cannot open it.
+			if _get_entrance_door_leaf_index(interaction_node) < 0:
 				return false
-			var entrance_leaf := entrance_door_leaves[entrance_leaf_index]
-			if bool(entrance_leaf.get_meta("door_closing", false)):
-				_set_entrance_door_leaf_open(entrance_leaf_index, true)
-			elif bool(entrance_leaf.get_meta("door_open", false)):
-				_request_entrance_door_close(entrance_leaf_index)
+			if entrance_door_closing:
+				_set_entrance_door_open(true)
+			elif entrance_door_open:
+				_request_entrance_door_close()
 			else:
-				_set_entrance_door_leaf_open(entrance_leaf_index, true)
+				_set_entrance_door_open(true)
 			return true
 		"room_door":
 			var door_index := _get_interaction_shape_index(interaction_node, shape_index)
