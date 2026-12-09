@@ -1238,7 +1238,7 @@ func _run_building_worksite_test() -> void:
 	var painted_curtainwall_material := painted_curtainwall.material_override as ShaderMaterial if painted_curtainwall != null else null
 	var painted_curtainwall_tint: Color = painted_curtainwall_material.get_shader_parameter("base_tint") if painted_curtainwall_material != null else Color.TRANSPARENT
 	var painted_curtainwall_metallic := float(painted_curtainwall_material.get_shader_parameter("surface_metallic")) if painted_curtainwall_material != null else -1.0
-	var interior_paint_material := interior_paint_visual.material_override as ShaderMaterial if interior_paint_visual != null else null
+	var interior_paint_material := interior_paint_visual.get_surface_override_material(0) as ShaderMaterial if interior_paint_visual != null else null
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
 		_fail(
 			"The Test Factory must expose shader-driven exterior and interior gradients separately from its curtain-wall glazing. "
