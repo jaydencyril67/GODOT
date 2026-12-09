@@ -407,14 +407,15 @@ func _run_test_factory_test() -> void:
 	if (
 		not factory_source.contains("shell_collision_geometry.append_from(base_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("shell_collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)")
-		or not factory_source.contains("shell_collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)")
+		or not factory_source.contains("shell_collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("interior_collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("interior_collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("interior_collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("func _add_stair_ramp_collision(")
 		or factory_source.contains("shell_collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)")
+		or factory_source.contains("shell_collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)")
 	):
-		_fail("Window glazing must remain in the shell collider and the original ramp-based stair collision must remain.")
+		_fail("The continuous building-body and standard curtain-wall collision must remain, together with the original ramp-based stair collision; entrance infills must not use duplicate colliders.")
 		return
 
 	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
