@@ -259,20 +259,30 @@ func _run_window_orientation_test() -> void:
 	skyscraper_glass_tool.index()
 	var balcony_glass_mesh := skyscraper_glass_tool.commit() as ArrayMesh
 	var balcony_glass_index_count := 0
+	var downward_glass_normal_count := 0
 	if balcony_glass_mesh != null and balcony_glass_mesh.get_surface_count() == 1:
 		var balcony_glass_arrays := balcony_glass_mesh.surface_get_arrays(0)
 		if not balcony_glass_arrays.is_empty():
 			var balcony_glass_indices: PackedInt32Array = balcony_glass_arrays[Mesh.ARRAY_INDEX]
+			var balcony_glass_normals: PackedVector3Array = balcony_glass_arrays[Mesh.ARRAY_NORMAL]
 			balcony_glass_index_count = balcony_glass_indices.size()
+			for balcony_glass_normal in balcony_glass_normals:
+				if balcony_glass_normal.y < -0.99:
+					downward_glass_normal_count += 1
 	var floor_panel_count := int(factory.get("balcony_glass_floor_panel_count"))
+	var soffit_panel_count := int(factory.get("balcony_glass_soffit_panel_count"))
+	var expected_balcony_glass_index_count := (expected_guard_normals.size() + floor_panel_count + soffit_panel_count) * 6
 	if (
 		balcony_glass_mesh == null
 		or balcony_glass_mesh.get_surface_count() != 1
 		or floor_panel_count <= 0
+		or soffit_panel_count <= 0
+		or balcony_glass_index_count != expected_balcony_glass_index_count
+		or downward_glass_normal_count != soffit_panel_count * 4
 		or not _mesh_surface_has_vertical_and_horizontal_panels(balcony_glass_mesh, 0)
 		or not _mesh_surface_has_outward_panel_front_winding(balcony_glass_mesh, 0, expected_guard_normals)
 	):
-		_fail("Skyscraper balcony guards and floor tiles must share one glass batch with outward-facing vertical panels and upward-facing horizontal panels. Expected %d guard-panel indices, received %d; floor panels=%d." % [expected_guard_normals.size() * 6, balcony_glass_index_count, floor_panel_count])
+		_fail("Skyscraper balcony guards, floor tiles and underside tiles must share one glass batch with correct vertical, upward and downward panel faces. Expected %d indices, received %d; top panels=%d; underside panels=%d; downward normals=%d." % [expected_balcony_glass_index_count, balcony_glass_index_count, floor_panel_count, soffit_panel_count, downward_glass_normal_count])
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
@@ -411,8 +421,9 @@ func _mesh_surface_has_outward_panel_front_winding(mesh: ArrayMesh, surface_inde
 		if normal.length_squared() < 0.99:
 			return false
 		if absf(normal.y) > 0.999:
-			# Horizontal glass floor tiles are expected to face upward.
-			if normal.dot(Vector3.UP) > -0.999:
+			# The clockwise mesh winding is opposite the supplied normal. Both
+			# upper glass floor tiles and downward-facing underside tiles exist.
+			if normal.dot(Vector3.UP) > -0.999 and normal.dot(Vector3.DOWN) > -0.999:
 				return false
 			continue
 		actual_guard_normals.append(normal)
@@ -438,7 +449,8 @@ func _mesh_surface_has_vertical_and_horizontal_panels(mesh: ArrayMesh, surface_i
 	if count < 6 or count % 3 != 0:
 		return false
 	var vertical_triangle_count := 0
-	var horizontal_triangle_count := 0
+	var upward_floor_triangle_count := 0
+	var downward_soffit_triangle_count := 0
 	for triangle_start in range(0, count, 3):
 		var ia := int(indices[triangle_start]) if not indices.is_empty() else triangle_start
 		var ib := int(indices[triangle_start + 1]) if not indices.is_empty() else triangle_start + 1
@@ -450,16 +462,21 @@ func _mesh_surface_has_vertical_and_horizontal_panels(mesh: ArrayMesh, surface_i
 		if normal.length_squared() < 0.99:
 			return false
 		if absf(normal.y) > 0.999:
-			if normal.dot(Vector3.DOWN) < 0.999 or not (is_equal_approx(a.y, b.y) and is_equal_approx(b.y, c.y)):
+			if not (is_equal_approx(a.y, b.y) and is_equal_approx(b.y, c.y)):
 				return false
-			horizontal_triangle_count += 1
+			if normal.dot(Vector3.DOWN) > 0.999:
+				upward_floor_triangle_count += 1
+			elif normal.dot(Vector3.UP) > 0.999:
+				downward_soffit_triangle_count += 1
+			else:
+				return false
 		else:
 			var same_x := is_equal_approx(a.x, b.x) and is_equal_approx(b.x, c.x)
 			var same_z := is_equal_approx(a.z, b.z) and is_equal_approx(b.z, c.z)
 			if not same_x and not same_z:
 				return false
 			vertical_triangle_count += 1
-	return vertical_triangle_count > 0 and horizontal_triangle_count > 0
+	return vertical_triangle_count > 0 and upward_floor_triangle_count > 0 and downward_soffit_triangle_count > 0
 
 
 func _mesh_surface_faces_box_outward(mesh: ArrayMesh, half_width: float, half_depth: float) -> bool:
