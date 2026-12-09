@@ -664,7 +664,7 @@ func can_support_vertical_access(
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
-		safe_elevator_count, safe_staircase_count, selected_corridor
+		safe_elevator_count, safe_staircase_count
 	)
 	var required_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(
 		safe_staircase_count, safe_elevator_count
