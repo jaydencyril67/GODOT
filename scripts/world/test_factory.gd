@@ -3485,11 +3485,22 @@ func _append_flat_ceiling_geometry(
 		Vector2(outer_x_max - outer_x_min, CORRIDOR_HALF_WIDTH * 2.0 + corridor_join * 2.0)
 	)
 	_append_flat_ceiling_region(geometry, corridor_bounds, ceiling_y, floor_index)
+	var branch_debug_records: Array = get_meta("flat_ceiling_branch_generation_debug", [])
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
-		if branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6:
+		var branch_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
+		if branch_appended:
 			# Branch soffits remain continuous and do not inherit the stairwell cut-out.
 			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
+		branch_debug_records.append({
+			"layout": corridor_layout,
+			"floor": floor_index,
+			"ceiling_y": ceiling_y,
+			"branch_rect": branch_rect,
+			"branch_bounds": branch_bounds,
+			"appended": branch_appended
+		})
+	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
 
 	if building_shape == "Circle":
 		_append_circular_room_side_flat_ceiling_extension(
