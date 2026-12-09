@@ -1172,9 +1172,9 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 5.2 must provide three grouped facade finishes inside the existing exterior mesh.")
 		return
 	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 0 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
-		_fail("Stage 5.2 material groups must cover the structural piers, integrated entrance surround, floor bands and roof crown without a projecting canopy.")
+		_fail("Stage 5.2 material groups must cover the structural piers and floor bands without creating separate entrance surround geometry.")
 		return
-	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
+	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "continuous_building_body_with_integrated_doorway_no_separate_portal_or_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
 		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 18:
@@ -1225,9 +1225,13 @@ func _run_test_factory_test() -> void:
 		_fail("The main entrance must face the player approach on the positive-Z front elevation.")
 		return
 	var expected_physical_entry_width := float(building.get_meta("front_entry_door_leaf_width_metres", 0.0)) * 2.0
-	if not is_equal_approx(float(building.get_meta("front_entry_door_clear_width", 0.0)), expected_physical_entry_width) or expected_physical_entry_width <= 0.0 or not is_equal_approx(float(building.get_meta("front_entry_door_clear_height", 0.0)), 2.50)
+	if (
+		not is_equal_approx(float(building.get_meta("front_entry_door_clear_width", 0.0)), expected_physical_entry_width)
+		or expected_physical_entry_width <= 0.0
+		or not is_equal_approx(float(building.get_meta("front_entry_door_clear_height", 0.0)), 2.50)
 		or not is_equal_approx(float(building.get_meta("front_entry_door_leaf_bottom_metres", -1.0)), 0.15)
-		or not is_equal_approx(float(building.get_meta("front_entry_door_leaf_top_metres", -1.0)), 2.65):
+		or not is_equal_approx(float(building.get_meta("front_entry_door_leaf_top_metres", -1.0)), 2.65)
+	):
 		_fail("The only facade opening must match the complete paired-door width and retain the full-height public entrance.")
 		return
 	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0))):

@@ -2193,9 +2193,6 @@ func _build_test_factory_building() -> void:
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_frame_geometry := SurfaceTool.new()
 	window_frame_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glazing_collision_geometry := SurfaceTool.new()
-	glazing_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glazing_collision_mesh: ArrayMesh
 	var stair_geometry := SurfaceTool.new()
 	stair_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ceiling_fixture_geometry := SurfaceTool.new()
@@ -2614,13 +2611,6 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Combined facade mesh has an unexpected material surface count.")
 		return
 	combined_mesh = _apply_building_space_planar_uvs(combined_mesh)
-
-	glazing_collision_geometry.generate_normals()
-	glazing_collision_geometry.index()
-	glazing_collision_mesh = glazing_collision_geometry.commit()
-	if glazing_collision_mesh == null or glazing_collision_mesh.get_surface_count() != 1:
-		push_error("[TestFactory] Depth-preserving entrance glazing collision mesh could not be generated.")
-		return
 
 	interior_detail_geometry.generate_normals()
 	interior_detail_geometry.index()
@@ -3151,7 +3141,6 @@ func _build_test_factory_building() -> void:
 	shell_collision_geometry.append_from(facade_graphite_mesh, 0, Transform3D.IDENTITY)
 	if building_body_type == "Conventional Body":
 		shell_collision_geometry.append_from(window_frame_mesh, 0, Transform3D.IDENTITY)
-	shell_collision_geometry.append_from(glazing_collision_mesh, 0, Transform3D.IDENTITY)
 	if skyscraper_curtainwall_mesh != null:
 		shell_collision_geometry.append_from(skyscraper_curtainwall_mesh, 0, Transform3D.IDENTITY)
 	if balcony_collision_mesh != null:
