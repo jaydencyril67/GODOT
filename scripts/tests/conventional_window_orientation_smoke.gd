@@ -127,13 +127,26 @@ func _run_window_orientation_test() -> void:
 			and glass_b.origin.is_equal_approx(sash_b.origin)
 		)
 		if not expected_pair_matches or not glass_matches_sashes:
-			_fail("%s glass alignment failed. expected_fixed=%s expected_sliding=%s glass_a=%s glass_b=%s sash_a=%s sash_b=%s moving_index=%d formats=%d/%d buffers=%d/%d expected_pair=%s glass_sash_pair=%s." % [
+			var glass_buffer: PackedFloat32Array = window_glass.multimesh.buffer
+			var sash_buffer: PackedFloat32Array = window_sashes.multimesh.buffer
+			var glass_buffer_origins := [
+				Vector3(glass_buffer[3], glass_buffer[7], glass_buffer[11]),
+				Vector3(glass_buffer[15], glass_buffer[19], glass_buffer[23])
+			] if glass_buffer.size() >= 24 else []
+			var sash_buffer_origins := [
+				Vector3(sash_buffer[3], sash_buffer[7], sash_buffer[11]),
+				Vector3(sash_buffer[15], sash_buffer[19], sash_buffer[23])
+			] if sash_buffer.size() >= 24 else []
+			_fail("%s glass alignment failed. expected_fixed=%s expected_sliding=%s glass_a=%s glass_b=%s sash_a=%s sash_b=%s moving_index=%d formats=%d/%d buffers=%d/%d expected_pair=%s glass_sash_pair=%s deferred_readback=%s/%s buffer_origins=%s/%s." % [
 				window_id, str(expected_fixed.origin), str(expected_sliding.origin),
 				str(glass_a.origin), str(glass_b.origin), str(sash_a.origin), str(sash_b.origin),
 				int(factory.get("window_moving_panel_indices").get(window_index, 1)),
 				window_glass.multimesh.transform_format, window_sashes.multimesh.transform_format,
-				window_glass.multimesh.buffer.size(), window_sashes.multimesh.buffer.size(),
-				str(expected_pair_matches), str(glass_matches_sashes)
+				glass_buffer.size(), sash_buffer.size(),
+				str(expected_pair_matches), str(glass_matches_sashes),
+				str(window_glass.get_meta("initial_transform_readback", [])),
+				str(window_sashes.get_meta("initial_transform_readback", [])),
+				str(glass_buffer_origins), str(sash_buffer_origins)
 			])
 			return
 
