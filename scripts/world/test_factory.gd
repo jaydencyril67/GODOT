@@ -504,6 +504,7 @@ var balcony_door_tweens: Dictionary = {}
 var balcony_door_moving_panel_indices: Dictionary = {}
 var balcony_door_slide_directions: Dictionary = {}
 var balcony_iron_baluster_count := 0
+var balcony_glass_floor_panel_count := 0
 var balcony_enabled := false
 var elevator_system: Node3D
 var elevator_systems: Array[Node3D] = []
@@ -1678,10 +1679,12 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_guardrail_edge_run_count", balcony_guardrail_floor_count * 4)
 	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count if building_body_type == "Skyscraper Body" else 0)
 	building.set_meta("balcony_iron_baluster_count", 0)
+	building.set_meta("balcony_glass_floor_panel_count", 0)
+	building.set_meta("balcony_glass_floor_uses_shared_body_glass", building_body_type == "Skyscraper Body")
 	building.set_meta("balcony_deck_bounds_metres", Vector2(building_size.x + BALCONY_DEPTH * 2.0, building_size.y + BALCONY_DEPTH * 2.0))
 	building.set_meta("balcony_deck_layout_profile", "one_continuous_rectangular_perimeter_ring_per_floor")
 	building.set_meta("balcony_guardrail_profile", "shared_skyscraper_body_blue_glass_panels" if building_body_type == "Skyscraper Body" else "matte_graphite_iron_vertical_balusters_with_top_and_bottom_rails")
-	building.set_meta("balcony_deck_finish_profile", "shared_skyscraper_body_blue_glass" if building_body_type == "Skyscraper Body" else "selected_exterior_building_paint_color")
+	building.set_meta("balcony_deck_finish_profile", "dark_structural_support_with_shared_skyscraper_body_glass_floor_panels" if building_body_type == "Skyscraper Body" else "selected_exterior_building_paint_color")
 	building.set_meta("window_opening_count", window_opening_count)
 	building.set_meta("balcony_engine_generated_from_floor_count", true)
 	building.set_meta("building_engine_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
@@ -2419,6 +2422,8 @@ func _build_test_factory_building() -> void:
 		balcony_collision_geometry, unit_box
 	)
 	building.set_meta("balcony_render_batch_count", (4 if building_body_type == "Skyscraper Body" else 3) if not balcony_data.is_empty() else 0)
+	building.set_meta("balcony_glass_floor_panel_count", balcony_glass_floor_panel_count)
+	building.set_meta("balcony_glass_floor_uses_shared_body_glass", building_body_type == "Skyscraper Body" and balcony_glass_floor_panel_count > 0)
 	building.set_meta("balcony_door_opening_width_metres", BALCONY_DOOR_WIDTH)
 	building.set_meta("balcony_door_opening_height_metres", BALCONY_DOOR_HEIGHT)
 	building.set_meta("balcony_rail_height_metres", BALCONY_RAILING_HEIGHT)
@@ -2749,20 +2754,18 @@ func _build_test_factory_building() -> void:
 		var balcony_deck_visual := MeshInstance3D.new()
 		balcony_deck_visual.name = "TestBuildingBalconyDecks"
 		balcony_deck_visual.mesh = balcony_deck_mesh
-		var balcony_deck_material: Material
-		if building_body_type == "Skyscraper Body":
-			balcony_deck_material = _create_skyscraper_curtainwall_material()
-		else:
-			var conventional_balcony_deck_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
-			conventional_balcony_deck_material.albedo_color = exterior_paint_color
-			balcony_deck_material = conventional_balcony_deck_material
+		var balcony_deck_material := _create_stage_5_1_exterior_concrete_material().duplicate() as StandardMaterial3D
+		balcony_deck_material.albedo_color = (
+			exterior_paint_color if building_body_type == "Conventional Body" else Color("#151B20")
+		)
 		balcony_deck_visual.material_override = balcony_deck_material
 		balcony_deck_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_deck_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_deck_visual.set_meta("balcony_count", balcony_floor_count)
 		balcony_deck_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
-		balcony_deck_visual.set_meta("finish_profile", "shared_skyscraper_body_blue_reflective_glass_panel_material" if building_body_type == "Skyscraper Body" else "selected_exterior_paint_color_with_finished_fascia_and_drip_edge")
-		balcony_deck_visual.set_meta("uses_exact_skyscraper_body_glass_material", building_body_type == "Skyscraper Body")
+		balcony_deck_visual.set_meta("finish_profile", "dark_skyscraper_structural_fascia_supporting_shared_blue_glass_floor_panels" if building_body_type == "Skyscraper Body" else "selected_exterior_paint_color_with_finished_fascia_and_drip_edge")
+		balcony_deck_visual.set_meta("uses_exact_skyscraper_body_glass_material", false)
+		balcony_deck_visual.set_meta("glass_floor_panels_share_exact_body_glass_material", building_body_type == "Skyscraper Body")
 		balcony_deck_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_deck_visual)
 
@@ -2808,6 +2811,8 @@ func _build_test_factory_building() -> void:
 			balcony_glass_visual.set_meta("glazing_surface_specular", 0.72)
 			balcony_glass_visual.set_meta("glazing_surface_clearcoat", 0.0)
 			balcony_glass_visual.set_meta("glass_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count)
+			balcony_glass_visual.set_meta("glass_floor_panel_count", balcony_glass_floor_panel_count)
+			balcony_glass_visual.set_meta("floor_panels_share_exact_skyscraper_body_glass", true)
 			balcony_glass_visual.set_meta("render_batch_count", 1)
 			building.add_child(balcony_glass_visual)
 
@@ -6988,39 +6993,34 @@ func _build_openable_window_system(
 		room_window_counts[owner_id] = int(room_window_counts.get(owner_id, 0)) + 1
 		room_exterior_opening_counts[owner_id] = int(room_exterior_opening_counts.get(owner_id, 0)) + 1
 
-	# Balcony doors and the main lobby entrance are valid exterior openings.
-	# Ordinary rooms still require their own facade window; the lobby may use its
-	# dedicated entrance opening instead when the compact floor plan has no room
-	# for a separate lobby window.
+	# Balcony doors and the main lobby entrance remain separate exterior access
+	# openings; neither can substitute for the independent window every room needs.
 	for balcony_record in balcony_data:
 		var balcony_room_id := str(balcony_record.get("room_id", ""))
 		if not balcony_room_id.is_empty():
 			room_exterior_opening_counts[balcony_room_id] = int(room_exterior_opening_counts.get(balcony_room_id, 0)) + 1
 	var lobby_identity := _get_room_identity_profile(0, 1.6, 0.0)
 	var lobby_room_id := str(lobby_identity.get("room_id", ""))
-	var lobby_entrance_exists := building.find_child("EntranceDoorSystem", true, false) != null
-	if not lobby_room_id.is_empty() and lobby_entrance_exists:
+	if not lobby_room_id.is_empty():
 		room_exterior_opening_counts[lobby_room_id] = int(room_exterior_opening_counts.get(lobby_room_id, 0)) + 1
 
 	var rooms_without_windows: Array[String] = []
 	for room_record in room_door_data:
 		var room_id := str(room_record.get("room_id", ""))
-		var has_room_window := int(room_window_counts.get(room_id, 0)) >= 1
-		var lobby_uses_entrance := room_id == lobby_room_id and lobby_entrance_exists
-		if not has_room_window and not lobby_uses_entrance:
+		if int(room_window_counts.get(room_id, 0)) < 1:
 			rooms_without_windows.append(room_id)
 	if not rooms_without_windows.is_empty():
 		building.set_meta("window_room_coverage_complete", false)
 		building.set_meta("window_room_missing_windows", rooms_without_windows)
-		building.set_meta("window_room_owner_count", room_exterior_opening_counts.size())
+		building.set_meta("window_room_owner_count", room_window_counts.size())
 		building.set_meta("window_room_minimum_windows_per_room", 0)
 		building.set_meta("room_window_counts", room_window_counts)
 		building.set_meta("room_exterior_opening_counts", room_exterior_opening_counts)
-		push_error("[TestFactory] Every non-lobby room requires at least one independent facade window: %s" % str(rooms_without_windows))
+		push_error("[TestFactory] Every room requires at least one independent facade window: %s" % str(rooms_without_windows))
 		return
 
-	building.set_meta("window_room_owner_count", room_exterior_opening_counts.size())
-	building.set_meta("window_room_coverage_complete", room_exterior_opening_counts.size() == room_door_data.size())
+	building.set_meta("window_room_owner_count", room_window_counts.size())
+	building.set_meta("window_room_coverage_complete", room_window_counts.size() == room_door_data.size())
 	building.set_meta("window_room_missing_windows", [])
 	building.set_meta("room_window_counts", room_window_counts)
 	building.set_meta("room_exterior_opening_counts", room_exterior_opening_counts)
@@ -7409,6 +7409,9 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var outward_basis := Basis.IDENTITY if outward > 0.0 else Basis(Vector3.UP, PI)
 	var panel_transform := Transform3D(outward_basis, panel_position)
 	if progress >= ROOM_SLIDING_DOOR_CONCEAL_PROGRESS:
+		# Push the panel behind the opaque facade face and compress its depth,
+		# matching the existing room-door wall-pocket concealment.
+		panel_transform.origin.z = wall_z + outward * WALL_THICKNESS * 0.15
 		panel_transform.basis = panel_transform.basis * Basis.from_scale(
 			Vector3(1.0, 1.0, ROOM_SLIDING_DOOR_WALL_POCKET_DEPTH_SCALE)
 		)
@@ -8259,6 +8262,7 @@ func _append_balcony_visuals(
 	unit_box: BoxMesh
 ) -> void:
 	balcony_iron_baluster_count = 0
+	balcony_glass_floor_panel_count = 0
 	if not balcony_enabled:
 		return
 
@@ -8278,6 +8282,10 @@ func _append_balcony_visuals(
 			)
 			_append_box(deck_tool, unit_box, front_rear_slab, front_rear_center)
 			_append_box(collision_tool, unit_box, front_rear_slab, front_rear_center)
+			if building_body_type == "Skyscraper Body":
+				_append_balcony_glass_floor_run(
+					glass_tool, front_rear_center, front_rear_slab.x, BALCONY_DEPTH, floor_y
+				)
 
 		var side_slab := Vector3(BALCONY_DEPTH, BALCONY_SLAB_THICKNESS, building_size.y)
 		for side in [-1.0, 1.0]:
@@ -8286,6 +8294,10 @@ func _append_balcony_visuals(
 			)
 			_append_box(deck_tool, unit_box, side_slab, side_center)
 			_append_box(collision_tool, unit_box, side_slab, side_center)
+			if building_body_type == "Skyscraper Body":
+				_append_balcony_glass_floor_run(
+					glass_tool, side_center, BALCONY_DEPTH, building_size.y, floor_y
+				)
 
 		# Continuous outer fascia and soffit trims follow all four elevations.
 		_append_axis_box(deck_tool, unit_box, 0, building_size.y * 0.5 + BALCONY_DEPTH - 0.08,
@@ -8362,6 +8374,35 @@ func _append_balcony_visuals(
 			Vector3(center_x, floor_y + 0.048, single_track_z))
 		_append_box(metal_tool, unit_box, Vector3(BALCONY_DOOR_WIDTH + 0.06, 0.035, 0.045),
 			Vector3(center_x, floor_y + BALCONY_DOOR_HEIGHT - 0.055, single_track_z))
+
+
+func _append_balcony_glass_floor_run(
+	glass_tool: SurfaceTool,
+	deck_center: Vector3,
+	width_metres: float,
+	depth_metres: float,
+	floor_y: float
+) -> void:
+	if building_body_type != "Skyscraper Body" or width_metres <= 0.1 or depth_metres <= 0.1:
+		return
+	var column_count := maxi(1, ceili(width_metres / CURTAINWALL_TILE_PITCH_METRES))
+	var row_count := maxi(1, ceili(depth_metres / CURTAINWALL_TILE_PITCH_METRES))
+	var cell_width := width_metres / float(column_count)
+	var cell_depth := depth_metres / float(row_count)
+	var panel_width := maxf(0.08, cell_width - CURTAINWALL_TILE_GAP_METRES)
+	var panel_depth := maxf(0.08, cell_depth - CURTAINWALL_TILE_GAP_METRES)
+	for row_index in range(row_count):
+		for column_index in range(column_count):
+			var panel_center_x := deck_center.x - width_metres * 0.5 + (float(column_index) + 0.5) * cell_width
+			var panel_center_z := deck_center.z - depth_metres * 0.5 + (float(row_index) + 0.5) * cell_depth
+			SkyscraperFacadeBuilder.append_horizontal_glass_panel(
+				glass_tool,
+				Vector3(panel_center_x, floor_y + 0.007, panel_center_z),
+				panel_width,
+				panel_depth,
+				Vector3.UP
+			)
+			balcony_glass_floor_panel_count += 1
 
 
 func _append_wraparound_balcony_guard_run(
