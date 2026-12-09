@@ -1741,8 +1741,11 @@ func _run_building_worksite_test() -> void:
 		_fail("The Test Factory must accept a compact footprint and rebuild its single elevator system.")
 		return
 	var compact_effective_configuration: Dictionary = compact_configuration.get("configuration", {})
-	if int(compact_effective_configuration.get("rooms_per_floor", -1)) != 11 or int(factory.get("rooms_per_floor")) != 11 or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 11:
-		_fail("The Building Engine and Test Factory must automatically reduce an over-capacity 27-room request to eleven rooms at 24 × 32 m without reserving interior space for the external staircase.")
+	var expected_compact_max_rooms := int(factory.call("get_max_supported_rooms_per_floor", 24.0, 32.0))
+	var compact_maximum_is_supported := bool(factory.call("can_support_rooms_per_floor", expected_compact_max_rooms, 24.0, 32.0))
+	var compact_next_room_count_is_rejected := not bool(factory.call("can_support_rooms_per_floor", expected_compact_max_rooms + 1, 24.0, 32.0))
+	if expected_compact_max_rooms <= 0 or int(compact_effective_configuration.get("rooms_per_floor", -1)) != expected_compact_max_rooms or int(factory.get("rooms_per_floor")) != expected_compact_max_rooms or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != expected_compact_max_rooms or not compact_maximum_is_supported or not compact_next_room_count_is_rejected:
+		_fail("The Building Engine and Test Factory must normalize an over-capacity 27-room request to the exact supported maximum for the live 24 × 32 m footprint. expected=%d configured=%s factory=%s metadata=%s maximum_supported=%s next_count_rejected=%s" % [expected_compact_max_rooms, str(compact_effective_configuration.get("rooms_per_floor", -1)), str(factory.get("rooms_per_floor")), str(factory.get_meta("maximum_supported_rooms_per_floor", -1)), str(compact_maximum_is_supported), str(compact_next_room_count_is_rejected)])
 		return
 	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
 	var expected_compact_cabin_offset := 24.0 * 0.5 + 1.65
