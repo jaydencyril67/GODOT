@@ -328,14 +328,15 @@ func _run_internal_layout_smoke() -> void:
 			for branch_rect_value in expected_branch_rectangles:
 				var branch_rect: Rect2 = branch_rect_value
 				var branch_vertex_count := 0
+				var branch_ceiling_bounds: Rect2 = factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect)
 				for ceiling_vertex in flat_ceiling_vertices:
 					if absf(ceiling_vertex.y - 3.4) > 0.01:
 						continue
 					if (
-						ceiling_vertex.x < branch_rect.position.x - 0.02
-						or ceiling_vertex.x > branch_rect.end.x + 0.02
-						or ceiling_vertex.z < branch_rect.position.y - 0.02
-						or ceiling_vertex.z > branch_rect.end.y + 0.02
+						ceiling_vertex.x < branch_ceiling_bounds.position.x - 0.02
+						or ceiling_vertex.x > branch_ceiling_bounds.end.x + 0.02
+						or ceiling_vertex.z < branch_ceiling_bounds.position.y - 0.02
+						or ceiling_vertex.z > branch_ceiling_bounds.end.y + 0.02
 					):
 						continue
 					branch_vertex_count += 1
