@@ -1476,11 +1476,21 @@ func _run_building_worksite_test() -> void:
 	if str(rebuilt_building.get_meta("finish_detail_stage", "")) != "5.6" or not bool(rebuilt_building.get_meta("stage_5_5_preserved", false)):
 		_fail("The existing Test Factory finish stages must remain unchanged.")
 		return
-	var room_identity: Dictionary = factory.call("_get_room_identity_profile", 16, -1.6, -17.85)
-	if str(room_identity.get("floor_name", "")) != "Level 17 — Additional Floor" or str(room_identity.get("room_id", "")) != "L17-R01":
-		_fail("Additional floors must assign stable, unique room IDs using their configured room positions.")
+	var additional_rear_layout: Array = factory.call("_get_room_layout_for_floor", 16, false)
+	if additional_rear_layout.is_empty():
+		_fail("Additional floors must retain a generated rear room layout for stable room identity checks.")
 		return
-	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, 17.85)
+	var additional_rear_room: Dictionary = additional_rear_layout[0]
+	var room_identity: Dictionary = factory.call("_get_room_identity_profile", 16, -1.6, float(additional_rear_room.get("center_x", 0.0)))
+	if str(room_identity.get("floor_name", "")) != "Level 17 — Additional Floor" or str(room_identity.get("room_id", "")) != "L17-R01":
+		_fail("Additional floors must assign stable, unique room IDs using their generated physical room positions.")
+		return
+	var repeated_front_layout: Array = factory.call("_get_room_layout_for_floor", 10, true)
+	if repeated_front_layout.size() < 2:
+		_fail("Repeated higher floors must retain the expected front-row room catalogue.")
+		return
+	var repeated_front_room: Dictionary = repeated_front_layout[1]
+	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, float(repeated_front_room.get("center_x", 0.0)))
 	if int(repeated_ground_profile.get("room_number", -1)) != 8 or str(repeated_ground_profile.get("room_purpose", "")) != "Access Office":
 		_fail("Repeated higher floors must safely use the configured three-room departmental catalogue while keeping the stairwell outside the room catalogue.")
 		return
