@@ -856,7 +856,7 @@ func _build_configuration_controls() -> void:
 	component_grid.add_child(vertical_access_button)
 	configuration_buttons.append(vertical_access_button)
 
-remove Worksite selector tile
+
 	var roof_access_button := _create_configuration_button(
 		"BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info
 	)
@@ -1142,13 +1142,6 @@ func _ensure_internal_core_footprint() -> void:
 	)
 	building_width_selection_draft = roundi(building_width_metres)
 	building_depth_selection_draft = roundi(building_depth_metres)
-
-
-remove picker implementation
-	_show_worksite_notice(
-		"AUTOMATIC BUILDING STRUCTURE",
-		"1–4 FLOORS: Automatically generated sloped hip roof\n5+ FLOORS: Roofless top, preserving the skyscraper profile\n\nElevators and internal staircases can be enabled independently for multi-floor buildings. At least one vertical-access system must remain enabled."
-	)
 
 
 func _create_configuration_button(button_name: String, open_picker: Callable) -> Button:

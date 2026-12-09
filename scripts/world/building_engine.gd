@@ -255,7 +255,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_elevators_enabled := bool(incoming.get("elevators_enabled", configuration.get("elevators_enabled", true)))
 	var requested_staircase_count := int(incoming.get("staircase_count", configuration.get("staircase_count", 1)))
 	var requested_elevator_count := int(incoming.get("elevator_count", configuration.get("elevator_count", 2)))
-remove saved selector loading	var requested_exterior_paint_color := _normalise_paint_color(
+	var requested_exterior_paint_color := _normalise_paint_color(
 		incoming.get("exterior_paint_color", configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
 	)
 	var requested_interior_paint_color := _normalise_paint_color(

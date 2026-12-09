@@ -9,7 +9,9 @@ const ELEVATOR_SHAFT_DEPTH_METRES := 3.15
 const STAIRCASE_ROOM_WIDTH_METRES := 6.8
 const STAIRCASE_ROOM_DEPTH_METRES := 5.4
 const CORE_SEPARATOR_METRES := 0.30
-remove layout registrystatic func get_core_room_layout(
+
+
+static func get_core_room_layout(
 	building_width_metres: float,
 	elevator_count: int,
 	staircase_count: int
@@ -204,7 +206,7 @@ static func get_required_building_depth_metres(staircase_count: int, elevator_co
 	return 10.0
 
 
-remove branch rectangle plannerstatic func get_room_row_segments(
+static func get_room_row_segments(
 	building_width_metres: float,
 	_building_depth_metres: float,
 	elevator_count: int,
@@ -217,7 +219,7 @@ remove branch rectangle plannerstatic func get_room_row_segments(
 	if not is_front_row:
 		for core in get_core_room_layout(building_width_metres, elevator_count, staircase_count):
 			reserved.append(Vector2(float(core["left_x"]), float(core["right_x"])))
-remove alternate row allocation	reserved.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	reserved.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var segments: Array[Vector2] = []
 	var cursor := left_edge
 	for interval in reserved:
