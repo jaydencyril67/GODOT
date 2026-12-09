@@ -20,6 +20,8 @@ func _run_facade_alignment_test() -> void:
 	await process_frame
 	if not _validate_facade_clearance(factory):
 		return
+	if not _validate_balcony_door_facade_contact(factory):
+		return
 
 	print("TEST_FACTORY_FACADE_ALIGNMENT: PASS")
 	quit(0)
@@ -66,6 +68,36 @@ func _validate_facade_clearance(factory: Node3D) -> bool:
 	print("FACADE_CLEARANCE_SQUARE front=%d rear=%d short_per_side=%d" % [
 		front_piers.size(), rear_piers.size(), short_piers.size()
 	])
+	return true
+
+
+func _validate_balcony_door_facade_contact(factory: Node3D) -> bool:
+	const EXPECTED_DOOR_FACE_OFFSET_METRES := 0.156
+	var original_floor_count := int(factory.get("floor_count"))
+	factory.set("floor_count", maxi(2, original_floor_count))
+	factory.set("balcony_enabled", true)
+
+	for body_type in ["Conventional Body", "Skyscraper Body"]:
+		factory.set("building_body_type", body_type)
+		var balcony_records: Array = factory.call("_create_balcony_layout")
+		if balcony_records.is_empty():
+			return _fail("%s did not generate raised-floor balcony door records." % body_type)
+		factory.set("balcony_data", balcony_records)
+
+		for balcony_index in range(balcony_records.size()):
+			var record: Dictionary = balcony_records[balcony_index]
+			var wall_z := float(record.get("fixed_wall_position", 0.0))
+			var outward := signf(wall_z)
+			var expected_door_z := wall_z + outward * EXPECTED_DOOR_FACE_OFFSET_METRES
+			var door_transform: Transform3D = factory.call(
+				"_get_balcony_door_leaf_transform", balcony_index, 0, 0.0
+			)
+			if is_zero_approx(outward) or absf(door_transform.origin.z - expected_door_z) > 0.0001:
+				return _fail(
+					"%s balcony door %d must sit only 6 mm beyond the 300 mm wall face, not float away from the building body." % [body_type, balcony_index]
+				)
+
+	factory.set("floor_count", original_floor_count)
 	return true
 
 
