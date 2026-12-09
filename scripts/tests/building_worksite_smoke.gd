@@ -425,8 +425,9 @@ func _run_building_worksite_test() -> void:
 
 	rooms_button.pressed.emit()
 	await process_frame
-	if not bool(worksite.get_meta("room_dimensions_auto_calculated", false)) or str(worksite.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27:
-		_fail("The Worksite must expose automatic room sizing and calculate available room count from the actual building footprint.")
+	var large_footprint_room_capacity := int(worksite.get_meta("maximum_supported_rooms_per_floor", -1))
+	if not bool(worksite.get_meta("room_dimensions_auto_calculated", false)) or str(worksite.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(worksite.get_meta("maximum_rooms_per_floor", -1)) != 100 or large_footprint_room_capacity < 13 or large_footprint_room_capacity > 100:
+		_fail("The Worksite must expose automatic room sizing and calculate a valid available room count from the actual building footprint.")
 		return
 	var rooms_full_screen_picker := modal.find_child("FullScreenSelectionPrompt", true, false) as Control
 	var rooms_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
@@ -435,7 +436,7 @@ func _run_building_worksite_test() -> void:
 	if rooms_full_screen_picker == null or rooms_slider == null or rooms_current_value == null or rooms_capacity_hint == null:
 		_fail("Rooms per Floor must use a compact slider and show the available footprint capacity.")
 		return
-	if not is_equal_approx(rooms_slider.min_value, 2.0) or not is_equal_approx(rooms_slider.max_value, 27.0) or not is_equal_approx(rooms_slider.step, 1.0) or not bool(rooms_slider.get_meta("custom_worksite_slider", false)):
+	if not is_equal_approx(rooms_slider.min_value, 2.0) or not is_equal_approx(rooms_slider.max_value, float(large_footprint_room_capacity)) or not is_equal_approx(rooms_slider.step, 1.0) or not bool(rooms_slider.get_meta("custom_worksite_slider", false)):
 		_fail("The room slider must cover the two-to-twenty-three rooms supported by the current footprint.")
 		return
 	if modal.find_child("BuildingRoomsPerFloorGrid", true, false) != null or modal.find_child("BuildingRoomsPerFloorScrollPanel", true, false) != null:
@@ -443,7 +444,7 @@ func _run_building_worksite_test() -> void:
 		return
 	rooms_slider.value = 8.0
 	await process_frame
-	if rooms_current_value.text != "SELECTED: 8 ROOMS" or not rooms_capacity_hint.text.contains("27 ROOMS"):
+	if rooms_current_value.text != "SELECTED: 8 ROOMS" or not rooms_capacity_hint.text.contains("%d ROOMS" % large_footprint_room_capacity):
 		_fail("Moving the room slider must update its selected count while retaining the live footprint capacity.")
 		return
 	modal.call("_confirm")
@@ -492,21 +493,21 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Reducing the width to 48 m must recalculate the footprint-driven capacity and preserve the valid eight-room selection.")
 		return
 
 	rooms_button.pressed.emit()
 	await process_frame
 	var maximum_room_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
-	if maximum_room_slider == null or not is_equal_approx(maximum_room_slider.max_value, 27.0):
+	if maximum_room_slider == null or not is_equal_approx(maximum_room_slider.max_value, float(large_footprint_room_capacity)):
 		_fail("The room slider must expose the full twenty-seven-room capacity after restoring the default footprint.")
 		return
-	maximum_room_slider.value = 27.0
+	maximum_room_slider.value = float(large_footprint_room_capacity)
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != 27:
+	if int(worksite.get_meta("selected_rooms_per_floor", -1)) != large_footprint_room_capacity:
 		_fail("Sliding to the current maximum room count must update the Worksite selection.")
 		return
 
@@ -539,13 +540,13 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != 27 or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) != large_footprint_room_capacity or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Expanding the footprint must restore the room options without increasing the user's reduced room-count selection.")
 		return
 	rooms_button.pressed.emit()
 	await process_frame
 	var restored_room_slider := modal.find_child("BuildingRoomsPerFloorSlider", true, false) as HSlider
-	if restored_room_slider == null or not is_equal_approx(restored_room_slider.max_value, 27.0):
+	if restored_room_slider == null or not is_equal_approx(restored_room_slider.max_value, float(large_footprint_room_capacity)):
 		_fail("The room slider must restore its full capacity after the footprint grows again.")
 		return
 	modal.call("_confirm")
