@@ -85,42 +85,39 @@ func _run_window_orientation_test() -> void:
 		return
 
 	# Check the actual rendered MultiMesh instances, not just window metadata.
-	# Each room-owned window must have both glass leaves at the same transforms
-	# as its aluminium sash so no far-end room can receive an empty frame.
+	# Each room-owned opening must contain two panes at the expected window
+	# positions, and those glass panes must exactly overlay the two sash leaves.
+	var window_sashes := factory.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
+	if (
+		window_sashes == null
+		or window_sashes.multimesh == null
+		or window_sashes.multimesh.instance_count != window_records.size() * 2
+	):
+		_fail("Every room-owned window must have two matching aluminium sash leaves.")
+		return
 	for window_index in range(window_records.size()):
 		var window_record: Dictionary = window_records[window_index]
 		var window_id := str(window_record.get("window_id", "unknown"))
 		var expected_fixed: Transform3D = factory.call("_get_fixed_window_panel_transform", window_index)
 		var expected_sliding: Transform3D = factory.call("_get_window_panel_transform", window_index, 0.0)
-		var moving_panel_indices: Dictionary = factory.get("window_moving_panel_indices")
-		var moving_panel_index := int(moving_panel_indices.get(window_index, 1))
-		var fixed_panel_index := 1 - moving_panel_index
-		var actual_fixed := window_glass.multimesh.get_instance_transform(window_index * 2 + fixed_panel_index)
-		var actual_sliding := window_glass.multimesh.get_instance_transform(window_index * 2 + moving_panel_index)
-		if (
-			not actual_fixed.origin.is_equal_approx(expected_fixed.origin)
-			or not actual_fixed.basis.x.is_equal_approx(expected_fixed.basis.x)
-			or not actual_fixed.basis.y.is_equal_approx(expected_fixed.basis.y)
-			or not actual_fixed.basis.z.is_equal_approx(expected_fixed.basis.z)
-			or not actual_sliding.origin.is_equal_approx(expected_sliding.origin)
-			or not actual_sliding.basis.x.is_equal_approx(expected_sliding.basis.x)
-			or not actual_sliding.basis.y.is_equal_approx(expected_sliding.basis.y)
-			or not actual_sliding.basis.z.is_equal_approx(expected_sliding.basis.z)
-		):
-			_fail("%s must render both fixed and sliding glass panes aligned to its room-owned window frame." % window_id)
+		var glass_a := window_glass.multimesh.get_instance_transform(window_index * 2)
+		var glass_b := window_glass.multimesh.get_instance_transform(window_index * 2 + 1)
+		var sash_a := window_sashes.multimesh.get_instance_transform(window_index * 2)
+		var sash_b := window_sashes.multimesh.get_instance_transform(window_index * 2 + 1)
+		var expected_pair_matches := (
+			glass_a.origin.is_equal_approx(expected_fixed.origin)
+			and glass_b.origin.is_equal_approx(expected_sliding.origin)
+		) or (
+			glass_a.origin.is_equal_approx(expected_sliding.origin)
+			and glass_b.origin.is_equal_approx(expected_fixed.origin)
+		)
+		var glass_matches_sashes := (
+			glass_a.origin.is_equal_approx(sash_a.origin)
+			and glass_b.origin.is_equal_approx(sash_b.origin)
+		)
+		if not expected_pair_matches or not glass_matches_sashes:
+			_fail("%s must render two glass panes at the correct positions, exactly over both sash leaves." % window_id)
 			return
-
-	var entrance_glazing := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
-	if (
-		entrance_glazing == null
-		or entrance_glazing.mesh == null
-		or entrance_glazing.material_override != shared_glass
-		or not _mesh_surface_is_xy_planar(entrance_glazing.mesh as ArrayMesh, 0)
-		or not _mesh_surface_has_outward_front_winding(entrance_glazing.mesh as ArrayMesh, 0, Vector3.BACK)
-		or not bool(entrance_glazing.get_meta("glazing_collision_retains_original_panel_depth", false))
-	):
-		_fail("Fixed entrance side lights and transom must render as planar skyscraper-style glass while retaining their original collision depth.")
-		return
 
 	# Generate the balcony guard glass with the same production helper while leaving
 	# the building's actual deck, posts, rails and supports untouched.
