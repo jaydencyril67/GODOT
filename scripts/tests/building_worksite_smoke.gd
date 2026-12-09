@@ -915,7 +915,12 @@ func _run_building_worksite_test() -> void:
 		_fail("Generated balconies must include deck, metal support, glass railing, sliding access doors and a world interaction area.")
 		return
 	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1 or balcony_rail_glass.mesh == null or balcony_rail_glass.mesh.get_surface_count() != 1:
-		_fail("Balcony deck, railing and metalwork geometry must each stay in a single mobile-friendly render batch.")
+		_fail("Continuous balcony deck, railing and metalwork geometry must each stay in a single mobile-friendly render batch.")
+		return
+	var expected_balcony_bounds: Vector2 = rebuilt_building.get_meta("balcony_deck_bounds_metres", Vector2.ZERO)
+	var generated_balcony_bounds := balcony_decks.mesh.get_aabb().size
+	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 68 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) <= 0:
+		_fail("Each floor must have one gap-free rectangular deck footprint and four complete glass-guardrail edge runs.")
 		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count * 2 or balcony_door_area.get_child_count() != expected_balcony_door_count:
 		_fail("Every exterior-facing room must receive two sliding glass leaves and its own distinct balcony access interaction target.")
@@ -941,10 +946,14 @@ func _run_building_worksite_test() -> void:
 	var balcony_player := factory.get("player") as CharacterBody3D
 	var balcony_records: Array = factory.get("balcony_data")
 	var room_access_counts: Dictionary = rebuilt_building.get_meta("room_exterior_opening_counts", {})
+	var balcony_access_door_counts: Dictionary = {}
+	for balcony_record_value in balcony_records:
+		var balcony_room_id := str(balcony_record_value.get("room_id", ""))
+		balcony_access_door_counts[balcony_room_id] = int(balcony_access_door_counts.get(balcony_room_id, 0)) + 1
 	var all_rooms_have_balcony_access := balcony_records.size() == expected_balcony_door_count
 	for room_record in factory.get("room_door_data"):
 		var room_id := str(room_record.get("room_id", ""))
-		if room_id.is_empty() or int(room_access_counts.get(room_id, 0)) < 1:
+		if room_id.is_empty() or int(balcony_access_door_counts.get(room_id, 0)) != 1 or int(room_access_counts.get(room_id, 0)) < 1:
 			all_rooms_have_balcony_access = false
 			break
 	if balcony_player == null or balcony_records.size() != expected_balcony_door_count or not all_rooms_have_balcony_access:
