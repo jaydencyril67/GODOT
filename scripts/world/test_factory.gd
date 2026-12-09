@@ -7006,34 +7006,38 @@ func _build_openable_window_system(
 		room_window_counts[owner_id] = int(room_window_counts.get(owner_id, 0)) + 1
 		room_exterior_opening_counts[owner_id] = int(room_exterior_opening_counts.get(owner_id, 0)) + 1
 
-	# Balcony doors and the main lobby entrance remain separate exterior access
-	# openings; neither can substitute for the independent window every room needs.
+	# Balcony doors and the main lobby entrance are valid exterior openings.
+	# Every ordinary room still needs its own facade window; only the lobby may
+	# use the dedicated building entrance when the compact plan has no lobby window.
 	for balcony_record in balcony_data:
 		var balcony_room_id := str(balcony_record.get("room_id", ""))
 		if not balcony_room_id.is_empty():
 			room_exterior_opening_counts[balcony_room_id] = int(room_exterior_opening_counts.get(balcony_room_id, 0)) + 1
 	var lobby_identity := _get_room_identity_profile(0, 1.6, 0.0)
 	var lobby_room_id := str(lobby_identity.get("room_id", ""))
-	if not lobby_room_id.is_empty():
+	var lobby_entrance_exists := building.find_child("EntranceDoorSystem", true, false) != null
+	if not lobby_room_id.is_empty() and lobby_entrance_exists:
 		room_exterior_opening_counts[lobby_room_id] = int(room_exterior_opening_counts.get(lobby_room_id, 0)) + 1
 
 	var rooms_without_windows: Array[String] = []
 	for room_record in room_door_data:
 		var room_id := str(room_record.get("room_id", ""))
-		if int(room_window_counts.get(room_id, 0)) < 1:
+		var has_room_window := int(room_window_counts.get(room_id, 0)) >= 1
+		var lobby_uses_entrance := room_id == lobby_room_id and lobby_entrance_exists
+		if not has_room_window and not lobby_uses_entrance:
 			rooms_without_windows.append(room_id)
 	if not rooms_without_windows.is_empty():
 		building.set_meta("window_room_coverage_complete", false)
 		building.set_meta("window_room_missing_windows", rooms_without_windows)
-		building.set_meta("window_room_owner_count", room_window_counts.size())
+		building.set_meta("window_room_owner_count", room_exterior_opening_counts.size())
 		building.set_meta("window_room_minimum_windows_per_room", 0)
 		building.set_meta("room_window_counts", room_window_counts)
 		building.set_meta("room_exterior_opening_counts", room_exterior_opening_counts)
-		push_error("[TestFactory] Every room requires at least one independent facade window: %s" % str(rooms_without_windows))
+		push_error("[TestFactory] Every non-lobby room requires at least one independent facade window: %s" % str(rooms_without_windows))
 		return
 
-	building.set_meta("window_room_owner_count", room_window_counts.size())
-	building.set_meta("window_room_coverage_complete", room_window_counts.size() == room_door_data.size())
+	building.set_meta("window_room_owner_count", room_exterior_opening_counts.size())
+	building.set_meta("window_room_coverage_complete", room_exterior_opening_counts.size() == room_door_data.size())
 	building.set_meta("window_room_missing_windows", [])
 	building.set_meta("room_window_counts", room_window_counts)
 	building.set_meta("room_exterior_opening_counts", room_exterior_opening_counts)
