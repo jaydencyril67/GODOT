@@ -90,6 +90,40 @@ static func append_planar_glass_panel(
 		tool.add_vertex(points[point_index])
 
 
+static func append_horizontal_glass_panel(
+	tool: SurfaceTool,
+	center: Vector3,
+	width_metres: float,
+	depth_metres: float,
+	facing_normal: Vector3 = Vector3.UP
+) -> void:
+	# Balcony floor tiles use the same planar panel geometry and material path
+	# as the skyscraper curtain wall, with a horizontal upward-facing normal.
+	if width_metres <= 0.005 or depth_metres <= 0.005:
+		return
+	var width_axis := Vector3.RIGHT
+	var depth_axis := Vector3.BACK
+	var face_normal := facing_normal.normalized()
+	var back_left := center - width_axis * width_metres * 0.5 - depth_axis * depth_metres * 0.5
+	var back_right := center + width_axis * width_metres * 0.5 - depth_axis * depth_metres * 0.5
+	var front_right := center + width_axis * width_metres * 0.5 + depth_axis * depth_metres * 0.5
+	var front_left := center - width_axis * width_metres * 0.5 + depth_axis * depth_metres * 0.5
+	var points: Array[Vector3] = [back_left, back_right, front_right, front_left]
+	var uvs: Array[Vector2] = [
+		Vector2(0.0, 0.0),
+		Vector2(width_metres, 0.0),
+		Vector2(width_metres, depth_metres),
+		Vector2(0.0, depth_metres)
+	]
+	var triangle_indices: Array[int] = [0, 1, 2, 0, 2, 3]
+	if width_axis.cross(depth_axis).dot(face_normal) > 0.0:
+		triangle_indices = [0, 2, 1, 0, 3, 2]
+	for point_index in triangle_indices:
+		tool.set_normal(face_normal)
+		tool.set_uv(uvs[point_index])
+		tool.add_vertex(points[point_index])
+
+
 static func append_facade_body_panel(
 	tool: SurfaceTool,
 	axis: int,
