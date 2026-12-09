@@ -25,7 +25,7 @@ func _run_facade_alignment_test() -> void:
 	quit(0)
 
 
-func _validate_facade_clearance(factory: Node3D) -> bool
+func _validate_facade_clearance(factory: Node3D) -> bool:
 	var building := factory.find_child("TestBuilding01", true, false) as Node3D
 	var visual := factory.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	if building == null or visual == null or visual.mesh == null:
