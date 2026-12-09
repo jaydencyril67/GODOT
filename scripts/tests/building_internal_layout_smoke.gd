@@ -361,7 +361,7 @@ func _run_internal_layout_smoke() -> void:
 					if inside_branch_x and inside_branch_z:
 						branch_vertices_at_any_height += 1
 						branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
-				var diagnostic_branch_bounds := factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect) as Rect2
+				var diagnostic_branch_bounds: Rect2 = factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect)
 			var diagnostic_tool := SurfaceTool.new()
 				diagnostic_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 				factory.call("_append_flat_ceiling_rect", diagnostic_tool, diagnostic_branch_bounds, 3.4)
