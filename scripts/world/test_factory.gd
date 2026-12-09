@@ -3708,8 +3708,9 @@ func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: floa
 	var p3 := Vector3(bounds.position.x, ceiling_y, bounds.end.y)
 	# Reverse the ceiling triangle winding so its visible interior face and
 	# generated vertex normals point downward, toward the occupied room.
-	_append_planar_mesh_triangle(tool, p0, p2, p1)
-	_append_planar_mesh_triangle(tool, p0, p3, p2)
+	# This winding produces a -Y normal so the underside is visible from the rooms.
+	_append_planar_mesh_triangle(tool, p0, p1, p2)
+	_append_planar_mesh_triangle(tool, p0, p2, p3)
 
 
 func _get_corridor_detail_centers(count: int) -> Array[float]:
