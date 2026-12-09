@@ -316,7 +316,7 @@ func _verify_circular_interior_collision(factory: Node3D, building: Node3D, shel
 						floor_index + 1, room_index + 1
 					])
 					return false
-			var room_record: Dictionary = room_value
+				var room_record: Dictionary = room_value
 				var room_center_x := float(room_record.get(
 					"center_x",
 					(float(room_record.get("left_x", 0.0)) + float(room_record.get("right_x", 0.0))) * 0.5
@@ -332,7 +332,7 @@ func _verify_circular_interior_collision(factory: Node3D, building: Node3D, shel
 			# Probe the curved extension attached to this actual room row. This
 			# sample lies outside the original rectangle but inside the circular
 			# walkable slab and therefore cannot be satisfied by a floor plate box.
-			var extension_room: Dictionary = room_layout[room_layout.size() / 2]
+			var extension_room: Dictionary = room_layout[floori(float(room_layout.size()) * 0.5)]
 			var extension_x := float(extension_room.get("center_x", 0.0))
 			var extension_boundary_z := sqrt(maxf(
 				0.0, shell_radius * shell_radius - extension_x * extension_x
