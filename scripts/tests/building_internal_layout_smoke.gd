@@ -334,26 +334,56 @@ func _run_internal_layout_smoke() -> void:
 						continue
 					branch_vertex_count += 1
 				var branch_vertices_at_any_height := 0
+				var branch_x_only_vertex_count := 0
+				var branch_z_only_vertex_count := 0
 				var branch_y_levels: Dictionary = {}
-				if branch_vertex_count < 4:
-					for ceiling_vertex in flat_ceiling_vertices:
-						if (
-							ceiling_vertex.x >= branch_rect.position.x - 0.02
-							and ceiling_vertex.x <= branch_rect.end.x + 0.02
-							and ceiling_vertex.z >= branch_rect.position.y - 0.02
-							and ceiling_vertex.z <= branch_rect.end.y + 0.02
-						):
-							branch_vertices_at_any_height += 1
-							branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
-				if not _check(
-					branch_vertex_count >= 4,
-					"%s branch ceiling missing. Bounds: %s; vertices at soffit Y=3.4: %d; vertices at any height: %d; Y levels: %s; production bounds: %s." % [
-						layout_name, str(branch_rect), branch_vertex_count,
-						branch_vertices_at_any_height, str(branch_y_levels.keys()),
-						str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
-					]
-				):
-					return
+				var minimum_mesh_x := INF
+				var maximum_mesh_x := -INF
+				var minimum_mesh_z := INF
+				var maximum_mesh_z := -INF
+				for ceiling_vertex in flat_ceiling_vertices:
+					minimum_mesh_x = minf(minimum_mesh_x, ceiling_vertex.x)
+					maximum_mesh_x = maxf(maximum_mesh_x, ceiling_vertex.x)
+					minimum_mesh_z = minf(minimum_mesh_z, ceiling_vertex.z)
+					maximum_mesh_z = maxf(maximum_mesh_z, ceiling_vertex.z)
+					var inside_branch_x := (
+						ceiling_vertex.x >= branch_rect.position.x - 0.02
+						and ceiling_vertex.x <= branch_rect.end.x + 0.02
+					)
+					var inside_branch_z := (
+						ceiling_vertex.z >= branch_rect.position.y - 0.02
+						and ceiling_vertex.z <= branch_rect.end.y + 0.02
+					)
+					if inside_branch_x:
+						branch_x_only_vertex_count += 1
+					if inside_branch_z:
+						branch_z_only_vertex_count += 1
+					if inside_branch_x and inside_branch_z:
+						branch_vertices_at_any_height += 1
+						branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
+				var diagnostic_branch_bounds := factory.call("_get_flat_corridor_branch_ceiling_bounds", branch_rect) as Rect2
+			var diagnostic_tool := SurfaceTool.new()
+				diagnostic_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+				factory.call("_append_flat_ceiling_rect", diagnostic_tool, diagnostic_branch_bounds, 3.4)
+				diagnostic_tool.generate_normals()
+				diagnostic_tool.index()
+			var diagnostic_mesh := diagnostic_tool.commit()
+			var diagnostic_vertex_count := 0
+			if diagnostic_mesh != null and diagnostic_mesh.get_surface_count() > 0:
+				var diagnostic_arrays: Array = diagnostic_mesh.surface_get_arrays(0)
+				var diagnostic_vertices: PackedVector3Array = diagnostic_arrays[Mesh.ARRAY_VERTEX]
+				diagnostic_vertex_count = diagnostic_vertices.size()
+			if not _check(
+				branch_vertex_count >= 4,
+				"%s branch ceiling missing. Bounds: %s; soffit vertices: %d; any-height vertices: %d; X-only: %d; Z-only: %d; Y levels: %s; mesh X %.2f..%.2f Z %.2f..%.2f; helper mesh vertices: %d; production bounds: %s." % [
+					layout_name, str(branch_rect), branch_vertex_count,
+					branch_vertices_at_any_height, branch_x_only_vertex_count, branch_z_only_vertex_count,
+					str(branch_y_levels.keys()), minimum_mesh_x, maximum_mesh_x,
+					minimum_mesh_z, maximum_mesh_z, diagnostic_vertex_count,
+					str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
+				]
+			):
+				return
 		if not _check(int(factory.get("rooms_per_floor")) == 7 and int(building.get_meta("total_room_shells", -1)) == 70, "%s corridor must preserve all seven rooms per floor." % layout_name):
 			return
 		var branch_door_counts_by_floor: Dictionary = {}
