@@ -67,9 +67,10 @@ const BALCONY_RAILING_HEIGHT := 1.08
 const BALCONY_GLASS_HEIGHT := 0.82
 const BALCONY_GLASS_BOTTOM := 0.18
 const BALCONY_DOOR_WIDTH := 1.4
+const BALCONY_DOOR_FACADE_CLEARANCE_METRES := 0.006
 const BALCONY_DOOR_HEIGHT := 2.55
 const BALCONY_DOOR_SLIDE_DISTANCE := BALCONY_DOOR_WIDTH
-const BALCONY_DOOR_TRACK_OFFSET := 0.065
+const BALCONY_DOOR_TRACK_OFFSET := 0.006
 const BALCONY_DOOR_TRANSITION_SECONDS := 0.38
 const BALCONY_RAIL_POST_WIDTH := 0.075
 const BALCONY_IRON_BALUSTER_PITCH := 0.24
@@ -7485,7 +7486,7 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var panel_position := Vector3(
 		center_x + slide_offset,
 		floor_y + BALCONY_DOOR_HEIGHT * 0.5,
-		wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
+		wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
 	)
 	# The single glass leaf retracts into the adjacent wall pocket. Match the
 	# existing room-door concealment behaviour once the panel is fully open.
@@ -7609,7 +7610,7 @@ func _build_balcony_door_system(building: Node3D) -> void:
 			Vector3(
 				float(record.get("center_along_wall", 0.0)),
 				float(record.get("floor_y", 0.0)) + BALCONY_DOOR_HEIGHT * 0.5,
-				wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
+				wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
 			)
 		)
 		interaction_shape.set_meta("interaction_index", balcony_index)
@@ -8443,7 +8444,7 @@ func _append_balcony_visuals(
 		var floor_y := float(balcony.get("floor_y", 0.0))
 		var wall_z := float(balcony.get("fixed_wall_position", building_size.y * 0.5))
 		var outward := signf(wall_z)
-		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + 0.075)
+		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
 		for jamb_side in [-1.0, 1.0]:
 			_append_box(metal_tool, unit_box, Vector3(0.075, BALCONY_DOOR_HEIGHT, 0.10),
 				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5,
