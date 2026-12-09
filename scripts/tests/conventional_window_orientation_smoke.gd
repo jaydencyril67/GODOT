@@ -111,10 +111,13 @@ func _run_window_orientation_test() -> void:
 		var window_id := str(window_record.get("window_id", "unknown"))
 		var expected_fixed: Transform3D = factory.call("_get_fixed_window_panel_transform", window_index)
 		var expected_sliding: Transform3D = factory.call("_get_window_panel_transform", window_index, 0.0)
-		var glass_a := window_glass.multimesh.get_instance_transform(window_index * 2)
-		var glass_b := window_glass.multimesh.get_instance_transform(window_index * 2 + 1)
-		var sash_a := window_sashes.multimesh.get_instance_transform(window_index * 2)
-		var sash_b := window_sashes.multimesh.get_instance_transform(window_index * 2 + 1)
+		# The initial instances are supplied as one packed MultiMesh buffer. Read
+		# that authoritative draw buffer directly: get_instance_transform() may
+		# report its separate per-instance cache as identity after set_buffer().
+		var glass_a := _get_multimesh_buffer_origin(window_glass.multimesh, window_index * 2)
+		var glass_b := _get_multimesh_buffer_origin(window_glass.multimesh, window_index * 2 + 1)
+		var sash_a := _get_multimesh_buffer_origin(window_sashes.multimesh, window_index * 2)
+		var sash_b := _get_multimesh_buffer_origin(window_sashes.multimesh, window_index * 2 + 1)
 		var expected_pair_matches := (
 			glass_a.origin.is_equal_approx(expected_fixed.origin)
 			and glass_b.origin.is_equal_approx(expected_sliding.origin)
@@ -408,3 +411,17 @@ func _mesh_surface_is_vertical_planar(mesh: ArrayMesh, surface_index: int) -> bo
 		if absf(face_normal.y) > 0.001 or maxf(absf(face_normal.x), absf(face_normal.z)) < 0.999:
 			return false
 	return true
+
+
+func _get_multimesh_buffer_origin(multimesh: MultiMesh, instance_index: int) -> Vector3:
+	if multimesh == null or multimesh.transform_format != MultiMesh.TRANSFORM_3D or instance_index < 0:
+		return Vector3.ZERO
+	var packed_buffer: PackedFloat32Array = multimesh.buffer
+	var buffer_offset := instance_index * 12
+	if packed_buffer.size() < buffer_offset + 12:
+		return Vector3.ZERO
+	return Vector3(
+		packed_buffer[buffer_offset + 3],
+		packed_buffer[buffer_offset + 7],
+		packed_buffer[buffer_offset + 11]
+	)
