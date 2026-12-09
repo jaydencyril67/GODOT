@@ -74,13 +74,38 @@ func _run_window_orientation_test() -> void:
 	var window_glass_mesh := window_glass.multimesh.mesh as ArrayMesh if window_glass != null and window_glass.multimesh != null else null
 	if (
 		window_glass == null
+		or window_glass.multimesh == null
+		or window_glass.multimesh.instance_count != window_records.size() * 2
 		or window_glass_mesh == null
 		or window_glass.material_override != shared_glass
 		or not _mesh_surface_is_xy_planar(window_glass_mesh, 0)
 		or not _mesh_surface_has_outward_front_winding(window_glass_mesh, 0, Vector3.FORWARD)
 	):
-		_fail("All conventional operable window panes must be planar glass sheets using the exact skyscraper material.")
+		_fail("Every room-owned conventional window must create its fixed and sliding glass leaves using the exact shared skyscraper material.")
 		return
+
+	# Check the actual rendered MultiMesh instances, not just window metadata.
+	# Each room-owned window must have both glass leaves at the same transforms
+	# as its aluminium sash so no far-end room can receive an empty frame.
+	for window_index in range(window_records.size()):
+		var window_record: Dictionary = window_records[window_index]
+		var window_id := str(window_record.get("window_id", "unknown"))
+		var expected_fixed: Transform3D = factory.call("_get_fixed_window_panel_transform", window_index)
+		var expected_sliding: Transform3D = factory.call("_get_window_panel_transform", window_index, 0.0)
+		var actual_fixed := window_glass.multimesh.get_instance_transform(window_index * 2)
+		var actual_sliding := window_glass.multimesh.get_instance_transform(window_index * 2 + 1)
+		if (
+			not actual_fixed.origin.is_equal_approx(expected_fixed.origin)
+			or not actual_fixed.basis.x.is_equal_approx(expected_fixed.basis.x)
+			or not actual_fixed.basis.y.is_equal_approx(expected_fixed.basis.y)
+			or not actual_fixed.basis.z.is_equal_approx(expected_fixed.basis.z)
+			or not actual_sliding.origin.is_equal_approx(expected_sliding.origin)
+			or not actual_sliding.basis.x.is_equal_approx(expected_sliding.basis.x)
+			or not actual_sliding.basis.y.is_equal_approx(expected_sliding.basis.y)
+			or not actual_sliding.basis.z.is_equal_approx(expected_sliding.basis.z)
+		):
+			_fail("%s must render both fixed and sliding glass panes aligned to its room-owned window frame." % window_id)
+			return
 
 	var entrance_glazing := factory.find_child("TestBuildingGlazing", true, false) as MeshInstance3D
 	if (
