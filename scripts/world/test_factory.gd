@@ -4454,8 +4454,8 @@ func _append_stage_3_3_entrance_detail(
 	# Side infills share the exact body finish. Skyscraper infills use the same
 	# continuous facade material and building-local UVs as all surrounding panels.
 	for side_center_x in [-side_panel_center, side_panel_center]:
-		var side_panel_start := side_center_x - side_panel_width * 0.5
-		var side_panel_finish := side_center_x + side_panel_width * 0.5
+		var side_panel_start: float = side_center_x - side_panel_width * 0.5
+		var side_panel_finish: float = side_center_x + side_panel_width * 0.5
 		if is_skyscraper:
 			SkyscraperFacadeBuilder.append_facade_body_panel(
 				curtainwall_panel_tool, 0, building_size.y * 0.5,
