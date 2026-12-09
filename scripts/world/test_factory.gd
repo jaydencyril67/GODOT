@@ -3397,7 +3397,9 @@ func _get_circular_generator_options() -> Dictionary:
 		"balcony_door_height": BALCONY_DOOR_HEIGHT,
 		"cladding_thickness": INTERIOR_WALL_CLADDING_THICKNESS,
 		"floor_embed": FLOOR_BASE_EMBED_DEPTH, "floor_height": FLOOR_TO_FLOOR_HEIGHT,
-		"floor_slab": FLOOR_SLAB_THICKNESS, "long_pier_width": LONG_FACADE_PIER_WIDTH,
+		"floor_slab": FLOOR_SLAB_THICKNESS,
+		"floor_finish_offset": FLOOR_FINISH_SURFACE_OFFSET,
+		"ceiling_join_overlap": CEILING_WALL_JOIN_OVERLAP_METRES, "long_pier_width": LONG_FACADE_PIER_WIDTH,
 		"frame_width": WINDOW_FRAME_WIDTH, "frame_depth": WINDOW_FRAME_DEPTH,
 		"track_height": WINDOW_TRACK_HEIGHT, "track_depth": WINDOW_TRACK_DEPTH,
 		"seal_width": WINDOW_SEAL_WIDTH, "seal_depth": WINDOW_SEAL_DEPTH,
@@ -5795,38 +5797,6 @@ func _append_planar_mesh_triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: 
 	tool.add_vertex(b)
 	tool.set_uv(Vector2(c.x, c.z))
 	tool.add_vertex(c)
-
-
-func _get_circular_generator_options() -> Dictionary:
-	return {
-		"wall_thickness": WALL_THICKNESS,
-		"wall_height": WALL_HEIGHT,
-		"window_bottom": WINDOW_BOTTOM,
-		"window_height": WINDOW_HEIGHT,
-		"door_height": DOOR_HEIGHT,
-		"balcony_door_width": BALCONY_DOOR_WIDTH,
-		"balcony_door_height": BALCONY_DOOR_HEIGHT,
-		"cladding_thickness": INTERIOR_WALL_CLADDING_THICKNESS,
-		"floor_embed": FLOOR_BASE_EMBED_DEPTH,
-		"floor_height": FLOOR_TO_FLOOR_HEIGHT,
-		"floor_slab": FLOOR_SLAB_THICKNESS,
-		"floor_finish_offset": FLOOR_FINISH_SURFACE_OFFSET,
-		"ceiling_join_overlap": CEILING_WALL_JOIN_OVERLAP_METRES,
-		"frame_width": WINDOW_FRAME_WIDTH,
-		"frame_depth": WINDOW_FRAME_DEPTH,
-		"track_height": WINDOW_TRACK_HEIGHT,
-		"track_depth": WINDOW_TRACK_DEPTH,
-		"seal_width": WINDOW_SEAL_WIDTH,
-		"seal_depth": WINDOW_SEAL_DEPTH,
-		"sill_height": WINDOW_SILL_DRIP_HEIGHT,
-		"sill_depth": WINDOW_SILL_DRIP_DEPTH,
-		"balcony_width": BALCONY_WIDTH,
-		"balcony_depth": BALCONY_DEPTH,
-		"balcony_slab": BALCONY_SLAB_THICKNESS,
-		"balcony_rail": BALCONY_RAILING_HEIGHT,
-		"balcony_glass_bottom": BALCONY_GLASS_BOTTOM,
-		"balcony_glass_height": BALCONY_GLASS_HEIGHT
-	}
 
 
 func _append_circular_room_floor_extension(tool: SurfaceTool, floor_y: float, left_x: float, right_x: float, is_front_row: bool, finish_only: bool) -> void:
