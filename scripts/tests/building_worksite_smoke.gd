@@ -1240,7 +1240,27 @@ func _run_building_worksite_test() -> void:
 	var painted_curtainwall_metallic := float(painted_curtainwall_material.get_shader_parameter("surface_metallic")) if painted_curtainwall_material != null else -1.0
 	var interior_paint_material := interior_paint_visual.material_override as ShaderMaterial if interior_paint_visual != null else null
 	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
-		_fail("The Test Factory must expose shader-driven exterior and interior gradients separately from its curtain-wall glazing.")
+		_fail(
+			"The Test Factory must expose shader-driven exterior and interior gradients separately from its curtain-wall glazing. "
+			+ "body=%s exterior_node=%s exterior_surfaces=%d exterior_override=%s interior_node=%s interior_override=%s "
+			+ "curtainwall_node=%s curtainwall_override=%s gradients=(%s,%s) building_meta=(%s,%s) engine_meta=(%s,%s)"
+			% [
+				str(rebuilt_building.get_meta("building_body_type", "")),
+				str(exterior_paint_visual != null),
+				exterior_paint_visual.mesh.get_surface_count() if exterior_paint_visual != null and exterior_paint_visual.mesh != null else -1,
+				str(exterior_paint_visual.get_surface_override_material(2)) if exterior_paint_visual != null else "null",
+				str(interior_paint_visual != null),
+				str(interior_paint_visual.material_override) if interior_paint_visual != null else "null",
+				str(painted_curtainwall != null),
+				str(painted_curtainwall.material_override) if painted_curtainwall != null else "null",
+				str(factory.get("exterior_paint_gradient_enabled")),
+				str(factory.get("interior_paint_gradient_enabled")),
+				str(rebuilt_building.get_meta("exterior_paint_gradient_enabled", "missing")),
+				str(rebuilt_building.get_meta("interior_paint_gradient_enabled", "missing")),
+				str(factory.get_meta("building_engine_exterior_paint_gradient_enabled", "missing")),
+				str(factory.get_meta("building_engine_interior_paint_gradient_enabled", "missing"))
+			]
+		)
 		return
 	var exterior_gradient_base: Color = exterior_paint_material.get_shader_parameter("solid_color")
 	var exterior_gradient_end: Color = exterior_paint_material.get_shader_parameter("gradient_color")
