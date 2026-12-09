@@ -3489,16 +3489,21 @@ func _append_flat_ceiling_geometry(
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
 		var branch_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
+		var branch_vertex_count_before := geometry.get_vertex_count()
 		if branch_appended:
 			# Branch soffits remain continuous and do not inherit the stairwell cut-out.
 			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
+		var branch_vertex_count_after := geometry.get_vertex_count()
 		branch_debug_records.append({
 			"layout": corridor_layout,
 			"floor": floor_index,
 			"ceiling_y": ceiling_y,
 			"branch_rect": branch_rect,
 			"branch_bounds": branch_bounds,
-			"appended": branch_appended
+			"appended": branch_appended,
+			"tool_vertices_before": branch_vertex_count_before,
+			"tool_vertices_after": branch_vertex_count_after,
+			"tool_vertex_delta": branch_vertex_count_after - branch_vertex_count_before
 		})
 	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
 
@@ -7649,8 +7654,24 @@ func _apply_initial_window_multimesh_transforms() -> void:
 		window_panel_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
 		window_glass_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
 		window_glass_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+	# The instance setters enqueue updates in the RenderingServer. Synchronize
+	# once after the initial batch so immediate inspection and the first frame
+	# see the same fixed/sliding transforms.
+	RenderingServer.force_sync()
 	window_panel_multimesh.set_meta("initial_transforms_applied_deferred", true)
 	window_glass_multimesh.set_meta("initial_transforms_applied_deferred", true)
+	window_panel_multimesh.set_meta(
+		"initial_transform_readback", [
+			window_panel_multimesh.multimesh.get_instance_transform(0).origin,
+			window_panel_multimesh.multimesh.get_instance_transform(1).origin
+		]
+	)
+	window_glass_multimesh.set_meta(
+		"initial_transform_readback", [
+			window_glass_multimesh.multimesh.get_instance_transform(0).origin,
+			window_glass_multimesh.multimesh.get_instance_transform(1).origin
+		]
+	)
 
 
 func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
