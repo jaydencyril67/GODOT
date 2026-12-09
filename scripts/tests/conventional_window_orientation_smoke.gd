@@ -180,16 +180,16 @@ func _run_window_orientation_test() -> void:
 			])
 			return
 
-	# Generate the balcony guard glass with the same production helper while leaving
-	# the building's actual deck, posts, rails and supports untouched. Ground level
-	# is an open terrace, so guard glass starts on the first raised floor.
+	# Conventional balconies use iron balusters, not glass. Skyscraper
+	# balconies retain the shared unitised blue facade-glass panel construction.
 	factory.set("floor_count", maxi(2, int(factory.get("floor_count"))))
 	factory.set("balcony_enabled", true)
 	var test_balcony_records: Array = factory.call("_create_balcony_layout")
 	if test_balcony_records.is_empty():
-		_fail("The planar balcony glass test could not produce a valid balcony record.")
+		_fail("The balcony railing test could not produce a valid balcony record.")
 		return
 	factory.set("balcony_data", test_balcony_records)
+	factory.set("building_body_type", "Conventional Body")
 	var deck_tool := SurfaceTool.new()
 	var metal_tool := SurfaceTool.new()
 	var glass_tool := SurfaceTool.new()
@@ -199,8 +199,20 @@ func _run_window_orientation_test() -> void:
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
 	factory.call("_append_balcony_visuals", deck_tool, metal_tool, glass_tool, collision_tool, unit_box)
-	glass_tool.index()
-	var balcony_glass_mesh := glass_tool.commit() as ArrayMesh
+	metal_tool.generate_normals()
+	metal_tool.index()
+	var conventional_balcony_metal_mesh := metal_tool.commit() as ArrayMesh
+	var conventional_balcony_glass_mesh := glass_tool.commit() as ArrayMesh
+	var conventional_baluster_count := int(factory.get("balcony_iron_baluster_count"))
+	if (
+		conventional_balcony_metal_mesh == null
+		or conventional_balcony_metal_mesh.get_surface_count() != 1
+		or conventional_baluster_count <= 0
+		or (conventional_balcony_glass_mesh != null and conventional_balcony_glass_mesh.get_surface_count() > 0)
+	):
+		_fail("Conventional balcony guards must be a single ironwork batch with vertical balusters and no glass guard panels.")
+		return
+
 	var expected_guard_normals: Array[Vector3] = []
 	var test_footprint: Vector2 = factory.get("building_size")
 	var balcony_depth := 1.85
@@ -217,6 +229,17 @@ func _run_window_orientation_test() -> void:
 			expected_guard_normals.append(Vector3.RIGHT)
 		for _panel_index in range(side_panel_count):
 			expected_guard_normals.append(Vector3.LEFT)
+
+	factory.set("building_body_type", "Skyscraper Body")
+	var skyscraper_deck_tool := SurfaceTool.new()
+	var skyscraper_metal_tool := SurfaceTool.new()
+	var skyscraper_glass_tool := SurfaceTool.new()
+	var skyscraper_collision_tool := SurfaceTool.new()
+	for geometry_tool in [skyscraper_deck_tool, skyscraper_metal_tool, skyscraper_glass_tool, skyscraper_collision_tool]:
+		geometry_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	factory.call("_append_balcony_visuals", skyscraper_deck_tool, skyscraper_metal_tool, skyscraper_glass_tool, skyscraper_collision_tool, unit_box)
+	skyscraper_glass_tool.index()
+	var balcony_glass_mesh := skyscraper_glass_tool.commit() as ArrayMesh
 	var balcony_glass_index_count := 0
 	if balcony_glass_mesh != null and balcony_glass_mesh.get_surface_count() == 1:
 		var balcony_glass_arrays := balcony_glass_mesh.surface_get_arrays(0)
@@ -229,7 +252,7 @@ func _run_window_orientation_test() -> void:
 		or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0)
 		or not _mesh_surface_has_outward_panel_front_winding(balcony_glass_mesh, 0, expected_guard_normals)
 	):
-		_fail("Continuous balcony glass winding failed: expected %d panel indices, received %d; every raised-floor perimeter must have outward-facing planar glass." % [expected_guard_normals.size() * 6, balcony_glass_index_count])
+		_fail("Skyscraper balcony guards must use outward-facing planar modules aligned to the shared facade-glass construction. Expected %d panel indices, received %d." % [expected_guard_normals.size() * 6, balcony_glass_index_count])
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
@@ -237,10 +260,11 @@ func _run_window_orientation_test() -> void:
 		balcony_door_mesh == null
 		or balcony_door_mesh.get_surface_count() != 2
 		or balcony_door_mesh.surface_get_material(0) != shared_glass
+		or not is_equal_approx(balcony_door_mesh.get_aabb().size.x, 1.4)
 		or not _mesh_surface_is_xy_planar(balcony_door_mesh, 0)
 		or not _mesh_surface_has_outward_front_winding(balcony_door_mesh, 0, Vector3.BACK)
 	):
-		_fail("Balcony sliding-door glass must be an outward-facing planar sheet on its own surface, with the existing frame on surface 1.")
+		_fail("The single balcony sliding-door leaf must be 1.4 m wide and retain a separate outward-facing planar glass surface and frame surface.")
 		return
 	for balcony_index in range(test_balcony_records.size()):
 		var balcony_record: Dictionary = test_balcony_records[balcony_index]
