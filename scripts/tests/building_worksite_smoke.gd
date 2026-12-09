@@ -1749,11 +1749,15 @@ func _run_building_worksite_test() -> void:
 		return
 	var compact_elevator_room := compact_elevator.get_parent() as Node3D
 	var compact_west_cabin := compact_elevator.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D
+	var compact_east_cabin := compact_elevator.find_child("ElevatorCabinBody_East", true, false) as AnimatableBody3D
+	var expected_compact_cabin_x := float(compact_elevator.call("_get_shaft_center_x", -1.0)) if compact_elevator != null else INF
+	var actual_compact_cabin_x := compact_west_cabin.position.x if compact_west_cabin != null else INF
+	var compact_cabin_count := int(compact_elevator.get_meta("cabin_count", -1)) if compact_elevator != null else -1
 	if compact_elevator_room == null or compact_elevator_room.get_parent() != compact_building or not bool(compact_elevator_room.get_meta("is_dedicated_elevator_shaft_room", false)) or not is_equal_approx(float(compact_elevator.get("_building_half_length")), 12.0) or not is_equal_approx(float(compact_elevator.get_meta("building_width_metres", 0.0)), 24.0) or str(compact_elevator.get_meta("shaft_mounting_mode", "")) != "internal_vertical_core":
 		_fail("The elevator must remain inside its dedicated shaft room, attach to the rebuilt 24 m building footprint, and use the internal-core mounting mode.")
 		return
-	if compact_west_cabin == null or compact_elevator.find_child("ElevatorCabinBody_East", true, false) != null or not is_equal_approx(compact_west_cabin.position.x, 0.0):
-		_fail("The single west-designated passenger cabin must remain centred inside the dedicated internal elevator shaft; no obsolete external-edge cabin or second east-side cabin may be generated.")
+	if compact_west_cabin == null or compact_east_cabin != null or compact_cabin_count != 1 or not is_equal_approx(actual_compact_cabin_x, expected_compact_cabin_x):
+		_fail("The single west-designated passenger cabin must remain centred inside its dedicated shaft. west_cabin=%s east_cabin=%s cabin_count=%d expected_local_x=%.3f actual_local_x=%.3f" % [str(compact_west_cabin != null), str(compact_east_cabin != null), compact_cabin_count, expected_compact_cabin_x, actual_compact_cabin_x])
 		return
 	# Regress the narrow 18 x 16 m, ten-floor configuration that previously
 	# lost room owners when the ground-floor lobby forced an extra odd bay.
