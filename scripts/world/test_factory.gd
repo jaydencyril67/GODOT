@@ -7486,15 +7486,10 @@ func _build_openable_window_system(
 	pane_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	pane_multimesh.mesh = window_pane_mesh
 	pane_multimesh.instance_count = leaf_count
-	for window_index in range(window_data.size()):
-		var fixed_transform := _get_fixed_window_panel_transform(window_index)
-		var moving_transform := _get_window_panel_transform(window_index, 0.0)
-		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
-		var fixed_panel_index := 1 - moving_panel_index
-		window_multimesh.set_instance_transform(window_index * 2 + fixed_panel_index, fixed_transform)
-		window_multimesh.set_instance_transform(window_index * 2 + moving_panel_index, moving_transform)
-		pane_multimesh.set_instance_transform(window_index * 2 + fixed_panel_index, fixed_transform)
-		pane_multimesh.set_instance_transform(window_index * 2 + moving_panel_index, moving_transform)
+	var initial_window_transforms := _get_initial_window_panel_transforms()
+	var initial_window_buffer := _build_multimesh_transform_buffer(initial_window_transforms)
+	window_multimesh.buffer = initial_window_buffer
+	pane_multimesh.buffer = initial_window_buffer
 	window_panel_multimesh = MultiMeshInstance3D.new()
 	window_panel_multimesh.name = "TestBuildingOpenableWindows"
 	window_panel_multimesh.multimesh = window_multimesh
@@ -7583,19 +7578,11 @@ func _build_openable_window_system(
 		window_interaction_area.add_child(interaction_shape)
 		window_interaction_shapes.append(interaction_shape)
 	building.add_child(window_interaction_area)
-	# Reapply each opening's initial transforms after both render batches are
-	# attached. Keep the glass and aluminium panes synchronized at creation.
-	for window_index in range(window_data.size()):
-		var fixed_transform := _get_fixed_window_panel_transform(window_index)
-		var moving_transform := _get_window_panel_transform(window_index, 0.0)
-		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
-		var fixed_panel_index := 1 - moving_panel_index
-		var fixed_instance_index := window_index * 2 + fixed_panel_index
-		var moving_instance_index := window_index * 2 + moving_panel_index
-		window_panel_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
-		window_panel_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
-		window_glass_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
-		window_glass_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+	# Reapply the packed initial buffer after attachment so both render
+	# resources start with the same fixed/sliding leaf transforms.
+	var attached_window_buffer := _build_multimesh_transform_buffer(initial_window_transforms)
+	window_panel_multimesh.multimesh.buffer = attached_window_buffer
+	window_glass_multimesh.multimesh.buffer = attached_window_buffer
 	window_panel_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
 	window_glass_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
 	# Some render backends rebuild MultiMesh instance buffers when the node enters
@@ -7985,6 +7972,43 @@ func _set_window_visual_progress(progress: float, window_index: int) -> void:
 		window_glass_multimesh.multimesh.set_instance_transform(
 			window_index * 2 + moving_panel_index, _get_window_panel_transform(window_index, progress)
 		)
+
+
+func _get_initial_window_panel_transforms() -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	transforms.resize(window_data.size() * 2)
+	for window_index in range(window_data.size()):
+		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+		var fixed_panel_index := 1 - moving_panel_index
+		var first_instance_index := window_index * 2
+		transforms[first_instance_index + fixed_panel_index] = _get_fixed_window_panel_transform(window_index)
+		transforms[first_instance_index + moving_panel_index] = _get_window_panel_transform(window_index, 0.0)
+	return transforms
+
+
+func _build_multimesh_transform_buffer(transforms: Array[Transform3D]) -> PackedFloat32Array:
+	# Godot 4.7 MultiMesh 3D transform buffers use twelve row-major floats
+	# per instance: three basis rows, each followed by its origin component.
+	var buffer := PackedFloat32Array()
+	buffer.resize(transforms.size() * 12)
+	for instance_index in range(transforms.size()):
+		var transform := transforms[instance_index]
+		var basis := transform.basis
+		var origin := transform.origin
+		var offset := instance_index * 12
+		buffer[offset] = basis.x.x
+		buffer[offset + 1] = basis.y.x
+		buffer[offset + 2] = basis.z.x
+		buffer[offset + 3] = origin.x
+		buffer[offset + 4] = basis.x.y
+		buffer[offset + 5] = basis.y.y
+		buffer[offset + 6] = basis.z.y
+		buffer[offset + 7] = origin.y
+		buffer[offset + 8] = basis.x.z
+		buffer[offset + 9] = basis.y.z
+		buffer[offset + 10] = basis.z.z
+		buffer[offset + 11] = origin.z
+	return buffer
 
 
 func _finish_window_close(window_index: int) -> void:
