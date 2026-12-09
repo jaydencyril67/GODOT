@@ -97,7 +97,7 @@ func _run_internal_layout_smoke() -> void:
 	var elevator_room := factory.find_child("ElevatorShaftRoom_01", true, false) as Node3D
 	var first_landing_target := elevator_root.find_child("ElevatorLandingDoorInteraction_1_F01", true, false) as Area3D if elevator_root != null else null
 	var first_cabin := elevator_root.find_child("ElevatorCabinBody_West", true, false) as AnimatableBody3D if elevator_root != null else null
-	var expected_room_bounds: Rect2 = core_layout[0]["bounds_xz"]
+	var expected_room_bounds: Rect2 = BuildingInternalLayoutScript.get_core_room_layout(48.0, 2, 1)[0]["bounds_xz"]
 	if not _check(
 		elevator_room != null
 		and elevator_root.get_parent() == elevator_room
@@ -333,9 +333,9 @@ func _run_internal_layout_smoke() -> void:
 					):
 						continue
 					branch_vertex_count += 1
+				var branch_vertices_at_any_height := 0
+				var branch_y_levels: Dictionary = {}
 				if branch_vertex_count < 4:
-					var branch_vertices_at_any_height := 0
-					var branch_y_levels: Dictionary = {}
 					for ceiling_vertex in flat_ceiling_vertices:
 						if (
 							ceiling_vertex.x >= branch_rect.position.x - 0.02
