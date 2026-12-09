@@ -140,6 +140,65 @@ static func append_facade_body_panel(
 	_append_planar_quad(tool, axis, fixed_position, start, finish, bottom_y, top_y)
 
 
+static func append_facade_panel_grid_members(
+	frame_tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	facade_start: float,
+	facade_finish: float,
+	total_height: float,
+	panel_start: float,
+	panel_finish: float,
+	panel_bottom_y: float,
+	panel_top_y: float
+) -> int:
+	# Keep infills beside openings aligned to the same full-elevation glass grid.
+	if (
+		facade_finish - facade_start <= 0.1
+		or total_height <= 0.1
+		or panel_finish - panel_start <= 0.05
+		or panel_top_y - panel_bottom_y <= 0.05
+	):
+		return 0
+	var facade_width := facade_finish - facade_start
+	var column_count := maxi(1, roundi(facade_width / TILE_PITCH_METRES))
+	var row_count := maxi(1, roundi(total_height / TILE_PITCH_METRES))
+	var tile_width := facade_width / float(column_count)
+	var tile_height := total_height / float(row_count)
+	var frame_face_offset := GLAZING_FACE_OFFSET_METRES + (GLAZING_DEPTH_METRES - FRAME_DEPTH_METRES) * 0.5
+	var frame_position := fixed_position + signf(fixed_position) * frame_face_offset
+	var appended_member_count := 0
+
+	for column_index in range(1, column_count):
+		var along_position := facade_start + float(column_index) * tile_width
+		if along_position <= panel_start + 0.025 or along_position >= panel_finish - 0.025:
+			continue
+		var member_width := MULLION_WIDTH_METRES
+		if column_index % MAJOR_MEMBER_EVERY_MODULES == 0:
+			member_width = MAJOR_MULLION_WIDTH_METRES
+		_append_vertical_member(
+			frame_tool, unit_box, axis, frame_position, along_position,
+			panel_bottom_y, panel_top_y, member_width, FRAME_DEPTH_METRES
+		)
+		appended_member_count += 1
+
+	for row_index in range(1, row_count):
+		var grid_y := float(row_index) * tile_height
+		if grid_y <= panel_bottom_y + 0.025 or grid_y >= panel_top_y - 0.025:
+			continue
+		var transom_width := MULLION_WIDTH_METRES
+		if row_index % MAJOR_MEMBER_EVERY_MODULES == 0:
+			transom_width = MAJOR_TRANSOM_WIDTH_METRES
+		_append_horizontal_member(
+			frame_tool, unit_box, axis, frame_position, grid_y,
+			panel_start, panel_finish, transom_width, FRAME_DEPTH_METRES
+		)
+		appended_member_count += 1
+
+	return appended_member_count
+
+
 static func append_facade(
 	glass_tool: SurfaceTool,
 	frame_tool: SurfaceTool,
