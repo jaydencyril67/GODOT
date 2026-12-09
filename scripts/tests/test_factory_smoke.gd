@@ -2584,7 +2584,20 @@ func _run_test_factory_test() -> void:
 		_fail("The rebuilt minimum square building must retain its exact 10 × 10 m footprint.")
 		return
 	if not bool(minimum_single_building.get_meta("window_room_coverage_complete", false)) or int(minimum_single_building.get_meta("window_room_owner_count", -1)) != 2 or int(minimum_single_building.get_meta("window_opening_count", -1)) != 5:
-		_fail("The 10 × 10 m building must keep the entrance clear, omit lobby-side windows that cannot fit, and preserve valid room-owned end-wall glazing.")
+		_fail("The 10 × 10 m building must keep the entrance clear, omit lobby-side windows that cannot fit, and preserve valid room-owned end-wall glazing. Diagnostics: " + str({
+			"coverage_complete": minimum_single_building.get_meta("window_room_coverage_complete", false),
+			"window_room_owner_count": minimum_single_building.get_meta("window_room_owner_count", -1),
+			"window_opening_count": minimum_single_building.get_meta("window_opening_count", -1),
+			"window_room_minimum_windows_per_room": minimum_single_building.get_meta("window_room_minimum_windows_per_room", -1),
+			"window_room_missing_windows": minimum_single_building.get_meta("window_room_missing_windows", []),
+			"room_window_counts": minimum_single_building.get_meta("room_window_counts", {}),
+			"front_entry_width": factory.call("_get_front_entry_door_width"),
+			"front_room_layout": factory.call("_get_room_layout_for_floor", 0, true),
+			"front_window_centres": factory.call("_get_room_window_centers_for_floor", 0, true),
+			"rear_window_centres": factory.call("_get_room_window_centers_for_floor", 0, false),
+			"short_elevation_window_centres": factory.call("_get_short_elevation_window_centers"),
+			"window_records": factory.get("window_data")
+		}))
 		return
 
 	var compact_single_identity := minimum_single_building.find_child("TestBuildingRoomIdentityArchitecture", true, false) as MeshInstance3D
