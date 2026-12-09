@@ -1671,20 +1671,34 @@ func _run_building_worksite_test() -> void:
 	})
 	await process_frame
 	var dark_balcony_glass := factory.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D
-	var dark_balcony_glass_mesh := dark_balcony_glass.mesh as ArrayMesh if dark_balcony_glass != null else null
-	var dark_balcony_material := dark_balcony_glass.material_override as ShaderMaterial if dark_balcony_glass != null else null
+	var dark_balcony_decks := factory.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D
+	var dark_balcony_metalwork := factory.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D
+	var dark_balcony_rail_material := dark_balcony_metalwork.material_override as StandardMaterial3D if dark_balcony_metalwork != null else null
+	var dark_balcony_deck_material := dark_balcony_decks.material_override as StandardMaterial3D if dark_balcony_decks != null else null
 	var dark_balcony_doors := factory.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var dark_balcony_door_mesh: ArrayMesh = dark_balcony_doors.multimesh.mesh as ArrayMesh if dark_balcony_doors != null and dark_balcony_doors.multimesh != null else null
 	var dark_balcony_door_glass_material := dark_balcony_door_mesh.surface_get_material(0) as ShaderMaterial if dark_balcony_door_mesh != null and dark_balcony_door_mesh.get_surface_count() > 0 else null
 	var dark_balcony_door_frame_material := dark_balcony_door_mesh.surface_get_material(1) as StandardMaterial3D if dark_balcony_door_mesh != null and dark_balcony_door_mesh.get_surface_count() > 1 else null
-	if not bool(balcony_enable_result.get("ok", false)) or dark_balcony_glass == null or dark_balcony_glass_mesh == null or dark_balcony_material == null or dark_balcony_material != shared_building_glass_material or dark_balcony_material != conventional_window_glass_material or not bool(dark_balcony_glass.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_material.shader == null or not dark_balcony_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_glass.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
-		_fail("Balcony balustrade and side glass must use the same blue reflective architectural glazing and reflection response as the skyscraper.")
+	var selected_exterior_color := Color.from_string(str(conventional_building.get_meta("exterior_paint_color", "#FFFFFF")), Color.WHITE)
+	if (
+		not bool(balcony_enable_result.get("ok", false))
+		or dark_balcony_glass != null
+		or dark_balcony_decks == null
+		or dark_balcony_metalwork == null
+		or dark_balcony_rail_material == null
+		or dark_balcony_rail_material.albedo_color != Color("#343A3D")
+		or not is_equal_approx(dark_balcony_rail_material.roughness, 0.62)
+		or not is_equal_approx(dark_balcony_rail_material.metallic, 0.22)
+		or dark_balcony_deck_material == null
+		or dark_balcony_deck_material.albedo_color != selected_exterior_color
+		or int(conventional_building.get_meta("balcony_iron_baluster_count", 0)) <= 0
+		or int(conventional_building.get_meta("balcony_guard_panel_count", -1)) != 0
+		or str(conventional_building.get_meta("balcony_guardrail_profile", "")) != "matte_graphite_iron_vertical_balusters_with_top_and_bottom_rails"
+	):
+		_fail("Conventional balcony guards must be graphite iron balusters matching staircase rails, with no glass panels; the balcony fascia must match exterior paint.")
 		return
-	if not _mesh_surface_triangles_are_vertical_planes(dark_balcony_glass_mesh, 0):
-		_fail("Balcony front and side glass panels must each be planar architectural sheets, not six-sided glass boxes.")
-		return
-	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or not _mesh_surface_triangles_are_xy_planes(dark_balcony_door_mesh, 0) or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material != dark_balcony_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)):
-		_fail("Balcony sliding-door panes must reuse the same blue reflective architectural glazing resource and reflection response as conventional windows and the skyscraper.")
+	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or not _mesh_surface_triangles_are_xy_planes(dark_balcony_door_mesh, 0) or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2") or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_doors.multimesh.instance_count != int(conventional_building.get_meta("balcony_door_count", -1)) or int(dark_balcony_doors.get_meta("panel_leaf_count", -1)) != int(conventional_building.get_meta("balcony_door_count", -2)) or not is_equal_approx(dark_balcony_door_mesh.get_aabb().size.x, 1.4):
+		_fail("Each conventional balcony must have one 1.4 m sliding glass leaf while its glazing continues to share the established blue glass resource.")
 		return
 	if dark_balcony_door_frame_material == null or not dark_balcony_door_frame_material.vertex_color_use_as_albedo or dark_balcony_door_frame_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(dark_balcony_door_frame_material.roughness, 0.58) or not is_equal_approx(dark_balcony_door_frame_material.metallic, 0.22) or dark_balcony_door_frame_material.clearcoat_enabled:
 		_fail("Balcony sliding-door aluminium, seals and hardware must use a separate low-reflection satin frame finish.")
@@ -1705,8 +1719,27 @@ func _run_building_worksite_test() -> void:
 	})
 	await process_frame
 	var reselected_skyscraper := factory.find_child("TestBuilding01", true, false) as Node3D
-	if not bool(skyscraper_reselect_result.get("ok", false)) or str(reselected_skyscraper.get_meta("building_body_type", "")) != "Skyscraper Body" or reselected_skyscraper.find_child("TestBuildingCurtainWallGlass", true, false) == null:
-		_fail("The player must be able to switch from Conventional Body back to the independent Skyscraper Body at seventeen floors.")
+	var reselected_skyscraper_curtainwall := reselected_skyscraper.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D if reselected_skyscraper != null else null
+	var reselected_skyscraper_balcony_glass := reselected_skyscraper.find_child("TestBuildingBalconyGlassRailings", true, false) as MeshInstance3D if reselected_skyscraper != null else null
+	var reselected_skyscraper_balcony_deck := reselected_skyscraper.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if reselected_skyscraper != null else null
+	var reselected_body_glass_material := reselected_skyscraper_curtainwall.material_override as ShaderMaterial if reselected_skyscraper_curtainwall != null else null
+	var reselected_balcony_guard_material := reselected_skyscraper_balcony_glass.material_override as ShaderMaterial if reselected_skyscraper_balcony_glass != null else null
+	var reselected_balcony_floor_material := reselected_skyscraper_balcony_deck.material_override as ShaderMaterial if reselected_skyscraper_balcony_deck != null else null
+	if (
+		not bool(skyscraper_reselect_result.get("ok", false))
+		or reselected_skyscraper == null
+		or str(reselected_skyscraper.get_meta("building_body_type", "")) != "Skyscraper Body"
+		or reselected_body_glass_material == null
+		or reselected_skyscraper_balcony_glass == null
+		or reselected_skyscraper_balcony_deck == null
+		or reselected_balcony_guard_material != reselected_body_glass_material
+		or reselected_balcony_floor_material != reselected_body_glass_material
+		or not bool(reselected_skyscraper_balcony_glass.get_meta("glazing_material_shared_with_skyscraper_body", false))
+		or not bool(reselected_skyscraper_balcony_deck.get_meta("uses_exact_skyscraper_body_glass_material", false))
+		or int(reselected_skyscraper.get_meta("balcony_iron_baluster_count", -1)) != 0
+		or int(reselected_skyscraper.get_meta("balcony_guard_panel_count", 0)) <= 0
+	):
+		_fail("Skyscraper balcony guard panels and walkable balcony floor must reuse the exact same blue glass material resource as the curtain-wall body.")
 		return
 	var below_threshold_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"floor_count": 9,
