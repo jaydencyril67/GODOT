@@ -98,9 +98,13 @@ func _validate_balcony_door_facade_contact(factory: Node3D) -> bool:
 			var door_transform: Transform3D = factory.call(
 				"_get_balcony_door_leaf_transform", balcony_index, 0, 0.0
 			)
+			var measured_face_offset := absf(door_transform.origin.z - wall_z)
 			if is_zero_approx(outward) or absf(door_transform.origin.z - expected_door_z) > 0.0001:
 				return _fail(
-					"%s balcony door %d must sit only 6 mm beyond its actual exterior facade face, not float away from the building body." % [body_type, balcony_index]
+					"%s balcony door %d is misaligned: wall plane z=%.4f, actual door z=%.4f, expected offset=%.3f m, measured offset=%.3f m." % [
+						body_type, balcony_index, wall_z, door_transform.origin.z,
+						expected_face_offset, measured_face_offset
+					]
 				)
 
 	factory.set("floor_count", original_floor_count)
