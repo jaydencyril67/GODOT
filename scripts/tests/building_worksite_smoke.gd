@@ -1792,6 +1792,64 @@ func _run_building_worksite_test() -> void:
 		_fail("The Test Factory must explain the automatic two-metre footprint increase needed to preserve four rooms and the centred entrance lobby.")
 		return
 
+	# Regression: exterior and interior gradients must map in building-local space,
+	# the stairwell enclosure must be interior-painted, and every window reveal
+	# must share the same interior material as the room-facing wall cladding.
+	var narrow_exterior_visual := narrow_four_room_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
+	var narrow_interior_visual := narrow_four_room_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	var narrow_stairwell_room := narrow_four_room_building.find_child("StairwellRoomCore", true, false) as Node3D
+	var narrow_paint_applied := bool(factory.call(
+		"_apply_building_paint_visuals",
+		narrow_four_room_building,
+		Color("#58A6D6"),
+		Color("#D89A63"),
+		true,
+		Color("#3F5BCB"),
+		2,
+		true,
+		Color("#F27861"),
+		3
+	))
+	await process_frame
+	var narrow_exterior_gradient := narrow_exterior_visual.get_surface_override_material(0) as ShaderMaterial if narrow_exterior_visual != null else null
+	var narrow_interior_gradient := narrow_interior_visual.get_surface_override_material(0) as ShaderMaterial if narrow_interior_visual != null else null
+	var narrow_window_records: Array = factory.get("window_data")
+	if (
+		not narrow_paint_applied
+		or narrow_exterior_gradient == null
+		or narrow_interior_gradient == null
+		or narrow_exterior_gradient == narrow_interior_gradient
+		or narrow_exterior_gradient.shader == null
+		or narrow_interior_gradient.shader == null
+		or not narrow_exterior_gradient.shader.code.contains("building_local_position")
+		or not narrow_interior_gradient.shader.code.contains("building_local_position")
+		or narrow_exterior_gradient.get_shader_parameter("solid_color") != Color("#58A6D6")
+		or narrow_exterior_gradient.get_shader_parameter("gradient_color") != Color("#3F5BCB")
+		or int(narrow_exterior_gradient.get_shader_parameter("gradient_direction")) != 2
+		or narrow_interior_gradient.get_shader_parameter("solid_color") != Color("#D89A63")
+		or narrow_interior_gradient.get_shader_parameter("gradient_color") != Color("#F27861")
+		or int(narrow_interior_gradient.get_shader_parameter("gradient_direction")) != 3
+	):
+		_fail("Conventional exterior and interior gradients must render from independent building-local mappings with their exact selected colors and directions.")
+		return
+	if (
+		narrow_stairwell_room == null
+		or not bool(narrow_interior_visual.get_meta("stairwell_enclosure_walls_use_interior_paint", false))
+		or int(narrow_interior_visual.get_meta("stairwell_enclosure_wall_face_count", -1)) != 30
+	):
+		_fail("All three enclosed stairwell walls on every floor must belong to the interior-painted wall batch.")
+		return
+	var narrow_perimeter_interior_material := narrow_exterior_visual.get_surface_override_material(3)
+	var expected_window_reveals := narrow_window_records.size() * 4
+	if (
+		narrow_window_records.is_empty()
+		or narrow_perimeter_interior_material != narrow_interior_gradient
+		or not bool(narrow_exterior_visual.get_meta("interior_window_reveals_use_interior_paint", false))
+		or int(narrow_exterior_visual.get_meta("interior_window_reveal_count", -1)) != expected_window_reveals
+	):
+		_fail("Every conventional window must have four generated interior reveal faces using the same independent interior paint material as the room walls.")
+		return
+
 	factory.queue_free()
 	await process_frame
 	await physics_frame
