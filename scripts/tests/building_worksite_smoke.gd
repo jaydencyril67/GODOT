@@ -906,8 +906,8 @@ func _run_building_worksite_test() -> void:
 		return
 	var expected_balcony_bounds: Vector2 = rebuilt_building.get_meta("balcony_deck_bounds_metres", Vector2.ZERO)
 	var generated_balcony_bounds := balcony_decks.mesh.get_aabb().size
-	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 68 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) <= 0:
-		_fail("Each floor must have one gap-free rectangular deck footprint and four complete glass-guardrail edge runs.")
+	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16 or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) <= 0:
+		_fail("Each floor must have one gap-free rectangular deck; the ground terrace stays open and every raised floor gets four complete glass-guardrail edge runs.")
 		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count * 2 or balcony_door_area.get_child_count() != expected_balcony_door_count:
 		_fail("Every exterior-facing room must receive two sliding glass leaves and its own distinct balcony access interaction target.")
