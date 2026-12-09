@@ -9381,7 +9381,10 @@ func _apply_building_paint_visuals(
 		var solid_interior_material := interior_base_material.duplicate() as StandardMaterial3D
 		solid_interior_material.albedo_color = next_interior_color
 		interior_material = solid_interior_material
-	interior_visual.set_surface_override_material(0, interior_material)
+	# The merged interior wall/ceiling visual uses a single material override so
+	# paint inspection and rendering see the same shader-driven finish across the
+	# complete interior surface, rather than a surface-slot-only override.
+	interior_visual.material_override = interior_material
 	# Conventional buildings carry the room-facing perimeter finish as surface 3
 	# of the combined shell mesh. It shares the same paint material as
 	# the straight interior partitions so paint changes remain visually unified.
