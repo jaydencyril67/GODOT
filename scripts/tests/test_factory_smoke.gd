@@ -612,7 +612,14 @@ func _run_test_factory_test() -> void:
 	factory.set("rooms_per_floor", saved_room_count)
 	factory.call("_sync_floor_count_derived_values")
 	if maximum_capacity_lobby_width <= 0.0 or maximum_capacity_entry_width > maximum_capacity_lobby_width - 0.29 or maximum_capacity_entry_width < 4.8:
-		_fail("At maximum room capacity, the entrance opening must adapt to its own lobby bay and preserve both structural piers.")
+		_fail("At maximum room capacity, the entrance opening must adapt to its own lobby bay and preserve both structural piers. Rooms=%d; reported_max=%d; lobby_width=%.3f m; entry_width=%.3f m; corridor=%s; front_rooms=%d." % [
+			clamped_capacity_room_count,
+			int(building.get_meta("maximum_supported_rooms_per_floor", -1)),
+			maximum_capacity_lobby_width,
+			maximum_capacity_entry_width,
+			str(factory.get("corridor_layout")),
+			maximum_capacity_front_layout.size()
+		])
 		return
 	if int(building.get_meta("window_opening_count", -1)) != 181 or not bool(building.get_meta("window_room_ownership_enforced", false)) or int(building.get_meta("window_room_owner_count", -1)) != 120 or not bool(building.get_meta("window_room_coverage_complete", false)) or int(building.get_meta("window_room_minimum_windows_per_room", 0)) < 1:
 		_fail("Every one of the 120 actual rooms must own at least one room-aligned facade window.")
