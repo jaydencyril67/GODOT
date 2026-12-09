@@ -9438,9 +9438,9 @@ func _apply_building_paint_visuals(
 		stair_structure.material_override = interior_material
 		stair_structure.set_meta("stair_structure_finish_profile", "selected_interior_wall_paint")
 		stair_structure.set_meta("stair_structure_uses_interior_wall_material", true)
-		stair_structure.set_meta("stair_structure_color", interior_hex)
+		stair_structure.set_meta("stair_structure_color", "#" + next_interior_color.to_html(false).to_upper())
 		stair_structure.set_meta("stair_structure_gradient_enabled", next_interior_gradient_enabled)
-		stair_structure.set_meta("stair_structure_gradient_color", interior_gradient_hex)
+		stair_structure.set_meta("stair_structure_gradient_color", "#" + next_interior_gradient_color.to_html(false).to_upper())
 		stair_structure.set_meta("stair_structure_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
 	# Conventional buildings carry the room-facing perimeter finish as surface 3
 	# of the combined shell mesh. It shares the same paint material as
