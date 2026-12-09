@@ -1647,11 +1647,12 @@ func _build_test_factory_building() -> void:
 		var balcony_access_room_id := str(balcony_access_record.get("room_id", ""))
 		if not balcony_access_room_id.is_empty():
 			balcony_access_room_ids[balcony_access_room_id] = true
+	var expected_balcony_room_access_count := balcony_floor_count * rooms_per_floor
 	var balcony_room_access_complete := (
 		not balcony_enabled
 		or (
-			balcony_data.size() == floor_count * rooms_per_floor
-			and balcony_access_room_ids.size() == floor_count * rooms_per_floor
+			balcony_data.size() == expected_balcony_room_access_count
+			and balcony_access_room_ids.size() == expected_balcony_room_access_count
 		)
 	)
 	var balcony_outer_half_width := building_size.x * 0.5 + BALCONY_DEPTH
@@ -1660,8 +1661,8 @@ func _build_test_factory_building() -> void:
 		2 * ceili((balcony_outer_half_width * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
 		+ 2 * ceili((balcony_outer_half_depth * 2.0) / BALCONY_GUARD_PANEL_MAX_WIDTH)
 	)
-	# Floor zero is the open ground-level terrace; raised floors receive all
-	# four guardrail runs. This leaves the main entrance unobstructed.
+	# The ground floor remains a normal entrance level; only raised floors
+	# receive cantilevered wraparound decks and their four guardrail runs.
 	building.set_meta("balcony_enabled", balcony_enabled)
 	building.set_meta("balcony_layout", "continuous_wraparound_per_floor" if balcony_enabled else "disabled")
 	building.set_meta("balcony_continuous_perimeter", balcony_enabled)
@@ -1673,10 +1674,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("balcony_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_door_count", balcony_data.size())
 	building.set_meta("balcony_room_access_complete", balcony_room_access_complete)
-	var balcony_guardrail_floor_count := maxi(0, balcony_floor_count - 1)
-	building.set_meta("balcony_ground_floor_open_terrace", balcony_enabled)
+	var balcony_guardrail_floor_count := balcony_floor_count
+	building.set_meta("balcony_ground_floor_open_terrace", false)
+	building.set_meta("balcony_ground_floor_deck_enabled", false)
+	building.set_meta("balcony_ground_floor_access_door_count", 0)
 	building.set_meta("balcony_guardrail_floor_count", balcony_guardrail_floor_count)
 	building.set_meta("balcony_guardrail_edge_run_count", balcony_guardrail_floor_count * 4)
+	building.set_meta("balcony_underdeck_support_bracket_count", 0)
 	building.set_meta("balcony_guard_panel_count", balcony_guard_panels_per_floor * balcony_guardrail_floor_count if building_body_type == "Skyscraper Body" else 0)
 	building.set_meta("balcony_iron_baluster_count", 0)
 	building.set_meta("balcony_glass_floor_panel_count", 0)
@@ -1881,6 +1885,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_fixed_glass_panel_count", 0)
 	building.set_meta("front_entry_solid_side_panel_count", 2)
 	building.set_meta("front_entry_solid_side_panel_finish_profile", "conventional_exterior_body_panels" if building_body_type == "Conventional Body" else "shared_skyscraper_curtainwall_body_panels")
+	building.set_meta("front_entry_interior_side_panel_count", 2 if building_body_type == "Conventional Body" else 0)
+	building.set_meta("front_entry_interior_side_panel_finish_profile", "selected_interior_wall_paint" if building_body_type == "Conventional Body" else "shared_skyscraper_curtainwall_body_panels")
 	building.set_meta("front_entry_upper_body_panel_count", 1)
 	building.set_meta("front_entry_body_panel_count", 3)
 	building.set_meta("front_entry_upper_panel_finish_profile", "conventional_exterior_body_material" if building_body_type == "Conventional Body" else "same_shared_skyscraper_curtainwall_material_and_uvs")
@@ -2415,7 +2421,7 @@ func _build_test_factory_building() -> void:
 		)
 	_append_stage_3_3_entrance_detail(
 		facade_secondary_geometry, geometry, skyscraper_curtainwall_geometry,
-		glazing_collision_geometry, unit_box
+		perimeter_interior_shell_geometry, glazing_collision_geometry, unit_box
 	)
 	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
@@ -4455,6 +4461,7 @@ func _append_stage_3_3_entrance_detail(
 	facade_detail_tool: SurfaceTool,
 	body_panel_tool: SurfaceTool,
 	curtainwall_panel_tool: SurfaceTool,
+	interior_panel_tool: SurfaceTool,
 	collision_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
@@ -4494,6 +4501,12 @@ func _append_stage_3_3_entrance_detail(
 			_append_box(body_panel_tool, unit_box,
 				Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
 				Vector3(side_center_x, 1.40, pane_z))
+			# The lobby-facing side of the solid entrance return is an interior
+			# wall surface. Give it its own inset face so it follows interior paint
+			# instead of inheriting the exterior shell finish from the box.
+			_append_box(interior_panel_tool, unit_box,
+				Vector3(side_panel_width, 2.50, 0.002),
+				Vector3(side_center_x, 1.40, pane_z - GLASS_PANE_DEPTH * 0.5 - 0.0015))
 		_append_box(collision_tool, unit_box,
 			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
 			Vector3(side_center_x, 1.40, collision_panel_z))
@@ -6491,7 +6504,9 @@ func _get_balcony_floor_indices() -> Array[int]:
 	var selected_floors: Array[int] = []
 	if not balcony_enabled:
 		return selected_floors
-	for floor_index in range(floor_count):
+	# Balconies are upper-floor features only. The ground floor stays flush
+	# with grade and never receives a deck, guardrail or balcony access door.
+	for floor_index in range(1, floor_count):
 		selected_floors.append(floor_index)
 	return selected_floors
 
@@ -6511,13 +6526,6 @@ func _create_balcony_layout() -> Array[Dictionary]:
 			for room_record in row_layout:
 				var is_main_lobby := bool(room_record.get("is_main_lobby", false))
 				var room_center_x := float(room_record.get("center_x", 0.0))
-				var door_offset := 0.0
-				# The merged ground-floor lobby shares the front elevation with the
-				# main entrance. Offset its balcony door into the clear side bay.
-				if is_front_row and floor_index == 0 and is_main_lobby:
-					var lobby_width := float(room_record.get("right_x", room_center_x)) - float(room_record.get("left_x", room_center_x))
-					room_center_x = 0.0
-					door_offset = -minf(5.6, lobby_width * 0.35)
 				var room_identity := _get_room_identity_profile(
 					floor_index, 1.6 if is_front_row else -1.6, room_center_x
 				)
@@ -6528,8 +6536,8 @@ func _create_balcony_layout() -> Array[Dictionary]:
 					"is_front": is_front_row,
 					"fixed_wall_position": fixed_wall_position,
 					"room_center_x": room_center_x,
-					"door_offset": door_offset,
-					"center_along_wall": room_center_x + door_offset,
+					"door_offset": 0.0,
+					"center_along_wall": room_center_x,
 					"room_id": str(room_identity.get("room_id", "")),
 					"room_width_metres": float(room_record.get("right_x", 0.0)) - float(room_record.get("left_x", 0.0)),
 					"is_main_lobby": is_main_lobby,
@@ -8374,20 +8382,8 @@ func _append_balcony_visuals(
 		_append_axis_box(collision_tool, unit_box, 1, -building_size.x * 0.5 - BALCONY_DEPTH + 0.08,
 			-outer_half_depth, outer_half_depth, 0.20, floor_y - 0.10, 0.11)
 
-		# Small anodized cantilever brackets provide a restrained support rhythm.
-		for x in range(ceili(building_size.x / 4.0) + 1):
-			var bracket_x := -building_size.x * 0.5 + minf(float(x) * 4.0, building_size.x)
-			for side in [-1.0, 1.0]:
-				_append_box(metal_tool, unit_box, Vector3(0.12, 0.20, BALCONY_DEPTH * 0.78),
-					Vector3(bracket_x, floor_y - 0.29, side * (building_size.y * 0.5 + BALCONY_DEPTH * 0.48)))
-		for z in range(ceili(building_size.y / 4.0) + 1):
-			var bracket_z := -building_size.y * 0.5 + minf(float(z) * 4.0, building_size.y)
-			for side in [-1.0, 1.0]:
-				_append_box(metal_tool, unit_box, Vector3(BALCONY_DEPTH * 0.78, 0.20, 0.12),
-					Vector3(side * (building_size.x * 0.5 + BALCONY_DEPTH * 0.48), floor_y - 0.29, bracket_z))
-
-		# The ground-floor perimeter is a terrace at grade, so it stays open
-		# for direct entry/exit. Every raised floor receives all four guardrails.
+		# The ground floor has no balcony geometry. Every selected raised floor
+		# receives all four guardrail runs around its cantilevered deck.
 		if floor_index > 0:
 			_append_wraparound_balcony_guard_run(
 				metal_tool, glass_tool, collision_tool, unit_box, 0,
@@ -8410,8 +8406,8 @@ func _append_balcony_visuals(
 				Vector3.LEFT
 			)
 
-	# Door surrounds and flush tracks are generated once for each room-access
-	# door record. The moving glass panels remain in their shared MultiMesh.
+	# Door surrounds and flush tracks are generated only for raised-floor room
+	# access records. The moving glass panels remain in their shared MultiMesh.
 	for balcony in balcony_data:
 		var center_x := float(balcony.get("center_along_wall", 0.0))
 		var floor_y := float(balcony.get("floor_y", 0.0))
@@ -9513,6 +9509,13 @@ func _apply_building_paint_visuals(
 			solid_exterior_material.albedo_color = next_exterior_color
 			exterior_material = solid_exterior_material
 	exterior_visual.set_surface_override_material(exterior_material_surface_index, exterior_material)
+	# Conventional balcony slabs are part of the exterior shell finish and
+	# must follow both solid exterior paint and its optional gradient updates.
+	var balcony_deck_visual := building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D
+	if is_instance_valid(balcony_deck_visual) and not is_skyscraper_body:
+		balcony_deck_visual.material_override = exterior_material
+		balcony_deck_visual.set_meta("finish_profile", "selected_exterior_paint_color")
+		balcony_deck_visual.set_meta("uses_shared_exterior_paint_material", true)
 
 	var interior_base_material := _create_stage_5_4_interior_wall_material()
 	var interior_material: Material
