@@ -3489,16 +3489,33 @@ func _append_flat_ceiling_geometry(
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
 		var branch_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
+		var branch_mesh_vertex_count := 0
+		var branch_mesh_attached := false
 		if branch_appended:
-			# Branch soffits remain continuous and do not inherit the stairwell cut-out.
-			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
+			# Build each branch soffit as a dedicated triangle batch, then append
+			# that committed surface to the shared ceiling batch. This keeps the
+			# branch independent of the corridor plane and stairwell subtraction.
+			var branch_geometry := SurfaceTool.new()
+			branch_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_append_flat_ceiling_rect(branch_geometry, branch_bounds, ceiling_y)
+			branch_geometry.generate_normals()
+			branch_geometry.index()
+			var branch_mesh := branch_geometry.commit()
+			if branch_mesh != null and branch_mesh.get_surface_count() == 1:
+				var branch_arrays: Array = branch_mesh.surface_get_arrays(0)
+				var branch_vertices: PackedVector3Array = branch_arrays[Mesh.ARRAY_VERTEX]
+				branch_mesh_vertex_count = branch_vertices.size()
+				if branch_mesh_vertex_count >= 6:
+					geometry.append_from(branch_mesh, 0, Transform3D.IDENTITY)
+					branch_mesh_attached = true
 		branch_debug_records.append({
 			"layout": corridor_layout,
 			"floor": floor_index,
 			"ceiling_y": ceiling_y,
 			"branch_rect": branch_rect,
 			"branch_bounds": branch_bounds,
-			"appended": branch_appended,
+			"appended": branch_mesh_attached,
+			"branch_mesh_vertex_count": branch_mesh_vertex_count,
 		})
 	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
 
