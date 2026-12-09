@@ -413,15 +413,25 @@ func _mesh_surface_is_vertical_planar(mesh: ArrayMesh, surface_index: int) -> bo
 	return true
 
 
-func _get_multimesh_buffer_origin(multimesh: MultiMesh, instance_index: int) -> Vector3:
+func _get_multimesh_buffer_origin(multimesh: MultiMesh, instance_index: int) -> Transform3D:
 	if multimesh == null or multimesh.transform_format != MultiMesh.TRANSFORM_3D or instance_index < 0:
-		return Vector3.ZERO
+		return Transform3D.IDENTITY
 	var packed_buffer: PackedFloat32Array = multimesh.buffer
 	var buffer_offset := instance_index * 12
 	if packed_buffer.size() < buffer_offset + 12:
-		return Vector3.ZERO
-	return Vector3(
+		return Transform3D.IDENTITY
+	var basis_x := Vector3(
+		packed_buffer[buffer_offset], packed_buffer[buffer_offset + 4], packed_buffer[buffer_offset + 8]
+	)
+	var basis_y := Vector3(
+		packed_buffer[buffer_offset + 1], packed_buffer[buffer_offset + 5], packed_buffer[buffer_offset + 9]
+	)
+	var basis_z := Vector3(
+		packed_buffer[buffer_offset + 2], packed_buffer[buffer_offset + 6], packed_buffer[buffer_offset + 10]
+	)
+	var origin := Vector3(
 		packed_buffer[buffer_offset + 3],
 		packed_buffer[buffer_offset + 7],
 		packed_buffer[buffer_offset + 11]
 	)
+	return Transform3D(Basis(basis_x, basis_y, basis_z), origin)
