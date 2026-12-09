@@ -6,6 +6,12 @@ config/name="Digital World Mobiles"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.008, 0.010, 0.016, 1)
+boot_splash/image="res://assets/splash/digital_world_mobiles_splash.png"
+boot_splash/minimum_display_time=0
+boot_splash/show_image=true
+boot_splash/stretch_mode=1
+boot_splash/use_filter=true
 
 
 [display]
