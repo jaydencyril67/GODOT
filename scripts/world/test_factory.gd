@@ -3484,13 +3484,24 @@ func _append_flat_ceiling_geometry(
 		Vector2(outer_x_max - outer_x_min, CORRIDOR_HALF_WIDTH * 2.0 + corridor_join * 2.0)
 	)
 	_append_flat_ceiling_region(geometry, corridor_bounds, ceiling_y, floor_index)
+	var branch_ceiling_debug_records: Array[Dictionary] = []
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
-		if branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6:
+		var branch_ceiling_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
+		if branch_ceiling_appended:
 			# Corridor branches are independent walkable ceiling spans. Keep their
 			# soffit continuous; the stairwell cut-out belongs to the main floor
 			# and room regions and must never erase a branch ceiling rectangle.
 			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
+		branch_ceiling_debug_records.append({
+			"corridor_layout": corridor_layout,
+			"floor_index": floor_index,
+			"ceiling_y": ceiling_y,
+			"branch_rect": branch_rect,
+			"branch_bounds": branch_bounds,
+			"appended": branch_ceiling_appended
+		})
+	set_meta("flat_ceiling_branch_generation_debug", branch_ceiling_debug_records)
 	if building_shape == "Circle":
 		_append_circular_room_side_flat_ceiling_extension(
 			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
