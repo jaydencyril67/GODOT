@@ -213,6 +213,17 @@ func _verify_circular_entry_ground_support(factory: Node3D, building: Node3D, sh
 	if absf(player.global_position.z - expected_spawn_z) > 0.05:
 		_fail("The circular player spawn is not aligned with the entrance approach.")
 		return false
+	if not player.is_on_floor():
+		_fail("The player controller is not grounded at the circular entrance spawn.")
+		return false
+
+	var excluded_colliders: Array[RID] = [player.get_rid()]
+	# Closed entrance leaves and the perimeter shell may sit above the ground.
+	# Exclude them so these downward rays measure the ground collider itself.
+	for obstacle_name in ["TestBuildingCollision", "EntranceDoorLeafLeft", "EntranceDoorLeafRight"]:
+		var obstacle := building.find_child(obstacle_name, true, false) as CollisionObject3D
+		if is_instance_valid(obstacle):
+			excluded_colliders.append(obstacle.get_rid())
 
 	var world_3d := factory.get_world_3d()
 	if world_3d == null:
@@ -228,6 +239,7 @@ func _verify_circular_entry_ground_support(factory: Node3D, building: Node3D, sh
 			Vector3(1.0, -2.0, sample_z),
 			1
 		)
+		query.exclude = excluded_colliders
 		var hit := space_state.intersect_ray(query)
 		if hit.is_empty() or hit.get("collider") != ground_body:
 			_fail("The circular entrance approach has no solid ground collision at %.2f m from the centre." % sample_z)
