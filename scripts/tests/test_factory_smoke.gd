@@ -376,6 +376,8 @@ func _run_test_factory_test() -> void:
 		or factory_source.contains("POP_SUSPENDED_CEILING")
 		or factory_source.contains("func _append_pop_ceiling_design_geometry(")
 		or not factory_source.contains("func _append_flat_ceiling_geometry(")
+		or not factory_source.contains("func _append_three_tier_raised_ceiling_frame(")
+		or not factory_source.contains("RAISED_CEILING_FRAME_INNER_DROP_METRES")
 		or not factory_source.contains("var flat_ceiling_geometry := SurfaceTool.new()")
 		or not factory_source.contains("const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH")
 		or not factory_source.contains("CEILING_WALL_JOIN_OVERLAP_METRES")
@@ -383,7 +385,7 @@ func _run_test_factory_test() -> void:
 		or not factory_source.contains("wall_ceiling_merged_mesh")
 		or not factory_source.contains("partition_top_joins_flat_ceiling")
 	):
-		_fail("The factory must generate a plain flat ceiling and full-height walls in one shared interior mesh, with no POP system.")
+		_fail("The factory must generate the three-tier raised pure-white ceiling in the shared wall/ceiling mesh, with no POP system.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false") != 2:
 		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both short elevations must retain solid walls around their normal windows because vertical access is internal.")
@@ -632,6 +634,22 @@ func _run_test_factory_test() -> void:
 	if int(interior_walls.get_meta("ceiling_floor_count", -1)) != 10 or not is_equal_approx(float(interior_walls.get_meta("ceiling_plane_y_metres", -1.0)), float(building.get_meta("floor_to_floor_height_metres", 0.0)) - float(building.get_meta("floor_slab_thickness_metres", 0.0))):
 		_fail("The flat ceiling must cover all ten floors at the structural slab underside.")
 		return
+	if (
+		int(interior_walls.get_meta("raised_ceiling_frame_tier_count", -1)) != 3
+		or int(interior_walls.get_meta("raised_ceiling_frame_room_count", -1)) <= 0
+		or int(interior_walls.get_meta("raised_ceiling_frame_corridor_module_count", -1)) != 80
+		or not bool(interior_walls.get_meta("raised_ceiling_frame_geometry_in_shared_mesh", false))
+		or not bool(interior_walls.get_meta("ceiling_pure_white", false))
+		or str(interior_walls.get_meta("ceiling_material_color", "")) != "#FFFFFF"
+		or int(building.get_meta("raised_ceiling_frame_room_count", -1)) <= 0
+		or int(building.get_meta("raised_ceiling_frame_corridor_module_count", -1)) != 80
+		or not bool(building.get_meta("raised_ceiling_frame_geometry_in_shared_mesh", false))
+	):
+		_fail("Every floor must use three raised ceiling tiers in the shared mesh, with room and corridor coverage and a pure-white finish.")
+		return
+	if not bool(interior_walls.get_meta("wall_ceiling_merged_mesh", false)) or not bool(interior_walls.get_meta("flat_ceiling_integrated", false)):
+		_fail("Raised ceiling details must not detach the continuous ceiling from the full-height wall mesh.")
+		return
 	if interior_floors.mesh.get_surface_count() != 6 or int(interior_floors.get_meta("texture_count", -1)) != 2 or int(interior_floors.get_meta("floor_zone_surface_count", -1)) != 3:
 		_fail("Stage 5.3 must group room, corridor and stair finishes into three surfaces on the existing floor mesh.")
 		return
@@ -832,6 +850,12 @@ func _run_test_factory_test() -> void:
 	if ceiling_image == null or ceiling_image.get_width() != 256 or ceiling_image.get_height() != 256 or ceiling_image.get_format() != Image.FORMAT_L8 or ceiling_image.get_mipmap_count() <= 0:
 		_fail("Premium ceiling finish must use one compact 256×256 mipmapped luminance texture.")
 		return
+	for sample_y in range(ceiling_image.get_height()):
+		for sample_x in range(ceiling_image.get_width()):
+			var ceiling_pixel := ceiling_image.get_pixel(sample_x, sample_y)
+			if ceiling_pixel.r < 0.999 or ceiling_pixel.g < 0.999 or ceiling_pixel.b < 0.999:
+				_fail("Every pixel in the ceiling texture must be pure white, without a grey or warm tint.")
+				return
 	var building_uvs_ok := _has_complete_planar_uvs(building_visual.mesh as ArrayMesh)
 	var floor_uvs_ok := _has_complete_planar_uvs(interior_floors.mesh as ArrayMesh)
 	var wall_uvs_ok := _has_complete_planar_uvs(interior_walls.mesh as ArrayMesh)
@@ -1208,10 +1232,13 @@ func _run_test_factory_test() -> void:
 		return
 	var fixture_material := interior_floors.get_surface_override_material(5) as StandardMaterial3D
 	if fixture_material == null or fixture_material.albedo_texture != null or not fixture_material.emission_enabled or fixture_material.emission_energy_multiplier <= 0.0:
-		_fail("Flush ceiling light panels must use one textureless warm emissive material surface on the shared floor mesh.")
+		_fail("Flush ceiling light panels must use one textureless pure-white emissive material surface on the shared floor mesh.")
 		return
 	if fixture_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
 		_fail("Recessed diffusers must remain consistently visible without expensive lighting.")
+		return
+	if fixture_material.albedo_color != Color("#FFFFFF") or fixture_material.emission != Color("#FFFFFF"):
+		_fail("The recessed ceiling diffusers and their emissive finish must remain pure white.")
 		return
 	if interior_ceilings.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or interior_ceilings.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 		_fail("The integrated ceiling must not cast shadows or participate in GI.")
