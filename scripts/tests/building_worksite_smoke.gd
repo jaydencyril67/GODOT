@@ -1802,9 +1802,9 @@ func _run_building_worksite_test() -> void:
 		or not bool(reselected_skyscraper_balcony_deck.get_meta("cantilevered_without_visible_vertical_supports", false))
 		or reselected_balcony_metalwork == null
 		or reselected_balcony_metal_material == null
-		or reselected_balcony_metal_material.albedo_color != Color("#000000")
-		or not is_equal_approx(reselected_balcony_metal_material.roughness, 0.54)
-		or not is_equal_approx(reselected_balcony_metal_material.metallic, 0.24)
+		or reselected_balcony_metal_material.albedo_color != Color("#343A3D")
+		or not is_equal_approx(reselected_balcony_metal_material.roughness, 0.62)
+		or not is_equal_approx(reselected_balcony_metal_material.metallic, 0.22)
 		or int(reselected_balcony_metalwork.get_meta("vertical_guard_post_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_vertical_post_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("front_entry_side_panel_grid_member_count", 0)) <= 0
