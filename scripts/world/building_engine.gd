@@ -28,8 +28,7 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const VALID_BALCONY_DENSITIES := ["Low", "Medium", "High"]
-const DEFAULT_BALCONY_DENSITY := "Medium"
+const BALCONY_LAYOUT_PROFILE := "Continuous Perimeter"
 const VALID_FLOOR_DESIGNS := [
 	"Square Grid",
 	"Seamless",
@@ -181,7 +180,7 @@ var configuration: Dictionary = {
 	"floor_design": DEFAULT_FLOOR_DESIGN,
 	"floor_color": DEFAULT_FLOOR_COLOR,
 	"balcony_enabled": false,
-	"balcony_density": DEFAULT_BALCONY_DENSITY,
+	"balcony_layout": "Disabled",
 	"stairs_enabled": true,
 	"elevators_enabled": true,
 	"staircase_count": 1,
@@ -253,7 +252,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	var requested_door_design := str(incoming.get("door_design", configuration.get("door_design", DEFAULT_DOOR_DESIGN)))
 	var requested_building_body_type := str(incoming.get("building_body_type", configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)))
 	var requested_balcony_enabled := bool(incoming.get("balcony_enabled", configuration.get("balcony_enabled", false)))
-	var requested_balcony_density := str(incoming.get("balcony_density", configuration.get("balcony_density", DEFAULT_BALCONY_DENSITY)))
+	var requested_balcony_layout := BALCONY_LAYOUT_PROFILE if requested_balcony_enabled else "Disabled"
 	var requested_stairs_enabled := bool(incoming.get("stairs_enabled", configuration.get("stairs_enabled", true)))
 	var requested_elevators_enabled := bool(incoming.get("elevators_enabled", configuration.get("elevators_enabled", true)))
 	var requested_staircase_count := int(incoming.get("staircase_count", configuration.get("staircase_count", 1)))
@@ -426,8 +425,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Choose Conventional Body or Skyscraper Body for the building body type.", "configuration_validation", incoming, preview_target)
 	if requested_building_body_type == "Skyscraper Body" and requested_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		requested_building_body_type = DEFAULT_BUILDING_BODY_TYPE
-	if not VALID_BALCONY_DENSITIES.has(requested_balcony_density):
-		return _failure_result("Choose Low, Medium or High for balcony density.", "configuration_validation", incoming, preview_target)
 	if requested_exterior_paint_color.is_empty() or requested_interior_paint_color.is_empty():
 		return _failure_result("Choose valid six-digit HEX colors for both exterior and interior paint.", "configuration_validation", incoming, preview_target)
 	if requested_exterior_gradient_color.is_empty() or requested_interior_gradient_color.is_empty():
@@ -448,7 +445,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		"door_design": requested_door_design,
 		"building_body_type": requested_building_body_type,
 		"balcony_enabled": requested_balcony_enabled,
-		"balcony_density": requested_balcony_density,
+		"balcony_layout": requested_balcony_layout,
 		"stairs_enabled": requested_stairs_enabled,
 		"elevators_enabled": requested_elevators_enabled,
 		"staircase_count": requested_staircase_count,
@@ -494,7 +491,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_building_body_type", requested_building_body_type)
 	preview_target.set_meta("building_engine_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
 	preview_target.set_meta("building_engine_balcony_enabled", requested_balcony_enabled)
-	preview_target.set_meta("building_engine_balcony_density", requested_balcony_density)
+	preview_target.set_meta("building_engine_balcony_layout", requested_balcony_layout)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)
 	preview_target.set_meta("building_engine_interior_paint_color", requested_interior_paint_color)
 	preview_target.set_meta("building_engine_exterior_paint_gradient_enabled", requested_exterior_gradient_enabled)
