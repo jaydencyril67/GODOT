@@ -15,8 +15,6 @@ const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
-const BALCONY_DENSITIES := ["Low", "Medium", "High"]
-const DEFAULT_BALCONY_DENSITY := "Medium"
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
@@ -181,7 +179,6 @@ var floor_design_grid: GridContainer
 var floor_design_current_value: Label
 var balcony_button: Button
 var selected_balcony_enabled := false
-var selected_balcony_density := DEFAULT_BALCONY_DENSITY
 var balcony_selection_draft := "Disabled"
 var floor_color_spectrum: PaintColorSpectrum
 var floor_color_hue_bar: PaintHueBar
@@ -275,7 +272,7 @@ func configure(
 	initial_building_width_metres: float = 48.0,
 	initial_building_depth_metres: float = 32.0,
 	initial_balcony_enabled: bool = false,
-	initial_balcony_density: String = DEFAULT_BALCONY_DENSITY,
+	_initial_balcony_density: String = "Medium",
 	initial_building_body_type: String = DEFAULT_BUILDING_BODY_TYPE,
 	initial_exterior_paint_gradient_enabled: bool = false,
 	initial_exterior_paint_gradient_color: String = DEFAULT_PAINT_GRADIENT_COLOR,
@@ -351,8 +348,7 @@ func configure(
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 	building_body_type_selection_draft = selected_building_body_type
 	selected_balcony_enabled = initial_balcony_enabled
-	selected_balcony_density = initial_balcony_density if BALCONY_DENSITIES.has(initial_balcony_density) else DEFAULT_BALCONY_DENSITY
-	balcony_selection_draft = selected_balcony_density if selected_balcony_enabled else "Disabled"
+	balcony_selection_draft = "Continuous Perimeter" if selected_balcony_enabled else "Disabled"
 	selected_exterior_paint_color = _normalise_paint_hex(initial_exterior_paint_color, DEFAULT_EXTERIOR_PAINT_COLOR)
 	selected_interior_paint_color = _normalise_paint_hex(initial_interior_paint_color, DEFAULT_INTERIOR_PAINT_COLOR)
 	paint_draft_exterior_color = selected_exterior_paint_color
@@ -1675,14 +1671,12 @@ func _open_building_choice_picker(
 
 
 func _open_balcony_picker() -> void:
-	balcony_selection_draft = selected_balcony_density if selected_balcony_enabled else "Disabled"
+	balcony_selection_draft = "Continuous Perimeter" if selected_balcony_enabled else "Disabled"
 	_open_building_choice_picker(
 		"BALCONY", "BuildingBalconyPickerContent", "BuildingBalconyGrid",
 		[
 			{"name": "BuildingBalconyOption_Disabled", "value": "Disabled", "label": "DISABLED"},
-			{"name": "BuildingBalconyOption_Low", "value": "Low", "label": "LOW"},
-			{"name": "BuildingBalconyOption_Medium", "value": "Medium", "label": "MEDIUM"},
-			{"name": "BuildingBalconyOption_High", "value": "High", "label": "HIGH"}
+			{"name": "BuildingBalconyOption_Continuous", "value": "Continuous Perimeter", "label": "CONTINUOUS PERIMETER"}
 		],
 		balcony_selection_draft,
 		"balcony_value",
@@ -1692,7 +1686,7 @@ func _open_balcony_picker() -> void:
 
 
 func _on_balcony_option_pressed(value: String, current_value: Label, option_grid: GridContainer) -> void:
-	balcony_selection_draft = value if value == "Disabled" or BALCONY_DENSITIES.has(value) else "Disabled"
+	balcony_selection_draft = value if value == "Disabled" or value == "Continuous Perimeter" else "Disabled"
 	current_value.text = "SELECTED: " + balcony_selection_draft.to_upper()
 	for child in option_grid.get_children():
 		var option_button := child as Button
@@ -1701,27 +1695,12 @@ func _on_balcony_option_pressed(value: String, current_value: Label, option_grid
 
 
 func _apply_balcony_selection() -> void:
-	selected_balcony_enabled = balcony_selection_draft != "Disabled"
-	if selected_balcony_enabled and BALCONY_DENSITIES.has(balcony_selection_draft):
-		selected_balcony_density = balcony_selection_draft
-	else:
-		selected_balcony_density = DEFAULT_BALCONY_DENSITY
+	selected_balcony_enabled = balcony_selection_draft == "Continuous Perimeter"
 	_update_floor_count_display()
 
 
 func _get_selected_balcony_count_preview() -> int:
-	if not selected_balcony_enabled:
-		return 0
-	var floor_ratio := 0.5
-	match selected_balcony_density:
-		"Low":
-			floor_ratio = 0.25
-		"Medium":
-			floor_ratio = 0.5
-		"High":
-			floor_ratio = 1.0
-	var balcony_floor_count := clampi(ceili(float(selected_floor_count) * floor_ratio), 1, selected_floor_count)
-	return balcony_floor_count * 2
+	return selected_floor_count if selected_balcony_enabled else 0
 
 
 func _open_door_type_picker() -> void:
@@ -2853,7 +2832,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(building_body_type_button):
 		building_body_type_button.text = "BODY TYPE\n%s" % selected_building_body_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (("%s · %d BALCONIES" % [selected_balcony_density.to_upper(), _get_selected_balcony_count_preview()]) if selected_balcony_enabled else "DISABLED")
+		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS" % _get_selected_balcony_count_preview()) if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	if is_instance_valid(vertical_access_button):
@@ -2889,7 +2868,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_building_body_type", selected_building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
 	set_meta("selected_balcony_enabled", selected_balcony_enabled)
-	set_meta("selected_balcony_density", selected_balcony_density)
+	set_meta("selected_balcony_layout", "Continuous Perimeter" if selected_balcony_enabled else "Disabled")
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
@@ -2921,7 +2900,7 @@ func _on_create_building_pressed() -> void:
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
 		"balcony_enabled": selected_balcony_enabled,
-		"balcony_density": selected_balcony_density,
+		"balcony_layout": "Continuous Perimeter" if selected_balcony_enabled else "Disabled",
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
 		"exterior_paint_gradient_enabled": selected_exterior_paint_gradient_enabled,
