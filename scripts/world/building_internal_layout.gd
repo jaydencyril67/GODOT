@@ -25,47 +25,71 @@ static func get_core_room_layout(
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
 	var result: Array[Dictionary] = []
-	# Keep the established record order because room creation and regression
-	# checks consume elevators first, followed by the dedicated stairwell.
-	# The two core types occupy opposite sides of the corridor depth.
 	var elevator_total_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
 	if safe_elevators > 1:
 		elevator_total_width += float(safe_elevators - 1) * CORE_SEPARATOR_METRES
-	var elevator_left := -elevator_total_width * 0.5
-	for index in range(safe_elevators):
-		var room_left := elevator_left + float(index) * (ELEVATOR_SHAFT_WIDTH_METRES + CORE_SEPARATOR_METRES)
-		var room_top_z := CORRIDOR_HALF_WIDTH_METRES
-		result.append({
-			"kind": "elevator",
-			"index": index,
-			"left_x": room_left,
-			"right_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES,
-			"center_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES * 0.5,
-			"center_z": room_top_z + ELEVATOR_SHAFT_DEPTH_METRES * 0.5,
-			"width": ELEVATOR_SHAFT_WIDTH_METRES,
-			"depth": ELEVATOR_SHAFT_DEPTH_METRES,
-			"bounds_xz": Rect2(
-				Vector2(room_left, room_top_z),
-				Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
-			)
-		})
-	for index in range(safe_stairs):
-		var room_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
-		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		result.append({
-			"kind": "staircase",
-			"index": index,
-			"left_x": room_left,
-			"right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
-			"center_x": 0.0,
-			"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
-			"width": STAIRCASE_ROOM_WIDTH_METRES,
-			"depth": STAIRCASE_ROOM_DEPTH_METRES,
-			"bounds_xz": Rect2(
-				Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES),
-				Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES)
-			)
-		})
+	var stair_total_width := float(safe_stairs) * STAIRCASE_ROOM_WIDTH_METRES
+	if safe_stairs > 1:
+		stair_total_width += float(safe_stairs - 1) * CORE_SEPARATOR_METRES
+	var total_core_width := elevator_total_width + stair_total_width
+	if safe_elevators + safe_stairs > 1:
+		total_core_width += CORE_SEPARATOR_METRES
+	var split_across_corridor := total_core_width > building_width_metres - ROOM_EDGE_MARGIN_METRES * 2.0
+	if split_across_corridor:
+		# Compact footprints place the elevator bank on the front side and the
+		# enclosed stairwell on the rear side of the corridor.
+		var elevator_left := -elevator_total_width * 0.5
+		for index in range(safe_elevators):
+			var room_left := elevator_left + float(index) * (ELEVATOR_SHAFT_WIDTH_METRES + CORE_SEPARATOR_METRES)
+			var room_top_z := CORRIDOR_HALF_WIDTH_METRES
+			result.append({
+				"kind": "elevator", "index": index, "row": "front",
+				"left_x": room_left, "right_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES,
+				"center_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES * 0.5,
+				"center_z": room_top_z + ELEVATOR_SHAFT_DEPTH_METRES * 0.5,
+				"width": ELEVATOR_SHAFT_WIDTH_METRES, "depth": ELEVATOR_SHAFT_DEPTH_METRES,
+				"bounds_xz": Rect2(Vector2(room_left, room_top_z), Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES))
+			})
+		var stair_left := -stair_total_width * 0.5
+		for index in range(safe_stairs):
+			var room_left := stair_left + float(index) * (STAIRCASE_ROOM_WIDTH_METRES + CORE_SEPARATOR_METRES)
+			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+			result.append({
+				"kind": "staircase", "index": index, "row": "rear",
+				"left_x": room_left, "right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
+				"center_x": room_left + STAIRCASE_ROOM_WIDTH_METRES * 0.5,
+				"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
+				"width": STAIRCASE_ROOM_WIDTH_METRES, "depth": STAIRCASE_ROOM_DEPTH_METRES,
+				"bounds_xz": Rect2(Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES), Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES))
+			})
+	else:
+		# Spacious buildings keep all vertical-access rooms on the rear side.
+		# Centre the stairwell to match its dedicated wall and flight geometry;
+		# place the elevator bank beside it with a clear separator.
+		var stair_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
+		for index in range(safe_stairs):
+			var room_left := stair_left + float(index) * (STAIRCASE_ROOM_WIDTH_METRES + CORE_SEPARATOR_METRES)
+			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+			result.append({
+				"kind": "staircase", "index": index, "row": "rear",
+				"left_x": room_left, "right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
+				"center_x": room_left + STAIRCASE_ROOM_WIDTH_METRES * 0.5,
+				"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
+				"width": STAIRCASE_ROOM_WIDTH_METRES, "depth": STAIRCASE_ROOM_DEPTH_METRES,
+				"bounds_xz": Rect2(Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES), Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES))
+			})
+		var elevator_left := STAIRCASE_ROOM_WIDTH_METRES * 0.5 + CORE_SEPARATOR_METRES
+		for index in range(safe_elevators):
+			var room_left := elevator_left + float(index) * (ELEVATOR_SHAFT_WIDTH_METRES + CORE_SEPARATOR_METRES)
+			var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+			result.append({
+				"kind": "elevator", "index": index, "row": "rear",
+				"left_x": room_left, "right_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES,
+				"center_x": room_left + ELEVATOR_SHAFT_WIDTH_METRES * 0.5,
+				"center_z": room_top_z - ELEVATOR_SHAFT_DEPTH_METRES * 0.5,
+				"width": ELEVATOR_SHAFT_WIDTH_METRES, "depth": ELEVATOR_SHAFT_DEPTH_METRES,
+				"bounds_xz": Rect2(Vector2(room_left, room_top_z - ELEVATOR_SHAFT_DEPTH_METRES), Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES))
+			})
 	return result
 
 
@@ -128,7 +152,8 @@ static func get_room_row_segments(
 	var right_edge := building_width_metres * 0.5 - ROOM_EDGE_MARGIN_METRES
 	var reserved: Array[Vector2] = []
 	for core in get_core_room_layout(building_width_metres, elevator_count, staircase_count):
-		if (is_front_row and str(core["kind"]) == "elevator") or (not is_front_row and str(core["kind"]) == "staircase"):
+		var core_is_front := str(core.get("row", "rear")) == "front"
+		if core_is_front == is_front_row:
 			reserved.append(Vector2(float(core["left_x"]), float(core["right_x"])))
 	var layout := normalise_corridor_layout(corridor_layout)
 	var reserve_corridor := not is_front_row and layout != "Straight"
@@ -136,10 +161,7 @@ static func get_room_row_segments(
 		var branch_center_x := 0.0
 		if layout == "L-shaped":
 			branch_center_x = -building_width_metres * 0.5 + CORRIDOR_HALF_WIDTH_METRES + ROOM_EDGE_MARGIN_METRES
-		reserved.append(Vector2(
-			branch_center_x - CORRIDOR_HALF_WIDTH_METRES,
-			branch_center_x + CORRIDOR_HALF_WIDTH_METRES
-		))
+		reserved.append(Vector2(branch_center_x - CORRIDOR_HALF_WIDTH_METRES, branch_center_x + CORRIDOR_HALF_WIDTH_METRES))
 	reserved.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var segments: Array[Vector2] = []
 	var cursor := left_edge
@@ -152,6 +174,7 @@ static func get_room_row_segments(
 	if cursor < right_edge - 0.001:
 		segments.append(Vector2(cursor, right_edge))
 	return segments
+
 
 static func get_row_capacity(segments: Array[Vector2], minimum_room_width: float = MIN_ROOM_WIDTH_METRES) -> int:
 	var result := 0
