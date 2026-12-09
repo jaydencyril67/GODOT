@@ -57,10 +57,11 @@ static func _wall_span(tool: SurfaceTool, footprint: Vector2, axis: int, fixed: 
 	var inner := radius - thickness
 	var a0 := _angle(axis, fixed, start)
 	var a1 := _angle(axis, fixed, finish)
+	var angle_increases: bool = a1 > a0
 	var count := maxi(1, ceili(absf(a1 - a0) * radius / SEGMENT_LENGTH))
-	for i in range(count):
-		var t0 := lerpf(a0, a1, float(i) / count)
-		var t1 := lerpf(a0, a1, float(i + 1) / count)
+	for index in range(count):
+		var t0 := lerpf(a0, a1, float(index) / float(count))
+		var t1 := lerpf(a0, a1, float(index + 1) / float(count))
 		var ob0 := _point(radius, t0, base_y)
 		var ob1 := _point(radius, t1, base_y)
 		var ot1 := _point(radius, t1, base_y + height)
@@ -69,19 +70,32 @@ static func _wall_span(tool: SurfaceTool, footprint: Vector2, axis: int, fixed: 
 		var ib1 := _point(inner, t1, base_y)
 		var it1 := _point(inner, t1, base_y + height)
 		var it0 := _point(inner, t0, base_y + height)
-		_quad(tool, ob0, ob1, ot1, ot0)
-		_quad(tool, ib1, ib0, it0, it1)
-		_quad(tool, ot0, ot1, it1, it0)
-		_quad(tool, ib0, ib1, ob1, ob0)
-	for angle in [a0, a1]:
-		var eb := _point(radius, angle, base_y)
-		var ei := _point(inner, angle, base_y)
-		var eit := _point(inner, angle, base_y + height)
-		var eot := _point(radius, angle, base_y + height)
-		if is_equal_approx(angle, a0):
-			_quad(tool, eb, ei, eit, eot)
+		if angle_increases:
+			_quad(tool, ob0, ob1, ot1, ot0)
+			_quad(tool, ib1, ib0, it0, it1)
+			_quad(tool, ot0, ot1, it1, it0)
+			_quad(tool, ib0, ib1, ob1, ob0)
 		else:
-			_quad(tool, ei, eb, eot, eit)
+			# Reverse winding on rear/clockwise spans so outer, inner, top and
+			# bottom faces keep their outward/inward/up/down normals consistent.
+			_quad(tool, ob0, ot0, ot1, ob1)
+			_quad(tool, ib1, it1, it0, ib0)
+			_quad(tool, ot0, it0, it1, ot1)
+			_quad(tool, ib0, ob0, ob1, ib1)
+	var start_outer_bottom := _point(radius, a0, base_y)
+	var start_inner_bottom := _point(inner, a0, base_y)
+	var start_inner_top := _point(inner, a0, base_y + height)
+	var start_outer_top := _point(radius, a0, base_y + height)
+	var end_outer_bottom := _point(radius, a1, base_y)
+	var end_inner_bottom := _point(inner, a1, base_y)
+	var end_inner_top := _point(inner, a1, base_y + height)
+	var end_outer_top := _point(radius, a1, base_y + height)
+	if angle_increases:
+		_quad(tool, start_outer_bottom, start_outer_top, start_inner_top, start_inner_bottom)
+		_quad(tool, end_inner_bottom, end_inner_top, end_outer_top, end_outer_bottom)
+	else:
+		_quad(tool, start_outer_bottom, start_inner_bottom, start_inner_top, start_outer_top)
+		_quad(tool, end_inner_bottom, end_outer_bottom, end_outer_top, end_inner_top)
 
 static func _inner_span(tool: SurfaceTool, footprint: Vector2, axis: int, fixed: float, start: float, finish: float, base_y: float, height: float, wall_thickness: float, cladding: float) -> void:
 	if finish <= start + 0.001 or height <= 0.001:
