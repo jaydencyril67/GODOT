@@ -1316,7 +1316,6 @@ func _run_building_worksite_test() -> void:
 		if not ceiling_y_values.has(expected_main_ceiling_y):
 			_fail("The merged ceiling mesh is missing the continuous main ceiling plane for floor %d." % (ceiling_floor_index + 1))
 			return
-		return
 	var floor_visual := rebuilt_building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	if floor_visual == null or str(floor_visual.get_meta("floor_design", "")) != "Brick Bond" or str(floor_visual.get_meta("floor_color", "")) != "#8FC6A4":
 		_fail("The generated room, corridor and stair floor surfaces must adopt the selected pattern and color.")
