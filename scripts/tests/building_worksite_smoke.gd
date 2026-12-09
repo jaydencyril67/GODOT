@@ -898,22 +898,38 @@ func _run_building_worksite_test() -> void:
 	var balcony_doors := rebuilt_building.find_child("TestBuildingBalconyDoors", true, false) as MultiMeshInstance3D
 	var balcony_door_area := rebuilt_building.find_child("OpenableBalconyDoorInteractionArea", true, false) as Area3D
 	var balcony_door_collision_body := rebuilt_building.find_child("BalconyDoorCollisionBody", true, false) as AnimatableBody3D
-	if balcony_decks == null or balcony_metalwork == null or balcony_rail_glass == null or balcony_doors == null or balcony_door_area == null or balcony_door_collision_body == null:
-		_fail("Generated balconies must include deck, metal support, glass railing, sliding access doors and a world interaction area.")
+	if balcony_decks == null or balcony_metalwork == null or balcony_doors == null or balcony_door_area == null or balcony_door_collision_body == null or balcony_rail_glass != null:
+		_fail("Conventional balconies must include their deck, ironwork, single sliding access doors and interaction area, without glass guard panels.")
 		return
-	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1 or balcony_rail_glass.mesh == null or balcony_rail_glass.mesh.get_surface_count() != 1:
-		_fail("Continuous balcony deck, railing and metalwork geometry must each stay in a single mobile-friendly render batch.")
+	if balcony_decks.mesh == null or balcony_decks.mesh.get_surface_count() != 1 or balcony_metalwork.mesh == null or balcony_metalwork.mesh.get_surface_count() != 1:
+		_fail("Continuous balcony deck and iron railing geometry must each stay in a single mobile-friendly render batch.")
 		return
 	var expected_balcony_bounds: Vector2 = rebuilt_building.get_meta("balcony_deck_bounds_metres", Vector2.ZERO)
 	var generated_balcony_bounds := balcony_decks.mesh.get_aabb().size
-	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16 or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) <= 0:
-		_fail("Each floor must have one gap-free rectangular deck; the ground terrace stays open and every raised floor gets four complete glass-guardrail edge runs.")
+	if not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x) or not is_equal_approx(generated_balcony_bounds.z, expected_balcony_bounds.y) or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16 or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64 or int(rebuilt_building.get_meta("balcony_guard_panel_count", -1)) != 0 or int(rebuilt_building.get_meta("balcony_iron_baluster_count", 0)) <= 0:
+		_fail("Each floor must have one gap-free deck; every raised conventional balcony must have four complete iron-baluster guard runs.")
 		return
-	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count * 2 or balcony_door_area.get_child_count() != expected_balcony_door_count:
-		_fail("Every exterior-facing room must receive two sliding glass leaves and its own distinct balcony access interaction target.")
+	var balcony_rail_material := balcony_metalwork.material_override as StandardMaterial3D
+	var expected_exterior_color := Color.from_string(str(rebuilt_building.get_meta("exterior_paint_color", "#FFFFFF")), Color.WHITE)
+	var balcony_deck_material := balcony_decks.material_override as StandardMaterial3D
+	if (
+		balcony_rail_material == null
+		or balcony_rail_material.albedo_color != Color("#343A3D")
+		or not is_equal_approx(balcony_rail_material.roughness, 0.62)
+		or not is_equal_approx(balcony_rail_material.metallic, 0.22)
+		or balcony_deck_material == null
+		or balcony_deck_material.albedo_color != expected_exterior_color
+	):
+		_fail("Conventional balcony ironwork must match the staircase graphite finish, while the balcony fascia/deck uses the selected exterior building colour.")
 		return
-	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != expected_balcony_door_count * 2 or str(balcony_doors.get_meta("opening_style", "")) != "two_track_bypass_one_moving_glass_leaf_over_one_fixed_leaf":
-		_fail("Balcony access doors must use a two-track bypass slider with an animated physics body for its moving glass leaf.")
+	if not bool(rebuilt_building.get_meta("window_room_coverage_complete", false)) or int(rebuilt_building.get_meta("window_room_minimum_windows_per_room", 0)) < 1 or int(rebuilt_building.get_meta("window_room_owner_count", -1)) != int(rebuilt_building.get_meta("total_room_shells", -2)):
+		_fail("Every conventional room must own at least one independent operable window even when its balcony access door occupies the same facade bay.")
+		return
+	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count or balcony_door_area.get_child_count() != expected_balcony_door_count:
+		_fail("Every exterior-facing room must receive one single-leaf sliding glass door and its own distinct balcony access interaction target.")
+		return
+	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != expected_balcony_door_count or str(balcony_doors.get_meta("opening_style", "")) != "single_glass_leaf_sliding_into_adjacent_wall_pocket":
+		_fail("Balcony access doors must use one 1.4 m glass leaf that retracts into the wall pocket with a synchronized collision body.")
 		return
 	var balcony_interaction_shape := balcony_door_area.get_child(0) as CollisionShape3D
 	var balcony_interaction_box := balcony_interaction_shape.shape as BoxShape3D if balcony_interaction_shape != null else null
@@ -921,8 +937,8 @@ func _run_building_worksite_test() -> void:
 		_fail("Balcony door interaction must be reachable from both the room interior and balcony exterior.")
 		return
 	var balcony_collision_shapes: Array = factory.get("balcony_door_collision_shapes")
-	if balcony_collision_shapes.size() != expected_balcony_door_count * 2 or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
-		_fail("Continuous wraparound decks, glass guardrails and every moving room-access door panel must be represented in collision.")
+	if balcony_collision_shapes.size() != expected_balcony_door_count or not bool(rebuilt_building.get_meta("balcony_collision_included", false)):
+		_fail("Continuous decks, conventional iron balusters and every moving room-access door panel must be represented in collision.")
 		return
 	var expected_openable_window_count := int(rebuilt_building.get_meta("window_opening_count", -2))
 	if str(rebuilt_building.get_meta("building_body_type", "")) == "Skyscraper Body":
@@ -964,33 +980,32 @@ func _run_building_worksite_test() -> void:
 	var balcony_floor_y := float(first_balcony.get("floor_y", 0.0))
 	var balcony_wall_z := float(first_balcony.get("fixed_wall_position", 0.0))
 	var balcony_outward := signf(balcony_wall_z)
+	var balcony_moving_panel_indices: Dictionary = factory.get("balcony_door_moving_panel_indices")
+	var balcony_slide_directions: Dictionary = factory.get("balcony_door_slide_directions")
+	var expected_pocket_direction := float(balcony_slide_directions.get(0, 0.0))
+	if int(balcony_moving_panel_indices.get(0, -1)) != 0 or absf(expected_pocket_direction) < 0.99:
+		_fail("Each balcony door must have one moving panel and a deterministic pocket direction away from its own room window.")
+		return
 	var original_balcony_player_position := balcony_player.global_position
 	balcony_player.global_position = balcony_doors.to_global(Vector3(
 		balcony_center_x - 2.0, balcony_floor_y, balcony_wall_z + balcony_outward * 1.5
 	))
 	var balcony_open_interaction_succeeded := bool(factory.call("_handle_world_component_interaction", balcony_door_area, 0))
 	var opened_balcony_door_states: Dictionary = factory.get("balcony_door_open_states")
-	var balcony_moving_panel_indices: Dictionary = factory.get("balcony_door_moving_panel_indices")
-	var balcony_slide_directions: Dictionary = factory.get("balcony_door_slide_directions")
-	if (
-		not balcony_open_interaction_succeeded
-		or not bool(opened_balcony_door_states.get(0, false))
-		or int(balcony_moving_panel_indices.get(0, -1)) != 0
-		or float(balcony_slide_directions.get(0, 0.0)) <= 0.0
-	):
-		_fail("Opening from the left side must slide the player's nearest balcony-door leaf to the right, across the fixed leaf.")
+	balcony_slide_directions = factory.get("balcony_door_slide_directions")
+	if not balcony_open_interaction_succeeded or not bool(opened_balcony_door_states.get(0, false)) or not is_equal_approx(float(balcony_slide_directions.get(0, 0.0)), expected_pocket_direction):
+		_fail("Opening the door from either approach side must preserve its fixed window-safe wall-pocket direction.")
 		return
 	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
 	var expected_balcony_door_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
-	var expected_fixed_balcony_leaf_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 1, 1.0)
-	if expected_balcony_door_transform.origin.x <= balcony_center_x - 0.1:
-		_fail("The left-side approach must move its selected glass leaf rightward across the opening.")
+	if (
+		signf(expected_balcony_door_transform.origin.x - balcony_center_x) != expected_pocket_direction
+		or not is_equal_approx(expected_balcony_door_transform.basis.z.length(), 0.58)
+	):
+		_fail("The single glass leaf must retract completely into the adjacent opaque wall pocket, away from the room window.")
 		return
 	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_balcony_door_transform):
-		_fail("Balcony access-door collision must move with the selected animated glass panel.")
-		return
-	if not balcony_collision_shapes[1].transform.is_equal_approx(expected_fixed_balcony_leaf_transform):
-		_fail("The non-selected balcony glass leaf must remain fixed on its original track.")
+		_fail("The single balcony-door collision shape must follow the visible sliding panel into its wall pocket.")
 		return
 	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
 	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
@@ -998,23 +1013,14 @@ func _run_building_worksite_test() -> void:
 		balcony_center_x + 2.0, balcony_floor_y, balcony_wall_z + balcony_outward * 1.5
 	))
 	var right_side_open_succeeded := bool(factory.call("_handle_world_component_interaction", balcony_door_area, 0))
-	balcony_moving_panel_indices = factory.get("balcony_door_moving_panel_indices")
 	balcony_slide_directions = factory.get("balcony_door_slide_directions")
-	if (
-		not right_side_open_succeeded
-		or int(balcony_moving_panel_indices.get(0, -1)) != 1
-		or float(balcony_slide_directions.get(0, 0.0)) >= 0.0
-	):
-		_fail("Opening from the right side must select the right glass leaf and slide it leftward across the fixed leaf.")
+	if not right_side_open_succeeded or not is_equal_approx(float(balcony_slide_directions.get(0, 0.0)), expected_pocket_direction):
+		_fail("Approaching from the opposite side must not reverse the single panel's wall-pocket direction.")
 		return
 	factory.call("_set_balcony_door_visual_progress", 1.0, 0)
-	var expected_fixed_left_balcony_leaf: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
-	var expected_moving_right_balcony_leaf: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 1, 1.0)
-	if expected_moving_right_balcony_leaf.origin.x >= balcony_center_x + 0.1:
-		_fail("The right-side approach must move its selected glass leaf leftward across the opening.")
-		return
-	if not balcony_collision_shapes[0].transform.is_equal_approx(expected_fixed_left_balcony_leaf) or not balcony_collision_shapes[1].transform.is_equal_approx(expected_moving_right_balcony_leaf):
-		_fail("Both balcony-door collision panels must follow the correct moving/fixed roles from a right-side approach.")
+	var right_side_balcony_transform: Transform3D = factory.call("_get_balcony_door_leaf_transform", 0, 0, 1.0)
+	if not right_side_balcony_transform.is_equal_approx(expected_balcony_door_transform) or not balcony_collision_shapes[0].transform.is_equal_approx(right_side_balcony_transform):
+		_fail("The right-side approach must produce the same fully retracted door and matching collision transform.")
 		return
 	factory.call("_handle_world_component_interaction", balcony_door_area, 0)
 	factory.call("_set_balcony_door_visual_progress", 0.0, 0)
