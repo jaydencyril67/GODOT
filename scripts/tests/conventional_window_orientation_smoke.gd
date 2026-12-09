@@ -116,10 +116,12 @@ func _run_window_orientation_test() -> void:
 			and glass_b.origin.is_equal_approx(sash_b.origin)
 		)
 		if not expected_pair_matches or not glass_matches_sashes:
-			_fail("%s glass alignment failed. expected_fixed=%s expected_sliding=%s glass_a=%s glass_b=%s sash_a=%s sash_b=%s configured_moving_index=%d expected_pair=%s glass_sash_pair=%s." % [
+			_fail("%s glass alignment failed. expected_fixed=%s expected_sliding=%s glass_a=%s glass_b=%s sash_a=%s sash_b=%s moving_index=%d formats=%d/%d buffers=%d/%d expected_pair=%s glass_sash_pair=%s." % [
 				window_id, str(expected_fixed.origin), str(expected_sliding.origin),
 				str(glass_a.origin), str(glass_b.origin), str(sash_a.origin), str(sash_b.origin),
 				int(factory.get("window_moving_panel_indices").get(window_index, 1)),
+				window_glass.multimesh.transform_format, window_sashes.multimesh.transform_format,
+				window_glass.multimesh.buffer.size(), window_sashes.multimesh.buffer.size(),
 				str(expected_pair_matches), str(glass_matches_sashes)
 			])
 			return
