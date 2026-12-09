@@ -391,13 +391,13 @@ func _run_building_worksite_test() -> void:
 	worksite.call("_apply_floor_count_selection")
 	if (
 		not is_equal_approx(float(worksite.get("building_width_metres")), 48.0)
-		or not is_equal_approx(float(worksite.get("building_depth_metres")), 10.0)
-		or building_depth_button.text != "BUILDING DEPTH\n10 M"
+		or not is_equal_approx(float(worksite.get("building_depth_metres")), 16.0)
+		or building_depth_button.text != "BUILDING DEPTH\n16 M"
 		or not bool(worksite.get_meta("selected_stairs_available", false))
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
 	):
-		_fail("Increasing from one to seventeen floors must enable internal stairs and elevators without expanding the selected 10 m building depth.")
+		_fail("Increasing from one to seventeen floors must reserve the 16 m depth required by the internal staircase room and two lift shafts.")
 		return
 
 	building_body_type_button.pressed.emit()
