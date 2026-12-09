@@ -267,7 +267,7 @@ func _run_building_worksite_test() -> void:
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF POLICY\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
