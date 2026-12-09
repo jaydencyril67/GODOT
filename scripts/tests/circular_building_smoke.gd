@@ -95,6 +95,12 @@ func _run_circular_building_smoke() -> void:
 		_fail("The split shell/interior collision meshes contain too few faces.")
 		return
 
+	# Wait for the rebuilt static bodies to enter the physics space before ray testing.
+	await physics_frame
+	await physics_frame
+	if not _verify_circular_entry_ground_support(factory, building, expected_shell_radius):
+		return
+
 	var maximum_exterior_radius := 0.0
 	var exterior_vertex_count := 0
 	for surface_index in range(exterior_visual.mesh.get_surface_count()):
@@ -185,6 +191,45 @@ func _run_circular_building_smoke() -> void:
 	factory.queue_free()
 	print("CIRCULAR_BUILDING_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _verify_circular_entry_ground_support(factory: Node3D, building: Node3D, shell_radius: float) -> bool:
+	var ground_body := factory.find_child("TestFactoryGroundCollider", true, false) as StaticBody3D
+	var player := factory.find_child("PlayerCharacter", true, false) as CharacterBody3D
+	if ground_body == null or player == null:
+		_fail("The circular building is missing its worksite ground collider or player controller.")
+		return false
+
+	var ground_dimensions: Vector2 = ground_body.get_meta("ground_map_dimensions_metres", Vector2.ZERO)
+	var required_half_extent := shell_radius + 10.0
+	if ground_dimensions.x * 0.5 < required_half_extent - 0.01 or ground_dimensions.y * 0.5 < required_half_extent - 0.01:
+		_fail("The circular worksite ground does not extend beyond the complete entry approach.")
+		return false
+
+	var expected_spawn_z := shell_radius + 6.0
+	if absf(player.global_position.z - expected_spawn_z) > 0.05:
+		_fail("The circular player spawn is not aligned with the entrance approach.")
+		return false
+
+	var world_3d := factory.get_world_3d()
+	if world_3d == null:
+		_fail("The circular entry physics world is unavailable.")
+		return false
+	var space_state := world_3d.direct_space_state
+	var approach_offsets: Array[float] = [0.25, 2.0, 4.0, 6.0, 7.9]
+	for offset in approach_offsets:
+		var sample_z := shell_radius + offset
+		# Offset from the player's centre line so the ray tests the ground, not its capsule.
+		var query := PhysicsRayQueryParameters3D.create(
+			Vector3(1.0, 3.0, sample_z),
+			Vector3(1.0, -2.0, sample_z),
+			1
+		)
+		var hit := space_state.intersect_ray(query)
+		if hit.is_empty() or hit.get("collider") != ground_body:
+			_fail("The circular entrance approach has no solid ground collision at %.2f m from the centre." % sample_z)
+			return false
+	return true
 
 
 func _point_in_triangle_xz(point: Vector2, a: Vector3, b: Vector3, c: Vector3) -> bool:
