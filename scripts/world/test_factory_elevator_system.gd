@@ -69,7 +69,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0, in
 		if parent_footprint.x >= MIN_BUILDING_WIDTH_METRES:
 			resolved_building_width = parent_footprint.x
 	resolved_building_width = maxf(MIN_BUILDING_WIDTH_METRES, resolved_building_width)
-	_building_half_length = 0.0 if _internal_core_mode else resolved_building_width * 0.5
+	_building_half_length = resolved_building_width * 0.5
 	set_meta("building_width_metres", resolved_building_width)
 	set_meta("internal_core_room", _internal_core_mode)
 	set_meta("shaft_mounting_mode", "internal_vertical_core" if _internal_core_mode else "external_facade_attachment")
