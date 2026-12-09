@@ -3489,11 +3489,9 @@ func _append_flat_ceiling_geometry(
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
 		var branch_appended := branch_bounds.size.x > 0.6 and branch_bounds.size.y > 0.6
-		var branch_vertex_count_before: int = geometry.get_vertex_count()
 		if branch_appended:
 			# Branch soffits remain continuous and do not inherit the stairwell cut-out.
 			_append_flat_ceiling_rect(geometry, branch_bounds, ceiling_y)
-		var branch_vertex_count_after: int = geometry.get_vertex_count()
 		branch_debug_records.append({
 			"layout": corridor_layout,
 			"floor": floor_index,
@@ -3501,9 +3499,6 @@ func _append_flat_ceiling_geometry(
 			"branch_rect": branch_rect,
 			"branch_bounds": branch_bounds,
 			"appended": branch_appended,
-			"tool_vertices_before": branch_vertex_count_before,
-			"tool_vertices_after": branch_vertex_count_after,
-			"tool_vertex_delta": branch_vertex_count_after - branch_vertex_count_before
 		})
 	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
 
