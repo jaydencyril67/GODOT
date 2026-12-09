@@ -2797,25 +2797,24 @@ func _build_test_factory_building() -> void:
 		balcony_metal_visual.name = "TestBuildingBalconyMetalwork"
 		balcony_metal_visual.mesh = balcony_metal_mesh
 		var balcony_metal_material := StandardMaterial3D.new()
-		var skyscraper_balcony_graphite := building_body_type == "Skyscraper Body"
-		balcony_metal_material.albedo_color = Color("#000000") if skyscraper_balcony_graphite else Color("#343A3D")
+		balcony_metal_material.albedo_color = Color("#343A3D")
 		balcony_metal_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-		balcony_metal_material.metallic = 0.24 if skyscraper_balcony_graphite else 0.22
-		balcony_metal_material.roughness = 0.54 if skyscraper_balcony_graphite else 0.62
+		balcony_metal_material.metallic = 0.22
+		balcony_metal_material.roughness = 0.62
 		balcony_metal_visual.material_override = balcony_metal_material
 		balcony_metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_metal_visual.set_meta("balcony_count", balcony_floor_count)
 		balcony_metal_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
-		balcony_metal_visual.set_meta("finish_profile", "black_skyscraper_curtainwall_mullions_and_rails" if building_body_type == "Skyscraper Body" else "matte_graphite_powder_coated_metal_matching_stair_railings")
+		balcony_metal_visual.set_meta("finish_profile", "matte_graphite_powder_coated_metal_matching_stair_railings")
 		balcony_metal_visual.set_meta("panel_grid_profile", "shared_skyscraper_curtainwall_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
 		balcony_metal_visual.set_meta("panel_grid_joint_count", balcony_guard_panel_joint_count)
 		balcony_metal_visual.set_meta("panel_grid_pitch_metres", CURTAINWALL_TILE_PITCH_METRES if building_body_type == "Skyscraper Body" else 0.0)
 		balcony_metal_visual.set_meta("vertical_guard_post_count", balcony_guard_vertical_post_count)
 		balcony_metal_visual.set_meta("skyscraper_guard_posts_removed", building_body_type == "Skyscraper Body" and balcony_guard_vertical_post_count == 0)
-		balcony_metal_visual.set_meta("rail_color", "#000000" if skyscraper_balcony_graphite else "#343A3D")
-		balcony_metal_visual.set_meta("rail_roughness", 0.54 if skyscraper_balcony_graphite else 0.62)
-		balcony_metal_visual.set_meta("rail_metallic", 0.24 if skyscraper_balcony_graphite else 0.22)
+		balcony_metal_visual.set_meta("rail_color", "#343A3D")
+		balcony_metal_visual.set_meta("rail_roughness", 0.62)
+		balcony_metal_visual.set_meta("rail_metallic", 0.22)
 		balcony_metal_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_metal_visual)
 
