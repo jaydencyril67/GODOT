@@ -7501,10 +7501,12 @@ func _build_openable_window_system(
 	for window_index in range(window_data.size()):
 		var fixed_transform := _get_fixed_window_panel_transform(window_index)
 		var moving_transform := _get_window_panel_transform(window_index, 0.0)
-		window_multimesh.set_instance_transform(window_index * 2, fixed_transform)
-		window_multimesh.set_instance_transform(window_index * 2 + 1, moving_transform)
-		pane_multimesh.set_instance_transform(window_index * 2, fixed_transform)
-		pane_multimesh.set_instance_transform(window_index * 2 + 1, moving_transform)
+		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+		var fixed_panel_index := 1 - moving_panel_index
+		window_multimesh.set_instance_transform(window_index * 2 + fixed_panel_index, fixed_transform)
+		window_multimesh.set_instance_transform(window_index * 2 + moving_panel_index, moving_transform)
+		pane_multimesh.set_instance_transform(window_index * 2 + fixed_panel_index, fixed_transform)
+		pane_multimesh.set_instance_transform(window_index * 2 + moving_panel_index, moving_transform)
 	window_panel_multimesh = MultiMeshInstance3D.new()
 	window_panel_multimesh.name = "TestBuildingOpenableWindows"
 	window_panel_multimesh.multimesh = window_multimesh
