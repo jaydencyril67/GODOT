@@ -244,8 +244,9 @@ static func append_window_details(owner: Node, tool: SurfaceTool, box: BoxMesh, 
 		var glass_width := width - frame_width * 2.0 - 0.04
 		var angle := _angle(axis, fixed, center)
 		var basis := Basis(Vector3.UP, angle)
-		for side in [-1.0, 1.0]:
-			var track_y := center_y + side * (glass_height * 0.5 - float(cfg["track_height"]) * 0.5)
+		for side_value in [-1.0, 1.0]:
+			var side: float = float(side_value)
+			var track_y: float = center_y + side * (glass_height * 0.5 - float(cfg["track_height"]) * 0.5)
 			_oriented_box(tool, box, Vector3(glass_width, float(cfg["track_height"]), float(cfg["track_depth"])), _point(radius - 0.015, angle, track_y), basis)
 			var seal_offset := glass_width * 0.5 - float(cfg["seal_width"]) * 0.5
 			_oriented_box(tool, box, Vector3(float(cfg["seal_width"]), glass_height - float(cfg["track_height"]) * 2.0, float(cfg["seal_depth"])),
@@ -276,11 +277,12 @@ static func append_balcony_visuals(owner: Node, deck: SurfaceTool, metal: Surfac
 		var glass_height := float(cfg["balcony_glass_height"])
 		var glass_y := floor_y + float(cfg["balcony_glass_bottom"]) + glass_height * 0.5
 		var panel_width := (width - 0.28) * 0.5
-		for side in [-1.0, 1.0]:
-			var panel_center := _point(outer, angle, glass_y) + basis.x * side * (panel_width * 0.5 + 0.035)
+		for side_value in [-1.0, 1.0]:
+			var side: float = float(side_value)
+			var panel_center: Vector3 = _point(outer, angle, glass_y) + basis.x * side * (panel_width * 0.5 + 0.035)
 			_oriented_box(glass, box, Vector3(panel_width, glass_height, 0.045), panel_center, basis)
 			_oriented_box(collision, box, Vector3(panel_width, glass_height, 0.045), panel_center, basis)
-			var side_center := _point(radius + depth * 0.5 - 0.04, angle, glass_y) + basis.x * side * (width * 0.5 - 0.045)
+			var side_center: Vector3 = _point(radius + depth * 0.5 - 0.04, angle, glass_y) + basis.x * side * (width * 0.5 - 0.045)
 			_oriented_box(glass, box, Vector3(0.045, glass_height, depth - 0.20), side_center, basis)
 			_oriented_box(collision, box, Vector3(0.045, glass_height, depth - 0.20), side_center, basis)
 		var rail_center := _point(outer, angle, floor_y + rail_height)
