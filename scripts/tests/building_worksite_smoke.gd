@@ -872,8 +872,8 @@ func _run_building_worksite_test() -> void:
 	if int(skyscraper_body_visual.get_meta("vertical_structural_column_count", -1)) != expected_vertical_mullion_runs or int(skyscraper_body_visual.get_meta("horizontal_floor_band_level_count", -1)) != 0 or int(rebuilt_building.get_meta("curtainwall_square_tile_row_count", -1)) != expected_tile_rows or int(rebuilt_building.get_meta("curtainwall_panel_count", -1)) != expected_tile_rows * 2 * (expected_long_columns + expected_short_columns) or int(rebuilt_building.get_meta("curtainwall_horizontal_grid_line_count", -1)) != 4 * (expected_tile_rows + 1) or int(skyscraper_body_visual.get_meta("megacolumn_count", -1)) != 0 or int(skyscraper_body_visual.get_meta("secondary_structural_column_count", -1)) != 0:
 		_fail("The skyscraper must keep its floor-independent structural module rhythm, integrated mullions and transoms, and no horizontal floor bands.")
 		return
-	if not bool(rebuilt_building.get_meta("skyscraper_base_finish_complete", false)) or not bool(rebuilt_building.get_meta("skyscraper_roofline_crown_complete", false)) or int(rebuilt_building.get_meta("skyscraper_corner_cap_count", 0)) != 4 or str(rebuilt_building.get_meta("skyscraper_facade_frame_profile", "")) != "flush_slim_satin_graphite_mullions_with_integrated_base_crown_and_corner_caps" or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_mullion_width_metres", 0.0)), 0.022) or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_square_tile_pitch_metres", 0.0)), 1.35):
-		_fail("The skyscraper facade must have slim flush graphite framing, a finished base and crown, and four clean continuous corners.")
+	if not bool(rebuilt_building.get_meta("skyscraper_base_finish_complete", false)) or not bool(rebuilt_building.get_meta("skyscraper_roofline_crown_complete", false)) or int(rebuilt_building.get_meta("skyscraper_corner_cap_count", 0)) != 4 or str(rebuilt_building.get_meta("skyscraper_facade_frame_profile", "")) != "flush_slim_black_mullions_with_integrated_base_crown_and_corner_caps" or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_mullion_width_metres", 0.0)), 0.022) or not is_equal_approx(float(rebuilt_building.get_meta("curtainwall_square_tile_pitch_metres", 0.0)), 1.35):
+		_fail("The skyscraper facade must have slim flush black framing, a finished base and crown, and four clean continuous corners.")
 		return
 	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_density", "")) != "High" or int(rebuilt_building.get_meta("balcony_count", -1)) != 34 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != 34:
 		_fail("High density on a seventeen-floor building must generate two balconies and access doors on every floor.")
@@ -1233,13 +1233,13 @@ func _run_building_worksite_test() -> void:
 		return
 	var exterior_paint_visual := rebuilt_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
 	var interior_paint_visual := rebuilt_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	var exterior_paint_material := exterior_paint_visual.get_surface_override_material(2) as ShaderMaterial if exterior_paint_visual != null else null
+	var exterior_frame_material := exterior_paint_visual.get_surface_override_material(2) as StandardMaterial3D if exterior_paint_visual != null else null
 	var painted_curtainwall := rebuilt_building.find_child("TestBuildingCurtainWallGlass", true, false) as MeshInstance3D
 	var painted_curtainwall_material := painted_curtainwall.material_override as ShaderMaterial if painted_curtainwall != null else null
 	var painted_curtainwall_tint: Color = painted_curtainwall_material.get_shader_parameter("base_tint") if painted_curtainwall_material != null else Color.TRANSPARENT
 	var painted_curtainwall_metallic := float(painted_curtainwall_material.get_shader_parameter("surface_metallic")) if painted_curtainwall_material != null else -1.0
 	var interior_paint_material := interior_paint_visual.get_surface_override_material(0) as ShaderMaterial if interior_paint_visual != null else null
-	if exterior_paint_material == null or painted_curtainwall_material == null or interior_paint_material == null:
+	if exterior_frame_material == null or painted_curtainwall_material == null or interior_paint_material == null:
 		_fail(
 			"The Test Factory must expose shader-driven exterior and interior gradients separately from its curtain-wall glazing. "
 			+ "body=%s exterior_node=%s exterior_surfaces=%d exterior_override=%s interior_node=%s interior_override=%s "
@@ -1248,7 +1248,7 @@ func _run_building_worksite_test() -> void:
 				str(rebuilt_building.get_meta("building_body_type", "")),
 				str(exterior_paint_visual != null),
 				exterior_paint_visual.mesh.get_surface_count() if exterior_paint_visual != null and exterior_paint_visual.mesh != null else -1,
-				str(exterior_paint_visual.get_surface_override_material(2)) if exterior_paint_visual != null else "null",
+				str(exterior_frame_material) if exterior_paint_visual != null else "null",
 				str(interior_paint_visual != null),
 				str(interior_paint_visual.material_override) if interior_paint_visual != null else "null",
 				str(painted_curtainwall != null),
@@ -1262,17 +1262,29 @@ func _run_building_worksite_test() -> void:
 			]
 		)
 		return
-	var exterior_gradient_base: Color = exterior_paint_material.get_shader_parameter("solid_color")
-	var exterior_gradient_end: Color = exterior_paint_material.get_shader_parameter("gradient_color")
 	var interior_gradient_base: Color = interior_paint_material.get_shader_parameter("solid_color")
 	var interior_gradient_end: Color = interior_paint_material.get_shader_parameter("gradient_color")
-	var exterior_gradient_direction := int(exterior_paint_material.get_shader_parameter("gradient_direction"))
 	var interior_gradient_direction := int(interior_paint_material.get_shader_parameter("gradient_direction"))
-	if exterior_paint_material.shader == null or interior_paint_material.shader == null or not exterior_paint_material.shader.code.contains("gradient_direction") or not interior_paint_material.shader.code.contains("gradient_direction") or not exterior_paint_material.shader.code.contains("surface_texture") or not interior_paint_material.shader.code.contains("surface_texture"):
-		_fail("Both painted building surfaces must use the shared gradient shader while retaining their architectural finish texture.")
+	if (
+		interior_paint_material.shader == null
+		or not interior_paint_material.shader.code.contains("gradient_direction")
+		or not interior_paint_material.shader.code.contains("surface_texture")
+	):
+		_fail("The interior wall must retain the shared gradient shader and its architectural finish texture.")
 		return
-	if exterior_gradient_base != Color("#58A6D6") or exterior_gradient_end != Color("#3F5BCB") or exterior_gradient_direction != 2 or interior_gradient_base != Color("#D89A63") or interior_gradient_end != Color("#F27861") or interior_gradient_direction != 3:
-		_fail("The Test Factory must render the exact exterior and interior gradient colors and their independently selected directions.")
+	if (
+		exterior_frame_material.albedo_color != Color("#000000")
+		or not is_equal_approx(exterior_frame_material.metallic, 0.24)
+		or not is_equal_approx(exterior_frame_material.roughness, 0.54)
+		or str(exterior_paint_visual.get_meta("exterior_paint_color", "")) != "#000000"
+		or int(exterior_paint_visual.get_meta("painted_surface_index", 0)) != -1
+		or bool(exterior_paint_visual.get_meta("exterior_paint_gradient_enabled", true))
+		or bool(exterior_paint_visual.get_meta("skyscraper_frame_uses_exterior_paint", true))
+		or interior_gradient_base != Color("#D89A63")
+		or interior_gradient_end != Color("#F27861")
+		or interior_gradient_direction != 3
+	):
+		_fail("Skyscraper frames must remain black and ignore exterior solid/gradient paint while the interior gradient renders normally.")
 		return
 	if painted_curtainwall_material.shader == null or not painted_curtainwall_material.shader.code.contains("depth_draw_opaque") or painted_curtainwall_tint != Color("#4F91B2") or not is_equal_approx(painted_curtainwall_tint.a, 1.0) or not is_equal_approx(painted_curtainwall_metallic, 0.16):
 		_fail("Enabling building gradients must not alter the separate opaque dark curtain-wall glazing finish.")
@@ -1524,8 +1536,8 @@ func _run_building_worksite_test() -> void:
 	var paint_only_frame_color := paint_only_exterior_material.albedo_color if paint_only_exterior_material != null else Color.TRANSPARENT
 	var paint_only_wall_color := paint_only_interior_material.albedo_color if paint_only_interior_material != null else Color.TRANSPARENT
 	var paint_only_glass_shader_code := paint_only_glass_material.shader.code if paint_only_glass_material != null and paint_only_glass_material.shader != null else ""
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.shader == null or not paint_only_glass_shader_code.contains("depth_draw_opaque") or paint_only_glass_tint != Color("#4F91B2") or not is_equal_approx(paint_only_glass_tint.a, 1.0) or not paint_only_frame_color.is_equal_approx(Color("#B77C52")) or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5")):
-		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall while recoloring the structural frame and interior walls. body=%s glass_node=%s glass_material=%s glass_shader_depth=%s glass_tint=%s frame_material=%s frame_color=%s interior_material=%s interior_color=%s interior_override=%s interior_active=%s interior_surfaces=%s building_gradient=%s factory_gradient=%s" % [str(paint_only_building.get_meta("building_body_type", "missing")) if paint_only_building != null else "missing_building", str(paint_only_curtainwall != null), str(paint_only_glass_material != null), str(paint_only_glass_shader_code.contains("depth_draw_opaque")), str(paint_only_glass_tint), str(paint_only_exterior_material != null), str(paint_only_frame_color), str(paint_only_interior_material != null), str(paint_only_wall_color), str(paint_only_interior.get_surface_override_material(0)) if paint_only_interior != null else "missing_interior_node", str(paint_only_interior.get_active_material(0)) if paint_only_interior != null and paint_only_interior.mesh != null and paint_only_interior.mesh.get_surface_count() > 0 else "missing_active_material", str(paint_only_interior.mesh.get_surface_count()) if paint_only_interior != null and paint_only_interior.mesh != null else "missing_mesh", str(paint_only_building.get_meta("interior_paint_gradient_enabled", "missing")) if paint_only_building != null else "missing_building_meta", str(factory.get("interior_paint_gradient_enabled"))])
+	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.shader == null or not paint_only_glass_shader_code.contains("depth_draw_opaque") or paint_only_glass_tint != Color("#4F91B2") or not is_equal_approx(paint_only_glass_tint.a, 1.0) or not paint_only_frame_color.is_equal_approx(Color("#000000")) or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5")):
+		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall and black frame while recoloring only the interior walls. body=%s glass_node=%s glass_material=%s glass_shader_depth=%s glass_tint=%s frame_material=%s frame_color=%s interior_material=%s interior_color=%s interior_override=%s interior_active=%s interior_surfaces=%s building_gradient=%s factory_gradient=%s" % [str(paint_only_building.get_meta("building_body_type", "missing")) if paint_only_building != null else "missing_building", str(paint_only_curtainwall != null), str(paint_only_glass_material != null), str(paint_only_glass_shader_code.contains("depth_draw_opaque")), str(paint_only_glass_tint), str(paint_only_exterior_material != null), str(paint_only_frame_color), str(paint_only_interior_material != null), str(paint_only_wall_color), str(paint_only_interior.get_surface_override_material(0)) if paint_only_interior != null else "missing_interior_node", str(paint_only_interior.get_active_material(0)) if paint_only_interior != null and paint_only_interior.mesh != null and paint_only_interior.mesh.get_surface_count() > 0 else "missing_active_material", str(paint_only_interior.mesh.get_surface_count()) if paint_only_interior != null and paint_only_interior.mesh != null else "missing_mesh", str(paint_only_building.get_meta("interior_paint_gradient_enabled", "missing")) if paint_only_building != null else "missing_building_meta", str(factory.get("interior_paint_gradient_enabled"))])
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
 		_fail("Paint-only updates must persist the new normalized HEX colors on the existing building.")
