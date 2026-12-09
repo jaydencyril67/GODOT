@@ -876,8 +876,8 @@ func _run_building_worksite_test() -> void:
 		_fail("The skyscraper facade must have slim flush black framing, a finished base and crown, and four clean continuous corners.")
 		return
 	var expected_balcony_door_count := int(rebuilt_building.get_meta("floor_count", 0)) * int(rebuilt_building.get_meta("rooms_per_floor", 0))
-	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_layout", "")) != "continuous_wraparound_per_floor" or not bool(rebuilt_building.get_meta("balcony_continuous_perimeter", false)) or int(rebuilt_building.get_meta("balcony_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != expected_balcony_door_count or not bool(rebuilt_building.get_meta("balcony_room_access_complete", false)):
-		_fail("A seventeen-floor building must generate one continuous perimeter deck per floor and a separate access door for every exterior-facing room.")
+	if not bool(rebuilt_building.get_meta("balcony_enabled", false)) or str(rebuilt_building.get_meta("balcony_layout", "")) != "continuous_wraparound_per_floor" or not bool(rebuilt_building.get_meta("balcony_continuous_perimeter", false)) or int(rebuilt_building.get_meta("balcony_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_deck_count", -1)) != 17 or int(rebuilt_building.get_meta("balcony_door_count", -1)) != expected_balcony_door_count or int(rebuilt_building.get_meta("balcony_room_access_door_count", -1)) != expected_balcony_door_count or not bool(rebuilt_building.get_meta("balcony_room_access_complete", false)):
+		_fail("A seventeen-floor building must generate seventeen continuous perimeter decks and exactly one separately operable balcony door for every room.")
 		return
 	if not bool(factory.get_meta("building_engine_balcony_enabled", false)) or str(factory.get_meta("building_engine_balcony_layout", "")) != "Continuous Perimeter":
 		_fail("The Building Engine must persist the Continuous Perimeter balcony layout on the live preview target.")
