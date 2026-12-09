@@ -2568,7 +2568,7 @@ func _build_test_factory_building() -> void:
 
 	# Conventional bodies use their masonry shell and original facade treatment.
 	# Skyscraper bodies instead receive a separate glass curtain wall and high-rise frame.
-	if building_body_type == "Conventional Body" and building_shape == "Square":
+	if building_body_type == "Conventional Body":
 		_append_stage_3_1_architectural_identity(
 			facade_secondary_geometry,
 			facade_graphite_geometry,
@@ -3397,6 +3397,7 @@ func _get_circular_generator_options() -> Dictionary:
 		"balcony_door_height": BALCONY_DOOR_HEIGHT,
 		"cladding_thickness": INTERIOR_WALL_CLADDING_THICKNESS,
 		"floor_embed": FLOOR_BASE_EMBED_DEPTH, "floor_height": FLOOR_TO_FLOOR_HEIGHT,
+		"floor_slab": FLOOR_SLAB_THICKNESS, "long_pier_width": LONG_FACADE_PIER_WIDTH,
 		"frame_width": WINDOW_FRAME_WIDTH, "frame_depth": WINDOW_FRAME_DEPTH,
 		"track_height": WINDOW_TRACK_HEIGHT, "track_depth": WINDOW_TRACK_DEPTH,
 		"seal_width": WINDOW_SEAL_WIDTH, "seal_depth": WINDOW_SEAL_DEPTH,
@@ -4835,6 +4836,9 @@ func _append_stage_3_1_architectural_identity(
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
+	if building_shape == "Circle":
+		CircularBuildingGeneratorScript.append_architectural_identity(self, graphite_tool, unit_box, _get_circular_generator_options())
+		return
 	var pier_height := building_total_height - FLOOR_SLAB_THICKNESS
 	var pier_center_y := pier_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
 	var front_back_z := building_size.y * 0.5 + 0.26

@@ -287,6 +287,51 @@ static func append_balcony_visuals(owner: Node, deck: SurfaceTool, metal: Surfac
 		_oriented_box(metal, box, Vector3(width + 0.10, 0.075, 0.085), rail_center, basis)
 		_oriented_box(collision, box, Vector3(width + 0.10, 0.075, 0.085), rail_center, basis)
 
+static func _append_full_circle_band(tool: SurfaceTool, footprint: Vector2, y: float, height: float, outer_offset: float, radial_thickness: float) -> void:
+	var outer_radius := get_shell_radius(footprint) + outer_offset
+	var inner_radius := outer_radius - radial_thickness
+	for index in range(RING_SEGMENTS):
+		var a0 := TAU * float(index) / float(RING_SEGMENTS)
+		var a1 := TAU * float(index + 1) / float(RING_SEGMENTS)
+		_quad(tool, _point(outer_radius, a0, y), _point(outer_radius, a1, y), _point(outer_radius, a1, y + height), _point(outer_radius, a0, y + height))
+		_quad(tool, _point(inner_radius, a1, y), _point(inner_radius, a0, y), _point(inner_radius, a0, y + height), _point(inner_radius, a1, y + height))
+		_quad(tool, _point(outer_radius, a0, y + height), _point(outer_radius, a1, y + height), _point(inner_radius, a1, y + height), _point(inner_radius, a0, y + height))
+		_quad(tool, _point(inner_radius, a0, y), _point(inner_radius, a1, y), _point(outer_radius, a1, y), _point(outer_radius, a0, y))
+
+
+static func append_architectural_identity(owner: Node, tool: SurfaceTool, unit_box: BoxMesh, cfg: Dictionary) -> void:
+	var footprint: Vector2 = owner.get("building_size")
+	var pier_height := float(owner.get("building_total_height")) - float(cfg["floor_slab"])
+	var pier_center_y := pier_height * 0.5 - float(cfg["floor_embed"])
+	var front_piers: Array = owner.call("_get_long_facade_pier_x_centers", true)
+	var rear_piers: Array = owner.call("_get_long_facade_pier_x_centers", false)
+	var short_piers: Array = owner.call("_get_short_facade_pier_z_centers")
+	for fixed_position in [-footprint.y * 0.5 - 0.26, footprint.y * 0.5 + 0.26]:
+		var centres: Array = front_piers if fixed_position > 0.0 else rear_piers
+		for along_value in centres:
+			var perimeter_point := map_perimeter_point(Vector3(float(along_value), 0.0, fixed_position), footprint)
+			var angle := atan2(perimeter_point.x, perimeter_point.z)
+			var basis := Basis(Vector3.UP, angle)
+			_oriented_box(tool, unit_box,
+				Vector3(float(cfg["long_pier_width"]), pier_height, 0.58),
+				Vector3(perimeter_point.x, pier_center_y, perimeter_point.z), basis)
+	for fixed_position in [-footprint.x * 0.5 - 0.26, footprint.x * 0.5 + 0.26]:
+		for along_value in short_piers:
+			var perimeter_point := map_perimeter_point(Vector3(fixed_position, 0.0, float(along_value)), footprint)
+			var angle := atan2(perimeter_point.x, perimeter_point.z)
+			var basis := Basis(Vector3.UP, angle)
+			_oriented_box(tool, unit_box,
+				Vector3(0.64, pier_height, 0.58),
+				Vector3(perimeter_point.x, pier_center_y, perimeter_point.z), basis)
+	var floors := int(owner.get("floor_count"))
+	for floor_index in range(1, floors):
+		_append_full_circle_band(tool, footprint,
+			float(floor_index) * float(cfg["floor_height"]) - 0.08, 0.20, 0.18, 0.46)
+	if floors <= 4:
+		_append_full_circle_band(tool, footprint,
+			float(owner.get("building_total_height")) - 0.34, 0.32, 0.20, 0.64)
+
+
 static func append_circular_roof(owner: Node, building: Node3D) -> void:
 	var footprint: Vector2 = owner.get("building_size")
 	var radius := get_shell_radius(footprint) + 0.65

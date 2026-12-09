@@ -1,7 +1,7 @@
 extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
-const CircularBuildingWarpScript = preload("res://scripts/world/circular_building_warp.gd")
+const CircularBuildingGeneratorScript = preload("res://scripts/world/circular_building_generator.gd")
 const LONG_PIER_WIDTH := 0.64
 const SHORT_PIER_WIDTH := 0.64
 const LONG_PIER_DEPTH := 0.58
@@ -125,7 +125,7 @@ func _pier_clears_openings(
 
 
 func _map_point(point: Vector3, shape: String, footprint: Vector2) -> Vector3:
-	return CircularBuildingWarpScript.map_point(point, footprint) if shape == "Circle" else point
+	return CircularBuildingGeneratorScript.map_perimeter_point(point, footprint) if shape == "Circle" else point
 
 
 func _fail(message: String) -> bool:
