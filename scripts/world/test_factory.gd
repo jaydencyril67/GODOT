@@ -7993,22 +7993,22 @@ func _build_multimesh_transform_buffer(transforms: Array[Transform3D]) -> Packed
 	var buffer := PackedFloat32Array()
 	buffer.resize(transforms.size() * 12)
 	for instance_index in range(transforms.size()):
-		var transform := transforms[instance_index]
-		var basis := transform.basis
-		var origin := transform.origin
+		var instance_transform := transforms[instance_index]
+		var instance_basis := instance_transform.basis
+		var instance_origin := instance_transform.origin
 		var offset := instance_index * 12
-		buffer[offset] = basis.x.x
-		buffer[offset + 1] = basis.y.x
-		buffer[offset + 2] = basis.z.x
-		buffer[offset + 3] = origin.x
-		buffer[offset + 4] = basis.x.y
-		buffer[offset + 5] = basis.y.y
-		buffer[offset + 6] = basis.z.y
-		buffer[offset + 7] = origin.y
-		buffer[offset + 8] = basis.x.z
-		buffer[offset + 9] = basis.y.z
-		buffer[offset + 10] = basis.z.z
-		buffer[offset + 11] = origin.z
+		buffer[offset] = instance_basis.x.x
+		buffer[offset + 1] = instance_basis.y.x
+		buffer[offset + 2] = instance_basis.z.x
+		buffer[offset + 3] = instance_origin.x
+		buffer[offset + 4] = instance_basis.x.y
+		buffer[offset + 5] = instance_basis.y.y
+		buffer[offset + 6] = instance_basis.z.y
+		buffer[offset + 7] = instance_origin.y
+		buffer[offset + 8] = instance_basis.x.z
+		buffer[offset + 9] = instance_basis.y.z
+		buffer[offset + 10] = instance_basis.z.z
+		buffer[offset + 11] = instance_origin.z
 	return buffer
 
 
