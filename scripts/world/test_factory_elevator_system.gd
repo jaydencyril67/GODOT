@@ -127,6 +127,7 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0, in
 	set_meta("shaft_wall_finish_profile", "matte_painted_interior_plaster")
 	set_meta("shaft_wall_panel_count", 3)
 	set_meta("shaft_glazing_removed_for_internal_core", true)
+	set_meta("internal_landing_facing_profile", "open_local_positive_x_to_corridor")
 
 
 func _get_shaft_center_x(side_sign: float) -> float:
@@ -134,19 +135,19 @@ func _get_shaft_center_x(side_sign: float) -> float:
 
 
 func _get_shaft_portal_x(side_sign: float) -> float:
-	return 0.0 if _internal_core_mode else side_sign * (_building_half_length + 0.02)
+	return SHAFT_DEPTH * 0.5 if _internal_core_mode else side_sign * (_building_half_length + 0.02)
 
 
 func _get_door_interaction_x(side_sign: float) -> float:
-	return 0.0 if _internal_core_mode else side_sign * (_building_half_length - 0.06)
+	return SHAFT_DEPTH * 0.5 + 0.10 if _internal_core_mode else side_sign * (_building_half_length - 0.06)
 
 
 func _get_hall_call_x(side_sign: float) -> float:
-	return 0.0 if _internal_core_mode else side_sign * (_building_half_length - 0.42)
+	return SHAFT_DEPTH * 0.5 + 0.26 if _internal_core_mode else side_sign * (_building_half_length - 0.42)
 
 
 func _get_door_target_x(side_sign: float) -> float:
-	return 0.0 if _internal_core_mode else side_sign * _building_half_length
+	return SHAFT_DEPTH * 0.5 if _internal_core_mode else side_sign * _building_half_length
 
 
 func _build_shafts() -> void:
@@ -324,7 +325,7 @@ func _build_landing_doors() -> void:
 
 func _build_cabin(elevator_index: int) -> void:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
-	var center_x := side_sign * (_building_half_length + SHAFT_OFFSET)
+	var center_x := _get_shaft_center_x(side_sign)
 	var car := AnimatableBody3D.new()
 	car.name = "ElevatorCabinBody_%s" % ("West" if side_sign < 0.0 else "East")
 	car.set_meta("front_portal_clear_opening_width_metres", DOOR_WIDTH)
@@ -889,7 +890,8 @@ func _landing_panel_transform(elevator_index: int, floor_index: int, leaf_index:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var panel_side := -1.0 if leaf_index == 0 else 1.0
 	var z_position := panel_side * (DOOR_PANEL_WIDTH * 0.5 + DOOR_PANEL_TRAVEL * progress)
-	var panel_origin := Vector3(_get_shaft_center_x(side_sign) + (0.035 if not _internal_core_mode else 0.0),
+	var panel_x := _get_shaft_portal_x(side_sign) + (0.035 if not _internal_core_mode else 0.0)
+	var panel_origin := Vector3(panel_x,
 		float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5, z_position)
 	return Transform3D(Basis.IDENTITY, panel_origin)
 
