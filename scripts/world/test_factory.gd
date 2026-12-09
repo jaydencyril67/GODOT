@@ -3294,16 +3294,17 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Curved perimeter shell collision mesh could not be generated.")
 		return
 
-	# Build the physical interior floors directly from the generated room and
-	# corridor meshes. Re-batching them through SurfaceTool can discard curved
-	# perimeter-extension faces, leaving visible walkable floor without physics.
-	var room_floor_collision_shape := room_floor_mesh.create_trimesh_shape()
-	var corridor_floor_collision_shape := corridor_floor_mesh.create_trimesh_shape()
-	var interior_wall_collision_shape := interior_wall_mesh.create_trimesh_shape()
-	if room_floor_collision_shape == null or corridor_floor_collision_shape == null or interior_wall_collision_shape == null:
-		push_error("[TestFactory] Direct room, corridor or partition collision shapes could not be generated.")
+	var interior_collision_geometry := SurfaceTool.new()
+	interior_collision_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	interior_collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)
+	interior_collision_geometry.generate_normals()
+	interior_collision_geometry.index()
+	var interior_collision_mesh := interior_collision_geometry.commit()
+	if interior_collision_mesh == null:
+		push_error("[TestFactory] Orthogonal interior floor and partition collision mesh could not be generated.")
 		return
-	var interior_collision_mesh_surface_count := room_floor_mesh.get_surface_count() + corridor_floor_mesh.get_surface_count() + interior_wall_mesh.get_surface_count()
 
 	var collision := CollisionShape3D.new()
 	collision.name = "TestBuildingCollisionShape"
@@ -3311,16 +3312,8 @@ func _build_test_factory_building() -> void:
 	collision_body.add_child(collision)
 	var interior_collision := CollisionShape3D.new()
 	interior_collision.name = "TestBuildingInteriorCollisionShape"
-	interior_collision.shape = room_floor_collision_shape
+	interior_collision.shape = interior_collision_mesh.create_trimesh_shape()
 	collision_body.add_child(interior_collision)
-	var corridor_collision := CollisionShape3D.new()
-	corridor_collision.name = "TestBuildingCorridorCollisionShape"
-	corridor_collision.shape = corridor_floor_collision_shape
-	collision_body.add_child(corridor_collision)
-	var interior_wall_collision := CollisionShape3D.new()
-	interior_wall_collision.name = "TestBuildingInteriorWallCollisionShape"
-	interior_wall_collision.shape = interior_wall_collision_shape
-	collision_body.add_child(interior_wall_collision)
 	var floor_plate_collision_count := _add_floor_plate_collisions(collision_body)
 	collision_body.set_meta("walkable_floor_plate_collision_count", floor_plate_collision_count)
 	building.set_meta("floor_plate_collision_shape_count", floor_plate_collision_count)
@@ -3361,9 +3354,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("render_mesh_surface_count", combined_mesh.get_surface_count())
 	building.set_meta("glass_mesh_surface_count", glazing_mesh.get_surface_count())
 	building.set_meta("base_collision_mesh_surface_count", base_mesh.get_surface_count())
-	building.set_meta("combined_collision_mesh_surface_count", shell_collision_mesh.get_surface_count() + interior_collision_mesh_surface_count)
+	building.set_meta("combined_collision_mesh_surface_count", shell_collision_mesh.get_surface_count() + interior_collision_mesh.get_surface_count())
 	building.set_meta("shell_collision_mesh_surface_count", shell_collision_mesh.get_surface_count())
-	building.set_meta("interior_collision_mesh_surface_count", interior_collision_mesh_surface_count)
+	building.set_meta("interior_collision_mesh_surface_count", interior_collision_mesh.get_surface_count())
 	building.set_meta("window_glazing_collision_included", building_body_type == "Conventional Body")
 	building.set_meta("balcony_collision_included", not balcony_data.is_empty())
 	building.set_meta("balcony_door_collision_shape_count", balcony_door_collision_shapes.size())
