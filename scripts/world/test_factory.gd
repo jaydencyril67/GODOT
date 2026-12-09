@@ -4336,6 +4336,13 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 
 func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 	var collision_count := 0
+	var circular_extension_tool: SurfaceTool = null
+	if building_shape == "Circle":
+		# The box colliders below cover the original rectangular footprint. Build
+		# the curved perimeter extensions into one additional shared mesh collider
+		# using the exact same geometry helper as the visible structural slabs.
+		circular_extension_tool = SurfaceTool.new()
+		circular_extension_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		var core_exclusions: Array[Rect2] = []
@@ -4355,6 +4362,64 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 		var front_regions := _get_floor_rectangular_regions(
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
 		)
+		if circular_extension_tool != null:
+			# Front/rear room rows extend beyond the rectangular footprint to the
+			# curved shell. Preserve each real region and any corridor/core gaps.
+			for region in rear_regions:
+				if is_equal_approx(region.position.y, -building_size.y * 0.5):
+					_append_circular_room_floor_extension(
+						circular_extension_tool, floor_y, region.position.x,
+						region.end.x, false, false
+					)
+			for region in front_regions:
+				if is_equal_approx(region.end.y, building_size.y * 0.5):
+					_append_circular_room_floor_extension(
+						circular_extension_tool, floor_y, region.position.x,
+						region.end.x, true, false
+					)
+			# Continue the side perimeter extensions along every room region.
+			for region in rear_regions:
+				if is_equal_approx(region.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, region.position.y,
+						region.end.y, false, false
+					)
+				if is_equal_approx(region.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, region.position.y,
+						region.end.y, true, false
+					)
+			for region in front_regions:
+				if is_equal_approx(region.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, region.position.y,
+						region.end.y, false, false
+					)
+				if is_equal_approx(region.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, region.position.y,
+						region.end.y, true, false
+					)
+			# The central corridor and its branches also meet the circular shell.
+			_append_circular_room_side_floor_extension(
+				circular_extension_tool, floor_y, -CORRIDOR_HALF_WIDTH,
+				CORRIDOR_HALF_WIDTH, false, false
+			)
+			_append_circular_room_side_floor_extension(
+				circular_extension_tool, floor_y, -CORRIDOR_HALF_WIDTH,
+				CORRIDOR_HALF_WIDTH, true, false
+			)
+			for branch_rect in branch_rectangles:
+				if is_equal_approx(branch_rect.position.x, -building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, branch_rect.position.y,
+						branch_rect.end.y, false, false
+					)
+				if is_equal_approx(branch_rect.end.x, building_size.x * 0.5):
+					_append_circular_room_side_floor_extension(
+						circular_extension_tool, floor_y, branch_rect.position.y,
+						branch_rect.end.y, true, false
+					)
 		var region_index := 0
 		for region in rear_regions:
 			if _add_floor_plate_collision_box(
@@ -4393,6 +4458,24 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			):
 				collision_count += 1
 			region_index += 1
+	if circular_extension_tool != null:
+		var circular_extension_mesh := circular_extension_tool.commit()
+		if circular_extension_mesh != null and circular_extension_mesh.get_surface_count() > 0:
+			var circular_extension_shape := circular_extension_mesh.create_trimesh_shape()
+			if circular_extension_shape != null:
+				var circular_extension_collision := CollisionShape3D.new()
+				circular_extension_collision.name = "CircularFloorPerimeterExtensionCollision"
+				circular_extension_collision.shape = circular_extension_shape
+				collision_body.add_child(circular_extension_collision)
+				collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 1)
+				collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", true)
+			else:
+				collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 0)
+				collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", false)
+				push_error("[TestFactory] Circular floor perimeter extension collision mesh could not be converted to a trimesh shape.")
+		else:
+			collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 0)
+			collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", false)
 	return collision_count
 
 
