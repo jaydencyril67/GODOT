@@ -2509,7 +2509,7 @@ func _build_test_factory_building() -> void:
 
 		# Create the flat ceiling at the exact structural slab underside.
 		var raised_ceiling_frame_counts: Dictionary = _append_flat_ceiling_geometry(
-			flat_ceiling_geometry, floor_index, unit_box
+			flat_ceiling_geometry, floor_index, unit_box, stair_surface_plane
 		)
 		raised_ceiling_frame_room_count += int(raised_ceiling_frame_counts.get("rooms", 0))
 		raised_ceiling_frame_corridor_module_count += int(raised_ceiling_frame_counts.get("corridors", 0))
@@ -2648,35 +2648,9 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
-	var flat_pre_normal_arrays: Array = flat_ceiling_geometry.commit_to_arrays()
-	var flat_pre_normal_vertices: PackedVector3Array = flat_pre_normal_arrays[Mesh.ARRAY_VERTEX]
-	var flat_pre_normal_plane_count := 0
-	for flat_vertex in flat_pre_normal_vertices:
-		if absf(flat_vertex.y - FLOOR_WALL_HEIGHT) <= CEILING_PLANE_JOIN_TOLERANCE_METRES:
-			flat_pre_normal_plane_count += 1
-	print("FLAT_CEILING_PRE_NORMALS: vertices=%d base_plane=%d" % [
-		flat_pre_normal_vertices.size(), flat_pre_normal_plane_count
-	])
 	flat_ceiling_geometry.generate_normals()
-	var flat_post_normal_arrays: Array = flat_ceiling_geometry.commit_to_arrays()
-	var flat_post_normal_vertices: PackedVector3Array = flat_post_normal_arrays[Mesh.ARRAY_VERTEX]
-	var flat_post_normal_plane_count := 0
-	for flat_vertex in flat_post_normal_vertices:
-		if absf(flat_vertex.y - FLOOR_WALL_HEIGHT) <= CEILING_PLANE_JOIN_TOLERANCE_METRES:
-			flat_post_normal_plane_count += 1
-	print("FLAT_CEILING_POST_NORMALS: vertices=%d base_plane=%d" % [
-		flat_post_normal_vertices.size(), flat_post_normal_plane_count
-	])
 	flat_ceiling_geometry.index()
 	var flat_ceiling_mesh := flat_ceiling_geometry.commit()
-	if flat_ceiling_mesh != null and flat_ceiling_mesh.get_surface_count() > 0:
-		var flat_arrays: Array = flat_ceiling_mesh.surface_get_arrays(0)
-		var flat_vertices: PackedVector3Array = flat_arrays[Mesh.ARRAY_VERTEX]
-		var flat_at_plane := 0
-		for flat_vertex in flat_vertices:
-			if absf(flat_vertex.y - FLOOR_WALL_HEIGHT) <= CEILING_PLANE_JOIN_TOLERANCE_METRES:
-				flat_at_plane += 1
-		print("FLAT_CEILING_COMMITTED: vertices=%d base_plane=%d" % [flat_vertices.size(), flat_at_plane])
 	if flat_ceiling_mesh == null or flat_ceiling_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Continuous flat ceiling geometry could not be generated.")
 		return
@@ -3466,7 +3440,8 @@ func _create_ceiling_fixture_material() -> StandardMaterial3D:
 func _append_flat_ceiling_geometry(
 	geometry: SurfaceTool,
 	floor_index: int,
-	unit_box: BoxMesh
+	unit_box: BoxMesh,
+	unit_plane: PlaneMesh
 ) -> Dictionary:
 	var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
@@ -3502,7 +3477,7 @@ func _append_flat_ceiling_geometry(
 				room_bounds = Rect2(Vector2(left_x, row_inner_z), Vector2(right_x - left_x, row_outer_z - row_inner_z))
 			else:
 				room_bounds = Rect2(Vector2(left_x, row_outer_z), Vector2(right_x - left_x, row_inner_z - row_outer_z))
-			_append_flat_ceiling_region(geometry, room_bounds, ceiling_y, floor_index)
+			_append_flat_ceiling_region(geometry, room_bounds, ceiling_y, floor_index, unit_plane)
 			if building_shape == "Circle":
 				_append_circular_room_flat_ceiling_extension(geometry, ceiling_y, left_x, right_x, is_front_row)
 
@@ -3513,7 +3488,7 @@ func _append_flat_ceiling_geometry(
 	)
 	# The central corridor strip stays clear of the rear stairwell shaft.
 	# Emit its soffit directly so it remains continuous on every floor.
-	_append_flat_ceiling_rect(geometry, corridor_bounds, ceiling_y)
+	_append_flat_ceiling_rect(geometry, corridor_bounds, ceiling_y, unit_plane)
 	var branch_debug_records: Array = get_meta("flat_ceiling_branch_generation_debug", [])
 	for branch_rect in _get_corridor_branch_rectangles():
 		var branch_bounds := _get_flat_corridor_branch_ceiling_bounds(branch_rect)
@@ -3526,7 +3501,7 @@ func _append_flat_ceiling_geometry(
 			# branch independent of the corridor plane and stairwell subtraction.
 			var branch_geometry := SurfaceTool.new()
 			branch_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-			_append_flat_ceiling_rect(branch_geometry, branch_bounds, ceiling_y)
+			_append_flat_ceiling_rect(branch_geometry, branch_bounds, ceiling_y, unit_plane)
 			branch_geometry.generate_normals()
 			branch_geometry.index()
 			var branch_mesh := branch_geometry.commit()
@@ -3697,12 +3672,13 @@ func _append_flat_ceiling_region(
 	tool: SurfaceTool,
 	bounds: Rect2,
 	ceiling_y: float,
-	floor_index: int
+	floor_index: int,
+	unit_plane: PlaneMesh
 ) -> void:
 	if bounds.size.x <= 0.05 or bounds.size.y <= 0.05:
 		return
 	if floor_index >= floor_count - 1:
-		_append_flat_ceiling_rect(tool, bounds, ceiling_y)
+		_append_flat_ceiling_rect(tool, bounds, ceiling_y, unit_plane)
 		return
 
 	var stair_void := Rect2(
@@ -3710,7 +3686,7 @@ func _append_flat_ceiling_region(
 		Vector2(stair_opening_max_x - stair_opening_min_x, STAIR_OPENING_MAX_Z - STAIR_OPENING_MIN_Z)
 	)
 	if not bounds.intersects(stair_void):
-		_append_flat_ceiling_rect(tool, bounds, ceiling_y)
+		_append_flat_ceiling_rect(tool, bounds, ceiling_y, unit_plane)
 		return
 
 	var cutout := bounds.intersection(stair_void)
@@ -3719,25 +3695,32 @@ func _append_flat_ceiling_region(
 	var lower_depth := cutout.position.y - bounds.position.y
 	var upper_depth := bounds.end.y - cutout.end.y
 	if left_width > 0.05:
-		_append_flat_ceiling_rect(tool, Rect2(bounds.position, Vector2(left_width, bounds.size.y)), ceiling_y)
+		_append_flat_ceiling_rect(tool, Rect2(bounds.position, Vector2(left_width, bounds.size.y)), ceiling_y, unit_plane)
 	if right_width > 0.05:
-		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.end.x, bounds.position.y), Vector2(right_width, bounds.size.y)), ceiling_y)
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.end.x, bounds.position.y), Vector2(right_width, bounds.size.y)), ceiling_y, unit_plane)
 	if lower_depth > 0.05:
-		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, bounds.position.y), Vector2(cutout.size.x, lower_depth)), ceiling_y)
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, bounds.position.y), Vector2(cutout.size.x, lower_depth)), ceiling_y, unit_plane)
 	if upper_depth > 0.05:
-		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, cutout.end.y), Vector2(cutout.size.x, upper_depth)), ceiling_y)
+		_append_flat_ceiling_rect(tool, Rect2(Vector2(cutout.position.x, cutout.end.y), Vector2(cutout.size.x, upper_depth)), ceiling_y, unit_plane)
 
 
-func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: float) -> void:
+func _append_flat_ceiling_rect(
+	tool: SurfaceTool,
+	bounds: Rect2,
+	ceiling_y: float,
+	unit_plane: PlaneMesh
+) -> void:
 	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
 		return
-	var p0 := Vector3(bounds.position.x, ceiling_y, bounds.position.y)
-	var p1 := Vector3(bounds.end.x, ceiling_y, bounds.position.y)
-	var p2 := Vector3(bounds.end.x, ceiling_y, bounds.end.y)
-	var p3 := Vector3(bounds.position.x, ceiling_y, bounds.end.y)
-	# This winding produces a -Y normal so the soffit is visible from the rooms.
-	_append_planar_mesh_triangle(tool, p0, p1, p2)
-	_append_planar_mesh_triangle(tool, p0, p2, p3)
+	# Use the same primitive-mesh append path as the finished floor surfaces.
+	# Flip the PlaneMesh normal down so the occupied rooms see the soffit face.
+	var ceiling_basis := Basis(Vector3.RIGHT, PI).scaled(Vector3(bounds.size.x, 1.0, bounds.size.y))
+	var ceiling_center := Vector3(
+		bounds.position.x + bounds.size.x * 0.5,
+		ceiling_y,
+		bounds.position.y + bounds.size.y * 0.5
+	)
+	tool.append_from(unit_plane, 0, Transform3D(ceiling_basis, ceiling_center))
 
 
 func _get_corridor_detail_centers(count: int) -> Array[float]:
