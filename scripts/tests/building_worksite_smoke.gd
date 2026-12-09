@@ -2004,10 +2004,10 @@ func _run_building_worksite_test() -> void:
 	})):
 		_fail("The conventional balcony and entrance-finish regression preview could not be generated.")
 		return
-	var conventional_building := factory.find_child("TestBuilding01", true, false) as Node3D
-	var conventional_shell := conventional_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if conventional_building != null else null
-	var conventional_deck := conventional_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if conventional_building != null else null
-	if conventional_building == null or conventional_shell == null or conventional_deck == null or conventional_shell.mesh == null or conventional_shell.mesh.get_surface_count() < 4:
+	var conventional_regression_building := factory.find_child("TestBuilding01", true, false) as Node3D
+	var conventional_shell := conventional_regression_building.find_child("TestBuildingMesh", true, false) as MeshInstance3D if conventional_regression_building != null else null
+	var conventional_deck := conventional_regression_building.find_child("TestBuildingBalconyDecks", true, false) as MeshInstance3D if conventional_regression_building != null else null
+	if conventional_regression_building == null or conventional_shell == null or conventional_deck == null or conventional_shell.mesh == null or conventional_shell.mesh.get_surface_count() < 4:
 		_fail("The conventional building must retain its painted balcony deck and separately paintable room-facing perimeter shell.")
 		return
 	var conventional_exterior_material := conventional_shell.get_surface_override_material(0) as StandardMaterial3D
@@ -2020,16 +2020,16 @@ func _run_building_worksite_test() -> void:
 		or conventional_exterior_material.albedo_color != Color("#58A6D6")
 		or conventional_interior_material.albedo_color != Color("#D89A63")
 		or conventional_deck_material != conventional_exterior_material
-		or int(conventional_building.get_meta("balcony_count", -1)) != 1
-		or int(conventional_building.get_meta("balcony_door_count", -1)) != int(conventional_building.get_meta("rooms_per_floor", 0))
-		or bool(conventional_building.get_meta("balcony_ground_floor_deck_enabled", true))
-		or int(conventional_building.get_meta("front_entry_interior_side_panel_count", -1)) != 2
-		or str(conventional_building.get_meta("front_entry_interior_side_panel_finish_profile", "")) != "selected_interior_wall_paint"
+		or int(conventional_regression_building.get_meta("balcony_count", -1)) != 1
+		or int(conventional_regression_building.get_meta("balcony_door_count", -1)) != int(conventional_regression_building.get_meta("rooms_per_floor", 0))
+		or bool(conventional_regression_building.get_meta("balcony_ground_floor_deck_enabled", true))
+		or int(conventional_regression_building.get_meta("front_entry_interior_side_panel_count", -1)) != 2
+		or str(conventional_regression_building.get_meta("front_entry_interior_side_panel_finish_profile", "")) != "selected_interior_wall_paint"
 	):
 		_fail("Conventional balcony slabs must share exterior paint, while both lobby-facing entrance side returns use the selected interior wall finish.")
 		return
-	var conventional_footprint: Vector2 = conventional_building.get_meta("footprint_metres", Vector2.ZERO)
-	var entrance_leaf_width := float(conventional_building.get_meta("front_entry_door_leaf_width_metres", 0.0))
+	var conventional_footprint: Vector2 = conventional_regression_building.get_meta("footprint_metres", Vector2.ZERO)
+	var entrance_leaf_width := float(conventional_regression_building.get_meta("front_entry_door_leaf_width_metres", 0.0))
 	var entrance_pane_z := conventional_footprint.y * 0.5 + 0.075
 	var expected_interior_return_corner := Vector3(
 		entrance_leaf_width,
