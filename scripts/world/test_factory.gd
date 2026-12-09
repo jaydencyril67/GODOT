@@ -2647,9 +2647,20 @@ func _build_test_factory_building() -> void:
 		return
 	interior_wall_mesh = _apply_building_space_planar_uvs(interior_wall_mesh)
 
+	print("FLAT_CEILING_TOOL_BEFORE_NORMALS: vertices=%d" % flat_ceiling_geometry.get_vertex_count())
 	flat_ceiling_geometry.generate_normals()
+	print("FLAT_CEILING_TOOL_AFTER_NORMALS: vertices=%d" % flat_ceiling_geometry.get_vertex_count())
 	flat_ceiling_geometry.index()
+	print("FLAT_CEILING_TOOL_AFTER_INDEX: vertices=%d" % flat_ceiling_geometry.get_vertex_count())
 	var flat_ceiling_mesh := flat_ceiling_geometry.commit()
+	if flat_ceiling_mesh != null and flat_ceiling_mesh.get_surface_count() > 0:
+		var flat_arrays: Array = flat_ceiling_mesh.surface_get_arrays(0)
+		var flat_vertices: PackedVector3Array = flat_arrays[Mesh.ARRAY_VERTEX]
+		var flat_at_plane := 0
+		for flat_vertex in flat_vertices:
+			if absf(flat_vertex.y - FLOOR_WALL_HEIGHT) <= CEILING_PLANE_JOIN_TOLERANCE_METRES:
+				flat_at_plane += 1
+		print("FLAT_CEILING_COMMITTED: vertices=%d at_base_plane=%d" % [flat_vertices.size(), flat_at_plane])
 	if flat_ceiling_mesh == null or flat_ceiling_mesh.get_surface_count() != 1:
 		push_error("[TestFactory] Continuous flat ceiling geometry could not be generated.")
 		return
@@ -3702,18 +3713,19 @@ func _append_flat_ceiling_region(
 
 
 func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: float) -> void:
-	print("FLAT_CEILING_RECT_DEBUG: y=%.3f bounds=%s" % [ceiling_y, str(bounds)])
 	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
 		return
+	var vertex_count_before := tool.get_vertex_count()
 	var p0 := Vector3(bounds.position.x, ceiling_y, bounds.position.y)
 	var p1 := Vector3(bounds.end.x, ceiling_y, bounds.position.y)
 	var p2 := Vector3(bounds.end.x, ceiling_y, bounds.end.y)
 	var p3 := Vector3(bounds.position.x, ceiling_y, bounds.end.y)
-	# Reverse the ceiling triangle winding so its visible interior face and
-	# generated vertex normals point downward, toward the occupied room.
-	# This winding produces a -Y normal so the underside is visible from the rooms.
+	# This winding produces a -Y normal so the soffit is visible from the rooms.
 	_append_planar_mesh_triangle(tool, p0, p1, p2)
 	_append_planar_mesh_triangle(tool, p0, p2, p3)
+	print("FLAT_RECT_TOOL_APPEND: y=%.3f before=%d after=%d bounds=%s" % [
+		ceiling_y, vertex_count_before, tool.get_vertex_count(), str(bounds)
+	])
 
 
 func _get_corridor_detail_centers(count: int) -> Array[float]:
