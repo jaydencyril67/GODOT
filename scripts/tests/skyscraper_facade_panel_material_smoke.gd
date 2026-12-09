@@ -48,13 +48,15 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	var footprint: Vector2 = building.get_meta("footprint_metres", Vector2.ZERO)
 	var facade_plane_z := footprint.y * 0.5 + SkyscraperFacadeBuilderScript.GLAZING_FACE_OFFSET_METRES
 	var entry_leaf_width := float(building.get_meta("front_entry_door_leaf_width_metres", 0.0))
-	var entry_door_height := float(building.get_meta("front_entry_door_clear_height", 0.0))
+	var entry_door_bottom := float(building.get_meta("front_entry_door_leaf_bottom_metres", 0.0))
+	var entry_door_top := float(building.get_meta("front_entry_door_leaf_top_metres", 0.0))
 	if (
-		not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, -entry_leaf_width, 0.0)
-		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, entry_leaf_width, 0.0)
-		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, -entry_leaf_width, entry_door_height)
-		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, entry_leaf_width, entry_door_height)
+		not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, -entry_leaf_width, entry_door_bottom)
+		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, entry_leaf_width, entry_door_bottom)
+		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, -entry_leaf_width, entry_door_top)
+		or not _mesh_contains_facade_vertex(facade.mesh as ArrayMesh, facade_plane_z, entry_leaf_width, entry_door_top)
 		or not is_equal_approx(float(building.get_meta("front_entry_physical_opening_width_metres", 0.0)), entry_leaf_width * 2.0)
+		or not is_equal_approx(float(building.get_meta("front_entry_physical_opening_height_metres", 0.0)), entry_door_top - entry_door_bottom)
 	):
 		_fail("The continuous curtain wall must carry the original facade plane and UV mapping right up to both door reveals and across the door header.")
 		return

@@ -1229,7 +1229,9 @@ func _run_test_factory_test() -> void:
 		_fail("The main entrance must face the player approach on the positive-Z front elevation.")
 		return
 	var expected_physical_entry_width := float(building.get_meta("front_entry_door_leaf_width_metres", 0.0)) * 2.0
-	if not is_equal_approx(float(building.get_meta("front_entry_door_clear_width", 0.0)), expected_physical_entry_width) or expected_physical_entry_width <= 0.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
+	if not is_equal_approx(float(building.get_meta("front_entry_door_clear_width", 0.0)), expected_physical_entry_width) or expected_physical_entry_width <= 0.0 or not is_equal_approx(float(building.get_meta("front_entry_door_clear_height", 0.0)), 2.50)
+		or not is_equal_approx(float(building.get_meta("front_entry_door_leaf_bottom_metres", -1.0)), 0.15)
+		or not is_equal_approx(float(building.get_meta("front_entry_door_leaf_top_metres", -1.0)), 2.65):
 		_fail("The only facade opening must match the complete paired-door width and retain the full-height public entrance.")
 		return
 	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0))):

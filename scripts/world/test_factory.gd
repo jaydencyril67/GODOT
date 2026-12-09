@@ -100,6 +100,8 @@ const ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS := 0.20
 const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(12.6, 2.95, 2.8)
 const ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH := 1.10
 const ENTRANCE_DOOR_SLIDING_LEAF_WIDTH := 2.36
+const ENTRANCE_DOOR_LEAF_HEIGHT_METRES := 2.50
+const ENTRANCE_DOOR_LEAF_CENTER_Y_METRES := 1.40
 const ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE := Vector3(3.6, 2.95, 2.8)
 const FLOOR_FINISH_SURFACE_OFFSET := 0.003
 const CORRIDOR_HALF_WIDTH := 1.6
@@ -1953,7 +1955,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("entrance_portal_component_count", 0)
 	building.set_meta("front_entry_wall_z", building_size.y * 0.5)
 	building.set_meta("front_entry_door_clear_width", _get_front_entry_physical_opening_width())
-	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
+	building.set_meta("front_entry_door_clear_height", ENTRANCE_DOOR_LEAF_HEIGHT_METRES)
+	building.set_meta("front_entry_door_leaf_height_metres", ENTRANCE_DOOR_LEAF_HEIGHT_METRES)
+	building.set_meta("front_entry_door_leaf_bottom_metres", _get_front_entry_door_leaf_bottom_y())
+	building.set_meta("front_entry_door_leaf_top_metres", _get_front_entry_door_leaf_top_y())
+	building.set_meta("front_entry_physical_opening_height_metres", ENTRANCE_DOOR_LEAF_HEIGHT_METRES)
 	building.set_meta("front_entrance_canopy_depth", 0.0)
 	building.set_meta("elevator_facade_door_opening_count", 0)
 	building.set_meta("staircase_facade_door_opening_count", 0)
@@ -4551,7 +4557,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 	var door_material := _create_door_surface_material()
 	door_material.clearcoat = 0.12
 	door_material.clearcoat_roughness = 0.34
-	var leaf_mesh := _create_entrance_door_leaf_mesh(leaf_width, 2.50)
+	var leaf_mesh := _create_entrance_door_leaf_mesh(leaf_width, ENTRANCE_DOOR_LEAF_HEIGHT_METRES, ENTRANCE_DOOR_LEAF_CENTER_Y_METRES)
 	var expected_leaf_surface_count := 2 if door_design == "Glass" else 1
 	if leaf_mesh == null or leaf_mesh.get_surface_count() != expected_leaf_surface_count:
 		push_error("[TestFactory] Animated entrance door leaf mesh could not be generated with its expected material surfaces.")
@@ -4594,9 +4600,9 @@ func _build_entrance_door_system(building: Node3D) -> void:
 		var door_collision := CollisionShape3D.new()
 		door_collision.name = "EntranceDoorLeafCollision"
 		var door_shape := BoxShape3D.new()
-		door_shape.size = Vector3(leaf_width, 2.50, 0.14)
+		door_shape.size = Vector3(leaf_width, ENTRANCE_DOOR_LEAF_HEIGHT_METRES, 0.14)
 		door_collision.shape = door_shape
-		door_collision.position = Vector3(leaf_panel_offset_x, 1.40, 0.0)
+		door_collision.position = Vector3(leaf_panel_offset_x, ENTRANCE_DOOR_LEAF_CENTER_Y_METRES, 0.0)
 		door_leaf.add_child(door_collision)
 
 		var door_visual := MeshInstance3D.new()
@@ -4629,7 +4635,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 				handle_target.name = "EntranceDoorHandleInteractionArea_%d%s" % [handle_index + 1, handle_suffix]
 				handle_target.position = Vector3(
 					leaf_panel_offset_x + handle_side * (leaf_width * 0.5 - 0.13),
-					1.40,
+					ENTRANCE_DOOR_LEAF_CENTER_Y_METRES,
 					face_sign * 0.115
 				)
 				handle_target.collision_layer = WORLD_INTERACTION_COLLISION_LAYER
@@ -4726,7 +4732,7 @@ func _apply_entrance_door_materials(door_visual: MeshInstance3D, door_material: 
 
 
 func _create_entrance_door_leaf_mesh(
-	leaf_width: float, leaf_height: float, center_y: float = 1.40
+	leaf_width: float, leaf_height: float, center_y: float = ENTRANCE_DOOR_LEAF_CENTER_Y_METRES
 ) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -6666,6 +6672,14 @@ func _get_front_entry_physical_opening_width() -> float:
 	return _get_front_entry_door_leaf_width_metres() * 2.0
 
 
+func _get_front_entry_door_leaf_bottom_y() -> float:
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES - ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
+
+
+func _get_front_entry_door_leaf_top_y() -> float:
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES + ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
+
+
 func _get_planned_window_opening_count() -> int:
 	if building_body_type == "Skyscraper Body":
 		return 0
@@ -8203,7 +8217,8 @@ func _get_skyscraper_curtainwall_openings(
 			openings.append({
 				"start": -entry_width * 0.5,
 				"finish": entry_width * 0.5,
-				"top": DOOR_HEIGHT,
+				"bottom": _get_front_entry_door_leaf_bottom_y(),
+				"top": _get_front_entry_door_leaf_top_y(),
 				"kind": "main_entry"
 			})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -8237,7 +8252,7 @@ func _get_skyscraper_full_height_openings(axis: int, is_front: bool) -> Array[Di
 		)
 		for opening in floor_openings:
 			var absolute_opening: Dictionary = opening.duplicate()
-			absolute_opening["bottom"] = floor_y + 0.015
+			absolute_opening["bottom"] = floor_y + float(opening.get("bottom", 0.015))
 			absolute_opening["top"] = floor_y + float(opening["top"])
 			openings.append(absolute_opening)
 
@@ -8717,9 +8732,15 @@ func _append_interior_facade_cladding(
 					balcony_header_height, balcony_header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
 				panel_count += 1
 		else:
-			var header_height := WALL_HEIGHT - DOOR_HEIGHT
+			var entry_leaf_bottom := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_bottom_y()
+			var entry_leaf_top := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_top_y()
+			if entry_leaf_bottom > 0.02:
+				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
+					entry_leaf_bottom, entry_leaf_bottom * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+				panel_count += 1
+			var header_height := WALL_HEIGHT - entry_leaf_top
 			if header_height > 0.0:
-				var header_center_y := DOOR_HEIGHT + header_height * 0.5
+				var header_center_y := entry_leaf_top + header_height * 0.5
 				_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
 					header_height, header_center_y, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
 				panel_count += 1
@@ -8836,8 +8857,13 @@ func _append_opening_wall(
 			header_height = wall_height - BALCONY_DOOR_HEIGHT
 			header_center_y = BALCONY_DOOR_HEIGHT + header_height * 0.5
 		else:
-			header_height = wall_height - DOOR_HEIGHT
-			header_center_y = DOOR_HEIGHT + header_height * 0.5
+			var entry_leaf_bottom := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_bottom_y()
+			var entry_leaf_top := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_top_y()
+			if entry_leaf_bottom > 0.02:
+				_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
+					entry_leaf_bottom, entry_leaf_bottom * 0.5, WALL_THICKNESS, floor_y)
+			header_height = wall_height - entry_leaf_top
+			header_center_y = entry_leaf_top + header_height * 0.5
 		if header_height > 0.02:
 			_append_axis_box(tool, unit_box, axis, fixed_position, opening_start, opening_finish,
 				header_height, header_center_y, WALL_THICKNESS, floor_y)

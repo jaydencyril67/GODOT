@@ -2089,13 +2089,14 @@ func _run_building_worksite_test() -> void:
 	var interior_shell_vertices: PackedVector3Array = interior_shell_arrays[Mesh.ARRAY_VERTEX]
 	var continuous_side_wall_found := false
 	var continuous_door_header_found := false
-	var expected_door_height := float(conventional_regression_building.get_meta("front_entry_door_clear_height", 0.0))
+	var expected_door_bottom := float(conventional_regression_building.get_meta("front_entry_door_leaf_bottom_metres", 0.0))
+	var expected_door_top := float(conventional_regression_building.get_meta("front_entry_door_leaf_top_metres", 0.0))
 	for vertex in interior_shell_vertices:
 		if absf(absf(vertex.x) - entrance_leaf_width) > 0.003 or absf(vertex.z - expected_interior_body_surface_z) > 0.003:
 			continue
-		if vertex.y > -0.25 and vertex.y < expected_door_height - 0.05:
+		if vertex.y > expected_door_bottom + 0.05 and vertex.y < expected_door_top - 0.05:
 			continuous_side_wall_found = true
-		if vertex.y > expected_door_height + 0.05:
+		if vertex.y > expected_door_top + 0.05:
 			continuous_door_header_found = true
 	if not continuous_side_wall_found or not continuous_door_header_found:
 		_fail("The interior perimeter shell must continue beside the door and above its head, with no separate entrance return panels.")
