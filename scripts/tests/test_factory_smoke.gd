@@ -641,7 +641,7 @@ func _run_test_factory_test() -> void:
 		_fail("The four shared architectural textures must be present while the building remains unfurnished.")
 		return
 	if building_visual.mesh == null or building_visual.mesh.get_surface_count() != 4:
-		_fail("The exterior shell, stairs and curved room-facing perimeter finish must share the combined building mesh.")
+		_fail("The exterior shell, stairs and room-facing perimeter finish must share the combined building mesh.")
 		return
 	var interior_floors := building.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var interior_walls := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
@@ -1108,10 +1108,10 @@ func _run_test_factory_test() -> void:
 		_fail("The shared concrete map must remain one 128×128 luminance texture with generated mipmaps.")
 		return
 	if int(building_visual.get_meta("texture_count", -1)) != 1 or int(building_visual.get_meta("material_count", -1)) != 4 or int(building_visual.get_meta("render_batch_count", -1)) != 4 or str(building_visual.get_meta("uv_mapping_profile", "")) != "building_local_planar_uv_metres":
-		_fail("The four-surface exterior must remain one combined mesh, including the curved room-facing perimeter finish.")
+		_fail("The four-surface exterior must remain one combined mesh, including the room-facing perimeter finish.")
 		return
-	if building_visual.mesh.get_surface_count() != 4 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands", "curved_room_facing_perimeter_shell_cladding"]:
-		_fail("The conventional exterior must contain its four approved material surfaces, including the curved room-facing perimeter finish, with no roof-crown role on the ten-floor roofless building.")
+	if building_visual.mesh.get_surface_count() != 4 or building_visual.get_meta("material_surface_roles") != ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands", "room_facing_perimeter_shell_cladding"]:
+		_fail("The conventional exterior must contain its four approved material surfaces, including the room-facing perimeter finish, with no roof-crown role on the ten-floor roofless building.")
 		return
 	if str(building.get_meta("architectural_stage", "")) != "5.5" or not bool(building.get_meta("stage_5_1_preserved", false)) or not bool(building.get_meta("stage_5_2_preserved", false)) or not bool(building.get_meta("stage_5_3_preserved", false)) or not bool(building.get_meta("stage_4_7_preserved", false)) or str(building.get_meta("architectural_detail_stage", "")) != "4.2" or str(building.get_meta("room_identity_stage", "")) != "4.3" or str(building.get_meta("interior_surface_stage", "")) != "5.5":
 		_fail("The building must identify current Stage 5.5 while preserving Stages 5.1–5.4 and all completed Stage 4 architectural work.")
@@ -1377,7 +1377,7 @@ func _run_test_factory_test() -> void:
 		return
 	var window_finish_visual := building.find_child("TestBuildingWindowDetails", true, false) as MeshInstance3D
 	if window_finish_visual == null or window_finish_visual.mesh == null or window_finish_visual.mesh.get_surface_count() != 1:
-		_fail("Window tracks and frame seals must be in their own curved-perimeter detail batch.")
+		_fail("Window tracks and frame seals must be in their own perimeter detail batch.")
 		return
 	if int(building.get_meta("window_finish_render_batch_count", -1)) != 1 or int(window_finish_visual.get_meta("window_horizontal_track_run_count", -1)) != 362 or int(window_finish_visual.get_meta("window_vertical_seal_run_count", -1)) != 362 or int(window_finish_visual.get_meta("window_sill_drip_detail_count", -1)) != 181 or int(window_finish_visual.get_meta("window_finish_detail_component_count", -1)) != 905:
 		_fail("Stage 4.6 must finish all 181 room-owned windows with paired tracks, side seals and sill edges in one shared detail batch.")
@@ -1563,7 +1563,7 @@ func _run_test_factory_test() -> void:
 	if str(building.get_meta("entry_canopy_finish_profile", "")) != "no_projecting_entrance_canopy":
 		_fail("The entrance must keep its integrated frame without restoring a projecting canopy.")
 	if int(factory.get_meta("building_render_batch_count", -1)) != 19:
-		_fail("The conventional building must use nineteen batches, including the separate curved inner shell and window-detail batches.")
+		_fail("The conventional building must use nineteen batches, including the separate perimeter inner shell and window-detail batches.")
 		return
 	if int(factory.get_meta("building_collision_body_count", -1)) != 1 or not bool(building.get_meta("window_glazing_collision_included", false)):
 		_fail("Window panes must be included in the existing shared building collision body.")

@@ -2250,7 +2250,7 @@ func _build_test_factory_building() -> void:
 				building_size.x * 0.5, right_end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
-			# Window tracks and seals belong to the curved perimeter shell, not the
+			# Window tracks and seals belong to the exterior perimeter shell, not the
 			# straight internal partition/detail batch.
 			_append_generated_window_details(window_detail_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
@@ -2570,7 +2570,7 @@ func _build_test_factory_building() -> void:
 		perimeter_interior_shell_geometry.index()
 		perimeter_interior_shell_mesh = perimeter_interior_shell_geometry.commit()
 		if perimeter_interior_shell_mesh == null or perimeter_interior_shell_mesh.get_surface_count() != 1:
-			push_error("[TestFactory] Curved room-facing perimeter shell mesh could not be generated.")
+			push_error("[TestFactory] Room-facing perimeter shell mesh could not be generated.")
 			return
 		perimeter_interior_shell_mesh = _apply_building_space_planar_uvs(perimeter_interior_shell_mesh)
 
@@ -2580,7 +2580,7 @@ func _build_test_factory_building() -> void:
 		window_detail_geometry.index()
 		window_detail_mesh = window_detail_geometry.commit()
 		if window_detail_mesh == null or window_detail_mesh.get_surface_count() != 1:
-			push_error("[TestFactory] Curved perimeter window finish-detail mesh could not be generated.")
+			push_error("[TestFactory] Perimeter window finish-detail mesh could not be generated.")
 			return
 
 
@@ -2724,10 +2724,10 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
 	var visual_surface_roles: Array = ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_blue_reflective_glass_with_integrated_graphite_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]
 	if perimeter_interior_shell_mesh != null:
-		visual_surface_roles.append("curved_room_facing_perimeter_shell_cladding")
+		visual_surface_roles.append("room_facing_perimeter_shell_cladding")
 	visual.set_meta("material_surface_roles", visual_surface_roles)
-	visual.set_meta("curved_inner_shell_surface_index", 3 if perimeter_interior_shell_mesh != null else -1)
-	visual.set_meta("curved_inner_shell_surface_owner", "TestBuildingMesh" if perimeter_interior_shell_mesh != null else "")
+	visual.set_meta("perimeter_inner_shell_surface_index", 3 if perimeter_interior_shell_mesh != null else -1)
+	visual.set_meta("perimeter_inner_shell_surface_owner", "TestBuildingMesh" if perimeter_interior_shell_mesh != null else "")
 	visual.set_meta("short_facade_elevator_clear_width_metres", 0.0)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 2 if floor_count > 1 and floor_count <= 4 else 0)
@@ -2935,7 +2935,7 @@ func _build_test_factory_building() -> void:
 	interior_wall_visual.set_meta("texture_count", 2)
 	interior_wall_visual.set_meta("texture_size_px", INTERIOR_WALL_TEXTURE_SIZE)
 	interior_wall_visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres_1_25m_repeat")
-	# Preserve Stage 5.4 coverage metadata while the curved perimeter finish
+	# Preserve Stage 5.4 coverage metadata while the perimeter finish
 	# occupies its own surface in the combined building shell mesh.
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
 	interior_wall_visual.set_meta("perimeter_wall_run_count", floor_count * 4)
@@ -2984,7 +2984,7 @@ func _build_test_factory_building() -> void:
 		window_detail_visual.set_meta("window_finish_profile", "dual_channel_tracks_compression_seals_and_sill_drip_edge")
 		window_detail_visual.set_meta("surface_count", window_detail_mesh.get_surface_count())
 		window_detail_visual.set_meta("texture_count", 0)
-		window_detail_visual.set_meta("curved_perimeter_window_detail_geometry", true)
+		window_detail_visual.set_meta("perimeter_window_detail_geometry", true)
 		building.add_child(window_detail_visual)
 
 	var stair_rail_material := StandardMaterial3D.new()
@@ -3184,7 +3184,7 @@ func _build_test_factory_building() -> void:
 	shell_collision_geometry.index()
 	var shell_collision_mesh := shell_collision_geometry.commit()
 	if shell_collision_mesh == null:
-		push_error("[TestFactory] Curved perimeter shell collision mesh could not be generated.")
+		push_error("[TestFactory] Perimeter shell collision mesh could not be generated.")
 		return
 
 	var interior_collision_geometry := SurfaceTool.new()
@@ -9382,12 +9382,12 @@ func _apply_building_paint_visuals(
 		solid_interior_material.albedo_color = next_interior_color
 		interior_material = solid_interior_material
 	interior_visual.set_surface_override_material(0, interior_material)
-	# Conventional buildings carry the curved room-facing perimeter finish as
-	# surface 3 of the combined shell mesh. It shares the same paint material as
+	# Conventional buildings carry the room-facing perimeter finish as surface 3
+	# of the combined shell mesh. It shares the same paint material as
 	# the straight interior partitions so paint changes remain visually unified.
 	if exterior_visual.mesh != null and exterior_visual.mesh.get_surface_count() > 3:
 		exterior_visual.set_surface_override_material(3, interior_material)
-		exterior_visual.set_meta("curved_inner_shell_uses_shared_interior_paint", true)
+		exterior_visual.set_meta("perimeter_inner_shell_uses_shared_interior_paint", true)
 
 	var exterior_hex := "#" + next_exterior_color.to_html(false).to_upper()
 	var interior_hex := "#" + next_interior_color.to_html(false).to_upper()
