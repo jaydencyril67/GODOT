@@ -33,7 +33,9 @@ func _run_circular_building_smoke() -> void:
 		"elevators_enabled": true,
 		"staircase_count": 1,
 		"elevator_count": 2,
-		"corridor_layout": "Straight"
+		"corridor_layout": "Straight",
+		"exterior_paint_color": "#A7472F",
+		"interior_paint_color": "#357A56"
 	})
 	if not bool(circle_result.get("ok", false)):
 		_fail("The live building generator rejected Circle: %s" % str(circle_result.get("error", "No diagnostic was returned.")))
@@ -79,6 +81,19 @@ func _run_circular_building_smoke() -> void:
 	var circular_extension_collision_visual := building.find_child("CircularFloorPerimeterExtensionCollision", true, false) as CollisionShape3D
 	if exterior_visual == null or exterior_visual.mesh == null or exterior_visual.mesh.get_surface_count() < 4:
 		_fail("The circular exterior shell must include a separate curved room-facing surface.")
+		return
+	var exterior_shell_material := exterior_visual.get_surface_override_material(0) as StandardMaterial3D
+	var interior_shell_material := exterior_visual.get_surface_override_material(3) as StandardMaterial3D
+	if (
+		exterior_shell_material == null
+		or interior_shell_material == null
+		or exterior_shell_material.albedo_color != Color("#A7472F")
+		or interior_shell_material.albedo_color != Color("#357A56")
+		or exterior_visual.get_surface_override_material(0) == exterior_visual.get_surface_override_material(3)
+		or not bool(building.get_meta("circular_shell_outer_face_curved", false))
+		or not bool(building.get_meta("circular_shell_inner_face_curved", false))
+	):
+		_fail("Circular shell rebuilding must preserve separate exterior and room-facing paint without bleeding or swapping the two colors.")
 		return
 	if interior_wall_visual == null or interior_wall_visual.mesh == null or not bool(interior_wall_visual.get_meta("orthogonal_partition_geometry_only", false)) or not interior_wall_visual.transform.is_equal_approx(Transform3D.IDENTITY):
 		_fail("Internal room partitions must remain in their original straight, unwarped coordinate system.")

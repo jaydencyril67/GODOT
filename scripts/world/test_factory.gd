@@ -2324,7 +2324,8 @@ func _build_test_factory_building() -> void:
 		var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)
 		var rear_balcony_doors := _get_balcony_door_centers_for_floor(floor_index, false)
 		var front_balcony_doors := _get_balcony_door_centers_for_floor(floor_index, true)
-		var end_wall_windows: Array = _get_short_elevation_window_centers()
+		var left_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, -building_size.x * 0.5)
+		var right_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, building_size.x * 0.5)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		_append_opening_wall(geometry, unit_box, 0, -building_size.y * 0.5,
 			-building_size.x * 0.5, building_size.x * 0.5, rear_windows,
@@ -2337,10 +2338,10 @@ func _build_test_factory_building() -> void:
 		# must no longer be subtracted from the building body.
 		_append_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
+			left_end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
 		_append_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
-			end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
+			right_end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
 
 		# Conventional bodies use room-owned sliding windows. A skyscraper uses
 		# uninterrupted unitised vision-glass modules instead of punched window bays.
@@ -2352,9 +2353,9 @@ func _build_test_factory_building() -> void:
 			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
 			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
-				-building_size.x * 0.5, end_wall_windows, floor_y)
+				-building_size.x * 0.5, left_end_wall_windows, floor_y)
 			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
-				building_size.x * 0.5, end_wall_windows, floor_y)
+				building_size.x * 0.5, right_end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
 			# Window tracks and seals belong to the curved perimeter shell, not the
@@ -2364,9 +2365,9 @@ func _build_test_factory_building() -> void:
 			_append_window_finish_details(window_detail_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
 			_append_window_finish_details(window_detail_geometry, unit_box, 1,
-				-building_size.x * 0.5, end_wall_windows, floor_y)
+				-building_size.x * 0.5, left_end_wall_windows, floor_y)
 			_append_window_finish_details(window_detail_geometry, unit_box, 1,
-				building_size.x * 0.5, end_wall_windows, floor_y)
+				building_size.x * 0.5, right_end_wall_windows, floor_y)
 
 		# Configure room bays while preserving the entrance-floor double-width lobby.
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
@@ -2455,19 +2456,19 @@ func _build_test_factory_building() -> void:
 			# room partitions remain straight and orthogonal.
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				perimeter_interior_shell_geometry, unit_box, 0, -building_size.y * 0.5,
-				-building_size.x * 0.5, building_size.x * 0.5, rear_windows, false, 0.0, floor_y, false, rear_balcony_doors)
+				-building_size.x * 0.5, building_size.x * 0.5, rear_windows, false, 0.0, floor_y, rear_balcony_doors)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				perimeter_interior_shell_geometry, unit_box, 0, building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, front_windows,
-				floor_index == 0, 0.0, floor_y, false, front_balcony_doors)
+				floor_index == 0, 0.0, floor_y, front_balcony_doors)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				perimeter_interior_shell_geometry, unit_box, 1, -building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
-				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
+				left_end_wall_windows, false, 0.0, floor_y)
 			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
 				perimeter_interior_shell_geometry, unit_box, 1, building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
-				end_wall_windows, false, 0.0, floor_y, floor_count > 1)
+				right_end_wall_windows, false, 0.0, floor_y)
 	
 		# Door casing, skirting and internal dividers match the generated room bays.
 		_append_partition_detail_run(interior_detail_geometry, unit_box, floor_y,
@@ -7176,6 +7177,22 @@ func _get_short_elevation_window_centers() -> Array:
 	return centers
 
 
+func _get_short_elevation_window_centers_for_floor(floor_index: int, fixed_position: float) -> Array[float]:
+	# Only cut end-wall apertures that have a real room and matching window record.
+	var centers: Array[float] = []
+	if floor_index < 0 or floor_index >= floor_count or is_zero_approx(fixed_position):
+		return centers
+	var elevation := "left" if fixed_position < 0.0 else "right"
+	for center_value in _get_short_elevation_window_centers():
+		var center := float(center_value)
+		if not _is_window_opening_room_owned(1, floor_index, elevation, center):
+			continue
+		if _get_window_adjacent_room_id(1, floor_index, fixed_position, center).is_empty():
+			continue
+		centers.append(center)
+	return centers
+
+
 func _get_window_centers_for_room_depth_interval(
 	inner_edge: float, outer_edge: float, opening_width: float = WINDOW_WIDTH
 ) -> Array[float]:
@@ -8629,8 +8646,7 @@ func _set_skyscraper_awning_window_open(window_index: int, open: bool) -> void:
 func _get_skyscraper_curtainwall_openings(
 	axis: int,
 	balcony_door_centres: Array,
-	has_entry_door: bool,
-	has_elevator_door: bool
+	has_entry_door: bool
 ) -> Array[Dictionary]:
 	var openings: Array[Dictionary] = []
 	if axis == 0:
@@ -8650,13 +8666,6 @@ func _get_skyscraper_curtainwall_openings(
 				"top": DOOR_HEIGHT,
 				"kind": "main_entry"
 			})
-	elif axis == 1 and has_elevator_door:
-		openings.append({
-			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
-			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
-			"top": ELEVATOR_DOOR_HEIGHT,
-			"kind": "elevator_landing"
-		})
 	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["start"]) < float(b["start"])
 	)
@@ -8684,8 +8693,7 @@ func _get_skyscraper_full_height_openings(axis: int, is_front: bool) -> Array[Di
 		var floor_openings := _get_skyscraper_curtainwall_openings(
 			axis,
 			balcony_centres,
-			axis == 0 and is_front and floor_index == 0,
-			axis == 1
+			axis == 0 and is_front and floor_index == 0
 		)
 		for opening in floor_openings:
 			var absolute_opening: Dictionary = opening.duplicate()
@@ -8889,7 +8897,6 @@ func _append_interior_facade_cladding(
 	has_entry_door: bool,
 	entry_door_center: float,
 	floor_y: float,
-	has_elevator_door: bool = false,
 	balcony_door_centers: Array = []
 ) -> int:
 	var openings: Array[Dictionary] = []
@@ -8907,12 +8914,6 @@ func _append_interior_facade_cladding(
 			"start": entry_door_center - entry_width * 0.5,
 			"finish": entry_door_center + entry_width * 0.5,
 			"kind": "door"
-		})
-	if has_elevator_door:
-		openings.append({
-			"start": -ELEVATOR_DOOR_WIDTH * 0.5,
-			"finish": ELEVATOR_DOOR_WIDTH * 0.5,
-			"kind": "elevator"
 		})
 	for center_value in balcony_door_centers:
 		var center := float(center_value)

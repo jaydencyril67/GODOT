@@ -389,8 +389,8 @@ func _run_test_factory_test() -> void:
 	):
 		_fail("The factory must generate the three-tier raised pure-white ceiling in the shared wall/ceiling mesh, with no POP system.")
 		return
-	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("var end_wall_windows: Array = _get_short_elevation_window_centers()") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers") or factory_source.count("end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false") != 2:
-		_fail("Every long-elevation window must follow its room bay, the merged lobby must have two separate windows, and both short elevations must retain solid walls around their normal windows because vertical access is internal.")
+	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("func _get_short_elevation_window_centers_for_floor") or not factory_source.contains("var left_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, -building_size.x * 0.5)") or not factory_source.contains("var right_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, building_size.x * 0.5)") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers"):
+		_fail("Both short elevations must cut only room-owned openings that have matching window records; obsolete exterior elevator-door cut-outs must stay closed.")
 		return
 	if factory_source.count("_append_window_frame_and_record(window_frame_geometry, unit_box, 1,") != 2:
 		_fail("Both short-elevation window frames must be generated through the shared room-aligned frame system.")
@@ -909,8 +909,8 @@ func _run_test_factory_test() -> void:
 		return
 	var cladding_panel_count := int(building.get_meta("interior_wall_cladding_panel_count", -1))
 	var perimeter_wall_run_count := int(interior_walls.get_meta("perimeter_wall_run_count", -1))
-	if cladding_panel_count != 685 or perimeter_wall_run_count != 40:
-		_fail("Warm plaster cladding coverage mismatch: expected 685 panels over 40 runs, got %d panels over %d runs (factory floors=%d)." % [cladding_panel_count, perimeter_wall_run_count, int(factory.get("floor_count"))])
+	if cladding_panel_count != 585 or perimeter_wall_run_count != 40:
+		_fail("Warm plaster cladding coverage mismatch: expected 585 panels over 40 runs, got %d panels over %d runs (factory floors=%d)." % [cladding_panel_count, perimeter_wall_run_count, int(factory.get("floor_count"))])
 		return
 	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#FFFFFF") or not is_equal_approx(interior_ceiling_material.roughness, 0.94):
 		_fail("Stage 5.5 ceilings must use the shared premium matte mineral finish.")
@@ -1434,7 +1434,11 @@ func _run_test_factory_test() -> void:
 				else:
 					allowed_centres.append(float(room_record["center_x"]))
 		else:
-			allowed_centres = factory.call("_get_short_elevation_window_centers")
+			allowed_centres = factory.call(
+				"_get_short_elevation_window_centers_for_floor",
+				window_floor,
+				float(window_record.get("fixed_wall_position", 0.0))
+			)
 		if window_axis < 0 or window_axis > 1 or not allowed_centres.has(window_center_along):
 			_fail("Every long-wall window must align with its individual room centre; the merged lobby retains two balanced windows.")
 			return

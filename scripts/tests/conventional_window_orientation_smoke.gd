@@ -24,6 +24,10 @@ func _run_window_orientation_test() -> void:
 	await process_frame
 
 	var window_records: Array = factory.get("window_data")
+	var building := factory.find_child("TestBuilding01", true, false) as Node3D
+	if building == null:
+		_fail("The conventional test building could not be found.")
+		return
 	if window_records.size() != EXPECTED_CONVENTIONAL_WINDOW_COUNT:
 		_fail("Expected %d conventional windows, found %d." % [EXPECTED_CONVENTIONAL_WINDOW_COUNT, window_records.size()])
 		return
@@ -72,6 +76,29 @@ func _run_window_orientation_test() -> void:
 		if int(elevation_counts[elevation_name]) == 0:
 			_fail("The orientation test did not find any windows on the %s elevation." % elevation_name)
 			return
+
+	# Each end-wall opening must match the same floor/elevation's glass records.
+	var footprint: Vector2 = building.get_meta("footprint_metres", Vector2(48.0, 32.0))
+	for floor_index in range(int(factory.get("floor_count"))):
+		for fixed_position in [-footprint.x * 0.5, footprint.x * 0.5]:
+			var expected_centres: Array = factory.call(
+				"_get_short_elevation_window_centers_for_floor", floor_index, fixed_position
+			)
+			var actual_centres: Array[float] = []
+			for record_value in window_records:
+				var record: Dictionary = record_value
+				if int(record.get("axis", -1)) != 1 or int(record.get("floor_index", -1)) != floor_index:
+					continue
+				if not is_equal_approx(float(record.get("fixed_wall_position", 0.0)), fixed_position):
+					continue
+				actual_centres.append(float(record.get("center_along_wall", 0.0)))
+			expected_centres.sort()
+			actual_centres.sort()
+			if expected_centres != actual_centres:
+				_fail("Floor %d end elevation at X=%.2f has wall/window coverage mismatch: expected %s, actual records %s." % [
+					floor_index + 1, fixed_position, str(expected_centres), str(actual_centres)
+				])
+				return
 
 	# Inspect actual rendered mesh triangles and material resources, not metadata alone.
 	var shared_glass := SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()

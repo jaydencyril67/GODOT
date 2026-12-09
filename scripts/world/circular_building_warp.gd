@@ -167,7 +167,15 @@ static func _warp_node(
 	if node is MeshInstance3D:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh != null:
-			mesh_instance.mesh = _warp_mesh(mesh_instance.mesh, old_transform, new_transform, footprint)
+			# Surface overrides belong to the instance; retain their original material roles.
+			var surface_overrides: Array = []
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				surface_overrides.append(mesh_instance.get_surface_override_material(surface_index))
+			var warped_mesh := _warp_mesh(mesh_instance.mesh, old_transform, new_transform, footprint)
+			mesh_instance.mesh = warped_mesh
+			for surface_index in range(mini(surface_overrides.size(), warped_mesh.get_surface_count())):
+				if surface_overrides[surface_index] != null:
+					mesh_instance.set_surface_override_material(surface_index, surface_overrides[surface_index])
 	elif node is MultiMeshInstance3D:
 		_warp_multimesh(node as MultiMeshInstance3D, old_transform, new_transform, footprint)
 
@@ -313,7 +321,25 @@ static func _warp_mesh(
 		var vertices_variant: Variant = source_arrays[Mesh.ARRAY_VERTEX]
 		if vertices_variant is PackedVector3Array:
 			source_vertices = vertices_variant
+		# Preserve empty surfaces so exterior/interior paint slots cannot shift.
+		var source_primitive_type := Mesh.PRIMITIVE_TRIANGLES
+		if source is ArrayMesh:
+			source_primitive_type = (source as ArrayMesh).surface_get_primitive_type(surface_index)
+		var triangle_surface := source_primitive_type == Mesh.PRIMITIVE_TRIANGLES
 		if source_vertices.is_empty():
+			var placeholder_arrays: Array = []
+			placeholder_arrays.resize(Mesh.ARRAY_MAX)
+			var placeholder_vertices := PackedVector3Array()
+			placeholder_vertices.append(Vector3.ZERO)
+			if triangle_surface:
+				placeholder_vertices.append(Vector3.ZERO)
+				placeholder_vertices.append(Vector3.ZERO)
+				placeholder_arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+			placeholder_arrays[Mesh.ARRAY_VERTEX] = placeholder_vertices
+			result.add_surface_from_arrays(source_primitive_type, placeholder_arrays)
+			var empty_surface_material := source.surface_get_material(surface_index)
+			if empty_surface_material != null:
+				result.surface_set_material(result.get_surface_count() - 1, empty_surface_material)
 			continue
 		var source_normals: PackedVector3Array = PackedVector3Array()
 		var normals_variant: Variant = source_arrays[Mesh.ARRAY_NORMAL]
@@ -347,10 +373,6 @@ static func _warp_mesh(
 		# PrimitiveMesh resources (BoxMesh, CylinderMesh, PlaneMesh, etc.)
 		# always expose triangle surfaces through Mesh.get_faces/get_arrays;
 		# only ArrayMesh exposes per-surface primitive type.
-		var triangle_surface: bool = true
-		if source is ArrayMesh:
-			triangle_surface = (source as ArrayMesh).surface_get_primitive_type(surface_index) == Mesh.PRIMITIVE_TRIANGLES
-
 		if triangle_surface:
 			var triangle_count := floori(float(source_indices.size()) / 3.0) if not source_indices.is_empty() else floori(float(source_vertices.size()) / 3.0)
 			for triangle_index in range(triangle_count):

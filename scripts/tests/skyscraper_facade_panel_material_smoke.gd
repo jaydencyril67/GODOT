@@ -31,6 +31,10 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	if building == null or facade == null or facade.mesh == null or operable_panels == null or operable_panels.multimesh == null:
 		_fail("The skyscraper curtain wall and its real operable window-panel system must both be generated.")
 		return
+	var short_elevation_openings: Array = factory.call("_get_skyscraper_full_height_openings", 1, false)
+	if not short_elevation_openings.is_empty():
+		_fail("Skyscraper end elevations must remain continuously glazed; obsolete lift landing cut-outs are not allowed at corridor ends.")
+		return
 
 	var facade_material := facade.material_override as ShaderMaterial
 	var building_visual := building.find_child("TestBuildingMesh", true, false) as MeshInstance3D
