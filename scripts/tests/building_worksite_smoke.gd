@@ -1786,6 +1786,7 @@ func _run_building_worksite_test() -> void:
 	var skyscraper_balcony_floor_panels := int(reselected_skyscraper.get_meta("balcony_glass_floor_panel_count", 0)) if reselected_skyscraper != null else 0
 	var skyscraper_balcony_soffit_panels := int(reselected_skyscraper.get_meta("balcony_glass_soffit_panel_count", 0)) if reselected_skyscraper != null else 0
 	var reselected_balcony_metalwork := reselected_skyscraper.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D if reselected_skyscraper != null else null
+	var reselected_balcony_metal_material := reselected_balcony_metalwork.material_override as StandardMaterial3D if reselected_balcony_metalwork != null else null
 	if (
 		not bool(skyscraper_reselect_result.get("ok", false))
 		or reselected_skyscraper == null
@@ -1800,8 +1801,17 @@ func _run_building_worksite_test() -> void:
 		or not bool(reselected_skyscraper_balcony_deck.get_meta("glass_soffit_panels_share_exact_body_glass_material", false))
 		or not bool(reselected_skyscraper_balcony_deck.get_meta("cantilevered_without_visible_vertical_supports", false))
 		or reselected_balcony_metalwork == null
+		or reselected_balcony_metal_material == null
+		or reselected_balcony_metal_material.albedo_color != Color("#000000")
+		or not is_equal_approx(reselected_balcony_metal_material.roughness, 0.54)
+		or not is_equal_approx(reselected_balcony_metal_material.metallic, 0.24)
 		or int(reselected_balcony_metalwork.get_meta("vertical_guard_post_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_vertical_post_count", -1)) != 0
+		or int(reselected_skyscraper.get_meta("front_entry_side_panel_grid_member_count", 0)) <= 0
+		or str(reselected_balcony_metalwork.get_meta("panel_grid_profile", "")) != "shared_skyscraper_curtainwall_grid"
+		or int(reselected_balcony_metalwork.get_meta("panel_grid_joint_count", 0)) <= 0
+		or int(reselected_balcony_metalwork.get_meta("panel_grid_joint_count", 0)) != int(reselected_skyscraper.get_meta("balcony_guard_panel_joint_count", -1))
+		or not is_equal_approx(float(reselected_balcony_metalwork.get_meta("panel_grid_pitch_metres", 0.0)), SkyscraperFacadeBuilderScript.TILE_PITCH_METRES)
 		or not bool(reselected_skyscraper_balcony_glass.get_meta("glazing_material_shared_with_skyscraper_body", false))
 		or not bool(reselected_skyscraper_balcony_glass.get_meta("floor_panels_share_exact_skyscraper_body_glass", false))
 		or not bool(reselected_skyscraper_balcony_deck.get_meta("glass_floor_panels_share_exact_body_glass_material", false))
@@ -1815,7 +1825,7 @@ func _run_building_worksite_test() -> void:
 		or int(reselected_skyscraper.get_meta("balcony_iron_baluster_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_panel_count", 0)) <= 0
 	):
-		_fail("Skyscraper balcony guards and both sides of the cantilevered extension must share the exact curtain-wall glass resource, with no visible vertical supports.")
+		_fail("Skyscraper balcony guards and entrance-side infills must use the shared curtain-wall module grid and matching black graphite mullions; the cantilevered extension must remain support-free.")
 		return
 	var below_threshold_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"floor_count": 9,
