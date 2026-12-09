@@ -282,10 +282,14 @@ func _run_test() -> void:
 			return
 		var visible_face_count := 0
 		for face_value in prebuilt_faces:
-			if (face_value as Control).visible:
+			var face_control := face_value as Control
+			# The renderer temporarily keeps up to three inactive faces visible
+			# with zero alpha so Godot can measure their cached layout. Count
+			# only faces that are actually drawn to the screen.
+			if face_control.visible and face_control.modulate.a > 0.99:
 				visible_face_count += 1
 		if visible_face_count != 1:
-			_fail("Exactly one of the 41 prebuilt digital clock faces must be visible after selection.")
+			_fail("Exactly one of the 41 prebuilt digital clock faces may be visibly rendered after selection.")
 			return
 		var style_layout_ready: bool = await _wait_for_digital_clock_layout(digital_artwork, style_index)
 		if not style_layout_ready:
