@@ -63,6 +63,19 @@ func _run_lobby_facade_regression() -> void:
 	var lobby_entrance_exists := building.find_child("EntranceDoorSystem", true, false) != null
 	var lobby_has_a_window := not lobby_room_id.is_empty() and int(window_owners.get(lobby_room_id, 0)) >= 1
 
+	var lobby_layout: Array = factory.call("_get_room_layout_for_floor", 0, true)
+	var lobby_centres: Array = factory.call("_get_room_window_centers_for_floor", 0, true)
+	var lobby_candidate_report: Array[Dictionary] = []
+	var factory_building_size: Vector2 = factory.get("building_size")
+	for candidate_value in lobby_centres:
+		var candidate_center := float(candidate_value)
+		lobby_candidate_report.append({
+			"center": candidate_center,
+			"opening_width": factory.call("_get_window_opening_width", 0, 0, candidate_center, "front"),
+			"owned": factory.call("_is_window_opening_room_owned", 0, 0, "front", candidate_center),
+			"owner": factory.call("_get_window_adjacent_room_id", 0, factory_building_size.y * 0.5, candidate_center)
+		})
+
 	var width_adjustment_reported := false
 	for adjustment in result.get("automatic_adjustments", []):
 		if str(adjustment).contains("Building width automatically adjusted"):
@@ -97,6 +110,13 @@ func _run_lobby_facade_regression() -> void:
 				"window_owners": window_owners.size(),
 				"lobby_room_id": lobby_room_id,
 				"lobby_has_a_window": lobby_has_a_window,
+				"lobby_layout": lobby_layout,
+				"lobby_window_centres": lobby_centres,
+				"lobby_candidate_report": lobby_candidate_report,
+				"front_entry_width": factory.call("_get_front_entry_door_width"),
+				"planned_window_count": factory.call("_get_planned_window_opening_count"),
+				"window_room_minimum_windows": building.get_meta("window_room_minimum_windows_per_room", -1),
+				"window_room_missing_windows": building.get_meta("window_room_missing_windows", []),
 				"rooms_without_windows": rooms_without_windows,
 				"exterior_opening_owner_count": room_exterior_openings.size(),
 				"lobby_entrance_exists": lobby_entrance_exists
