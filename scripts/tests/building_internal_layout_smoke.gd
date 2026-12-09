@@ -311,10 +311,23 @@ func _run_internal_layout_smoke() -> void:
 					):
 						continue
 					branch_vertex_count += 1
+				if branch_vertex_count < 4:
+					var branch_vertices_at_any_height := 0
+					var branch_y_levels: Dictionary = {}
+					for ceiling_vertex in flat_ceiling_vertices:
+						if (
+							ceiling_vertex.x >= branch_rect.position.x - 0.02
+							and ceiling_vertex.x <= branch_rect.end.x + 0.02
+							and ceiling_vertex.z >= branch_rect.position.y - 0.02
+							and ceiling_vertex.z <= branch_rect.end.y + 0.02
+						):
+							branch_vertices_at_any_height += 1
+							branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
 				if not _check(
 					branch_vertex_count >= 4,
-					"%s must include a flat ceiling over each corridor branch. Branch bounds: %s; ceiling vertices on soffit plane: %d." % [
-						layout_name, str(branch_rect), branch_vertex_count
+					"%s branch ceiling missing. Bounds: %s; vertices at soffit Y=3.4: %d; vertices at any height: %d; Y levels: %s." % [
+						layout_name, str(branch_rect), branch_vertex_count,
+						branch_vertices_at_any_height, str(branch_y_levels.keys())
 					]
 				):
 					return
