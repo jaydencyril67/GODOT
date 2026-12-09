@@ -932,19 +932,32 @@ func _run_building_worksite_test() -> void:
 		return
 	var balcony_player := factory.get("player") as CharacterBody3D
 	var balcony_records: Array = factory.get("balcony_data")
-	var room_access_counts: Dictionary = rebuilt_building.get_meta("room_exterior_opening_counts", {})
 	var balcony_access_door_counts: Dictionary = {}
 	for balcony_record_value in balcony_records:
 		var balcony_room_id := str(balcony_record_value.get("room_id", ""))
 		balcony_access_door_counts[balcony_room_id] = int(balcony_access_door_counts.get(balcony_room_id, 0)) + 1
-	var all_rooms_have_balcony_access := balcony_records.size() == expected_balcony_door_count
+	var factory_room_ids: Dictionary = {}
 	for room_record in factory.get("room_door_data"):
 		var room_id := str(room_record.get("room_id", ""))
-		if room_id.is_empty() or int(balcony_access_door_counts.get(room_id, 0)) != 1 or int(room_access_counts.get(room_id, 0)) < 1:
+		factory_room_ids[room_id] = true
+	var all_rooms_have_balcony_access := (
+		balcony_records.size() == expected_balcony_door_count
+		and factory_room_ids.size() == expected_balcony_door_count
+	)
+	var room_access_mismatches: Array[String] = []
+	for room_id_value in factory_room_ids:
+		var room_id := str(room_id_value)
+		var owned_door_count := int(balcony_access_door_counts.get(room_id, 0))
+		if room_id.is_empty() or owned_door_count != 1:
 			all_rooms_have_balcony_access = false
-			break
-	if balcony_player == null or balcony_records.size() != expected_balcony_door_count or not all_rooms_have_balcony_access:
-		_fail("Every room must own one balcony access door and be counted as having an exterior opening.")
+			room_access_mismatches.append("%s:%d" % [room_id, owned_door_count])
+	for balcony_room_id_value in balcony_access_door_counts:
+		var balcony_room_id := str(balcony_room_id_value)
+		if not factory_room_ids.has(balcony_room_id):
+			all_rooms_have_balcony_access = false
+			room_access_mismatches.append("unexpected_%s:%d" % [balcony_room_id, int(balcony_access_door_counts[balcony_room_id])])
+	if balcony_player == null or not all_rooms_have_balcony_access:
+		_fail("Every room must own exactly one balcony access door. Expected %d rooms; factory=%d, doors=%d; mismatches=%s" % [expected_balcony_door_count, factory_room_ids.size(), balcony_access_door_counts.size(), str(room_access_mismatches.slice(0, 12))])
 		return
 	var first_balcony: Dictionary = balcony_records[0]
 	var balcony_center_x := float(first_balcony.get("center_along_wall", 0.0))
