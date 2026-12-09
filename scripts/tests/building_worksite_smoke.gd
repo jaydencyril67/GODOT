@@ -1140,7 +1140,7 @@ func _run_building_worksite_test() -> void:
 		and awning_glass_material.get_shader_parameter("module_grid_enabled") == false
 		and is_zero_approx(float(awning_glass_material.get_shader_parameter("panel_tint_variation")))
 	)
-	if skyscraper_glazing != null or not fixed_glass_matches_shared_blue_glass or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_walls == null or rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) != null or not shaft_wall_matches_opaque_interior_finish or not bool(rebuilt_building.get_meta("front_entry_side_and_header_panels_share_curtainwall_material", false)):
+	if skyscraper_glazing != null or not fixed_glass_matches_shared_blue_glass or skyscraper_windows != null or operable_glass_material != null or skyscraper_shaft_walls == null or rebuilt_building.find_child("ElevatorShaftSkyscraperMatchedGlazing", true, false) != null or not shaft_wall_matches_opaque_interior_finish or not bool(rebuilt_building.get_meta("front_entry_building_body_side_regions_are_continuous", false)) or not bool(rebuilt_building.get_meta("front_entry_building_body_above_door_is_continuous", false)):
 		_fail("The skyscraper entrance must be integrated into the continuous curtain wall with no separate transom mesh; the elevator shaft remains opaque painted wall.")
 		return
 	if skyscraper_awning_windows == null or skyscraper_awning_hardware == null or not awning_glass_matches_curtainwall or awning_multimesh == null or awning_multimesh.instance_count != awning_records.size() or skyscraper_awning_hardware.multimesh.instance_count != awning_records.size():
@@ -1704,8 +1704,10 @@ func _run_building_worksite_test() -> void:
 		or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true
 		or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#18364A")
 		or int(conventional_building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
-		or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
-		or not bool(conventional_building.get_meta("front_entry_body_panel_collision_included", false))
+		or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "continuous_building_body"
+		or not bool(conventional_building.get_meta("front_entry_building_body_collision_included", false))
+		or int(conventional_building.get_meta("front_entry_solid_side_panel_count", -1)) != 0
+		or int(conventional_building.get_meta("front_entry_upper_body_panel_count", -1)) != 0
 		or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 		or dark_shaft_material.albedo_color != Color("#E5E1D8")
 		or not is_equal_approx(dark_shaft_material.roughness, 0.84)
@@ -1719,8 +1721,8 @@ func _run_building_worksite_test() -> void:
 	if conventional_window_pane_mesh == null or not _mesh_surface_triangles_are_xy_planes(conventional_window_pane_mesh, 0):
 		_fail("Every conventional operable window pane must be a planar glass surface, not a depth-bearing box mesh.")
 		return
-	if dark_fixed_glazing != null or int(conventional_building.get_meta("front_entry_upper_body_panel_count", -1)) != 1 or int(conventional_building.get_meta("front_entry_body_panel_count", -1)) != 3:
-		_fail("The conventional entrance upper and side infills must be solid body panels with collision; no separate transom-glass mesh may remain.")
+	if dark_fixed_glazing != null or int(conventional_building.get_meta("front_entry_upper_body_panel_count", -1)) != 0 or int(conventional_building.get_meta("front_entry_body_panel_count", -1)) != 0 or int(conventional_building.get_meta("front_entry_standalone_body_component_count", -1)) != 0 or not bool(conventional_building.get_meta("front_entry_building_body_side_regions_are_continuous", false)) or not bool(conventional_building.get_meta("front_entry_building_body_above_door_is_continuous", false)):
+		_fail("The conventional facade must remain one continuous wall around and above the actual door opening, without separate side or header infills.")
 		return
 
 	var balcony_enable_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
@@ -1807,7 +1809,7 @@ func _run_building_worksite_test() -> void:
 		or not is_equal_approx(reselected_balcony_metal_material.metallic, 0.22)
 		or int(reselected_balcony_metalwork.get_meta("vertical_guard_post_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_vertical_post_count", -1)) != 0
-		or int(reselected_skyscraper.get_meta("front_entry_side_panel_grid_member_count", 0)) <= 0
+		or int(reselected_skyscraper.get_meta("front_entry_side_panel_grid_member_count", -1)) != 0 or not bool(reselected_skyscraper.get_meta("front_entry_standard_curtainwall_grid_continues_across_door_reveals", false))
 		or str(reselected_balcony_metalwork.get_meta("panel_grid_profile", "")) != "shared_skyscraper_curtainwall_grid"
 		or int(reselected_balcony_metalwork.get_meta("panel_grid_joint_count", 0)) <= 0
 		or int(reselected_balcony_metalwork.get_meta("panel_grid_joint_count", 0)) != int(reselected_skyscraper.get_meta("balcony_guard_panel_joint_count", -1))
@@ -2073,28 +2075,30 @@ func _run_building_worksite_test() -> void:
 		or int(conventional_regression_building.get_meta("balcony_count", -1)) != 1
 		or int(conventional_regression_building.get_meta("balcony_door_count", -1)) != int(conventional_regression_building.get_meta("rooms_per_floor", 0))
 		or bool(conventional_regression_building.get_meta("balcony_ground_floor_deck_enabled", true))
-		or int(conventional_regression_building.get_meta("front_entry_interior_side_panel_count", -1)) != 2
-		or str(conventional_regression_building.get_meta("front_entry_interior_side_panel_finish_profile", "")) != "selected_interior_wall_paint"
+		or int(conventional_regression_building.get_meta("front_entry_interior_side_panel_count", -1)) != 0
+		or str(conventional_regression_building.get_meta("front_entry_interior_side_panel_finish_profile", "")) != "continuous_room_facing_perimeter_shell"
+		or not bool(conventional_regression_building.get_meta("front_entry_building_body_side_regions_are_continuous", false))
+		or not bool(conventional_regression_building.get_meta("front_entry_building_body_above_door_is_continuous", false))
 	):
-		_fail("Conventional balcony slabs must share exterior paint, while both lobby-facing entrance side returns use the selected interior wall finish.")
+		_fail("The lobby side walls and door header must remain part of the normal continuous interior perimeter shell.")
 		return
 	var conventional_footprint: Vector2 = conventional_regression_building.get_meta("footprint_metres", Vector2.ZERO)
 	var entrance_leaf_width := float(conventional_regression_building.get_meta("front_entry_door_leaf_width_metres", 0.0))
-	var entrance_pane_z := conventional_footprint.y * 0.5 + 0.075
-	var expected_interior_return_corner := Vector3(
-		entrance_leaf_width,
-		0.15,
-		entrance_pane_z - 0.0225
-	)
+	var expected_interior_body_surface_z := float(conventional_regression_building.get_meta("front_entry_interior_body_surface_z_metres", conventional_footprint.y * 0.5))
 	var interior_shell_arrays: Array = conventional_shell.mesh.surface_get_arrays(3)
 	var interior_shell_vertices: PackedVector3Array = interior_shell_arrays[Mesh.ARRAY_VERTEX]
-	var entrance_interior_return_found := false
+	var continuous_side_wall_found := false
+	var continuous_door_header_found := false
+	var expected_door_height := float(conventional_regression_building.get_meta("front_entry_door_clear_height", 0.0))
 	for vertex in interior_shell_vertices:
-		if vertex.distance_to(expected_interior_return_corner) <= 0.003:
-			entrance_interior_return_found = true
-			break
-	if not entrance_interior_return_found:
-		_fail("The conventional entrance side-wall return must have actual lobby-facing geometry on the interior-painted shell surface.")
+		if absf(absf(vertex.x) - entrance_leaf_width) > 0.003 or absf(vertex.z - expected_interior_body_surface_z) > 0.003:
+			continue
+		if vertex.y > -0.25 and vertex.y < expected_door_height - 0.05:
+			continuous_side_wall_found = true
+		if vertex.y > expected_door_height + 0.05:
+			continuous_door_header_found = true
+	if not continuous_side_wall_found or not continuous_door_header_found:
+		_fail("The interior perimeter shell must continue beside the door and above its head, with no separate entrance return panels.")
 		return
 	var deck_arrays: Array = conventional_deck.mesh.surface_get_arrays(0)
 	var deck_vertices: PackedVector3Array = deck_arrays[Mesh.ARRAY_VERTEX]

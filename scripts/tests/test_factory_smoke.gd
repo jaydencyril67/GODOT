@@ -1222,14 +1222,15 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("roof_crown_segment_count", -1)) != 0 or bool(building.get_meta("has_roof", true)) or bool(building.get_meta("roof_slab_present", true)):
 		_fail("Buildings with five or more floors must remain roofless, without a roof slab or crown geometry.")
 		return
-	if int(building.get_meta("entrance_portal_component_count", -1)) != 3:
-		_fail("The front entrance must retain two jambs and an integrated lintel without a projecting canopy.")
+	if int(building.get_meta("entrance_portal_component_count", -1)) != 0:
+		_fail("The doorway must be cut directly into the continuous building body, without a separate entrance portal.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_wall_z", -999.0)), 16.0):
 		_fail("The main entrance must face the player approach on the positive-Z front elevation.")
 		return
-	if float(building.get_meta("front_entry_door_clear_width", 0.0)) < 7.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
-		_fail("The main entrance must be a wide, tall public entrance rather than a narrow service door.")
+	var expected_physical_entry_width := float(building.get_meta("front_entry_door_leaf_width_metres", 0.0)) * 2.0
+	if not is_equal_approx(float(building.get_meta("front_entry_door_clear_width", 0.0)), expected_physical_entry_width) or expected_physical_entry_width <= 0.0 or float(building.get_meta("front_entry_door_clear_height", 0.0)) < 3.2:
+		_fail("The only facade opening must match the complete paired-door width and retain the full-height public entrance.")
 		return
 	if not is_zero_approx(float(building.get_meta("front_entrance_canopy_depth", -1.0))):
 		_fail("The oversized projecting entrance canopy must be absent.")
@@ -1346,12 +1347,17 @@ func _run_test_factory_test() -> void:
 		glazing_visual != null
 		or conventional_body_material == null
 		or int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
-		or int(building.get_meta("front_entry_upper_body_panel_count", -1)) != 1
-		or int(building.get_meta("front_entry_body_panel_count", -1)) != 3
-		or str(building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
-		or str(building.get_meta("front_entry_solid_side_panel_finish_profile", "")) != "conventional_exterior_body_panels"
+		or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 0
+		or int(building.get_meta("front_entry_upper_body_panel_count", -1)) != 0
+		or int(building.get_meta("front_entry_body_panel_count", -1)) != 0
+		or str(building.get_meta("front_entry_upper_panel_finish_profile", "")) != "continuous_building_body"
+		or str(building.get_meta("front_entry_solid_side_panel_finish_profile", "")) != "continuous_building_body"
+		or not bool(building.get_meta("front_entry_building_body_side_regions_are_continuous", false))
+		or not bool(building.get_meta("front_entry_building_body_above_door_is_continuous", false))
+		or int(building.get_meta("front_entry_standalone_body_component_count", -1)) != 0
+		or not bool(building.get_meta("front_entry_building_body_collision_included", false))
 	):
-		_fail("The conventional entrance must have two body-material side infills and one solid upper body panel, with no separate transom glass.")
+		_fail("The conventional entrance must be one continuous building wall around and above the paired door, with no separate infill components.")
 		return
 	if fixed_glazing_material == null or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("depth_draw_opaque") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#18364A") or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.30) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")):
 		_fail("The shared opaque blue architectural-glass material must remain available for actual building windows.")
@@ -1533,8 +1539,8 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("front_entry_glass_panel_count", -1)) != 0:
 		_fail("The selected solid Metal doors and all fixed entrance infills must contain no glass.")
 		return
-	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 2 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2:
-		_fail("The entrance must retain two solid body side panels and paired solid Metal door leaves, with no fixed entrance glass.")
+	if int(building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_solid_side_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_glass_panel_count", -1)) != 0 or int(building.get_meta("front_entry_moving_solid_panel_count", -1)) != 2 or not bool(building.get_meta("front_entry_building_body_side_regions_are_continuous", false)) or not bool(building.get_meta("front_entry_building_body_above_door_is_continuous", false)):
+		_fail("The entrance must contain only the paired solid Metal door leaves; the side and upper areas remain the original building body.")
 		return
 	if int(building.get_meta("front_entry_door_leaf_count", -1)) != 2:
 		_fail("The main entrance must have two glazed sliding door leaves.")
@@ -1551,8 +1557,8 @@ func _run_test_factory_test() -> void:
 	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_gap_metres", -1.0)), 0.0):
 		_fail("The closed door leaves must meet without a visible gap.")
 		return
-	if not is_equal_approx(float(building.get_meta("front_entry_closed_aperture_coverage_width_metres", 0.0)), 7.04) or not is_equal_approx(float(building.get_meta("front_entry_door_fixed_sidelight_width_metres", -1.0)), 0.0):
-		_fail("The paired doors and solid wall infills must cover the full portal aperture without fixed side glass.")
+	if not is_equal_approx(float(building.get_meta("front_entry_closed_aperture_coverage_width_metres", 0.0)), 2.20) or not is_equal_approx(float(building.get_meta("front_entry_door_fixed_sidelight_width_metres", -1.0)), 0.0):
+		_fail("The paired leaves must close the exact 2.20 metre facade opening; the surrounding facade must not be treated as door infill.")
 		return
 	if not is_equal_approx(float(building.get_meta("front_entry_door_closed_center_offset_metres", 0.0)), 0.55):
 		_fail("The compact 1.10 metre leaves must meet precisely at the centre.")

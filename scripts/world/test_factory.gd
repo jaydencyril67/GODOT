@@ -1769,7 +1769,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("ground_front_window_centers_x", _get_room_window_centers_for_floor(0, true))
 	building.set_meta("ground_rear_window_centers_x", _get_room_window_centers_for_floor(0, false))
 	building.set_meta("front_entry_door_center_x", 0.0)
-	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
+	building.set_meta("front_entry_door_clear_width", _get_front_entry_physical_opening_width())
 	building.set_meta("interior_partition_count", floor_count * rooms_per_floor)
 	building.set_meta("has_roof", floor_count <= 4)
 	building.set_meta("roof_profile", "solid_conventional_roof_for_one_to_four_floors" if floor_count <= 4 else "roofless_open_top_for_five_or_more_floors")
@@ -1825,7 +1825,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("reflection_finish_profile", "blue_reflective_architectural_glass_satin_aluminium_and_graphite_mullions")
 	building.set_meta("exterior_facade_design_profile", "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure")
 	building.set_meta("structural_pier_finish_profile", "matte_graphite_full_height_vertical_accents")
-	building.set_meta("entrance_portal_finish_profile", "warm_grey_precast_portal_with_integrated_lintel_no_projecting_canopy")
+	building.set_meta("entrance_portal_finish_profile", "continuous_building_body_with_integrated_doorway_no_separate_portal_or_canopy")
 	building.set_meta("roof_edge_finish_profile", "restrained_graphite_perimeter_crown" if floor_count <= 4 else "open_roofless_top_edge")
 	building.set_meta("roof_slab_present", floor_count <= 4)
 	building.set_meta("stage_5_8_preserves_stage_5_7_mapping", true)
@@ -1887,20 +1887,26 @@ func _build_test_factory_building() -> void:
 	building.set_meta("interior_light_shadow_count", 0)
 	var entrance_uses_glazing := door_design == "Glass"
 	var entrance_is_sliding := room_door_type == "Sliding"
-	var entrance_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if entrance_is_sliding else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
+	var entrance_leaf_width := _get_front_entry_door_leaf_width_metres()
 	var entrance_pair_width := entrance_leaf_width * 2.0
 	var entrance_opening_style := "paired_center_split_horizontal_sliding_apart" if entrance_is_sliding else "paired_synchronized_push_pull_swing"
 	building.set_meta("front_entry_glass_panel_count", 2 if entrance_uses_glazing else 0)
 	building.set_meta("front_entry_fixed_glass_panel_count", 0)
-	building.set_meta("front_entry_solid_side_panel_count", 2)
-	building.set_meta("front_entry_solid_side_panel_finish_profile", "conventional_exterior_body_panels" if building_body_type == "Conventional Body" else "shared_skyscraper_curtainwall_body_panels")
-	building.set_meta("front_entry_interior_side_panel_count", 2 if building_body_type == "Conventional Body" else 0)
-	building.set_meta("front_entry_interior_side_panel_finish_profile", "selected_interior_wall_paint" if building_body_type == "Conventional Body" else "shared_skyscraper_curtainwall_body_panels")
-	building.set_meta("front_entry_upper_body_panel_count", 1)
-	building.set_meta("front_entry_body_panel_count", 3)
-	building.set_meta("front_entry_upper_panel_finish_profile", "conventional_exterior_body_material" if building_body_type == "Conventional Body" else "same_shared_skyscraper_curtainwall_material_and_uvs")
-	building.set_meta("front_entry_side_and_header_panels_share_curtainwall_material", building_body_type == "Skyscraper Body")
-	building.set_meta("front_entry_body_panel_collision_included", true)
+	building.set_meta("front_entry_solid_side_panel_count", 0)
+	building.set_meta("front_entry_solid_side_panel_finish_profile", "continuous_building_body")
+	building.set_meta("front_entry_interior_side_panel_count", 0)
+	building.set_meta("front_entry_interior_side_panel_finish_profile", "continuous_room_facing_perimeter_shell")
+	building.set_meta("front_entry_upper_body_panel_count", 0)
+	building.set_meta("front_entry_body_panel_count", 0)
+	building.set_meta("front_entry_upper_panel_finish_profile", "continuous_building_body")
+	building.set_meta("front_entry_building_body_side_regions_are_continuous", true)
+	building.set_meta("front_entry_building_body_above_door_is_continuous", true)
+	building.set_meta("front_entry_standalone_body_component_count", 0)
+	building.set_meta("front_entry_building_body_collision_included", true)
+	building.set_meta("front_entry_body_panel_collision_included", false)
+	building.set_meta("front_entry_standard_curtainwall_grid_continues_across_door_reveals", building_body_type == "Skyscraper Body")
+	building.set_meta("front_entry_physical_opening_width_metres", entrance_pair_width)
+	building.set_meta("front_entry_interior_body_surface_z_metres", building_size.y * 0.5 - WALL_THICKNESS * 0.5 - INTERIOR_WALL_CLADDING_THICKNESS)
 	building.set_meta("front_entry_moving_glass_panel_count", 2 if entrance_uses_glazing else 0)
 	building.set_meta("front_entry_moving_solid_panel_count", 0 if entrance_uses_glazing else 2)
 	building.set_meta("front_entry_door_leaf_count", 2)
@@ -1918,13 +1924,13 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_design", door_design)
 	building.set_meta("front_entry_door_opening_style", entrance_opening_style)
 	building.set_meta("front_entry_door_closed_gap_metres", 0.0)
-	building.set_meta("front_entry_closed_aperture_coverage_width_metres", 7.04)
+	building.set_meta("front_entry_closed_aperture_coverage_width_metres", entrance_pair_width)
 	building.set_meta("front_entry_door_closed_center_offset_metres", entrance_leaf_width * 0.5)
 	building.set_meta("front_entry_door_open_center_offset_metres", 4.85 if entrance_is_sliding else entrance_leaf_width)
 	building.set_meta("front_entry_door_fixed_sidelight_width_metres", 0.0)
 	building.set_meta("front_entry_door_fixed_sidelight_center_offset_metres", 0.0)
-	building.set_meta("front_entry_door_solid_side_panel_width_metres", 3.52 - entrance_leaf_width)
-	building.set_meta("front_entry_door_solid_side_panel_center_offset_metres", (3.52 + entrance_leaf_width) * 0.5)
+	building.set_meta("front_entry_door_solid_side_panel_width_metres", 0.0)
+	building.set_meta("front_entry_door_solid_side_panel_center_offset_metres", 0.0)
 	building.set_meta("front_entry_door_transition_seconds", ENTRANCE_DOOR_TRANSITION_SECONDS)
 	building.set_meta("front_entry_frame_component_count", 16)
 	building.set_meta("room_door_count", total_room_door_count)
@@ -1944,9 +1950,9 @@ func _build_test_factory_building() -> void:
 	building.set_meta("short_facade_elevator_crown_segment_count", 2 if floor_count > 1 and floor_count <= 4 else 0)
 	building.set_meta("long_facade_floor_band_run_count", (floor_count - 1) * 2)
 	building.set_meta("roof_crown_segment_count", 4 if floor_count <= 4 else 0)
-	building.set_meta("entrance_portal_component_count", 3)
+	building.set_meta("entrance_portal_component_count", 0)
 	building.set_meta("front_entry_wall_z", building_size.y * 0.5)
-	building.set_meta("front_entry_door_clear_width", _get_front_entry_door_width())
+	building.set_meta("front_entry_door_clear_width", _get_front_entry_physical_opening_width())
 	building.set_meta("front_entry_door_clear_height", DOOR_HEIGHT)
 	building.set_meta("front_entrance_canopy_depth", 0.0)
 	building.set_meta("elevator_facade_door_opening_count", 0)
@@ -2428,16 +2434,14 @@ func _build_test_factory_building() -> void:
 			facade_graphite_geometry,
 			unit_box
 		)
-	var front_entry_side_panel_grid_member_count := _append_stage_3_3_entrance_detail(
-		facade_secondary_geometry, geometry, skyscraper_curtainwall_geometry,
-		perimeter_interior_shell_geometry, glazing_collision_geometry,
-		facade_graphite_geometry, unit_box
-	)
+	# The entrance is one aperture in the ordinary building body. Do not add
+	# side infills, header infills, portal jambs or entrance-only grid members.
 	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
 		balcony_collision_geometry, unit_box
 	)
-	building.set_meta("front_entry_side_panel_grid_member_count", front_entry_side_panel_grid_member_count)
+	building.set_meta("front_entry_side_panel_grid_member_count", 0)
+	building.set_meta("front_entry_custom_body_component_count", 0)
 	building.set_meta("balcony_render_batch_count", (4 if building_body_type == "Skyscraper Body" else 3) if not balcony_data.is_empty() else 0)
 	building.set_meta("balcony_guard_panel_joint_count", balcony_guard_panel_joint_count)
 	building.set_meta("balcony_glass_floor_panel_count", balcony_glass_floor_panel_count)
@@ -2684,7 +2688,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("texture_count", 1)
 	visual.set_meta("material_texture_count", 1)
 	visual.set_meta("material_count", combined_mesh.get_surface_count())
-	visual.set_meta("material_profile", "skyscraper_stair_core_entrance_portal_and_blue_reflective_curtainwall_with_black_frame" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_entrance_portal_and_graphite_vertical_piers_floor_bands")
+	visual.set_meta("material_profile", "skyscraper_stair_core_and_continuous_blue_reflective_curtainwall_with_integrated_doorway" if building_body_type == "Skyscraper Body" else "warm_grey_concrete_shell_with_integrated_doorway_and_graphite_vertical_piers_floor_bands")
 	visual.set_meta("building_body_type", building_body_type)
 	visual.set_meta("uv_mapping_profile", "building_local_planar_uv_metres")
 	visual.set_meta("texture_size_px", 128)
@@ -2706,7 +2710,7 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("curtainwall_individual_glass_box_count", 0)
 	visual.set_meta("curtainwall_surface_roughness", float(building.get_meta("curtainwall_surface_roughness", 0.0)))
 	visual.set_meta("horizontal_floor_band_level_count", 0 if building_body_type == "Skyscraper Body" else maxi(0, floor_count - 1))
-	var visual_surface_roles: Array = ["opaque_stair_core", "warm_grey_entrance_portal", "continuous_planar_blue_reflective_glass_with_integrated_black_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "warm_grey_entrance_portal", "graphite_vertical_structural_piers_and_floor_bands"]
+	var visual_surface_roles: Array = ["opaque_stair_core", "continuous_building_body_around_integrated_doorway", "continuous_planar_blue_reflective_glass_with_integrated_black_mullions_base_crown_and_corner_caps"] if building_body_type == "Skyscraper Body" else ["light_warm_grey_concrete_shell", "continuous_building_body_around_integrated_doorway", "graphite_vertical_structural_piers_and_floor_bands"]
 	if perimeter_interior_shell_mesh != null:
 		visual_surface_roles.append("room_facing_perimeter_shell_cladding")
 	visual.set_meta("material_surface_roles", visual_surface_roles)
@@ -2757,9 +2761,10 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("operable_window_panel_role", "full_size_shared_facade_panel_module")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_signature", "same_shared_facade_panel_material_color_reflection_and_plane_no_separate_window_signature")
 		curtainwall_visual.set_meta("closed_operable_pane_exterior_difference", 0.0)
-		curtainwall_visual.set_meta("entrance_body_panel_count", 3)
-		curtainwall_visual.set_meta("entrance_side_and_header_panels_share_body_material", true)
-		curtainwall_visual.set_meta("entrance_body_panel_uv_profile", "same_building_local_planar_uvs_as_continuous_facade")
+		curtainwall_visual.set_meta("entrance_body_panel_count", 0)
+		curtainwall_visual.set_meta("entrance_custom_body_panel_count", 0)
+		curtainwall_visual.set_meta("entrance_body_is_continuous_across_sides_and_header", true)
+		curtainwall_visual.set_meta("entrance_body_panel_uv_profile", "standard_continuous_facade_planar_uvs_no_entrance_infill")
 		building.add_child(curtainwall_visual)
 
 		building.set_meta("curtainwall_glass_render_batch_count", 1)
@@ -4282,7 +4287,7 @@ func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
 		for center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
 			records.append({"center": float(center_value), "width": BALCONY_DOOR_WIDTH, "kind": "balcony_door"})
 	if is_front_row:
-		records.append({"center": 0.0, "width": _get_front_entry_door_width(), "kind": "entrance"})
+		records.append({"center": 0.0, "width": _get_front_entry_physical_opening_width(), "kind": "entrance"})
 	return records
 
 
@@ -4481,85 +4486,6 @@ func _append_short_facade_band(
 		Vector3(band_depth, band_height, building_size.y + end_extension * 2.0),
 		Vector3(facade_x, center_y, 0.0)
 	)
-
-
-func _append_stage_3_3_entrance_detail(
-	facade_detail_tool: SurfaceTool,
-	body_panel_tool: SurfaceTool,
-	curtainwall_panel_tool: SurfaceTool,
-	interior_panel_tool: SurfaceTool,
-	collision_tool: SurfaceTool,
-	facade_frame_tool: SurfaceTool,
-	unit_box: BoxMesh
-) -> int:
-	# Moving door leaves remain independent. Every fixed entrance infill is now
-	# part of the building body: conventional masonry or the actual skyscraper
-	# curtain-wall batch, never a separate blue-glass transom or graphite box.
-	var entry_frame_z := building_size.y * 0.5 + 0.22
-	var pane_z := building_size.y * 0.5 + 0.075
-	var is_skyscraper := building_body_type == "Skyscraper Body"
-	var side_panel_grid_member_count := 0
-	var collision_panel_z := pane_z
-	if is_skyscraper:
-		collision_panel_z = building_size.y * 0.5 + SkyscraperFacadeBuilder.GLAZING_FACE_OFFSET_METRES
-
-	# The portal remains 7.04 m wide, with the paired doors centred in it.
-	var moving_leaf_width := ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if room_door_type == "Sliding" else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
-	var side_panel_inner_edge := moving_leaf_width
-	var side_panel_width := 3.52 - side_panel_inner_edge
-	var side_panel_center := (3.52 + side_panel_inner_edge) * 0.5
-	for jamb_x in [-3.52, 3.52]:
-		_append_box(facade_detail_tool, unit_box, Vector3(0.14, 3.28, 0.18),
-			Vector3(jamb_x, 1.70, entry_frame_z))
-	for mullion_x in [-side_panel_inner_edge, side_panel_inner_edge]:
-		_append_box(facade_detail_tool, unit_box, Vector3(0.10, 2.74, 0.16),
-			Vector3(mullion_x, 1.43, entry_frame_z))
-
-	# Side infills share the exact body finish. Skyscraper infills use the same
-	# continuous facade material and building-local UVs as all surrounding panels.
-	for side_center_x in [-side_panel_center, side_panel_center]:
-		var side_panel_start: float = side_center_x - side_panel_width * 0.5
-		var side_panel_finish: float = side_center_x + side_panel_width * 0.5
-		if is_skyscraper:
-			SkyscraperFacadeBuilder.append_facade_body_panel(
-				curtainwall_panel_tool, 0, building_size.y * 0.5,
-				side_panel_start, side_panel_finish, 0.15, 2.65
-			)
-			side_panel_grid_member_count += SkyscraperFacadeBuilder.append_facade_panel_grid_members(
-				facade_frame_tool, unit_box, 0, building_size.y * 0.5,
-				-building_size.x * 0.5, building_size.x * 0.5,
-				float(floor_count) * FLOOR_TO_FLOOR_HEIGHT,
-				side_panel_start, side_panel_finish, 0.15, 2.65
-			)
-		else:
-			_append_box(body_panel_tool, unit_box,
-				Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
-				Vector3(side_center_x, 1.40, pane_z))
-			# The lobby-facing side of the solid entrance return is an interior
-			# wall surface. Give it its own inset face so it follows interior paint
-			# instead of inheriting the exterior shell finish from the box.
-			_append_box(interior_panel_tool, unit_box,
-				Vector3(side_panel_width, 2.50, 0.002),
-				Vector3(side_center_x, 1.40, pane_z - GLASS_PANE_DEPTH * 0.5 - 0.0015))
-		_append_box(collision_tool, unit_box,
-			Vector3(side_panel_width, 2.50, GLASS_PANE_DEPTH),
-			Vector3(side_center_x, 1.40, collision_panel_z))
-
-	# Replace the former transom with a solid conventional body panel or a true
-	# continuation of the same skyscraper curtain-wall panel surface.
-	if is_skyscraper:
-		SkyscraperFacadeBuilder.append_facade_body_panel(
-			curtainwall_panel_tool, 0, building_size.y * 0.5,
-			-3.39, 3.39, 2.88, 3.22
-		)
-	else:
-		_append_box(body_panel_tool, unit_box,
-			Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
-			Vector3(0.0, 3.05, pane_z))
-	_append_box(collision_tool, unit_box,
-		Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
-		Vector3(0.0, 3.05, collision_panel_z))
-	return side_panel_grid_member_count
 
 
 func _build_entrance_door_system(building: Node3D) -> void:
@@ -6615,7 +6541,7 @@ func _get_window_opening_width(
 		var left_limit := float(owner_room.get("left_x", center)) + WINDOW_OPENING_CLEARANCE
 		var right_limit := float(owner_room.get("right_x", center)) - WINDOW_OPENING_CLEARANCE
 		if floor_index == 0 and is_front_row and bool(owner_room.get("is_main_lobby", false)):
-			var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE
+			var entry_half_width := _get_front_entry_lobby_clearance_width() * 0.5 + WINDOW_OPENING_CLEARANCE
 			if center < -entry_half_width:
 				right_limit = minf(right_limit, -entry_half_width)
 			elif center > entry_half_width:
@@ -6701,7 +6627,7 @@ func _get_window_centers_for_room_depth_interval(
 
 
 
-func _get_front_entry_door_width() -> float:
+func _get_front_entry_lobby_clearance_width() -> float:
 	var lobby_width := 0.0
 	for room_record in _get_room_layout_for_floor(0, true):
 		if bool(room_record.get("is_main_lobby", false)):
@@ -6723,6 +6649,21 @@ func _get_front_entry_door_width() -> float:
 	var maximum_entry_width_inside_lobby := lobby_width - 0.30
 	var safe_entry_width := minf(maximum_entry_width_inside_lobby, maximum_entry_width_with_windows)
 	return minf(DOOR_WIDTH, maxf(2.4, safe_entry_width))
+
+
+func _get_front_entry_door_width() -> float:
+	# Compatibility alias for external callers that still need the lobby reserve.
+	return _get_front_entry_lobby_clearance_width()
+
+
+func _get_front_entry_door_leaf_width_metres() -> float:
+	return ENTRANCE_DOOR_SLIDING_LEAF_WIDTH if room_door_type == "Sliding" else ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH
+
+
+func _get_front_entry_physical_opening_width() -> float:
+	# The facade aperture is exactly the paired moving leaves; surrounding
+	# facade regions remain generated by the ordinary building-body pipeline.
+	return _get_front_entry_door_leaf_width_metres() * 2.0
 
 
 func _get_planned_window_opening_count() -> int:
@@ -6790,7 +6731,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 		# lobby bay; otherwise the additional door must also be avoided.
 		if is_main_lobby and owned_balcony.is_empty():
 			var lobby_window_offset := (
-				_get_front_entry_door_width() * 0.5
+				_get_front_entry_lobby_clearance_width() * 0.5
 				+ WINDOW_WIDTH * 0.5
 				+ WINDOW_OPENING_CLEARANCE
 			)
@@ -6816,7 +6757,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 		if not owned_balcony.is_empty() or is_main_lobby:
 			var blocked_intervals: Array[Vector2] = []
 			if is_main_lobby:
-				var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
+				var entry_half_width := _get_front_entry_lobby_clearance_width() * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
 				blocked_intervals.append(Vector2(-entry_half_width, entry_half_width))
 			if not owned_balcony.is_empty():
 				var balcony_half_width := BALCONY_DOOR_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE + 0.06
@@ -6882,7 +6823,7 @@ func _is_window_opening_room_owned(axis: int, floor_index: int, elevation: Strin
 		if owner_room.is_empty():
 			return false
 		if floor_index == 0 and is_front_row and bool(owner_room.get("is_main_lobby", false)):
-			if not _window_intervals_are_clear(center, window_width, 0.0, _get_front_entry_door_width()):
+			if not _window_intervals_are_clear(center, window_width, 0.0, _get_front_entry_lobby_clearance_width()):
 				return false
 		for balcony_center_value in _get_balcony_door_centers_for_floor(floor_index, is_front_row):
 			if not _window_intervals_are_clear(center, window_width, float(balcony_center_value), BALCONY_DOOR_WIDTH):
@@ -7907,7 +7848,7 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 						continue
 					var blocked := false
 					if floor_index == 0 and is_front and bool(room_record.get("is_main_lobby", false)):
-						var entry_clearance := _get_front_entry_door_width() * 0.5 + column_width * 0.5 + 0.12
+						var entry_clearance := _get_front_entry_lobby_clearance_width() * 0.5 + column_width * 0.5 + 0.12
 						if absf(candidate_center) < entry_clearance:
 							blocked = true
 					for balcony in balcony_data:
@@ -8258,7 +8199,7 @@ func _get_skyscraper_curtainwall_openings(
 				"kind": "balcony_door"
 			})
 		if has_entry_door:
-			var entry_width := _get_front_entry_door_width()
+			var entry_width := _get_front_entry_physical_opening_width()
 			openings.append({
 				"start": -entry_width * 0.5,
 				"finish": entry_width * 0.5,
@@ -8712,7 +8653,7 @@ func _append_interior_facade_cladding(
 			"kind": "window"
 		})
 	if has_entry_door:
-		var entry_width := _get_front_entry_door_width()
+		var entry_width := _get_front_entry_physical_opening_width()
 		openings.append({
 			"start": entry_door_center - entry_width * 0.5,
 			"finish": entry_door_center + entry_width * 0.5,
@@ -8811,7 +8752,7 @@ func _append_opening_wall(
 			"priority": 3
 		})
 	if has_entry_door:
-		var entry_width := _get_front_entry_door_width()
+		var entry_width := _get_front_entry_physical_opening_width()
 		openings.append({
 			"start": entry_door_center - entry_width * 0.5,
 			"finish": entry_door_center + entry_width * 0.5,
