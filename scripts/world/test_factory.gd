@@ -5409,7 +5409,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	var door_index := 0
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
-		for is_front_row in [false, true]:		for is_front_row in [false, true]:
+		for is_front_row in [false, true]:
 			var partition_z := 1.6 if is_front_row else -1.6
 			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
 			for room_layout in row_layout:
