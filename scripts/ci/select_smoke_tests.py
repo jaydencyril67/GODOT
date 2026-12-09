@@ -250,7 +250,9 @@ GLOBAL_FULL_PATHS = {
 
 
 def normalize_path(path: str) -> str:
-    path = path.replace("\\", "/").lstrip("./")
+    path = path.replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
     # Godot sidecar UID changes belong to their script.
     if path.endswith(".gd.uid"):
         path = path[:-4]
