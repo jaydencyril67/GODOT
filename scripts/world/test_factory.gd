@@ -7473,6 +7473,16 @@ func _create_balcony_door_panel_mesh() -> ArrayMesh:
 	return panel_mesh
 
 
+func _get_balcony_door_facade_z(wall_z: float) -> float:
+	var outward := signf(wall_z)
+	var facade_face_offset := (
+		float(SkyscraperFacadeBuilder.GLAZING_FACE_OFFSET_METRES)
+		if building_body_type == "Skyscraper Body"
+		else WALL_THICKNESS * 0.5
+	)
+	return wall_z + outward * (facade_face_offset + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
+
+
 func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progress: float) -> Transform3D:
 	if balcony_index < 0 or balcony_index >= balcony_data.size() or leaf_index != 0:
 		return Transform3D.IDENTITY
@@ -7486,7 +7496,7 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var panel_position := Vector3(
 		center_x + slide_offset,
 		floor_y + BALCONY_DOOR_HEIGHT * 0.5,
-		wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
+		_get_balcony_door_facade_z(wall_z)
 	)
 	# The single glass leaf retracts into the adjacent wall pocket. Match the
 	# existing room-door concealment behaviour once the panel is fully open.
@@ -7604,13 +7614,12 @@ func _build_balcony_door_system(building: Node3D) -> void:
 		interaction_box.size = Vector3(BALCONY_DOOR_WIDTH + 0.55, BALCONY_DOOR_HEIGHT + 0.30, 1.65)
 		interaction_shape.shape = interaction_box
 		var wall_z := float(record.get("fixed_wall_position", building_size.y * 0.5))
-		var outward := signf(wall_z)
 		interaction_shape.transform = Transform3D(
 			Basis.IDENTITY,
 			Vector3(
 				float(record.get("center_along_wall", 0.0)),
 				float(record.get("floor_y", 0.0)) + BALCONY_DOOR_HEIGHT * 0.5,
-				wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
+				_get_balcony_door_facade_z(wall_z)
 			)
 		)
 		interaction_shape.set_meta("interaction_index", balcony_index)
@@ -8444,7 +8453,7 @@ func _append_balcony_visuals(
 		var floor_y := float(balcony.get("floor_y", 0.0))
 		var wall_z := float(balcony.get("fixed_wall_position", building_size.y * 0.5))
 		var outward := signf(wall_z)
-		var door_frame_z := wall_z + outward * (WALL_THICKNESS * 0.5 + BALCONY_DOOR_FACADE_CLEARANCE_METRES)
+		var door_frame_z := _get_balcony_door_facade_z(wall_z)
 		for jamb_side in [-1.0, 1.0]:
 			_append_box(metal_tool, unit_box, Vector3(0.075, BALCONY_DOOR_HEIGHT, 0.10),
 				Vector3(center_x + jamb_side * BALCONY_DOOR_WIDTH * 0.5,
