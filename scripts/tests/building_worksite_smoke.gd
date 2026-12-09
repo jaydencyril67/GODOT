@@ -1485,12 +1485,16 @@ func _run_building_worksite_test() -> void:
 	if str(room_identity.get("floor_name", "")) != "Level 17 — Additional Floor" or str(room_identity.get("room_id", "")) != "L17-R01":
 		_fail("Additional floors must assign stable, unique room IDs using their generated physical room positions.")
 		return
+	var previous_room_count := int(factory.get("rooms_per_floor"))
+	factory.set("rooms_per_floor", 12)
 	var repeated_front_layout: Array = factory.call("_get_room_layout_for_floor", 10, true)
 	if repeated_front_layout.size() < 2:
-		_fail("Repeated higher floors must retain the expected front-row room catalogue.")
+		factory.set("rooms_per_floor", previous_room_count)
+		_fail("The twelve-room catalogue must retain the expected front-row room slots on repeated higher floors.")
 		return
 	var repeated_front_room: Dictionary = repeated_front_layout[1]
 	var repeated_ground_profile: Dictionary = factory.call("_get_room_identity_profile", 10, 1.6, float(repeated_front_room.get("center_x", 0.0)))
+	factory.set("rooms_per_floor", previous_room_count)
 	if int(repeated_ground_profile.get("room_number", -1)) != 8 or str(repeated_ground_profile.get("room_purpose", "")) != "Access Office":
 		_fail("Repeated higher floors must safely use the configured three-room departmental catalogue while keeping the stairwell outside the room catalogue.")
 		return
