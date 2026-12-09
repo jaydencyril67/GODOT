@@ -92,8 +92,11 @@ func _run_window_orientation_test() -> void:
 		var window_id := str(window_record.get("window_id", "unknown"))
 		var expected_fixed: Transform3D = factory.call("_get_fixed_window_panel_transform", window_index)
 		var expected_sliding: Transform3D = factory.call("_get_window_panel_transform", window_index, 0.0)
-		var actual_fixed := window_glass.multimesh.get_instance_transform(window_index * 2)
-		var actual_sliding := window_glass.multimesh.get_instance_transform(window_index * 2 + 1)
+		var moving_panel_indices: Dictionary = factory.get("window_moving_panel_indices")
+		var moving_panel_index := int(moving_panel_indices.get(window_index, 1))
+		var fixed_panel_index := 1 - moving_panel_index
+		var actual_fixed := window_glass.multimesh.get_instance_transform(window_index * 2 + fixed_panel_index)
+		var actual_sliding := window_glass.multimesh.get_instance_transform(window_index * 2 + moving_panel_index)
 		if (
 			not actual_fixed.origin.is_equal_approx(expected_fixed.origin)
 			or not actual_fixed.basis.x.is_equal_approx(expected_fixed.basis.x)
