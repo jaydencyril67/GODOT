@@ -72,7 +72,8 @@ func _validate_facade_clearance(factory: Node3D) -> bool:
 
 
 func _validate_balcony_door_facade_contact(factory: Node3D) -> bool:
-	const EXPECTED_DOOR_FACE_OFFSET_METRES := 0.156
+	const EXPECTED_CONVENTIONAL_DOOR_FACE_OFFSET_METRES := 0.156
+	const EXPECTED_SKYSCRAPER_DOOR_FACE_OFFSET_METRES := 0.041
 	var original_floor_count := int(factory.get("floor_count"))
 	factory.set("floor_count", maxi(2, original_floor_count))
 	factory.set("balcony_enabled", true)
@@ -88,13 +89,18 @@ func _validate_balcony_door_facade_contact(factory: Node3D) -> bool:
 			var record: Dictionary = balcony_records[balcony_index]
 			var wall_z := float(record.get("fixed_wall_position", 0.0))
 			var outward := signf(wall_z)
-			var expected_door_z := wall_z + outward * EXPECTED_DOOR_FACE_OFFSET_METRES
+			var expected_face_offset := (
+				EXPECTED_SKYSCRAPER_DOOR_FACE_OFFSET_METRES
+				if body_type == "Skyscraper Body"
+				else EXPECTED_CONVENTIONAL_DOOR_FACE_OFFSET_METRES
+			)
+			var expected_door_z := wall_z + outward * expected_face_offset
 			var door_transform: Transform3D = factory.call(
 				"_get_balcony_door_leaf_transform", balcony_index, 0, 0.0
 			)
 			if is_zero_approx(outward) or absf(door_transform.origin.z - expected_door_z) > 0.0001:
 				return _fail(
-					"%s balcony door %d must sit only 6 mm beyond the 300 mm wall face, not float away from the building body." % [body_type, balcony_index]
+					"%s balcony door %d must sit only 6 mm beyond its actual exterior facade face, not float away from the building body." % [body_type, balcony_index]
 				)
 
 	factory.set("floor_count", original_floor_count)
