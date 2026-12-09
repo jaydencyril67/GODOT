@@ -288,4 +288,9 @@ static func get_max_supported_rooms_per_floor(
 	)
 	var front_capacity := get_row_capacity(front_segments, minimum_room_width)
 	var rear_capacity := get_row_capacity(rear_segments, minimum_room_width)
+	# A single contiguous front row owns the merged main entrance lobby.
+	# That lobby counts as one room but occupies the width of two standard bays,
+	# so reserve one bay in addition to the ordinary minimum-room calculation.
+	if front_segments.size() == 1:
+		front_capacity = maxi(0, front_capacity - 1)
 	return clampi(front_capacity + rear_capacity, 0, 100)
