@@ -9430,6 +9430,18 @@ func _apply_building_paint_visuals(
 	# Keep the gradient on the wall surface only. Surface 1 is the separately
 	# finished matte-white ceiling and must retain its own material.
 	interior_visual.set_surface_override_material(0, interior_material)
+	# The full stair flight structure is a wall-finish surface, not an exterior
+	# shell surface. Keep it bound to the exact same material instance as the
+	# interior wall batch so both solid paint and gradient changes stay in sync.
+	var stair_structure := building.find_child("InternalStairStructure", true, false) as MeshInstance3D
+	if is_instance_valid(stair_structure):
+		stair_structure.material_override = interior_material
+		stair_structure.set_meta("stair_structure_finish_profile", "selected_interior_wall_paint")
+		stair_structure.set_meta("stair_structure_uses_interior_wall_material", true)
+		stair_structure.set_meta("stair_structure_color", interior_hex)
+		stair_structure.set_meta("stair_structure_gradient_enabled", next_interior_gradient_enabled)
+		stair_structure.set_meta("stair_structure_gradient_color", interior_gradient_hex)
+		stair_structure.set_meta("stair_structure_gradient_direction", clampi(next_interior_gradient_direction, 0, 3))
 	# Conventional buildings carry the room-facing perimeter finish as surface 3
 	# of the combined shell mesh. It shares the same paint material as
 	# the straight interior partitions so paint changes remain visually unified.
