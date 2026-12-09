@@ -347,9 +347,10 @@ func _run_internal_layout_smoke() -> void:
 							branch_y_levels[snappedf(ceiling_vertex.y, 0.01)] = true
 				if not _check(
 					branch_vertex_count >= 4,
-					"%s branch ceiling missing. Bounds: %s; vertices at soffit Y=3.4: %d; vertices at any height: %d; Y levels: %s." % [
+					"%s branch ceiling missing. Bounds: %s; vertices at soffit Y=3.4: %d; vertices at any height: %d; Y levels: %s; production bounds: %s." % [
 						layout_name, str(branch_rect), branch_vertex_count,
-						branch_vertices_at_any_height, str(branch_y_levels.keys())
+						branch_vertices_at_any_height, str(branch_y_levels.keys()),
+						str(factory.get_meta("flat_ceiling_branch_generation_debug", []))
 					]
 				):
 					return
