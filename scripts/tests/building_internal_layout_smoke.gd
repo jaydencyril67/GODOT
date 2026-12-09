@@ -245,8 +245,8 @@ func _run_internal_layout_smoke() -> void:
 		return
 	if not _check(
 		BuildingInternalLayoutScript.get_row_capacity([Vector2(-23.8, 23.8)]) == 14
-		and BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(48.0, 32.0, 2, 1, "Straight") == 22,
-		"The 48 × 32 m building must count fourteen 3.4 m front-row rooms and eight rear-row rooms, for 22 rooms per floor."
+		and BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(48.0, 32.0, 2, 1, "Straight") == 21,
+		"The 48 × 32 m building must reserve a second bay-width for its merged entrance lobby, leaving thirteen front-row rooms and eight rear-row rooms (21 total)."
 	):
 		return
 	var corridor_expectations := {
