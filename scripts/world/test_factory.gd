@@ -6665,9 +6665,20 @@ func _get_front_entry_door_width() -> float:
 			break
 	if lobby_width <= 0.0:
 		lobby_width = building_size.x - 0.4
-	# Preserve the paired-leaf passage while keeping the complete opening
-	# inside its own lobby bay with a structural pier at both ends.
-	return minf(DOOR_WIDTH, maxf(4.8, lobby_width - 0.30))
+	# Preserve a practical paired-leaf entrance while reserving enough
+	# facade width for at least one independently owned lobby window on
+	# either side. Without this cap, a narrow merged lobby bay can be consumed
+	# almost entirely by the entrance opening and lose its required glazing.
+	var minimum_lobby_window_width := BALCONY_MIN_ROOM_WINDOW_WIDTH
+	var lobby_window_clearance_reserve := (
+		minimum_lobby_window_width * 2.0
+		+ WINDOW_OPENING_CLEARANCE * 4.0
+		+ 0.12
+	)
+	var maximum_entry_width_with_windows := lobby_width - lobby_window_clearance_reserve
+	var maximum_entry_width_inside_lobby := lobby_width - 0.30
+	var safe_entry_width := minf(maximum_entry_width_inside_lobby, maximum_entry_width_with_windows)
+	return minf(DOOR_WIDTH, maxf(4.8, safe_entry_width))
 
 
 func _get_planned_window_opening_count() -> int:
