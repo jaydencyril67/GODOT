@@ -7598,6 +7598,10 @@ func _build_openable_window_system(
 		window_glass_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
 	window_panel_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
 	window_glass_multimesh.set_meta("initial_transforms_applied_after_tree_attachment", true)
+	# Some render backends rebuild MultiMesh instance buffers when the node enters
+	# the active scene tree. Reapply once deferred so the first rendered frame and
+	# any immediate inspection see the authored transforms rather than zero origins.
+	call_deferred("_apply_initial_window_multimesh_transforms")
 	_refresh_window_collision()
 
 	building.set_meta("window_openable_count", window_data.size())
@@ -7627,6 +7631,27 @@ func _build_openable_window_system(
 	building.set_meta("window_vertical_seal_run_count", window_data.size() * 2)
 	building.set_meta("window_sill_drip_detail_count", window_data.size())
 	building.set_meta("window_finish_detail_component_count", window_data.size() * 5)
+
+
+func _apply_initial_window_multimesh_transforms() -> void:
+	if (
+		window_panel_multimesh == null or window_panel_multimesh.multimesh == null
+		or window_glass_multimesh == null or window_glass_multimesh.multimesh == null
+	):
+		return
+	for window_index in range(window_data.size()):
+		var fixed_transform := _get_fixed_window_panel_transform(window_index)
+		var moving_transform := _get_window_panel_transform(window_index, 0.0)
+		var moving_panel_index := int(window_moving_panel_indices.get(window_index, 1))
+		var fixed_panel_index := 1 - moving_panel_index
+		var fixed_instance_index := window_index * 2 + fixed_panel_index
+		var moving_instance_index := window_index * 2 + moving_panel_index
+		window_panel_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
+		window_panel_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+		window_glass_multimesh.multimesh.set_instance_transform(fixed_instance_index, fixed_transform)
+		window_glass_multimesh.multimesh.set_instance_transform(moving_instance_index, moving_transform)
+	window_panel_multimesh.set_meta("initial_transforms_applied_deferred", true)
+	window_glass_multimesh.set_meta("initial_transforms_applied_deferred", true)
 
 
 func _get_fixed_window_panel_transform(window_index: int) -> Transform3D:
