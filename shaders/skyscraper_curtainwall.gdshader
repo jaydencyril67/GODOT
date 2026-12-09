@@ -3,7 +3,7 @@ render_mode world_vertex_coords, depth_draw_opaque, cull_disabled, diffuse_burle
 
 // High-performance opaque architectural glazing. The facade itself is planar;
 // square panel rhythm is a restrained surface treatment, not raised geometry.
-uniform vec4 base_tint : source_color = vec4(0.039216, 0.105882, 0.168627, 1.0);
+uniform vec4 base_tint : source_color = vec4(0.094118, 0.211765, 0.290196, 1.0);
 uniform float grid_pitch_metres = 1.35;
 uniform float joint_width_metres = 0.016;
 uniform float panel_tint_variation = 0.012;
@@ -12,7 +12,7 @@ uniform float surface_metallic = 0.24;
 uniform float specular_strength = 0.5;
 uniform float fresnel_strength = 0.0;
 uniform bool module_grid_enabled = true;
-uniform vec4 reflected_sky_tint : source_color = vec4(0.039216, 0.105882, 0.168627, 1.0);
+uniform vec4 reflected_sky_tint : source_color = vec4(0.364706, 0.498039, 0.580392, 1.0);
 // Each moving pane carries module-local UVs. MODEL_MATRIX contains its
 // individual MultiMesh transform, so the facade-local module origin and horizontal
 // direction are recovered at full transform precision on the Compatibility renderer.

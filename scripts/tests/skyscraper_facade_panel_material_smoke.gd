@@ -100,12 +100,12 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		_fail("Operable facade modules must evaluate reflections using their own transformed outward normals.")
 		return
 	if (
-		facade_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+		facade_material.get_shader_parameter("base_tint") != Color("#18364A")
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_roughness")), 0.22)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_metallic")), 0.16)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("specular_strength")), 0.72)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("fresnel_strength")), 0.30)
-		or facade_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
+		or facade_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94")
 		or black_frame_material.albedo_color == facade_material.get_shader_parameter("base_tint")
 		or not is_equal_approx(black_frame_material.roughness, 0.54)
 		or not is_equal_approx(black_frame_material.metallic, 0.24)

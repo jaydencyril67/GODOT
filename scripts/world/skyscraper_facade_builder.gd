@@ -20,6 +20,9 @@ const CORNER_CAP_WIDTH_METRES := 0.10
 const GLASS_SHADER: Shader = preload("res://shaders/skyscraper_curtainwall.gdshader")
 
 
+const DARK_BLUE_GLASS_BASE_TINT := Color("#18364A")
+const DARK_BLUE_GLASS_REFLECTED_SKY_TINT := Color("#5D7F94")
+
 static var _shared_skyscraper_blue_glass_material: ShaderMaterial
 
 
@@ -41,7 +44,7 @@ static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
 	if _shared_skyscraper_blue_glass_material == null:
 		var material := ShaderMaterial.new()
 		material.shader = GLASS_SHADER
-		material.set_shader_parameter("base_tint", Color("#4F91B2"))
+		material.set_shader_parameter("base_tint", DARK_BLUE_GLASS_BASE_TINT)
 		material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
 		material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
 		material.set_shader_parameter("panel_tint_variation", 0.0)
@@ -49,7 +52,7 @@ static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
 		material.set_shader_parameter("surface_metallic", 0.16)
 		material.set_shader_parameter("specular_strength", 0.72)
 		material.set_shader_parameter("fresnel_strength", 0.30)
-		material.set_shader_parameter("reflected_sky_tint", Color("#A8CFE2"))
+		material.set_shader_parameter("reflected_sky_tint", DARK_BLUE_GLASS_REFLECTED_SKY_TINT)
 		material.set_shader_parameter("module_grid_enabled", false)
 		_shared_skyscraper_blue_glass_material = material
 	return _shared_skyscraper_blue_glass_material
