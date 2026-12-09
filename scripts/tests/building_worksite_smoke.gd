@@ -1622,34 +1622,34 @@ func _run_building_worksite_test() -> void:
 	var dark_shaft_material := dark_shaft_walls.material_override as StandardMaterial3D if dark_shaft_walls != null else null
 	var shared_building_glass_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
 	if (
-	dark_windows == null or dark_window_frame_material == null
-	or not dark_window_frame_material.vertex_color_use_as_albedo
-	or not is_equal_approx(dark_window_frame_material.roughness, 0.42)
-	or not is_equal_approx(dark_window_frame_material.metallic, 0.56)
-	or conventional_window_glass == null or conventional_window_glass_material == null
-	or conventional_window_glass_material != shared_building_glass_material
-	or conventional_window_glass_material != dark_fixed_material
-	or dark_fixed_glazing != null or dark_shaft_walls == null or dark_shaft_material == null
-	or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false))
-	or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2")
-	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22)
-	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16)
-	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72)
-	or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30)
-	or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
-	or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true
-	or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#4F91B2")
-	or int(conventional_building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
-	or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
-	or not bool(conventional_building.get_meta("front_entry_body_panel_collision_included", false))
-	or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-	or dark_shaft_material.albedo_color != Color("#E5E1D8")
-	or not is_equal_approx(dark_shaft_material.roughness, 0.84)
-	or not is_zero_approx(dark_shaft_material.metallic)
-	or str(dark_shaft_walls.get_meta("shaft_wall_finish_profile", "")) != "matte_painted_interior_plaster"
-	or not bool(dark_shaft_walls.get_meta("glazing_replaced", false))
-):
-	_fail("Conventional windows retain shared blue glass, while entrance infills use opaque body material and the elevator shaft remains painted wall.")
+		dark_windows == null or dark_window_frame_material == null
+		or not dark_window_frame_material.vertex_color_use_as_albedo
+		or not is_equal_approx(dark_window_frame_material.roughness, 0.42)
+		or not is_equal_approx(dark_window_frame_material.metallic, 0.56)
+		or conventional_window_glass == null or conventional_window_glass_material == null
+		or conventional_window_glass_material != shared_building_glass_material
+		or conventional_window_glass_material != dark_fixed_material
+		or dark_fixed_glazing != null or dark_shaft_walls == null or dark_shaft_material == null
+		or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false))
+		or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22)
+		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16)
+		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72)
+		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30)
+		or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#A8CFE2")
+		or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true
+		or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#4F91B2")
+		or int(conventional_building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
+		or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "conventional_exterior_body_material"
+		or not bool(conventional_building.get_meta("front_entry_body_panel_collision_included", false))
+		or dark_shaft_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+		or dark_shaft_material.albedo_color != Color("#E5E1D8")
+		or not is_equal_approx(dark_shaft_material.roughness, 0.84)
+		or not is_zero_approx(dark_shaft_material.metallic)
+		or str(dark_shaft_walls.get_meta("shaft_wall_finish_profile", "")) != "matte_painted_interior_plaster"
+		or not bool(dark_shaft_walls.get_meta("glazing_replaced", false))
+	):
+		_fail("Conventional windows retain shared blue glass, while entrance infills use opaque body material and the elevator shaft remains painted wall.")
 		return
 	var conventional_window_pane_mesh := conventional_window_glass.multimesh.mesh as ArrayMesh if conventional_window_glass.multimesh != null else null
 	if conventional_window_pane_mesh == null or not _mesh_surface_triangles_are_xy_planes(conventional_window_pane_mesh, 0):
