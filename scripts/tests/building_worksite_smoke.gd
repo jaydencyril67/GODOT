@@ -2034,6 +2034,9 @@ func _run_building_worksite_test() -> void:
 
 	# Keep the factory alive for the final conventional-body balcony and
 	# entrance-finish regression below.
+	if not is_instance_valid(factory) or not factory.is_inside_tree():
+		_fail("The factory must remain alive while the final conventional-body balcony and entrance-finish regression runs.")
+		return
 	# Rebuild the same preview as a conventional two-floor building to verify
 	# the exterior paint binding, lobby-facing entrance returns and ground-floor
 	# balcony exclusion on the masonry body as well as on the skyscraper above.
