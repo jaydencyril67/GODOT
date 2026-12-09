@@ -6726,19 +6726,22 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 				owned_balcony = balcony
 				break
 
-		# Balcony access is separate from vision glazing. Keep a real window in
-		# every room by placing it in the largest clear part of that room's bay.
-		if not owned_balcony.is_empty():
+		# Balcony access and the lobby entrance are door openings, never a
+		# substitute for vision glazing. Place the room window in the largest
+		# clear facade interval, including compact merged-lobby layouts.
+		var is_main_lobby := floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false))
+		if not owned_balcony.is_empty() or is_main_lobby:
 			var blocked_intervals: Array[Vector2] = []
-			if floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false)):
+			if is_main_lobby:
 				var entry_half_width := _get_front_entry_door_width() * 0.5 + WINDOW_OPENING_CLEARANCE
 				blocked_intervals.append(Vector2(-entry_half_width, entry_half_width))
-			var balcony_half_width := BALCONY_DOOR_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
-			var balcony_center := float(owned_balcony.get("center_along_wall", room_center_x))
-			blocked_intervals.append(Vector2(
-				balcony_center - balcony_half_width,
-				balcony_center + balcony_half_width
-			))
+			if not owned_balcony.is_empty():
+				var balcony_half_width := BALCONY_DOOR_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
+				var balcony_center := float(owned_balcony.get("center_along_wall", room_center_x))
+				blocked_intervals.append(Vector2(
+					balcony_center - balcony_half_width,
+					balcony_center + balcony_half_width
+				))
 			blocked_intervals.sort_custom(func(a: Vector2, b: Vector2) -> bool:
 				return a.x < b.x
 			)
@@ -6763,18 +6766,7 @@ func _get_room_window_centers_for_floor(floor_index: int, is_front_row: bool) ->
 				centers.append((best_interval.x + best_interval.y) * 0.5)
 			continue
 
-		if floor_index == 0 and is_front_row and bool(room_record.get("is_main_lobby", false)):
-			# Without a balcony, retain the balanced window pair beside the entry.
-			var front_door_width := _get_front_entry_door_width()
-			var side_offset := front_door_width * 0.5 + WINDOW_WIDTH * 0.5 + WINDOW_OPENING_CLEARANCE
-			for side in [-1.0, 1.0]:
-				var candidate_center: float = room_center_x + float(side) * side_offset
-				if not _window_interval_fits_room(candidate_center, room_left, room_right):
-					continue
-				if not _window_intervals_are_clear(candidate_center, WINDOW_WIDTH, 0.0, front_door_width):
-					continue
-				centers.append(candidate_center)
-		elif _window_interval_fits_room(room_center_x, room_left, room_right):
+		if _window_interval_fits_room(room_center_x, room_left, room_right):
 			centers.append(room_center_x)
 	return centers
 
