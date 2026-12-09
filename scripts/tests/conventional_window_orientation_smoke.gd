@@ -183,7 +183,6 @@ func _run_window_orientation_test() -> void:
 	# Generate the balcony guard glass with the same production helper while leaving
 	# the building's actual deck, posts, rails and supports untouched.
 	factory.set("balcony_enabled", true)
-	factory.set("balcony_density", "Low")
 	var test_balcony_records: Array = factory.call("_create_balcony_layout")
 	if test_balcony_records.is_empty():
 		_fail("The planar balcony glass test could not produce a valid balcony record.")
