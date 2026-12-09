@@ -129,6 +129,26 @@ func initialize(player: CharacterBody3D, building_width_metres: float = 48.0, in
 	set_meta("shaft_glazing_removed_for_internal_core", true)
 
 
+func _get_shaft_center_x(side_sign: float) -> float:
+	return 0.0 if _internal_core_mode else side_sign * (_building_half_length + SHAFT_OFFSET)
+
+
+func _get_shaft_portal_x(side_sign: float) -> float:
+	return 0.0 if _internal_core_mode else side_sign * (_building_half_length + 0.02)
+
+
+func _get_door_interaction_x(side_sign: float) -> float:
+	return 0.0 if _internal_core_mode else side_sign * (_building_half_length - 0.06)
+
+
+func _get_hall_call_x(side_sign: float) -> float:
+	return 0.0 if _internal_core_mode else side_sign * (_building_half_length - 0.42)
+
+
+func _get_door_target_x(side_sign: float) -> float:
+	return 0.0 if _internal_core_mode else side_sign * _building_half_length
+
+
 func _build_shafts() -> void:
 	var unit_box := BoxMesh.new()
 	unit_box.size = Vector3.ONE
@@ -143,7 +163,7 @@ func _build_shafts() -> void:
 
 	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
-		var center_x := side_sign * (_building_half_length + SHAFT_OFFSET)
+		var center_x := _get_shaft_center_x(side_sign)
 		var shaft_center_y := FLOOR_HEIGHT * (floor_count - 1) * 0.5
 		var shaft_height := FLOOR_HEIGHT * floor_count + 0.5
 		for z_offset in [-SHAFT_WIDTH * 0.5, SHAFT_WIDTH * 0.5]:
@@ -163,7 +183,7 @@ func _build_shafts() -> void:
 				Vector3(center_x + guide_x, shaft_center_y, -1.52))
 		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
-			var portal_x := side_sign * (_building_half_length + 0.02)
+			var portal_x := _get_shaft_portal_x(side_sign)
 			for jamb_side in [-1.0, 1.0]:
 				_append_box(frame_tool, unit_box, Vector3(0.12, DOOR_HEIGHT + 0.18, 0.12),
 					Vector3(portal_x, floor_y + (DOOR_HEIGHT + 0.18) * 0.5,
@@ -281,7 +301,7 @@ func _build_landing_doors() -> void:
 			var door_target := Area3D.new()
 			door_target.name = "ElevatorLandingDoorInteraction_%d_F%02d" % [elevator_index + 1, floor_index + 1]
 			door_target.position = Vector3(
-				side_sign * (_building_half_length - 0.06),
+				_get_door_interaction_x(side_sign),
 				float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5,
 				0.0
 			)
@@ -735,7 +755,7 @@ func get_nearby_target(player_position: Vector3) -> Dictionary:
 	var floor_index := clampi(roundi(local_player_position.y / FLOOR_HEIGHT), 0, floor_count - 1)
 	for elevator_index in range(SHAFT_SIGNS.size()):
 		var side_sign := float(SHAFT_SIGNS[elevator_index])
-		var door_point := Vector3(side_sign * _building_half_length, float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
+		var door_point := Vector3(_get_door_target_x(side_sign), float(floor_index) * FLOOR_HEIGHT + 1.2, 0.0)
 		var distance := local_player_position.distance_to(door_point)
 		if distance <= nearest_distance:
 			nearest_distance = distance
@@ -844,7 +864,7 @@ func _is_doorway_obstructed(elevator_index: int) -> bool:
 	var floor_y := float(state["current_floor"]) * FLOOR_HEIGHT
 	var player_position := to_local(_player.global_position) if _internal_core_mode else _player.global_position
 	return (
-		absf(player_position.x - side_sign * _building_half_length) < 0.88
+		absf(player_position.x - _get_door_target_x(side_sign)) < 0.88
 		and absf(player_position.y - floor_y) < 2.30
 		and absf(player_position.z) < 0.94
 	)
@@ -869,7 +889,7 @@ func _landing_panel_transform(elevator_index: int, floor_index: int, leaf_index:
 	var side_sign := float(SHAFT_SIGNS[elevator_index])
 	var panel_side := -1.0 if leaf_index == 0 else 1.0
 	var z_position := panel_side * (DOOR_PANEL_WIDTH * 0.5 + DOOR_PANEL_TRAVEL * progress)
-	var panel_origin := Vector3(side_sign * (_building_half_length + 0.035),
+	var panel_origin := Vector3(_get_shaft_center_x(side_sign) + (0.035 if not _internal_core_mode else 0.0),
 		float(floor_index) * FLOOR_HEIGHT + DOOR_HEIGHT * 0.5, z_position)
 	return Transform3D(Basis.IDENTITY, panel_origin)
 
@@ -1029,7 +1049,7 @@ func _build_hall_call_stations() -> void:
 		var button_basis := Basis(Vector3.FORWARD, side_sign * PI * 0.5)
 		for floor_index in range(floor_count):
 			var floor_y := float(floor_index) * FLOOR_HEIGHT
-			var call_x := side_sign * (_building_half_length - 0.42)
+			var call_x := _get_hall_call_x(side_sign)
 			var call_z := 1.26
 			var front_x := call_x - side_sign * 0.044
 			_append_box(metal_tool, unit_box, Vector3(0.075, 0.50, 0.30),
