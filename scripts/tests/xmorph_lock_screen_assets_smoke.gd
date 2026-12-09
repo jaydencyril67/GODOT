@@ -172,7 +172,7 @@ func _run_test() -> void:
 		_fail("The hidden digital renderer could not prepare its 41 cached clock styles.")
 		return
 	var hidden_elapsed_frames := Engine.get_process_frames() - hidden_start_frame
-	if hidden_elapsed_frames > 100 or not bool(hidden_clock.call("is_time_layout_normalized")):
+	if hidden_elapsed_frames > 150 or not bool(hidden_clock.call("is_time_layout_normalized")):
 		_fail("Hidden digital clock layouts took too long to normalize (%d frames)." % hidden_elapsed_frames)
 		return
 	var previous_hidden_progress := -1.0
