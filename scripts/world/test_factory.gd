@@ -758,6 +758,7 @@ func _ready() -> void:
 	_build_worksite_floor()
 	_build_entrance_approach()
 	_build_test_factory_building()
+	_apply_initial_window_multimesh_transforms()
 	_build_character()
 	_build_camera()
 	_build_interface()
