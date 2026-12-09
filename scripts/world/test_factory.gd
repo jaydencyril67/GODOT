@@ -2396,7 +2396,9 @@ func _build_test_factory_building() -> void:
 			floor_y, partition_y, front_row_layout, 1.6, building_size.y * 0.5 - 0.2)
 		# The switchback enclosure and stair flights are generated in the external west tower.
 		if floor_count > 1 and stairs_enabled and is_instance_valid(internal_stair_root):
-			_append_stairwell_room_walls(external_stair_geometry, unit_box, partition_y)
+			# Stairwell enclosure walls are interior surfaces; keep only the stair flights
+			# and their structural body in the stair geometry batch.
+			_append_stairwell_room_walls(interior_wall_geometry, unit_box, partition_y)
 			var stair_lobby_depth := STAIR_ROOM_CORRIDOR_Z - STAIR_OPENING_MAX_Z
 			var stair_lobby_center_z := (STAIR_ROOM_CORRIDOR_Z + STAIR_OPENING_MAX_Z) * 0.5
 			_append_box(external_stair_geometry, unit_box,
@@ -2736,6 +2738,9 @@ func _build_test_factory_building() -> void:
 	visual.set_meta("material_surface_roles", visual_surface_roles)
 	visual.set_meta("perimeter_inner_shell_surface_index", 3 if perimeter_interior_shell_mesh != null else -1)
 	visual.set_meta("perimeter_inner_shell_surface_owner", "TestBuildingMesh" if perimeter_interior_shell_mesh != null else "")
+	visual.set_meta("interior_window_reveal_count", window_data.size() * 4 if perimeter_interior_shell_mesh != null else 0)
+	visual.set_meta("interior_window_reveal_faces_per_window", 4)
+	visual.set_meta("interior_window_reveals_use_interior_paint", perimeter_interior_shell_mesh != null)
 	visual.set_meta("short_facade_elevator_clear_width_metres", 0.0)
 	visual.set_meta("short_facade_elevator_floor_band_segment_count", 0 if building_body_type == "Skyscraper Body" else (floor_count - 1) * 2)
 	visual.set_meta("short_facade_elevator_crown_segment_count", 2 if floor_count > 1 and floor_count <= 4 else 0)
@@ -2947,6 +2952,8 @@ func _build_test_factory_building() -> void:
 	# occupies its own surface in the combined building shell mesh.
 	interior_wall_visual.set_meta("cladding_panel_count", interior_facade_cladding_panel_count)
 	interior_wall_visual.set_meta("perimeter_wall_run_count", floor_count * 4)
+	interior_wall_visual.set_meta("stairwell_enclosure_wall_face_count", floor_count * 3 if floor_count > 1 and stairs_enabled else 0)
+	interior_wall_visual.set_meta("stairwell_enclosure_walls_use_interior_paint", floor_count > 1 and stairs_enabled)
 	interior_wall_visual.set_meta("orthogonal_partition_geometry_only", true)
 	interior_wall_visual.set_meta("material_finish_stage", "5.4")
 	interior_wall_visual.set_meta("interior_paint_color", "#" + interior_paint_color.to_html(false).to_upper())
@@ -8481,6 +8488,70 @@ func _append_axis_box(
 			Vector3(fixed_position, center_y + vertical_offset, (start + finish) * 0.5))
 
 
+func _append_interior_window_reveals(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	opening_start: float,
+	opening_finish: float,
+	floor_y: float
+) -> void:
+	var wall_normal := signf(fixed_position)
+	if is_zero_approx(wall_normal):
+		return
+	var inside_direction := -wall_normal
+	var room_side_position := fixed_position + inside_direction * (
+		WALL_THICKNESS * 0.5 + INTERIOR_WALL_CLADDING_THICKNESS
+	)
+	var glazing_side_position := fixed_position + wall_normal * 0.07
+	var reveal_depth := absf(glazing_side_position - room_side_position) + 0.012
+	if reveal_depth <= 0.02:
+		return
+	var reveal_center := (glazing_side_position + room_side_position) * 0.5
+	var opening_width := opening_finish - opening_start
+	if opening_width <= 0.08:
+		return
+	var reveal_edge_width := minf(0.08, maxf(0.04, opening_width * 0.04))
+	var opening_center := (opening_start + opening_finish) * 0.5
+	var opening_bottom := floor_y + WINDOW_BOTTOM
+	var opening_top := opening_bottom + WINDOW_HEIGHT
+	var opening_center_y := (opening_bottom + opening_top) * 0.5
+
+	# Four short returns close the exposed wall thickness around each window.
+	# They share the room-facing finish batch, not the exterior concrete batch.
+	if axis == 0:
+		for side in [-1.0, 1.0]:
+			_append_box(tool, unit_box,
+				Vector3(reveal_edge_width, WINDOW_HEIGHT, reveal_depth),
+				Vector3(
+					opening_start + (reveal_edge_width * 0.5) if side > 0.0 else opening_finish - (reveal_edge_width * 0.5),
+					opening_center_y,
+					reveal_center
+				)
+			)
+		for edge_y in [opening_bottom, opening_top]:
+			_append_box(tool, unit_box,
+				Vector3(opening_width, reveal_edge_width, reveal_depth),
+				Vector3(opening_center, edge_y + reveal_edge_width * 0.5 * (1.0 if is_equal_approx(edge_y, opening_bottom) else -1.0), reveal_center)
+			)
+	else:
+		for side in [-1.0, 1.0]:
+			_append_box(tool, unit_box,
+				Vector3(reveal_depth, WINDOW_HEIGHT, reveal_edge_width),
+				Vector3(
+					reveal_center,
+					opening_center_y,
+					opening_start + (reveal_edge_width * 0.5) if side > 0.0 else opening_finish - (reveal_edge_width * 0.5)
+				)
+			)
+		for edge_y in [opening_bottom, opening_top]:
+			_append_box(tool, unit_box,
+				Vector3(reveal_depth, reveal_edge_width, opening_width),
+				Vector3(reveal_center, edge_y + reveal_edge_width * 0.5 * (1.0 if is_equal_approx(edge_y, opening_bottom) else -1.0), opening_center)
+			)
+
+
 func _append_interior_facade_cladding(
 	tool: SurfaceTool,
 	unit_box: BoxMesh,
@@ -8541,6 +8612,9 @@ func _append_interior_facade_cladding(
 			panel_count += 1
 
 		if str(opening["kind"]) == "window":
+			_append_interior_window_reveals(
+				tool, unit_box, axis, fixed_position, opening_start, opening_finish, floor_y
+			)
 			_append_axis_box(tool, unit_box, axis, cladding_center, opening_start, opening_finish,
 				WINDOW_BOTTOM, WINDOW_BOTTOM * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
 			panel_count += 1
@@ -9279,16 +9353,20 @@ uniform float building_height = 30.0;
 uniform float surface_roughness = 0.9;
 uniform float surface_metallic = 0.0;
 uniform float surface_specular = 0.5;
-varying vec3 local_surface_normal;
+varying vec3 building_local_position;
+varying vec3 building_local_normal;
 void vertex() {
-	local_surface_normal = NORMAL;
+	building_local_position = VERTEX;
+	building_local_normal = NORMAL;
 }
 void fragment() {
-	float horizontal_extent = abs(local_surface_normal.x) > abs(local_surface_normal.z)
-		? building_depth : building_width;
+	vec3 local_normal = normalize(building_local_normal);
+	bool x_facing = abs(local_normal.x) > abs(local_normal.z);
+	float horizontal_extent = x_facing ? building_depth : building_width;
+	float horizontal_position = x_facing ? building_local_position.z : building_local_position.x;
 	vec2 p = vec2(
-		UV.x / max(horizontal_extent, 0.001) + 0.5,
-		UV.y / max(building_height, 0.001)
+		horizontal_position / max(horizontal_extent, 0.001) + 0.5,
+		building_local_position.y / max(building_height, 0.001)
 	);
 	float t = clamp(p.y, 0.0, 1.0);
 	if (gradient_direction == 1) {
