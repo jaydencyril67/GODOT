@@ -506,6 +506,7 @@ var balcony_door_moving_panel_indices: Dictionary = {}
 var balcony_door_slide_directions: Dictionary = {}
 var balcony_iron_baluster_count := 0
 var balcony_guard_vertical_post_count := 0
+var balcony_guard_panel_joint_count := 0
 var balcony_glass_floor_panel_count := 0
 var balcony_glass_soffit_panel_count := 0
 var balcony_enabled := false
@@ -2426,15 +2427,18 @@ func _build_test_factory_building() -> void:
 			facade_graphite_geometry,
 			unit_box
 		)
-	_append_stage_3_3_entrance_detail(
+	var front_entry_side_panel_grid_member_count := _append_stage_3_3_entrance_detail(
 		facade_secondary_geometry, geometry, skyscraper_curtainwall_geometry,
-		perimeter_interior_shell_geometry, glazing_collision_geometry, unit_box
+		perimeter_interior_shell_geometry, glazing_collision_geometry,
+		facade_graphite_geometry, unit_box
 	)
 	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
 		balcony_collision_geometry, unit_box
 	)
+	building.set_meta("front_entry_side_panel_grid_member_count", front_entry_side_panel_grid_member_count)
 	building.set_meta("balcony_render_batch_count", (4 if building_body_type == "Skyscraper Body" else 3) if not balcony_data.is_empty() else 0)
+	building.set_meta("balcony_guard_panel_joint_count", balcony_guard_panel_joint_count)
 	building.set_meta("balcony_glass_floor_panel_count", balcony_glass_floor_panel_count)
 	building.set_meta("balcony_glass_soffit_panel_count", balcony_glass_soffit_panel_count)
 	building.set_meta("balcony_glass_floor_uses_shared_body_glass", building_body_type == "Skyscraper Body" and balcony_glass_floor_panel_count > 0)
@@ -2792,21 +2796,25 @@ func _build_test_factory_building() -> void:
 		balcony_metal_visual.name = "TestBuildingBalconyMetalwork"
 		balcony_metal_visual.mesh = balcony_metal_mesh
 		var balcony_metal_material := StandardMaterial3D.new()
-		balcony_metal_material.albedo_color = Color("#343A3D")
+		var skyscraper_balcony_graphite := building_body_type == "Skyscraper Body"
+		balcony_metal_material.albedo_color = Color("#000000") if skyscraper_balcony_graphite else Color("#343A3D")
 		balcony_metal_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-		balcony_metal_material.metallic = 0.22
-		balcony_metal_material.roughness = 0.62
+		balcony_metal_material.metallic = 0.24 if skyscraper_balcony_graphite else 0.22
+		balcony_metal_material.roughness = 0.54 if skyscraper_balcony_graphite else 0.62
 		balcony_metal_visual.material_override = balcony_metal_material
 		balcony_metal_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balcony_metal_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		balcony_metal_visual.set_meta("balcony_count", balcony_floor_count)
 		balcony_metal_visual.set_meta("balcony_room_access_door_count", balcony_data.size())
-		balcony_metal_visual.set_meta("finish_profile", "matte_graphite_powder_coated_metal_matching_stair_railings")
+		balcony_metal_visual.set_meta("finish_profile", "black_skyscraper_curtainwall_mullions_and_rails" if building_body_type == "Skyscraper Body" else "matte_graphite_powder_coated_metal_matching_stair_railings")
+		balcony_metal_visual.set_meta("panel_grid_profile", "shared_skyscraper_curtainwall_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
+		balcony_metal_visual.set_meta("panel_grid_joint_count", balcony_guard_panel_joint_count)
+		balcony_metal_visual.set_meta("panel_grid_pitch_metres", CURTAINWALL_TILE_PITCH_METRES if building_body_type == "Skyscraper Body" else 0.0)
 		balcony_metal_visual.set_meta("vertical_guard_post_count", balcony_guard_vertical_post_count)
 		balcony_metal_visual.set_meta("skyscraper_guard_posts_removed", building_body_type == "Skyscraper Body" and balcony_guard_vertical_post_count == 0)
-		balcony_metal_visual.set_meta("rail_color", "#343A3D")
-		balcony_metal_visual.set_meta("rail_roughness", 0.62)
-		balcony_metal_visual.set_meta("rail_metallic", 0.22)
+		balcony_metal_visual.set_meta("rail_color", "#000000" if skyscraper_balcony_graphite else "#343A3D")
+		balcony_metal_visual.set_meta("rail_roughness", 0.54 if skyscraper_balcony_graphite else 0.62)
+		balcony_metal_visual.set_meta("rail_metallic", 0.24 if skyscraper_balcony_graphite else 0.22)
 		balcony_metal_visual.set_meta("render_batch_count", 1)
 		building.add_child(balcony_metal_visual)
 
@@ -2823,6 +2831,7 @@ func _build_test_factory_building() -> void:
 			balcony_glass_visual.set_meta("glazing_material_shared_with_skyscraper_body", true)
 			balcony_glass_visual.set_meta("glazing_material_shared_across_all_building_glass", true)
 			balcony_glass_visual.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_body_panels")
+			balcony_glass_visual.set_meta("glass_panel_pitch_metres", CURTAINWALL_TILE_PITCH_METRES)
 			balcony_glass_visual.set_meta("glass_panel_depth_metres", 0.0)
 			balcony_glass_visual.set_meta("finish_profile", "shared_skyscraper_body_blue_architectural_glass")
 			balcony_glass_visual.set_meta("glass_reflection_profile", "shared_skyscraper_blue_architectural_glass_reflection")
@@ -4480,14 +4489,16 @@ func _append_stage_3_3_entrance_detail(
 	curtainwall_panel_tool: SurfaceTool,
 	interior_panel_tool: SurfaceTool,
 	collision_tool: SurfaceTool,
+	facade_frame_tool: SurfaceTool,
 	unit_box: BoxMesh
-) -> void:
+) -> int:
 	# Moving door leaves remain independent. Every fixed entrance infill is now
 	# part of the building body: conventional masonry or the actual skyscraper
 	# curtain-wall batch, never a separate blue-glass transom or graphite box.
 	var entry_frame_z := building_size.y * 0.5 + 0.22
 	var pane_z := building_size.y * 0.5 + 0.075
 	var is_skyscraper := building_body_type == "Skyscraper Body"
+	var side_panel_grid_member_count := 0
 	var collision_panel_z := pane_z
 	if is_skyscraper:
 		collision_panel_z = building_size.y * 0.5 + SkyscraperFacadeBuilder.GLAZING_FACE_OFFSET_METRES
@@ -4512,6 +4523,12 @@ func _append_stage_3_3_entrance_detail(
 		if is_skyscraper:
 			SkyscraperFacadeBuilder.append_facade_body_panel(
 				curtainwall_panel_tool, 0, building_size.y * 0.5,
+				side_panel_start, side_panel_finish, 0.15, 2.65
+			)
+			side_panel_grid_member_count += SkyscraperFacadeBuilder.append_facade_panel_grid_members(
+				facade_frame_tool, unit_box, 0, building_size.y * 0.5,
+				-building_size.x * 0.5, building_size.x * 0.5,
+				float(floor_count) * FLOOR_TO_FLOOR_HEIGHT,
 				side_panel_start, side_panel_finish, 0.15, 2.65
 			)
 		else:
@@ -4542,7 +4559,7 @@ func _append_stage_3_3_entrance_detail(
 	_append_box(collision_tool, unit_box,
 		Vector3(6.78, 0.34, GLASS_PANE_DEPTH),
 		Vector3(0.0, 3.05, collision_panel_z))
-
+	return side_panel_grid_member_count
 
 
 func _build_entrance_door_system(building: Node3D) -> void:
@@ -8356,6 +8373,7 @@ func _append_balcony_visuals(
 ) -> void:
 	balcony_iron_baluster_count = 0
 	balcony_guard_vertical_post_count = 0
+	balcony_guard_panel_joint_count = 0
 	balcony_glass_floor_panel_count = 0
 	balcony_glass_soffit_panel_count = 0
 	if not balcony_enabled:
@@ -8519,9 +8537,10 @@ func _append_wraparound_balcony_guard_run(
 	if finish <= start:
 		return
 	var run_length := finish - start
-	var panel_count := maxi(1, ceili(run_length / BALCONY_GUARD_PANEL_MAX_WIDTH))
-	var panel_span := run_length / float(panel_count)
 	var is_skyscraper := building_body_type == "Skyscraper Body"
+	var panel_pitch := CURTAINWALL_TILE_PITCH_METRES if is_skyscraper else BALCONY_GUARD_PANEL_MAX_WIDTH
+	var panel_count := maxi(1, ceili(run_length / panel_pitch))
+	var panel_span := run_length / float(panel_count)
 	var rail_center_y := floor_y + BALCONY_RAILING_HEIGHT - STAIR_RAIL_HANDRAIL_THICKNESS * 0.5
 	var post_size := Vector3(STAIR_RAIL_POST_WIDTH, BALCONY_RAILING_HEIGHT, STAIR_RAIL_POST_WIDTH)
 	var lower_rail_y := floor_y + 0.075
@@ -8550,6 +8569,21 @@ func _append_wraparound_balcony_guard_run(
 				glass_tool, panel_center + panel_normal * 0.0225,
 				tangent, panel_width, BALCONY_GLASS_HEIGHT, panel_normal
 			)
+			if panel_index > 0:
+				# Each glass joint receives the matching graphite curtain-wall mullion.
+				var joint_member_width := CURTAINWALL_MULLION_WIDTH_METRES
+				if panel_index % SkyscraperFacadeBuilder.MAJOR_MEMBER_EVERY_MODULES == 0:
+					joint_member_width = SkyscraperFacadeBuilder.MAJOR_MULLION_WIDTH_METRES
+				var joint_center := (
+					Vector3(panel_start, glass_center_y, fixed_position)
+					if axis == 0 else Vector3(fixed_position, glass_center_y, panel_start)
+				) + panel_normal * 0.015
+				var joint_dimensions := (
+					Vector3(joint_member_width, BALCONY_GLASS_HEIGHT, CURTAINWALL_FRAME_DEPTH_METRES)
+					if axis == 0 else Vector3(CURTAINWALL_FRAME_DEPTH_METRES, BALCONY_GLASS_HEIGHT, joint_member_width)
+				)
+				_append_box(metal_tool, unit_box, joint_dimensions, joint_center)
+				balcony_guard_panel_joint_count += 1
 			_append_box(collision_tool, unit_box, glass_box_size, panel_center)
 		else:
 			var baluster_spacing_count := maxi(1, ceili(panel_span / BALCONY_IRON_BALUSTER_PITCH))
