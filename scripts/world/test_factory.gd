@@ -3702,6 +3702,7 @@ func _append_flat_ceiling_region(
 
 
 func _append_flat_ceiling_rect(tool: SurfaceTool, bounds: Rect2, ceiling_y: float) -> void:
+	print("FLAT_CEILING_RECT_DEBUG: y=%.3f bounds=%s" % [ceiling_y, str(bounds)])
 	if bounds.size.x <= 0.001 or bounds.size.y <= 0.001:
 		return
 	var p0 := Vector3(bounds.position.x, ceiling_y, bounds.position.y)
