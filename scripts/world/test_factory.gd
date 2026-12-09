@@ -811,10 +811,15 @@ func _build_elevator_system() -> void:
 			var record: Dictionary = elevator_records[elevator_index]
 			var elevator_room := Node3D.new()
 			elevator_room.name = "ElevatorShaftRoom_%02d" % (elevator_index + 1)
-			var elevator_origin := Vector3(float(record["center_x"]), 0.0, -CORRIDOR_HALF_WIDTH)
-			# Vertical-access rooms are part of the orthogonal interior plan.
-			# They must not follow the circular perimeter-shell deformation.
-			elevator_room.position = elevator_origin
+			var shaft_bounds: Rect2 = record["bounds_xz"]
+			var shaft_center: Vector2 = shaft_bounds.get_center()
+			# Centre the shaft inside its reserved room. Its front face meets the
+			# corridor partition plane; only the landing doorway opens into the hall.
+			elevator_room.position = Vector3(shaft_center.x, 0.0, shaft_center.y)
+			elevator_room.set_meta("corridor_facing_side", str(record.get("corridor_facing_side", "positive_z")))
+			elevator_room.set_meta("corridor_wall_z", float(record.get("corridor_wall_z", -CORRIDOR_HALF_WIDTH)))
+			elevator_room.set_meta("shaft_bounds_xz", shaft_bounds)
+			elevator_room.set_meta("shaft_front_face_aligned_to_corridor_wall", true)
 			elevator_room.set_meta("is_dedicated_elevator_shaft_room", true)
 			elevator_room.set_meta("excluded_from_normal_room_count", true)
 			elevator_room.set_meta("elevator_shaft_index", elevator_index)
@@ -828,7 +833,9 @@ func _build_elevator_system() -> void:
 			var lift := ElevatorSystemScript.new() as Node3D
 			lift.name = "TestFactoryElevatorSystem" if elevator_index == 0 else "TestFactoryElevatorSystem_%02d" % (elevator_index + 1)
 			lift.position = Vector3.ZERO
-			lift.rotation.y = PI * 0.5
+			# Local +X is the open landing side. Face it toward world +Z,
+			# into the rear corridor rather than into the adjacent room.
+			lift.rotation.y = -PI * 0.5
 			lift.set_meta("elevator_system_index", elevator_index)
 			lift.set_meta("internal_core_room", true)
 			lift.set_meta("excluded_from_normal_room_count", true)
@@ -2107,6 +2114,9 @@ func _build_test_factory_building() -> void:
 			if str(core_record["kind"]) == "staircase":
 				internal_stair_room_records.append(core_record)
 		if not internal_stair_room_records.is_empty():
+			var first_stair_bounds: Rect2 = internal_stair_room_records[0]["bounds_xz"]
+			stair_opening_min_x = first_stair_bounds.position.x
+			stair_opening_max_x = first_stair_bounds.end.x
 			internal_stair_root = Node3D.new()
 			internal_stair_root.name = "InternalStaircaseSystem_01"
 			internal_stair_root.position = Vector3(float(internal_stair_room_records[0]["center_x"]), 0.0, 0.0)
@@ -2345,7 +2355,10 @@ func _build_test_factory_building() -> void:
 		var partition_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
 		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
-		var branch_door_assignments := _get_branch_facing_room_door_assignments(rear_row_layout)
+		var branch_rectangles := _get_corridor_branch_rectangles()
+		var branch_on_front_row := not branch_rectangles.is_empty() and branch_rectangles[0].get_center().y > 0.0
+		var branch_row_layout: Array[Dictionary] = front_row_layout if branch_on_front_row else rear_row_layout
+		var branch_door_assignments := _get_branch_facing_room_door_assignments(branch_row_layout)
 		var rear_row_door_centers: Array[float] = []
 		var rear_row_partition_door_centers: Array[float] = []
 		var front_row_door_centers: Array[float] = []
@@ -2355,7 +2368,7 @@ func _build_test_factory_building() -> void:
 		var front_partition_passage_openings: Array[Vector2] = []
 		for room_record in rear_row_layout:
 			var room_column := int(room_record["column_index"])
-			if branch_door_assignments.has(room_column):
+			if not branch_on_front_row and branch_door_assignments.has(room_column):
 				continue
 			var rear_door_center := float(room_record["center_x"])
 			rear_row_door_centers.append(rear_door_center)
@@ -2367,6 +2380,8 @@ func _build_test_factory_building() -> void:
 				rear_row_partition_door_centers.append(core_center)
 				rear_partition_door_openings.append(Vector2(core_center - ELEVATOR_DOOR_WIDTH * 0.5, core_center + ELEVATOR_DOOR_WIDTH * 0.5))
 		for room_record in front_row_layout:
+			if branch_on_front_row and branch_door_assignments.has(int(room_record["column_index"])):
+				continue
 			var front_door_center := float(room_record["center_x"])
 			front_row_door_centers.append(front_door_center)
 			front_partition_door_openings.append(Vector2(front_door_center - ROOM_DOOR_WIDTH * 0.5, front_door_center + ROOM_DOOR_WIDTH * 0.5))
@@ -3604,10 +3619,16 @@ func _append_raised_ceiling_frame_ring(
 
 func _get_flat_corridor_branch_ceiling_bounds(branch_rect: Rect2) -> Rect2:
 	var edge := CEILING_WALL_JOIN_OVERLAP_METRES
-	var start_z := branch_rect.position.y - edge
-	var finish_z := -CORRIDOR_HALF_WIDTH - edge
+	var start_z: float
+	var branch_depth: float
+	if branch_rect.position.y >= 0.0:
+		start_z = CORRIDOR_HALF_WIDTH + edge
+		branch_depth = branch_rect.end.y + edge - start_z
+	else:
+		start_z = branch_rect.position.y - edge
+		var finish_z := -CORRIDOR_HALF_WIDTH - edge
+		branch_depth = finish_z - start_z
 	var branch_width := branch_rect.size.x + edge * 2.0
-	var branch_depth := finish_z - start_z
 	if branch_width <= 0.6 or branch_depth <= 0.6:
 		return Rect2()
 	return Rect2(Vector2(branch_rect.position.x - edge, start_z), Vector2(branch_width, branch_depth))
@@ -5871,14 +5892,18 @@ func _build_room_door_system(building: Node3D) -> void:
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		var rear_row_layout := _get_room_layout_for_floor(floor_index, false)
-		var branch_door_assignments := _get_branch_facing_room_door_assignments(rear_row_layout)
+		var front_row_layout := _get_room_layout_for_floor(floor_index, true)
+		var branch_rectangles := _get_corridor_branch_rectangles()
+		var branch_on_front_row := not branch_rectangles.is_empty() and branch_rectangles[0].get_center().y > 0.0
+		var branch_row_layout: Array[Dictionary] = front_row_layout if branch_on_front_row else rear_row_layout
+		var branch_door_assignments := _get_branch_facing_room_door_assignments(branch_row_layout)
 		for is_front_row in [false, true]:
 			var partition_z := 1.6 if is_front_row else -1.6
 			var row_layout := _get_room_layout_for_floor(floor_index, is_front_row)
 			for room_layout in row_layout:
 				var center_x := float(room_layout["center_x"])
 				var branch_assignment: Dictionary = {}
-				if not is_front_row:
+				if is_front_row == branch_on_front_row:
 					branch_assignment = branch_door_assignments.get(int(room_layout["column_index"]), {})
 				var base_rotation_y := float(branch_assignment.get("rotation_y", 0.0))
 				var door_origin := Vector3(center_x, floor_y, partition_z)
