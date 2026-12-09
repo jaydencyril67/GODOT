@@ -2,6 +2,7 @@ extends SceneTree
 
 const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
+const CEILING_PLANE_JOIN_TOLERANCE_METRES := 0.003
 
 
 func _initialize() -> void:
@@ -714,7 +715,9 @@ func _run_test_factory_test() -> void:
 		if candidate_floor < 0 or candidate_floor >= int(building.get_meta("floor_count", 0)):
 			continue
 		var expected_plane_y := first_ceiling_y + float(candidate_floor) * floor_spacing
-		if absf(ceiling_vertex.y - expected_plane_y) > 0.001:
+		# Raised-frame tops intentionally overlap the soffit by 2 mm to close
+		# joins. Keep a 1 mm measurement margin without relaxing the slab datum.
+		if absf(ceiling_vertex.y - expected_plane_y) > CEILING_PLANE_JOIN_TOLERANCE_METRES:
 			continue
 		expected_flat_ceiling_levels[candidate_floor] = true
 		flat_plane_vertex_counts[candidate_floor] = int(flat_plane_vertex_counts.get(candidate_floor, 0)) + 1
