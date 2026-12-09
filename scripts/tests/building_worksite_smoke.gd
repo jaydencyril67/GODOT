@@ -919,7 +919,12 @@ func _run_building_worksite_test() -> void:
 		_fail("Continuous skyscraper balcony deck, metalwork and glass guardrails must each stay in a single mobile-friendly render batch.")
 		return
 	var expected_balcony_bounds: Vector2 = rebuilt_building.get_meta("balcony_deck_bounds_metres", Vector2.ZERO)
-	var generated_balcony_bounds := balcony_decks.mesh.get_aabb().size
+	var generated_balcony_aabb := balcony_decks.mesh.get_aabb()
+	var generated_balcony_bounds := generated_balcony_aabb.size
+	var first_upper_floor_y := float(rebuilt_building.get_meta("floor_to_floor_height_metres", 0.0))
+	if generated_balcony_aabb.position.y < first_upper_floor_y - 0.205:
+		_fail("The balcony deck mesh must begin at the first upper floor; no deck geometry may appear at ground level.")
+		return
 	var expected_guard_panel_count := int(rebuilt_building.get_meta("balcony_guard_panel_count", 0))
 	if (
 		not is_equal_approx(generated_balcony_bounds.x, expected_balcony_bounds.x)
@@ -927,6 +932,9 @@ func _run_building_worksite_test() -> void:
 		or int(rebuilt_building.get_meta("balcony_guardrail_floor_count", -1)) != 16
 		or int(rebuilt_building.get_meta("balcony_guardrail_edge_run_count", -1)) != 64
 		or int(rebuilt_building.get_meta("balcony_underdeck_support_bracket_count", -1)) != 0
+		or int(rebuilt_building.get_meta("balcony_guard_vertical_post_count", -1)) != 0
+		or int(balcony_metalwork.get_meta("vertical_guard_post_count", -1)) != 0
+		or not bool(rebuilt_building.get_meta("balcony_cantilevered_without_visible_vertical_supports", false))
 		or expected_guard_panel_count <= 0
 		or int(balcony_rail_glass.get_meta("glass_panel_count", -1)) != expected_guard_panel_count
 		or int(rebuilt_building.get_meta("balcony_iron_baluster_count", -1)) != 0
@@ -943,7 +951,9 @@ func _run_building_worksite_test() -> void:
 		or not is_equal_approx(balcony_rail_material.metallic, 0.22)
 		or balcony_deck_material == null
 		or balcony_deck_material.albedo_color != Color("#151B20")
-		or str(balcony_decks.get_meta("finish_profile", "")) != "dark_skyscraper_structural_fascia_supporting_shared_blue_glass_floor_panels"
+		or str(balcony_decks.get_meta("finish_profile", "")) != "dark_skyscraper_structural_fascia_with_shared_blue_glass_top_and_soffit_panels"
+		or not bool(balcony_decks.get_meta("glass_soffit_panels_share_exact_body_glass_material", false))
+		or not bool(balcony_decks.get_meta("cantilevered_without_visible_vertical_supports", false))
 	):
 		_fail("Skyscraper balcony supports must retain graphite metalwork and a dark structural fascia instead of the conventional exterior-paint finish.")
 		return
@@ -952,12 +962,31 @@ func _run_building_worksite_test() -> void:
 		or int(rebuilt_building.get_meta("room_vision_glass_coverage_owner_count", -1)) != int(rebuilt_building.get_meta("total_room_shells", -2))
 		or not bool(rebuilt_building.get_meta("balcony_glass_floor_uses_shared_body_glass", false))
 		or int(rebuilt_building.get_meta("balcony_glass_floor_panel_count", 0)) <= 0
+		or not bool(rebuilt_building.get_meta("balcony_glass_soffit_uses_shared_body_glass", false))
+		or int(rebuilt_building.get_meta("balcony_glass_soffit_panel_count", 0)) <= 0
+		or int(balcony_rail_glass.get_meta("glass_underside_panel_count", 0)) != int(rebuilt_building.get_meta("balcony_glass_soffit_panel_count", -1))
+		or not bool(balcony_rail_glass.get_meta("soffit_panels_share_exact_skyscraper_body_glass", false))
 	):
-		_fail("Every skyscraper room and walkable balcony floor must retain the shared opaque architectural-glass coverage.")
+		_fail("Every skyscraper room and balcony extension must retain the shared architectural glass system on both the walking surface and underside.")
+		return
+	var balcony_glass_surface_arrays := balcony_rail_glass.mesh.surface_get_arrays(0)
+	var balcony_glass_normals: PackedVector3Array = balcony_glass_surface_arrays[Mesh.ARRAY_NORMAL]
+	var has_downward_facing_soffit_panels := false
+	for balcony_glass_normal in balcony_glass_normals:
+		if balcony_glass_normal.y < -0.9:
+			has_downward_facing_soffit_panels = true
+			break
+	if not has_downward_facing_soffit_panels:
+		_fail("Skyscraper balcony extensions must contain downward-facing glass panels across their underside, not only upper floor glass.")
 		return
 	if balcony_doors.multimesh == null or balcony_doors.multimesh.instance_count != expected_balcony_door_count or balcony_door_area.get_child_count() != expected_balcony_door_count:
-		_fail("Every exterior-facing room must receive one single-leaf sliding glass door and its own distinct balcony access interaction target.")
+		_fail("Every exterior-facing upper-floor room must receive one single-leaf sliding glass door and its own distinct balcony access interaction target.")
 		return
+	for balcony_door_index in range(balcony_doors.multimesh.instance_count):
+		var balcony_door_transform := balcony_doors.multimesh.get_instance_transform(balcony_door_index)
+		if balcony_door_transform.origin.y < first_upper_floor_y:
+			_fail("No balcony sliding-door panel may be generated on the ground floor.")
+			return
 	if not balcony_door_collision_body.sync_to_physics or balcony_door_collision_body.get_child_count() != expected_balcony_door_count or str(balcony_doors.get_meta("opening_style", "")) != "single_glass_leaf_sliding_into_adjacent_wall_pocket":
 		_fail("Balcony access doors must use one 1.4 m glass leaf that retracts into the wall pocket with a synchronized collision body.")
 		return
@@ -1760,6 +1789,8 @@ func _run_building_worksite_test() -> void:
 	var reselected_balcony_panel_material := reselected_skyscraper_balcony_glass.material_override as ShaderMaterial if reselected_skyscraper_balcony_glass != null else null
 	var reselected_balcony_deck_support_material := reselected_skyscraper_balcony_deck.material_override as StandardMaterial3D if reselected_skyscraper_balcony_deck != null else null
 	var skyscraper_balcony_floor_panels := int(reselected_skyscraper.get_meta("balcony_glass_floor_panel_count", 0)) if reselected_skyscraper != null else 0
+	var skyscraper_balcony_soffit_panels := int(reselected_skyscraper.get_meta("balcony_glass_soffit_panel_count", 0)) if reselected_skyscraper != null else 0
+	var reselected_balcony_metalwork := reselected_skyscraper.find_child("TestBuildingBalconyMetalwork", true, false) as MeshInstance3D if reselected_skyscraper != null else null
 	if (
 		not bool(skyscraper_reselect_result.get("ok", false))
 		or reselected_skyscraper == null
@@ -1770,16 +1801,26 @@ func _run_building_worksite_test() -> void:
 		or reselected_balcony_panel_material != reselected_body_glass_material
 		or reselected_balcony_deck_support_material == null
 		or reselected_balcony_deck_support_material.albedo_color != Color("#151B20")
+		or str(reselected_skyscraper_balcony_deck.get_meta("finish_profile", "")) != "dark_skyscraper_structural_fascia_with_shared_blue_glass_top_and_soffit_panels"
+		or not bool(reselected_skyscraper_balcony_deck.get_meta("glass_soffit_panels_share_exact_body_glass_material", false))
+		or not bool(reselected_skyscraper_balcony_deck.get_meta("cantilevered_without_visible_vertical_supports", false))
+		or reselected_balcony_metalwork == null
+		or int(reselected_balcony_metalwork.get_meta("vertical_guard_post_count", -1)) != 0
+		or int(reselected_skyscraper.get_meta("balcony_guard_vertical_post_count", -1)) != 0
 		or not bool(reselected_skyscraper_balcony_glass.get_meta("glazing_material_shared_with_skyscraper_body", false))
 		or not bool(reselected_skyscraper_balcony_glass.get_meta("floor_panels_share_exact_skyscraper_body_glass", false))
 		or not bool(reselected_skyscraper_balcony_deck.get_meta("glass_floor_panels_share_exact_body_glass_material", false))
 		or skyscraper_balcony_floor_panels <= 0
 		or int(reselected_skyscraper_balcony_glass.get_meta("glass_floor_panel_count", 0)) != skyscraper_balcony_floor_panels
+		or skyscraper_balcony_soffit_panels <= 0
+		or int(reselected_skyscraper_balcony_glass.get_meta("glass_underside_panel_count", 0)) != skyscraper_balcony_soffit_panels
+		or not bool(reselected_skyscraper_balcony_glass.get_meta("soffit_panels_share_exact_skyscraper_body_glass", false))
 		or not bool(reselected_skyscraper.get_meta("balcony_glass_floor_uses_shared_body_glass", false))
+		or not bool(reselected_skyscraper.get_meta("balcony_glass_soffit_uses_shared_body_glass", false))
 		or int(reselected_skyscraper.get_meta("balcony_iron_baluster_count", -1)) != 0
 		or int(reselected_skyscraper.get_meta("balcony_guard_panel_count", 0)) <= 0
 	):
-		_fail("Skyscraper balcony guard panels and horizontal walkable floor tiles must share the exact curtain-wall glass resource; the supporting fascia remains dark structural metal.")
+		_fail("Skyscraper balcony guards and both sides of the cantilevered extension must share the exact curtain-wall glass resource, with no visible vertical supports.")
 		return
 	var below_threshold_result: Dictionary = paint_only_engine.call("apply_configuration", factory, {
 		"floor_count": 9,
