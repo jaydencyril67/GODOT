@@ -201,19 +201,28 @@ func _run_window_orientation_test() -> void:
 	glass_tool.index()
 	var balcony_glass_mesh := glass_tool.commit() as ArrayMesh
 	var expected_guard_normals: Array[Vector3] = []
-	for balcony_record_value in test_balcony_records:
-		var balcony_record: Dictionary = balcony_record_value
-		var outward_sign := signf(float(balcony_record.get("fixed_wall_position", 0.0)))
-		for panel_side in [-1.0, 1.0]:
-			expected_guard_normals.append(Vector3(0.0, 0.0, outward_sign))
-			expected_guard_normals.append(Vector3(float(panel_side), 0.0, 0.0))
+	var test_footprint: Vector2 = factory.get("building_size")
+	var balcony_depth := 1.85
+	var outer_half_width := test_footprint.x * 0.5 + balcony_depth
+	var outer_half_depth := test_footprint.y * 0.5 + balcony_depth
+	for _floor_index in range(int(factory.get("floor_count"))):
+		var front_rear_panel_count := ceili((outer_half_width * 2.0) / 2.4)
+		var side_panel_count := ceili((outer_half_depth * 2.0) / 2.4)
+		for _panel_index in range(front_rear_panel_count):
+			expected_guard_normals.append(Vector3.BACK)
+		for _panel_index in range(front_rear_panel_count):
+			expected_guard_normals.append(Vector3.FORWARD)
+		for _panel_index in range(side_panel_count):
+			expected_guard_normals.append(Vector3.RIGHT)
+		for _panel_index in range(side_panel_count):
+			expected_guard_normals.append(Vector3.LEFT)
 	if (
 		balcony_glass_mesh == null
 		or balcony_glass_mesh.get_surface_count() != 1
 		or not _mesh_surface_is_vertical_planar(balcony_glass_mesh, 0)
 		or not _mesh_surface_has_outward_panel_front_winding(balcony_glass_mesh, 0, expected_guard_normals)
 	):
-		_fail("Every balcony front guard and both side guards must have exterior-facing winding; the separate box collision geometry remains intact.")
+		_fail("Every front, rear, left and right run of each continuous balcony perimeter must have exterior-facing planar glass and matching box collision geometry.")
 		return
 
 	var balcony_door_mesh := factory.call("_create_balcony_door_panel_mesh") as ArrayMesh
