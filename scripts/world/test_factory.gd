@@ -11,16 +11,12 @@ const WorldInteractionManagerScript = preload("res://scripts/world/world_interac
 const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
-const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
-const CircularBuildingGeneratorScript = preload("res://scripts/world/circular_building_generator.gd")
 const SquareBuildingGeneratorScript = preload("res://scripts/world/square_building_generator.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
-const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
-const CIRCULAR_APPROACH_GROUND_MARGIN_METRES := 10.0
 const MAP_HALF := MAP_SIZE * 0.5
 const BUILDING_SIZE := Vector2(48.0, 32.0)
 const FLOOR_COUNT := 10
@@ -155,13 +151,13 @@ const STAIR_FLOOR_ROUGHNESS := 0.74
 const STAIR_STEPS_PER_FLIGHT := 12
 const STAIR_TREAD_DEPTH := 0.30
 const STAIR_FLIGHT_WIDTH := 1.35
-const STAIR_ROOM_WIDTH_METRES := BuildingShapeProfiles.STAIR_ROOM_WIDTH_METRES
-const STAIR_ROOM_DEPTH_METRES := BuildingShapeProfiles.STAIR_ROOM_DEPTH_METRES
+const STAIR_ROOM_WIDTH_METRES := BuildingInternalLayoutScript.STAIRCASE_ROOM_WIDTH_METRES
+const STAIR_ROOM_DEPTH_METRES := BuildingInternalLayoutScript.STAIRCASE_ROOM_DEPTH_METRES
 const STAIR_OPENING_DEPTH_METRES := 3.2
 const STAIR_ROOM_MIN_X := -STAIR_ROOM_WIDTH_METRES * 0.5
 const STAIR_ROOM_MAX_X := STAIR_ROOM_WIDTH_METRES * 0.5
 const STAIR_ROOM_CORRIDOR_Z := -CORRIDOR_HALF_WIDTH
-const STAIR_ROOM_REAR_Z := BuildingShapeProfiles.STAIR_ROOM_REAR_Z
+const STAIR_ROOM_REAR_Z := -CORRIDOR_HALF_WIDTH - STAIR_ROOM_DEPTH_METRES
 const STAIR_ENTRANCE_CLEAR_DEPTH_METRES := STAIR_ROOM_DEPTH_METRES - STAIR_OPENING_DEPTH_METRES
 const STAIR_OPENING_MIN_Z := STAIR_ROOM_REAR_Z
 const STAIR_OPENING_MAX_Z := STAIR_OPENING_MIN_Z + STAIR_OPENING_DEPTH_METRES
@@ -533,7 +529,6 @@ var stair_end_x := STAIR_END_X
 var stair_opening_min_x := STAIR_OPENING_MIN_X
 var stair_opening_max_x := STAIR_OPENING_MAX_X
 var floor_count := FLOOR_COUNT
-var building_shape := DEFAULT_BUILDING_SHAPE
 var rooms_per_floor := DEFAULT_ROOMS_PER_FLOOR
 var room_door_type := "Push/Pull"
 var door_design := "Metal"
@@ -565,11 +560,6 @@ func _sync_footprint_derived_values() -> void:
 	building_size.y = clampf(roundf(building_size.y / 2.0) * 2.0, 10.0, 400.0)
 	var required_map_width := building_size.x + 24.0
 	var required_map_depth := building_size.y + 24.0
-	if building_shape == "Circle":
-		# The circular shell circumscribes the unchanged rectangular interior plan.
-		var shell_diameter := CircularBuildingGeneratorScript.get_shell_radius(building_size) * 2.0
-		required_map_width = maxf(required_map_width, shell_diameter + 24.0)
-		required_map_depth = maxf(required_map_depth, shell_diameter + 24.0)
 	map_size = Vector2(maxf(MAP_SIZE.x, required_map_width), maxf(MAP_SIZE.y, required_map_depth))
 	map_half = map_size * 0.5
 	stair_start_x = STAIR_START_X
@@ -666,7 +656,6 @@ func can_support_vertical_access(
 	requested_floor_count: int,
 	requested_depth: float = -1.0,
 	requested_width: float = -1.0,
-	_requested_shape: String = "",
 	requested_elevator_count: int = -1,
 	requested_staircase_count: int = -1,
 	requested_corridor_layout: String = ""
@@ -694,7 +683,7 @@ func can_support_rooms_per_floor(requested_rooms_per_floor: int, requested_width
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.can_support_rooms_per_floor(
-		requested_rooms_per_floor, effective_width, effective_depth, building_shape,
+		requested_rooms_per_floor, effective_width, effective_depth,
 		stairs_enabled, elevator_count, staircase_count, corridor_layout
 	)
 
@@ -703,7 +692,7 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 	var effective_width := building_size.x if requested_width <= 0.0 else requested_width
 	var effective_depth := building_size.y if requested_depth <= 0.0 else requested_depth
 	return BuildingEngineScript.get_max_supported_rooms_per_floor(
-		effective_width, effective_depth, building_shape,
+		effective_width, effective_depth,
 		stairs_enabled, elevator_count, staircase_count, corridor_layout
 	)
 
@@ -845,7 +834,7 @@ func _build_elevator_system() -> void:
 			lift.set_meta("excluded_from_normal_room_count", true)
 			lift.set("floor_count", floor_count)
 			elevator_room.add_child(lift)
-			var elevator_footprint_width := minf(building_size.x, building_size.y) if building_shape == "Circle" else building_size.x
+			var elevator_footprint_width := building_size.x
 			lift.call("initialize", player, elevator_footprint_width, true)
 			elevator_systems.append(lift)
 		if not elevator_systems.is_empty():
@@ -880,16 +869,6 @@ func _get_elevator_system_for_node(target: Node) -> Node3D:
 
 func _build_automatic_roof(building: Node3D) -> void:
 	if not is_instance_valid(building):
-		return
-	if building_shape == "Circle":
-		var circle_roof_required := floor_count >= 1 and floor_count <= 4
-		building.set_meta("automatic_roof_required", circle_roof_required)
-		building.set_meta("roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
-		if circle_roof_required:
-			CircularBuildingGeneratorScript.append_circular_roof(self, building)
-		else:
-			building.set_meta("roof_generated", false)
-			building.set_meta("roof_profile", "open_skyscraper_top")
 		return
 	var roof_required := floor_count >= 1 and floor_count <= 4
 	building.set_meta("automatic_roof_required", roof_required)
@@ -978,23 +957,10 @@ func _build_worksite_floor() -> void:
 	var floor_visual := MeshInstance3D.new()
 	floor_visual.name = "TestFactoryWorksiteFloor"
 
-	# Keep the ground outside the true building footprint. Square buildings leave
-	# their rectangular plan empty; Circle buildings leave the full circular shell
-	# envelope empty, including the curved extensions beyond the original rectangle.
+	# Keep the ground outside the rectangular building footprint.
 	var ground_half_width := building_size.x * 0.5
 	var ground_half_depth := building_size.y * 0.5
 	var ground_map_size := map_size
-	if building_shape == "Circle":
-		var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
-		ground_half_width = shell_radius
-		ground_half_depth = shell_radius
-		# The Circle shell is wider than the original rectangular footprint.
-		# Preserve the full entry approach and spawn area outside that shell.
-		var required_ground_half_extent := shell_radius + CIRCULAR_APPROACH_GROUND_MARGIN_METRES
-		ground_map_size = Vector2(
-			maxf(map_size.x, required_ground_half_extent * 2.0),
-			maxf(map_size.y, required_ground_half_extent * 2.0)
-		)
 	var outer_x := (ground_map_size.x - ground_half_width * 2.0) * 0.5
 	var outer_z := (ground_map_size.y - ground_half_depth * 2.0) * 0.5
 	var side_center_x := ground_half_width + outer_x * 0.5
@@ -1008,45 +974,9 @@ func _build_worksite_floor() -> void:
 
 	var ground_geometry := SurfaceTool.new()
 	ground_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if building_shape == "Circle":
-		# Fill the space between the real circular footprint and the surrounding
-		# rectangular worksite ground, without leaving corner gaps.
-		var radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
-		# Fill only the four corner wedges between the circular shell and its
-		# bounding square; the four outer ground strips continue beyond that square.
-		var half_width := ground_half_width
-		var half_depth := ground_half_depth
-		var ring_segments := 128
-		for segment_index in range(ring_segments):
-			var angle_a := TAU * float(segment_index) / float(ring_segments)
-			var angle_b := TAU * float(segment_index + 1) / float(ring_segments)
-			var direction_a := Vector2(cos(angle_a), sin(angle_a))
-			var direction_b := Vector2(cos(angle_b), sin(angle_b))
-			var distance_a := minf(
-				half_width / maxf(0.0001, absf(direction_a.x)),
-				half_depth / maxf(0.0001, absf(direction_a.y))
-			)
-			var distance_b := minf(
-				half_width / maxf(0.0001, absf(direction_b.x)),
-				half_depth / maxf(0.0001, absf(direction_b.y))
-			)
-			var inner_a := direction_a * radius
-			var inner_b := direction_b * radius
-			var outer_a := direction_a * distance_a
-			var outer_b := direction_b * distance_b
-			ground_geometry.add_vertex(Vector3(inner_a.x, 0.0, inner_a.y))
-			ground_geometry.add_vertex(Vector3(outer_b.x, 0.0, outer_b.y))
-			ground_geometry.add_vertex(Vector3(outer_a.x, 0.0, outer_a.y))
-			ground_geometry.add_vertex(Vector3(inner_a.x, 0.0, inner_a.y))
-			ground_geometry.add_vertex(Vector3(inner_b.x, 0.0, inner_b.y))
-			ground_geometry.add_vertex(Vector3(outer_b.x, 0.0, outer_b.y))
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "TestFactoryGroundCollider"
 	ground_body.set_meta("ground_map_dimensions_metres", ground_map_size)
-	ground_body.set_meta(
-		"circular_approach_ground_margin_metres",
-		CIRCULAR_APPROACH_GROUND_MARGIN_METRES if building_shape == "Circle" else 0.0
-	)
 	ground_body.position.y = -0.5
 
 	for region_index in range(ground_regions.size()):
@@ -1079,13 +1009,6 @@ func _build_worksite_floor() -> void:
 		push_error("[TestFactory] Ground perimeter mesh could not be generated.")
 		return
 	floor_visual.mesh = ground_mesh
-	if building_shape == "Circle":
-		var circular_ground_collision := CollisionShape3D.new()
-		circular_ground_collision.name = "CircularWorksiteGroundCollision"
-		circular_ground_collision.position.y = 0.5
-		circular_ground_collision.shape = ground_mesh.create_trimesh_shape()
-		ground_body.add_child(circular_ground_collision)
-
 	var floor_material := StandardMaterial3D.new()
 	floor_material.albedo_color = Color("#69735F")
 	floor_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -1139,8 +1062,7 @@ func _build_environment() -> void:
 
 
 func _get_building_front_edge_metres() -> float:
-	return CircularBuildingGeneratorScript.get_shell_radius(building_size) if building_shape == "Circle" else building_size.y * 0.5
-
+	return building_size.y * 0.5
 
 func _update_entrance_approach_positions() -> void:
 	var approach_z := _get_building_front_edge_metres() + 4.0
@@ -1703,12 +1625,6 @@ func _build_test_factory_building() -> void:
 	building.set_meta("footprint_metres", building_size)
 	building.set_meta("footprint_width_metres", building_size.x)
 	building.set_meta("footprint_depth_metres", building_size.y)
-	building.set_meta("building_shape", building_shape)
-	building.set_meta("building_shape_generator", "CircularBuildingGenerator" if building_shape == "Circle" else "SquareBuildingGenerator")
-	building.set_meta("building_shape_generator_version", 1)
-	building.set_meta("circular_footprint_enabled", false)
-	building.set_meta("circular_central_void", false)
-	building.set_meta("building_shape_geometry_profile", "native_circular_perimeter_with_orthogonal_shared_interior" if building_shape == "Circle" else "orthogonal_square_footprint")
 	building.set_meta("map_dimensions_metres", map_size)
 	building.set_meta("floor_count", floor_count)
 	var building_floor_features := BuildingEngineScript.get_floor_function_availability(floor_count)
@@ -2286,43 +2202,6 @@ func _build_test_factory_building() -> void:
 
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, rear_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
 		_append_floor_regions_to_geometry(room_floor_finish_geometry, floor_y, front_floor_regions, true, open_bottom_slab_mesh, stair_surface_plane)
-		if building_shape == "Circle":
-			for region in rear_floor_regions:
-				if is_equal_approx(region.position.y, -building_size.y * 0.5):
-					_append_circular_room_floor_extension(room_floor_geometry, floor_y, region.position.x, region.end.x, false, false)
-					_append_circular_room_floor_extension(room_floor_finish_geometry, floor_y, region.position.x, region.end.x, false, true)
-			for region in front_floor_regions:
-				if is_equal_approx(region.end.y, building_size.y * 0.5):
-					_append_circular_room_floor_extension(room_floor_geometry, floor_y, region.position.x, region.end.x, true, false)
-					_append_circular_room_floor_extension(room_floor_finish_geometry, floor_y, region.position.x, region.end.x, true, true)
-			for region in rear_floor_regions:
-				if is_equal_approx(region.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
-					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
-				if is_equal_approx(region.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
-					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
-			for region in front_floor_regions:
-				if is_equal_approx(region.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
-					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
-				if is_equal_approx(region.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(room_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
-					_append_circular_room_side_floor_extension(room_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
-			for region in corridor_spine_regions:
-				if is_equal_approx(region.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, region.position.y, region.end.y, false, false)
-					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, region.position.y, region.end.y, false, true)
-				if is_equal_approx(region.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, region.position.y, region.end.y, true, false)
-					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, region.position.y, region.end.y, true, true)
-			for branch_rect in corridor_branches:
-				if is_equal_approx(branch_rect.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, false, false)
-					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, false, true)
-				if is_equal_approx(branch_rect.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(corridor_floor_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, true, false)
-					_append_circular_room_side_floor_extension(corridor_floor_finish_geometry, floor_y, branch_rect.position.y, branch_rect.end.y, true, true)
 		_append_floor_regions_to_geometry(corridor_floor_finish_geometry, floor_y,
 			corridor_spine_regions,
 			true, open_bottom_slab_mesh, stair_surface_plane)
@@ -3381,34 +3260,7 @@ func _build_test_factory_building() -> void:
 	set_meta("building_collision_body_count", 1)
 	set_meta("building_door_collision_body_count", 2)
 
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.configure_factory(self, building_size)
-		CircularBuildingGeneratorScript.configure_building(building, building_size)
-	else:
-		set_meta("circular_building_geometry_generated", false)
-		SquareBuildingGeneratorScript.configure_building(building, building_size)
-
-
-func _get_circular_generator_options() -> Dictionary:
-	return {
-		"wall_thickness": WALL_THICKNESS, "wall_height": WALL_HEIGHT,
-		"window_bottom": WINDOW_BOTTOM, "window_height": WINDOW_HEIGHT,
-		"door_height": DOOR_HEIGHT, "balcony_door_width": BALCONY_DOOR_WIDTH,
-		"balcony_door_height": BALCONY_DOOR_HEIGHT,
-		"cladding_thickness": INTERIOR_WALL_CLADDING_THICKNESS,
-		"floor_embed": FLOOR_BASE_EMBED_DEPTH, "floor_height": FLOOR_TO_FLOOR_HEIGHT,
-		"floor_slab": FLOOR_SLAB_THICKNESS,
-		"floor_finish_offset": FLOOR_FINISH_SURFACE_OFFSET,
-		"ceiling_join_overlap": CEILING_WALL_JOIN_OVERLAP_METRES, "long_pier_width": LONG_FACADE_PIER_WIDTH,
-		"frame_width": WINDOW_FRAME_WIDTH, "frame_depth": WINDOW_FRAME_DEPTH,
-		"track_height": WINDOW_TRACK_HEIGHT, "track_depth": WINDOW_TRACK_DEPTH,
-		"seal_width": WINDOW_SEAL_WIDTH, "seal_depth": WINDOW_SEAL_DEPTH,
-		"sill_height": WINDOW_SILL_DRIP_HEIGHT, "sill_depth": WINDOW_SILL_DRIP_DEPTH,
-		"balcony_width": BALCONY_WIDTH, "balcony_depth": BALCONY_DEPTH,
-		"balcony_slab": BALCONY_SLAB_THICKNESS, "balcony_rail": BALCONY_RAILING_HEIGHT,
-		"balcony_glass_bottom": BALCONY_GLASS_BOTTOM,
-		"balcony_glass_height": BALCONY_GLASS_HEIGHT
-	}
+	SquareBuildingGeneratorScript.configure_building(building, building_size)
 
 
 func _append_generated_opening_wall(
@@ -3417,55 +3269,23 @@ func _append_generated_opening_wall(
 	entry_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0,
 	has_elevator: bool = false, balcony_doors: Array = [], has_stair: bool = false
 ) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_opening_wall(
-			self, tool, axis, fixed_position, start, finish, windows, has_entry,
-			entry_center, wall_height, floor_y, has_elevator, balcony_doors, has_stair,
-			_get_circular_generator_options()
-		)
-	else:
-		SquareBuildingGeneratorScript.append_opening_wall(
-			self, tool, unit_box, axis, fixed_position, start, finish, windows,
-			has_entry, entry_center, wall_height, floor_y, has_elevator, balcony_doors, has_stair
-		)
-
+	SquareBuildingGeneratorScript.append_opening_wall(self, tool, unit_box, axis, fixed_position, start, finish, windows, has_entry, entry_center, wall_height, floor_y, has_elevator, balcony_doors, has_stair)
 
 func _append_generated_inner_cladding(
 	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
 	start: float, finish: float, windows: Array, has_entry: bool,
 	entry_center: float, floor_y: float, balcony_doors: Array = []
 ) -> int:
-	if building_shape == "Circle":
-		return CircularBuildingGeneratorScript.append_inner_cladding(
-			self, tool, axis, fixed_position, start, finish, windows, has_entry,
-			entry_center, floor_y, balcony_doors, _get_circular_generator_options()
-		)
-	return SquareBuildingGeneratorScript.append_inner_cladding(
-		self, tool, unit_box, axis, fixed_position, start, finish, windows,
-		has_entry, entry_center, floor_y, balcony_doors
-	)
-
+	return SquareBuildingGeneratorScript.append_inner_cladding(self, tool, unit_box, axis, fixed_position, start, finish, windows, has_entry, entry_center, floor_y, balcony_doors)
 
 func _append_generated_window_frames(tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float, centers: Array, floor_y: float) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_window_frames(self, tool, unit_box, axis, fixed_position, centers, floor_y, _get_circular_generator_options())
-	else:
-		SquareBuildingGeneratorScript.append_window_frames(self, tool, unit_box, axis, fixed_position, centers, floor_y)
-
+	SquareBuildingGeneratorScript.append_window_frames(self, tool, unit_box, axis, fixed_position, centers, floor_y)
 
 func _append_generated_window_details(tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float, centers: Array, floor_y: float) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_window_details(self, tool, unit_box, axis, fixed_position, centers, floor_y, _get_circular_generator_options())
-	else:
-		SquareBuildingGeneratorScript.append_window_details(self, tool, unit_box, axis, fixed_position, centers, floor_y)
-
+	SquareBuildingGeneratorScript.append_window_details(self, tool, unit_box, axis, fixed_position, centers, floor_y)
 
 func _append_generated_balcony_visuals(deck: SurfaceTool, metal: SurfaceTool, glass: SurfaceTool, collision: SurfaceTool, unit_box: BoxMesh) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_balcony_visuals(self, deck, metal, glass, collision, unit_box, _get_circular_generator_options())
-	else:
-		SquareBuildingGeneratorScript.append_balcony_visuals(self, deck, metal, glass, collision, unit_box)
-
+	SquareBuildingGeneratorScript.append_balcony_visuals(self, deck, metal, glass, collision, unit_box)
 
 func _append_partition_detail_run(
 	tool: SurfaceTool,
@@ -3577,9 +3397,6 @@ func _append_flat_ceiling_geometry(
 			else:
 				room_bounds = Rect2(Vector2(left_x, row_outer_z), Vector2(right_x - left_x, row_inner_z - row_outer_z))
 			_append_flat_ceiling_region(geometry, room_bounds, ceiling_y, floor_index, unit_plane)
-			if building_shape == "Circle":
-				_append_circular_room_flat_ceiling_extension(geometry, ceiling_y, left_x, right_x, is_front_row)
-
 	var corridor_join := CEILING_WALL_JOIN_OVERLAP_METRES
 	var corridor_bounds := Rect2(
 		Vector2(outer_x_min, -CORRIDOR_HALF_WIDTH - corridor_join),
@@ -3624,14 +3441,6 @@ func _append_flat_ceiling_geometry(
 		})
 	set_meta("flat_ceiling_branch_generation_debug", branch_debug_records)
 
-	if building_shape == "Circle":
-		_append_circular_room_side_flat_ceiling_extension(
-			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, false
-		)
-		_append_circular_room_side_flat_ceiling_extension(
-			geometry, ceiling_y, corridor_bounds.position.y, corridor_bounds.end.y, true
-		)
-
 	# Keep the continuous ceiling plane. Add the raised plaster geometry to
 	# this same batch so no separate POP objects or render calls are created.
 	var room_frame_count := 0
@@ -3649,13 +3458,6 @@ func _append_flat_ceiling_geometry(
 			var center_z := (row_min_z + row_max_z) * 0.5
 			var frame_width := minf(room_right - room_left - 0.12, 5.6)
 			var frame_depth := minf(row_max_z - row_min_z, frame_width * 1.22)
-			if building_shape == "Circle":
-				var safe_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size) - WALL_THICKNESS - 0.42
-				var far_corner_radius := Vector2(absf(center_x) + frame_width * 0.5, absf(center_z) + frame_depth * 0.5).length()
-				if far_corner_radius > safe_radius and far_corner_radius > 0.001:
-					var radius_scale := safe_radius / far_corner_radius
-					frame_width *= radius_scale
-					frame_depth *= radius_scale
 			if frame_width >= 2.45 and frame_depth >= 2.45:
 				if _append_three_tier_raised_ceiling_frame(
 					geometry, unit_box, center_x, center_z, frame_width, frame_depth, ceiling_y
@@ -4413,13 +4215,6 @@ func _append_switchback_stair_geometry(tool: SurfaceTool, unit_box: BoxMesh, flo
 
 func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 	var collision_count := 0
-	var circular_extension_tool: SurfaceTool = null
-	if building_shape == "Circle":
-		# The box colliders below cover the original rectangular footprint. Build
-		# the curved perimeter extensions into one additional shared mesh collider
-		# using the exact same geometry helper as the visible structural slabs.
-		circular_extension_tool = SurfaceTool.new()
-		circular_extension_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for floor_index in range(floor_count):
 		var floor_y := float(floor_index) * FLOOR_TO_FLOOR_HEIGHT
 		var core_exclusions: Array[Rect2] = []
@@ -4439,64 +4234,6 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 		var front_regions := _get_floor_rectangular_regions(
 			CORRIDOR_HALF_WIDTH, building_size.y * 0.5, front_exclusions
 		)
-		if circular_extension_tool != null:
-			# Front/rear room rows extend beyond the rectangular footprint to the
-			# curved shell. Preserve each real region and any corridor/core gaps.
-			for region in rear_regions:
-				if is_equal_approx(region.position.y, -building_size.y * 0.5):
-					_append_circular_room_floor_extension(
-						circular_extension_tool, floor_y, region.position.x,
-						region.end.x, false, false
-					)
-			for region in front_regions:
-				if is_equal_approx(region.end.y, building_size.y * 0.5):
-					_append_circular_room_floor_extension(
-						circular_extension_tool, floor_y, region.position.x,
-						region.end.x, true, false
-					)
-			# Continue the side perimeter extensions along every room region.
-			for region in rear_regions:
-				if is_equal_approx(region.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, region.position.y,
-						region.end.y, false, false
-					)
-				if is_equal_approx(region.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, region.position.y,
-						region.end.y, true, false
-					)
-			for region in front_regions:
-				if is_equal_approx(region.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, region.position.y,
-						region.end.y, false, false
-					)
-				if is_equal_approx(region.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, region.position.y,
-						region.end.y, true, false
-					)
-			# The central corridor and its branches also meet the circular shell.
-			_append_circular_room_side_floor_extension(
-				circular_extension_tool, floor_y, -CORRIDOR_HALF_WIDTH,
-				CORRIDOR_HALF_WIDTH, false, false
-			)
-			_append_circular_room_side_floor_extension(
-				circular_extension_tool, floor_y, -CORRIDOR_HALF_WIDTH,
-				CORRIDOR_HALF_WIDTH, true, false
-			)
-			for branch_rect in branch_rectangles:
-				if is_equal_approx(branch_rect.position.x, -building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, branch_rect.position.y,
-						branch_rect.end.y, false, false
-					)
-				if is_equal_approx(branch_rect.end.x, building_size.x * 0.5):
-					_append_circular_room_side_floor_extension(
-						circular_extension_tool, floor_y, branch_rect.position.y,
-						branch_rect.end.y, true, false
-					)
 		var region_index := 0
 		for region in rear_regions:
 			if _add_floor_plate_collision_box(
@@ -4535,24 +4272,6 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			):
 				collision_count += 1
 			region_index += 1
-	if circular_extension_tool != null:
-		var circular_extension_mesh := circular_extension_tool.commit()
-		if circular_extension_mesh != null and circular_extension_mesh.get_surface_count() > 0:
-			var circular_extension_shape := circular_extension_mesh.create_trimesh_shape()
-			if circular_extension_shape != null:
-				var circular_extension_collision := CollisionShape3D.new()
-				circular_extension_collision.name = "CircularFloorPerimeterExtensionCollision"
-				circular_extension_collision.shape = circular_extension_shape
-				collision_body.add_child(circular_extension_collision)
-				collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 1)
-				collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", true)
-			else:
-				collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 0)
-				collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", false)
-				push_error("[TestFactory] Circular floor perimeter extension collision mesh could not be converted to a trimesh shape.")
-		else:
-			collision_body.set_meta("circular_floor_perimeter_extension_collision_shape_count", 0)
-			collision_body.set_meta("circular_floor_perimeter_extension_collision_enabled", false)
 	return collision_count
 
 
@@ -4710,11 +4429,8 @@ func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
 	return records
 
 
-func _facade_surface_distance(axis: int, fixed_position: float, from_along: float, to_along: float) -> float:
-	if building_shape != "Circle":
-		return absf(to_along - from_along)
-	return CircularBuildingGeneratorScript.get_arc_distance(axis, fixed_position, from_along, to_along, building_size)
-
+func _facade_surface_distance(_axis: int, _fixed_position: float, from_along: float, to_along: float) -> float:
+	return absf(to_along - from_along)
 
 func _facade_pier_clears_openings(
 	axis: int,
@@ -4838,9 +4554,6 @@ func _append_stage_3_1_architectural_identity(
 	graphite_tool: SurfaceTool,
 	unit_box: BoxMesh
 ) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_architectural_identity(self, graphite_tool, unit_box, _get_circular_generator_options())
-		return
 	var pier_height := building_total_height - FLOOR_SLAB_THICKNESS
 	var pier_center_y := pier_height * 0.5 - FLOOR_BASE_EMBED_DEPTH
 	var front_back_z := building_size.y * 0.5 + 0.26
@@ -5344,8 +5057,6 @@ func _set_entrance_door_leaf_open(leaf_index: int, open: bool) -> void:
 	if room_door_type == "Sliding":
 		var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
 		var target_position := Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22)
-		if building_shape == "Circle":
-			target_position = CircularBuildingGeneratorScript.map_perimeter_point(target_position, building_size)
 		tween.tween_property(
 			door_leaf, "position",
 			target_position,
@@ -5799,27 +5510,6 @@ func _append_planar_mesh_triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: 
 	tool.add_vertex(c)
 
 
-func _append_circular_room_floor_extension(tool: SurfaceTool, floor_y: float, left_x: float, right_x: float, is_front_row: bool, finish_only: bool) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_room_floor_extension(self, tool, floor_y, left_x, right_x, is_front_row, finish_only, _get_circular_generator_options())
-
-
-func _append_circular_room_flat_ceiling_extension(tool: SurfaceTool, ceiling_y: float, left_x: float, right_x: float, is_front_row: bool) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_room_flat_ceiling_extension(self, tool, ceiling_y, left_x, right_x, is_front_row, _get_circular_generator_options())
-
-
-func _append_circular_room_side_floor_extension(tool: SurfaceTool, floor_y: float, start_z: float, finish_z: float, is_right_side: bool, finish_only: bool) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_room_side_floor_extension(self, tool, floor_y, start_z, finish_z, is_right_side, finish_only, _get_circular_generator_options())
-
-
-func _append_circular_room_side_flat_ceiling_extension(tool: SurfaceTool, ceiling_y: float, start_z: float, finish_z: float, is_right_side: bool) -> void:
-	if building_shape == "Circle":
-		CircularBuildingGeneratorScript.append_room_side_flat_ceiling_extension(self, tool, ceiling_y, start_z, finish_z, is_right_side, _get_circular_generator_options())
-
-
-
 func _append_room_row_dividers(
 	wall_tool: SurfaceTool,
 	detail_tool: SurfaceTool,
@@ -5833,13 +5523,6 @@ func _append_room_row_dividers(
 	for index in range(room_layout.size() - 1):
 		var divider_x := float(room_layout[index]["right_x"])
 		var resolved_end_z := row_end_z
-		if building_shape == "Circle":
-			# Keep each room divider straight and at its original X coordinate.
-			# Extend only its outer endpoint until it meets the curved inner shell.
-			var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
-			var boundary_z := sqrt(maxf(0.0, shell_radius * shell_radius - divider_x * divider_x))
-			var z_sign := -1.0 if row_end_z < 0.0 else 1.0
-			resolved_end_z = z_sign * maxf(absf(row_start_z) + 0.2, boundary_z - WALL_THICKNESS * 0.5)
 		_append_axis_box(wall_tool, unit_box, 1, divider_x, row_start_z, resolved_end_z,
 			PARTITION_HEIGHT, PARTITION_HEIGHT * 0.5, PARTITION_THICKNESS, partition_y)
 		_append_partition_detail_run(detail_tool, unit_box, floor_y,
@@ -7814,18 +7497,6 @@ func _get_balcony_door_leaf_transform(balcony_index: int, leaf_index: int, progr
 	var balcony: Dictionary = balcony_data[balcony_index]
 	var center_x := float(balcony.get("center_along_wall", 0.0))
 	var floor_y := float(balcony.get("floor_y", 0.0))
-	if balcony.has("circular_door_center"):
-		var circular_center: Vector3 = balcony["circular_door_center"]
-		var circular_basis: Basis = balcony["circular_door_basis"]
-		circular_basis = circular_basis.orthonormalized()
-		var circular_side := -1.0 if leaf_index == 0 else 1.0
-		var circular_moving_panel := int(balcony_door_moving_panel_indices.get(balcony_index, 0))
-		var circular_slide_direction := float(balcony_door_slide_directions.get(balcony_index, 1.0))
-		var circular_slide := BALCONY_DOOR_SLIDE_DISTANCE * clampf(progress, 0.0, 1.0) * circular_slide_direction if leaf_index == circular_moving_panel else 0.0
-		var circular_track_offset := BALCONY_DOOR_TRACK_OFFSET if leaf_index == 0 else -BALCONY_DOOR_TRACK_OFFSET
-		var circular_position := circular_center + circular_basis.x * (circular_side * BALCONY_DOOR_WIDTH * 0.25 + circular_slide)
-		circular_position += circular_basis.z * (WALL_THICKNESS * 0.5 + 0.075 + circular_track_offset)
-		return Transform3D(circular_basis, circular_position)
 	var wall_z := float(balcony.get("fixed_wall_position", building_size.y * 0.5))
 	var outward := signf(wall_z)
 	var leaf_width := BALCONY_DOOR_WIDTH * 0.5
@@ -9808,10 +9479,6 @@ func _record_build_configuration_failure(stage: String, message: String, request
 	return false
 
 
-func supports_building_shape(shape: String) -> bool:
-	return BuildingShapeProfiles.SHAPES.has(shape)
-
-
 func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("last_build_configuration_failure", "")
 	set_meta("last_build_configuration_failure_stage", "")
@@ -9819,7 +9486,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var requested_rooms_per_floor := int(requested_configuration.get("rooms_per_floor", rooms_per_floor))
 	var requested_building_width := float(requested_configuration.get("building_width_metres", building_size.x))
 	var requested_building_depth := float(requested_configuration.get("building_depth_metres", building_size.y))
-	var requested_building_shape := str(requested_configuration.get("building_shape", building_shape))
 	var requested_door_type := str(requested_configuration.get("door_type", room_door_type))
 	var requested_door_design := str(requested_configuration.get("door_design", door_design))
 	var requested_building_body_type := str(requested_configuration.get("building_body_type", building_body_type))
@@ -9920,7 +9586,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	while (
 		not can_support_vertical_access(
 			requested_floor_count, requested_building_depth, requested_building_width,
-			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		and (requested_building_width < 400.0 or requested_building_depth < 400.0)
 	):
@@ -9928,11 +9594,11 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 		var can_expand_depth := requested_building_depth + 2.0 <= 400.0
 		var width_candidate_supported := can_expand_width and can_support_vertical_access(
 			requested_floor_count, requested_building_depth, requested_building_width + 2.0,
-			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		var depth_candidate_supported := can_expand_depth and can_support_vertical_access(
 			requested_floor_count, requested_building_depth + 2.0, requested_building_width,
-			requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 		if width_candidate_supported:
 			requested_building_width += 2.0
@@ -9945,7 +9611,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 				requested_building_depth += 2.0
 	if not can_support_vertical_access(
 		requested_floor_count, requested_building_depth, requested_building_width,
-		requested_building_shape, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	):
 		return _record_build_configuration_failure("vertical_access_capacity", "No supported stairwell layout fits within the maximum building footprint.", requested_configuration)
 	var automatic_adjustments: Array[String] = []
@@ -9964,8 +9630,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	# previous floor count. In particular, a one-floor 10 × 10 m building has
 	# no stairwell reservation even when rebuilding from a multi-floor preview.
 	var maximum_supported_rooms := BuildingEngineScript.get_max_supported_rooms_per_floor(
-		requested_building_width, requested_building_depth, requested_building_shape,
-		requested_stairs_enabled, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		requested_building_width, requested_building_depth, requested_stairs_enabled, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _record_build_configuration_failure("room_capacity_validation", "This footprint cannot accommodate the minimum room width, depth and required circulation space.", requested_configuration)
@@ -10001,8 +9666,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	var next_interior_gradient_color := Color.from_string("#" + interior_gradient_hex, interior_paint_gradient_color)
 	var next_floor_color := Color.from_string("#" + floor_hex, floor_color)
 	var structure_changed := (
-		requested_building_shape != building_shape
-		or requested_floor_count != floor_count
+		requested_floor_count != floor_count
 		or requested_rooms_per_floor != rooms_per_floor
 		or not is_equal_approx(requested_building_width, building_size.x)
 		or not is_equal_approx(requested_building_depth, building_size.y)
@@ -10112,7 +9776,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	corridor_layout = requested_corridor_layout
 	rooms_per_floor = requested_rooms_per_floor
 	building_size = Vector2(requested_building_width, requested_building_depth)
-	building_shape = requested_building_shape
 	_sync_footprint_derived_values()
 	room_door_type = requested_door_type
 	door_design = requested_door_design
@@ -10184,7 +9847,6 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	set_meta("building_engine_rooms_per_floor", rooms_per_floor)
 	set_meta("building_engine_building_width_metres", building_size.x)
 	set_meta("building_engine_building_depth_metres", building_size.y)
-	set_meta("building_engine_building_shape", building_shape)
 	set_meta("map_dimensions_metres", map_size)
 	set_meta("building_footprint_metres", building_size)
 	set_meta("building_engine_door_type", room_door_type)
@@ -10253,7 +9915,6 @@ func _open_building_worksite() -> void:
 		balcony_enabled,
 		balcony_density,
 		building_body_type,
-		building_shape,
 		exterior_paint_gradient_enabled,
 		"#" + exterior_paint_gradient_color.to_html(false).to_upper(),
 		exterior_paint_gradient_direction,

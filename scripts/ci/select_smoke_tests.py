@@ -12,8 +12,6 @@ from pathlib import Path
 
 ALL_TEST_JOBS = (
     "camera-worksite-smoke",
-    "building-worksite-shape-smoke",
-    "circular-building-smoke",
     "facade-opening-clearance-smoke",
     "building-internal-layout-smoke",
     "skyscraper-blue-glass-smoke",
@@ -41,24 +39,11 @@ ALL_TEST_JOBS = (
 # Keep these rules conservative: unknown game-code paths fall back to the
 # complete suite rather than silently skipping a potentially relevant test.
 RULES: dict[str, tuple[str, ...]] = {
-    "building-worksite-shape-smoke": (
+    "building-worksite-square-only-smoke": (
         "scripts/world/building_engine.gd",
-        "scripts/world/building_shape_profiles.gd",
         "scripts/world/building_worksite.gd",
-        "scenes/building_worksite.tscn",
-        "scripts/tests/building_shape_picker_smoke.gd",
-    ),
-    "circular-building-smoke": (
-        "scripts/world/building_engine.gd",
-        "scripts/world/building_shape_profiles.gd",
-        "scripts/world/building_internal_layout.gd",
-        "scripts/world/circular_building_generator.gd",
-        "scripts/world/square_building_generator.gd",
         "scripts/world/test_factory.gd",
-        "scripts/world/test_factory_elevator_system.gd",
-        "scenes/test_factory.tscn",
-        "scripts/tests/circular_building_smoke.gd",
-        "scripts/tests/test_factory_smoke.gd",
+        "scripts/tests/building_worksite_smoke.gd",
     ),
     "facade-opening-clearance-smoke": (
         "scripts/world/building_engine.gd",
@@ -74,7 +59,6 @@ RULES: dict[str, tuple[str, ...]] = {
     "building-internal-layout-smoke": (
         "scripts/world/building_engine.gd",
         "scripts/world/building_internal_layout.gd",
-        "scripts/world/building_shape_profiles.gd",
         "scripts/world/test_factory.gd",
         "scripts/world/test_factory_elevator_system.gd",
         "scenes/test_factory.tscn",
@@ -362,8 +346,7 @@ def run_self_tests() -> None:
         (
             ["scripts/world/building_engine.gd"],
             {
-                "building-worksite-shape-smoke",
-                "circular-building-smoke",
+                "building-worksite-square-only-smoke",
                 "facade-opening-clearance-smoke",
                 "building-internal-layout-smoke",
             },
@@ -380,8 +363,8 @@ def run_self_tests() -> None:
             {"api-client-session-smoke"},
         ),
         (
-            ["scripts/tests/circular_building_smoke.gd"],
-            {"circular-building-smoke"},
+            ["scripts/tests/building_worksite_smoke.gd"],
+            {"building-worksite-square-only-smoke"},
         ),
         (
             ["README.md"],

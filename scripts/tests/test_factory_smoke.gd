@@ -411,11 +411,10 @@ func _run_test_factory_test() -> void:
 		or not factory_source.contains("interior_collision_geometry.append_from(room_floor_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("interior_collision_geometry.append_from(corridor_floor_mesh, 0, Transform3D.IDENTITY)")
 		or not factory_source.contains("interior_collision_geometry.append_from(interior_wall_mesh, 0, Transform3D.IDENTITY)")
-		or not factory_source.contains("CircularFloorPerimeterExtensionCollision")
 		or not factory_source.contains("func _add_stair_ramp_collision(")
 		or factory_source.contains("shell_collision_geometry.append_from(combined_mesh, 0, Transform3D.IDENTITY)")
 	):
-		_fail("Window glazing must remain in the shell collider, circular floor extensions need dedicated collision, and the original ramp-based stair collision must remain.")
+		_fail("Window glazing must remain in the shell collider and the original ramp-based stair collision must remain.")
 		return
 
 	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
@@ -585,12 +584,12 @@ func _run_test_factory_test() -> void:
 		or calculated_maximum_rooms < 12
 		or reported_maximum_rooms != calculated_maximum_rooms
 	):
-		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting. Auto=%s; sizing_mode=%s; reported_max=%d; calculated_max=%d; footprint=%s; shape=%s; elevators=%d; stairs=%d; corridor=%s." % [
+		_fail("The current footprint must derive each room's dimensions from the building footprint and selected room count, without a fixed room-size setting. Auto=%s; sizing_mode=%s; reported_max=%d; calculated_max=%d; footprint=%s; elevators=%d; stairs=%d; corridor=%s." % [
 			str(building.get_meta("room_dimensions_auto_calculated", false)),
 			str(building.get_meta("room_sizing_mode", "")),
 			reported_maximum_rooms, calculated_maximum_rooms,
 			str(building.get_meta("footprint_metres", Vector2.ZERO)),
-			str(factory.get("building_shape")), int(factory.get("elevator_count")),
+			int(factory.get("elevator_count")),
 			int(factory.get("staircase_count")), str(factory.get("corridor_layout"))
 		])
 		return

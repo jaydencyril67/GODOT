@@ -125,35 +125,24 @@ jobs:
             exit 1
           fi
 
-  building-worksite-shape-smoke:
+  building-worksite-square-only-smoke:
     needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-shape-smoke') }}
-    name: Building Worksite Square/Circle selection and two-shape catalogue
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
+    name: Building Worksite square-only configuration and UI
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Building Worksite Square and Circle shape picker regression
-      script_path: scripts/tests/building_shape_picker_smoke.gd
-      pass_marker: "BUILDING_SHAPE_PICKER_SMOKE_TEST: PASS"
-      log_name: building-shape-picker-smoke.log
-
-  circular-building-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'circular-building-smoke') }}
-    name: Live circular building mesh, interior floor and collision generation
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Circular building geometry and Square restoration
-      script_path: scripts/tests/circular_building_smoke.gd
-      pass_marker: "CIRCULAR_BUILDING_SMOKE_TEST: PASS"
-      log_name: circular-building-smoke.log
+      test_name: Building Worksite exposes no shape selector and keeps the square-only structure
+      script_path: scripts/tests/building_worksite_smoke.gd
+      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+      log_name: building-worksite-square-only-smoke.log
 
   facade-opening-clearance-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'facade-opening-clearance-smoke') }}
-    name: Facade opening clearance on Square and Circle buildings
+    name: Square facade opening clearance regression
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Facade opening clearance on Square and Circle buildings
+      test_name: Square facade pier clearance around every window, balcony door and entrance opening
       script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
       pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
       log_name: facade-opening-clearance-smoke.log

@@ -1,9 +1,6 @@
 extends RefCounted
 
-const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
-const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
-const VALID_BUILDING_SHAPES: Array = BuildingShapeProfiles.SHAPES
 ## Reusable building configuration engine.
 ## The Test Factory is the first live preview target. Building-specific targets
 ## receive one validated configuration and rebuild their generated structure.
@@ -125,7 +122,7 @@ static func _minimum_room_row_width(room_count: int, merge_lobby: bool, building
 static func _minimum_stair_reserved_room_row_width(room_count: int, building_width: float) -> float:
 	if room_count <= 0:
 		return INF
-	var usable_after_core := building_width - ROOM_EDGE_MARGIN_METRES * 2.0 - BuildingShapeProfiles.STAIR_ROOM_WIDTH_METRES
+	var usable_after_core := building_width - ROOM_EDGE_MARGIN_METRES * 2.0 - BuildingInternalLayoutScript.STAIRCASE_ROOM_WIDTH_METRES
 	if usable_after_core <= 0.0:
 		return 0.0
 	var rooms_on_wider_side := ceili(float(room_count) * 0.5)
@@ -133,13 +130,8 @@ static func _minimum_stair_reserved_room_row_width(room_count: int, building_wid
 
 
 static func can_support_rooms_per_floor(
-	room_count: int,
-	building_width: float,
-	building_depth: float,
-	shape: String = DEFAULT_BUILDING_SHAPE,
-	has_stairwell: bool = false,
-	elevator_count: int = 0,
-	staircase_count: int = -1,
+	room_count: int, building_width: float, building_depth: float,
+	has_stairwell: bool = false, elevator_count: int = 0, staircase_count: int = -1,
 	corridor_layout: String = "Straight"
 ) -> bool:
 	if room_count < MIN_ROOMS_PER_FLOOR or room_count > MAX_ROOMS_PER_FLOOR:
@@ -147,80 +139,25 @@ static func can_support_rooms_per_floor(
 	if building_width <= 0.0 or building_depth <= 0.0:
 		return false
 	var resolved_staircase_count := staircase_count if staircase_count >= 0 else (1 if has_stairwell else 0)
-	var normalized_shape := BuildingShapeProfiles.normalise(shape)
-	if normalized_shape != DEFAULT_BUILDING_SHAPE:
-		return room_count <= BuildingShapeProfiles.get_max_supported_rooms_per_floor(
-			normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES, has_stairwell
-		)
 	return room_count <= BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
-		building_width, building_depth, elevator_count, resolved_staircase_count,
-		corridor_layout, MIN_ROOM_WIDTH_METRES
+		building_width, building_depth, elevator_count, resolved_staircase_count, corridor_layout, MIN_ROOM_WIDTH_METRES
 	)
 
-
 static func get_max_supported_rooms_per_floor(
-	building_width: float,
-	building_depth: float,
-	shape: String = DEFAULT_BUILDING_SHAPE,
-	has_stairwell: bool = false,
-	elevator_count: int = 0,
-	staircase_count: int = -1,
-	corridor_layout: String = "Straight"
+	building_width: float, building_depth: float, has_stairwell: bool = false,
+	elevator_count: int = 0, staircase_count: int = -1, corridor_layout: String = "Straight"
 ) -> int:
 	if building_width <= 0.0 or building_depth <= 0.0:
 		return 0
 	var resolved_staircase_count := staircase_count if staircase_count >= 0 else (1 if has_stairwell else 0)
-	var normalized_shape := BuildingShapeProfiles.normalise(shape)
-	if normalized_shape != DEFAULT_BUILDING_SHAPE:
-		return clampi(
-			BuildingShapeProfiles.get_max_supported_rooms_per_floor(
-				normalized_shape, building_width, building_depth, MIN_ROOM_WIDTH_METRES, has_stairwell
-			),
-			0,
-			MAX_ROOMS_PER_FLOOR
-		)
 	var maximum_rooms := BuildingInternalLayoutScript.get_max_supported_rooms_per_floor(
-		building_width, building_depth, elevator_count, resolved_staircase_count,
-		corridor_layout, MIN_ROOM_WIDTH_METRES
+		building_width, building_depth, elevator_count, resolved_staircase_count, corridor_layout, MIN_ROOM_WIDTH_METRES
 	)
-	# Do not expose a room count that consumes the entire ground-floor front
-	# row and leaves no merged entrance lobby for the required entry opening.
 	while maximum_rooms >= MIN_ROOMS_PER_FLOOR and not supports_ground_floor_lobby_layout(
-		maximum_rooms, building_width, building_depth, elevator_count,
-		resolved_staircase_count, corridor_layout
+		maximum_rooms, building_width, building_depth, elevator_count, resolved_staircase_count, corridor_layout
 	):
 		maximum_rooms -= 1
 	return maximum_rooms
-
-
-var configuration: Dictionary = {
-	"building_shape": DEFAULT_BUILDING_SHAPE,
-	"floor_count": 10,
-	"rooms_per_floor": 12,
-	"building_width_metres": 48,
-	"building_depth_metres": 32,
-	"door_type": "Push/Pull",
-	"door_design": DEFAULT_DOOR_DESIGN,
-	"building_body_type": DEFAULT_BUILDING_BODY_TYPE,
-	"exterior_paint_color": DEFAULT_EXTERIOR_PAINT_COLOR,
-	"interior_paint_color": DEFAULT_INTERIOR_PAINT_COLOR,
-	"exterior_paint_gradient_enabled": false,
-	"exterior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
-	"exterior_paint_gradient_direction": 0,
-	"interior_paint_gradient_enabled": false,
-	"interior_paint_gradient_color": DEFAULT_PAINT_GRADIENT_COLOR,
-	"interior_paint_gradient_direction": 0,
-	"floor_design": DEFAULT_FLOOR_DESIGN,
-	"floor_color": DEFAULT_FLOOR_COLOR,
-	"balcony_enabled": false,
-	"balcony_density": DEFAULT_BALCONY_DENSITY,
-	"stairs_enabled": true,
-	"elevators_enabled": true,
-	"staircase_count": 1,
-	"elevator_count": 2,
-	"corridor_layout": "Straight"
-}
-
 
 func _failure_result(message: String, stage: String, incoming: Dictionary, preview_target: Node = null) -> Dictionary:
 	var lines: Array[String] = [
@@ -277,7 +214,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 			"ignored_legacy_fields": ["glass_type"]
 		}
 
-	var requested_building_shape := str(incoming.get("building_shape", configuration.get("building_shape", DEFAULT_BUILDING_SHAPE)))
 	var requested_floor_count := int(incoming.get("floor_count", configuration.get("floor_count", 10)))
 	var requested_rooms_per_floor := int(incoming.get("rooms_per_floor", configuration.get("rooms_per_floor", 12)))
 	var requested_building_width := int(incoming.get("building_width_metres", configuration.get("building_width_metres", MIN_BUILDING_WIDTH_METRES)))
@@ -323,15 +259,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		incoming.get("floor_color", configuration.get("floor_color", DEFAULT_FLOOR_COLOR))
 	)
 
-	if not VALID_BUILDING_SHAPES.has(requested_building_shape):
-		return _failure_result("Choose Square or Circle as the building structural shape.", "configuration_validation", incoming, preview_target)
-	if preview_target.has_method("supports_building_shape") and not bool(preview_target.call("supports_building_shape", requested_building_shape)):
-		return _failure_result(
-			"The selected shape is listed in the Worksite picker, but this preview target does not yet generate shape-specific geometry.",
-			"building_shape_generation",
-			incoming,
-			preview_target
-		)
 	if requested_floor_count < MIN_FLOOR_COUNT or requested_floor_count > MAX_FLOOR_COUNT:
 		return _failure_result("Choose a floor count from 1 to 30.", "configuration_validation", incoming, preview_target)
 	if requested_rooms_per_floor < MIN_ROOMS_PER_FLOOR or requested_rooms_per_floor > MAX_ROOMS_PER_FLOOR:
@@ -381,7 +308,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	if preview_target.has_method("can_support_vertical_access"):
 		can_support_requested_access = bool(preview_target.call(
 			"can_support_vertical_access", requested_floor_count, float(requested_building_depth),
-			float(requested_building_width), requested_building_shape, requested_elevator_count,
+			float(requested_building_width), requested_elevator_count,
 			requested_staircase_count, requested_corridor_layout
 		))
 	while not can_support_requested_access and (
@@ -394,7 +321,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 			requested_building_depth += BUILDING_DIMENSION_STEP_METRES
 		can_support_requested_access = bool(preview_target.call(
 			"can_support_vertical_access", requested_floor_count, float(requested_building_depth),
-			float(requested_building_width), requested_building_shape, requested_elevator_count,
+			float(requested_building_width), requested_elevator_count,
 			requested_staircase_count, requested_corridor_layout
 		))
 	if not can_support_requested_access:
@@ -426,8 +353,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		)
 	var floor_function_availability := get_floor_function_availability(requested_floor_count)
 	var maximum_supported_rooms := get_max_supported_rooms_per_floor(
-		float(requested_building_width), float(requested_building_depth), requested_building_shape,
-		false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+		float(requested_building_width), float(requested_building_depth), false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 	)
 	while maximum_supported_rooms < MIN_ROOMS_PER_FLOOR and (
 		requested_building_width < MAX_BUILDING_WIDTH_METRES
@@ -438,8 +364,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		if requested_building_depth < MAX_BUILDING_DEPTH_METRES:
 			requested_building_depth += BUILDING_DIMENSION_STEP_METRES
 		maximum_supported_rooms = get_max_supported_rooms_per_floor(
-			float(requested_building_width), float(requested_building_depth), requested_building_shape,
-			false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
+			float(requested_building_width), float(requested_building_depth), false, requested_elevator_count, requested_staircase_count, requested_corridor_layout
 		)
 	if maximum_supported_rooms < MIN_ROOMS_PER_FLOOR:
 		return _failure_result(
@@ -484,8 +409,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 		return _failure_result("Choose a valid six-digit HEX floor color.", "configuration_validation", incoming, preview_target)
 
 	var requested_configuration := {
-		"building_shape": requested_building_shape,
-		"floor_count": requested_floor_count,
+"floor_count": requested_floor_count,
 		"rooms_per_floor": requested_rooms_per_floor,
 		"building_width_metres": requested_building_width,
 		"building_depth_metres": requested_building_depth,
@@ -528,7 +452,6 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 
 	configuration = requested_configuration.duplicate(true)
 	preview_target.set_meta("building_engine_configuration", configuration.duplicate(true))
-	preview_target.set_meta("building_engine_building_shape", requested_building_shape)
 	preview_target.set_meta("building_engine_floor_count", requested_floor_count)
 	preview_target.set_meta("building_engine_rooms_per_floor", requested_rooms_per_floor)
 	preview_target.set_meta("building_engine_building_width_metres", requested_building_width)

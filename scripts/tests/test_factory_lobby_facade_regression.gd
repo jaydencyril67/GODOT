@@ -19,7 +19,6 @@ func _run_lobby_facade_regression() -> void:
 
 	var engine := BuildingEngineScript.new()
 	var result: Dictionary = engine.apply_configuration(factory, {
-		"building_shape": "Square",
 		"floor_count": 10,
 		"rooms_per_floor": 4,
 		"building_width_metres": 18,

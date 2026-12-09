@@ -13,7 +13,6 @@ class VerticalAccessAdjustmentTarget extends Node:
 		requested_floor_count: int,
 		requested_depth: float,
 		requested_width: float,
-		_requested_shape: String,
 		_requested_elevator_count: int,
 		_requested_staircase_count: int,
 		_requested_corridor_layout: String
@@ -61,12 +60,11 @@ func _run_building_worksite_test() -> void:
 		_fail("Balconies must remain disabled by default until the player enables them in the Worksite.")
 		return
 	if not bool(factory.get_meta("room_dimensions_auto_calculated", false)) or str(factory.get_meta("room_sizing_mode", "")) != "automatic_from_building_width_depth_and_selected_room_count" or int(factory.get_meta("maximum_supported_rooms_per_floor", -1)) != 22:
-		_fail("Default room-capacity metadata mismatch: auto=%s, mode=%s, max=%s, shape=%s, width=%s, depth=%s." % [
+		_fail("Default room-capacity metadata mismatch: auto=%s, mode=%s, max=%s, width=%s, depth=%s." % [
 			str(factory.get_meta("room_dimensions_auto_calculated", false)),
 			str(factory.get_meta("room_sizing_mode", "")),
 			str(factory.get_meta("maximum_supported_rooms_per_floor", -1)),
-			str(factory.get("building_shape")),
-			str(factory.get("building_size").x),
+						str(factory.get("building_size").x),
 			str(factory.get("building_size").y)
 		])
 		return
@@ -82,7 +80,7 @@ func _run_building_worksite_test() -> void:
 	var invalid_high: Dictionary = invalid_engine.apply_configuration(factory, {"floor_count": 31})
 	var invalid_rooms_low: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 1})
 	var invalid_rooms_high: Dictionary = invalid_engine.apply_configuration(factory, {"rooms_per_floor": 101})
-	var unsupported_shape: Dictionary = invalid_engine.apply_configuration(factory, {"building_shape": "Star"})
+	var legacy_shape_payload: Dictionary = invalid_engine.apply_configuration(factory, {"building_shape": "retired"})
 	var vertical_access_target := VerticalAccessAdjustmentTarget.new()
 	var adjusted_multifloor_result: Dictionary = invalid_engine.apply_configuration(
 		vertical_access_target,
@@ -107,8 +105,8 @@ func _run_building_worksite_test() -> void:
 	if bool(invalid_rooms_low.get("ok", true)) or bool(invalid_rooms_high.get("ok", true)):
 		_fail("The Building Engine must reject values outside the supported 2–100 room-count range.")
 		return
-	if bool(unsupported_shape.get("ok", true)) or str(unsupported_shape.get("stage", "")) != "configuration_validation":
-		_fail("The shape catalogue must reject every shape except Square and Circle.")
+	if not bool(legacy_shape_payload.get("ok", false)) or legacy_shape_payload.get("configuration", {}).has("building_shape") or invalid_engine.configuration.has("building_shape") or factory.has_meta("building_engine_building_shape"):
+		_fail("Legacy shape settings must be ignored; the active building configuration must remain square-only.")
 		return
 	var minimum_internal_core_width := BuildingInternalLayoutScript.get_required_building_width_metres(2, 1, "Straight")
 	var minimum_internal_core_depth := BuildingInternalLayoutScript.get_required_building_depth_metres(1, 2)
@@ -228,7 +226,6 @@ func _run_building_worksite_test() -> void:
 	var rooms_button := worksite.find_child("BuildingRoomsPerFloorButton", true, false) as Button
 	var building_width_button := worksite.find_child("BuildingWidthButton", true, false) as Button
 	var building_depth_button := worksite.find_child("BuildingDepthButton", true, false) as Button
-	var building_shape_button := worksite.find_child("BuildingShapeButton", true, false) as Button
 	var door_type_button := worksite.find_child("BuildingDoorTypeButton", true, false) as Button
 	var building_body_type_button := worksite.find_child("BuildingBodyTypeButton", true, false) as Button
 	var balcony_button := worksite.find_child("BuildingBalconyButton", true, false) as Button
@@ -247,7 +244,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or building_shape_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or corridor_layout_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
@@ -256,8 +253,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
 		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
 		return
-	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 13 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
-		_fail("All thirteen building settings must be visible together in a single responsive grid with at least three tiles per row.")
+	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 12 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
+		_fail("All twelve building settings must be visible together in a single responsive grid with at least three tiles per row.")
 		return
 	for tile in component_grid.get_children():
 		var configuration_tile := tile as Button
@@ -270,7 +267,7 @@ func _run_building_worksite_test() -> void:
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or building_shape_button.text != "BUILDING SHAPE\nSQUARE" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
+	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF & ACCESS\nAUTOMATIC":
 		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
@@ -285,78 +282,17 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingStyleButton", true, false) != null or worksite.find_child("BuildingStyleGrid", true, false) != null or worksite.has_meta("building_style_configuration_available"):
 		_fail("The obsolete Glass House / Block & Windows style selector must be completely removed; body type is the only structural choice.")
 		return
-	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("building_shape_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("fixed_dark_reflective_glazing", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
+	if bool(worksite.get_meta("building_worksite_empty_state", true)) or not bool(worksite.get_meta("configuration_controls_added", false)) or not bool(worksite.get_meta("building_body_type_configuration_available", false)) or not bool(worksite.get_meta("balcony_configuration_available", false)) or not bool(worksite.get_meta("paint_configuration_available", false)) or not bool(worksite.get_meta("floor_design_configuration_available", false)) or not bool(worksite.get_meta("floor_color_configuration_available", false)) or not bool(worksite.get_meta("fixed_dark_reflective_glazing", false)) or not bool(worksite.get_meta("footprint_configuration_available", false)) or not bool(worksite.get_meta("room_capacity_configuration_available", false)) or not bool(worksite.get_meta("automatic_roof_access_configuration_available", false)):
 		_fail("The Building Worksite must retain all validated configuration controls and use fixed dark reflective glazing without a Glass Type selector.")
+		return
+	if worksite.find_child("BuildingShapeButton", true, false) != null or worksite.find_child("BuildingShapeGrid", true, false) != null or worksite.has_meta("building_shape_configuration_available") or worksite.has_meta("selected_building_shape"):
+		_fail("The Worksite must not expose a structural-shape selector or persist a selected shape.")
 		return
 	if worksite.find_child("BuildingGlassTypeButton", true, false) != null or worksite.find_child("BuildingGlassTypeGrid", true, false) != null or worksite.has_meta("glass_type_configuration_available") or worksite.has_meta("selected_glass_type"):
 		_fail("The Glass Type setting, picker and saved selection must be completely removed from the Building Worksite.")
 		return
 
 
-	building_shape_button.pressed.emit()
-	await process_frame
-	var shape_grid := root.find_child("BuildingShapeGrid", true, false) as GridContainer
-	if shape_grid == null or shape_grid.get_child_count() != 2:
-		_fail("The Building Worksite must display exactly two structural shapes: Square and Circle.")
-		return
-	if shape_grid.columns != 2 or shape_grid.size_flags_horizontal != Control.SIZE_SHRINK_CENTER:
-		_fail("Square and Circle must occupy a centered two-column row without reserving unused option columns.")
-		return
-	var shape_content := root.find_child("BuildingShapePickerContent", true, false) as VBoxContainer
-	if shape_content == null or shape_content.size_flags_vertical != Control.SIZE_SHRINK_BEGIN:
-		_fail("The two-option shape picker must size its height to its content instead of expanding into unused vertical space.")
-		return
-	var square_option: Button
-	var circle_option: Button
-	for child in shape_grid.get_children():
-		var option := child as Button
-		if option == null:
-			continue
-		var shape_value := str(option.get_meta("building_shape_value", ""))
-		if shape_value == "Square":
-			square_option = option
-		elif shape_value == "Circle":
-			circle_option = option
-		else:
-			_fail("Only Square and Circle may appear in the structural shape picker.")
-			return
-	if square_option == null or circle_option == null:
-		_fail("The structural shape picker must contain both Square and Circle.")
-		return
-	circle_option.pressed.emit()
-	await process_frame
-	var shape_modal := root.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
-	if not is_instance_valid(shape_modal):
-		shape_modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
-	if is_instance_valid(shape_modal):
-		shape_modal.call("_confirm")
-	await process_frame
-	if building_shape_button.text != "BUILDING SHAPE\nCIRCLE" or str(worksite.get_meta("selected_building_shape", "")) != "Circle":
-		_fail("Applying Circle must update the visible Worksite selection.")
-		return
-	# Restore the default Square selection before checking the existing room-capacity behaviour.
-	building_shape_button.pressed.emit()
-	await process_frame
-	var square_shape_grid := root.find_child("BuildingShapeGrid", true, false) as GridContainer
-	if square_shape_grid == null or square_shape_grid.get_child_count() != 2:
-		_fail("The shape picker must retain only the two supported choices after reopening.")
-		return
-	var restored_square_option: Button
-	for child in square_shape_grid.get_children():
-		var option := child as Button
-		if option != null and str(option.get_meta("building_shape_value", "")) == "Square":
-			restored_square_option = option
-			break
-	if restored_square_option == null:
-		_fail("The structural shape picker must retain the default Square option.")
-		return
-	restored_square_option.pressed.emit()
-	await process_frame
-	shape_modal.call("_confirm")
-	await process_frame
-	if str(worksite.get_meta("selected_building_shape", "")) != "Square":
-		_fail("The Worksite must restore Square before validating the default footprint capacity.")
-		return
 	roof_access_button.pressed.emit()
 	await process_frame
 	var roof_access_modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
@@ -1757,7 +1693,6 @@ func _run_building_worksite_test() -> void:
 	# Regress the narrow 18 x 16 m, ten-floor configuration that previously
 	# lost room owners when the ground-floor lobby forced an extra odd bay.
 	var narrow_four_room_result: Dictionary = resized_engine.apply_configuration(factory, {
-		"building_shape": "Square",
 		"floor_count": 10,
 		"rooms_per_floor": 4,
 		"building_width_metres": 18,

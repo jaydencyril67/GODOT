@@ -275,7 +275,7 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(
 		BuildingInternalLayoutScript.get_row_capacity([Vector2(-23.8, 23.8)]) == 14
 		and BuildingEngineScript.get_max_supported_rooms_per_floor(
-			48.0, 32.0, BuildingEngineScript.DEFAULT_BUILDING_SHAPE, true, 2, 1, "Straight"
+			48.0, 32.0, true, 2, 1, "Straight"
 		) == 21,
 		"The 48 × 32 m building must reserve a second bay-width for its merged entrance lobby, leaving thirteen front-row rooms and eight rear-row rooms (21 total)."
 	):
@@ -304,7 +304,6 @@ func _run_internal_layout_smoke() -> void:
 		"rooms_per_floor": 7,
 		"building_width_metres": 48,
 		"building_depth_metres": 32,
-		"building_shape": "Square",
 		"stairs_enabled": true,
 		"elevators_enabled": true,
 		"staircase_count": 1,
