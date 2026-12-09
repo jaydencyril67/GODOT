@@ -4265,12 +4265,7 @@ func _append_ceiling_fixtures(tool: SurfaceTool, unit_box: BoxMesh, floor_index:
 	var ceiling_y := floor_y + FLOOR_WALL_HEIGHT
 	# Room and corridor diffusers sit just below the recessed centre panels,
 	# keeping their original X/Z positions and all 200 existing fixtures.
-	var fixture_center_y := (
-		ceiling_y
-		- RAISED_CEILING_FRAME_INNER_DROP_METRES
-		- RAISED_CEILING_FRAME_TOP_EMBED_METRES
-		- 0.0125
-	)
+	var fixture_center_y := ceiling_y - 0.0125
 	for is_front_row in [false, true]:
 		var room_z := _get_room_row_center_z() if is_front_row else -_get_room_row_center_z()
 		for room_record in _get_room_layout_for_floor(floor_index, is_front_row):
