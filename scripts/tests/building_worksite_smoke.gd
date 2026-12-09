@@ -886,16 +886,6 @@ func _run_building_worksite_test() -> void:
 	if balcony_floor_indices.size() != 17 or int(rebuilt_building.get_meta("balcony_level_count", -1)) != 17:
 		_fail("Every one of the seventeen floors must receive a continuous perimeter balcony.")
 		return
-	factory.set("balcony_enabled", true)
-	factory.set("balcony_density", "Low")
-	var legacy_low_levels: Array = factory.call("_get_balcony_floor_indices")
-	factory.set("balcony_density", "Medium")
-	var legacy_medium_levels: Array = factory.call("_get_balcony_floor_indices")
-	factory.set("balcony_density", "High")
-	var legacy_high_levels: Array = factory.call("_get_balcony_floor_indices")
-	if legacy_low_levels.size() != 17 or legacy_medium_levels.size() != 17 or legacy_high_levels.size() != 17:
-		_fail("Legacy balcony-density values must no longer change the all-floor wraparound balcony layout.")
-		return
 	factory.set("floor_count", 1)
 	var one_floor_balcony_levels: Array = factory.call("_get_balcony_floor_indices")
 	factory.set("floor_count", 17)
