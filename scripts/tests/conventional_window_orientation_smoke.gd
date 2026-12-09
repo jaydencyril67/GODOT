@@ -16,6 +16,11 @@ func _run_window_orientation_test() -> void:
 		return
 
 	root.add_child(factory)
+	# The factory deliberately seeds both render batches on a deferred tick
+	# after entering the active tree. Wait for that authored initialization
+	# before inspecting the GPU-backed MultiMesh instance transforms.
+	await process_frame
+	await process_frame
 	await process_frame
 
 	var window_records: Array = factory.get("window_data")
@@ -88,6 +93,12 @@ func _run_window_orientation_test() -> void:
 	# Each room-owned opening must contain two panes at the expected window
 	# positions, and those glass panes must exactly overlay the two sash leaves.
 	var window_sashes := factory.get("window_panel_multimesh") as MultiMeshInstance3D
+	if not _check(
+		bool(window_glass.get_meta("initial_transforms_applied_deferred", false))
+		and bool(window_sashes.get_meta("initial_transforms_applied_deferred", false)),
+		"All fixed/sliding pane transforms must be applied after the window batches enter the active scene tree."
+	):
+		return
 	if (
 		window_sashes == null
 		or window_sashes.multimesh == null
