@@ -12,7 +12,8 @@ const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingShapeProfiles = preload("res://scripts/world/building_shape_profiles.gd")
-const CircularBuildingWarpScript = preload("res://scripts/world/circular_building_warp.gd")
+const CircularBuildingGeneratorScript = preload("res://scripts/world/circular_building_generator.gd")
+const SquareBuildingGeneratorScript = preload("res://scripts/world/square_building_generator.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
 const DEFAULT_BUILDING_SHAPE := BuildingShapeProfiles.DEFAULT_SHAPE
@@ -566,7 +567,7 @@ func _sync_footprint_derived_values() -> void:
 	var required_map_depth := building_size.y + 24.0
 	if building_shape == "Circle":
 		# The circular shell circumscribes the unchanged rectangular interior plan.
-		var shell_diameter := CircularBuildingWarpScript.get_shell_radius(building_size) * 2.0
+		var shell_diameter := CircularBuildingGeneratorScript.get_shell_radius(building_size) * 2.0
 		required_map_width = maxf(required_map_width, shell_diameter + 24.0)
 		required_map_depth = maxf(required_map_depth, shell_diameter + 24.0)
 	map_size = Vector2(maxf(MAP_SIZE.x, required_map_width), maxf(MAP_SIZE.y, required_map_depth))
@@ -880,6 +881,16 @@ func _get_elevator_system_for_node(target: Node) -> Node3D:
 func _build_automatic_roof(building: Node3D) -> void:
 	if not is_instance_valid(building):
 		return
+	if building_shape == "Circle":
+		var circle_roof_required := floor_count >= 1 and floor_count <= 4
+		building.set_meta("automatic_roof_required", circle_roof_required)
+		building.set_meta("roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
+		if circle_roof_required:
+			CircularBuildingGeneratorScript.append_circular_roof(self, building)
+		else:
+			building.set_meta("roof_generated", false)
+			building.set_meta("roof_profile", "open_skyscraper_top")
+		return
 	var roof_required := floor_count >= 1 and floor_count <= 4
 	building.set_meta("automatic_roof_required", roof_required)
 	building.set_meta("roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
@@ -974,7 +985,7 @@ func _build_worksite_floor() -> void:
 	var ground_half_depth := building_size.y * 0.5
 	var ground_map_size := map_size
 	if building_shape == "Circle":
-		var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+		var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 		ground_half_width = shell_radius
 		ground_half_depth = shell_radius
 		# The Circle shell is wider than the original rectangular footprint.
@@ -1000,7 +1011,7 @@ func _build_worksite_floor() -> void:
 	if building_shape == "Circle":
 		# Fill the space between the real circular footprint and the surrounding
 		# rectangular worksite ground, without leaving corner gaps.
-		var radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+		var radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 		# Fill only the four corner wedges between the circular shell and its
 		# bounding square; the four outer ground strips continue beyond that square.
 		var half_width := ground_half_width
@@ -1128,7 +1139,7 @@ func _build_environment() -> void:
 
 
 func _get_building_front_edge_metres() -> float:
-	return CircularBuildingWarpScript.get_shell_radius(building_size) if building_shape == "Circle" else building_size.y * 0.5
+	return CircularBuildingGeneratorScript.get_shell_radius(building_size) if building_shape == "Circle" else building_size.y * 0.5
 
 
 func _update_entrance_approach_positions() -> void:
@@ -1693,9 +1704,11 @@ func _build_test_factory_building() -> void:
 	building.set_meta("footprint_width_metres", building_size.x)
 	building.set_meta("footprint_depth_metres", building_size.y)
 	building.set_meta("building_shape", building_shape)
+	building.set_meta("building_shape_generator", "CircularBuildingGenerator" if building_shape == "Circle" else "SquareBuildingGenerator")
+	building.set_meta("building_shape_generator_version", 1)
 	building.set_meta("circular_footprint_enabled", false)
 	building.set_meta("circular_central_void", false)
-	building.set_meta("building_shape_geometry_profile", "orthogonal_square_footprint")
+	building.set_meta("building_shape_geometry_profile", "native_circular_perimeter_with_orthogonal_shared_interior" if building_shape == "Circle" else "orthogonal_square_footprint")
 	building.set_meta("map_dimensions_metres", map_size)
 	building.set_meta("floor_count", floor_count)
 	var building_floor_features := BuildingEngineScript.get_floor_function_availability(floor_count)
@@ -2327,19 +2340,19 @@ func _build_test_factory_building() -> void:
 		var left_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, -building_size.x * 0.5)
 		var right_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, building_size.x * 0.5)
 		var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
-		_append_opening_wall(geometry, unit_box, 0, -building_size.y * 0.5,
+		_append_generated_opening_wall(geometry, unit_box, 0, -building_size.y * 0.5,
 			-building_size.x * 0.5, building_size.x * 0.5, rear_windows,
 			false, 0.0, WALL_HEIGHT, wall_base_y, false, rear_balcony_doors)
-		_append_opening_wall(geometry, unit_box, 0, building_size.y * 0.5,
+		_append_generated_opening_wall(geometry, unit_box, 0, building_size.y * 0.5,
 			-building_size.x * 0.5, building_size.x * 0.5, front_windows,
 			floor_index == 0, 0.0, WALL_HEIGHT, wall_base_y, false, front_balcony_doors)
 		# Vertical access is now fully internal. Keep both short elevations solid
 		# except for their normal windows; the former exterior lift/stair door bays
 		# must no longer be subtracted from the building body.
-		_append_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
+		_append_generated_opening_wall(geometry, unit_box, 1, -building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
 			left_end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
-		_append_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
+		_append_generated_opening_wall(geometry, unit_box, 1, building_size.x * 0.5,
 			-building_size.y * 0.5, building_size.y * 0.5,
 			right_end_wall_windows, false, 0.0, WALL_HEIGHT, wall_base_y, false, [], false)
 
@@ -2348,25 +2361,25 @@ func _build_test_factory_building() -> void:
 		if building_body_type == "Conventional Body":
 			# Build the aluminium opening frames and authoritative window records.
 			# Glazing itself is owned only by TestBuildingOpenableWindowGlass.
-			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
+			_append_generated_window_frames(window_frame_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
-			_append_window_frame_and_record(window_frame_geometry, unit_box, 0,
+			_append_generated_window_frames(window_frame_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
-			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
+			_append_generated_window_frames(window_frame_geometry, unit_box, 1,
 				-building_size.x * 0.5, left_end_wall_windows, floor_y)
-			_append_window_frame_and_record(window_frame_geometry, unit_box, 1,
+			_append_generated_window_frames(window_frame_geometry, unit_box, 1,
 				building_size.x * 0.5, right_end_wall_windows, floor_y)
 
 			# Conventional-window tracks, seals and sill details remain unchanged.
 			# Window tracks and seals belong to the curved perimeter shell, not the
 			# straight internal partition/detail batch.
-			_append_window_finish_details(window_detail_geometry, unit_box, 0,
+			_append_generated_window_details(window_detail_geometry, unit_box, 0,
 				-building_size.y * 0.5, rear_windows, floor_y)
-			_append_window_finish_details(window_detail_geometry, unit_box, 0,
+			_append_generated_window_details(window_detail_geometry, unit_box, 0,
 				building_size.y * 0.5, front_windows, floor_y)
-			_append_window_finish_details(window_detail_geometry, unit_box, 1,
+			_append_generated_window_details(window_detail_geometry, unit_box, 1,
 				-building_size.x * 0.5, left_end_wall_windows, floor_y)
-			_append_window_finish_details(window_detail_geometry, unit_box, 1,
+			_append_generated_window_details(window_detail_geometry, unit_box, 1,
 				building_size.x * 0.5, right_end_wall_windows, floor_y)
 
 		# Configure room bays while preserving the entrance-floor double-width lobby.
@@ -2454,18 +2467,18 @@ func _build_test_factory_building() -> void:
 			# Room-facing perimeter cladding is the inner face of the outer shell.
 			# Keep it separate so it curves with the exterior face while all actual
 			# room partitions remain straight and orthogonal.
-			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_facade_cladding_panel_count += _append_generated_inner_cladding(
 				perimeter_interior_shell_geometry, unit_box, 0, -building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, rear_windows, false, 0.0, floor_y, rear_balcony_doors)
-			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_facade_cladding_panel_count += _append_generated_inner_cladding(
 				perimeter_interior_shell_geometry, unit_box, 0, building_size.y * 0.5,
 				-building_size.x * 0.5, building_size.x * 0.5, front_windows,
 				floor_index == 0, 0.0, floor_y, front_balcony_doors)
-			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_facade_cladding_panel_count += _append_generated_inner_cladding(
 				perimeter_interior_shell_geometry, unit_box, 1, -building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
 				left_end_wall_windows, false, 0.0, floor_y)
-			interior_facade_cladding_panel_count += _append_interior_facade_cladding(
+			interior_facade_cladding_panel_count += _append_generated_inner_cladding(
 				perimeter_interior_shell_geometry, unit_box, 1, building_size.x * 0.5,
 				-building_size.y * 0.5, building_size.y * 0.5,
 				right_end_wall_windows, false, 0.0, floor_y)
@@ -2555,7 +2568,7 @@ func _build_test_factory_building() -> void:
 
 	# Conventional bodies use their masonry shell and original facade treatment.
 	# Skyscraper bodies instead receive a separate glass curtain wall and high-rise frame.
-	if building_body_type == "Conventional Body":
+	if building_body_type == "Conventional Body" and building_shape == "Square":
 		_append_stage_3_1_architectural_identity(
 			facade_secondary_geometry,
 			facade_graphite_geometry,
@@ -2564,7 +2577,7 @@ func _build_test_factory_building() -> void:
 	_append_stage_3_3_entrance_detail(
 		facade_secondary_geometry, glass_geometry, glazing_collision_geometry, unit_box
 	)
-	_append_balcony_visuals(
+	_append_generated_balcony_visuals(
 		balcony_deck_geometry, balcony_metal_geometry, balcony_glass_geometry,
 		balcony_collision_geometry, unit_box
 	)
@@ -3369,19 +3382,86 @@ func _build_test_factory_building() -> void:
 	set_meta("building_door_collision_body_count", 2)
 
 	if building_shape == "Circle":
-		var circular_result := CircularBuildingWarpScript.apply_to_building(self, building, building_size)
-		if not bool(circular_result.get("ok", false)):
-			push_error("[TestFactory] Circular building geometry could not be generated: %s" % str(circular_result.get("error", "Unknown geometry error.")))
-			return
-		set_meta("circular_building_geometry_generated", true)
-		set_meta("circular_building_diameter_metres", float(circular_result.get("diameter", 0.0)))
-		set_meta("circular_building_shell_radius_metres", float(circular_result.get("radius", 0.0)))
+		CircularBuildingGeneratorScript.configure_factory(self, building_size)
+		CircularBuildingGeneratorScript.configure_building(building, building_size)
 	else:
-		building.set_meta("building_shape", "Square")
-		building.set_meta("circular_footprint_enabled", false)
-		building.set_meta("circular_central_void", false)
-		building.set_meta("building_shape_geometry_profile", "orthogonal_square_footprint")
 		set_meta("circular_building_geometry_generated", false)
+		SquareBuildingGeneratorScript.configure_building(building, building_size)
+
+
+func _get_circular_generator_options() -> Dictionary:
+	return {
+		"wall_thickness": WALL_THICKNESS, "wall_height": WALL_HEIGHT,
+		"window_bottom": WINDOW_BOTTOM, "window_height": WINDOW_HEIGHT,
+		"door_height": DOOR_HEIGHT, "balcony_door_width": BALCONY_DOOR_WIDTH,
+		"balcony_door_height": BALCONY_DOOR_HEIGHT,
+		"cladding_thickness": INTERIOR_WALL_CLADDING_THICKNESS,
+		"floor_embed": FLOOR_BASE_EMBED_DEPTH, "floor_height": FLOOR_TO_FLOOR_HEIGHT,
+		"frame_width": WINDOW_FRAME_WIDTH, "frame_depth": WINDOW_FRAME_DEPTH,
+		"track_height": WINDOW_TRACK_HEIGHT, "track_depth": WINDOW_TRACK_DEPTH,
+		"seal_width": WINDOW_SEAL_WIDTH, "seal_depth": WINDOW_SEAL_DEPTH,
+		"sill_height": WINDOW_SILL_DRIP_HEIGHT, "sill_depth": WINDOW_SILL_DRIP_DEPTH,
+		"balcony_width": BALCONY_WIDTH, "balcony_depth": BALCONY_DEPTH,
+		"balcony_slab": BALCONY_SLAB_THICKNESS, "balcony_rail": BALCONY_RAILING_HEIGHT,
+		"balcony_glass_bottom": BALCONY_GLASS_BOTTOM,
+		"balcony_glass_height": BALCONY_GLASS_HEIGHT
+	}
+
+
+func _append_generated_opening_wall(
+	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
+	start: float, finish: float, windows: Array, has_entry: bool = false,
+	entry_center: float = 0.0, wall_height: float = WALL_HEIGHT, floor_y: float = 0.0,
+	has_elevator: bool = false, balcony_doors: Array = [], has_stair: bool = false
+) -> void:
+	if building_shape == "Circle":
+		CircularBuildingGeneratorScript.append_opening_wall(
+			self, tool, axis, fixed_position, start, finish, windows, has_entry,
+			entry_center, wall_height, floor_y, has_elevator, balcony_doors, has_stair,
+			_get_circular_generator_options()
+		)
+	else:
+		SquareBuildingGeneratorScript.append_opening_wall(
+			self, tool, unit_box, axis, fixed_position, start, finish, windows,
+			has_entry, entry_center, wall_height, floor_y, has_elevator, balcony_doors, has_stair
+		)
+
+
+func _append_generated_inner_cladding(
+	tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float,
+	start: float, finish: float, windows: Array, has_entry: bool,
+	entry_center: float, floor_y: float, balcony_doors: Array = []
+) -> int:
+	if building_shape == "Circle":
+		return CircularBuildingGeneratorScript.append_inner_cladding(
+			self, tool, axis, fixed_position, start, finish, windows, has_entry,
+			entry_center, floor_y, balcony_doors, _get_circular_generator_options()
+		)
+	return SquareBuildingGeneratorScript.append_inner_cladding(
+		self, tool, unit_box, axis, fixed_position, start, finish, windows,
+		has_entry, entry_center, floor_y, balcony_doors
+	)
+
+
+func _append_generated_window_frames(tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float, centers: Array, floor_y: float) -> void:
+	if building_shape == "Circle":
+		CircularBuildingGeneratorScript.append_window_frames(self, tool, unit_box, axis, fixed_position, centers, floor_y, _get_circular_generator_options())
+	else:
+		SquareBuildingGeneratorScript.append_window_frames(self, tool, unit_box, axis, fixed_position, centers, floor_y)
+
+
+func _append_generated_window_details(tool: SurfaceTool, unit_box: BoxMesh, axis: int, fixed_position: float, centers: Array, floor_y: float) -> void:
+	if building_shape == "Circle":
+		CircularBuildingGeneratorScript.append_window_details(self, tool, unit_box, axis, fixed_position, centers, floor_y, _get_circular_generator_options())
+	else:
+		SquareBuildingGeneratorScript.append_window_details(self, tool, unit_box, axis, fixed_position, centers, floor_y)
+
+
+func _append_generated_balcony_visuals(deck: SurfaceTool, metal: SurfaceTool, glass: SurfaceTool, collision: SurfaceTool, unit_box: BoxMesh) -> void:
+	if building_shape == "Circle":
+		CircularBuildingGeneratorScript.append_balcony_visuals(self, deck, metal, glass, collision, unit_box, _get_circular_generator_options())
+	else:
+		SquareBuildingGeneratorScript.append_balcony_visuals(self, deck, metal, glass, collision, unit_box)
 
 
 func _append_partition_detail_run(
@@ -3567,7 +3647,7 @@ func _append_flat_ceiling_geometry(
 			var frame_width := minf(room_right - room_left - 0.12, 5.6)
 			var frame_depth := minf(row_max_z - row_min_z, frame_width * 1.22)
 			if building_shape == "Circle":
-				var safe_radius := CircularBuildingWarpScript.get_shell_radius(building_size) - WALL_THICKNESS - 0.42
+				var safe_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size) - WALL_THICKNESS - 0.42
 				var far_corner_radius := Vector2(absf(center_x) + frame_width * 0.5, absf(center_z) + frame_depth * 0.5).length()
 				if far_corner_radius > safe_radius and far_corner_radius > 0.001:
 					var radius_scale := safe_radius / far_corner_radius
@@ -4630,17 +4710,7 @@ func _get_long_facade_opening_records(is_front_row: bool) -> Array[Dictionary]:
 func _facade_surface_distance(axis: int, fixed_position: float, from_along: float, to_along: float) -> float:
 	if building_shape != "Circle":
 		return absf(to_along - from_along)
-	var segment_count := 24
-	var previous := Vector3(from_along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, from_along)
-	previous = CircularBuildingWarpScript.map_point(previous, building_size)
-	var distance := 0.0
-	for segment_index in range(1, segment_count + 1):
-		var along := lerpf(from_along, to_along, float(segment_index) / float(segment_count))
-		var point := Vector3(along, 0.0, fixed_position) if axis == 0 else Vector3(fixed_position, 0.0, along)
-		point = CircularBuildingWarpScript.map_point(point, building_size)
-		distance += previous.distance_to(point)
-		previous = point
-	return distance
+	return CircularBuildingGeneratorScript.get_arc_distance(axis, fixed_position, from_along, to_along, building_size)
 
 
 func _facade_pier_clears_openings(
@@ -5269,7 +5339,7 @@ func _set_entrance_door_leaf_open(leaf_index: int, open: bool) -> void:
 		var target_x := float(door_leaf.get_meta("open_center_x")) if open else float(door_leaf.get_meta("closed_center_x"))
 		var target_position := Vector3(target_x, 0.0, building_size.y * 0.5 + 0.22)
 		if building_shape == "Circle":
-			target_position = CircularBuildingWarpScript.map_point(target_position, building_size)
+			target_position = CircularBuildingGeneratorScript.map_perimeter_point(target_position, building_size)
 		tween.tween_property(
 			door_leaf, "position",
 			target_position,
@@ -5733,7 +5803,7 @@ func _append_circular_room_floor_extension(
 ) -> void:
 	if building_shape != "Circle" or right_x <= left_x + 0.001:
 		return
-	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 	var half_depth := building_size.y * 0.5
 	var side_sign := 1.0 if is_front_row else -1.0
 	var inner_z := side_sign * half_depth
@@ -5790,7 +5860,7 @@ func _append_circular_room_flat_ceiling_extension(
 ) -> void:
 	if building_shape != "Circle" or right_x <= left_x + 0.001:
 		return
-	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 	var half_depth := building_size.y * 0.5
 	var side_sign := 1.0 if is_front_row else -1.0
 	var inner_z := side_sign * (half_depth - CEILING_WALL_JOIN_OVERLAP_METRES)
@@ -5826,7 +5896,7 @@ func _append_circular_room_side_floor_extension(
 ) -> void:
 	if building_shape != "Circle" or finish_z <= start_z + 0.001:
 		return
-	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 	var half_width := building_size.x * 0.5
 	var side_sign := 1.0 if is_right_side else -1.0
 	var inner_x := side_sign * half_width
@@ -5879,7 +5949,7 @@ func _append_circular_room_side_flat_ceiling_extension(
 ) -> void:
 	if building_shape != "Circle" or finish_z <= start_z + 0.001:
 		return
-	var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+	var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 	var half_width := building_size.x * 0.5
 	var side_sign := 1.0 if is_right_side else -1.0
 	var inner_x := side_sign * (half_width - CEILING_WALL_JOIN_OVERLAP_METRES)
@@ -5921,7 +5991,7 @@ func _append_room_row_dividers(
 		if building_shape == "Circle":
 			# Keep each room divider straight and at its original X coordinate.
 			# Extend only its outer endpoint until it meets the curved inner shell.
-			var shell_radius := CircularBuildingWarpScript.get_shell_radius(building_size)
+			var shell_radius := CircularBuildingGeneratorScript.get_shell_radius(building_size)
 			var boundary_z := sqrt(maxf(0.0, shell_radius * shell_radius - divider_x * divider_x))
 			var z_sign := -1.0 if row_end_z < 0.0 else 1.0
 			resolved_end_z = z_sign * maxf(absf(row_start_z) + 0.2, boundary_z - WALL_THICKNESS * 0.5)
