@@ -25,27 +25,9 @@ static func get_core_room_layout(
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
 	var result: Array[Dictionary] = []
-	# Keep the enclosed stairwell centred along the rear corridor. Elevator
-	# shafts occupy the opposite side of the corridor, not the same X row.
-	# This allows a 10 m-wide building to contain both systems without
-	# pushing the stairwell outside the requested footprint.
-	for index in range(safe_stairs):
-		var room_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
-		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
-		result.append({
-			"kind": "staircase",
-			"index": index,
-			"left_x": room_left,
-			"right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
-			"center_x": 0.0,
-			"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
-			"width": STAIRCASE_ROOM_WIDTH_METRES,
-			"depth": STAIRCASE_ROOM_DEPTH_METRES,
-			"bounds_xz": Rect2(
-				Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES),
-				Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES)
-			)
-		})
+	# Keep the established record order because room creation and regression
+	# checks consume elevators first, followed by the dedicated stairwell.
+	# The two core types occupy opposite sides of the corridor depth.
 	var elevator_total_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
 	if safe_elevators > 1:
 		elevator_total_width += float(safe_elevators - 1) * CORE_SEPARATOR_METRES
@@ -67,17 +49,33 @@ static func get_core_room_layout(
 				Vector2(ELEVATOR_SHAFT_WIDTH_METRES, ELEVATOR_SHAFT_DEPTH_METRES)
 			)
 		})
+	for index in range(safe_stairs):
+		var room_left := -STAIRCASE_ROOM_WIDTH_METRES * 0.5
+		var room_top_z := -CORRIDOR_HALF_WIDTH_METRES
+		result.append({
+			"kind": "staircase",
+			"index": index,
+			"left_x": room_left,
+			"right_x": room_left + STAIRCASE_ROOM_WIDTH_METRES,
+			"center_x": 0.0,
+			"center_z": room_top_z - STAIRCASE_ROOM_DEPTH_METRES * 0.5,
+			"width": STAIRCASE_ROOM_WIDTH_METRES,
+			"depth": STAIRCASE_ROOM_DEPTH_METRES,
+			"bounds_xz": Rect2(
+				Vector2(room_left, room_top_z - STAIRCASE_ROOM_DEPTH_METRES),
+				Vector2(STAIRCASE_ROOM_WIDTH_METRES, STAIRCASE_ROOM_DEPTH_METRES)
+			)
+		})
 	return result
+
 
 static func get_required_building_width_metres(
 	elevator_count: int,
 	staircase_count: int,
-	corridor_layout: String
+	_corridor_layout: String
 ) -> float:
 	var safe_elevators := clampi(elevator_count, 0, 3)
 	var safe_stairs := clampi(staircase_count, 0, 3)
-	# The stairwell and elevator bank are placed on opposite sides of the
-	# corridor depth, so their widths no longer need to be added together.
 	var elevator_width := float(safe_elevators) * ELEVATOR_SHAFT_WIDTH_METRES
 	if safe_elevators > 1:
 		elevator_width += float(safe_elevators - 1) * CORE_SEPARATOR_METRES
@@ -86,6 +84,7 @@ static func get_required_building_width_metres(
 	if safe_elevators + safe_stairs <= 0:
 		return 10.0
 	return maxf(10.0, ceilf(required_width / 2.0) * 2.0)
+
 
 static func get_required_building_depth_metres(staircase_count: int, elevator_count: int) -> float:
 	if staircase_count > 0:
