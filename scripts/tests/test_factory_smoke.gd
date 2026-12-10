@@ -2059,7 +2059,7 @@ func _run_test_factory_test() -> void:
 		if not door_material.clearcoat_enabled or not is_equal_approx(door_material.roughness, 0.52) or not is_equal_approx(door_material.metallic, 0.34) or not is_equal_approx(door_material.clearcoat, 0.12) or str(door_visual.get_meta("finish_detail_stage", "")) != "5.6":
 			_fail("Moving entrance doors must use the selected finished Metal surface profile.")
 			return
-		if door_collision == null or not door_collision.shape is BoxShape3D or not actual_collision_size.is_equal_approx(Vector3(1.10, 2.50, 0.14)):
+		if door_collision == null or not door_collision.shape is BoxShape3D or not actual_collision_size.is_equal_approx(Vector3(1.10, 2.65, 0.14)):
 			_fail("Each compact Push/Pull leaf must physically cover its own 1.10 metre opening.")
 			return
 		if not door_leaf.sync_to_physics:
