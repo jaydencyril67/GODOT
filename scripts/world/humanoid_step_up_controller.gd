@@ -7,6 +7,7 @@ const MAX_STEP_HEIGHT_METRES := 0.24
 const MIN_STEP_HEIGHT_METRES := 0.02
 const FLOOR_SNAP_PADDING_METRES := 0.08
 const LANDING_PROBE_PADDING_METRES := 0.06
+const STEP_QUERY_MARGIN_METRES := 0.005
 const MIN_HORIZONTAL_MOTION_METRES := 0.001
 
 
@@ -32,7 +33,7 @@ static func try_step_up(body: CharacterBody3D, requested_motion: Vector3) -> boo
 		source_transform,
 		horizontal_motion,
 		initial_collision,
-		body.safe_margin,
+		STEP_QUERY_MARGIN_METRES,
 		false,
 		1
 	):
@@ -48,12 +49,12 @@ static func try_step_up(body: CharacterBody3D, requested_motion: Vector3) -> boo
 		return false
 
 	var maximum_lift := up_direction * MAX_STEP_HEIGHT_METRES
-	if body.test_move(source_transform, maximum_lift, null, body.safe_margin, false, 1):
+	if body.test_move(source_transform, maximum_lift, null, STEP_QUERY_MARGIN_METRES, false, 1):
 		return false
 
 	var raised_transform := source_transform
 	raised_transform.origin += maximum_lift
-	if body.test_move(raised_transform, horizontal_motion, null, body.safe_margin, false, 1):
+	if body.test_move(raised_transform, horizontal_motion, null, STEP_QUERY_MARGIN_METRES, false, 1):
 		return false
 
 	var landing_transform := raised_transform
@@ -66,7 +67,7 @@ static func try_step_up(body: CharacterBody3D, requested_motion: Vector3) -> boo
 		landing_transform,
 		landing_probe,
 		landing_collision,
-		body.safe_margin,
+		STEP_QUERY_MARGIN_METRES,
 		false,
 		1
 	):
