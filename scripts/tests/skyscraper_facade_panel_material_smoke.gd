@@ -98,6 +98,15 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	if facade_material.shader == null or not facade_material.shader.code.contains("ALPHA =") or facade_material.shader.code.contains("depth_draw_opaque") or not is_equal_approx(float(facade_material.get_shader_parameter("base_tint").a), 0.34) or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
 		_fail("The shared facade glass must remain transparent while preserving its restrained reflection response.")
 		return
+	var architectural_glass_shader_code: String = facade_material.shader.code
+	if (
+		not architectural_glass_shader_code.contains("depth_draw_never")
+		or not architectural_glass_shader_code.contains("cull_disabled")
+		or not architectural_glass_shader_code.contains("abs(dot(reflection_normal, normalize(VIEW)))")
+		or not architectural_glass_shader_code.contains("ALPHA = mix(base_tint.a, 0.92, reflection_amount);")
+	):
+		_fail("Architectural glass must transmit and reflect from both faces, with angle-dependent reflection rather than one-way mirror behaviour.")
+		return
 	if (
 		not facade_material.shader.code.contains("MODEL_MATRIX[2].xyz")
 		or not facade_material.shader.code.contains("mat3(VIEW_MATRIX) * awning_world_normal")
