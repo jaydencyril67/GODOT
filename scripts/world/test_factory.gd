@@ -8599,6 +8599,34 @@ func _append_interior_window_reveals(
 			)
 
 
+func _append_interior_facade_cladding_wall_panel(
+	tool: SurfaceTool,
+	unit_box: BoxMesh,
+	axis: int,
+	fixed_position: float,
+	panel_start: float,
+	panel_finish: float,
+	wall_base_y: float,
+	split_at_entry_jamb: bool,
+	entry_split_height: float
+) -> void:
+	if not split_at_entry_jamb:
+		_append_axis_box(tool, unit_box, axis, fixed_position, panel_start, panel_finish,
+			WALL_HEIGHT, WALL_HEIGHT * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+		return
+
+	# Keep the doorway jamb edge explicitly tessellated in this same continuous
+	# perimeter-shell surface. Both halves are coplanar: this adds no separate
+	# entrance panel, return, portal or visible trim.
+	var split_height := clampf(entry_split_height, 0.01, WALL_HEIGHT - 0.01)
+	var lower_height := split_height
+	var upper_height := WALL_HEIGHT - split_height
+	_append_axis_box(tool, unit_box, axis, fixed_position, panel_start, panel_finish,
+		lower_height, lower_height * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+	_append_axis_box(tool, unit_box, axis, fixed_position, panel_start, panel_finish,
+		upper_height, split_height + upper_height * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+
+
 func _append_interior_facade_cladding(
 	tool: SurfaceTool,
 	unit_box: BoxMesh,
@@ -8646,6 +8674,11 @@ func _append_interior_facade_cladding(
 		WALL_THICKNESS * 0.5 + INTERIOR_WALL_CLADDING_THICKNESS * 0.5
 	)
 	var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
+	var entry_opening_start := entry_door_center - _get_front_entry_physical_opening_width() * 0.5
+	var entry_opening_finish := entry_door_center + _get_front_entry_physical_opening_width() * 0.5
+	var entry_leaf_bottom := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_bottom_y()
+	var entry_leaf_top := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_top_y()
+	var entry_split_height := (entry_leaf_bottom + entry_leaf_top) * 0.5
 	var cursor := start
 	var panel_count := 0
 
@@ -8655,8 +8688,12 @@ func _append_interior_facade_cladding(
 		if opening_finish <= opening_start:
 			continue
 		if opening_start > cursor:
-			_append_axis_box(tool, unit_box, axis, cladding_center, cursor, opening_start,
-				WALL_HEIGHT, WALL_HEIGHT * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+			var left_door_jamb_edge := has_entry_door and absf(opening_start - entry_opening_start) <= 0.003
+			var right_door_jamb_edge := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
+			_append_interior_facade_cladding_wall_panel(
+				tool, unit_box, axis, cladding_center, cursor, opening_start, wall_base_y,
+				left_door_jamb_edge or right_door_jamb_edge, entry_split_height
+			)
 			panel_count += 1
 
 		if str(opening["kind"]) == "window":
@@ -8702,8 +8739,12 @@ func _append_interior_facade_cladding(
 		cursor = maxf(cursor, opening_finish)
 
 	if cursor < finish:
-		_append_axis_box(tool, unit_box, axis, cladding_center, cursor, finish,
-			WALL_HEIGHT, WALL_HEIGHT * 0.5, INTERIOR_WALL_CLADDING_THICKNESS, wall_base_y)
+		var right_door_jamb_edge := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
+		var left_door_jamb_edge := has_entry_door and absf(finish - entry_opening_start) <= 0.003
+		_append_interior_facade_cladding_wall_panel(
+			tool, unit_box, axis, cladding_center, cursor, finish, wall_base_y,
+			right_door_jamb_edge or left_door_jamb_edge, entry_split_height
+		)
 		panel_count += 1
 	return panel_count
 
