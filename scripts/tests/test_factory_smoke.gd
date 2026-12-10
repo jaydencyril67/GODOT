@@ -1363,7 +1363,7 @@ func _run_test_factory_test() -> void:
 		_fail("The conventional entrance must be one continuous building wall around and above the paired door, with no separate infill components.")
 		return
 	if fixed_glazing_material == null or fixed_glazing_material.shader == null or not fixed_glazing_material.shader.code.contains("ALPHA =") or fixed_glazing_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(fixed_glazing_material.get_shader_parameter("fresnel_strength")), 0.82) or fixed_glazing_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94") or bool(fixed_glazing_material.get_shader_parameter("module_grid_enabled")):
-		_fail("The shared opaque blue architectural-glass material must remain available for actual building windows.")
+		_fail("The shared transparent dark-blue architectural-glass material must remain available for actual building windows.")
 		return
 	var operable_windows := building.find_child("TestBuildingOpenableWindows", true, false) as MultiMeshInstance3D
 	if operable_windows == null or operable_windows.multimesh == null or operable_windows.multimesh.instance_count != 362 or operable_windows.multimesh.mesh == null or operable_windows.multimesh.mesh.get_surface_count() != 1:

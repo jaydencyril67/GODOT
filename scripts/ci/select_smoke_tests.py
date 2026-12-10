@@ -69,7 +69,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "skyscraper-blue-glass-smoke": (
         "scripts/world/skyscraper_facade_builder.gd",
-        "shaders/skyscraper_curtainwall.gdshader",
+        "scripts/world/architectural_glass_library.gd",
+        "shaders/architectural_glass.gdshader",
         "scripts/tests/skyscraper_facade_panel_material_smoke.gd",
     ),
     "research-dashboard-smoke": (

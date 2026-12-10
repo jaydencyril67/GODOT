@@ -30,6 +30,8 @@ static func create_material() -> ShaderMaterial:
 		# Mullions/transoms are real integrated meshes, not a duplicate shader grid.
 		material.set_shader_parameter("module_grid_enabled", false)
 		material.set_meta("architectural_glass_profile", PROFILE_NAME)
+		# Retain the legacy metadata key used by Glass-mode door regression tests.
+		material.set_meta("door_glass_material_profile", PROFILE_NAME)
 		material.set_meta("glazing_is_transparent", true)
 		material.set_meta("two_sided_reflection_and_transmission", true)
 		_shared_material = material

@@ -841,12 +841,12 @@ func _run_building_worksite_test() -> void:
 	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / 1.35))
 	var expected_vertical_mullion_runs := 2 * (expected_long_columns + 1) + 2 * (expected_short_columns + 1)
 	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("ALPHA =") or glass_base_tint != Color("#18364A", 0.34) or not is_equal_approx(glass_base_tint.a, 0.34) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
-		_fail("Skyscraper Body curtain-wall modules must be fully opaque blue reflective architectural glass—not see-through.")
+		_fail("Skyscraper Body curtain-wall modules must be transparent dark-blue reflective architectural glass with an unobstructed view through the facade.")
 		return
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 2 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_black_mullions":
 		_fail("Skyscraper Body must remove the conventional shell and generate its dedicated unitised high-rise body assembly.")
 		return
-	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_shared_opaque_facade_panel_material_no_visible_window_grid":
+	if str(skyscraper_curtainwall.get_meta("geometry_generation_mode", "")) != "continuous_planar_quad_envelope" or int(skyscraper_curtainwall.get_meta("individual_raised_glass_box_count", -1)) != 0 or int(skyscraper_curtainwall.get_meta("physical_elevation_plane_count", -1)) != 4 or skyscraper_curtainwall_vertices.size() > 5000 or str(rebuilt_building.get_meta("curtainwall_generation_mode", "")) != "continuous_planar_glazing_with_shared_transparent_facade_panel_material_no_visible_window_grid":
 		_fail("The rebuilt skyscraper must use a flat continuous four-elevation glazing envelope, not thousands of raised glass-box modules.")
 		return
 	if not bool(skyscraper_curtainwall.get_meta("replaces_conventional_wall_shell_visual", false)) or int(skyscraper_curtainwall.get_meta("render_batch_count", -1)) != 1 or rebuilt_building.find_child("SkyscraperStructuralFrame", true, false) != null:
@@ -1263,7 +1263,7 @@ func _run_building_worksite_test() -> void:
 		or fixed_glass_room_mesh == null
 		or fixed_glass_room_mesh.get_surface_count() != 2
 	):
-		_fail("Glass entrance and room door panels must use a dedicated black reflective glass material; their frames and hardware must remain separate from the glazing.")
+		_fail("Glass entrance and room door panels must use a shared transparent dark-blue reflective architectural-glass material; their frames and hardware must remain separate from the glazing.")
 		return
 	if not _mesh_surface_triangles_are_xy_planes(fixed_glass_entrance_mesh, 1) or not _mesh_surface_triangles_are_xy_planes(fixed_glass_room_mesh, 1):
 		_fail("Selectable Glass entrance and room door panes must also be planar glazing surfaces; frame and hardware meshes remain separate.")
@@ -1274,7 +1274,7 @@ func _run_building_worksite_test() -> void:
 	var assigned_entrance_frame := entrance_material_test_visual.get_surface_override_material(0) as StandardMaterial3D
 	var assigned_entrance_glass := entrance_material_test_visual.get_surface_override_material(1) as ShaderMaterial
 	if entrance_material_test_visual.material_override != null or assigned_entrance_frame != fixed_glass_door_frame_material or assigned_entrance_glass == null or assigned_entrance_glass.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or str(assigned_entrance_glass.get_meta("door_glass_material_profile", "")) != "transparent_dark_blue_reflective_architectural_glass_shared_game_wide":
-		_fail("The entrance Glass material assignment must keep the frame separate and apply the black reflective door-glass shader directly to pane surface 1.")
+		_fail("The entrance Glass material assignment must keep the frame separate and apply the shared transparent architectural-glass shader directly to pane surface 1.")
 		return
 	entrance_material_test_visual.free()
 	factory.set("door_design", original_door_design)
