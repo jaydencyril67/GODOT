@@ -821,7 +821,7 @@ func _run_building_worksite_test() -> void:
 	if not is_instance_valid(rebuilt_building) or rebuilt_building == original_building:
 		_fail("The selected configuration must regenerate the existing Test Factory building.")
 		return
-	if rebuilt_building.has_meta("glass_type") or factory.has_meta("glass_type") or str(rebuilt_building.get_meta("building_engine_glazing_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings":
+	if rebuilt_building.has_meta("glass_type") or factory.has_meta("glass_type") or str(rebuilt_building.get_meta("building_engine_glazing_profile", "")) != "transparent_dark_blue_reflective_architectural_glass_shared_game_wide":
 		_fail("The live Test Factory must not retain a Glass Type setting and must use the shared blue architectural-glass profile.")
 		return
 	if str(rebuilt_building.get_meta("building_body_type", "")) != "Skyscraper Body" or str(factory.get_meta("building_body_type", "")) != "Skyscraper Body":
@@ -840,7 +840,7 @@ func _run_building_worksite_test() -> void:
 	var expected_short_columns := maxi(1, roundi(curtainwall_footprint.y / 1.35))
 	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / 1.35))
 	var expected_vertical_mullion_runs := 2 * (expected_long_columns + 1) + 2 * (expected_short_columns + 1)
-	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("depth_draw_opaque") or glass_base_tint != Color("#18364A") or not is_equal_approx(glass_base_tint.a, 1.0) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
+	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("ALPHA =") or glass_base_tint != Color("#18364A", 0.34) or not is_equal_approx(glass_base_tint.a, 0.34) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
 		_fail("Skyscraper Body curtain-wall modules must be fully opaque blue reflective architectural glass—not see-through.")
 		return
 	if skyscraper_body_visual == null or skyscraper_body_visual.mesh == null or skyscraper_body_visual.mesh.get_surface_count() != 2 or bool(skyscraper_body_visual.get_meta("conventional_shell_visual_enabled", true)) or str(skyscraper_body_visual.get_meta("body_visual_profile", "")) != "structural_stair_core_plus_continuous_planar_blue_reflective_curtainwall_glass_with_integrated_black_mullions":
@@ -1106,8 +1106,8 @@ func _run_building_worksite_test() -> void:
 		fixed_glass_material != null
 		and fixed_glass_material == SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
 		and fixed_glass_material.shader != null
-		and fixed_glass_material.shader.code.contains("depth_draw_opaque")
-		and fixed_glass_material.get_shader_parameter("base_tint") == Color("#18364A")
+		and fixed_glass_material.shader.code.contains("ALPHA =")
+		and fixed_glass_material.get_shader_parameter("base_tint") == Color("#18364A", 0.34)
 		and is_equal_approx(float(fixed_glass_material.get_shader_parameter("surface_roughness")), 0.22)
 		and is_equal_approx(float(fixed_glass_material.get_shader_parameter("surface_metallic")), 0.16)
 		and is_equal_approx(float(fixed_glass_material.get_shader_parameter("specular_strength")), 0.72)
@@ -1131,11 +1131,11 @@ func _run_building_worksite_test() -> void:
 		and awning_glass_material == curtainwall_material
 		and curtainwall_material == SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
 		and awning_glass_material.shader.code.contains("UV2") and awning_glass_material.shader.code.contains("MODEL_MATRIX[3].xyz - NODE_POSITION_WORLD") and awning_glass_material.shader.code.contains("sign(MODEL_MATRIX[0].x)") and awning_glass_material.shader.code.contains("world_vertex_coords")
-		and awning_glass_material.get_shader_parameter("base_tint") == Color("#18364A")
+		and awning_glass_material.get_shader_parameter("base_tint") == Color("#18364A", 0.34)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_roughness")), 0.22)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("surface_metallic")), 0.16)
 		and is_equal_approx(float(awning_glass_material.get_shader_parameter("specular_strength")), 0.72)
-		and is_equal_approx(float(awning_glass_material.get_shader_parameter("fresnel_strength")), 0.30)
+		and is_equal_approx(float(awning_glass_material.get_shader_parameter("fresnel_strength")), 0.82)
 		and awning_glass_material.get_shader_parameter("reflected_sky_tint") == Color("#5D7F94")
 		and awning_glass_material.get_shader_parameter("module_grid_enabled") == false
 		and is_zero_approx(float(awning_glass_material.get_shader_parameter("panel_tint_variation")))
@@ -1241,22 +1241,22 @@ func _run_building_worksite_test() -> void:
 	var fixed_glass_room_mesh := factory.call("_create_room_door_leaf_mesh") as ArrayMesh
 	var fixed_glass_door_panel: Color = fixed_glass_door_profile.get("panel_color", Color.TRANSPARENT)
 	if (
-		fixed_glass_door_panel != Color("#11161C")
+		fixed_glass_door_panel != Color("#18364A")
 		or bool(fixed_glass_door_profile.get("transparent", true))
-		or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("black_reflective_opaque_glass") < 0
+		or str(fixed_glass_door_profile.get("surface_finish_profile", "")).find("shared_transparent_dark_blue_architectural_glass") < 0
 		or fixed_glass_door_frame_material == null
 		or fixed_glass_door_frame_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 		or fixed_glass_shared_material == null
-		or fixed_glass_shared_material == SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
+		or fixed_glass_shared_material != SkyscraperFacadeBuilderScript.create_skyscraper_blue_glass_material()
 		or fixed_glass_shared_material.shader == null
-		or not fixed_glass_shared_material.shader.code.contains("depth_draw_opaque")
-		or fixed_glass_shared_material.get_shader_parameter("base_tint") != Color("#11161C")
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_roughness")), 0.16)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_metallic")), 0.24)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("specular_strength")), 0.88)
-		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("fresnel_strength")), 0.42)
-		or fixed_glass_shared_material.get_shader_parameter("reflected_sky_tint") != Color("#59636E")
-		or str(fixed_glass_shared_material.get_meta("door_glass_material_profile", "")) != "black_reflective_opaque_architectural_door_glass"
+		or not fixed_glass_shared_material.shader.code.contains("ALPHA =")
+		or fixed_glass_shared_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_roughness")), 0.22)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("surface_metallic")), 0.16)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("specular_strength")), 0.72)
+		or not is_equal_approx(float(fixed_glass_shared_material.get_shader_parameter("fresnel_strength")), 0.82)
+		or fixed_glass_shared_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94")
+		or str(fixed_glass_shared_material.get_meta("door_glass_material_profile", "")) != "transparent_dark_blue_reflective_architectural_glass_shared_game_wide"
 		or bool(fixed_glass_shared_material.get_shader_parameter("module_grid_enabled"))
 		or fixed_glass_entrance_mesh == null
 		or fixed_glass_entrance_mesh.get_surface_count() != 2
@@ -1273,7 +1273,7 @@ func _run_building_worksite_test() -> void:
 	factory.call("_apply_entrance_door_materials", entrance_material_test_visual, fixed_glass_door_frame_material)
 	var assigned_entrance_frame := entrance_material_test_visual.get_surface_override_material(0) as StandardMaterial3D
 	var assigned_entrance_glass := entrance_material_test_visual.get_surface_override_material(1) as ShaderMaterial
-	if entrance_material_test_visual.material_override != null or assigned_entrance_frame != fixed_glass_door_frame_material or assigned_entrance_glass == null or assigned_entrance_glass.get_shader_parameter("base_tint") != Color("#11161C") or str(assigned_entrance_glass.get_meta("door_glass_material_profile", "")) != "black_reflective_opaque_architectural_door_glass":
+	if entrance_material_test_visual.material_override != null or assigned_entrance_frame != fixed_glass_door_frame_material or assigned_entrance_glass == null or assigned_entrance_glass.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or str(assigned_entrance_glass.get_meta("door_glass_material_profile", "")) != "transparent_dark_blue_reflective_architectural_glass_shared_game_wide":
 		_fail("The entrance Glass material assignment must keep the frame separate and apply the black reflective door-glass shader directly to pane surface 1.")
 		return
 	entrance_material_test_visual.free()
@@ -1375,7 +1375,7 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("Skyscraper frames must remain black and ignore exterior solid/gradient paint while the interior gradient renders normally.")
 		return
-	if painted_curtainwall_material.shader == null or not painted_curtainwall_material.shader.code.contains("depth_draw_opaque") or painted_curtainwall_tint != Color("#18364A") or not is_equal_approx(painted_curtainwall_tint.a, 1.0) or not is_equal_approx(painted_curtainwall_metallic, 0.16):
+	if painted_curtainwall_material.shader == null or not painted_curtainwall_material.shader.code.contains("ALPHA =") or painted_curtainwall_tint != Color("#18364A", 0.34) or not is_equal_approx(painted_curtainwall_tint.a, 0.34) or not is_equal_approx(painted_curtainwall_metallic, 0.16):
 		_fail("Enabling building gradients must not alter the separate opaque dark curtain-wall glazing finish.")
 		return
 	if str(rebuilt_building.get_meta("exterior_paint_color", "")) != "#58A6D6" or str(rebuilt_building.get_meta("interior_paint_color", "")) != "#D89A63":
@@ -1624,8 +1624,8 @@ func _run_building_worksite_test() -> void:
 	var paint_only_frame_color := paint_only_exterior_material.albedo_color if paint_only_exterior_material != null else Color.TRANSPARENT
 	var paint_only_wall_color := paint_only_interior_material.albedo_color if paint_only_interior_material != null else Color.TRANSPARENT
 	var paint_only_glass_shader_code := paint_only_glass_material.shader.code if paint_only_glass_material != null and paint_only_glass_material.shader != null else ""
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.shader == null or not paint_only_glass_shader_code.contains("depth_draw_opaque") or paint_only_glass_tint != Color("#18364A") or not is_equal_approx(paint_only_glass_tint.a, 1.0) or not paint_only_frame_color.is_equal_approx(Color("#000000")) or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5")):
-		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall and black frame while recoloring only the interior walls. body=%s glass_node=%s glass_material=%s glass_shader_depth=%s glass_tint=%s frame_material=%s frame_color=%s interior_material=%s interior_color=%s interior_override=%s interior_active=%s interior_surfaces=%s building_gradient=%s factory_gradient=%s" % [str(paint_only_building.get_meta("building_body_type", "missing")) if paint_only_building != null else "missing_building", str(paint_only_curtainwall != null), str(paint_only_glass_material != null), str(paint_only_glass_shader_code.contains("depth_draw_opaque")), str(paint_only_glass_tint), str(paint_only_exterior_material != null), str(paint_only_frame_color), str(paint_only_interior_material != null), str(paint_only_wall_color), str(paint_only_interior.get_surface_override_material(0)) if paint_only_interior != null else "missing_interior_node", str(paint_only_interior.get_active_material(0)) if paint_only_interior != null and paint_only_interior.mesh != null and paint_only_interior.mesh.get_surface_count() > 0 else "missing_active_material", str(paint_only_interior.mesh.get_surface_count()) if paint_only_interior != null and paint_only_interior.mesh != null else "missing_mesh", str(paint_only_building.get_meta("interior_paint_gradient_enabled", "missing")) if paint_only_building != null else "missing_building_meta", str(factory.get("interior_paint_gradient_enabled"))])
+	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_glass_material.shader == null or not paint_only_glass_shader_code.contains("ALPHA =") or paint_only_glass_tint != Color("#18364A", 0.34) or not is_equal_approx(paint_only_glass_tint.a, 0.34) or not paint_only_frame_color.is_equal_approx(Color("#000000")) or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5")):
+		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall and black frame while recoloring only the interior walls. body=%s glass_node=%s glass_material=%s glass_shader_depth=%s glass_tint=%s frame_material=%s frame_color=%s interior_material=%s interior_color=%s interior_override=%s interior_active=%s interior_surfaces=%s building_gradient=%s factory_gradient=%s" % [str(paint_only_building.get_meta("building_body_type", "missing")) if paint_only_building != null else "missing_building", str(paint_only_curtainwall != null), str(paint_only_glass_material != null), str(paint_only_glass_shader_code.contains("ALPHA =")), str(paint_only_glass_tint), str(paint_only_exterior_material != null), str(paint_only_frame_color), str(paint_only_interior_material != null), str(paint_only_wall_color), str(paint_only_interior.get_surface_override_material(0)) if paint_only_interior != null else "missing_interior_node", str(paint_only_interior.get_active_material(0)) if paint_only_interior != null and paint_only_interior.mesh != null and paint_only_interior.mesh.get_surface_count() > 0 else "missing_active_material", str(paint_only_interior.mesh.get_surface_count()) if paint_only_interior != null and paint_only_interior.mesh != null else "missing_mesh", str(paint_only_building.get_meta("interior_paint_gradient_enabled", "missing")) if paint_only_building != null else "missing_building_meta", str(factory.get("interior_paint_gradient_enabled"))])
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
 		_fail("Paint-only updates must persist the new normalized HEX colors on the existing building.")
@@ -1695,14 +1695,14 @@ func _run_building_worksite_test() -> void:
 		or conventional_window_glass_material != dark_fixed_material
 		or dark_fixed_glazing != null or dark_shaft_walls == null or dark_shaft_material == null
 		or not bool(conventional_window_glass.get_meta("glazing_material_shared_across_all_building_glass", false))
-		or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#18364A")
+		or conventional_window_glass_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34)
 		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_roughness")), 0.22)
 		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("surface_metallic")), 0.16)
 		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("specular_strength")), 0.72)
 		or not is_equal_approx(float(conventional_window_glass_material.get_shader_parameter("fresnel_strength")), 0.30)
 		or conventional_window_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94")
 		or conventional_window_glass_material.get_shader_parameter("module_grid_enabled") == true
-		or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#18364A")
+		or dark_fixed_material == null or dark_fixed_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34)
 		or int(conventional_building.get_meta("front_entry_fixed_glass_panel_count", -1)) != 0
 		or str(conventional_building.get_meta("front_entry_upper_panel_finish_profile", "")) != "continuous_building_body"
 		or not bool(conventional_building.get_meta("front_entry_building_body_collision_included", false))
@@ -1757,7 +1757,7 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("Conventional balcony guards must be graphite iron balusters matching staircase rails, with no glass panels; the balcony fascia must match exterior paint.")
 		return
-	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or not _mesh_surface_triangles_are_xy_planes(dark_balcony_door_mesh, 0) or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("depth_draw_opaque") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#18364A") or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "opaque_reflective_blue_architectural_glass_shared_across_all_buildings" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_doors.multimesh.instance_count != int(conventional_building.get_meta("balcony_door_count", -1)) or int(dark_balcony_doors.get_meta("panel_leaf_count", -1)) != int(conventional_building.get_meta("balcony_door_count", -2)) or not is_equal_approx(dark_balcony_door_mesh.get_aabb().size.x, 1.4):
+	if dark_balcony_doors == null or dark_balcony_door_mesh == null or dark_balcony_door_mesh.get_surface_count() != 2 or not _mesh_surface_triangles_are_xy_planes(dark_balcony_door_mesh, 0) or dark_balcony_doors.material_override != null or dark_balcony_door_glass_material == null or dark_balcony_door_glass_material != shared_building_glass_material or dark_balcony_door_glass_material != conventional_window_glass_material or dark_balcony_door_glass_material.shader == null or not dark_balcony_door_glass_material.shader.code.contains("ALPHA =") or not dark_balcony_door_glass_material.shader.code.contains("CLEARCOAT = 0.0;") or dark_balcony_door_glass_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("surface_metallic")), 0.16) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("specular_strength")), 0.72) or not is_equal_approx(float(dark_balcony_door_glass_material.get_shader_parameter("fresnel_strength")), 0.30) or dark_balcony_door_glass_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94") or dark_balcony_door_glass_material.get_shader_parameter("module_grid_enabled") == true or str(dark_balcony_doors.get_meta("glazing_material_profile", "")) != "transparent_dark_blue_reflective_architectural_glass_shared_game_wide" or not bool(dark_balcony_doors.get_meta("glass_material_shared_with_windows_and_balcony", false)) or not bool(dark_balcony_doors.get_meta("glazing_material_shared_across_all_building_glass", false)) or dark_balcony_doors.multimesh.instance_count != int(conventional_building.get_meta("balcony_door_count", -1)) or int(dark_balcony_doors.get_meta("panel_leaf_count", -1)) != int(conventional_building.get_meta("balcony_door_count", -2)) or not is_equal_approx(dark_balcony_door_mesh.get_aabb().size.x, 1.4):
 		_fail("Each conventional balcony must have one 1.4 m sliding glass leaf while its glazing continues to share the established blue glass resource.")
 		return
 	if dark_balcony_door_frame_material == null or not dark_balcony_door_frame_material.vertex_color_use_as_albedo or dark_balcony_door_frame_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or not is_equal_approx(dark_balcony_door_frame_material.roughness, 0.58) or not is_equal_approx(dark_balcony_door_frame_material.metallic, 0.22) or dark_balcony_door_frame_material.clearcoat_enabled:
@@ -1769,7 +1769,7 @@ func _run_building_worksite_test() -> void:
 	var legacy_glass_type_material := SkyscraperFacadeBuilderScript.create_vision_glass_material()
 	var legacy_glass_type_ignored: Dictionary = paint_only_engine.call("apply_configuration", factory, {"glass_type": "Transparent"})
 	await process_frame
-	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_visual != null or legacy_glass_type_material == null or legacy_glass_type_material.get_shader_parameter("base_tint") != Color("#18364A") or not legacy_glass_type_material.shader.code.contains("depth_draw_opaque"):
+	if not bool(legacy_glass_type_ignored.get("ok", false)) or factory.find_child("TestBuilding01", true, false) != legacy_glass_type_building or paint_only_engine.configuration.has("glass_type") or legacy_glass_type_building.has_meta("glass_type") or legacy_glass_type_visual != null or legacy_glass_type_material == null or legacy_glass_type_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or not legacy_glass_type_material.shader.code.contains("ALPHA ="):
 		_fail("Legacy Glass Type data must be ignored without rebuilding the current balcony-enabled building or recoloring its opaque blue reflective windows.")
 		return
 

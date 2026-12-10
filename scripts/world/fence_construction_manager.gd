@@ -1,4 +1,6 @@
 extends Node3D
+
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Controls the visible, section-by-section fence demolition and installation.
 ## Timeline is supplied by the authoritative in-game clock in digitalworld_game.gd.
 
@@ -702,29 +704,27 @@ func _ensure_level_set(level: int) -> void:
 		plot_details.append([])
 
 	var post_material := StandardMaterial3D.new()
-	var panel_material := StandardMaterial3D.new()
+	var panel_material: Material = StandardMaterial3D.new()
+	var panel_standard_material := panel_material as StandardMaterial3D
 	var detail_material := StandardMaterial3D.new()
 	post_material.roughness = 0.88
-	panel_material.roughness = 0.82
+	panel_standard_material.roughness = 0.82
 	detail_material.roughness = 0.72
 	match level:
 		2:
 			post_material.albedo_color = Color("#AEB4B7")
-			panel_material.albedo_color = Color("#BFC4C5")
+			panel_standard_material.albedo_color = Color("#BFC4C5")
 			detail_material.albedo_color = Color("#858D91")
 		3:
 			post_material.albedo_color = Color("#303A40")
-			panel_material.albedo_color = Color("#4D5C64")
+			panel_standard_material.albedo_color = Color("#4D5C64")
 			detail_material.albedo_color = Color("#A6B1B5")
 			post_material.metallic = 0.55
-			panel_material.metallic = 0.62
+			panel_standard_material.metallic = 0.62
 			detail_material.metallic = 0.68
 		4:
 			post_material.albedo_color = Color("#D0C8B7")
-			panel_material.albedo_color = Color(0.24, 0.43, 0.48, 0.50)
-			panel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			panel_material.roughness = 0.22
-			panel_material.metallic = 0.28
+			panel_material = ArchitecturalGlassLibrary.create_material()
 			detail_material.albedo_color = Color("#292F32")
 			detail_material.metallic = 0.72
 		_:
@@ -1360,7 +1360,6 @@ func _build_gate_visual_sets() -> void:
 		elif level == 4:
 			material.metallic = 0.28
 			material.roughness = 0.24
-			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		materials[level] = material
 	for gate_value in gates_root.get_children():
 		var gate := gate_value as StaticBody3D
@@ -1392,7 +1391,6 @@ func _build_gate_visual_sets() -> void:
 				4:
 					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(-3.74, 1.025, 0.0), Color("#D0C8B7"))
 					_append_visual_box(surface, Vector3(0.48, 2.05, 0.32), Vector3(3.74, 1.025, 0.0), Color("#D0C8B7"))
-					_append_visual_box(surface, Vector3(7.08, 1.64, 0.10), Vector3(0.0, 1.02, 0.0), Color(0.34, 0.57, 0.61, 0.50))
 					_append_visual_box(surface, Vector3(7.72, 0.09, 0.18), Vector3(0.0, 1.84, 0.0), Color("#292F32"))
 			surface.generate_normals()
 			var visual := MeshInstance3D.new()
@@ -1402,6 +1400,19 @@ func _build_gate_visual_sets() -> void:
 			visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			style_root.add_child(visual)
+			if level == 4:
+				var glass_surface := SurfaceTool.new()
+				glass_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+				glass_surface.set_material(ArchitecturalGlassLibrary.create_material())
+				_append_visual_box(glass_surface, Vector3(7.08, 1.64, 0.10), Vector3(0.0, 1.02, 0.0), Color.WHITE)
+				glass_surface.generate_normals()
+				var glass_visual := MeshInstance3D.new()
+				glass_visual.name = "GateArchitecturalGlassPanel"
+				glass_visual.mesh = glass_surface.commit()
+				glass_visual.material_override = ArchitecturalGlassLibrary.create_material()
+				glass_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				glass_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				style_root.add_child(glass_visual)
 			gate_styles[level] = style_root
 		_gate_visual_roots[str(gate.name)] = gate_styles
 

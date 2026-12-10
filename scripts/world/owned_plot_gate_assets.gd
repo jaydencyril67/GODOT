@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Four independent, original campus entrance gate designs.
 ## Geometry is authored with lightweight Godot meshes; no external packs or realtime shadows.
 
@@ -42,8 +44,7 @@ static func create_gate_model(design_id: String, leaves_open: bool = false) -> N
 	var concrete := _material(Color("#8B8C84"), 0.91, 0.0)
 	var stone := _material(Color("#A59F91"), 0.86, 0.05)
 	var bronze := _material(Color("#B58A53"), 0.30, 0.72)
-	var glass := _material(Color(0.22, 0.46, 0.48, 0.58), 0.18, 0.38)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var glass: Material = ArchitecturalGlassLibrary.create_material()
 	var dark_panel := _material(Color("#263238"), 0.48, 0.56)
 
 	# Independent reinforced foundations and architectural piers.

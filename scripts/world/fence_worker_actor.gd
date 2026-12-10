@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Shared character actor for passive campus fence patrols and construction-site roamers.
 ## Gate and Security Building crews only stand and walk independently around their projects;
 ## project managers advance construction separately from worker movement.
@@ -583,8 +585,7 @@ func _spawn_task_material() -> void:
 	var light_steel := _task_material(Color("#9AA6A8"), 0.34, 0.80)
 	var timber := _task_material(Color("#91633D"), 0.86, 0.0)
 	var concrete := _task_material(Color("#AAA9A2"), 0.94, 0.0)
-	var glass := _task_material(Color(0.48, 0.72, 0.78, 0.48), 0.16, 0.12)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var glass: Material = ArchitecturalGlassLibrary.create_material()
 	var safety := _task_material(Color("#D58A26"), 0.76, 0.04)
 	var paper := _task_material(Color("#E4E0D5"), 0.92, 0.0)
 

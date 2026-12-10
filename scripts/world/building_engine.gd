@@ -482,7 +482,7 @@ func apply_configuration(preview_target: Node, incoming: Dictionary) -> Dictiona
 	preview_target.set_meta("building_engine_door_type", requested_door_type)
 	preview_target.set_meta("building_engine_door_design", requested_door_design)
 	preview_target.set_meta("building_engine_building_body_type", requested_building_body_type)
-	preview_target.set_meta("building_engine_glazing_profile", "opaque_reflective_blue_architectural_glass_shared_across_all_buildings")
+	preview_target.set_meta("building_engine_glazing_profile", "transparent_dark_blue_reflective_architectural_glass_shared_game_wide")
 	preview_target.set_meta("building_engine_balcony_enabled", requested_balcony_enabled)
 	preview_target.set_meta("building_engine_balcony_layout", requested_balcony_layout)
 	preview_target.set_meta("building_engine_exterior_paint_color", requested_exterior_paint_color)

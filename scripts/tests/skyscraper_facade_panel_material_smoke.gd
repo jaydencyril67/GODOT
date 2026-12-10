@@ -95,8 +95,8 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	if black_frame_material == null or black_frame_material.albedo_color != Color("#000000") or not is_equal_approx(black_frame_material.roughness, 0.54) or not is_equal_approx(black_frame_material.metallic, 0.24):
 		_fail("The surrounding skyscraper graphite structure must retain the solid black / 0.24 metallic / 0.54 roughness finish. Actual: %s" % black_frame_debug)
 		return
-	if facade_material.shader == null or not facade_material.shader.code.contains("depth_draw_opaque") or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
-		_fail("The shared facade panel material must remain opaque and must not add a separate clearcoat finish.")
+	if facade_material.shader == null or not facade_material.shader.code.contains("ALPHA =") or facade_material.shader.code.contains("depth_draw_opaque") or not is_equal_approx(float(facade_material.get_shader_parameter("base_tint").a), 0.34) or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
+		_fail("The shared facade glass must remain transparent while preserving its restrained reflection response.")
 		return
 	if (
 		not facade_material.shader.code.contains("MODEL_MATRIX[2].xyz")
@@ -105,11 +105,11 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		_fail("Operable facade modules must evaluate reflections using their own transformed outward normals.")
 		return
 	if (
-		facade_material.get_shader_parameter("base_tint") != Color("#18364A")
+		facade_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_roughness")), 0.22)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_metallic")), 0.16)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("specular_strength")), 0.72)
-		or not is_equal_approx(float(facade_material.get_shader_parameter("fresnel_strength")), 0.30)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("fresnel_strength")), 0.82)
 		or facade_material.get_shader_parameter("reflected_sky_tint") != Color("#5D7F94")
 		or black_frame_material.albedo_color == facade_material.get_shader_parameter("base_tint")
 		or not is_equal_approx(black_frame_material.roughness, 0.54)

@@ -1,5 +1,7 @@
 extends Control
 
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
+
 signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
 signal gate_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
@@ -1468,8 +1470,7 @@ func _build_modern_steel_fence_preview(parent: Node3D) -> void:
 func _build_premium_fence_preview(parent: Node3D) -> void:
 	var plinth_material := _preview_material(Color("#555C5A"), 0.7, 0.24)
 	var frame_material := _preview_material(Color("#A7A99F"), 0.24, 0.82)
-	var glass_material := _preview_material(Color(0.25, 0.46, 0.48, 0.48), 0.16, 0.45)
-	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var glass_material: Material = ArchitecturalGlassLibrary.create_material()
 	var slat_material := _preview_material(Color("#303A3C"), 0.3, 0.8)
 	var accent_material := _preview_material(Color("#D2A15C"), 0.24, 0.68)
 
@@ -1494,7 +1495,7 @@ func _add_preview_box(
 	node_name: String,
 	box_size: Vector3,
 	box_position: Vector3,
-	surface_material: StandardMaterial3D
+	surface_material: Material
 ) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.name = node_name

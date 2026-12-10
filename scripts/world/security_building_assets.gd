@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Original, walk-in security buildings assembled from native Godot geometry.
 ## Every design has a real floor plan, doorway, collision walls, windows and fit-out.
 
@@ -49,15 +51,7 @@ static func create_building_model(design_id: String, progress_ratio: float = 1.0
 	var accent_material := _material(Color(str(design["accent"])), 0.72, 0.12)
 	var roof_material := _material(Color(str(design["roof"])), 0.84, 0.08)
 	var dark_material := _material(Color("#20292E"), 0.48, 0.18)
-	var glass_material := StandardMaterial3D.new()
-	glass_material.albedo_color = Color("#17232D")
-	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	glass_material.metallic = 0.78
-	glass_material.roughness = 0.12
-	glass_material.clearcoat_enabled = true
-	glass_material.clearcoat = 0.92
-	glass_material.clearcoat_roughness = 0.06
-	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var glass_material: Material = ArchitecturalGlassLibrary.create_material()
 	var floor_material := _material(Color("#777B78"), 0.94)
 	var interior_material := _material(Color("#D9D3C8"), 0.92)
 
@@ -450,15 +444,7 @@ static func _create_level_one_guardhouse(design: Dictionary, progress_ratio: flo
 	var trim_material := _material(Color("#B58A55"), 0.78, 0.08)
 	var roof_material := _material(Color("#30383D"), 0.88)
 	var dark_material := _material(Color("#252D32"), 0.68, 0.12)
-	var glass_material := StandardMaterial3D.new()
-	glass_material.albedo_color = Color("#17232D")
-	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-	glass_material.roughness = 0.12
-	glass_material.metallic = 0.78
-	glass_material.clearcoat_enabled = true
-	glass_material.clearcoat = 0.92
-	glass_material.clearcoat_roughness = 0.06
-	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var glass_material: Material = ArchitecturalGlassLibrary.create_material()
 	var floor_material := _material(Color("#777B78"), 0.96)
 
 	var root := Node3D.new()

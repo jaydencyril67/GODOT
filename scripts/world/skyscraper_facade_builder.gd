@@ -17,14 +17,22 @@ const GLAZING_FACE_OFFSET_METRES := 0.035
 const BASE_RAIL_HEIGHT_METRES := 0.30
 const CROWN_RAIL_HEIGHT_METRES := 0.36
 const CORNER_CAP_WIDTH_METRES := 0.10
-const GLASS_SHADER: Shader = preload("res://shaders/skyscraper_curtainwall.gdshader")
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 
 
 const DARK_BLUE_GLASS_BASE_TINT := Color("#18364A")
 const DARK_BLUE_GLASS_REFLECTED_SKY_TINT := Color("#5D7F94")
 
-static var _shared_skyscraper_blue_glass_material: ShaderMaterial
+static func create_glass_material() -> ShaderMaterial:
+	return ArchitecturalGlassLibrary.create_material()
 
+
+static func create_vision_glass_material() -> ShaderMaterial:
+	return ArchitecturalGlassLibrary.create_material()
+
+
+static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
+	return ArchitecturalGlassLibrary.create_material()
 
 static func create_glass_material() -> ShaderMaterial:
 	# Backward-compatible entry point: all architectural glass now uses the

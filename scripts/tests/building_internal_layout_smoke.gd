@@ -207,8 +207,8 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(bool(building.get_meta("perimeter_wall_top_merges_with_upper_slab", false)) and is_zero_approx(float(building.get_meta("perimeter_wall_top_clearance_to_upper_slab_metres", -1.0))) and bool(building.get_meta("interior_partition_door_headers_enabled", false)) and expected_door_header_height > 0.5 and is_equal_approx(float(building.get_meta("interior_partition_door_header_height_metres", 0.0)), expected_door_header_height) and int(building.get_meta("interior_partition_door_header_count", -1)) == 150, "Perimeter walls must meet the upper slab and every room doorway must retain a solid header up to the flat ceiling."):
 		return
 
-	# Door glass has a dedicated black reflective material; it must not recolour
-	# the shared blue glazing used by windows, curtain walls or balcony doors.
+	# Glass doors use the exact same transparent architectural-glass resource as
+	# windows, curtain walls, balcony panels and other glazed components.
 	var original_door_design := str(factory.get("door_design"))
 	factory.set("door_design", "Glass")
 	var glass_door_profile: Dictionary = factory.call("_get_door_design_profile")
@@ -219,19 +219,19 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(
 		black_door_glass != null
 		and shared_window_glass != null
-		and black_door_glass != shared_window_glass
-		and black_door_glass.get_shader_parameter("base_tint") == Color("#11161C")
-		and black_door_glass.get_shader_parameter("reflected_sky_tint") == Color("#59636E")
-		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_roughness")), 0.16)
-		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_metallic")), 0.24)
-		and is_equal_approx(float(black_door_glass.get_shader_parameter("specular_strength")), 0.88)
-		and is_equal_approx(float(black_door_glass.get_shader_parameter("fresnel_strength")), 0.42)
-		and str(black_door_glass.get_meta("door_glass_material_profile", "")) == "black_reflective_opaque_architectural_door_glass"
-		and glass_door_profile.get("panel_color", Color.TRANSPARENT) == Color("#11161C")
-		and glass_door_profile.get("entrance_panel_color", Color.TRANSPARENT) == Color("#11161C")
+		and black_door_glass == shared_window_glass
+		and black_door_glass.get_shader_parameter("base_tint") == Color("#18364A", 0.34)
+		and black_door_glass.get_shader_parameter("reflected_sky_tint") == Color("#5D7F94")
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_roughness")), 0.22)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_metallic")), 0.16)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("specular_strength")), 0.72)
+		and is_equal_approx(float(black_door_glass.get_shader_parameter("fresnel_strength")), 0.82)
+		and black_door_glass.shader.code.contains("ALPHA =")
+		and glass_door_profile.get("panel_color", Color.TRANSPARENT) == Color("#18364A")
+		and glass_door_profile.get("entrance_panel_color", Color.TRANSPARENT) == Color("#18364A")
 		and glass_entrance_mesh != null and glass_entrance_mesh.get_surface_count() == 2
 		and glass_room_mesh != null and glass_room_mesh.get_surface_count() == 2,
-		"Glass-mode entrance and room doors must use dedicated black reflective panes on separate surfaces while shared building glazing remains blue."
+		"Glass-mode entrance and room doors must use the same transparent shared architectural glass on separate pane surfaces."
 	):
 		return
 	factory.set("door_design", original_door_design)

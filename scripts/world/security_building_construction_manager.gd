@@ -1,4 +1,6 @@
 extends Node3D
+
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Builds a complete walk-in security building on the selected plot.
 ## The shared 10-person construction crew and two campus machines are reserved
 ## for this project until the authoritative career clock completes it.
@@ -591,7 +593,7 @@ func _build_worksite_set() -> void:
 	var concrete := _worksite_material(Color("#AAA9A2"), 0.94)
 	var safety := _worksite_material(Color("#D58A26"), 0.88)
 	var dark := _worksite_material(Color("#313A40"), 0.82)
-	var glass := _worksite_material(Color("#78A9B5"), 0.24, 0.12)
+	var glass: Material = ArchitecturalGlassLibrary.create_material()
 
 	var role_equipment := [
 		"SurveyTripod",

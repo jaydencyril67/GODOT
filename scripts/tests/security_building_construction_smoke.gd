@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
+const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 const SecurityBuildingConstructionManagerScript = preload("res://scripts/world/security_building_construction_manager.gd")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -55,9 +56,9 @@ func _run_test() -> void:
 			window_pane = preview_model.find_child("FrontLeftWindowPane", true, false) as MeshInstance3D
 		else:
 			window_pane = preview_model.find_child("GlazedWindow", true, false) as MeshInstance3D
-		var window_glass_material := window_pane.material_override as StandardMaterial3D if window_pane != null else null
-		if window_pane == null or window_glass_material == null or window_glass_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or window_glass_material.albedo_color != Color("#17232D") or not is_equal_approx(window_glass_material.albedo_color.a, 1.0) or not is_equal_approx(window_glass_material.roughness, 0.12) or not is_equal_approx(window_glass_material.metallic, 0.78):
-			_fail("%s must use opaque dark reflective graphite-blue window glass with no see-through panes." % str(expected["id"]))
+		var window_glass_material := window_pane.material_override as ShaderMaterial if window_pane != null else null
+		if window_pane == null or window_glass_material == null or window_glass_material != ArchitecturalGlassLibrary.create_material() or window_glass_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or window_glass_material.shader == null or not window_glass_material.shader.code.contains("ALPHA ="):
+			_fail("%s must use the shared two-sided transparent dark-blue reflective architectural glass." % str(expected["id"]))
 			return
 		var floor_collision: CollisionShape3D = null
 		if index == 0:
