@@ -1175,7 +1175,7 @@ func _run_test_factory_test() -> void:
 	if int(building.get_meta("facade_secondary_concrete_component_count", -1)) != 0 or int(building.get_meta("facade_graphite_component_count", -1)) != 64:
 		_fail("Stage 5.2 material groups must cover the structural piers and floor bands without creating separate entrance surround geometry.")
 		return
-	if str(building.get_meta("exterior_facade_design_profile", "")) != "blue_reflective_opaque_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "continuous_building_body_with_integrated_doorway_no_separate_portal_or_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
+	if str(building.get_meta("exterior_facade_design_profile", "")) != "transparent_dark_blue_reflective_architectural_glazing_with_building_specific_graphite_or_concrete_structure" or str(building.get_meta("structural_pier_finish_profile", "")) != "matte_graphite_full_height_vertical_accents" or str(building.get_meta("entrance_portal_finish_profile", "")) != "continuous_building_body_with_integrated_doorway_no_separate_portal_or_canopy" or str(building.get_meta("roof_edge_finish_profile", "")) != "open_roofless_top_edge":
 		_fail("The approved warm-grey and graphite facade must stay active, with the ten-floor building left roofless.")
 		return
 	if int(building.get_meta("vertical_pier_count", -1)) != 18:
