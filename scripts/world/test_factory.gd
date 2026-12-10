@@ -8676,9 +8676,9 @@ func _append_interior_facade_cladding(
 	var wall_base_y := floor_y - FLOOR_BASE_EMBED_DEPTH
 	var entry_opening_start := entry_door_center - _get_front_entry_physical_opening_width() * 0.5
 	var entry_opening_finish := entry_door_center + _get_front_entry_physical_opening_width() * 0.5
-	var entry_leaf_bottom := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_bottom_y()
-	var entry_leaf_top := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_top_y()
-	var entry_split_height := (entry_leaf_bottom + entry_leaf_top) * 0.5
+	var entry_jamb_lower_offset := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_bottom_y()
+	var entry_jamb_upper_offset := FLOOR_BASE_EMBED_DEPTH + _get_front_entry_door_leaf_top_y()
+	var entry_split_height := (entry_jamb_lower_offset + entry_jamb_upper_offset) * 0.5
 	var cursor := start
 	var panel_count := 0
 
@@ -8688,11 +8688,11 @@ func _append_interior_facade_cladding(
 		if opening_finish <= opening_start:
 			continue
 		if opening_start > cursor:
-			var left_door_jamb_edge := has_entry_door and absf(opening_start - entry_opening_start) <= 0.003
-			var right_door_jamb_edge := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
+			var segment_left_touches_entry := has_entry_door and absf(opening_start - entry_opening_start) <= 0.003
+			var segment_right_touches_entry := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
 			_append_interior_facade_cladding_wall_panel(
 				tool, unit_box, axis, cladding_center, cursor, opening_start, wall_base_y,
-				left_door_jamb_edge or right_door_jamb_edge, entry_split_height
+				segment_left_touches_entry or segment_right_touches_entry, entry_split_height
 			)
 			panel_count += 1
 
@@ -8739,11 +8739,11 @@ func _append_interior_facade_cladding(
 		cursor = maxf(cursor, opening_finish)
 
 	if cursor < finish:
-		var right_door_jamb_edge := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
-		var left_door_jamb_edge := has_entry_door and absf(finish - entry_opening_start) <= 0.003
+		var tail_right_touches_entry := has_entry_door and absf(cursor - entry_opening_finish) <= 0.003
+		var tail_left_touches_entry := has_entry_door and absf(finish - entry_opening_start) <= 0.003
 		_append_interior_facade_cladding_wall_panel(
 			tool, unit_box, axis, cladding_center, cursor, finish, wall_base_y,
-			right_door_jamb_edge or left_door_jamb_edge, entry_split_height
+			tail_right_touches_entry or tail_left_touches_entry, entry_split_height
 		)
 		panel_count += 1
 	return panel_count
