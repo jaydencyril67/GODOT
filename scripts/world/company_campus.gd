@@ -10,6 +10,7 @@ signal project_launch_requested
 signal staff_launch_requested(staff_screen_id: String)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
+const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
@@ -513,6 +514,9 @@ func _physics_process(delta: float) -> void:
 	elif player.velocity.y < 0.0:
 		player.velocity.y = -0.2
 
+	var horizontal_step_motion := Vector3(player.velocity.x, 0.0, player.velocity.z) * delta
+	if player.is_on_floor():
+		HumanoidStepUpController.try_step_up(player, horizontal_step_motion)
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, -HALF_WIDTH + 1.0, HALF_WIDTH - 1.0)
 	player.global_position.z = clampf(player.global_position.z, -HALF_DEPTH + 1.0, HALF_DEPTH - 1.0)
@@ -2189,8 +2193,11 @@ func _build_player() -> void:
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	player.set_meta("sprint_control", "hold_run_button_or_left_shift")
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	player.floor_snap_length = 0.28
+	player.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
 	player.safe_margin = 0.06
+	player.set_meta("automatic_step_up_enabled", true)
+	player.set_meta("automatic_step_up_max_height_metres", HumanoidStepUpController.MAX_STEP_HEIGHT_METRES)
+	player.set_meta("automatic_step_up_profile", "grounded_wall_clearance_and_walkable_landing_probe")
 
 	var collision := CollisionShape3D.new()
 	collision.name = "Humanoid_Collision"
