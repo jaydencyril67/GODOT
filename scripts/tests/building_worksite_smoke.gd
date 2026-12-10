@@ -4,6 +4,7 @@ const TestFactoryScene = preload("res://scenes/test_factory.tscn")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
+const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 
 
 class VerticalAccessAdjustmentTarget extends Node:
@@ -35,6 +36,9 @@ func _run_building_worksite_test() -> void:
 		return
 	root.add_child(factory)
 	await process_frame
+	if not await _verify_humanoid_step_up_controller():
+		_fail("The shared player controller must climb a low step automatically and continue blocking a wall above its step-up limit.")
+		return
 
 	var original_player := factory.find_child("PlayerCharacter", true, false)
 	var original_building := factory.find_child("TestBuilding01", true, false)
@@ -48,6 +52,18 @@ func _run_building_worksite_test() -> void:
 		_fail("The original Test Factory building, elevator, entrance door and player must be present.")
 		return
 	var original_entrance_left := original_building.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	var original_entrance_collision := original_entrance_left.get_node_or_null("EntranceDoorLeafCollision") as CollisionShape3D if original_entrance_left != null else null
+	var original_entrance_box := original_entrance_collision.shape as BoxShape3D if original_entrance_collision != null else null
+	var measured_threshold_height := original_entrance_collision.position.y - original_entrance_box.size.y * 0.5 if original_entrance_box != null else -1.0
+	if (
+		original_entrance_box == null
+		or not is_equal_approx(float(original_building.get_meta("front_entry_door_leaf_bottom_metres", -1.0)), 0.0)
+		or not is_equal_approx(float(original_building.get_meta("front_entry_door_leaf_top_metres", -1.0)), 2.65)
+		or not is_equal_approx(float(original_building.get_meta("front_entry_threshold_height_metres", -1.0)), 0.0)
+		or not is_equal_approx(measured_threshold_height, 0.0)
+	):
+		_fail("The entrance door leaves and doorway infill must begin flush with the ground floor; the former 15 cm raised threshold must be removed.")
+		return
 	var original_entrance_open_center_x := float(original_entrance_left.get_meta("open_center_x", -1.0)) if original_entrance_left != null else -1.0
 	if int(factory.get_meta("building_floor_count", -1)) != 10 or int(factory.get_meta("rooms_per_floor", -1)) != 12 or str(factory.get_meta("room_door_type", "")) != "Push/Pull":
 		_fail("The default Test Factory must begin with ten floors and twelve rooms per floor.")
@@ -2256,3 +2272,78 @@ func _mesh_surface_triangles_are_vertical_planes(mesh: ArrayMesh, surface_index:
 		if absf(face_normal.y) > 0.001 or maxf(absf(face_normal.x), absf(face_normal.z)) < 0.999:
 			return false
 	return true
+
+func _verify_humanoid_step_up_controller() -> bool:
+	var test_root := Node3D.new()
+	test_root.name = "HumanoidStepUpPhysicsTest"
+	test_root.position = Vector3(1000.0, 0.0, 1000.0)
+	root.add_child(test_root)
+
+	var ground := StaticBody3D.new()
+	ground.name = "TestGround"
+	ground.position = Vector3(0.0, -0.1, 0.0)
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(4.0, 0.2, 4.0)
+	ground_shape.shape = ground_box
+	ground.add_child(ground_shape)
+	test_root.add_child(ground)
+
+	var low_step := StaticBody3D.new()
+	low_step.name = "LowStep_16cm"
+	low_step.position = Vector3(0.0, 0.08, -0.65)
+	var low_step_shape := CollisionShape3D.new()
+	var low_step_box := BoxShape3D.new()
+	low_step_box.size = Vector3(2.0, 0.16, 0.45)
+	low_step_shape.shape = low_step_box
+	low_step.add_child(low_step_shape)
+	test_root.add_child(low_step)
+
+	var high_wall := StaticBody3D.new()
+	high_wall.name = "Wall_90cm"
+	high_wall.position = Vector3(0.0, 0.45, -1.35)
+	var high_wall_shape := CollisionShape3D.new()
+	var high_wall_box := BoxShape3D.new()
+	high_wall_box.size = Vector3(2.0, 0.9, 0.25)
+	high_wall_shape.shape = high_wall_box
+	high_wall.add_child(high_wall_shape)
+	test_root.add_child(high_wall)
+
+	var character := CharacterBody3D.new()
+	character.name = "StepUpTestCharacter"
+	character.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
+	character.floor_max_angle = deg_to_rad(48.0)
+	character.safe_margin = 0.01
+	var character_shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.29
+	capsule.height = 1.84
+	character_shape.shape = capsule
+	character_shape.position.y = 0.92
+	character.add_child(character_shape)
+	test_root.add_child(character)
+
+	await physics_frame
+	character.velocity = Vector3(0.0, -0.2, 0.0)
+	character.move_and_slide()
+	if not character.is_on_floor():
+		test_root.queue_free()
+		return false
+
+	var low_step_climbed := HumanoidStepUpController.try_step_up(
+		character,
+		Vector3(0.0, 0.0, -0.75)
+	)
+	if not low_step_climbed or absf(character.global_position.y - 0.16) > 0.035:
+		test_root.queue_free()
+		return false
+
+	# Complete the horizontal part of the accepted step before challenging the
+	# controller with a taller wall. This is test-only positioning.
+	character.global_position.z = test_root.global_position.z - 0.65
+	var tall_wall_climbed := HumanoidStepUpController.try_step_up(
+		character,
+		Vector3(0.0, 0.0, -0.8)
+	)
+	test_root.queue_free()
+	return not tall_wall_climbed
