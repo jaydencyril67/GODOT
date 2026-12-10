@@ -2087,17 +2087,33 @@ func _run_building_worksite_test() -> void:
 	var expected_interior_body_surface_z := float(conventional_regression_building.get_meta("front_entry_interior_body_surface_z_metres", conventional_footprint.y * 0.5))
 	var interior_shell_arrays: Array = conventional_shell.mesh.surface_get_arrays(2)
 	var interior_shell_vertices: PackedVector3Array = interior_shell_arrays[Mesh.ARRAY_VERTEX]
-	var continuous_side_wall_found := false
-	var continuous_door_header_found := false
 	var expected_door_bottom := float(conventional_regression_building.get_meta("front_entry_door_leaf_bottom_metres", 0.0))
 	var expected_door_top := float(conventional_regression_building.get_meta("front_entry_door_leaf_top_metres", 0.0))
-	for vertex in interior_shell_vertices:
-		if absf(absf(vertex.x) - entrance_leaf_width) > 0.003 or absf(vertex.z - expected_interior_body_surface_z) > 0.003:
-			continue
-		if vertex.y > expected_door_bottom + 0.05 and vertex.y < expected_door_top - 0.05:
-			continuous_side_wall_found = true
-		if vertex.y > expected_door_top + 0.05:
-			continuous_door_header_found = true
+	# The continuous wall is emitted as rectangular quads, whose vertices are
+	# only at the corners. Probe the actual triangles beside the doorway rather
+	# than requiring an impossible mid-height vertex on those quads.
+	var side_wall_probe_offset := 0.15
+	var side_wall_probe_y := (expected_door_bottom + expected_door_top) * 0.5
+	var continuous_side_wall_found := (
+		_mesh_surface_covers_point_on_z_plane(
+			conventional_shell.mesh as ArrayMesh,
+			2,
+			expected_interior_body_surface_z,
+			Vector2(-entrance_leaf_width - side_wall_probe_offset, side_wall_probe_y)
+		)
+		and _mesh_surface_covers_point_on_z_plane(
+			conventional_shell.mesh as ArrayMesh,
+			2,
+			expected_interior_body_surface_z,
+			Vector2(entrance_leaf_width + side_wall_probe_offset, side_wall_probe_y)
+		)
+	)
+	var continuous_door_header_found := _mesh_surface_covers_point_on_z_plane(
+		conventional_shell.mesh as ArrayMesh,
+		2,
+		expected_interior_body_surface_z,
+		Vector2(0.0, expected_door_top + 0.10)
+	)
 	if not continuous_side_wall_found or not continuous_door_header_found:
 		_fail("The interior perimeter shell must continue beside the door and above its head, with no separate entrance return panels.")
 		return
@@ -2131,6 +2147,48 @@ func _picker_buttons_are_compact(option_grid: GridContainer) -> bool:
 		if option_button == null or option_button.size.y <= 0.0 or option_button.size.y > 56.0:
 			return false
 	return true
+
+
+func _mesh_surface_covers_point_on_z_plane(
+	mesh: ArrayMesh,
+	surface_index: int,
+	plane_z: float,
+	point: Vector2
+) -> bool:
+	if mesh == null or surface_index < 0 or surface_index >= mesh.get_surface_count():
+		return false
+	var arrays := mesh.surface_get_arrays(surface_index)
+	if arrays.is_empty():
+		return false
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if vertices.size() < 3:
+		return false
+	var triangle_vertex_count := indices.size() if not indices.is_empty() else vertices.size()
+	if triangle_vertex_count < 3 or triangle_vertex_count % 3 != 0:
+		return false
+	for triangle_start in range(0, triangle_vertex_count, 3):
+		var index_a := int(indices[triangle_start]) if not indices.is_empty() else triangle_start
+		var index_b := int(indices[triangle_start + 1]) if not indices.is_empty() else triangle_start + 1
+		var index_c := int(indices[triangle_start + 2]) if not indices.is_empty() else triangle_start + 2
+		var a := vertices[index_a]
+		var b := vertices[index_b]
+		var c := vertices[index_c]
+		if absf(a.z - plane_z) > 0.003 or absf(b.z - plane_z) > 0.003 or absf(c.z - plane_z) > 0.003:
+			continue
+		var a2 := Vector2(a.x, a.y)
+		var b2 := Vector2(b.x, b.y)
+		var c2 := Vector2(c.x, c.y)
+		if absf((b2 - a2).cross(c2 - a2)) <= 0.000001:
+			continue
+		var edge_ab := (b2 - a2).cross(point - a2)
+		var edge_bc := (c2 - b2).cross(point - b2)
+		var edge_ca := (a2 - c2).cross(point - c2)
+		var has_negative := edge_ab < -0.0001 or edge_bc < -0.0001 or edge_ca < -0.0001
+		var has_positive := edge_ab > 0.0001 or edge_bc > 0.0001 or edge_ca > 0.0001
+		if not (has_negative and has_positive):
+			return true
+	return false
 
 
 func _mesh_vertex_color_matches(actual: Color, expected: Color) -> bool:
