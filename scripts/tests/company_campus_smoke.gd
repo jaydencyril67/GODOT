@@ -998,6 +998,13 @@ func _run_test() -> void:
 	if player.collision_layer != 1 or player.collision_mask != 1:
 		_fail("The player collision layer and mask are not configured to collide with campus fences.")
 		return
+	if (
+		not bool(player.get_meta("automatic_step_up_enabled", false))
+		or not is_equal_approx(float(player.get_meta("automatic_step_up_max_height_metres", 0.0)), 0.24)
+		or player.floor_snap_length < 0.32
+	):
+		_fail("The campus humanoid must use the shared 24 cm grounded step-up profile with matching floor snap support.")
+		return
 	if player.physics_interpolation_mode != Node.PHYSICS_INTERPOLATION_MODE_ON:
 		_fail("The campus player must explicitly use physics transform interpolation.")
 		return
