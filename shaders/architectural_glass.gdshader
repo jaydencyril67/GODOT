@@ -1,9 +1,12 @@
 shader_type spatial;
 render_mode world_vertex_coords, depth_draw_never, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
-// Shared two-sided architectural glazing. Transmission is preserved from both
-// faces; angle-dependent Fresnel and scene lighting create its reflective look.
-uniform vec4 base_tint : source_color = vec4(0.094118, 0.211765, 0.290196, 0.34);
+// Shared directional-privacy architectural glazing. Facade and window pane
+// winding is authored outward: front-facing views are exterior; back-facing
+// views are interior. Fresnel still adds natural reflections from either side.
+uniform vec4 base_tint : source_color = vec4(0.098039, 0.231373, 0.321569, 0.24);
+uniform float exterior_view_opacity = 0.94;
+uniform float interior_view_opacity = 0.24;
 uniform float grid_pitch_metres = 1.35;
 uniform float joint_width_metres = 0.016;
 uniform float panel_tint_variation = 0.0;
@@ -55,8 +58,10 @@ void fragment() {
 	float reflection_amount = clamp(grazing_reflection * fresnel_strength, 0.0, 1.0);
 	glass_colour = mix(glass_colour, reflected_sky_tint.rgb, reflection_amount);
 	ALBEDO = glass_colour;
-	// Identical transmission/reflection response on both sides: not one-way glass.
-	ALPHA = mix(base_tint.a, 0.92, reflection_amount);
+	// Strong privacy from the exterior, with a much clearer view outward from
+	// the interior. Reflection response remains active on both faces.
+	float viewing_side_opacity = FRONT_FACING ? exterior_view_opacity : interior_view_opacity;
+	ALPHA = mix(viewing_side_opacity, 0.92, reflection_amount);
 	METALLIC = surface_metallic;
 	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_strength;

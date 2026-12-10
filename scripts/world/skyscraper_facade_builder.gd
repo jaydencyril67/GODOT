@@ -20,7 +20,7 @@ const CORNER_CAP_WIDTH_METRES := 0.10
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 
 
-const DARK_BLUE_GLASS_BASE_TINT := Color("#18364A")
+const DARK_BLUE_GLASS_BASE_TINT := Color("#193B52")
 const DARK_BLUE_GLASS_REFLECTED_SKY_TINT := Color("#5D7F94")
 
 static func create_glass_material() -> ShaderMaterial:

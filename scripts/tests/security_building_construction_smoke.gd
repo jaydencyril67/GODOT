@@ -57,7 +57,7 @@ func _run_test() -> void:
 		else:
 			window_pane = preview_model.find_child("GlazedWindow", true, false) as MeshInstance3D
 		var window_glass_material := window_pane.material_override as ShaderMaterial if window_pane != null else null
-		if window_pane == null or window_glass_material == null or window_glass_material != ArchitecturalGlassLibrary.create_material() or window_glass_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or window_glass_material.shader == null or not window_glass_material.shader.code.contains("ALPHA ="):
+		if window_pane == null or window_glass_material == null or window_glass_material != ArchitecturalGlassLibrary.create_material() or window_glass_material.get_shader_parameter("base_tint") != Color("#193B52", 0.24) or not is_equal_approx(float(window_glass_material.get_shader_parameter("exterior_view_opacity")), 0.94) or not is_equal_approx(float(window_glass_material.get_shader_parameter("interior_view_opacity")), 0.24) or window_glass_material.shader == null or not window_glass_material.shader.code.contains("ALPHA ="):
 			_fail("%s must use the shared two-sided transparent dark-blue reflective architectural glass." % str(expected["id"]))
 			return
 		var floor_collision: CollisionShape3D = null

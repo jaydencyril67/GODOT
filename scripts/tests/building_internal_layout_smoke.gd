@@ -220,15 +220,15 @@ func _run_internal_layout_smoke() -> void:
 		black_door_glass != null
 		and shared_window_glass != null
 		and black_door_glass == shared_window_glass
-		and black_door_glass.get_shader_parameter("base_tint") == Color("#18364A", 0.34)
+		and black_door_glass.get_shader_parameter("base_tint") == Color("#193B52", 0.24)
 		and black_door_glass.get_shader_parameter("reflected_sky_tint") == Color("#5D7F94")
 		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_roughness")), 0.22)
 		and is_equal_approx(float(black_door_glass.get_shader_parameter("surface_metallic")), 0.16)
 		and is_equal_approx(float(black_door_glass.get_shader_parameter("specular_strength")), 0.72)
 		and is_equal_approx(float(black_door_glass.get_shader_parameter("fresnel_strength")), 0.82)
 		and black_door_glass.shader.code.contains("ALPHA =")
-		and glass_door_profile.get("panel_color", Color.TRANSPARENT) == Color("#18364A")
-		and glass_door_profile.get("entrance_panel_color", Color.TRANSPARENT) == Color("#18364A")
+		and glass_door_profile.get("panel_color", Color.TRANSPARENT) == Color("#193B52")
+		and glass_door_profile.get("entrance_panel_color", Color.TRANSPARENT) == Color("#193B52")
 		and glass_entrance_mesh != null and glass_entrance_mesh.get_surface_count() == 2
 		and glass_room_mesh != null and glass_room_mesh.get_surface_count() == 2,
 		"Glass-mode entrance and room doors must use the same transparent shared architectural glass on separate pane surfaces."

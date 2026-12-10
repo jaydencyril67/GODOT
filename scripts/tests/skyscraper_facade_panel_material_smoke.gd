@@ -95,7 +95,7 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 	if black_frame_material == null or black_frame_material.albedo_color != Color("#000000") or not is_equal_approx(black_frame_material.roughness, 0.54) or not is_equal_approx(black_frame_material.metallic, 0.24):
 		_fail("The surrounding skyscraper graphite structure must retain the solid black / 0.24 metallic / 0.54 roughness finish. Actual: %s" % black_frame_debug)
 		return
-	if facade_material.shader == null or not facade_material.shader.code.contains("ALPHA =") or facade_material.shader.code.contains("depth_draw_opaque") or not is_equal_approx(float(facade_material.get_shader_parameter("base_tint").a), 0.34) or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
+	if facade_material.shader == null or not facade_material.shader.code.contains("ALPHA =") or facade_material.shader.code.contains("depth_draw_opaque") or not is_equal_approx(float(facade_material.get_shader_parameter("base_tint").a), 0.24) or not facade_material.shader.code.contains("CLEARCOAT = 0.0;"):
 		_fail("The shared facade glass must remain transparent while preserving its restrained reflection response.")
 		return
 	var architectural_glass_shader_code: String = facade_material.shader.code
@@ -103,7 +103,8 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		not architectural_glass_shader_code.contains("depth_draw_never")
 		or not architectural_glass_shader_code.contains("cull_disabled")
 		or not architectural_glass_shader_code.contains("abs(dot(reflection_normal, normalize(VIEW)))")
-		or not architectural_glass_shader_code.contains("ALPHA = mix(base_tint.a, 0.92, reflection_amount);")
+		or not architectural_glass_shader_code.contains("float viewing_side_opacity = FRONT_FACING ? exterior_view_opacity : interior_view_opacity;")
+		or not architectural_glass_shader_code.contains("ALPHA = mix(viewing_side_opacity, 0.92, reflection_amount);")
 	):
 		_fail("Architectural glass must transmit and reflect from both faces, with angle-dependent reflection rather than one-way mirror behaviour.")
 		return
@@ -114,7 +115,9 @@ func _run_skyscraper_facade_panel_material_test() -> void:
 		_fail("Operable facade modules must evaluate reflections using their own transformed outward normals.")
 		return
 	if (
-		facade_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34)
+		facade_material.get_shader_parameter("base_tint") != Color("#193B52", 0.24)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("exterior_view_opacity")), 0.94)
+		or not is_equal_approx(float(facade_material.get_shader_parameter("interior_view_opacity")), 0.24)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_roughness")), 0.22)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("surface_metallic")), 0.16)
 		or not is_equal_approx(float(facade_material.get_shader_parameter("specular_strength")), 0.72)

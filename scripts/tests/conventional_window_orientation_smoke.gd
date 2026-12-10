@@ -348,17 +348,21 @@ func _run_window_orientation_test() -> void:
 			_fail("Skyscraper front/rear awning glass transforms must keep their reflective face outside.")
 			return
 
-	# Interior and exterior faces share the same transparency and reflection response.
+	# Outward-facing geometry defines the privacy direction: exterior views are
+	# strongly obscured while interior views retain a much clearer view outside.
 	var glass_shader_code := shared_glass.shader.code if shared_glass.shader != null else ""
 	if (
-		glass_shader_code.contains("FRONT_FACING")
+		not glass_shader_code.contains("FRONT_FACING")
+		or not glass_shader_code.contains("float viewing_side_opacity = FRONT_FACING ? exterior_view_opacity : interior_view_opacity;")
 		or not glass_shader_code.contains("cull_disabled")
 		or not glass_shader_code.contains("abs(dot(reflection_normal, normalize(VIEW)))")
 		or not glass_shader_code.contains("METALLIC = surface_metallic;")
 		or not glass_shader_code.contains("SPECULAR = specular_strength;")
-		or not glass_shader_code.contains("ALPHA = mix(base_tint.a, 0.92, reflection_amount);")
+		or not glass_shader_code.contains("ALPHA = mix(viewing_side_opacity, 0.92, reflection_amount);")
+		or not is_equal_approx(float(shared_glass.get_shader_parameter("exterior_view_opacity")), 0.94)
+		or not is_equal_approx(float(shared_glass.get_shader_parameter("interior_view_opacity")), 0.24)
 	):
-		_fail("Architectural glass must transmit and reflect from both interior and exterior faces; it must not behave like a one-way mirror.")
+		_fail("Architectural glass must strongly obscure the interior from outside while preserving clearer outward visibility from inside.")
 		return
 
 	# The selectable Glass entrance and room-door finishes use the same flat pane geometry too.

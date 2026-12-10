@@ -227,7 +227,7 @@ const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
 const DEFAULT_CEILING_COLOR := Color("#FFFFFF")
-const DARK_REFLECTIVE_GLASS_COLOR := Color("#18364A")
+const DARK_REFLECTIVE_GLASS_COLOR := Color("#193B52")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
 const BUILDING_BODY_TYPES := ["Conventional Body", "Skyscraper Body"]
@@ -2700,8 +2700,10 @@ func _build_test_factory_building() -> void:
 		curtainwall_visual.set_meta("glazing_is_transparent", true)
 		curtainwall_visual.set_meta("glazing_surface_roughness", 0.22)
 		curtainwall_visual.set_meta("glazing_surface_metallic", 0.16)
-		curtainwall_visual.set_meta("glazing_surface_base_tint", "#18364A")
-		curtainwall_visual.set_meta("glazing_surface_alpha", 0.34)
+		curtainwall_visual.set_meta("glazing_surface_base_tint", "#193B52")
+		curtainwall_visual.set_meta("glazing_surface_alpha", 0.24)
+		curtainwall_visual.set_meta("glazing_exterior_view_opacity", 0.94)
+		curtainwall_visual.set_meta("glazing_interior_view_opacity", 0.24)
 		curtainwall_visual.set_meta("glazing_surface_reflected_sky_tint", "#5D7F94")
 		curtainwall_visual.set_meta("glazing_surface_specular", 0.72)
 		curtainwall_visual.set_meta("glazing_surface_clearcoat", 0.0)
@@ -2799,7 +2801,7 @@ func _build_test_factory_building() -> void:
 			balcony_glass_visual.set_meta("glass_reflection_profile", "shared_skyscraper_blue_architectural_glass_reflection")
 			balcony_glass_visual.set_meta("glass_transparency_enabled", true)
 			balcony_glass_visual.set_meta("glazing_is_transparent", true)
-			balcony_glass_visual.set_meta("glazing_alpha", 0.34)
+			balcony_glass_visual.set_meta("glazing_alpha", 0.24)
 			balcony_glass_visual.set_meta("glazing_surface_metallic", 0.16)
 			balcony_glass_visual.set_meta("glazing_surface_roughness", 0.22)
 			balcony_glass_visual.set_meta("glazing_surface_specular", 0.72)
@@ -4564,7 +4566,7 @@ func _build_entrance_door_system(building: Node3D) -> void:
 			door_visual.set_meta("glass_surface_index", 1)
 			door_visual.set_meta("glass_surface_material_shared_with_skyscraper", true)
 			door_visual.set_meta("glass_surface_material_profile", "transparent_dark_blue_reflective_architectural_glass_shared_game_wide")
-			door_visual.set_meta("glass_surface_base_tint", "#18364A")
+			door_visual.set_meta("glass_surface_base_tint", "#193B52")
 		door_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		door_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		door_visual.set_meta("surface_count", leaf_mesh.get_surface_count())
@@ -4619,11 +4621,11 @@ func _get_door_design_profile() -> Dictionary:
 		"Glass":
 			return {
 				"frame_color": Color("#A6B0B1"),
-				"panel_color": Color("#18364A"),
+				"panel_color": Color("#193B52"),
 				"inset_color": Color("#102331"),
 				"trim_color": Color("#D1D8D8"),
 				"hardware_color": Color("#303C42"),
-				"entrance_panel_color": Color("#18364A"),
+				"entrance_panel_color": Color("#193B52"),
 				"roughness": 0.12, "metallic": 0.76, "transparent": false,
 				"surface_finish_profile": "satin_aluminium_frame_shared_transparent_dark_blue_architectural_glass_dark_metal_pulls",
 				"hardware_profile": "dark_graphite_metal_pull_handles_with_seated_backplates"
@@ -5347,7 +5349,7 @@ func _build_room_door_system(building: Node3D) -> void:
 	room_door_multimesh.set_meta("glass_surface_index", 1 if door_design == "Glass" else -1)
 	room_door_multimesh.set_meta("glass_surface_material_shared_with_skyscraper", true)
 	room_door_multimesh.set_meta("glass_surface_material_profile", "transparent_dark_blue_reflective_architectural_glass_shared_game_wide" if door_design == "Glass" else "not_applicable")
-	room_door_multimesh.set_meta("glass_surface_base_tint", "#18364A" if door_design == "Glass" else "")
+	room_door_multimesh.set_meta("glass_surface_base_tint", "#193B52" if door_design == "Glass" else "")
 	room_door_multimesh.set_meta("texture_count", 0)
 	var door_opening_style := "paired_center_split_horizontal_sliding_apart" if is_sliding_door else "double_leaf_center_split_hinged_swing_into_room"
 	var door_collision_policy := "animated_leaf_colliders_follow_horizontal_sliding_panels" if is_sliding_door else "animated_leaf_physics_colliders_follow_each_swinging_panel"
@@ -7182,8 +7184,8 @@ func _build_openable_window_system(
 	window_glass_multimesh.set_meta("glazing_geometry_profile", "planar_architectural_glass_quads_matching_skyscraper_construction")
 	window_glass_multimesh.set_meta("glass_panel_depth_metres", 0.0)
 	window_glass_multimesh.set_meta("window_collision_retains_original_depth", true)
-	window_glass_multimesh.set_meta("glazing_tint_hex", "#18364A")
-	window_glass_multimesh.set_meta("glazing_alpha", 0.34)
+	window_glass_multimesh.set_meta("glazing_tint_hex", "#193B52")
+	window_glass_multimesh.set_meta("glazing_alpha", 0.24)
 	window_glass_multimesh.set_meta("glazing_surface_metallic", 0.16)
 	window_glass_multimesh.set_meta("glazing_surface_roughness", 0.22)
 	window_glass_multimesh.set_meta("glazing_surface_specular", 0.72)
@@ -7493,9 +7495,9 @@ func _build_balcony_door_system(building: Node3D) -> void:
 	balcony_door_multimesh.set_meta("frame_surface_index", 1)
 	balcony_door_multimesh.set_meta("glass_material_shared_with_windows_and_balcony", true)
 	balcony_door_multimesh.set_meta("glazing_material_shared_across_all_building_glass", true)
-	balcony_door_multimesh.set_meta("glass_tint_hex", "#18364A")
+	balcony_door_multimesh.set_meta("glass_tint_hex", "#193B52")
 	balcony_door_multimesh.set_meta("glazing_is_transparent", true)
-	balcony_door_multimesh.set_meta("glazing_alpha", 0.34)
+	balcony_door_multimesh.set_meta("glazing_alpha", 0.24)
 	balcony_door_multimesh.set_meta("glazing_surface_metallic", 0.16)
 	balcony_door_multimesh.set_meta("glazing_surface_roughness", 0.22)
 	balcony_door_multimesh.set_meta("glazing_surface_specular", 0.72)
