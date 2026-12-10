@@ -64,6 +64,15 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v adb >/dev/null 2>&1; then
+            # The hosted Ubuntu image may expose only the "main" component by
+            # default. adb is published in Ubuntu's "universe" component.
+            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+              if ! grep -Eq '^Components:.*universe' /etc/apt/sources.list.d/ubuntu.sources; then
+                sudo sed -i '/^Components:/ s/$/ universe/' /etc/apt/sources.list.d/ubuntu.sources
+              fi
+            elif command -v add-apt-repository >/dev/null 2>&1; then
+              sudo add-apt-repository -y universe
+            fi
             sudo apt-get update -qq
             sudo apt-get install -y adb
           fi
@@ -189,6 +198,15 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v adb >/dev/null 2>&1; then
+            # The hosted Ubuntu image may expose only the "main" component by
+            # default. adb is published in Ubuntu's "universe" component.
+            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+              if ! grep -Eq '^Components:.*universe' /etc/apt/sources.list.d/ubuntu.sources; then
+                sudo sed -i '/^Components:/ s/$/ universe/' /etc/apt/sources.list.d/ubuntu.sources
+              fi
+            elif command -v add-apt-repository >/dev/null 2>&1; then
+              sudo add-apt-repository -y universe
+            fi
             sudo apt-get update -qq
             sudo apt-get install -y adb
           fi
@@ -440,6 +458,15 @@ jobs:
         run: |
           set -euo pipefail
           if ! command -v adb >/dev/null 2>&1; then
+            # The hosted Ubuntu image may expose only the "main" component by
+            # default. adb is published in Ubuntu's "universe" component.
+            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+              if ! grep -Eq '^Components:.*universe' /etc/apt/sources.list.d/ubuntu.sources; then
+                sudo sed -i '/^Components:/ s/$/ universe/' /etc/apt/sources.list.d/ubuntu.sources
+              fi
+            elif command -v add-apt-repository >/dev/null 2>&1; then
+              sudo add-apt-repository -y universe
+            fi
             sudo apt-get update -qq
             sudo apt-get install -y adb
           fi
