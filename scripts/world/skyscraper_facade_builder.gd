@@ -1,7 +1,7 @@
 extends RefCounted
 ## High-rise curtain-wall generator.
-## Builds one continuous opaque vision-glass envelope per elevation. All
-## panels share a uniform dark navy tint and broad controlled reflections;
+## Builds one continuous transparent vision-glass envelope per elevation. All
+## panels share the game-wide dark blue tint and angle-dependent reflections;
 ## facade rhythm comes from flush aluminium mullions/transoms, never shader-
 ## drawn window-cell borders or per-cell glass tint changes.
 
@@ -33,37 +33,6 @@ static func create_vision_glass_material() -> ShaderMaterial:
 
 static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
 	return ArchitecturalGlassLibrary.create_material()
-
-static func create_glass_material() -> ShaderMaterial:
-	# Backward-compatible entry point: all architectural glass now uses the
-	# same blue reflective material resource as the skyscraper curtain wall.
-	return create_skyscraper_blue_glass_material()
-
-
-static func create_vision_glass_material() -> ShaderMaterial:
-	# Conventional windows, elevator glazing, balcony guards and balcony sliders
-	# intentionally share the exact skyscraper glass. Entrance infills are body panels.
-	return create_skyscraper_blue_glass_material()
-
-
-static func create_skyscraper_blue_glass_material() -> ShaderMaterial:
-	# One blue architectural-glass resource is shared by fixed curtain-wall
-	# panels and operable awning panes. Graphite mullions remain separate geometry.
-	if _shared_skyscraper_blue_glass_material == null:
-		var material := ShaderMaterial.new()
-		material.shader = GLASS_SHADER
-		material.set_shader_parameter("base_tint", DARK_BLUE_GLASS_BASE_TINT)
-		material.set_shader_parameter("grid_pitch_metres", TILE_PITCH_METRES)
-		material.set_shader_parameter("joint_width_metres", JOINT_WIDTH_METRES)
-		material.set_shader_parameter("panel_tint_variation", 0.0)
-		material.set_shader_parameter("surface_roughness", 0.22)
-		material.set_shader_parameter("surface_metallic", 0.16)
-		material.set_shader_parameter("specular_strength", 0.72)
-		material.set_shader_parameter("fresnel_strength", 0.30)
-		material.set_shader_parameter("reflected_sky_tint", DARK_BLUE_GLASS_REFLECTED_SKY_TINT)
-		material.set_shader_parameter("module_grid_enabled", false)
-		_shared_skyscraper_blue_glass_material = material
-	return _shared_skyscraper_blue_glass_material
 
 
 static func append_planar_glass_panel(
