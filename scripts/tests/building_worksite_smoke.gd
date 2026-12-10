@@ -2284,7 +2284,7 @@ func _verify_humanoid_step_up_controller() -> bool:
 	ground.position = Vector3(0.0, -0.1, 0.0)
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(4.0, 0.2, 4.0)
+	ground_box.size = Vector3(10.0, 0.2, 4.0)
 	ground_shape.shape = ground_box
 	ground.add_child(ground_shape)
 	test_root.add_child(ground)
@@ -2301,16 +2301,17 @@ func _verify_humanoid_step_up_controller() -> bool:
 
 	var high_wall := StaticBody3D.new()
 	high_wall.name = "Wall_90cm"
-	high_wall.position = Vector3(0.0, 0.45, -1.35)
+	high_wall.position = Vector3(3.0, 0.45, -0.65)
 	var high_wall_shape := CollisionShape3D.new()
 	var high_wall_box := BoxShape3D.new()
-	high_wall_box.size = Vector3(2.0, 0.9, 0.25)
+	high_wall_box.size = Vector3(0.8, 0.9, 0.45)
 	high_wall_shape.shape = high_wall_box
 	high_wall.add_child(high_wall_shape)
 	test_root.add_child(high_wall)
 
 	var character := CharacterBody3D.new()
 	character.name = "StepUpTestCharacter"
+	character.position = Vector3.ZERO
 	character.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
 	character.floor_max_angle = deg_to_rad(48.0)
 	character.safe_margin = 0.01
@@ -2323,10 +2324,27 @@ func _verify_humanoid_step_up_controller() -> bool:
 	character.add_child(character_shape)
 	test_root.add_child(character)
 
+	var wall_character := CharacterBody3D.new()
+	wall_character.name = "TallWallTestCharacter"
+	wall_character.position = Vector3(3.0, 0.0, 0.0)
+	wall_character.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
+	wall_character.floor_max_angle = deg_to_rad(48.0)
+	wall_character.safe_margin = 0.01
+	var wall_character_shape := CollisionShape3D.new()
+	var wall_capsule := CapsuleShape3D.new()
+	wall_capsule.radius = 0.29
+	wall_capsule.height = 1.84
+	wall_character_shape.shape = wall_capsule
+	wall_character_shape.position.y = 0.92
+	wall_character.add_child(wall_character_shape)
+	test_root.add_child(wall_character)
+
 	await physics_frame
 	character.velocity = Vector3(0.0, -0.2, 0.0)
 	character.move_and_slide()
-	if not character.is_on_floor():
+	wall_character.velocity = Vector3(0.0, -0.2, 0.0)
+	wall_character.move_and_slide()
+	if not character.is_on_floor() or not wall_character.is_on_floor():
 		test_root.queue_free()
 		return false
 
@@ -2338,12 +2356,9 @@ func _verify_humanoid_step_up_controller() -> bool:
 		test_root.queue_free()
 		return false
 
-	# Complete the horizontal part of the accepted step before challenging the
-	# controller with a taller wall. This is test-only positioning.
-	character.global_position.z = test_root.global_position.z - 0.65
 	var tall_wall_climbed := HumanoidStepUpController.try_step_up(
-		character,
-		Vector3(0.0, 0.0, -0.8)
+		wall_character,
+		Vector3(0.0, 0.0, -0.75)
 	)
 	test_root.queue_free()
 	return not tall_wall_climbed
