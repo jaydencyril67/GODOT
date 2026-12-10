@@ -348,14 +348,17 @@ func _run_window_orientation_test() -> void:
 			_fail("Skyscraper front/rear awning glass transforms must keep their reflective face outside.")
 			return
 
-	# Exterior reflection is front-face only; the room-facing side stays visible but matte.
+	# Interior and exterior faces share the same transparency and reflection response.
 	var glass_shader_code := shared_glass.shader.code if shared_glass.shader != null else ""
 	if (
-		not glass_shader_code.contains("bool exterior_face = FRONT_FACING;")
-		or not glass_shader_code.contains("METALLIC = exterior_face ? surface_metallic : 0.0;")
-		or not glass_shader_code.contains("SPECULAR = exterior_face ? specular_strength : 0.0;")
+		glass_shader_code.contains("FRONT_FACING")
+		or not glass_shader_code.contains("cull_disabled")
+		or not glass_shader_code.contains("abs(dot(reflection_normal, normalize(VIEW)))")
+		or not glass_shader_code.contains("METALLIC = surface_metallic;")
+		or not glass_shader_code.contains("SPECULAR = specular_strength;")
+		or not glass_shader_code.contains("ALPHA = mix(base_tint.a, 0.92, reflection_amount);")
 	):
-		_fail("The shared glass shader must reserve metallic and specular reflection for its exterior-facing front face.")
+		_fail("Architectural glass must transmit and reflect from both interior and exterior faces; it must not behave like a one-way mirror.")
 		return
 
 	# The selectable Glass entrance and room-door finishes use the same flat pane geometry too.
