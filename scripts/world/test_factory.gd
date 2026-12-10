@@ -4673,7 +4673,7 @@ func _apply_entrance_door_materials(door_visual: MeshInstance3D, door_material: 
 	if door_visual == null or door_material == null:
 		return
 	if door_design == "Glass":
-		# Keep the metal frame and black reflective pane on their own surfaces.
+		# Keep the metal frame and shared transparent architectural-glass pane on separate surfaces.
 		# A broad material_override would mask the pane's black-glass material.
 		door_visual.set_surface_override_material(0, door_material)
 		door_visual.set_surface_override_material(1, _create_black_door_glass_material())

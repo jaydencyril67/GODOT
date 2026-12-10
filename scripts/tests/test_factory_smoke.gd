@@ -1528,7 +1528,7 @@ func _run_test_factory_test() -> void:
 
 	var glazing_material := fixed_glazing_material
 	if glazing_material == null or glazing_material.shader == null or not glazing_material.shader.code.contains("ALPHA ="):
-		_fail("Window panes must use one shared opaque shader material without textures.")
+		_fail("Window panes must use one shared transparent shader material without textures.")
 		return
 	if glazing_material.get_shader_parameter("base_tint") != Color("#18364A", 0.34) or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_roughness")), 0.22) or not is_equal_approx(float(glazing_material.get_shader_parameter("surface_metallic")), 0.16) or bool(glazing_material.get_shader_parameter("module_grid_enabled")):
 		_fail("Window panes must retain the shared blue reflective glazing finish without the curtain-wall module grid.")
