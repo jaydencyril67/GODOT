@@ -2085,8 +2085,6 @@ func _run_building_worksite_test() -> void:
 	var conventional_footprint: Vector2 = conventional_regression_building.get_meta("footprint_metres", Vector2.ZERO)
 	var entrance_leaf_width := float(conventional_regression_building.get_meta("front_entry_door_leaf_width_metres", 0.0))
 	var expected_interior_body_surface_z := float(conventional_regression_building.get_meta("front_entry_interior_body_surface_z_metres", conventional_footprint.y * 0.5))
-	var interior_shell_arrays: Array = conventional_shell.mesh.surface_get_arrays(2)
-	var interior_shell_vertices: PackedVector3Array = interior_shell_arrays[Mesh.ARRAY_VERTEX]
 	var expected_door_bottom := float(conventional_regression_building.get_meta("front_entry_door_leaf_bottom_metres", 0.0))
 	var expected_door_top := float(conventional_regression_building.get_meta("front_entry_door_leaf_top_metres", 0.0))
 	# The continuous wall is emitted as rectangular quads, whose vertices are
