@@ -80,10 +80,10 @@ jobs:
       log_name: conventional-window-orientation.log
 
   skyscraper-facade-panel-material:
-    name: Skyscraper window panels match shared opaque facade finish
+    name: Skyscraper window panels match shared transparent reflective glass finish
     uses: ./.github/workflows/godot-smoke-test.yml
     with:
-      test_name: Skyscraper closed window modules use the shared opaque facade panel material
+      test_name: Skyscraper closed window modules use the shared transparent reflective architectural-glass material
       script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
       pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
       log_name: skyscraper-facade-panel-material.log

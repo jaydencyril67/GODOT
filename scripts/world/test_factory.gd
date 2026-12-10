@@ -1774,7 +1774,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("curtainwall_generation_mode", "continuous_planar_glazing_with_shared_transparent_facade_panel_material_no_visible_window_grid" if building_body_type == "Skyscraper Body" else "not_applicable")
 	building.set_meta("curtainwall_individual_glass_box_count", 0)
 	building.set_meta("curtainwall_physical_glass_elevation_count", 4 if building_body_type == "Skyscraper Body" else 0)
-	building.set_meta("curtainwall_surface_is_opaque", building_body_type == "Skyscraper Body")
+	building.set_meta("curtainwall_surface_is_transparent", building_body_type == "Skyscraper Body")
 	building.set_meta("curtainwall_surface_roughness", 0.22 if building_body_type == "Skyscraper Body" else 0.0)
 	building.set_meta("curtainwall_surface_metallic", 0.16 if building_body_type == "Skyscraper Body" else 0.0)
 	building.set_meta("curtainwall_major_mullion_spacing_modules", SkyscraperFacadeBuilder.MAJOR_MEMBER_EVERY_MODULES if building_body_type == "Skyscraper Body" else 0)
@@ -2458,7 +2458,7 @@ func _build_test_factory_building() -> void:
 		skyscraper_curtainwall_geometry.index()
 		skyscraper_curtainwall_mesh = skyscraper_curtainwall_geometry.commit()
 		if skyscraper_curtainwall_mesh == null or skyscraper_curtainwall_mesh.get_surface_count() != 1:
-			push_error("[TestFactory] The Skyscraper Body opaque square-glass facade could not be generated.")
+			push_error("[TestFactory] The Skyscraper Body transparent dark-blue reflective glass facade could not be generated.")
 			return
 
 	room_floor_geometry.generate_normals()
