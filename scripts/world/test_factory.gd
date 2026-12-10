@@ -15,6 +15,7 @@ const SquareBuildingGeneratorScript = preload("res://scripts/world/square_buildi
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilder = preload("res://scripts/world/skyscraper_facade_builder.gd")
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
+const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
 const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
 const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
 const MAP_SIZE := Vector2(94.0, 69.0)
@@ -101,8 +102,8 @@ const ENTRANCE_DOOR_OBSTRUCTION_RECHECK_SECONDS := 0.20
 const ENTRANCE_DOOR_OBSTRUCTION_SENSOR_SIZE := Vector3(12.6, 2.95, 2.8)
 const ENTRANCE_DOOR_PUSH_PULL_LEAF_WIDTH := 1.10
 const ENTRANCE_DOOR_SLIDING_LEAF_WIDTH := 2.36
-const ENTRANCE_DOOR_LEAF_HEIGHT_METRES := 2.50
-const ENTRANCE_DOOR_LEAF_CENTER_Y_METRES := 1.40
+const ENTRANCE_DOOR_LEAF_HEIGHT_METRES := 2.65
+const ENTRANCE_DOOR_LEAF_CENTER_Y_METRES := ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
 const ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE := Vector3(3.6, 2.95, 2.8)
 const FLOOR_FINISH_SURFACE_OFFSET := 0.003
 const CORRIDOR_HALF_WIDTH := 1.6
@@ -1932,6 +1933,8 @@ func _build_test_factory_building() -> void:
 	building.set_meta("front_entry_door_leaf_height_metres", ENTRANCE_DOOR_LEAF_HEIGHT_METRES)
 	building.set_meta("front_entry_door_leaf_bottom_metres", _get_front_entry_door_leaf_bottom_y())
 	building.set_meta("front_entry_door_leaf_top_metres", _get_front_entry_door_leaf_top_y())
+	building.set_meta("front_entry_threshold_height_metres", maxf(0.0, _get_front_entry_door_leaf_bottom_y()))
+	building.set_meta("front_entry_threshold_profile", "flush_with_finished_ground_floor")
 	building.set_meta("front_entry_physical_opening_height_metres", ENTRANCE_DOOR_LEAF_HEIGHT_METRES)
 	building.set_meta("front_entrance_canopy_depth", 0.0)
 	building.set_meta("elevator_facade_door_opening_count", 0)
@@ -8974,8 +8977,11 @@ func _build_character() -> void:
 	player.position = Vector3(0.0, 0.0, _get_building_front_edge_metres() + 6.0)
 	player.collision_layer = 1
 	player.collision_mask = 1
-	player.floor_snap_length = 0.28
+	player.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
 	player.safe_margin = 0.06
+	player.set_meta("automatic_step_up_enabled", true)
+	player.set_meta("automatic_step_up_max_height_metres", HumanoidStepUpController.MAX_STEP_HEIGHT_METRES)
+	player.set_meta("automatic_step_up_profile", "grounded_wall_clearance_and_walkable_landing_probe")
 	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	player.set_meta("motion_model", "continuous_velocity")
 	player.set_meta("motion_animation_drives_translation", false)
@@ -10205,6 +10211,9 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= GRAVITY * delta
 	elif player.velocity.y < 0.0:
 		player.velocity.y = -0.2
+	var horizontal_step_motion := Vector3(player.velocity.x, 0.0, player.velocity.z) * delta
+	if player.is_on_floor():
+		HumanoidStepUpController.try_step_up(player, horizontal_step_motion)
 	var position_before_move := player.global_position
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, -map_half.x + 1.0, map_half.x - 1.0)
