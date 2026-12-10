@@ -1001,7 +1001,7 @@ func _run_test() -> void:
 	if (
 		not bool(player.get_meta("automatic_step_up_enabled", false))
 		or not is_equal_approx(float(player.get_meta("automatic_step_up_max_height_metres", 0.0)), 0.24)
-		or player.floor_snap_length < 0.32
+		or not is_equal_approx(player.floor_snap_length, 0.32)
 	):
 		_fail("The campus humanoid must use the shared 24 cm grounded step-up profile with matching floor snap support.")
 		return
