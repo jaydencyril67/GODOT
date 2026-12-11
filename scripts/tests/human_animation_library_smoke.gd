@@ -65,14 +65,49 @@ func _run_test() -> void:
 				_fail("Animation '%s' has no usable tracks for %s" % [animation_name, model_path])
 				character.queue_free()
 				return
+			if not _has_root_rotation_track(clip):
+				_fail("Animation '%s' cannot smoothly restore the character facing direction." % animation_name)
+				character.queue_free()
+				return
+
+		var minimum_lengths := {
+			"turning": 1.8,
+			"falling": 1.5,
+			"talking": 4.0,
+			"laughing": 3.0,
+			"complaining_shouting": 3.7,
+			"sitting": 2.1,
+			"getting_up": 1.9
+		}
+		for animation_name in minimum_lengths:
+			if library.get_animation(StringName(animation_name)).length < float(minimum_lengths[animation_name]):
+				_fail("Animation '%s' is still too abrupt; its duration was not retimed." % animation_name)
+				character.queue_free()
+				return
+
+		if LIBRARY_SCRIPT.get_playback_speed(&"walking") > 0.8:
+			_fail("Walking playback speed was not reduced to a calmer pace.")
+			character.queue_free()
+			return
 
 		var chest_index := skeleton.find_bone("chest")
 		if chest_index < 0:
 			_fail("The chest bone is missing for " + model_path)
 			character.queue_free()
 			return
+		animation_player.play(
+			"digital_world/walking",
+			LIBRARY_SCRIPT.DEFAULT_CROSSFADE_TIME,
+			LIBRARY_SCRIPT.get_playback_speed(&"walking")
+		)
+		await process_frame
+		animation_player.advance(0.12)
 		var chest_before := skeleton.get_bone_pose_rotation(chest_index)
-		animation_player.play("digital_world/talking")
+		animation_player.play(
+			"digital_world/talking",
+			LIBRARY_SCRIPT.DEFAULT_CROSSFADE_TIME,
+			LIBRARY_SCRIPT.get_playback_speed(&"talking")
+		)
 		await process_frame
 		animation_player.advance(0.25)
 		if not animation_player.is_playing():
@@ -90,6 +125,13 @@ func _run_test() -> void:
 
 	print("HUMAN_ANIMATION_LIBRARY_SMOKE_TEST: PASS")
 	quit(0)
+
+
+func _has_root_rotation_track(animation: Animation) -> bool:
+	for track_index in range(animation.get_track_count()):
+		if animation.track_get_path(track_index) == NodePath(".:rotation"):
+			return true
+	return false
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
