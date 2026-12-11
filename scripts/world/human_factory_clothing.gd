@@ -218,12 +218,15 @@ static func _build_garment_shell(
 
 	var outer_offset := float(style.get("offset", 0.020))
 	var inner_offset := maxf(0.003, outer_offset - 0.008)
+	var garment_fit := float(style.get("fit", 0.020))
 	if part == "bottom":
 		outer_offset += 0.004
 		inner_offset = maxf(0.003, outer_offset - 0.008)
+		garment_fit *= 0.72
 	elif part == "shoes":
 		outer_offset += 0.010
 		inner_offset = maxf(0.004, outer_offset - 0.010)
+		garment_fit = 0.085
 
 	var outer_vertices := PackedVector3Array()
 	var inner_vertices := PackedVector3Array()
@@ -235,8 +238,11 @@ static func _build_garment_shell(
 	inner_normals.resize(vertex_count)
 	for vertex_index in range(vertex_count):
 		var normal := source_normals[vertex_index].normalized()
-		outer_vertices[vertex_index] = source_vertices[vertex_index] + normal * outer_offset
-		inner_vertices[vertex_index] = source_vertices[vertex_index] + normal * inner_offset
+		var fitted_vertex := source_vertices[vertex_index]
+		fitted_vertex.x *= 1.0 + garment_fit
+		fitted_vertex.z *= 1.0 + garment_fit
+		outer_vertices[vertex_index] = fitted_vertex + normal * outer_offset
+		inner_vertices[vertex_index] = fitted_vertex + normal * inner_offset
 		outer_normals[vertex_index] = normal
 		inner_normals[vertex_index] = -normal
 
