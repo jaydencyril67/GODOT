@@ -20,6 +20,9 @@ func _run_test() -> void:
 	if not _validate_active_character(factory, "DisplayedMaleCharacter", "male"):
 		factory.queue_free()
 		return
+	if not _validate_preview_rotation(factory):
+		factory.queue_free()
+		return
 	if not await _validate_clothing_catalog(factory, "male"):
 		factory.queue_free()
 		return
@@ -35,7 +38,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_tops=10 | female_tops=10 | skinned_swap=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_complete_outfits=10 | female_complete_outfits=10 | skinned_front_back_layers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -89,6 +92,23 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 	return true
 
 
+func _validate_preview_rotation(factory: Node) -> bool:
+	var pivot := factory.get("_rotation_pivot") as Node3D
+	if pivot == null or not is_instance_valid(pivot):
+		_fail("The Human Factory has no character rotation pivot.")
+		return false
+	factory.call("_rotate_character_by_degrees", 90.0)
+	if absf(pivot.rotation.y - PI * 0.5) > 0.001:
+		_fail("The Human Factory rotation controls did not rotate the model by 90 degrees.")
+		return false
+	factory.call("_rotate_character_by_degrees", 270.0)
+	if absf(wrapf(pivot.rotation.y, -PI, PI)) > 0.001:
+		_fail("The Human Factory model cannot complete a full 360-degree rotation.")
+		return false
+	factory.call("_reset_character_rotation")
+	return absf(pivot.rotation.y) <= 0.001
+
+
 func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
 	var character := factory.get("_active_character") as Node3D
 	var clothe_button := factory.get("_clothe_button") as Button
@@ -127,8 +147,17 @@ func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
 			return false
 		found_style_ids[style_id] = true
 
-		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() < 1:
-			_fail("The %s outfit %d has no generated garment mesh." % [expected_gender, style_index + 1])
+		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() < 3:
+			_fail("The %s outfit %d is missing one or more complete garment layers." % [expected_gender, style_index + 1])
+			return false
+		if not bool(garment.get_meta("clothing_has_front_back", false)) or not bool(garment.get_meta("clothing_has_closed_edges", false)):
+			_fail("The %s outfit %d is not a closed 360-degree garment shell." % [expected_gender, style_index + 1])
+			return false
+		if int(garment.get_meta("clothing_part_count", 0)) != 3:
+			_fail("The %s outfit %d does not contain upper, lower and footwear layers." % [expected_gender, style_index + 1])
+			return false
+		if int(garment.get_meta("clothing_top_triangles", 0)) <= 0 or int(garment.get_meta("clothing_bottom_triangles", 0)) <= 0 or int(garment.get_meta("clothing_shoe_triangles", 0)) <= 0:
+			_fail("The %s outfit %d has an empty clothing layer." % [expected_gender, style_index + 1])
 			return false
 		if garment.skin != source_mesh.skin:
 			_fail("The %s outfit %d does not reuse the character's source Skin resource." % [expected_gender, style_index + 1])
