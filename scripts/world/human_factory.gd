@@ -367,10 +367,12 @@ func _on_clothe_button_pressed() -> void:
 
 	var style := HumanFactoryClothing.get_style(gender, _clothing_index)
 	if _clothing_status_label != null:
-		_clothing_status_label.text = "%02d / %02d · %s" % [
+		_clothing_status_label.text = "%02d / %02d · %s\n%s  |  %s" % [
 			_clothing_index + 1,
 			style_count,
-			str(style.get("name", "OUTFIT")).to_upper()
+			str(style.get("name", "OUTFIT")).to_upper(),
+			str(style.get("lower_name", "LOWER GARMENT")).to_upper(),
+			str(style.get("shoe_name", "FOOTWEAR")).to_upper()
 		]
 
 
