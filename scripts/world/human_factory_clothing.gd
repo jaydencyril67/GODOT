@@ -246,7 +246,7 @@ static func _is_garment_triangle(
 		centre.y >= bottom
 		and centre.y <= top
 		and mean_abs_x <= torso_limit
-		and (not has_arm_bone_mapping or mean_arm_weight < 0.76)
+		and (not has_arm_bone_mapping or mean_arm_weight < 0.24)
 	)
 
 	var is_sleeve := false
