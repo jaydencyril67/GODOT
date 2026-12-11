@@ -22,6 +22,12 @@ var _clothe_button: Button
 var _clothing_status_label: Label
 var _active_clothing: MeshInstance3D
 var _clothing_index := -1
+var _rotation_pivot: Node3D
+var _character_yaw := 0.0
+var _dragging_preview := false
+var _last_pointer_position := Vector2.ZERO
+
+const PREVIEW_DRAG_RADIANS_PER_PIXEL := 0.012
 
 
 func _ready() -> void:
@@ -29,6 +35,9 @@ func _ready() -> void:
 	_build_stage_geometry()
 	_build_preview_lighting()
 	_build_preview_camera()
+	_rotation_pivot = Node3D.new()
+	_rotation_pivot.name = "CharacterRotationPivot"
+	add_child(_rotation_pivot)
 	_build_character_switcher()
 	_show_character(false)
 
@@ -175,8 +184,8 @@ func _build_character_switcher() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "CharacterSelectionPanel"
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.position = Vector2(-310.0, 20.0)
-	panel.size = Vector2(300.0, 335.0)
+	panel.position = Vector2(-370.0, 20.0)
+	panel.size = Vector2(360.0, 410.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	canvas.add_child(panel)
 
@@ -195,6 +204,37 @@ func _build_character_switcher() -> void:
 	_switch_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_switch_button.pressed.connect(_on_switch_button_pressed)
 	layout.add_child(_switch_button)
+
+	var rotation_hint := Label.new()
+	rotation_hint.text = "TOUCH AND DRAG THE CHARACTER TO ROTATE"
+	rotation_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotation_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(rotation_hint)
+
+	var rotation_row := HBoxContainer.new()
+	rotation_row.add_theme_constant_override("separation", 5)
+	layout.add_child(rotation_row)
+
+	var rotate_left_button := Button.new()
+	rotate_left_button.text = "TURN LEFT"
+	rotate_left_button.custom_minimum_size = Vector2(0.0, 38.0)
+	rotate_left_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rotate_left_button.pressed.connect(_rotate_character_left)
+	rotation_row.add_child(rotate_left_button)
+
+	var reset_rotation_button := Button.new()
+	reset_rotation_button.text = "FRONT"
+	reset_rotation_button.custom_minimum_size = Vector2(0.0, 38.0)
+	reset_rotation_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reset_rotation_button.pressed.connect(_reset_character_rotation)
+	rotation_row.add_child(reset_rotation_button)
+
+	var rotate_right_button := Button.new()
+	rotate_right_button.text = "TURN RIGHT"
+	rotate_right_button.custom_minimum_size = Vector2(0.0, 38.0)
+	rotate_right_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rotate_right_button.pressed.connect(_rotate_character_right)
+	rotation_row.add_child(rotate_right_button)
 
 	_character_status_label = Label.new()
 	_character_status_label.text = "Loading character..."
@@ -262,6 +302,12 @@ func _show_character(show_female: bool) -> void:
 		_active_character.free()
 		_active_character = null
 
+	if not is_instance_valid(_rotation_pivot):
+		_rotation_pivot = Node3D.new()
+		_rotation_pivot.name = "CharacterRotationPivot"
+		add_child(_rotation_pivot)
+	_reset_character_rotation()
+
 	var packed_character := load(character_path) as PackedScene
 	if packed_character == null:
 		_report_character_error("Godot could not import or load: " + character_path)
@@ -275,7 +321,7 @@ func _show_character(show_female: bool) -> void:
 
 	_active_character = instance as Node3D
 	_active_character.name = "DisplayedFemaleCharacter" if show_female else "DisplayedMaleCharacter"
-	add_child(_active_character)
+	_rotation_pivot.add_child(_active_character)
 	_fit_character_to_platform(_active_character)
 	_disable_character_shadows(_active_character)
 	_setup_animation_controls(_active_character)
@@ -326,6 +372,27 @@ func _on_clothe_button_pressed() -> void:
 			style_count,
 			str(style.get("name", "OUTFIT")).to_upper()
 		]
+
+
+func _rotate_character_left() -> void:
+	_rotate_character_by_degrees(-45.0)
+
+
+func _rotate_character_right() -> void:
+	_rotate_character_by_degrees(45.0)
+
+
+func _rotate_character_by_degrees(degrees: float) -> void:
+	if not is_instance_valid(_rotation_pivot):
+		return
+	_character_yaw = wrapf(_character_yaw + deg_to_rad(degrees), -PI, PI)
+	_rotation_pivot.rotation.y = _character_yaw
+
+
+func _reset_character_rotation() -> void:
+	_character_yaw = 0.0
+	if is_instance_valid(_rotation_pivot):
+		_rotation_pivot.rotation = Vector3.ZERO
 
 
 func _fit_character_to_platform(character_root: Node3D) -> void:
@@ -465,7 +532,40 @@ func _play_selected_animation() -> void:
 	_animation_player.play(animation_key, 0.18, 1.0)
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_dragging_preview = false
+	elif event is InputEventScreenTouch and not event.pressed:
+		_dragging_preview = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_dragging_preview = true
+		_last_pointer_position = event.position
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and _dragging_preview:
+		var delta_x := event.position.x - _last_pointer_position.x
+		_last_pointer_position = event.position
+		_character_yaw = wrapf(_character_yaw + delta_x * PREVIEW_DRAG_RADIANS_PER_PIXEL, -PI, PI)
+		if is_instance_valid(_rotation_pivot):
+			_rotation_pivot.rotation.y = _character_yaw
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and event.pressed:
+		_dragging_preview = true
+		_last_pointer_position = event.position
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag and _dragging_preview:
+		var touch_delta_x := event.position.x - _last_pointer_position.x
+		_last_pointer_position = event.position
+		_character_yaw = wrapf(_character_yaw + touch_delta_x * PREVIEW_DRAG_RADIANS_PER_PIXEL, -PI, PI)
+		if is_instance_valid(_rotation_pivot):
+			_rotation_pivot.rotation.y = _character_yaw
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		back_requested.emit()
 		get_viewport().set_input_as_handled()
