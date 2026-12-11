@@ -19,8 +19,6 @@ var _animation_player: AnimationPlayer
 var _animation_select: OptionButton
 var _play_animation_button: Button
 var _animation_skeleton: Skeleton3D
-var _animation_root: Node3D
-var _animation_root_rest_rotation := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -357,11 +355,6 @@ func _setup_animation_controls(character_root: Node) -> void:
 		push_error("[HumanFactory] Animation library setup failed: " + str(installation))
 		return
 
-	_animation_root = _animation_player.get_node_or_null(_animation_player.root_node) as Node3D
-	if _animation_root == null:
-		_animation_root = character_root as Node3D
-	_animation_root_rest_rotation = _animation_root.rotation
-
 	var preferred_index := -1
 	var custom_library := _animation_player.get_animation_library(&"digital_world")
 	if custom_library != null:
@@ -422,13 +415,15 @@ func _play_selected_animation() -> void:
 		animation_name = _animation_select.get_item_text(selected_index)
 	if not _animation_player.has_animation(animation_name):
 		return
-	_animation_player.stop()
-	if is_instance_valid(_animation_skeleton):
-		_animation_skeleton.reset_bone_poses()
-	if is_instance_valid(_animation_root):
-		_animation_root.rotation = _animation_root_rest_rotation
-	_animation_player.play(animation_name)
-	_animation_player.seek(0.0, true)
+	var animation_key := StringName(animation_name)
+	var playback_speed: float = ANIMATION_LIBRARY_SCRIPT.get_playback_speed(animation_key)
+	# Blend from the current pose instead of stopping/resetting the skeleton.
+	# This keeps the movement continuous when changing between unrelated actions.
+	_animation_player.play(
+		animation_key,
+		ANIMATION_LIBRARY_SCRIPT.DEFAULT_CROSSFADE_TIME,
+		playback_speed
+	)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
