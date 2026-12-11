@@ -3,7 +3,7 @@ extends Node3D
 
 signal back_requested
 
-const STAGE_FLOOR_SIZE := Vector2(16.0, 16.0)
+const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
 const MALE_CHARACTER_PATH := "res://assets/characters/realistic/maleasset_rigged-v1.glb"
 const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Femaleasset_rigged-v1.glb"
 const DISPLAY_FLOOR_HEIGHT := 0.205
@@ -95,26 +95,26 @@ func _build_stage_geometry() -> void:
 	var backdrop := MeshInstance3D.new()
 	backdrop.name = "StudioBackdrop"
 	var backdrop_mesh := BoxMesh.new()
-	backdrop_mesh.size = Vector3(9.0, 4.5, 0.18)
+	backdrop_mesh.size = Vector3(6.0, 3.6, 0.18)
 	backdrop.mesh = backdrop_mesh
 	backdrop.material_override = backdrop_material
-	backdrop.position = Vector3(0.0, 2.2, -3.8)
+	backdrop.position = Vector3(0.0, 1.85, -2.8)
 	add_child(backdrop)
 
 	var left_fin := MeshInstance3D.new()
 	left_fin.name = "LeftBackdropFin"
 	var fin_mesh := BoxMesh.new()
-	fin_mesh.size = Vector3(0.12, 4.5, 1.0)
+	fin_mesh.size = Vector3(0.12, 3.6, 0.75)
 	left_fin.mesh = fin_mesh
 	left_fin.material_override = backdrop_material
-	left_fin.position = Vector3(-4.5, 2.2, -3.3)
+	left_fin.position = Vector3(-3.0, 1.85, -2.45)
 	add_child(left_fin)
 
 	var right_fin := MeshInstance3D.new()
 	right_fin.name = "RightBackdropFin"
 	right_fin.mesh = fin_mesh
 	right_fin.material_override = backdrop_material
-	right_fin.position = Vector3(4.5, 2.2, -3.3)
+	right_fin.position = Vector3(3.0, 1.85, -2.45)
 	add_child(right_fin)
 
 
@@ -149,12 +149,12 @@ func _build_preview_lighting() -> void:
 func _build_preview_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "HumanFactoryPreviewCamera"
-	camera.position = Vector3(0.0, 3.0, 7.2)
-	camera.fov = 48.0
+	camera.position = Vector3(0.0, 2.35, 4.25)
+	camera.fov = 40.0
 	camera.near = 0.05
 	camera.far = 100.0
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 1.05, -0.4), Vector3.UP)
+	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	camera.make_current()
 
 
