@@ -254,15 +254,7 @@ func _append_lower_hem_construction(surface: SurfaceTool) -> void:
 
 func _append_sleeve_cuff_details(surface: SurfaceTool, side: float) -> void:
 	# A fine raised cuff fold and a second narrow ridge read as a stitched finish.
-	var cuff_rings: Array[Dictionary] = []
 	var sleeve_progresses := [0.885, 0.905, 0.965, 0.985]
-	for progress in sleeve_progresses:
-		var profile := _get_sleeve_profile(progress)
-		cuff_rings.append({
-			"y": float(profile["center_y"]),
-			"width": float(profile["radius_y"]) + 0.002,
-			"depth": float(profile["radius_z"]) + 0.002
-		})
 	_append_sleeve_cuff_band(surface, side, sleeve_progresses)
 
 
