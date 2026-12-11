@@ -40,6 +40,7 @@ func _build_raw_t_shirt() -> void:
 	_append_torso_shell(surface)
 	_append_sleeve_shell(surface, -1.0)
 	_append_sleeve_shell(surface, 1.0)
+	surface.index()
 	surface.generate_normals()
 
 	var shirt_mesh := surface.commit()
