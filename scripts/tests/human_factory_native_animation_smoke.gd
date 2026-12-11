@@ -20,16 +20,22 @@ func _run_test() -> void:
 	if not _validate_active_character(factory, "DisplayedMaleCharacter", "male"):
 		factory.queue_free()
 		return
+	if not await _validate_clothing_catalog(factory, "male"):
+		factory.queue_free()
+		return
 
 	factory.call("_show_character", true)
 	await process_frame
 	if not _validate_active_character(factory, "DisplayedFemaleCharacter", "female"):
 		factory.queue_free()
 		return
+	if not await _validate_clothing_catalog(factory, "female"):
+		factory.queue_free()
+		return
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_tops=10 | female_tops=10 | skinned_swap=verified")
 	quit(0)
 
 
@@ -81,6 +87,92 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		_fail("The %s GLB's native animation did not start." % label)
 		return false
 	return true
+
+
+func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
+	var character := factory.get("_active_character") as Node3D
+	var clothe_button := factory.get("_clothe_button") as Button
+	var clothing_status := factory.get("_clothing_status_label") as Label
+	if character == null or not is_instance_valid(character):
+		_fail("The %s clothing test has no active character." % expected_gender)
+		return false
+	if clothe_button == null or clothe_button.disabled or clothe_button.text != "CLOTHE":
+		_fail("The Human Factory CLOTHE button is missing or unavailable for %s." % expected_gender)
+		return false
+	if clothing_status == null:
+		_fail("The Human Factory clothing status label is missing.")
+		return false
+
+	var source_mesh := _find_skinned_mesh(character)
+	var skeleton := _find_skeleton(character)
+	if source_mesh == null or skeleton == null or source_mesh.skin == null:
+		_fail("The %s character does not expose a reusable skinned source mesh." % expected_gender)
+		return false
+
+	var found_style_ids: Dictionary = {}
+	for style_index in range(10):
+		factory.call("_on_clothe_button_pressed")
+		await process_frame
+		var garment := factory.get("_active_clothing") as MeshInstance3D
+		if garment == null or not is_instance_valid(garment):
+			_fail("The %s CLOTHE button failed to generate outfit %d." % [expected_gender, style_index + 1])
+			return false
+		if str(garment.get_meta("clothing_gender", "")) != expected_gender:
+			_fail("The %s character received a clothing item from the wrong gender catalogue." % expected_gender)
+			return false
+
+		var style_id := str(garment.get_meta("clothing_style_id", ""))
+		if style_id.is_empty() or found_style_ids.has(style_id):
+			_fail("The %s clothing catalogue contains a missing or repeated outfit at index %d." % [expected_gender, style_index])
+			return false
+		found_style_ids[style_id] = true
+
+		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() < 1:
+			_fail("The %s outfit %d has no generated garment mesh." % [expected_gender, style_index + 1])
+			return false
+		if garment.skin != source_mesh.skin:
+			_fail("The %s outfit %d does not reuse the character's source Skin resource." % [expected_gender, style_index + 1])
+			return false
+
+		var garment_skeleton := garment.get_node_or_null(garment.get_skeleton_path()) as Skeleton3D
+		if garment_skeleton != skeleton:
+			_fail("The %s outfit %d is not attached to the active character skeleton." % [expected_gender, style_index + 1])
+			return false
+
+		var arrays: Array = garment.mesh.surface_get_arrays(0)
+		if arrays.size() <= Mesh.ARRAY_WEIGHTS:
+			_fail("The %s outfit %d is missing skin-weight arrays." % [expected_gender, style_index + 1])
+			return false
+		var outfit_bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+		var outfit_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+		var outfit_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var outfit_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+		if outfit_bones.size() < outfit_vertices.size() * 4 or outfit_weights.size() < outfit_vertices.size() * 4:
+			_fail("The %s outfit %d lost the source skin weights." % [expected_gender, style_index + 1])
+			return false
+		if outfit_indices.size() < 120:
+			_fail("The %s outfit %d has too little garment geometry." % [expected_gender, style_index + 1])
+			return false
+		if not bool(garment.get_meta("clothing_animation_safe", false)):
+			_fail("The %s outfit %d is not marked as animation-safe skinned clothing." % [expected_gender, style_index + 1])
+			return false
+
+	if found_style_ids.size() != 10:
+		_fail("Expected 10 unique %s tops, found %d." % [expected_gender, found_style_ids.size()])
+		return false
+	return true
+
+
+func _find_skinned_mesh(node: Node) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null and mesh_instance.skin != null:
+			return mesh_instance
+	for child in node.get_children():
+		var found := _find_skinned_mesh(child)
+		if found != null:
+			return found
+	return null
 
 
 func _short_animation_name(animation_name: StringName) -> String:
