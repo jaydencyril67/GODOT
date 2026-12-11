@@ -242,8 +242,8 @@ static func _build_upper_garment(
 		var sleeve_fraction := 0.56 if sleeve_mode == "short" else (0.34 if sleeve_mode == "cap" else 1.0)
 		for side in ["l", "r"]:
 			var clavicle_name: String = "clavicle_" + str(side)
-			var upper_name := "upperarm_" + side
-			var lower_name := "lowerarm_" + side
+			var upper_name: String = "upperarm_" + str(side)
+			var lower_name: String = "lowerarm_" + str(side)
 			var hand_name: String = "hand_" + str(side)
 			var shoulder := _bone_position(skeleton, mesh_from_skeleton, clavicle_name)
 			var upper := _bone_position(skeleton, mesh_from_skeleton, upper_name)
