@@ -1,6 +1,5 @@
 extends Node3D
-## Empty first-stage Clothing Factory workspace. Garment creation is intentionally
-## not implemented yet; this scene establishes navigation and the neutral ash view.
+## First-stage Clothing Factory: a single raw, untextured white T-shirt mesh.
 
 signal back_requested
 
@@ -53,8 +52,7 @@ func _build_raw_t_shirt() -> void:
 	cloth_material.roughness = 0.96
 	cloth_material.metallic = 0.0
 	cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cloth_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	shirt_mesh.surface_set_material(0, cloth_material)
+	shirt.material_override = cloth_material
 
 	var shirt := MeshInstance3D.new()
 	shirt.name = "RawWhiteTShirtMesh"
@@ -103,7 +101,7 @@ func _append_sleeve_shell(surface: SurfaceTool, side: float) -> void:
 	# Short sleeves angle very slightly down from the shoulder and remain open
 	# at the cuff. They overlap the torso shell to avoid visible shoulder gaps.
 	var longitudinal_segments := 6
-	const radial_segments := 20
+	var radial_segments := 20
 	var shoulder_x := 0.185
 	var sleeve_length := 0.465
 	for length_index in range(longitudinal_segments - 1):
