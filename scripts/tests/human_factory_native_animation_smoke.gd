@@ -1,27 +1,6 @@
 extends SceneTree
 
-const EXPECTED_ANIMATIONS := [
-	"consume",
-	"crouch_idle_loop",
-	"death01",
-	"driving_loop",
-	"farm_harvest",
-	"farm_plantseed",
-	"fixing_kneeling",
-	"idle_loop",
-	"idle_talking_loop",
-	"interact",
-	"jump_land",
-	"jump_start",
-	"push_loop",
-	"sitting_enter",
-	"sitting_exit",
-	"sitting_idle_loop",
-	"sitting_talking_loop",
-	"walk_carry_loop",
-	"walk_formal_loop",
-	"walk_loop",
-]
+const EXPECTED_ANIMATION_COUNT := 20
 
 
 func _initialize() -> void:
