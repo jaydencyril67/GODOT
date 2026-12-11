@@ -60,6 +60,7 @@ func _build_raw_t_shirt() -> void:
 
 	surface.index()
 	surface.generate_normals()
+	surface.generate_tangents()
 
 	var shirt_mesh := surface.commit()
 	if shirt_mesh == null or shirt_mesh.get_surface_count() == 0:
