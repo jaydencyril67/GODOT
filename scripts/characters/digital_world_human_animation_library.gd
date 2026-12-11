@@ -42,8 +42,9 @@ static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> 
 	aliases_added += int(_add_alias(library, animation_player, &"walking", &"walk", true))
 	aliases_added += int(_add_alias(library, animation_player, &"running", &"run", true))
 	aliases_added += int(_add_alias(library, animation_player, &"jumping", &"jump", false))
+	aliases_added += int(_add_alias(library, animation_player, &"waving", &"wave", true))
 
-	if aliases_added != 4:
+	if aliases_added != 5:
 		return {
 			"ok": false,
 			"error": "The imported character must contain idle, walk, run and jump clips.",
@@ -98,6 +99,8 @@ static func get_display_name(animation_name: StringName) -> String:
 			return "Running"
 		"jumping":
 			return "Jumping"
+		"waving":
+			return "Waving"
 		"turning":
 			return "Turning"
 		"falling":
