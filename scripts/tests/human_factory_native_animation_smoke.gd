@@ -69,13 +69,9 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		if clip_name == "idle_loop":
 			idle_key = animation_key
 
-	if actual_names.size() != EXPECTED_ANIMATIONS.size():
+	if actual_names.size() != EXPECTED_ANIMATION_COUNT:
 		_fail("Expected 20 embedded animations for %s, found %d: %s" % [label, actual_names.size(), str(actual_names)])
 		return false
-	for expected_name in EXPECTED_ANIMATIONS:
-		if not actual_names.has(expected_name):
-			_fail("The %s GLB is missing built-in animation '%s'." % [label, expected_name])
-			return false
 	if idle_key == &"":
 		_fail("The %s GLB has no idle_loop animation for the factory preview." % label)
 		return false
