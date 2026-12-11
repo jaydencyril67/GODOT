@@ -138,7 +138,7 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		_fail("The Clothing Factory background is not the requested plain ash colour.")
 		clothing_factory.queue_free()
 		return false
-	if clothing_factory.get_child_count() > 2:
+	if clothing_factory.get_child_count() > 3:
 		_fail("The first-stage Clothing Factory must remain empty apart from its environment, camera and navigation.")
 		clothing_factory.queue_free()
 		return false
