@@ -36,7 +36,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | raw_white_tshirt_mesh=verified | no_trousers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -138,8 +138,34 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		_fail("The Clothing Factory background is not the requested plain ash colour.")
 		clothing_factory.queue_free()
 		return false
-	if clothing_factory.get_child_count() > 3:
-		_fail("The first-stage Clothing Factory must remain empty apart from its environment, camera and navigation.")
+	var shirt := clothing_factory.get_node_or_null("RawWhiteTShirtMesh") as MeshInstance3D
+	if shirt == null or shirt.mesh == null:
+		_fail("The Clothing Factory did not generate its raw white T-shirt mesh.")
+		clothing_factory.queue_free()
+		return false
+	if _count_meshes(clothing_factory) != 1:
+		_fail("The first-stage Clothing Factory must contain only one garment mesh; trousers and other garments are out of scope.")
+		clothing_factory.queue_free()
+		return false
+	if shirt.mesh.get_surface_count() != 1:
+		_fail("The raw T-shirt must be one plain, untextured mesh surface.")
+		clothing_factory.queue_free()
+		return false
+
+	var mesh_arrays: Array = shirt.mesh.surface_get_arrays(0)
+	var vertices := mesh_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	if vertices.size() < 1000:
+		_fail("The raw T-shirt mesh has insufficient garment geometry.")
+		clothing_factory.queue_free()
+		return false
+	var shirt_bounds := shirt.mesh.get_aabb()
+	if shirt_bounds.size.x < 1.1 or shirt_bounds.size.y < 0.75 or shirt_bounds.size.z < 0.20:
+		_fail("The raw T-shirt mesh does not have full torso, sleeve and cloth depth.")
+		clothing_factory.queue_free()
+		return false
+	var shirt_material := shirt.material_override as StandardMaterial3D
+	if shirt_material == null or shirt_material.albedo_color != Color.WHITE or shirt_material.albedo_texture != null:
+		_fail("The raw T-shirt must use plain white material without colour or fabric textures.")
 		clothing_factory.queue_free()
 		return false
 	clothing_factory.queue_free()
