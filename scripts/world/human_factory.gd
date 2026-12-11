@@ -548,7 +548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion and _dragging_preview:
-		var delta_x := event.position.x - _last_pointer_position.x
+		var delta_x: float = event.position.x - _last_pointer_position.x
 		_last_pointer_position = event.position
 		_character_yaw = wrapf(_character_yaw + delta_x * PREVIEW_DRAG_RADIANS_PER_PIXEL, -PI, PI)
 		if is_instance_valid(_rotation_pivot):
@@ -561,7 +561,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenDrag and _dragging_preview:
-		var touch_delta_x := event.position.x - _last_pointer_position.x
+		var touch_delta_x: float = event.position.x - _last_pointer_position.x
 		_last_pointer_position = event.position
 		_character_yaw = wrapf(_character_yaw + touch_delta_x * PREVIEW_DRAG_RADIANS_PER_PIXEL, -PI, PI)
 		if is_instance_valid(_rotation_pivot):
