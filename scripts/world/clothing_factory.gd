@@ -1,5 +1,7 @@
 extends Node3D
-## First-stage Clothing Factory: a single raw, untextured white T-shirt mesh.
+## Step 2 Clothing Factory: refined raw T-shirt panels with UV-ready topology.
+## Fabric thickness, collar construction, seams, texturing and character fitting
+## are intentionally deferred to their own stages.
 
 signal back_requested
 
@@ -45,7 +47,7 @@ func _build_raw_t_shirt() -> void:
 
 	var shirt_mesh := surface.commit()
 	if shirt_mesh == null or shirt_mesh.get_surface_count() == 0:
-		push_error("[ClothingFactory] The raw T-shirt mesh could not be generated.")
+		push_error("[ClothingFactory] The refined raw T-shirt mesh could not be generated.")
 		return
 
 	var cloth_material := StandardMaterial3D.new()
@@ -57,54 +59,64 @@ func _build_raw_t_shirt() -> void:
 	var shirt := MeshInstance3D.new()
 	shirt.name = "RawWhiteTShirtMesh"
 	shirt.mesh = shirt_mesh
-	shirt.position = Vector3(0.0, 0.0, 0.0)
+	shirt.position = Vector3.ZERO
 	shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shirt.material_override = cloth_material
 	add_child(shirt)
 
 
 func _append_torso_shell(surface: SurfaceTool) -> void:
-	# Cross-sections describe a simple crew-neck T-shirt from waist to neckline.
-	# The open lower and upper boundaries are intentional garment openings.
+	# Closely spaced cross-sections create a smoother waist-to-chest profile.
+	# The upper and lower boundary loops remain open for later collar/hem work.
 	var rings: Array[Dictionary] = [
-		{"y": -0.46, "width": 0.225, "depth": 0.125},
-		{"y": -0.32, "width": 0.235, "depth": 0.132},
-		{"y": -0.08, "width": 0.252, "depth": 0.142},
-		{"y": 0.12, "width": 0.258, "depth": 0.142},
-		{"y": 0.25, "width": 0.245, "depth": 0.132},
-		{"y": 0.32, "width": 0.188, "depth": 0.105},
-		{"y": 0.365, "width": 0.092, "depth": 0.078}
+		{"y": -0.490, "width": 0.222, "depth": 0.124},
+		{"y": -0.445, "width": 0.224, "depth": 0.126},
+		{"y": -0.355, "width": 0.229, "depth": 0.129},
+		{"y": -0.225, "width": 0.238, "depth": 0.134},
+		{"y": -0.075, "width": 0.249, "depth": 0.139},
+		{"y": 0.075, "width": 0.256, "depth": 0.141},
+		{"y": 0.185, "width": 0.251, "depth": 0.137},
+		{"y": 0.255, "width": 0.235, "depth": 0.128},
+		{"y": 0.305, "width": 0.205, "depth": 0.114},
+		{"y": 0.342, "width": 0.155, "depth": 0.096},
+		{"y": 0.365, "width": 0.105, "depth": 0.080}
 	]
-	var radial_segments := 32
+	var radial_segments := 48
 	for ring_index in range(rings.size() - 1):
 		var lower: Dictionary = rings[ring_index]
 		var upper: Dictionary = rings[ring_index + 1]
+		var lower_v := float(ring_index) / float(rings.size() - 1)
+		var upper_v := float(ring_index + 1) / float(rings.size() - 1)
 		for segment in range(radial_segments):
 			var next_segment := (segment + 1) % radial_segments
+			var u0 := float(segment) / float(radial_segments)
+			var u1 := float(segment + 1) / float(radial_segments)
 			var a := _torso_point(lower, segment, radial_segments)
 			var b := _torso_point(upper, segment, radial_segments)
 			var c := _torso_point(upper, next_segment, radial_segments)
 			var d := _torso_point(lower, next_segment, radial_segments)
-			_add_triangle(surface, a, b, c)
-			_add_triangle(surface, a, c, d)
+			_add_triangle(surface, a, b, c, Vector2(u0, lower_v), Vector2(u0, upper_v), Vector2(u1, upper_v))
+			_add_triangle(surface, a, c, d, Vector2(u0, lower_v), Vector2(u1, upper_v), Vector2(u1, lower_v))
 
 
 func _torso_point(ring: Dictionary, segment: int, segment_count: int) -> Vector3:
 	var angle := TAU * float(segment) / float(segment_count)
-	return Vector3(
-		cos(angle) * float(ring["width"]),
-		float(ring["y"]),
-		sin(angle) * float(ring["depth"])
-	)
+	var width := float(ring["width"])
+	var depth := float(ring["depth"])
+	# A very subtle front/back profile keeps the shell from reading as a perfect tube.
+	var front_profile := 1.0 + 0.025 * maxf(0.0, -sin(angle))
+	var x := cos(angle) * width
+	var z := sin(angle) * depth * front_profile
+	return Vector3(x, float(ring["y"]), z)
 
 
 func _append_sleeve_shell(surface: SurfaceTool, side: float) -> void:
-	# Short sleeves angle very slightly down from the shoulder and remain open
-	# at the cuff. They overlap the torso shell to avoid visible shoulder gaps.
-	var longitudinal_segments := 6
-	var radial_segments := 20
-	var shoulder_x := 0.185
-	var sleeve_length := 0.465
+	# The sleeves use evenly spaced quad strips. Their inner ends overlap the
+	# shoulder shell, avoiding visible holes while keeping a distinct sleeve panel.
+	var longitudinal_segments := 10
+	var radial_segments := 32
+	var shoulder_x := 0.188
+	var sleeve_length := 0.482
 	for length_index in range(longitudinal_segments - 1):
 		var t := float(length_index) / float(longitudinal_segments - 1)
 		var next_t := float(length_index + 1) / float(longitudinal_segments - 1)
@@ -114,12 +126,16 @@ func _append_sleeve_shell(surface: SurfaceTool, side: float) -> void:
 			var b := _sleeve_point(side, next_t, segment, radial_segments, shoulder_x, sleeve_length)
 			var c := _sleeve_point(side, next_t, next_segment, radial_segments, shoulder_x, sleeve_length)
 			var d := _sleeve_point(side, t, next_segment, radial_segments, shoulder_x, sleeve_length)
+			var uv_a := Vector2(t, float(segment) / float(radial_segments))
+			var uv_b := Vector2(next_t, float(segment) / float(radial_segments))
+			var uv_c := Vector2(next_t, float(segment + 1) / float(radial_segments))
+			var uv_d := Vector2(t, float(segment + 1) / float(radial_segments))
 			if side > 0.0:
-				_add_triangle(surface, a, d, c)
-				_add_triangle(surface, a, c, b)
+				_add_triangle(surface, a, d, c, uv_a, uv_d, uv_c)
+				_add_triangle(surface, a, c, b, uv_a, uv_c, uv_b)
 			else:
-				_add_triangle(surface, a, c, d)
-				_add_triangle(surface, a, b, c)
+				_add_triangle(surface, a, c, d, uv_a, uv_c, uv_d)
+				_add_triangle(surface, a, b, c, uv_a, uv_b, uv_c)
 
 
 func _sleeve_point(
@@ -131,10 +147,11 @@ func _sleeve_point(
 	sleeve_length: float
 ) -> Vector3:
 	var angle := TAU * float(segment) / float(segment_count)
-	var sleeve_radius_y := lerpf(0.142, 0.116, progress)
-	var sleeve_radius_z := lerpf(0.132, 0.112, progress)
+	# The sleeve tapers gently toward the cuff instead of staying cylindrical.
+	var sleeve_radius_y := lerpf(0.132, 0.108, progress)
+	var sleeve_radius_z := lerpf(0.124, 0.105, progress)
 	var x := side * (shoulder_x + sleeve_length * progress)
-	var center_y := lerpf(0.245, 0.205, progress)
+	var center_y := lerpf(0.236, 0.198, progress)
 	return Vector3(
 		x,
 		center_y + cos(angle) * sleeve_radius_y,
@@ -142,9 +159,20 @@ func _sleeve_point(
 	)
 
 
-func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+func _add_triangle(
+	surface: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	uv_a: Vector2,
+	uv_b: Vector2,
+	uv_c: Vector2
+) -> void:
+	surface.set_uv(uv_a)
 	surface.add_vertex(a)
+	surface.set_uv(uv_b)
 	surface.add_vertex(b)
+	surface.set_uv(uv_c)
 	surface.add_vertex(c)
 
 
