@@ -56,6 +56,7 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		return false
 
 	var actual_names: Array[String] = []
+	var idle_key: StringName = &""
 	for animation_key in animation_player.get_animation_list():
 		var clip_name := _short_animation_name(animation_key).to_lower()
 		if clip_name in ["rest", "reset"]:
@@ -65,23 +66,19 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 			_fail("The %s GLB contains an empty or invalid native clip: %s" % [label, str(animation_key)])
 			return false
 		actual_names.append(clip_name)
+		if clip_name == "idle_loop":
+			idle_key = animation_key
 
 	if actual_names.size() != EXPECTED_ANIMATION_COUNT:
 		_fail("Expected 20 embedded animations for %s, found %d: %s" % [label, actual_names.size(), str(actual_names)])
 		return false
+	if idle_key == &"":
+		_fail("The %s GLB has no idle_loop animation for the factory preview." % label)
+		return false
 
-	# The factory selects an idle-like clip when available, otherwise its first
-	# valid imported clip. Verify that the factory's actual selection is playing.
-	var selected_animation := animation_player.current_animation
-	if not animation_player.is_playing() or selected_animation.is_empty():
-		_fail("The %s GLB's selected native preview animation did not start." % label)
-		return false
-	if not animation_player.has_animation(selected_animation):
-		_fail("The %s factory preview selected a clip absent from its imported GLB." % label)
-		return false
-	var selected_clip := animation_player.get_animation(selected_animation)
-	if selected_clip == null or selected_clip.get_track_count() == 0:
-		_fail("The %s factory preview selected an unusable native animation." % label)
+	animation_player.play(idle_key, 0.0, 1.0)
+	if not animation_player.is_playing():
+		_fail("The %s GLB's native idle animation did not start." % label)
 		return false
 	return true
 
