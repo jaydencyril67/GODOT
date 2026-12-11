@@ -16,6 +16,7 @@ const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
 const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
 const HumanFactoryScene: PackedScene = preload("res://scenes/human_factory.tscn")
+const ClothingFactoryScene: PackedScene = preload("res://scenes/clothing_factory.tscn")
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -61,6 +62,7 @@ var create_ui_root: Control
 var landing_world: Node3D
 var test_factory: Node3D
 var human_factory: Node3D
+var clothing_factory: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
@@ -768,8 +770,39 @@ func _open_human_factory() -> void:
 		return
 	factory.name = "DigitalWorld_Human_Factory"
 	factory.connect("back_requested", Callable(self, "_show_menu"))
+	factory.connect("clothing_factory_requested", Callable(self, "_open_clothing_factory"))
 	human_factory = factory
 	add_child(human_factory)
+
+func _open_clothing_factory() -> void:
+	if not is_instance_valid(human_factory):
+		return
+	current_screen = "clothing_factory"
+	human_factory.hide()
+	human_factory.process_mode = Node.PROCESS_MODE_DISABLED
+	var factory := ClothingFactoryScene.instantiate() as Node3D
+	if not is_instance_valid(factory):
+		push_error("The Clothing Factory scene could not be instantiated.")
+		human_factory.show()
+		human_factory.process_mode = Node.PROCESS_MODE_INHERIT
+		current_screen = "human_factory"
+		return
+	factory.name = "DigitalWorld_Clothing_Factory"
+	factory.connect("back_requested", Callable(self, "_return_to_human_factory"))
+	clothing_factory = factory
+	add_child(clothing_factory)
+
+
+func _return_to_human_factory() -> void:
+	if is_instance_valid(clothing_factory):
+		clothing_factory.queue_free()
+	clothing_factory = null
+	if is_instance_valid(human_factory):
+		human_factory.show()
+		human_factory.process_mode = Node.PROCESS_MODE_INHERIT
+		current_screen = "human_factory"
+	else:
+		_show_menu()
 
 
 func _open_worksite_from_campus(_worksite_id: String) -> void:
