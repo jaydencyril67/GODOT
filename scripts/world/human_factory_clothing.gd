@@ -76,8 +76,8 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 			part_surface_counts[part] = int(part_surface_counts[part]) + 1
 			part_triangle_counts[part] = int(part_triangle_counts[part]) + int(shell["triangle_count"])
 
-	if int(part_surface_counts["top"]) == 0 or int(part_surface_counts["bottom"]) == 0:
-		push_warning("[HumanFactoryClothing] Full outfit could not be built for " + str(style["id"]))
+	if int(part_surface_counts["top"]) == 0 or int(part_surface_counts["bottom"]) == 0 or int(part_surface_counts["shoes"]) == 0:
+		push_warning("[HumanFactoryClothing] Full outfit could not be built for " + str(style["id"]) + " (upper, lower and footwear are all required)")
 		return null
 
 	var garment := MeshInstance3D.new()
