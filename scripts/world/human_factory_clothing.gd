@@ -134,7 +134,7 @@ static func _build_surface(
 	var vertex_count := source_vertices.size()
 	var bone_slots := 0
 	if vertex_count > 0 and source_bones.size() >= vertex_count * 4 and source_weights.size() >= vertex_count * 4:
-		bone_slots = int(source_bones.size() / vertex_count)
+		bone_slots = floori(float(source_bones.size()) / float(vertex_count))
 
 	var arm_bind_lookup := PackedByteArray()
 	var has_arm_bone_mapping := false
@@ -177,7 +177,7 @@ static func _build_surface(
 			triangle_indices[vertex_index] = vertex_index
 
 	var selected_indices := PackedInt32Array()
-	var triangle_count := int(triangle_indices.size() / 3)
+	var triangle_count := floori(float(triangle_indices.size()) / 3.0)
 	for triangle_index in range(triangle_count):
 		var base := triangle_index * 3
 		var index_a := triangle_indices[base]
@@ -224,7 +224,7 @@ static func _build_surface(
 	output_arrays[Mesh.ARRAY_INDEX] = selected_indices
 	return {
 		"arrays": output_arrays,
-		"triangle_count": int(selected_indices.size() / 3)
+		"triangle_count": floori(float(selected_indices.size()) / 3.0)
 	}
 
 
