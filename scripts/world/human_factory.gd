@@ -7,6 +7,7 @@ const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
 const MALE_CHARACTER_PATH := "res://assets/characters/realistic/maleasset_rigged-v1.glb"
 const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Femaleasset_rigged-v1.glb"
 const ANIMATION_LIBRARY_SCRIPT = preload("res://scripts/characters/digital_world_human_animation_library.gd")
+const ANIMATION_ORDER: Array[StringName] = [&"standing", &"walking", &"running", &"sitting", &"getting_up", &"jumping"]
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
 
@@ -358,10 +359,12 @@ func _setup_animation_controls(character_root: Node) -> void:
 	var preferred_index := -1
 	var custom_library := _animation_player.get_animation_library(&"digital_world")
 	if custom_library != null:
-		for animation_name in custom_library.get_animation_list():
+		for animation_name in ANIMATION_ORDER:
+			if not custom_library.has_animation(animation_name):
+				continue
 			var full_name := StringName("digital_world/" + str(animation_name))
 			_add_animation_option(full_name)
-			if str(full_name) == "digital_world/standing":
+			if animation_name == &"standing":
 				preferred_index = _animation_select.item_count - 1
 
 	if _animation_select.item_count == 0:
