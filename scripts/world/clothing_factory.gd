@@ -106,7 +106,7 @@ func _append_sleeve_shell(surface: SurfaceTool, side: float) -> void:
 	const RADIAL_SEGMENTS := 20
 	const SHOULDER_X := 0.185
 	const SLEEVE_LENGTH := 0.465
-	for length_index in range(LONGITUDINAL_SEGMENTS):
+	for length_index in range(LONGITUDINAL_SEGMENTS - 1):
 		var t := float(length_index) / float(LONGITUDINAL_SEGMENTS - 1)
 		var next_t := float(length_index + 1) / float(LONGITUDINAL_SEGMENTS - 1)
 		for segment in range(RADIAL_SEGMENTS):
