@@ -36,7 +36,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | constructed_white_tshirt_mesh=verified | fabric_thickness=verified | collar_hem_cuffs=verified | seam_and_drape_details=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | constructed_white_tshirt_mesh=verified | cotton_albedo_normal_roughness=verified | mobile_texture_budget=verified | fabric_thickness=verified | collar_hem_cuffs=verified | seam_and_drape_details=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -209,8 +209,47 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 			clothing_factory.queue_free()
 			return false
 	var shirt_material := shirt.material_override as StandardMaterial3D
-	if shirt_material == null or shirt_material.albedo_color != Color.WHITE or shirt_material.albedo_texture != null:
-		_fail("The raw T-shirt must use plain white material without colour or fabric textures.")
+	if shirt_material == null or shirt_material.albedo_color != Color.WHITE:
+		_fail("The T-shirt must retain a neutral white fabric base colour.")
+		clothing_factory.queue_free()
+		return false
+	if shirt_material.albedo_texture == null or not shirt_material.normal_enabled or shirt_material.normal_texture == null or shirt_material.roughness_texture == null:
+		_fail("The procedural cotton material must provide albedo, normal and roughness maps.")
+		clothing_factory.queue_free()
+		return false
+	if absf(shirt_material.normal_scale - 0.42) > 0.001 or absf(shirt_material.roughness - 0.92) > 0.01 or shirt_material.metallic != 0.0:
+		_fail("The cotton material has incorrect normal, roughness or metallic settings.")
+		clothing_factory.queue_free()
+		return false
+	if shirt_material.uv1_scale != Vector3(8.0, 8.0, 1.0):
+		_fail("The cotton weave must use the intended repeat scale for a fine fabric grain.")
+		clothing_factory.queue_free()
+		return false
+	var albedo_image := shirt_material.albedo_texture.get_image()
+	var normal_image := shirt_material.normal_texture.get_image()
+	var roughness_image := shirt_material.roughness_texture.get_image()
+	if albedo_image == null or normal_image == null or roughness_image == null:
+		_fail("The cotton texture maps must be readable image textures.")
+		clothing_factory.queue_free()
+		return false
+	if albedo_image.get_width() != 256 or albedo_image.get_height() != 256 or normal_image.get_width() != 256 or roughness_image.get_width() != 256:
+		_fail("The procedural cotton maps must use the optimized 256-pixel texture size.")
+		clothing_factory.queue_free()
+		return false
+	var fabric_sample := albedo_image.get_pixel(40, 80)
+	if fabric_sample.r < 0.90 or fabric_sample.r > 1.0 or fabric_sample.r != fabric_sample.g or fabric_sample.g != fabric_sample.b:
+		_fail("The cotton albedo map must remain neutral white without a colour tint.")
+		clothing_factory.queue_free()
+		return false
+	var normal_sample_a := normal_image.get_pixel(30, 30)
+	var normal_sample_b := normal_image.get_pixel(32, 30)
+	if normal_sample_a.is_equal_approx(normal_sample_b):
+		_fail("The cotton normal map does not contain woven surface detail.")
+		clothing_factory.queue_free()
+		return false
+	var fabric_type := str(shirt.get_meta("fabric_material_type", ""))
+	if fabric_type != "procedural_cotton_plain_weave" or int(shirt.get_meta("fabric_texture_size", 0)) != 256:
+		_fail("The shirt is not using the registered procedural cotton fabric profile.")
 		clothing_factory.queue_free()
 		return false
 	clothing_factory.queue_free()
