@@ -223,6 +223,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/human_factory.gd",
         "scripts/world/human_factory_clothing.gd",
         "scripts/world/clothing_factory.gd",
+        "scripts/world/fabric_material_library.gd",
         "scenes/human_factory.tscn",
         "scenes/clothing_factory.tscn",
         "scripts/tests/human_factory_native_animation_smoke.gd",
@@ -379,6 +380,10 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/clothing_factory.gd"],
+            {"human-factory-native-animation-smoke"},
+        ),
+        (
+            ["scripts/world/fabric_material_library.gd"],
             {"human-factory-native-animation-smoke"},
         ),
         (
