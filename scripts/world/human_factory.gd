@@ -5,7 +5,7 @@ signal back_requested
 
 const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
 const MALE_CHARACTER_PATH := "res://assets/characters/realistic/Male.glb"
-const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Female.glb"
+const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Woman.glb"
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
 const HumanFactoryClothing = preload("res://scripts/world/human_factory_clothing.gd")
