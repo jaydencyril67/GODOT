@@ -256,6 +256,7 @@ func _build_character_switcher() -> void:
 	layout.add_child(_play_animation_button)
 
 	var clothing_factory_button := Button.new()
+	clothing_factory_button.name = "ClothingFactoryButton"
 	clothing_factory_button.text = "CLOTHING FACTORY"
 	clothing_factory_button.custom_minimum_size = Vector2(0.0, 46.0)
 	clothing_factory_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
