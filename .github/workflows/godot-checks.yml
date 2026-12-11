@@ -416,6 +416,17 @@ jobs:
       log_name: api-client-session-smoke.log
 
 
+  human-animation-library-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'human-animation-library-smoke') }}
+    name: Male and female human animation library
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Shared human animation clips load and play on both rigged characters
+      script_path: scripts/tests/human_animation_library_smoke.gd
+      pass_marker: "HUMAN_ANIMATION_LIBRARY_SMOKE_TEST: PASS"
+      log_name: human-animation-library-smoke.log
+
   main-scene-startup:
     needs: test-selection
     if: ${{ needs.test-selection.outputs.run_main_scene == 'true' }}
