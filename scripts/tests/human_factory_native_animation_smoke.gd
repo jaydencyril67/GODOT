@@ -154,8 +154,9 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 
 	var mesh_arrays: Array = shirt.mesh.surface_get_arrays(0)
 	var vertices := mesh_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-	if vertices.size() < 1000:
-		_fail("The raw T-shirt mesh has insufficient garment geometry.")
+	var indices := mesh_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	if vertices.size() < 400 or indices.size() < 1000:
+		_fail("The raw T-shirt mesh has insufficient shared garment geometry.")
 		clothing_factory.queue_free()
 		return false
 	var shirt_bounds := shirt.mesh.get_aabb()
