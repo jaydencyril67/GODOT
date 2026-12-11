@@ -56,9 +56,14 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 
 	var mesh_from_skeleton := source_mesh.global_transform.affine_inverse() * skeleton.global_transform
 	var bind_map := _make_skin_bind_map(source_mesh.skin, skeleton)
-	for required_bone in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]:
-		if not bind_map.has(required_bone) or skeleton.find_bone(required_bone) < 0:
-			push_warning("[HumanFactoryClothing] Required rig bone is missing: " + required_bone)
+	for required_bone in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]:
+		var skeleton_bone := skeleton.find_bone(StringName(required_bone))
+		var bind_index := _skin_bind_index(bind_map, required_bone)
+		if skeleton_bone < 0 or bind_index < 0:
+			var bind_names: Array[String] = []
+			for bind in range(source_mesh.skin.get_bind_count()):
+				bind_names.append("%d:%s->%d" % [bind, str(source_mesh.skin.get_bind_name(bind)), source_mesh.skin.get_bind_bone(bind)])
+			push_warning("[HumanFactoryClothing] Required rig bone is unresolved: %s | skeleton=%d | skin_binds=%d | bindings=%s" % [required_bone, skeleton_bone, source_mesh.skin.get_bind_count(), str(bind_names)])
 			return null
 
 	var top_data := _new_surface_data()
@@ -167,10 +172,38 @@ static func _new_surface_data() -> Dictionary:
 static func _make_skin_bind_map(skin: Skin, skeleton: Skeleton3D) -> Dictionary:
 	var result: Dictionary = {}
 	for bind_index in range(skin.get_bind_count()):
+		var bind_name := str(skin.get_bind_name(bind_index)).strip_edges()
+		if not bind_name.is_empty():
+			_register_skin_bind_name(result, bind_name, bind_index)
 		var bone_index := skin.get_bind_bone(bind_index)
 		if bone_index >= 0 and bone_index < skeleton.get_bone_count():
-			result[str(skeleton.get_bone_name(bone_index)).to_lower()] = bind_index
+			_register_skin_bind_name(result, str(skeleton.get_bone_name(bone_index)), bind_index)
 	return result
+
+
+static func _register_skin_bind_name(bind_map: Dictionary, raw_name: String, bind_index: int) -> void:
+	var normalized := raw_name.strip_edges().to_lower()
+	if normalized.is_empty():
+		return
+	bind_map[normalized] = bind_index
+	var slash_parts := normalized.split("/")
+	var leaf_name := str(slash_parts[slash_parts.size() - 1])
+	var colon_parts := leaf_name.split(":")
+	leaf_name = str(colon_parts[colon_parts.size() - 1])
+	var compact_name := leaf_name.replace("_", "").replace("-", "").replace(" ", "").replace(".", "")
+	if not compact_name.is_empty():
+		bind_map[compact_name] = bind_index
+	bind_map[leaf_name] = bind_index
+
+
+static func _skin_bind_index(bind_map: Dictionary, bone_name: String) -> int:
+	var normalized := bone_name.strip_edges().to_lower()
+	if bind_map.has(normalized):
+		return int(bind_map[normalized])
+	var compact_name := normalized.replace("_", "").replace("-", "").replace(" ", "").replace(".", "")
+	if bind_map.has(compact_name):
+		return int(bind_map[compact_name])
+	return -1
 
 
 static func _bone_position(
@@ -433,8 +466,8 @@ static func _append_path_tube(
 				position,
 				radial,
 				uv,
-				int(bind_map.get(str(sampled_bone_a[ring_index]).to_lower(), bind_map.get("pelvis", 0))),
-				int(bind_map.get(str(sampled_bone_b[ring_index]).to_lower(), bind_map.get("pelvis", 0))),
+				_skin_bind_index(bind_map, str(sampled_bone_a[ring_index])),
+				_skin_bind_index(bind_map, str(sampled_bone_b[ring_index])),
 				sampled_bone_weight[ring_index]
 			)
 
@@ -454,9 +487,9 @@ static func _append_path_tube(
 	var start_tangent := (centers[1] - centers[0]).normalized()
 	var end_tangent := (centers[centers.size() - 1] - centers[centers.size() - 2]).normalized()
 	var start_center: int = data["vertices"].size()
-	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
+	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), _skin_bind_index(bind_map, str(bone_names[0])), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
 	var end_center: int = data["vertices"].size()
-	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
+	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), _skin_bind_index(bind_map, str(bone_names[bone_names.size() - 1])), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
 	for radial_index in range(radial_segments):
 		var next_index := (radial_index + 1) % radial_segments
 		data["indices"].append_array([
