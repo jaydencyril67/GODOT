@@ -150,6 +150,18 @@ func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
 		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() < 3:
 			_fail("The %s outfit %d is missing one or more complete garment layers." % [expected_gender, style_index + 1])
 			return false
+		if str(garment.get_meta("clothing_fit_mode", "")) != "skin_following_clearance_no_body_scaling":
+			_fail("The %s outfit %d is using an unsafe body-scaling fit mode." % [expected_gender, style_index + 1])
+			return false
+		var source_bounds := source_mesh.mesh.get_aabb()
+		var outfit_bounds := garment.mesh.get_aabb()
+		var horizontal_expansion := maxf(
+			maxf(source_bounds.position.x - outfit_bounds.position.x, outfit_bounds.end.x - source_bounds.end.x),
+			maxf(source_bounds.position.z - outfit_bounds.position.z, outfit_bounds.end.z - source_bounds.end.z)
+		)
+		if horizontal_expansion > 0.012:
+			_fail("The %s outfit %d expands the body silhouette by %.4f model units." % [expected_gender, style_index + 1, horizontal_expansion])
+			return false
 		if not bool(garment.get_meta("clothing_has_front_back", false)) or not bool(garment.get_meta("clothing_has_closed_edges", false)):
 			_fail("The %s outfit %d is not a closed 360-degree garment shell." % [expected_gender, style_index + 1])
 			return false
