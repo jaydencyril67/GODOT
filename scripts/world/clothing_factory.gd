@@ -76,16 +76,16 @@ func _append_torso_shell(surface: SurfaceTool) -> void:
 		{"y": 0.32, "width": 0.188, "depth": 0.105},
 		{"y": 0.365, "width": 0.092, "depth": 0.078}
 	]
-	const RADIAL_SEGMENTS := 32
+	var radial_segments := 32
 	for ring_index in range(rings.size() - 1):
 		var lower: Dictionary = rings[ring_index]
 		var upper: Dictionary = rings[ring_index + 1]
-		for segment in range(RADIAL_SEGMENTS):
-			var next_segment := (segment + 1) % RADIAL_SEGMENTS
-			var a := _torso_point(lower, segment, RADIAL_SEGMENTS)
-			var b := _torso_point(upper, segment, RADIAL_SEGMENTS)
-			var c := _torso_point(upper, next_segment, RADIAL_SEGMENTS)
-			var d := _torso_point(lower, next_segment, RADIAL_SEGMENTS)
+		for segment in range(radial_segments):
+			var next_segment := (segment + 1) % radial_segments
+			var a := _torso_point(lower, segment, radial_segments)
+			var b := _torso_point(upper, segment, radial_segments)
+			var c := _torso_point(upper, next_segment, radial_segments)
+			var d := _torso_point(lower, next_segment, radial_segments)
 			_add_triangle(surface, a, b, c)
 			_add_triangle(surface, a, c, d)
 
@@ -102,19 +102,19 @@ func _torso_point(ring: Dictionary, segment: int, segment_count: int) -> Vector3
 func _append_sleeve_shell(surface: SurfaceTool, side: float) -> void:
 	# Short sleeves angle very slightly down from the shoulder and remain open
 	# at the cuff. They overlap the torso shell to avoid visible shoulder gaps.
-	const LONGITUDINAL_SEGMENTS := 6
-	const RADIAL_SEGMENTS := 20
-	const SHOULDER_X := 0.185
-	const SLEEVE_LENGTH := 0.465
-	for length_index in range(LONGITUDINAL_SEGMENTS - 1):
-		var t := float(length_index) / float(LONGITUDINAL_SEGMENTS - 1)
-		var next_t := float(length_index + 1) / float(LONGITUDINAL_SEGMENTS - 1)
-		for segment in range(RADIAL_SEGMENTS):
-			var next_segment := (segment + 1) % RADIAL_SEGMENTS
-			var a := _sleeve_point(side, t, segment, RADIAL_SEGMENTS, SHOULDER_X, SLEEVE_LENGTH)
-			var b := _sleeve_point(side, next_t, segment, RADIAL_SEGMENTS, SHOULDER_X, SLEEVE_LENGTH)
-			var c := _sleeve_point(side, next_t, next_segment, RADIAL_SEGMENTS, SHOULDER_X, SLEEVE_LENGTH)
-			var d := _sleeve_point(side, t, next_segment, RADIAL_SEGMENTS, SHOULDER_X, SLEEVE_LENGTH)
+	var longitudinal_segments := 6
+	const radial_segments := 20
+	var shoulder_x := 0.185
+	var sleeve_length := 0.465
+	for length_index in range(longitudinal_segments - 1):
+		var t := float(length_index) / float(longitudinal_segments - 1)
+		var next_t := float(length_index + 1) / float(longitudinal_segments - 1)
+		for segment in range(radial_segments):
+			var next_segment := (segment + 1) % radial_segments
+			var a := _sleeve_point(side, t, segment, radial_segments, shoulder_x, sleeve_length)
+			var b := _sleeve_point(side, next_t, segment, radial_segments, shoulder_x, sleeve_length)
+			var c := _sleeve_point(side, next_t, next_segment, radial_segments, shoulder_x, sleeve_length)
+			var d := _sleeve_point(side, t, next_segment, radial_segments, shoulder_x, sleeve_length)
 			if side > 0.0:
 				_add_triangle(surface, a, d, c)
 				_add_triangle(surface, a, c, b)
