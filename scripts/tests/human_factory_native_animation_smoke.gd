@@ -36,7 +36,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | refined_raw_white_tshirt_mesh=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | constructed_white_tshirt_mesh=verified | fabric_thickness=verified | collar_hem_cuffs=verified | seam_and_drape_details=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -188,6 +188,26 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		_fail("The raw T-shirt mesh does not have full torso, sleeve and cloth depth.")
 		clothing_factory.queue_free()
 		return false
+	var fabric_thickness := float(shirt.get_meta("fabric_thickness_m", 0.0))
+	if fabric_thickness < 0.005 or fabric_thickness > 0.010:
+		_fail("The T-shirt does not contain the expected thin inner fabric shell.")
+		clothing_factory.queue_free()
+		return false
+	var constructed_features: PackedStringArray = shirt.get_meta("constructed_features", PackedStringArray())
+	var required_features := [
+		"fabric_inner_surface",
+		"closed_edge_returns",
+		"crew_neck_collar",
+		"finished_lower_hem",
+		"finished_sleeve_cuffs",
+		"raised_seam_details",
+		"subtle_drape_folds"
+	]
+	for feature in required_features:
+		if not constructed_features.has(feature):
+			_fail("The T-shirt construction is missing a required Step 3 feature: %s" % feature)
+			clothing_factory.queue_free()
+			return false
 	var shirt_material := shirt.material_override as StandardMaterial3D
 	if shirt_material == null or shirt_material.albedo_color != Color.WHITE or shirt_material.albedo_texture != null:
 		_fail("The raw T-shirt must use plain white material without colour or fabric textures.")
