@@ -52,13 +52,13 @@ func _build_raw_t_shirt() -> void:
 	cloth_material.roughness = 0.96
 	cloth_material.metallic = 0.0
 	cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shirt.material_override = cloth_material
 
 	var shirt := MeshInstance3D.new()
 	shirt.name = "RawWhiteTShirtMesh"
 	shirt.mesh = shirt_mesh
 	shirt.position = Vector3(0.0, 0.0, 0.0)
 	shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shirt.material_override = cloth_material
 	add_child(shirt)
 
 
