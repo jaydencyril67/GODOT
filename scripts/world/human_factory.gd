@@ -362,20 +362,12 @@ func _setup_animation_controls(character_root: Node) -> void:
 		_animation_root = character_root as Node3D
 	_animation_root_rest_rotation = _animation_root.rotation
 
-	var added_names: Dictionary = {}
 	var preferred_index := -1
-	for animation_name in _animation_player.get_animation_list():
-		if str(animation_name).to_lower() in ["reset", "rest"]:
-			continue
-		_add_animation_option(StringName(animation_name), added_names)
-		if str(animation_name) == "digital_world/standing":
-			preferred_index = _animation_select.item_count - 1
-
 	var custom_library := _animation_player.get_animation_library(&"digital_world")
 	if custom_library != null:
 		for animation_name in custom_library.get_animation_list():
 			var full_name := StringName("digital_world/" + str(animation_name))
-			_add_animation_option(full_name, added_names)
+			_add_animation_option(full_name)
 			if str(full_name) == "digital_world/standing":
 				preferred_index = _animation_select.item_count - 1
 
@@ -393,11 +385,8 @@ func _setup_animation_controls(character_root: Node) -> void:
 	_character_status_label.text = "%d animation clip(s) available" % _animation_select.item_count
 
 
-func _add_animation_option(animation_name: StringName, added_names: Dictionary) -> void:
+func _add_animation_option(animation_name: StringName) -> void:
 	var full_name := str(animation_name)
-	if added_names.has(full_name):
-		return
-	added_names[full_name] = true
 	_animation_select.add_item(ANIMATION_LIBRARY_SCRIPT.get_display_name(animation_name))
 	_animation_select.set_item_metadata(_animation_select.item_count - 1, full_name)
 
