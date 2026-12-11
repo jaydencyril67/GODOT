@@ -288,8 +288,10 @@ func _collect_character_bounds(node: Node, parent_transform: Transform3D, bounds
 			for y in [local_bounds.position.y, local_bounds.end.y]:
 				for z in [local_bounds.position.z, local_bounds.end.z]:
 					var point := node_transform * Vector3(x, y, z)
-					bounds["minimum"] = (bounds["minimum"] as Vector3).min(point)
-					bounds["maximum"] = (bounds["maximum"] as Vector3).max(point)
+					var current_minimum: Vector3 = bounds["minimum"]
+					var current_maximum: Vector3 = bounds["maximum"]
+					bounds["minimum"] = current_minimum.min(point)
+					bounds["maximum"] = current_maximum.max(point)
 		bounds["has_mesh"] = true
 
 	for child in node.get_children():
