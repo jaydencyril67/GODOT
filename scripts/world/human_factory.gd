@@ -8,6 +8,7 @@ const MALE_CHARACTER_PATH := "res://assets/characters/realistic/Male.glb"
 const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Female.glb"
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
+const HumanFactoryClothing = preload("res://scripts/world/human_factory_clothing.gd")
 
 var _showing_female := false
 var _active_character: Node3D
@@ -17,6 +18,10 @@ var _switch_button: Button
 var _animation_player: AnimationPlayer
 var _animation_select: OptionButton
 var _play_animation_button: Button
+var _clothe_button: Button
+var _clothing_status_label: Label
+var _active_clothing: MeshInstance3D
+var _clothing_index := -1
 
 
 func _ready() -> void:
@@ -171,7 +176,7 @@ func _build_character_switcher() -> void:
 	panel.name = "CharacterSelectionPanel"
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	panel.position = Vector2(-310.0, 20.0)
-	panel.size = Vector2(290.0, 230.0)
+	panel.size = Vector2(300.0, 335.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	canvas.add_child(panel)
 
@@ -214,6 +219,20 @@ func _build_character_switcher() -> void:
 	_play_animation_button.pressed.connect(_play_selected_animation)
 	layout.add_child(_play_animation_button)
 
+	_clothe_button = Button.new()
+	_clothe_button.text = "CLOTHE"
+	_clothe_button.custom_minimum_size = Vector2(0.0, 46.0)
+	_clothe_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clothe_button.disabled = true
+	_clothe_button.pressed.connect(_on_clothe_button_pressed)
+	layout.add_child(_clothe_button)
+
+	_clothing_status_label = Label.new()
+	_clothing_status_label.text = "NO OUTFIT EQUIPPED"
+	_clothing_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clothing_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(_clothing_status_label)
+
 
 func _on_switch_button_pressed() -> void:
 	_show_character(not _showing_female)
@@ -221,6 +240,13 @@ func _on_switch_button_pressed() -> void:
 
 func _show_character(show_female: bool) -> void:
 	_showing_female = show_female
+	_clothing_index = -1
+	_active_clothing = null
+	if _clothe_button != null:
+		_clothe_button.disabled = true
+		_clothe_button.text = "CLOTHE"
+	if _clothing_status_label != null:
+		_clothing_status_label.text = "NO OUTFIT EQUIPPED"
 	var character_path := FEMALE_CHARACTER_PATH if show_female else MALE_CHARACTER_PATH
 	var character_title := "FEMALE CHARACTER" if show_female else "MALE CHARACTER"
 
@@ -253,6 +279,8 @@ func _show_character(show_female: bool) -> void:
 	_fit_character_to_platform(_active_character)
 	_disable_character_shadows(_active_character)
 	_setup_animation_controls(_active_character)
+	if _clothe_button != null:
+		_clothe_button.disabled = false
 
 	if _character_status_label != null:
 		_character_status_label.text = "Ready"
@@ -266,6 +294,38 @@ func _report_character_error(message: String) -> void:
 		_character_status_label.text = "Could not load character. Check the GLB import."
 	if _switch_button != null:
 		_switch_button.disabled = false
+	if _clothe_button != null:
+		_clothe_button.disabled = true
+
+
+func _on_clothe_button_pressed() -> void:
+	if not is_instance_valid(_active_character):
+		return
+
+	var gender := "female" if _showing_female else "male"
+	var style_count := HumanFactoryClothing.get_style_count(gender)
+	if style_count <= 0:
+		return
+
+	var next_index := posmod(_clothing_index + 1, style_count)
+	var replacement := HumanFactoryClothing.build_outfit(_active_character, gender, next_index)
+	if replacement == null:
+		if _clothing_status_label != null:
+			_clothing_status_label.text = "CLOTHING COULD NOT BE BUILT"
+		return
+
+	if is_instance_valid(_active_clothing):
+		_active_clothing.free()
+	_active_clothing = replacement
+	_clothing_index = next_index
+
+	var style := HumanFactoryClothing.get_style(gender, _clothing_index)
+	if _clothing_status_label != null:
+		_clothing_status_label.text = "%02d / %02d · %s" % [
+			_clothing_index + 1,
+			style_count,
+			str(style.get("name", "OUTFIT")).to_upper()
+		]
 
 
 func _fit_character_to_platform(character_root: Node3D) -> void:
