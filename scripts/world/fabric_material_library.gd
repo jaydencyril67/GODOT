@@ -55,7 +55,7 @@ static func create_cotton_material() -> StandardMaterial3D:
 			)
 
 	albedo_image.generate_mipmaps()
-	normal_image.generate_mipmaps()
+	normal_image.generate_mipmaps(true)
 	roughness_image.generate_mipmaps()
 
 	var material := StandardMaterial3D.new()
@@ -68,6 +68,7 @@ static func create_cotton_material() -> StandardMaterial3D:
 	material.roughness_texture = ImageTexture.create_from_image(roughness_image)
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.uv1_scale = Vector3(UV_TILE_SCALE, UV_TILE_SCALE, 1.0)
 	return material
 
