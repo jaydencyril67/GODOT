@@ -415,16 +415,18 @@ static func _append_path_tube(
 			reference = Vector3.FORWARD
 		var axis_a := tangent.cross(reference).normalized()
 		var axis_b := tangent.cross(axis_a).normalized()
-		var ring_start := (data["vertices"] as Array).size()
+		var ring_start := data["vertices"].size()
 		ring_starts.append(ring_start)
 		for radial_index in range(radial_segments):
 			var angle := TAU * float(radial_index) / float(radial_segments)
 			var cos_angle := cos(angle)
 			var sin_angle := sin(angle)
 			var radial := (axis_a * cos_angle + axis_b * sin_angle).normalized()
-			var position := centers[ring_index] \
-				+ axis_a * cos_angle * sampled_radius_a[ring_index] \
+			var position := (
+				centers[ring_index]
+				+ axis_a * cos_angle * sampled_radius_a[ring_index]
 				+ axis_b * sin_angle * sampled_radius_b[ring_index]
+			)
 			var uv := Vector2(float(radial_index) / float(radial_segments), float(ring_index) / float(maxi(1, centers.size() - 1)))
 			_append_weighted_vertex(
 				data,
@@ -447,11 +449,11 @@ static func _append_path_tube(
 			var b := previous_start + next_index
 			var c := current_start + next_index
 			var d := current_start + radial_index
-			(data["indices"] as Array).append_array([a, b, c, a, c, d])
+			data["indices"].append_array([a, b, c, a, c, d])
 
 	var start_tangent := (centers[1] - centers[0]).normalized()
 	var end_tangent := (centers[centers.size() - 1] - centers[centers.size() - 2]).normalized()
-	var start_center := (data["vertices"] as Array).size()
+	var start_center := data["vertices"].size()
 	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
 	var end_center := (data["vertices"] as Array).size()
 	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
@@ -472,14 +474,14 @@ static func _append_weighted_vertex(
 	bone_b: int,
 	weight_b: float
 ) -> void:
-	(data["vertices"] as Array).append(position)
-	(data["normals"] as Array).append(normal.normalized())
-	(data["uvs"] as Array).append(uv)
+	data["vertices"].append(position)
+	data["normals"].append(normal.normalized())
+	data["uvs"].append(uv)
 	var blend := clampf(weight_b, 0.0, 1.0)
 	if bone_a == bone_b:
 		blend = 0.0
-	(data["bones"] as Array).append_array([bone_a, bone_b, bone_a, bone_a])
-	(data["weights"] as Array).append_array([1.0 - blend, blend, 0.0, 0.0])
+	data["bones"].append_array([bone_a, bone_b, bone_a, bone_a])
+	data["weights"].append_array([1.0 - blend, blend, 0.0, 0.0])
 
 
 static func _surface_to_arrays(data: Dictionary) -> Array:
