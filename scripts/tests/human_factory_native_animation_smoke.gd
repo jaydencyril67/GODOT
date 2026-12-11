@@ -36,7 +36,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | raw_white_tshirt_mesh=verified | no_trousers=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | refined_raw_white_tshirt_mesh=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -154,11 +154,35 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 
 	var mesh_arrays: Array = shirt.mesh.surface_get_arrays(0)
 	var vertices := mesh_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := mesh_arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var uvs := mesh_arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
 	var indices := mesh_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-	if vertices.size() < 400 or indices.size() < 1000:
-		_fail("The raw T-shirt mesh has insufficient shared garment geometry.")
+	if vertices.size() < 800 or indices.size() < 5000:
+		_fail("The refined T-shirt mesh has insufficient quad-panel geometry.")
 		clothing_factory.queue_free()
 		return false
+	if normals.size() != vertices.size() or uvs.size() != vertices.size():
+		_fail("The T-shirt mesh must have a normal and UV coordinate for every vertex.")
+		clothing_factory.queue_free()
+		return false
+	for vertex_index in range(vertices.size()):
+		if normals[vertex_index].length_squared() < 0.8 or normals[vertex_index].length_squared() > 1.2:
+			_fail("The T-shirt contains a missing or invalid generated surface normal.")
+			clothing_factory.queue_free()
+			return false
+		var uv := uvs[vertex_index]
+		if uv.x < -0.001 or uv.x > 1.001 or uv.y < -0.001 or uv.y > 1.001:
+			_fail("The T-shirt UV layout extends outside its normalized 0-to-1 garment space.")
+			clothing_factory.queue_free()
+			return false
+	for triangle_index in range(0, indices.size(), 3):
+		var a := vertices[indices[triangle_index]]
+		var b := vertices[indices[triangle_index + 1]]
+		var c := vertices[indices[triangle_index + 2]]
+		if (b - a).cross(c - a).length_squared() < 0.0000000001:
+			_fail("The T-shirt topology contains a degenerate triangle.")
+			clothing_factory.queue_free()
+			return false
 	var shirt_bounds := shirt.mesh.get_aabb()
 	if shirt_bounds.size.x < 1.1 or shirt_bounds.size.y < 0.75 or shirt_bounds.size.z < 0.20:
 		_fail("The raw T-shirt mesh does not have full torso, sleeve and cloth depth.")
