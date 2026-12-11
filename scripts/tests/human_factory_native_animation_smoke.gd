@@ -1,6 +1,27 @@
 extends SceneTree
 
-const EXPECTED_ANIMATION_COUNT := 20
+const EXPECTED_ANIMATIONS := [
+	"consume",
+	"crouch_idle_loop",
+	"death01",
+	"driving_loop",
+	"farm_harvest",
+	"farm_plantseed",
+	"fixing_kneeling",
+	"idle_loop",
+	"idle_talking_loop",
+	"interact",
+	"jump_land",
+	"jump_start",
+	"push_loop",
+	"sitting_enter",
+	"sitting_exit",
+	"sitting_idle_loop",
+	"sitting_talking_loop",
+	"walk_carry_loop",
+	"walk_formal_loop",
+	"walk_loop",
+]
 
 
 func _initialize() -> void:
@@ -69,9 +90,13 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		if clip_name == "idle_loop":
 			idle_key = animation_key
 
-	if actual_names.size() != EXPECTED_ANIMATION_COUNT:
+	if actual_names.size() != EXPECTED_ANIMATIONS.size():
 		_fail("Expected 20 embedded animations for %s, found %d: %s" % [label, actual_names.size(), str(actual_names)])
 		return false
+	for expected_name in EXPECTED_ANIMATIONS:
+		if not actual_names.has(expected_name):
+			_fail("The %s GLB is missing built-in animation '%s'." % [label, expected_name])
+			return false
 	if idle_key == &"":
 		_fail("The %s GLB has no idle_loop animation for the factory preview." % label)
 		return false
