@@ -44,7 +44,6 @@ static func get_style(gender: String, index: int) -> Dictionary:
 static func build_outfit(character_root: Node3D, gender: String, style_index: int) -> MeshInstance3D:
 	if not is_instance_valid(character_root):
 		return null
-
 	var style := get_style(gender, style_index)
 	if style.is_empty():
 		return null
@@ -52,62 +51,90 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 	var source_mesh := _find_skinned_mesh(character_root)
 	var skeleton := _find_skeleton(character_root)
 	if source_mesh == null or skeleton == null or source_mesh.skin == null:
-		push_warning("[HumanFactoryClothing] The selected character has no reusable skinned body mesh.")
+		push_warning("[HumanFactoryClothing] A skinned body mesh, Skin palette and Skeleton3D are required.")
+		return null
+
+	var mesh_from_skeleton := source_mesh.global_transform.affine_inverse() * skeleton.global_transform
+	var bind_map := _make_skin_bind_map(source_mesh.skin, skeleton)
+	for required_bone in ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r"]:
+		if not bind_map.has(required_bone) or skeleton.find_bone(required_bone) < 0:
+			push_warning("[HumanFactoryClothing] Required rig bone is missing: " + required_bone)
+			return null
+
+	var top_data := _new_surface_data()
+	var lower_data := _new_surface_data()
+	var shoe_data := _new_surface_data()
+	if not _build_upper_garment(top_data, skeleton, mesh_from_skeleton, bind_map, style):
+		return null
+	if not _build_lower_garment(lower_data, skeleton, mesh_from_skeleton, bind_map, style):
+		return null
+	if not _build_footwear(shoe_data, skeleton, mesh_from_skeleton, bind_map):
 		return null
 
 	var generated_mesh := ArrayMesh.new()
-	var part_surface_counts := {"top": 0, "bottom": 0, "shoes": 0}
-	var part_triangle_counts := {"top": 0, "bottom": 0, "shoes": 0}
+	var part_data := [top_data, lower_data, shoe_data]
+	var part_names := ["top", "bottom", "shoes"]
+	var triangle_counts: Dictionary = {}
+	var vertex_counts: Dictionary = {}
+	for part_index in range(part_data.size()):
+		var data: Dictionary = part_data[part_index]
+		if data["indices"].size() < 36 or data["vertices"].size() < 24:
+			push_warning("[HumanFactoryClothing] Independent garment geometry is incomplete for " + str(part_names[part_index]))
+			return null
+		var arrays := _surface_to_arrays(data)
+		generated_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var part_name := str(part_names[part_index])
+		var pattern_key := "pattern" if part_name == "top" else ("lower_pattern" if part_name == "bottom" else "shoe_pattern")
+		var material := _make_fabric_material(
+			Color(str(_get_part_color(style, part_name))),
+			"HumanFactory_%s_%s" % [part_name.capitalize(), str(style["id"])],
+			str(style.get(pattern_key, "cotton"))
+		)
+		generated_mesh.surface_set_material(generated_mesh.get_surface_count() - 1, material)
+		triangle_counts[part_name] = floori(float(data["indices"].size()) / 3.0)
+		vertex_counts[part_name] = data["vertices"].size()
 
-	for part in ["top", "bottom", "shoes"]:
-		for surface_index in range(source_mesh.mesh.get_surface_count()):
-			if source_mesh.mesh.surface_get_primitive_type(surface_index) != Mesh.PRIMITIVE_TRIANGLES:
-				continue
-			var shell := _build_garment_shell(source_mesh, surface_index, skeleton, style, str(part))
-			if shell.is_empty():
-				continue
-			generated_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shell["arrays"])
-			var material := _make_fabric_material(
-				Color(str(_get_part_color(style, str(part)))),
-				"HumanFactory_%s_%s" % [str(part).capitalize(), str(style["id"])],
-				str(style.get("pattern" if part == "top" else ("lower_pattern" if part == "bottom" else "shoe_pattern"), "cotton"))
-			)
-			generated_mesh.surface_set_material(generated_mesh.get_surface_count() - 1, material)
-			part_surface_counts[part] = int(part_surface_counts[part]) + 1
-			part_triangle_counts[part] = int(part_triangle_counts[part]) + int(shell["triangle_count"])
-
-	if int(part_surface_counts["top"]) == 0 or int(part_surface_counts["bottom"]) == 0 or int(part_surface_counts["shoes"]) == 0:
-		push_warning("[HumanFactoryClothing] Full outfit could not be built for " + str(style["id"]) + " (upper, lower and footwear are all required)")
+	if generated_mesh.get_surface_count() != 3:
+		push_warning("[HumanFactoryClothing] A complete top, lower garment and footwear mesh is required.")
 		return null
 
 	var garment := MeshInstance3D.new()
 	garment.name = "HumanFactoryOutfit_" + str(style["id"])
 	garment.mesh = generated_mesh
+	# The garment has its own vertices and topology, while sharing only the
+	# character's Skin bind palette and Skeleton3D for native animation.
 	garment.skin = source_mesh.skin
-	garment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	garment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	garment.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	garment.transform = source_mesh.transform
 	source_mesh.get_parent().add_child(garment)
 	garment.skeleton = garment.get_path_to(skeleton)
 
+	var total_triangles := int(triangle_counts["top"]) + int(triangle_counts["bottom"]) + int(triangle_counts["shoes"])
+	var total_vertices := int(vertex_counts["top"]) + int(vertex_counts["bottom"]) + int(vertex_counts["shoes"])
 	garment.set_meta("clothing_gender", gender.to_lower())
 	garment.set_meta("clothing_style_id", str(style["id"]))
 	garment.set_meta("clothing_style_name", str(style["name"]))
 	garment.set_meta("clothing_style_index", style_index)
-	garment.set_meta("clothing_triangle_count", int(part_triangle_counts["top"]) + int(part_triangle_counts["bottom"]) + int(part_triangle_counts["shoes"]))
-	garment.set_meta("clothing_top_triangles", int(part_triangle_counts["top"]))
-	garment.set_meta("clothing_bottom_triangles", int(part_triangle_counts["bottom"]))
-	garment.set_meta("clothing_shoe_triangles", int(part_triangle_counts["shoes"]))
-	garment.set_meta("clothing_part_count", int(part_surface_counts["top"] > 0) + int(part_surface_counts["bottom"] > 0) + int(part_surface_counts["shoes"] > 0))
+	garment.set_meta("clothing_triangle_count", total_triangles)
+	garment.set_meta("clothing_top_triangles", int(triangle_counts["top"]))
+	garment.set_meta("clothing_bottom_triangles", int(triangle_counts["bottom"]))
+	garment.set_meta("clothing_shoe_triangles", int(triangle_counts["shoes"]))
+	garment.set_meta("clothing_top_vertices", int(vertex_counts["top"]))
+	garment.set_meta("clothing_bottom_vertices", int(vertex_counts["bottom"]))
+	garment.set_meta("clothing_shoe_vertices", int(vertex_counts["shoes"]))
+	garment.set_meta("clothing_geometry_vertex_count", total_vertices)
+	garment.set_meta("clothing_part_count", 3)
 	garment.set_meta("clothing_has_front_back", true)
 	garment.set_meta("clothing_has_closed_edges", true)
 	garment.set_meta("clothing_skinned", true)
-	garment.set_meta("clothing_skin_source", "matching_character_body_skin_and_weights")
+	garment.set_meta("clothing_geometry_independent_of_body", true)
+	garment.set_meta("clothing_geometry_source", "independent_skeleton_derived_garment_panels")
+	garment.set_meta("clothing_skin_source", "shared_skeleton_bind_palette_independent_garment_weights")
 	garment.set_meta("clothing_animation_safe", true)
 	garment.set_meta("clothing_physics_mode", "shared_skeleton_skinning_no_per_frame_simulation")
 	garment.set_meta("clothing_mobile_optimized", true)
-	garment.set_meta("clothing_fit_mode", "skin_following_clearance_no_body_scaling")
-	garment.set_meta("clothing_shell_clearance_model_units", "3.5-8.0mm")
+	garment.set_meta("clothing_fit_mode", "skeleton_derived_pattern_panels_no_body_scaling")
 	garment.set_meta("clothing_layer_names", PackedStringArray([
 		"upper:" + str(style["name"]),
 		"lower:" + str(style["lower_name"]),
@@ -126,248 +153,363 @@ static func _get_part_color(style: Dictionary, part: String) -> String:
 			return str(style.get("color", "#34465A"))
 
 
-static func _build_garment_shell(
-	source_instance: MeshInstance3D,
-	surface_index: int,
-	skeleton: Skeleton3D,
-	style: Dictionary,
-	part: String
-) -> Dictionary:
-	var source_arrays: Array = source_instance.mesh.surface_get_arrays(surface_index)
-	if source_arrays.size() <= Mesh.ARRAY_VERTEX:
-		return {}
-
-	var source_vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
-	if source_vertices.is_empty():
-		return {}
-	var source_normals := PackedVector3Array()
-	if source_arrays.size() > Mesh.ARRAY_NORMAL and source_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
-		source_normals = source_arrays[Mesh.ARRAY_NORMAL]
-	if source_normals.size() != source_vertices.size():
-		return {}
-
-	var source_bones := PackedInt32Array()
-	var source_weights := PackedFloat32Array()
-	if source_arrays.size() > Mesh.ARRAY_BONES and source_arrays[Mesh.ARRAY_BONES] is PackedInt32Array:
-		source_bones = source_arrays[Mesh.ARRAY_BONES]
-	if source_arrays.size() > Mesh.ARRAY_WEIGHTS and source_arrays[Mesh.ARRAY_WEIGHTS] is PackedFloat32Array:
-		source_weights = source_arrays[Mesh.ARRAY_WEIGHTS]
-	var vertex_count := source_vertices.size()
-	if source_bones.size() < vertex_count * 4 or source_weights.size() < vertex_count * 4:
-		return {}
-	var bone_slots := floori(float(source_bones.size()) / float(vertex_count))
-
-	var arm_weights := PackedFloat32Array()
-	arm_weights.resize(vertex_count)
-	var arm_bind_lookup := PackedByteArray()
-	arm_bind_lookup.resize(source_instance.skin.get_bind_count())
-	var has_arm_bone_mapping := false
-	for bind_index in range(source_instance.skin.get_bind_count()):
-		var bone_label := str(source_instance.skin.get_bind_name(bind_index)).to_lower()
-		if bone_label.is_empty():
-			var skeleton_bone := source_instance.skin.get_bind_bone(bind_index)
-			if skeleton_bone >= 0 and skeleton_bone < skeleton.get_bone_count():
-				bone_label = str(skeleton.get_bone_name(skeleton_bone)).to_lower()
-		var normalized_bone_label := bone_label.replace("_", "").replace("-", "").replace(" ", "").replace(".", "").replace(":", "")
-		var is_arm_bone := (
-			normalized_bone_label.contains("clavicle")
-			or normalized_bone_label.contains("upperarm")
-			or normalized_bone_label.contains("lowerarm")
-			or normalized_bone_label.contains("leftarm")
-			or normalized_bone_label.contains("rightarm")
-			or normalized_bone_label.contains("arml")
-			or normalized_bone_label.contains("armr")
-		)
-		arm_bind_lookup[bind_index] = 1 if is_arm_bone else 0
-		has_arm_bone_mapping = has_arm_bone_mapping or is_arm_bone
-
-	if has_arm_bone_mapping:
-		for vertex_index in range(vertex_count):
-			var influence := 0.0
-			for slot in range(bone_slots):
-				var data_index := vertex_index * bone_slots + slot
-				if data_index >= source_bones.size() or data_index >= source_weights.size():
-					continue
-				var bind_index := source_bones[data_index]
-				if bind_index >= 0 and bind_index < arm_bind_lookup.size() and arm_bind_lookup[bind_index] == 1:
-					influence += source_weights[data_index]
-			arm_weights[vertex_index] = clampf(influence, 0.0, 1.0)
-
-	var source_indices := PackedInt32Array()
-	if source_arrays.size() > Mesh.ARRAY_INDEX and source_arrays[Mesh.ARRAY_INDEX] is PackedInt32Array:
-		source_indices = source_arrays[Mesh.ARRAY_INDEX]
-	var triangle_indices := source_indices
-	if triangle_indices.is_empty():
-		triangle_indices.resize(vertex_count)
-		for vertex_index in range(vertex_count):
-			triangle_indices[vertex_index] = vertex_index
-
-	var selected := PackedInt32Array()
-	var boundary_edges: Dictionary = {}
-	var triangle_count := floori(float(triangle_indices.size()) / 3.0)
-	for triangle_index in range(triangle_count):
-		var base := triangle_index * 3
-		var a := triangle_indices[base]
-		var b := triangle_indices[base + 1]
-		var c := triangle_indices[base + 2]
-		if a < 0 or b < 0 or c < 0 or a >= vertex_count or b >= vertex_count or c >= vertex_count:
-			continue
-		var centre := (source_vertices[a] + source_vertices[b] + source_vertices[c]) / 3.0
-		var mean_abs_x := (absf(source_vertices[a].x) + absf(source_vertices[b].x) + absf(source_vertices[c].x)) / 3.0
-		var mean_arm := (arm_weights[a] + arm_weights[b] + arm_weights[c]) / 3.0
-		if not _is_part_triangle(centre, mean_abs_x, mean_arm, has_arm_bone_mapping, style, part):
-			continue
-		selected.append(a)
-		selected.append(b)
-		selected.append(c)
-		_record_boundary_edge(a, b, source_vertices, boundary_edges)
-		_record_boundary_edge(b, c, source_vertices, boundary_edges)
-		_record_boundary_edge(c, a, source_vertices, boundary_edges)
-
-	if selected.size() < 60:
-		return {}
-
-	# Clothing follows the imported body surface; it must never scale the
-	# character's torso, hips, arms or legs to create garment clearance.
-	var outer_offset := clampf(float(style.get("offset", 0.004)) * 0.22, 0.0035, 0.006)
-	var inner_offset := maxf(0.001, outer_offset - 0.002)
-	if part == "bottom":
-		outer_offset += 0.0008
-		inner_offset = maxf(0.001, outer_offset - 0.002)
-	elif part == "shoes":
-		# A small shoe allowance only; no percentage-based foot enlargement.
-		outer_offset = 0.0055
-		inner_offset = 0.0025
-
-	var outer_vertices := PackedVector3Array()
-	var inner_vertices := PackedVector3Array()
-	var outer_normals := PackedVector3Array()
-	var inner_normals := PackedVector3Array()
-	outer_vertices.resize(vertex_count)
-	inner_vertices.resize(vertex_count)
-	outer_normals.resize(vertex_count)
-	inner_normals.resize(vertex_count)
-	for vertex_index in range(vertex_count):
-		var normal := source_normals[vertex_index].normalized()
-		var body_vertex := source_vertices[vertex_index]
-		outer_vertices[vertex_index] = body_vertex + normal * outer_offset
-		inner_vertices[vertex_index] = body_vertex + normal * inner_offset
-		outer_normals[vertex_index] = normal
-		inner_normals[vertex_index] = -normal
-
-	var output_indices := PackedInt32Array()
-	output_indices.resize(0)
-	for index in range(0, selected.size(), 3):
-		var a := selected[index]
-		var b := selected[index + 1]
-		var c := selected[index + 2]
-		output_indices.append(a)
-		output_indices.append(b)
-		output_indices.append(c)
-		output_indices.append(c + vertex_count)
-		output_indices.append(b + vertex_count)
-		output_indices.append(a + vertex_count)
-
-	for edge_key in boundary_edges.keys():
-		var edge: Dictionary = boundary_edges[edge_key]
-		if int(edge["count"]) != 1:
-			continue
-		var a := int(edge["a"])
-		var b := int(edge["b"])
-		output_indices.append(a)
-		output_indices.append(b)
-		output_indices.append(b + vertex_count)
-		output_indices.append(a)
-		output_indices.append(b + vertex_count)
-		output_indices.append(a + vertex_count)
-
-	var output_arrays: Array = []
-	output_arrays.resize(Mesh.ARRAY_MAX)
-	output_arrays[Mesh.ARRAY_VERTEX] = outer_vertices + inner_vertices
-	output_arrays[Mesh.ARRAY_NORMAL] = outer_normals + inner_normals
-	output_arrays[Mesh.ARRAY_INDEX] = output_indices
-	if source_arrays.size() > Mesh.ARRAY_TEX_UV and source_arrays[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
-		var uv: PackedVector2Array = source_arrays[Mesh.ARRAY_TEX_UV]
-		output_arrays[Mesh.ARRAY_TEX_UV] = uv + uv
-	if source_arrays.size() > Mesh.ARRAY_TEX_UV2 and source_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array:
-		var uv2: PackedVector2Array = source_arrays[Mesh.ARRAY_TEX_UV2]
-		output_arrays[Mesh.ARRAY_TEX_UV2] = uv2 + uv2
-	output_arrays[Mesh.ARRAY_BONES] = source_bones + source_bones
-	output_arrays[Mesh.ARRAY_WEIGHTS] = source_weights + source_weights
-
+static func _new_surface_data() -> Dictionary:
 	return {
-		"arrays": output_arrays,
-		"triangle_count": floori(float(output_indices.size()) / 3.0)
+		"vertices": [],
+		"normals": [],
+		"uvs": [],
+		"indices": [],
+		"bones": [],
+		"weights": []
 	}
 
 
-static func _record_boundary_edge(
-	a: int,
-	b: int,
-	vertices: PackedVector3Array,
-	edges: Dictionary
-) -> void:
-	# GLB exporters split vertices at UV/material seams. The split vertices
-	# share a position but have different indices; use position-based edges so
-	# those seams do not get mistaken for holes in the garment shell.
-	var key_a := _position_key(vertices[a])
-	var key_b := _position_key(vertices[b])
-	if key_a > key_b:
-		var swap_key := key_a
-		key_a = key_b
-		key_b = swap_key
-	var key := key_a + "|" + key_b
-	if not edges.has(key):
-		edges[key] = {"a": a, "b": b, "count": 1}
-	else:
-		var edge: Dictionary = edges[key]
-		edge["count"] = int(edge["count"]) + 1
-		edges[key] = edge
+static func _make_skin_bind_map(skin: Skin, skeleton: Skeleton3D) -> Dictionary:
+	var result: Dictionary = {}
+	for bind_index in range(skin.get_bind_count()):
+		var bone_index := skin.get_bind_bone(bind_index)
+		if bone_index >= 0 and bone_index < skeleton.get_bone_count():
+			result[str(skeleton.get_bone_name(bone_index)).to_lower()] = bind_index
+	return result
 
 
-static func _position_key(position: Vector3) -> String:
-	const POSITION_QUANTIZATION := 10000.0
-	return "%d,%d,%d" % [
-		roundi(position.x * POSITION_QUANTIZATION),
-		roundi(position.y * POSITION_QUANTIZATION),
-		roundi(position.z * POSITION_QUANTIZATION)
-	]
+static func _bone_position(
+	skeleton: Skeleton3D,
+	mesh_from_skeleton: Transform3D,
+	bone_name: String
+) -> Vector3:
+	var bone_index := skeleton.find_bone(StringName(bone_name))
+	if bone_index < 0:
+		return Vector3.ZERO
+	return mesh_from_skeleton * skeleton.get_bone_global_rest(bone_index).origin
 
 
-static func _is_part_triangle(
-	centre: Vector3,
-	mean_abs_x: float,
-	mean_arm_weight: float,
-	has_arm_bone_mapping: bool,
-	style: Dictionary,
-	part: String
+static func _build_upper_garment(
+	data: Dictionary,
+	skeleton: Skeleton3D,
+	mesh_from_skeleton: Transform3D,
+	bind_map: Dictionary,
+	style: Dictionary
 ) -> bool:
-	match part:
-		"top":
-			var bottom := float(style.get("bottom", 0.455))
-			var top := float(style.get("top", 0.825))
-			# Broader shoulder coverage prevents narrow, jagged cut-outs. When
-			# arm weights are known, they keep the torso distinct from sleeves.
-			var torso := centre.y >= bottom and centre.y <= top and mean_abs_x <= 0.47
-			if has_arm_bone_mapping:
-				torso = torso and mean_arm_weight < 0.86
-			var sleeve := false
-			var sleeve_mode := str(style.get("sleeve", "short"))
-			var sleeve_start := float(style.get("sleeve_bottom", 0.60)) - 0.035
-			if sleeve_mode != "none" and centre.y >= sleeve_start and centre.y <= minf(top + 0.04, 0.89):
-				if has_arm_bone_mapping:
-					# Slight overlap at the shoulder seam avoids gaps between
-					# the torso panel and the skinned sleeve panels.
-					sleeve = mean_arm_weight >= 0.08
-				else:
-					sleeve = mean_abs_x >= 0.14 and mean_abs_x <= 0.72
-			return torso or sleeve
-		"bottom":
-			var lower_start := float(style.get("lower_start", 0.075)) - 0.015
-			return centre.y >= lower_start and centre.y <= 0.525 and mean_abs_x <= 0.58
-		"shoes":
-			return centre.y >= -0.035 and centre.y <= 0.135 and mean_abs_x <= 0.34
-	return false
+	var pelvis := _bone_position(skeleton, mesh_from_skeleton, "pelvis")
+	var spine_01 := _bone_position(skeleton, mesh_from_skeleton, "spine_01")
+	var spine_02 := _bone_position(skeleton, mesh_from_skeleton, "spine_02")
+	var spine_03 := _bone_position(skeleton, mesh_from_skeleton, "spine_03")
+	var neck := _bone_position(skeleton, mesh_from_skeleton, "neck_01")
+	var upper_l := _bone_position(skeleton, mesh_from_skeleton, "upperarm_l")
+	var upper_r := _bone_position(skeleton, mesh_from_skeleton, "upperarm_r")
+	var thigh_l := _bone_position(skeleton, mesh_from_skeleton, "thigh_l")
+	var thigh_r := _bone_position(skeleton, mesh_from_skeleton, "thigh_r")
+
+	var shoulder_half := maxf(absf(upper_l.x - upper_r.x) * 0.5, 0.105)
+	var hip_half := maxf(absf(thigh_l.x - thigh_r.x) * 0.5, 0.055)
+	var shoulder_radius := clampf(shoulder_half * 0.86, 0.115, 0.185)
+	var waist_radius := clampf(hip_half + 0.040, 0.095, 0.155)
+	var shoulder_depth := maxf(0.060, shoulder_radius * 0.56)
+	var waist_depth := maxf(0.055, waist_radius * 0.58)
+
+	var points: Array[Vector3] = [
+		pelvis + Vector3.UP * -0.035,
+		pelvis + Vector3.UP * 0.020,
+		spine_01,
+		spine_02,
+		spine_03,
+		neck + Vector3.UP * -0.035
+	]
+	var radius_x: Array[float] = [
+		waist_radius * 0.96,
+		waist_radius,
+		lerpf(waist_radius, shoulder_radius * 0.92, 0.42),
+		shoulder_radius * 0.92,
+		shoulder_radius,
+		0.057
+	]
+	var radius_z: Array[float] = [
+		waist_depth * 0.96,
+		waist_depth,
+		lerpf(waist_depth, shoulder_depth * 0.92, 0.42),
+		shoulder_depth * 0.92,
+		shoulder_depth,
+		0.047
+	]
+	var bone_names: Array[StringName] = [
+		&"pelvis", &"pelvis", &"spine_01", &"spine_02", &"spine_03", &"neck_01"
+	]
+	_append_path_tube(data, points, radius_x, radius_z, bone_names, bind_map, 16)
+
+	var sleeve_mode := str(style.get("sleeve", "short"))
+	if sleeve_mode != "none":
+		var sleeve_fraction := 0.56 if sleeve_mode == "short" else (0.34 if sleeve_mode == "cap" else 1.0)
+		for side in ["l", "r"]:
+			var clavicle_name := "clavicle_" + side
+			var upper_name := "upperarm_" + side
+			var lower_name := "lowerarm_" + side
+			var hand_name := "hand_" + side
+			var shoulder := _bone_position(skeleton, mesh_from_skeleton, clavicle_name)
+			var upper := _bone_position(skeleton, mesh_from_skeleton, upper_name)
+			var elbow := _bone_position(skeleton, mesh_from_skeleton, lower_name)
+			var wrist := _bone_position(skeleton, mesh_from_skeleton, hand_name)
+			var arm_scale := clampf(shoulder_half * 0.31, 0.038, 0.052)
+			var arm_points: Array[Vector3] = [shoulder]
+			var arm_radii_x: Array[float] = [arm_scale * 1.20]
+			var arm_radii_z: Array[float] = [arm_scale * 1.08]
+			var arm_bones: Array[StringName] = [StringName(clavicle_name)]
+			if sleeve_mode == "long":
+				arm_points.append(upper)
+				arm_points.append(elbow)
+				arm_points.append(wrist - (wrist - elbow).normalized() * 0.018)
+				arm_radii_x.append(arm_scale * 1.10)
+				arm_radii_x.append(arm_scale * 0.90)
+				arm_radii_x.append(arm_scale * 0.68)
+				arm_radii_z.append(arm_scale * 1.02)
+				arm_radii_z.append(arm_scale * 0.86)
+				arm_radii_z.append(arm_scale * 0.64)
+				arm_bones.append(StringName(upper_name))
+				arm_bones.append(StringName(lower_name))
+				arm_bones.append(StringName(lower_name))
+			else:
+				arm_points.append(upper.lerp(elbow, sleeve_fraction))
+				arm_radii_x.append(arm_scale * (0.92 if sleeve_mode == "cap" else 0.84))
+				arm_radii_z.append(arm_scale * (0.92 if sleeve_mode == "cap" else 0.82))
+				arm_bones.append(StringName(upper_name))
+			_append_path_tube(data, arm_points, arm_radii_x, arm_radii_z, arm_bones, bind_map, 10)
+
+	return data["indices"].size() >= 36
+
+
+static func _build_lower_garment(
+	data: Dictionary,
+	skeleton: Skeleton3D,
+	mesh_from_skeleton: Transform3D,
+	bind_map: Dictionary,
+	style: Dictionary
+) -> bool:
+	var pelvis := _bone_position(skeleton, mesh_from_skeleton, "pelvis")
+	var thigh_l := _bone_position(skeleton, mesh_from_skeleton, "thigh_l")
+	var thigh_r := _bone_position(skeleton, mesh_from_skeleton, "thigh_r")
+	var hip_half := clampf(absf(thigh_l.x - thigh_r.x) * 0.5 + 0.040, 0.095, 0.155)
+	var hip_depth := maxf(0.064, hip_half * 0.66)
+	var waist_extra := 0.025 if float(style.get("lower_start", 0.075)) > 0.50 else 0.0
+	var hip_points: Array[Vector3] = [
+		pelvis + Vector3.UP * (0.055 + waist_extra),
+		pelvis + Vector3.UP * 0.010,
+		pelvis + Vector3.UP * -0.075,
+		pelvis + Vector3.UP * -0.160
+	]
+	var hip_radius_x: Array[float] = [hip_half * 0.96, hip_half, hip_half * 0.98, hip_half * 0.86]
+	var hip_radius_z: Array[float] = [hip_depth * 0.94, hip_depth, hip_depth * 0.98, hip_depth * 0.82]
+	var hip_bones: Array[StringName] = [&"pelvis", &"pelvis", &"pelvis", &"pelvis"]
+	_append_path_tube(data, hip_points, hip_radius_x, hip_radius_z, hip_bones, bind_map, 16)
+
+	var is_shorts := str(style.get("lower_kind", "pants")) == "shorts"
+	for side in ["l", "r"]:
+		var thigh_name := "thigh_" + side
+		var calf_name := "calf_" + side
+		var foot_name := "foot_" + side
+		var thigh := _bone_position(skeleton, mesh_from_skeleton, thigh_name)
+		var calf := _bone_position(skeleton, mesh_from_skeleton, calf_name)
+		var foot := _bone_position(skeleton, mesh_from_skeleton, foot_name)
+		var leg_direction := (calf - thigh).normalized()
+		var start := thigh - leg_direction * 0.045
+		var leg_points: Array[Vector3] = [start]
+		var leg_radius_x: Array[float] = [0.066]
+		var leg_radius_z: Array[float] = [0.060]
+		var leg_bones: Array[StringName] = [StringName(thigh_name)]
+		if is_shorts:
+			leg_points.append(thigh.lerp(calf, 0.25))
+			leg_points.append(thigh.lerp(calf, 0.47))
+			leg_radius_x.append(0.061)
+			leg_radius_x.append(0.057)
+			leg_radius_z.append(0.057)
+			leg_radius_z.append(0.053)
+			leg_bones.append(StringName(thigh_name))
+			leg_bones.append(StringName(thigh_name))
+		else:
+			leg_points.append(thigh.lerp(calf, 0.38))
+			leg_points.append(calf)
+			leg_points.append(calf.lerp(foot, 0.86))
+			leg_radius_x.append(0.058)
+			leg_radius_x.append(0.047)
+			leg_radius_x.append(0.036)
+			leg_radius_z.append(0.055)
+			leg_radius_z.append(0.044)
+			leg_radius_z.append(0.034)
+			leg_bones.append(StringName(thigh_name))
+			leg_bones.append(StringName(calf_name))
+			leg_bones.append(StringName(calf_name))
+		_append_path_tube(data, leg_points, leg_radius_x, leg_radius_z, leg_bones, bind_map, 12)
+
+	return data["indices"].size() >= 36
+
+
+static func _build_footwear(
+	data: Dictionary,
+	skeleton: Skeleton3D,
+	mesh_from_skeleton: Transform3D,
+	bind_map: Dictionary
+) -> bool:
+	for side in ["l", "r"]:
+		var foot_name := "foot_" + side
+		var ball_name := "ball_" + side
+		var foot := _bone_position(skeleton, mesh_from_skeleton, foot_name)
+		var ball := _bone_position(skeleton, mesh_from_skeleton, ball_name)
+		var forward := ball - foot
+		forward.y = 0.0
+		if forward.length_squared() < 0.0004:
+			forward = Vector3.FORWARD
+		forward = forward.normalized()
+		var shoe_points: Array[Vector3] = [
+			foot - forward * 0.075 + Vector3.DOWN * 0.012,
+			foot + forward * 0.025 + Vector3.DOWN * 0.008,
+			ball + forward * 0.095 + Vector3.DOWN * 0.010
+		]
+		var shoe_radius_x: Array[float] = [0.040, 0.052, 0.034]
+		var shoe_radius_z: Array[float] = [0.030, 0.034, 0.020]
+		var shoe_bones: Array[StringName] = [
+			StringName(foot_name), StringName(foot_name), StringName(ball_name)
+		]
+		_append_path_tube(data, shoe_points, shoe_radius_x, shoe_radius_z, shoe_bones, bind_map, 12)
+	return data["indices"].size() >= 36
+
+
+static func _append_path_tube(
+	data: Dictionary,
+	points: Array[Vector3],
+	radius_a: Array[float],
+	radius_b: Array[float],
+	bone_names: Array[StringName],
+	bind_map: Dictionary,
+	radial_segments: int
+) -> void:
+	if points.size() < 2 or radius_a.size() != points.size() or radius_b.size() != points.size() or bone_names.size() != points.size():
+		return
+
+	var centers: Array[Vector3] = []
+	var sampled_radius_a: Array[float] = []
+	var sampled_radius_b: Array[float] = []
+	var sampled_bone_a: Array[StringName] = []
+	var sampled_bone_b: Array[StringName] = []
+	var sampled_bone_weight: Array[float] = []
+	var sample_steps := 4
+	for segment_index in range(points.size() - 1):
+		for step in range(sample_steps + 1):
+			if segment_index > 0 and step == 0:
+				continue
+			var t := float(step) / float(sample_steps)
+			centers.append(points[segment_index].lerp(points[segment_index + 1], t))
+			sampled_radius_a.append(lerpf(radius_a[segment_index], radius_a[segment_index + 1], t))
+			sampled_radius_b.append(lerpf(radius_b[segment_index], radius_b[segment_index + 1], t))
+			sampled_bone_a.append(bone_names[segment_index])
+			sampled_bone_b.append(bone_names[segment_index + 1])
+			sampled_bone_weight.append(t)
+
+	var ring_starts: Array[int] = []
+	for ring_index in range(centers.size()):
+		var before_index := maxi(0, ring_index - 1)
+		var after_index := mini(centers.size() - 1, ring_index + 1)
+		var tangent := (centers[after_index] - centers[before_index]).normalized()
+		if tangent.length_squared() < 0.0001:
+			tangent = Vector3.UP
+		var reference := Vector3.UP
+		if absf(tangent.dot(reference)) > 0.92:
+			reference = Vector3.FORWARD
+		var axis_a := tangent.cross(reference).normalized()
+		var axis_b := tangent.cross(axis_a).normalized()
+		var ring_start := (data["vertices"] as Array).size()
+		ring_starts.append(ring_start)
+		for radial_index in range(radial_segments):
+			var angle := TAU * float(radial_index) / float(radial_segments)
+			var cos_angle := cos(angle)
+			var sin_angle := sin(angle)
+			var radial := (axis_a * cos_angle + axis_b * sin_angle).normalized()
+			var position := centers[ring_index] \
+				+ axis_a * cos_angle * sampled_radius_a[ring_index] \
+				+ axis_b * sin_angle * sampled_radius_b[ring_index]
+			var uv := Vector2(float(radial_index) / float(radial_segments), float(ring_index) / float(maxi(1, centers.size() - 1)))
+			_append_weighted_vertex(
+				data,
+				position,
+				radial,
+				uv,
+				int(bind_map.get(str(sampled_bone_a[ring_index]).to_lower(), bind_map.get("pelvis", 0))),
+				int(bind_map.get(str(sampled_bone_b[ring_index]).to_lower(), bind_map.get("pelvis", 0))),
+				sampled_bone_weight[ring_index]
+			)
+
+	if ring_starts.is_empty():
+		return
+	for ring_index in range(1, ring_starts.size()):
+		var previous_start := ring_starts[ring_index - 1]
+		var current_start := ring_starts[ring_index]
+		for radial_index in range(radial_segments):
+			var next_index := (radial_index + 1) % radial_segments
+			var a := previous_start + radial_index
+			var b := previous_start + next_index
+			var c := current_start + next_index
+			var d := current_start + radial_index
+			(data["indices"] as Array).append_array([a, b, c, a, c, d])
+
+	var start_tangent := (centers[1] - centers[0]).normalized()
+	var end_tangent := (centers[centers.size() - 1] - centers[centers.size() - 2]).normalized()
+	var start_center := (data["vertices"] as Array).size()
+	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
+	var end_center := (data["vertices"] as Array).size()
+	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
+	for radial_index in range(radial_segments):
+		var next_index := (radial_index + 1) % radial_segments
+		(data["indices"] as Array).append_array([
+			start_center, ring_starts[0] + next_index, ring_starts[0] + radial_index,
+			end_center, ring_starts[ring_starts.size() - 1] + radial_index, ring_starts[ring_starts.size() - 1] + next_index
+		])
+
+
+static func _append_weighted_vertex(
+	data: Dictionary,
+	position: Vector3,
+	normal: Vector3,
+	uv: Vector2,
+	bone_a: int,
+	bone_b: int,
+	weight_b: float
+) -> void:
+	(data["vertices"] as Array).append(position)
+	(data["normals"] as Array).append(normal.normalized())
+	(data["uvs"] as Array).append(uv)
+	var blend := clampf(weight_b, 0.0, 1.0)
+	if bone_a == bone_b:
+		blend = 0.0
+	(data["bones"] as Array).append_array([bone_a, bone_b, bone_a, bone_a])
+	(data["weights"] as Array).append_array([1.0 - blend, blend, 0.0, 0.0])
+
+
+static func _surface_to_arrays(data: Dictionary) -> Array:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for value in data["vertices"]:
+		vertices.append(value)
+	for value in data["normals"]:
+		normals.append(value)
+	for value in data["uvs"]:
+		uvs.append(value)
+	for value in data["indices"]:
+		indices.append(value)
+	for value in data["bones"]:
+		bones.append(value)
+	for value in data["weights"]:
+		weights.append(value)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	return arrays
 
 
 static func _make_fabric_material(color: Color, material_name: String, pattern: String) -> ShaderMaterial:
@@ -383,30 +525,22 @@ uniform float fabric_specular = 0.20;
 
 void fragment() {
 	vec2 uv = UV;
-	// Subtle woven detail adds fabric character without the old harsh speckle.
-	float warp = sin(uv.x * 240.0 + sin(uv.y * 19.0) * 0.12);
-	float weft = sin(uv.y * 240.0 + sin(uv.x * 19.0) * 0.12);
+	float warp = sin(uv.x * 260.0 + sin(uv.y * 23.0) * 0.14);
+	float weft = sin(uv.y * 260.0 + sin(uv.x * 23.0) * 0.14);
 	float weave = (warp + weft) * 0.5;
-	float broad_variation = sin((uv.x * 0.73 + uv.y) * 28.0) * 0.006;
-	float texture_value = 1.0 + weave * 0.012 + broad_variation;
+	float texture_value = 1.0 + weave * 0.010;
 	if (fabric_pattern == 1) {
-		float twill = sin((uv.x * 0.72 + uv.y) * 180.0) * 0.014;
-		texture_value += twill;
+		texture_value += sin((uv.x * 0.72 + uv.y) * 180.0) * 0.014;
 	} else if (fabric_pattern == 2) {
-		float rib = sin(uv.x * 220.0) * 0.017;
-		texture_value += rib;
+		texture_value += sin(uv.x * 220.0) * 0.017;
 	} else if (fabric_pattern == 3) {
-		float basket_weave = sin(uv.x * 250.0) * sin(uv.y * 250.0) * 0.012;
-		texture_value += basket_weave;
+		texture_value += sin(uv.x * 250.0) * sin(uv.y * 250.0) * 0.012;
 	} else if (fabric_pattern == 4) {
-		float jersey = sin((uv.x + uv.y * 0.2) * 210.0) * 0.010;
-		texture_value += jersey;
+		texture_value += sin((uv.x + uv.y * 0.2) * 210.0) * 0.010;
 	} else if (fabric_pattern == 5) {
-		float pique = sin(uv.x * 185.0) * sin(uv.y * 185.0) * 0.014;
-		texture_value += pique;
+		texture_value += sin(uv.x * 185.0) * sin(uv.y * 185.0) * 0.014;
 	} else if (fabric_pattern == 6) {
-		float leather_grain = sin(uv.x * 125.0 + sin(uv.y * 73.0) * 0.35) * 0.008;
-		texture_value += leather_grain;
+		texture_value += sin(uv.x * 125.0 + sin(uv.y * 73.0) * 0.35) * 0.008;
 	}
 	ALBEDO = fabric_tint.rgb * texture_value;
 	ROUGHNESS = fabric_roughness;
