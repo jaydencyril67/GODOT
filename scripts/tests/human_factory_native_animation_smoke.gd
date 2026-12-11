@@ -38,7 +38,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_complete_outfits=10 | female_complete_outfits=10 | skinned_front_back_layers=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_complete_outfits=10 | female_complete_outfits=10 | independent_skeleton_garments=verified | skin_weights=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -147,32 +147,32 @@ func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
 			return false
 		found_style_ids[style_id] = true
 
-		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() < 3:
-			_fail("The %s outfit %d is missing one or more complete garment layers." % [expected_gender, style_index + 1])
+		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() != 3:
+			_fail("The %s outfit %d must contain exactly three separate garment meshes." % [expected_gender, style_index + 1])
 			return false
-		if str(garment.get_meta("clothing_fit_mode", "")) != "skin_following_clearance_no_body_scaling":
-			_fail("The %s outfit %d is using an unsafe body-scaling fit mode." % [expected_gender, style_index + 1])
+		if str(garment.get_meta("clothing_fit_mode", "")) != "skeleton_derived_pattern_panels_no_body_scaling":
+			_fail("The %s outfit %d is not using the independent skeleton-derived garment fit." % [expected_gender, style_index + 1])
 			return false
-		var source_bounds := source_mesh.mesh.get_aabb()
-		var outfit_bounds := garment.mesh.get_aabb()
-		var horizontal_expansion := maxf(
-			maxf(source_bounds.position.x - outfit_bounds.position.x, outfit_bounds.end.x - source_bounds.end.x),
-			maxf(source_bounds.position.z - outfit_bounds.position.z, outfit_bounds.end.z - source_bounds.end.z)
-		)
-		if horizontal_expansion > 0.012:
-			_fail("The %s outfit %d expands the body silhouette by %.4f model units." % [expected_gender, style_index + 1, horizontal_expansion])
+		if not bool(garment.get_meta("clothing_geometry_independent_of_body", false)):
+			_fail("The %s outfit %d was generated from body surface geometry." % [expected_gender, style_index + 1])
+			return false
+		if str(garment.get_meta("clothing_geometry_source", "")) != "independent_skeleton_derived_garment_panels":
+			_fail("The %s outfit %d does not use independent garment geometry." % [expected_gender, style_index + 1])
 			return false
 		if not bool(garment.get_meta("clothing_has_front_back", false)) or not bool(garment.get_meta("clothing_has_closed_edges", false)):
-			_fail("The %s outfit %d is not a closed 360-degree garment shell." % [expected_gender, style_index + 1])
+			_fail("The %s outfit %d is not a complete 360-degree garment surface." % [expected_gender, style_index + 1])
 			return false
 		if int(garment.get_meta("clothing_part_count", 0)) != 3:
 			_fail("The %s outfit %d does not contain upper, lower and footwear layers." % [expected_gender, style_index + 1])
 			return false
+		if int(garment.get_meta("clothing_geometry_vertex_count", 0)) < 120:
+			_fail("The %s outfit %d has insufficient independent garment vertices." % [expected_gender, style_index + 1])
+			return false
 		if int(garment.get_meta("clothing_top_triangles", 0)) <= 0 or int(garment.get_meta("clothing_bottom_triangles", 0)) <= 0 or int(garment.get_meta("clothing_shoe_triangles", 0)) <= 0:
-			_fail("The %s outfit %d has an empty clothing layer." % [expected_gender, style_index + 1])
+			_fail("The %s outfit %d has an empty upper, lower or footwear layer." % [expected_gender, style_index + 1])
 			return false
 		if garment.skin != source_mesh.skin:
-			_fail("The %s outfit %d does not reuse the character's source Skin resource." % [expected_gender, style_index + 1])
+			_fail("The %s outfit %d does not share the active skeleton's Skin bind palette." % [expected_gender, style_index + 1])
 			return false
 
 		var garment_skeleton := garment.get_node_or_null(garment.get_skeleton_path()) as Skeleton3D
@@ -180,20 +180,53 @@ func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
 			_fail("The %s outfit %d is not attached to the active character skeleton." % [expected_gender, style_index + 1])
 			return false
 
-		var arrays: Array = garment.mesh.surface_get_arrays(0)
-		if arrays.size() <= Mesh.ARRAY_WEIGHTS:
-			_fail("The %s outfit %d is missing skin-weight arrays." % [expected_gender, style_index + 1])
-			return false
-		var outfit_bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
-		var outfit_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
-		var outfit_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-		var outfit_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-		if outfit_bones.size() < outfit_vertices.size() * 4 or outfit_weights.size() < outfit_vertices.size() * 4:
-			_fail("The %s outfit %d lost the source skin weights." % [expected_gender, style_index + 1])
-			return false
-		if outfit_indices.size() < 120:
-			_fail("The %s outfit %d has too little garment geometry." % [expected_gender, style_index + 1])
-			return false
+		for surface_index in range(garment.mesh.get_surface_count()):
+			var arrays: Array = garment.mesh.surface_get_arrays(surface_index)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS:
+				_fail("The %s outfit %d surface %d is missing skin-weight arrays." % [expected_gender, style_index + 1, surface_index])
+				return false
+			var outfit_bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+			var outfit_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+			var outfit_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var outfit_normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var outfit_uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+			var outfit_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			if outfit_vertices.size() < 24 or outfit_normals.size() != outfit_vertices.size() or outfit_uvs.size() != outfit_vertices.size():
+				_fail("The %s outfit %d surface %d has incomplete geometry, normals or UVs." % [expected_gender, style_index + 1, surface_index])
+				return false
+			if outfit_bones.size() != outfit_vertices.size() * 4 or outfit_weights.size() != outfit_vertices.size() * 4:
+				_fail("The %s outfit %d surface %d has invalid four-influence skin arrays." % [expected_gender, style_index + 1, surface_index])
+				return false
+			if outfit_indices.size() < 120:
+				_fail("The %s outfit %d surface %d has too little independent garment geometry." % [expected_gender, style_index + 1, surface_index])
+				return false
+
+			var min_x := INF
+			var max_x := -INF
+			var min_z := INF
+			var max_z := -INF
+			for vertex in outfit_vertices:
+				min_x = minf(min_x, vertex.x)
+				max_x = maxf(max_x, vertex.x)
+				min_z = minf(min_z, vertex.z)
+				max_z = maxf(max_z, vertex.z)
+			if max_x - min_x < 0.055 or max_z - min_z < 0.055:
+				_fail("The %s outfit %d surface %d is not wrapping the character front, back and sides." % [expected_gender, style_index + 1, surface_index])
+				return false
+
+			for vertex_index in range(outfit_vertices.size()):
+				var weight_sum := 0.0
+				for influence in range(4):
+					var data_index := vertex_index * 4 + influence
+					var weight := outfit_weights[data_index]
+					weight_sum += weight
+					if weight > 0.0001 and (outfit_bones[data_index] < 0 or outfit_bones[data_index] >= garment.skin.get_bind_count()):
+						_fail("The %s outfit %d references an invalid skeleton bind at vertex %d." % [expected_gender, style_index + 1, vertex_index])
+						return false
+				if absf(weight_sum - 1.0) > 0.01:
+					_fail("The %s outfit %d has unnormalized skin weights at vertex %d." % [expected_gender, style_index + 1, vertex_index])
+					return false
+
 		if not bool(garment.get_meta("clothing_animation_safe", false)):
 			_fail("The %s outfit %d is not marked as animation-safe skinned clothing." % [expected_gender, style_index + 1])
 			return false
