@@ -14,6 +14,9 @@ var _active_character: Node3D
 var _character_name_label: Label
 var _character_status_label: Label
 var _switch_button: Button
+var _animation_player: AnimationPlayer
+var _animation_select: OptionButton
+var _play_animation_button: Button
 
 
 func _ready() -> void:
@@ -167,8 +170,8 @@ func _build_character_switcher() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "CharacterSelectionPanel"
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.position = Vector2(-270.0, 20.0)
-	panel.size = Vector2(250.0, 116.0)
+	panel.position = Vector2(-310.0, 20.0)
+	panel.size = Vector2(290.0, 190.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	canvas.add_child(panel)
 
@@ -193,6 +196,23 @@ func _build_character_switcher() -> void:
 	_character_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_character_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(_character_status_label)
+
+	var animation_title := Label.new()
+	animation_title.text = "ANIMATION TEST"
+	animation_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(animation_title)
+
+	_animation_select = OptionButton.new()
+	_animation_select.custom_minimum_size = Vector2(0.0, 36.0)
+	_animation_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(_animation_select)
+
+	_play_animation_button = Button.new()
+	_play_animation_button.text = "Play Selected Animation"
+	_play_animation_button.custom_minimum_size = Vector2(0.0, 40.0)
+	_play_animation_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_play_animation_button.pressed.connect(_play_selected_animation)
+	layout.add_child(_play_animation_button)
 
 
 func _on_switch_button_pressed() -> void:
@@ -232,7 +252,7 @@ func _show_character(show_female: bool) -> void:
 	add_child(_active_character)
 	_fit_character_to_platform(_active_character)
 	_disable_character_shadows(_active_character)
-	_play_idle_animation(_active_character)
+	_setup_animation_controls(_active_character)
 
 	if _character_status_label != null:
 		_character_status_label.text = "Ready"
@@ -307,25 +327,67 @@ func _disable_character_shadows(node: Node) -> void:
 		_disable_character_shadows(child)
 
 
-func _play_idle_animation(node: Node) -> void:
+func _setup_animation_controls(character_root: Node) -> void:
+	_animation_player = _find_animation_player(character_root)
+	_animation_select.clear()
+	if _animation_player == null:
+		_animation_select.add_item("No AnimationPlayer found")
+		_animation_select.disabled = true
+		_play_animation_button.disabled = true
+		_character_status_label.text = "Loaded — no AnimationPlayer found"
+		return
+
+	var animation_names := _animation_player.get_animation_list()
+	var first_playable_index := -1
+	var idle_index := -1
+	for animation_name in animation_names:
+		if animation_name.to_lower() in ["reset", "rest"]:
+			continue
+		_animation_select.add_item(animation_name)
+		var item_index := _animation_select.item_count - 1
+		if first_playable_index == -1:
+			first_playable_index = item_index
+		if idle_index == -1 and "idle" in animation_name.to_lower():
+			idle_index = item_index
+
+	if _animation_select.item_count == 0:
+		_animation_select.add_item("No playable clips found")
+		_animation_select.disabled = true
+		_play_animation_button.disabled = true
+		_character_status_label.text = "Loaded — no playable animation clips"
+		return
+
+	_animation_select.disabled = false
+	_play_animation_button.disabled = false
+	_animation_select.select(idle_index if idle_index >= 0 else first_playable_index)
+	_play_selected_animation()
+	_character_status_label.text = "%d animation clip(s) found" % _animation_select.item_count
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
 		var player := node as AnimationPlayer
-		var animation_names := player.get_animation_list()
-		var selected_animation := ""
-		for animation_name in animation_names:
-			if "idle" in animation_name.to_lower():
-				selected_animation = animation_name
-				break
-		if selected_animation.is_empty():
-			for animation_name in animation_names:
-				if animation_name.to_lower() not in ["reset", "rest"]:
-					selected_animation = animation_name
-					break
-		if not selected_animation.is_empty():
-			player.play(selected_animation)
-			return
+		if not player.get_animation_list().is_empty():
+			return player
 	for child in node.get_children():
-		_play_idle_animation(child)
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
+func _play_selected_animation() -> void:
+	if _animation_player == null or _animation_select == null:
+		return
+	var selected_index := _animation_select.selected
+	if selected_index < 0:
+		return
+	var animation_name := _animation_select.get_item_text(selected_index)
+	if not _animation_player.has_animation(animation_name):
+		return
+	_animation_player.stop()
+	_animation_player.play(animation_name)
+	_animation_player.seek(0.0, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
