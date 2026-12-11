@@ -298,7 +298,7 @@ static func _has_bone_animation_track(
 	animation: Animation,
 	property_path: NodePath,
 	named_bone_path: NodePath,
-	expected_type: Animation.TrackType
+	expected_type: int
 ) -> bool:
 	for track_index in range(animation.get_track_count()):
 		var path := animation.track_get_path(track_index)
