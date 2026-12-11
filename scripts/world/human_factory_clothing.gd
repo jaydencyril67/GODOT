@@ -410,10 +410,10 @@ static func _append_path_tube(
 		var tangent := (centers[after_index] - centers[before_index]).normalized()
 		if tangent.length_squared() < 0.0001:
 			tangent = Vector3.UP
-		var reference := Vector3.UP
-		if absf(tangent.dot(reference)) > 0.92:
-			reference = Vector3.FORWARD
-		var axis_a := tangent.cross(reference).normalized()
+		var reference_axis := Vector3.UP
+		if absf(tangent.dot(reference_axis)) > 0.92:
+			reference_axis = Vector3.FORWARD
+		var axis_a := tangent.cross(reference_axis).normalized()
 		var axis_b := tangent.cross(axis_a).normalized()
 		var ring_start: int = data["vertices"].size()
 		ring_starts.append(ring_start)
