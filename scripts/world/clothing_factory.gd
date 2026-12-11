@@ -166,8 +166,8 @@ func _append_torso_edge_return(surface: SurfaceTool, ring: Dictionary, uv_v: flo
 		var outer_b := _torso_point(ring, next_segment, TORSO_RADIAL_SEGMENTS, 0.0, 1.0)
 		var inner_a := _torso_point(ring, segment, TORSO_RADIAL_SEGMENTS, FABRIC_THICKNESS, 1.0)
 		var inner_b := _torso_point(ring, next_segment, TORSO_RADIAL_SEGMENTS, FABRIC_THICKNESS, 1.0)
-		_add_triangle(surface, outer_a, inner_a, inner_b, Vector2(u0, uv_v), Vector2(u0, uv_v + 0.01), Vector2(u1, uv_v + 0.01))
-		_add_triangle(surface, outer_a, inner_b, outer_b, Vector2(u0, uv_v), Vector2(u1, uv_v + 0.01), Vector2(u1, uv_v))
+		_add_triangle(surface, outer_a, inner_a, inner_b, Vector2(u0, uv_v), Vector2(u0, uv_v), Vector2(u1, uv_v))
+		_add_triangle(surface, outer_a, inner_b, outer_b, Vector2(u0, uv_v), Vector2(u1, uv_v), Vector2(u1, uv_v))
 
 
 func _append_sleeve_construction(surface: SurfaceTool, side: float) -> void:
@@ -225,8 +225,8 @@ func _append_sleeve_edge_return(surface: SurfaceTool, side: float, progress: flo
 		var outer_b := _sleeve_point(side, progress, next_segment, 0.0)
 		var inner_a := _sleeve_point(side, progress, segment, FABRIC_THICKNESS)
 		var inner_b := _sleeve_point(side, progress, next_segment, FABRIC_THICKNESS)
-		_add_triangle(surface, outer_a, inner_a, inner_b, Vector2(progress, u0), Vector2(progress, u0 + 0.01), Vector2(progress, u1 + 0.01))
-		_add_triangle(surface, outer_a, inner_b, outer_b, Vector2(progress, u0), Vector2(progress, u1 + 0.01), Vector2(progress, u1))
+		_add_triangle(surface, outer_a, inner_a, inner_b, Vector2(progress, u0), Vector2(progress, u0), Vector2(progress, u1))
+		_add_triangle(surface, outer_a, inner_b, outer_b, Vector2(progress, u0), Vector2(progress, u1), Vector2(progress, u1))
 
 
 func _append_collar_construction(surface: SurfaceTool) -> void:
