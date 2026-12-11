@@ -349,7 +349,7 @@ static func _build_footwear(
 	bind_map: Dictionary
 ) -> bool:
 	for side in ["l", "r"]:
-		var foot_name := "foot_" + side
+		var foot_name: String = "foot_" + str(side)
 		var ball_name: String = "ball_" + str(side)
 		var foot := _bone_position(skeleton, mesh_from_skeleton, foot_name)
 		var ball := _bone_position(skeleton, mesh_from_skeleton, ball_name)
@@ -455,11 +455,11 @@ static func _append_path_tube(
 	var end_tangent := (centers[centers.size() - 1] - centers[centers.size() - 2]).normalized()
 	var start_center: int = data["vertices"].size()
 	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
-	var end_center := (data["vertices"] as Array).size()
+	var end_center: int = data["vertices"].size()
 	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
 	for radial_index in range(radial_segments):
 		var next_index := (radial_index + 1) % radial_segments
-		(data["indices"] as Array).append_array([
+		data["indices"].append_array([
 			start_center, ring_starts[0] + next_index, ring_starts[0] + radial_index,
 			end_center, ring_starts[ring_starts.size() - 1] + radial_index, ring_starts[ring_starts.size() - 1] + next_index
 		])
