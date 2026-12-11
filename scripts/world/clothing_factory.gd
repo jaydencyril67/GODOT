@@ -1,4 +1,6 @@
 extends Node3D
+
+const FabricMaterialLibrary = preload("res://scripts/world/fabric_material_library.gd")
 ## Step 3 Clothing Factory: a white T-shirt with fabric thickness and finished construction.
 ## Textures, character fitting, rigging and production garment variants remain later stages.
 
@@ -64,11 +66,10 @@ func _build_raw_t_shirt() -> void:
 		push_error("[ClothingFactory] The constructed raw T-shirt mesh could not be generated.")
 		return
 
-	var cloth_material := StandardMaterial3D.new()
-	cloth_material.albedo_color = Color.WHITE
-	cloth_material.roughness = 0.96
-	cloth_material.metallic = 0.0
-	cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cloth_material := FabricMaterialLibrary.create_cotton_material()
+	if cloth_material == null or cloth_material.albedo_texture == null or cloth_material.normal_texture == null or cloth_material.roughness_texture == null:
+		push_error("[ClothingFactory] The procedural cotton material could not create all required texture maps.")
+		return
 
 	var shirt := MeshInstance3D.new()
 	shirt.name = "RawWhiteTShirtMesh"
@@ -77,6 +78,9 @@ func _build_raw_t_shirt() -> void:
 	shirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shirt.material_override = cloth_material
 	shirt.set_meta("fabric_thickness_m", FABRIC_THICKNESS)
+	shirt.set_meta("fabric_material_type", "procedural_cotton_plain_weave")
+	shirt.set_meta("fabric_texture_size", FabricMaterialLibrary.TEXTURE_SIZE)
+	shirt.set_meta("fabric_uv_tile_scale", FabricMaterialLibrary.UV_TILE_SCALE)
 	shirt.set_meta("constructed_features", PackedStringArray([
 		"fabric_inner_surface",
 		"closed_edge_returns",
