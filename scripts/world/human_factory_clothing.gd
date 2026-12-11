@@ -86,7 +86,6 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 	garment.skin = source_mesh.skin
 	garment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	garment.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	garment.render_priority = 1
 	garment.transform = source_mesh.transform
 	source_mesh.get_parent().add_child(garment)
 	garment.skeleton = garment.get_path_to(skeleton)
