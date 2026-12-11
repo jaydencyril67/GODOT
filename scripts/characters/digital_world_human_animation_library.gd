@@ -171,7 +171,12 @@ static func _resolve_bones(skeleton: Skeleton3D) -> Dictionary:
 
 
 static func _normalize_bone_name(value: String) -> String:
-	return value.to_lower().replace("mixamorig:", "").replace("_", "").replace("-", "").replace(".", "").replace(" ", "")
+	var normalized := value.to_lower().replace("mixamorig:", "")
+	if normalized.ends_with(".l") or normalized.ends_with("_l") or normalized.ends_with("-l"):
+		normalized = normalized.left(normalized.length() - 2) + "left"
+	elif normalized.ends_with(".r") or normalized.ends_with("_r") or normalized.ends_with("-r"):
+		normalized = normalized.left(normalized.length() - 2) + "right"
+	return normalized.replace("_", "").replace("-", "").replace(".", "").replace(" ", "")
 
 
 static func _new_animation(animation_name: String, duration: float, should_loop: bool) -> Animation:
@@ -360,7 +365,7 @@ static func _make_laughing(skeleton: Skeleton3D, bone_map: Dictionary, skeleton_
 	_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "head", Vector3.RIGHT, [
 		Vector2(0.0, 0.0), Vector2(0.34, 15.0), Vector2(0.68, -5.0), Vector2(1.05, 18.0), Vector2(1.42, -4.0), Vector2(1.78, 10.0), Vector2(2.15, 0.0)
 	])
-	_add_rotation_track(animation, skeleton, bone_map, skeleton_path, "upper_arm_left", Vector3.RIGHT, [
+	_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "upper_arm_left", Vector3.RIGHT, [
 		Vector2(0.0, -8.0), Vector2(0.4, -16.0), Vector2(1.0, -5.0), Vector2(1.5, -18.0), Vector2(2.15, -8.0)
 	])
 	_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "upper_arm_right", Vector3.RIGHT, [
@@ -449,7 +454,7 @@ static func _make_getting_up(skeleton: Skeleton3D, bone_map: Dictionary, skeleto
 		_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "lower_leg_" + side, Vector3.RIGHT, [
 			Vector2(0.0, 84.0), Vector2(0.38, 70.0), Vector2(0.82, 25.0), Vector2(1.2, 0.0)
 		])
-		_add_rotation_track(animation, skeleton, bone_map, skeleton_path, "foot_" + side, Vector3.RIGHT, [
+		_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "foot_" + side, Vector3.RIGHT, [
 			Vector2(0.0, -38.0), Vector2(0.38, -24.0), Vector2(0.82, -8.0), Vector2(1.2, 0.0)
 		])
 		_add_rotation_track(animation, skeleton, skeleton_path, bone_map, "upper_arm_" + side, Vector3.RIGHT, [
