@@ -34,7 +34,7 @@ ALL_TEST_JOBS = (
     "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
-    "human-animation-library-smoke",
+    "human-factory-native-animation-smoke",
 )
 
 # A single subsystem change can affect more than one regression test.
@@ -219,11 +219,10 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/network/api_client.gd",
         "scripts/tests/api_client_session_smoke.gd",
     ),
-    "human-animation-library-smoke": (
-        "scripts/characters/digital_world_human_animation_library.gd",
+    "human-factory-native-animation-smoke": (
         "scripts/world/human_factory.gd",
         "scenes/human_factory.tscn",
-        "scripts/tests/human_animation_library_smoke.gd",
+        "scripts/tests/human_factory_native_animation_smoke.gd",
     ),
 }
 
@@ -373,8 +372,13 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/human_factory.gd"],
-            {"human-animation-library-smoke"},
+            {"human-factory-native-animation-smoke"},
         ),
+        (
+            ["scripts/tests/human_factory_native_animation_smoke.gd"],
+            {"human-factory-native-animation-smoke"},
+        ),
+
         (
             ["scripts/tests/building_worksite_smoke.gd"],
             {"building-worksite-square-only-smoke"},

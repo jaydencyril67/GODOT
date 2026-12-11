@@ -4,10 +4,8 @@ extends Node3D
 signal back_requested
 
 const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
-const MALE_CHARACTER_PATH := "res://assets/characters/realistic/maleasset_rigged-v1.glb"
-const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Femaleasset_rigged-v1.glb"
-const ANIMATION_LIBRARY_SCRIPT = preload("res://scripts/characters/digital_world_human_animation_library.gd")
-const ANIMATION_ORDER: Array[StringName] = [&"standing", &"walking", &"running", &"sitting", &"getting_up", &"jumping"]
+const MALE_CHARACTER_PATH := "res://assets/characters/realistic/Male.glb"
+const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Female.glb"
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
 
@@ -19,7 +17,6 @@ var _switch_button: Button
 var _animation_player: AnimationPlayer
 var _animation_select: OptionButton
 var _play_animation_button: Button
-var _animation_skeleton: Skeleton3D
 
 
 func _ready() -> void:
@@ -332,7 +329,6 @@ func _disable_character_shadows(node: Node) -> void:
 
 func _setup_animation_controls(character_root: Node) -> void:
 	_animation_player = _find_animation_player(character_root)
-	_animation_skeleton = _find_skeleton(character_root)
 	_animation_select.clear()
 	if _animation_player == null:
 		_animation_select.add_item("No AnimationPlayer found")
@@ -340,51 +336,47 @@ func _setup_animation_controls(character_root: Node) -> void:
 		_play_animation_button.disabled = true
 		_character_status_label.text = "Loaded — no AnimationPlayer found"
 		return
-	if _animation_skeleton == null:
-		_animation_select.add_item("No Skeleton3D found")
-		_animation_select.disabled = true
-		_play_animation_button.disabled = true
-		_character_status_label.text = "Loaded — no Skeleton3D found"
-		return
-
-	var installation: Dictionary = ANIMATION_LIBRARY_SCRIPT.install(_animation_player, _animation_skeleton)
-	if not bool(installation.get("ok", false)):
-		_animation_select.add_item("Animation library unavailable")
-		_animation_select.disabled = true
-		_play_animation_button.disabled = true
-		_character_status_label.text = "Animation setup failed — see project log"
-		push_error("[HumanFactory] Animation library setup failed: " + str(installation))
-		return
 
 	var preferred_index := -1
-	var custom_library := _animation_player.get_animation_library(&"digital_world")
-	if custom_library != null:
-		for animation_name in ANIMATION_ORDER:
-			if not custom_library.has_animation(animation_name):
-				continue
-			var full_name := StringName("digital_world/" + str(animation_name))
-			_add_animation_option(full_name)
-			if animation_name == &"standing":
-				preferred_index = _animation_select.item_count - 1
+	for animation_name in _animation_player.get_animation_list():
+		var short_name := _get_short_animation_name(animation_name)
+		if short_name.to_lower() in ["rest", "reset"]:
+			continue
+		var animation := _animation_player.get_animation(animation_name)
+		if animation == null or animation.get_track_count() == 0:
+			continue
+		_add_animation_option(animation_name)
+		if short_name.to_lower() in ["idle_loop", "idle", "standing"]:
+			preferred_index = _animation_select.item_count - 1
 
 	if _animation_select.item_count == 0:
-		_animation_select.add_item("No playable clips found")
+		_animation_select.add_item("No embedded animation clips found")
 		_animation_select.disabled = true
 		_play_animation_button.disabled = true
-		_character_status_label.text = "Loaded — no playable animation clips"
+		_character_status_label.text = "Loaded — no embedded animation clips"
 		return
 
 	_animation_select.disabled = false
 	_play_animation_button.disabled = false
 	_animation_select.select(preferred_index if preferred_index >= 0 else 0)
 	_play_selected_animation()
-	_character_status_label.text = "%d animation clip(s) available" % _animation_select.item_count
+	_character_status_label.text = "%d embedded animation clip(s) available" % _animation_select.item_count
+
+
+func _get_short_animation_name(animation_name: StringName) -> String:
+	var short_name := str(animation_name)
+	var separator_index := short_name.rfind("/")
+	if separator_index >= 0:
+		short_name = short_name.substr(separator_index + 1)
+	return short_name
 
 
 func _add_animation_option(animation_name: StringName) -> void:
 	var full_name := str(animation_name)
-	_animation_select.add_item(ANIMATION_LIBRARY_SCRIPT.get_display_name(animation_name))
+	var display_name := _get_short_animation_name(animation_name).replace("_", " ").capitalize()
+	_animation_select.add_item(display_name)
 	_animation_select.set_item_metadata(_animation_select.item_count - 1, full_name)
+
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -397,16 +389,6 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node as Skeleton3D
-	for child in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
-
-
 func _play_selected_animation() -> void:
 	if _animation_player == null or _animation_select == null:
 		return
@@ -415,18 +397,13 @@ func _play_selected_animation() -> void:
 		return
 	var animation_name := str(_animation_select.get_item_metadata(selected_index))
 	if animation_name.is_empty():
-		animation_name = _animation_select.get_item_text(selected_index)
-	if not _animation_player.has_animation(animation_name):
 		return
 	var animation_key := StringName(animation_name)
-	var playback_speed: float = ANIMATION_LIBRARY_SCRIPT.get_playback_speed(animation_key)
-	# Blend from the current pose instead of stopping/resetting the skeleton.
-	# This keeps the movement continuous when changing between unrelated actions.
-	_animation_player.play(
-		animation_key,
-		ANIMATION_LIBRARY_SCRIPT.DEFAULT_CROSSFADE_TIME,
-		playback_speed
-	)
+	if not _animation_player.has_animation(animation_key):
+		return
+	# Keep the GLB's authored timing and loop settings intact.
+	_animation_player.play(animation_key, 0.18, 1.0)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
