@@ -86,6 +86,7 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 	garment.skin = source_mesh.skin
 	garment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	garment.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	garment.render_priority = 1
 	garment.transform = source_mesh.transform
 	source_mesh.get_parent().add_child(garment)
 	garment.skeleton = garment.get_path_to(skeleton)
@@ -106,6 +107,8 @@ static func build_outfit(character_root: Node3D, gender: String, style_index: in
 	garment.set_meta("clothing_animation_safe", true)
 	garment.set_meta("clothing_physics_mode", "shared_skeleton_skinning_no_per_frame_simulation")
 	garment.set_meta("clothing_mobile_optimized", true)
+	garment.set_meta("clothing_fit_mode", "skin_following_clearance_no_body_scaling")
+	garment.set_meta("clothing_shell_clearance_model_units", "3.5-8.0mm")
 	garment.set_meta("clothing_layer_names", PackedStringArray([
 		"upper:" + str(style["name"]),
 		"lower:" + str(style["lower_name"]),
@@ -166,7 +169,16 @@ static func _build_garment_shell(
 			var skeleton_bone := source_instance.skin.get_bind_bone(bind_index)
 			if skeleton_bone >= 0 and skeleton_bone < skeleton.get_bone_count():
 				bone_label = str(skeleton.get_bone_name(skeleton_bone)).to_lower()
-		var is_arm_bone := bone_label.contains("clavicle") or bone_label.contains("upperarm") or bone_label.contains("lowerarm")
+		var normalized_bone_label := bone_label.replace("_", "").replace("-", "").replace(" ", "").replace(".", "").replace(":", "")
+		var is_arm_bone := (
+			normalized_bone_label.contains("clavicle")
+			or normalized_bone_label.contains("upperarm")
+			or normalized_bone_label.contains("lowerarm")
+			or normalized_bone_label.contains("leftarm")
+			or normalized_bone_label.contains("rightarm")
+			or normalized_bone_label.contains("arml")
+			or normalized_bone_label.contains("armr")
+		)
 		arm_bind_lookup[bind_index] = 1 if is_arm_bone else 0
 		has_arm_bone_mapping = has_arm_bone_mapping or is_arm_bone
 
@@ -209,24 +221,24 @@ static func _build_garment_shell(
 		selected.append(a)
 		selected.append(b)
 		selected.append(c)
-		_record_boundary_edge(a, b, boundary_edges)
-		_record_boundary_edge(b, c, boundary_edges)
-		_record_boundary_edge(c, a, boundary_edges)
+		_record_boundary_edge(a, b, source_vertices, boundary_edges)
+		_record_boundary_edge(b, c, source_vertices, boundary_edges)
+		_record_boundary_edge(c, a, source_vertices, boundary_edges)
 
 	if selected.size() < 60:
 		return {}
 
-	var outer_offset := float(style.get("offset", 0.020))
-	var inner_offset := maxf(0.003, outer_offset - 0.008)
-	var garment_fit := float(style.get("fit", 0.020))
+	# Clothing follows the imported body surface; it must never scale the
+	# character's torso, hips, arms or legs to create garment clearance.
+	var outer_offset := clampf(float(style.get("offset", 0.004)) * 0.22, 0.0035, 0.006)
+	var inner_offset := maxf(0.001, outer_offset - 0.002)
 	if part == "bottom":
-		outer_offset += 0.004
-		inner_offset = maxf(0.003, outer_offset - 0.008)
-		garment_fit *= 0.72
+		outer_offset += 0.0008
+		inner_offset = maxf(0.001, outer_offset - 0.002)
 	elif part == "shoes":
-		outer_offset += 0.010
-		inner_offset = maxf(0.004, outer_offset - 0.010)
-		garment_fit = 0.085
+		# A small shoe allowance only; no percentage-based foot enlargement.
+		outer_offset = 0.0055
+		inner_offset = 0.0025
 
 	var outer_vertices := PackedVector3Array()
 	var inner_vertices := PackedVector3Array()
@@ -238,11 +250,9 @@ static func _build_garment_shell(
 	inner_normals.resize(vertex_count)
 	for vertex_index in range(vertex_count):
 		var normal := source_normals[vertex_index].normalized()
-		var fitted_vertex := source_vertices[vertex_index]
-		fitted_vertex.x *= 1.0 + garment_fit
-		fitted_vertex.z *= 1.0 + garment_fit
-		outer_vertices[vertex_index] = fitted_vertex + normal * outer_offset
-		inner_vertices[vertex_index] = fitted_vertex + normal * inner_offset
+		var body_vertex := source_vertices[vertex_index]
+		outer_vertices[vertex_index] = body_vertex + normal * outer_offset
+		inner_vertices[vertex_index] = body_vertex + normal * inner_offset
 		outer_normals[vertex_index] = normal
 		inner_normals[vertex_index] = -normal
 
@@ -292,16 +302,37 @@ static func _build_garment_shell(
 	}
 
 
-static func _record_boundary_edge(a: int, b: int, edges: Dictionary) -> void:
-	var low := mini(a, b)
-	var high := maxi(a, b)
-	var key := "%d:%d" % [low, high]
+static func _record_boundary_edge(
+	a: int,
+	b: int,
+	vertices: PackedVector3Array,
+	edges: Dictionary
+) -> void:
+	# GLB exporters split vertices at UV/material seams. The split vertices
+	# share a position but have different indices; use position-based edges so
+	# those seams do not get mistaken for holes in the garment shell.
+	var key_a := _position_key(vertices[a])
+	var key_b := _position_key(vertices[b])
+	if key_a > key_b:
+		var swap_key := key_a
+		key_a = key_b
+		key_b = swap_key
+	var key := key_a + "|" + key_b
 	if not edges.has(key):
 		edges[key] = {"a": a, "b": b, "count": 1}
 	else:
 		var edge: Dictionary = edges[key]
 		edge["count"] = int(edge["count"]) + 1
 		edges[key] = edge
+
+
+static func _position_key(position: Vector3) -> String:
+	const POSITION_QUANTIZATION := 10000.0
+	return "%d,%d,%d" % [
+		roundi(position.x * POSITION_QUANTIZATION),
+		roundi(position.y * POSITION_QUANTIZATION),
+		roundi(position.z * POSITION_QUANTIZATION)
+	]
 
 
 static func _is_part_triangle(
@@ -316,22 +347,27 @@ static func _is_part_triangle(
 		"top":
 			var bottom := float(style.get("bottom", 0.455))
 			var top := float(style.get("top", 0.825))
-			var torso := centre.y >= bottom and centre.y <= top and mean_abs_x <= 0.395
+			# Broader shoulder coverage prevents narrow, jagged cut-outs. When
+			# arm weights are known, they keep the torso distinct from sleeves.
+			var torso := centre.y >= bottom and centre.y <= top and mean_abs_x <= 0.47
 			if has_arm_bone_mapping:
-				torso = torso and mean_arm_weight < 0.58
+				torso = torso and mean_arm_weight < 0.86
 			var sleeve := false
 			var sleeve_mode := str(style.get("sleeve", "short"))
-			if sleeve_mode != "none" and centre.y >= float(style.get("sleeve_bottom", 0.60)) and centre.y <= minf(top + 0.025, 0.85):
+			var sleeve_start := float(style.get("sleeve_bottom", 0.60)) - 0.035
+			if sleeve_mode != "none" and centre.y >= sleeve_start and centre.y <= minf(top + 0.04, 0.89):
 				if has_arm_bone_mapping:
-					sleeve = mean_arm_weight >= 0.12
+					# Slight overlap at the shoulder seam avoids gaps between
+					# the torso panel and the skinned sleeve panels.
+					sleeve = mean_arm_weight >= 0.08
 				else:
-					sleeve = mean_abs_x >= 0.17 and mean_abs_x <= 0.55
+					sleeve = mean_abs_x >= 0.14 and mean_abs_x <= 0.72
 			return torso or sleeve
 		"bottom":
-			var lower_start := float(style.get("lower_start", 0.075))
-			return centre.y >= lower_start and centre.y <= 0.505 and mean_abs_x <= 0.50
+			var lower_start := float(style.get("lower_start", 0.075)) - 0.015
+			return centre.y >= lower_start and centre.y <= 0.525 and mean_abs_x <= 0.58
 		"shoes":
-			return centre.y >= -0.015 and centre.y <= 0.105 and mean_abs_x <= 0.28
+			return centre.y >= -0.035 and centre.y <= 0.135 and mean_abs_x <= 0.34
 	return false
 
 
@@ -343,38 +379,68 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 fabric_tint : source_color = vec4(0.25, 0.30, 0.38, 1.0);
 uniform int fabric_pattern = 0;
+uniform float fabric_roughness = 0.84;
+uniform float fabric_specular = 0.20;
 
 void fragment() {
 	vec2 uv = UV;
-	float warp = sin(uv.x * 520.0) * 0.010;
-	float weft = sin(uv.y * 460.0) * 0.008;
-	float grain = sin((uv.x + uv.y) * 920.0) * 0.004;
-	float texture_value = 1.0 + warp + weft + grain;
+	// Subtle woven detail adds fabric character without the old harsh speckle.
+	float warp = sin(uv.x * 240.0 + sin(uv.y * 19.0) * 0.12);
+	float weft = sin(uv.y * 240.0 + sin(uv.x * 19.0) * 0.12);
+	float weave = (warp + weft) * 0.5;
+	float broad_variation = sin((uv.x * 0.73 + uv.y) * 28.0) * 0.006;
+	float texture_value = 1.0 + weave * 0.012 + broad_variation;
 	if (fabric_pattern == 1) {
-		float twill = sin((uv.x * 1.7 + uv.y) * 190.0) * 0.018;
+		float twill = sin((uv.x * 0.72 + uv.y) * 180.0) * 0.014;
 		texture_value += twill;
 	} else if (fabric_pattern == 2) {
-		float rib = sin(uv.x * 300.0) * 0.025;
+		float rib = sin(uv.x * 220.0) * 0.017;
 		texture_value += rib;
 	} else if (fabric_pattern == 3) {
-		float canvas = sin(uv.x * 280.0) * sin(uv.y * 280.0) * 0.018;
-		texture_value += canvas;
+		float basket_weave = sin(uv.x * 250.0) * sin(uv.y * 250.0) * 0.012;
+		texture_value += basket_weave;
 	} else if (fabric_pattern == 4) {
-		float jersey = sin((uv.x + uv.y * 0.2) * 410.0) * 0.012;
+		float jersey = sin((uv.x + uv.y * 0.2) * 210.0) * 0.010;
 		texture_value += jersey;
+	} else if (fabric_pattern == 5) {
+		float pique = sin(uv.x * 185.0) * sin(uv.y * 185.0) * 0.014;
+		texture_value += pique;
+	} else if (fabric_pattern == 6) {
+		float leather_grain = sin(uv.x * 125.0 + sin(uv.y * 73.0) * 0.35) * 0.008;
+		texture_value += leather_grain;
 	}
 	ALBEDO = fabric_tint.rgb * texture_value;
-	ROUGHNESS = 0.91;
+	ROUGHNESS = fabric_roughness;
 	METALLIC = 0.0;
-	SPECULAR = 0.18;
+	SPECULAR = fabric_specular;
 }
 """
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("fabric_tint", color)
 	material.set_shader_parameter("fabric_pattern", _pattern_id(pattern))
+	material.set_shader_parameter("fabric_roughness", _pattern_roughness(pattern))
+	material.set_shader_parameter("fabric_specular", _pattern_specular(pattern))
 	material.resource_name = material_name
 	return material
+
+
+static func _pattern_roughness(pattern: String) -> float:
+	match pattern:
+		"leather":
+			return 0.62
+		"nylon":
+			return 0.70
+		"rubber":
+			return 0.88
+		"fleece", "wool", "knit":
+			return 0.96
+		_:
+			return 0.84
+
+
+static func _pattern_specular(pattern: String) -> float:
+	return 0.30 if pattern == "leather" else (0.24 if pattern == "nylon" else 0.18)
 
 
 static func _pattern_id(pattern: String) -> int:
@@ -383,10 +449,16 @@ static func _pattern_id(pattern: String) -> int:
 			return 1
 		"knit", "fleece":
 			return 2
-		"canvas", "leather", "rubber":
+		"canvas":
 			return 3
 		"athletic", "nylon":
 			return 4
+		"pique":
+			return 5
+		"leather":
+			return 6
+		"rubber":
+			return 7
 		_:
 			return 0
 
