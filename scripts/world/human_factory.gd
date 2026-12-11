@@ -1,10 +1,19 @@
 extends Node3D
-## Human Factory preview stage.
-## The character display area is intentionally left empty until rigged assets are added.
+## Human Factory preview stage with a one-at-a-time male/female character viewer.
 
 signal back_requested
 
 const STAGE_FLOOR_SIZE := Vector2(16.0, 16.0)
+const MALE_CHARACTER_PATH := "res://assets/characters/realistic/maleasset_rigged-v1.glb"
+const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Femaleasset_rigged-v1.glb"
+const DISPLAY_FLOOR_HEIGHT := 0.205
+const TARGET_CHARACTER_HEIGHT := 1.72
+
+var _showing_female := false
+var _active_character: Node3D
+var _character_name_label: Label
+var _character_status_label: Label
+var _switch_button: Button
 
 
 func _ready() -> void:
@@ -12,6 +21,8 @@ func _ready() -> void:
 	_build_stage_geometry()
 	_build_preview_lighting()
 	_build_preview_camera()
+	_build_character_switcher()
+	_show_character(false)
 
 
 func _build_preview_environment() -> void:
@@ -145,6 +156,174 @@ func _build_preview_camera() -> void:
 	add_child(camera)
 	camera.look_at(Vector3(0.0, 1.05, -0.4), Vector3.UP)
 	camera.make_current()
+
+
+func _build_character_switcher() -> void:
+	var canvas := CanvasLayer.new()
+	canvas.name = "CharacterSelectionUI"
+	canvas.layer = 5
+	add_child(canvas)
+
+	var panel := PanelContainer.new()
+	panel.name = "CharacterSelectionPanel"
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.position = Vector2(-270.0, 20.0)
+	panel.size = Vector2(250.0, 116.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	canvas.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	panel.add_child(layout)
+
+	_character_name_label = Label.new()
+	_character_name_label.text = "MALE CHARACTER"
+	_character_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(_character_name_label)
+
+	_switch_button = Button.new()
+	_switch_button.text = "Switch to Female"
+	_switch_button.custom_minimum_size = Vector2(0.0, 46.0)
+	_switch_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_switch_button.pressed.connect(_on_switch_button_pressed)
+	layout.add_child(_switch_button)
+
+	_character_status_label = Label.new()
+	_character_status_label.text = "Loading character..."
+	_character_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_character_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(_character_status_label)
+
+
+func _on_switch_button_pressed() -> void:
+	_show_character(not _showing_female)
+
+
+func _show_character(show_female: bool) -> void:
+	_showing_female = show_female
+	var character_path := FEMALE_CHARACTER_PATH if show_female else MALE_CHARACTER_PATH
+	var character_title := "FEMALE CHARACTER" if show_female else "MALE CHARACTER"
+
+	if _character_name_label != null:
+		_character_name_label.text = character_title
+	if _switch_button != null:
+		_switch_button.text = "Switch to Male" if show_female else "Switch to Female"
+		_switch_button.disabled = true
+	if _character_status_label != null:
+		_character_status_label.text = "Loading %s..." % character_title.to_lower()
+
+	if is_instance_valid(_active_character):
+		_active_character.free()
+		_active_character = null
+
+	var packed_character := load(character_path) as PackedScene
+	if packed_character == null:
+		_report_character_error("Godot could not import or load: " + character_path)
+		return
+
+	var instance := packed_character.instantiate()
+	if not instance is Node3D:
+		instance.free()
+		_report_character_error("The selected GLB did not produce a 3D scene.")
+		return
+
+	_active_character = instance as Node3D
+	_active_character.name = "DisplayedFemaleCharacter" if show_female else "DisplayedMaleCharacter"
+	add_child(_active_character)
+	_fit_character_to_platform(_active_character)
+	_disable_character_shadows(_active_character)
+	_play_idle_animation(_active_character)
+
+	if _character_status_label != null:
+		_character_status_label.text = "Ready"
+	if _switch_button != null:
+		_switch_button.disabled = false
+
+
+func _report_character_error(message: String) -> void:
+	push_error("[HumanFactory] " + message)
+	if _character_status_label != null:
+		_character_status_label.text = "Could not load character. Check the GLB import."
+	if _switch_button != null:
+		_switch_button.disabled = false
+
+
+func _fit_character_to_platform(character_root: Node3D) -> void:
+	var bounds := {
+		"has_mesh": false,
+		"minimum": Vector3(INF, INF, INF),
+		"maximum": Vector3(-INF, -INF, -INF)
+	}
+	_collect_character_bounds(character_root, Transform3D.IDENTITY, bounds)
+
+	if not bounds["has_mesh"]:
+		push_warning("[HumanFactory] Character scene contains no MeshInstance3D nodes.")
+		return
+
+	var minimum: Vector3 = bounds["minimum"]
+	var maximum: Vector3 = bounds["maximum"]
+	var dimensions := maximum - minimum
+	if dimensions.y <= 0.001:
+		push_warning("[HumanFactory] Character has an invalid vertical mesh bound.")
+		return
+
+	var fit_scale := TARGET_CHARACTER_HEIGHT / dimensions.y
+	character_root.scale = Vector3.ONE * fit_scale
+	character_root.position = Vector3(
+		-((minimum.x + maximum.x) * 0.5) * fit_scale,
+		DISPLAY_FLOOR_HEIGHT - minimum.y * fit_scale,
+		-((minimum.z + maximum.z) * 0.5) * fit_scale
+	)
+
+
+func _collect_character_bounds(node: Node, parent_transform: Transform3D, bounds: Dictionary) -> void:
+	var node_transform := parent_transform
+	if node is Node3D:
+		node_transform = parent_transform * (node as Node3D).transform
+
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		var mesh_instance := node as MeshInstance3D
+		var local_bounds := mesh_instance.get_aabb()
+		for x in [local_bounds.position.x, local_bounds.end.x]:
+			for y in [local_bounds.position.y, local_bounds.end.y]:
+				for z in [local_bounds.position.z, local_bounds.end.z]:
+					var point := node_transform * Vector3(x, y, z)
+					bounds["minimum"] = (bounds["minimum"] as Vector3).min(point)
+					bounds["maximum"] = (bounds["maximum"] as Vector3).max(point)
+		bounds["has_mesh"] = true
+
+	for child in node.get_children():
+		_collect_character_bounds(child, node_transform, bounds)
+
+
+func _disable_character_shadows(node: Node) -> void:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	for child in node.get_children():
+		_disable_character_shadows(child)
+
+
+func _play_idle_animation(node: Node) -> void:
+	if node is AnimationPlayer:
+		var player := node as AnimationPlayer
+		var animation_names := player.get_animation_list()
+		var selected_animation := ""
+		for animation_name in animation_names:
+			if "idle" in animation_name.to_lower():
+				selected_animation = animation_name
+				break
+		if selected_animation.is_empty():
+			for animation_name in animation_names:
+				if animation_name.to_lower() not in ["reset", "rest"]:
+					selected_animation = animation_name
+					break
+		if not selected_animation.is_empty():
+			player.play(selected_animation)
+			return
+	for child in node.get_children():
+		_play_idle_animation(child)
 
 
 func _unhandled_input(event: InputEvent) -> void:
