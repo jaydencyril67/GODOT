@@ -221,6 +221,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "human-factory-native-animation-smoke": (
         "scripts/world/human_factory.gd",
+        "scripts/world/human_factory_clothing.gd",
         "scenes/human_factory.tscn",
         "scripts/tests/human_factory_native_animation_smoke.gd",
     ),
