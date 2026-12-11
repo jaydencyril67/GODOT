@@ -55,7 +55,9 @@ static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> 
 	# Give every imported loop a neutral root-rotation track so a previous turn
 	# blends back to the original facing direction instead of snapping.
 	for alias_name in library.get_animation_list():
-		_add_root_rotation_hold(library.get_animation(alias_name), animation_root as Node3D)
+		var imported_clip := library.get_animation(alias_name)
+		_add_missing_bone_rest_tracks(imported_clip, skeleton, skeleton_path, bone_map)
+		_add_root_rotation_hold(imported_clip, animation_root as Node3D)
 
 	var custom_animations: Array[Animation] = [
 		_make_turning(skeleton, bone_map, skeleton_path, animation_root as Node3D),
@@ -68,6 +70,7 @@ static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> 
 	]
 	for animation in custom_animations:
 		_retime_animation(animation)
+		_add_missing_bone_rest_tracks(animation, skeleton, skeleton_path, bone_map)
 		if StringName(animation.resource_name) != &"turning":
 			_add_root_rotation_hold(animation, animation_root as Node3D)
 		var animation_name := StringName(animation.resource_name)
@@ -165,6 +168,7 @@ static func _add_alias(
 	if animation_copy == null:
 		return false
 	animation_copy.resource_name = str(alias_name)
+	_soften_imported_animation(animation_copy, source_name)
 	animation_copy.loop_mode = Animation.LOOP_LINEAR if should_loop else Animation.LOOP_NONE
 	return library.add_animation(alias_name, animation_copy) == OK
 
@@ -219,6 +223,90 @@ static func _new_animation(animation_name: String, duration: float, should_loop:
 	return animation
 
 
+
+
+static func _soften_imported_animation(animation: Animation, source_name: StringName) -> void:
+	var influence := 0.78
+	match source_name:
+		&"idle":
+			influence = 0.88
+		&"walk":
+			influence = 0.68
+		&"run":
+			influence = 0.76
+		&"jump":
+			influence = 0.78
+		&"wave":
+			influence = 0.72
+
+	for track_index in range(animation.get_track_count()):
+		var key_count := animation.track_get_key_count(track_index)
+		if key_count < 2:
+			continue
+		match animation.track_get_type(track_index):
+			Animation.TYPE_ROTATION_3D:
+				var first_rotation: Quaternion = animation.track_get_key_value(track_index, 0)
+				for key_index in range(1, key_count):
+					var original_rotation: Quaternion = animation.track_get_key_value(track_index, key_index)
+					animation.track_set_key_value(
+						track_index,
+						key_index,
+						first_rotation.slerp(original_rotation, influence)
+					)
+			Animation.TYPE_POSITION_3D:
+				var first_position: Vector3 = animation.track_get_key_value(track_index, 0)
+				for key_index in range(1, key_count):
+					var original_position: Vector3 = animation.track_get_key_value(track_index, key_index)
+					animation.track_set_key_value(
+						track_index,
+						key_index,
+						first_position.lerp(original_position, influence)
+					)
+
+
+static func _add_missing_bone_rest_tracks(
+	animation: Animation,
+	skeleton: Skeleton3D,
+	skeleton_path: NodePath,
+	bone_map: Dictionary
+) -> void:
+	for bone_key in bone_map:
+		var bone_index := int(bone_map[bone_key])
+		var bone_name := skeleton.get_bone_name(bone_index)
+		var rotation_path := NodePath("%s:bones/%d/rotation" % [str(skeleton_path), bone_index])
+		var position_path := NodePath("%s:bones/%d/position" % [str(skeleton_path), bone_index])
+		var named_bone_path := NodePath("%s:%s" % [str(skeleton_path), str(bone_name)])
+
+		if not _has_bone_animation_track(animation, rotation_path, named_bone_path, Animation.TYPE_ROTATION_3D):
+			var rotation_track := animation.add_track(Animation.TYPE_VALUE)
+			animation.track_set_path(rotation_track, rotation_path)
+			animation.track_set_interpolation_type(rotation_track, Animation.INTERPOLATION_LINEAR)
+			var rest_rotation := skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+			animation.track_insert_key(rotation_track, 0.0, rest_rotation)
+			animation.track_insert_key(rotation_track, animation.length, rest_rotation)
+
+		if not _has_bone_animation_track(animation, position_path, named_bone_path, Animation.TYPE_POSITION_3D):
+			var position_track := animation.add_track(Animation.TYPE_VALUE)
+			animation.track_set_path(position_track, position_path)
+			animation.track_set_interpolation_type(position_track, Animation.INTERPOLATION_LINEAR)
+			var rest_position := skeleton.get_bone_rest(bone_index).origin
+			animation.track_insert_key(position_track, 0.0, rest_position)
+			animation.track_insert_key(position_track, animation.length, rest_position)
+
+
+static func _has_bone_animation_track(
+	animation: Animation,
+	property_path: NodePath,
+	named_bone_path: NodePath,
+	expected_type: Animation.TrackType
+) -> bool:
+	for track_index in range(animation.get_track_count()):
+		var path := animation.track_get_path(track_index)
+		if path == property_path:
+			return true
+		if path == named_bone_path and animation.track_get_type(track_index) == expected_type:
+			return true
+	return false
 
 static func _get_angular_motion_scale(animation: Animation) -> float:
 	match str(animation.resource_name):
