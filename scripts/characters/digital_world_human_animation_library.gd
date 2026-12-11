@@ -5,7 +5,8 @@ extends RefCounted
 ## Additional gesture and transition clips are authored against the shared skeleton.
 
 const LIBRARY_NAME: StringName = &"digital_world"
-const LIBRARY_VERSION := 1
+const LIBRARY_VERSION := 2
+const DEFAULT_CROSSFADE_TIME := 0.42
 
 static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	if not is_instance_valid(animation_player) or not is_instance_valid(skeleton):
@@ -51,6 +52,11 @@ static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> 
 			"aliases_added": aliases_added
 		}
 
+	# Give every imported loop a neutral root-rotation track so a previous turn
+	# blends back to the original facing direction instead of snapping.
+	for alias_name in library.get_animation_list():
+		_add_root_rotation_hold(library.get_animation(alias_name), animation_root as Node3D)
+
 	var custom_animations: Array[Animation] = [
 		_make_turning(skeleton, bone_map, skeleton_path, animation_root as Node3D),
 		_make_falling(skeleton, bone_map, skeleton_path),
@@ -61,6 +67,9 @@ static func install(animation_player: AnimationPlayer, skeleton: Skeleton3D) -> 
 		_make_getting_up(skeleton, bone_map, skeleton_path)
 	]
 	for animation in custom_animations:
+		_retime_animation(animation)
+		if StringName(animation.resource_name) != &"turning":
+			_add_root_rotation_hold(animation, animation_root as Node3D)
 		var animation_name := StringName(animation.resource_name)
 		if library.has_animation(animation_name):
 			library.remove_animation(animation_name)
@@ -119,6 +128,25 @@ static func get_display_name(animation_name: StringName) -> String:
 			return "Waving"
 		_:
 			return short_name.capitalize()
+
+
+static func get_playback_speed(animation_name: StringName) -> float:
+	var short_name := str(animation_name)
+	if short_name.contains("/"):
+		short_name = short_name.get_slice("/", 1)
+	match short_name:
+		"standing":
+			return 0.92
+		"walking":
+			return 0.78
+		"running":
+			return 0.88
+		"jumping":
+			return 0.88
+		"waving":
+			return 0.86
+		_:
+			return 0.94
 
 
 static func _add_alias(
@@ -186,10 +214,72 @@ static func _new_animation(animation_name: String, duration: float, should_loop:
 	var animation := Animation.new()
 	animation.resource_name = animation_name
 	animation.length = duration
-	animation.step = 1.0 / 30.0
+	animation.step = 1.0 / 60.0
 	animation.loop_mode = Animation.LOOP_LINEAR if should_loop else Animation.LOOP_NONE
 	return animation
 
+
+
+static func _get_angular_motion_scale(animation: Animation) -> float:
+	match str(animation.resource_name):
+		"turning":
+			return 0.68
+		"falling":
+			return 0.78
+		"talking":
+			return 0.62
+		"laughing":
+			return 0.56
+		"complaining_shouting":
+			return 0.62
+		"sitting", "getting_up":
+			return 0.92
+		_:
+			return 1.0
+
+
+static func _get_vertical_motion_scale(animation: Animation) -> float:
+	match str(animation.resource_name):
+		"falling":
+			return 0.85
+		"laughing":
+			return 0.8
+		"sitting", "getting_up":
+			return 0.98
+		_:
+			return 1.0
+
+
+static func _get_duration_scale(animation: Animation) -> float:
+	match str(animation.resource_name):
+		"turning":
+			return 1.4
+		"falling":
+			return 1.35
+		"talking":
+			return 1.3
+		"laughing":
+			return 1.48
+		"complaining_shouting":
+			return 1.4
+		"sitting":
+			return 1.6
+		"getting_up":
+			return 1.65
+		_:
+			return 1.0
+
+
+static func _retime_animation(animation: Animation) -> void:
+	var duration_scale := _get_duration_scale(animation)
+	if is_equal_approx(duration_scale, 1.0):
+		return
+	for track_index in range(animation.get_track_count()):
+		for key_index in range(animation.track_get_key_count(track_index)):
+			var original_time := animation.track_get_key_time(track_index, key_index)
+			animation.track_set_key_time(track_index, key_index, original_time * duration_scale)
+	animation.length *= duration_scale
+	animation.step = 1.0 / 60.0
 
 static func _add_rotation_track(
 	animation: Animation,
@@ -211,8 +301,9 @@ static func _add_rotation_track(
 	animation.track_set_interpolation_type(track_index, Animation.INTERPOLATION_CUBIC)
 	var rest_rotation := skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
 	var local_axis := axis.normalized()
+	var motion_scale := _get_angular_motion_scale(animation)
 	for keyframe in keyframes:
-		var pose_rotation := rest_rotation * Quaternion(local_axis, deg_to_rad(keyframe.y))
+		var pose_rotation := rest_rotation * Quaternion(local_axis, deg_to_rad(keyframe.y * motion_scale))
 		animation.track_insert_key(track_index, keyframe.x, pose_rotation)
 
 
@@ -234,13 +325,29 @@ static func _add_vertical_position_track(
 	)
 	animation.track_set_interpolation_type(track_index, Animation.INTERPOLATION_CUBIC)
 	var rest_position := skeleton.get_bone_rest(bone_index).origin
+	var position_scale := _get_vertical_motion_scale(animation)
 	for keyframe in keyframes:
 		animation.track_insert_key(
 			track_index,
 			keyframe.x,
-			rest_position + Vector3(0.0, keyframe.y, 0.0)
+			rest_position + Vector3(0.0, keyframe.y * position_scale, 0.0)
 		)
 
+
+
+static func _add_root_rotation_hold(animation: Animation, animation_root: Node3D) -> void:
+	if animation == null or not is_instance_valid(animation_root):
+		return
+	var root_rotation_path := NodePath(".:rotation")
+	for track_index in range(animation.get_track_count()):
+		if animation.track_get_path(track_index) == root_rotation_path:
+			return
+	var track_index := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track_index, root_rotation_path)
+	animation.track_set_interpolation_type(track_index, Animation.INTERPOLATION_LINEAR)
+	var rest_rotation := animation_root.rotation
+	animation.track_insert_key(track_index, 0.0, rest_rotation)
+	animation.track_insert_key(track_index, animation.length, rest_rotation)
 
 static func _add_root_turn_track(
 	animation: Animation,
