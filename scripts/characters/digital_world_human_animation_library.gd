@@ -253,8 +253,8 @@ static func _apply_arm_alignment(
 	var corrected_keys := 0
 	for side in ["left", "right"]:
 		var side_sign := 1.0 if side == "left" else -1.0
-		var shoulder_key := "shoulder_" + side
-		var upper_arm_key := "upper_arm_" + side
+		var shoulder_key: String = "shoulder_" + str(side)
+		var upper_arm_key: String = "upper_arm_" + str(side)
 		if bone_map.has(shoulder_key):
 			corrected_keys += _apply_bone_rotation_bias(
 				animation, skeleton, int(bone_map[shoulder_key]),
