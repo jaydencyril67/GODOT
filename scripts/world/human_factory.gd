@@ -45,14 +45,14 @@ func _build_stage_geometry() -> void:
 	floor_material.albedo_color = Color("#303943")
 	floor_material.roughness = 0.88
 
-	var floor := MeshInstance3D.new()
-	floor.name = "StudioFloor"
+	var studio_floor := MeshInstance3D.new()
+	studio_floor.name = "StudioFloor"
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = STAGE_FLOOR_SIZE
-	floor.mesh = floor_mesh
-	floor.material_override = floor_material
-	floor.position.y = -0.025
-	add_child(floor)
+	studio_floor.mesh = floor_mesh
+	studio_floor.material_override = floor_material
+	studio_floor.position.y = -0.025
+	add_child(studio_floor)
 
 	var platform_material := StandardMaterial3D.new()
 	platform_material.albedo_color = Color("#465463")
