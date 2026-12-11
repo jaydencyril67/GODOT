@@ -36,7 +36,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | constructed_white_tshirt_mesh=verified | cotton_albedo_normal_roughness=verified | mobile_texture_budget=verified | fabric_thickness=verified | collar_hem_cuffs=verified | seam_and_drape_details=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | constructed_white_tshirt_mesh=verified | cotton_albedo_normal_roughness=verified | tangent_frame=verified | mobile_texture_budget=verified | fabric_thickness=verified | collar_hem_cuffs=verified | seam_and_drape_details=verified | uv_layout=verified | surface_normals=verified | non_degenerate_topology=verified | no_trousers=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -155,6 +155,7 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 	var mesh_arrays: Array = shirt.mesh.surface_get_arrays(0)
 	var vertices := mesh_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 	var normals := mesh_arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var tangents := mesh_arrays[Mesh.ARRAY_TANGENT] as PackedFloat32Array
 	var uvs := mesh_arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
 	var indices := mesh_arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 	if vertices.size() < 800 or indices.size() < 5000:
@@ -163,6 +164,10 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		return false
 	if normals.size() != vertices.size() or uvs.size() != vertices.size():
 		_fail("The T-shirt mesh must have a normal and UV coordinate for every vertex.")
+		clothing_factory.queue_free()
+		return false
+	if tangents.size() != vertices.size() * 4:
+		_fail("The T-shirt mesh must include a generated tangent frame for normal mapping.")
 		clothing_factory.queue_free()
 		return false
 	for vertex_index in range(vertices.size()):
@@ -223,6 +228,10 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		return false
 	if shirt_material.uv1_scale != Vector3(8.0, 8.0, 1.0):
 		_fail("The cotton weave must use the intended repeat scale for a fine fabric grain.")
+		clothing_factory.queue_free()
+		return false
+	if shirt_material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		_fail("The cotton material must use mipmapped linear filtering for stable mobile rendering.")
 		clothing_factory.queue_free()
 		return false
 	var albedo_image := shirt_material.albedo_texture.get_image()
