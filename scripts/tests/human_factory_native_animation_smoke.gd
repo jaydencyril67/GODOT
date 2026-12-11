@@ -1,6 +1,7 @@
 extends SceneTree
 
 const EXPECTED_ANIMATION_COUNT := 20
+const ClothingFactoryScene: PackedScene = preload("res://scenes/clothing_factory.tscn")
 
 
 func _initialize() -> void:
@@ -23,7 +24,7 @@ func _run_test() -> void:
 	if not _validate_preview_rotation(factory):
 		factory.queue_free()
 		return
-	if not await _validate_clothing_catalog(factory, "male"):
+	if not await _validate_clothing_factory_entry(factory):
 		factory.queue_free()
 		return
 
@@ -32,13 +33,10 @@ func _run_test() -> void:
 	if not _validate_active_character(factory, "DisplayedFemaleCharacter", "female"):
 		factory.queue_free()
 		return
-	if not await _validate_clothing_catalog(factory, "female"):
-		factory.queue_free()
-		return
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_complete_outfits=10 | female_complete_outfits=10 | independent_skeleton_garments=verified | skin_weights=verified | rotation_360=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_character_loading=verified | clothing_factory_navigation=verified | ash_background=verified | rotation_360=verified")
 	quit(0)
 
 
@@ -109,131 +107,42 @@ func _validate_preview_rotation(factory: Node) -> bool:
 	return absf(pivot.rotation.y) <= 0.001
 
 
-func _validate_clothing_catalog(factory: Node, expected_gender: String) -> bool:
-	var character := factory.get("_active_character") as Node3D
-	var clothe_button := factory.get("_clothe_button") as Button
-	var clothing_status := factory.get("_clothing_status_label") as Label
-	if character == null or not is_instance_valid(character):
-		_fail("The %s clothing test has no active character." % expected_gender)
-		return false
-	if clothe_button == null or clothe_button.disabled or clothe_button.text != "CLOTHE":
-		_fail("The Human Factory CLOTHE button is missing or unavailable for %s." % expected_gender)
-		return false
-	if clothing_status == null:
-		_fail("The Human Factory clothing status label is missing.")
+func _validate_clothing_factory_entry(factory: Node) -> bool:
+	var button := factory.find_child("ClothingFactoryButton", true, false) as Button
+	if button == null or button.text != "CLOTHING FACTORY":
+		_fail("The Human Factory does not expose the separate Clothing Factory button.")
 		return false
 
-	var source_mesh := _find_skinned_mesh(character)
-	var skeleton := _find_skeleton(character)
-	if source_mesh == null or skeleton == null or source_mesh.skin == null:
-		_fail("The %s character does not expose a reusable skinned source mesh." % expected_gender)
+	var navigation_requested := false
+	factory.connect("clothing_factory_requested", func(): navigation_requested = true)
+	button.pressed.emit()
+	if not navigation_requested:
+		_fail("The Clothing Factory button did not emit its navigation request.")
 		return false
 
-	var found_style_ids: Dictionary = {}
-	for style_index in range(10):
-		factory.call("_on_clothe_button_pressed")
-		await process_frame
-		var garment := factory.get("_active_clothing") as MeshInstance3D
-		if garment == null or not is_instance_valid(garment):
-			_fail("The %s CLOTHE button failed to generate outfit %d." % [expected_gender, style_index + 1])
-			return false
-		if str(garment.get_meta("clothing_gender", "")) != expected_gender:
-			_fail("The %s character received a clothing item from the wrong gender catalogue." % expected_gender)
-			return false
-
-		var style_id := str(garment.get_meta("clothing_style_id", ""))
-		if style_id.is_empty() or found_style_ids.has(style_id):
-			_fail("The %s clothing catalogue contains a missing or repeated outfit at index %d." % [expected_gender, style_index])
-			return false
-		found_style_ids[style_id] = true
-
-		if garment.mesh == null or not garment.mesh is ArrayMesh or garment.mesh.get_surface_count() != 3:
-			_fail("The %s outfit %d must contain exactly three separate garment meshes." % [expected_gender, style_index + 1])
-			return false
-		if str(garment.get_meta("clothing_fit_mode", "")) != "skeleton_derived_pattern_panels_no_body_scaling":
-			_fail("The %s outfit %d is not using the independent skeleton-derived garment fit." % [expected_gender, style_index + 1])
-			return false
-		if not bool(garment.get_meta("clothing_geometry_independent_of_body", false)):
-			_fail("The %s outfit %d was generated from body surface geometry." % [expected_gender, style_index + 1])
-			return false
-		if str(garment.get_meta("clothing_geometry_source", "")) != "independent_skeleton_derived_garment_panels":
-			_fail("The %s outfit %d does not use independent garment geometry." % [expected_gender, style_index + 1])
-			return false
-		if not bool(garment.get_meta("clothing_has_front_back", false)) or not bool(garment.get_meta("clothing_has_closed_edges", false)):
-			_fail("The %s outfit %d is not a complete 360-degree garment surface." % [expected_gender, style_index + 1])
-			return false
-		if int(garment.get_meta("clothing_part_count", 0)) != 3:
-			_fail("The %s outfit %d does not contain upper, lower and footwear layers." % [expected_gender, style_index + 1])
-			return false
-		if int(garment.get_meta("clothing_geometry_vertex_count", 0)) < 120:
-			_fail("The %s outfit %d has insufficient independent garment vertices." % [expected_gender, style_index + 1])
-			return false
-		if int(garment.get_meta("clothing_top_triangles", 0)) <= 0 or int(garment.get_meta("clothing_bottom_triangles", 0)) <= 0 or int(garment.get_meta("clothing_shoe_triangles", 0)) <= 0:
-			_fail("The %s outfit %d has an empty upper, lower or footwear layer." % [expected_gender, style_index + 1])
-			return false
-		if garment.skin != source_mesh.skin:
-			_fail("The %s outfit %d does not share the active skeleton's Skin bind palette." % [expected_gender, style_index + 1])
-			return false
-
-		var garment_skeleton := garment.get_node_or_null(garment.get_skeleton_path()) as Skeleton3D
-		if garment_skeleton != skeleton:
-			_fail("The %s outfit %d is not attached to the active character skeleton." % [expected_gender, style_index + 1])
-			return false
-
-		for surface_index in range(garment.mesh.get_surface_count()):
-			var arrays: Array = garment.mesh.surface_get_arrays(surface_index)
-			if arrays.size() <= Mesh.ARRAY_WEIGHTS:
-				_fail("The %s outfit %d surface %d is missing skin-weight arrays." % [expected_gender, style_index + 1, surface_index])
-				return false
-			var outfit_bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
-			var outfit_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
-			var outfit_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-			var outfit_normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
-			var outfit_uvs := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
-			var outfit_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-			if outfit_vertices.size() < 24 or outfit_normals.size() != outfit_vertices.size() or outfit_uvs.size() != outfit_vertices.size():
-				_fail("The %s outfit %d surface %d has incomplete geometry, normals or UVs." % [expected_gender, style_index + 1, surface_index])
-				return false
-			if outfit_bones.size() != outfit_vertices.size() * 4 or outfit_weights.size() != outfit_vertices.size() * 4:
-				_fail("The %s outfit %d surface %d has invalid four-influence skin arrays." % [expected_gender, style_index + 1, surface_index])
-				return false
-			if outfit_indices.size() < 120:
-				_fail("The %s outfit %d surface %d has too little independent garment geometry." % [expected_gender, style_index + 1, surface_index])
-				return false
-
-			var min_x := INF
-			var max_x := -INF
-			var min_z := INF
-			var max_z := -INF
-			for vertex in outfit_vertices:
-				min_x = minf(min_x, vertex.x)
-				max_x = maxf(max_x, vertex.x)
-				min_z = minf(min_z, vertex.z)
-				max_z = maxf(max_z, vertex.z)
-			if max_x - min_x < 0.055 or max_z - min_z < 0.055:
-				_fail("The %s outfit %d surface %d is not wrapping the character front, back and sides." % [expected_gender, style_index + 1, surface_index])
-				return false
-
-			for vertex_index in range(outfit_vertices.size()):
-				var weight_sum := 0.0
-				for influence in range(4):
-					var data_index := vertex_index * 4 + influence
-					var weight := outfit_weights[data_index]
-					weight_sum += weight
-					if weight > 0.0001 and (outfit_bones[data_index] < 0 or outfit_bones[data_index] >= garment.skin.get_bind_count()):
-						_fail("The %s outfit %d references an invalid skeleton bind at vertex %d." % [expected_gender, style_index + 1, vertex_index])
-						return false
-				if absf(weight_sum - 1.0) > 0.01:
-					_fail("The %s outfit %d has unnormalized skin weights at vertex %d." % [expected_gender, style_index + 1, vertex_index])
-					return false
-
-		if not bool(garment.get_meta("clothing_animation_safe", false)):
-			_fail("The %s outfit %d is not marked as animation-safe skinned clothing." % [expected_gender, style_index + 1])
-			return false
-
-	if found_style_ids.size() != 10:
-		_fail("Expected 10 unique %s tops, found %d." % [expected_gender, found_style_ids.size()])
+	if ClothingFactoryScene == null:
+		_fail("The standalone Clothing Factory scene could not be loaded.")
 		return false
+	var clothing_factory := ClothingFactoryScene.instantiate()
+	if clothing_factory == null:
+		_fail("The standalone Clothing Factory scene could not be instantiated.")
+		return false
+	root.add_child(clothing_factory)
+	await process_frame
+	var environment_node := clothing_factory.get_node_or_null("ClothingFactoryEnvironment") as WorldEnvironment
+	if environment_node == null or environment_node.environment == null:
+		_fail("The Clothing Factory has no background environment.")
+		clothing_factory.queue_free()
+		return false
+	if environment_node.environment.background_mode != Environment.BG_COLOR or environment_node.environment.background_color != Color("#A6A6A6"):
+		_fail("The Clothing Factory background is not the requested plain ash colour.")
+		clothing_factory.queue_free()
+		return false
+	if clothing_factory.get_child_count() > 2:
+		_fail("The first-stage Clothing Factory must remain empty apart from its environment, camera and navigation.")
+		clothing_factory.queue_free()
+		return false
+	clothing_factory.queue_free()
 	return true
 
 
