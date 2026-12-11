@@ -113,10 +113,10 @@ func _validate_clothing_factory_entry(factory: Node) -> bool:
 		_fail("The Human Factory does not expose the separate Clothing Factory button.")
 		return false
 
-	var navigation_requested := false
-	factory.connect("clothing_factory_requested", func(): navigation_requested = true)
+	var navigation_state := {"requested": false}
+	factory.connect("clothing_factory_requested", func(): navigation_state["requested"] = true)
 	button.pressed.emit()
-	if not navigation_requested:
+	if not bool(navigation_state["requested"]):
 		_fail("The Clothing Factory button did not emit its navigation request.")
 		return false
 
