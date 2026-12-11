@@ -66,11 +66,22 @@ func _run_test() -> void:
 				character.queue_free()
 				return
 
+		var chest_index := skeleton.find_bone("chest")
+		if chest_index < 0:
+			_fail("The chest bone is missing for " + model_path)
+			character.queue_free()
+			return
+		var chest_before := skeleton.get_bone_pose_rotation(chest_index)
 		animation_player.play("digital_world/talking")
 		await process_frame
 		animation_player.advance(0.25)
 		if not animation_player.is_playing():
 			_fail("A custom animation did not start for " + model_path)
+			character.queue_free()
+			return
+		var chest_after := skeleton.get_bone_pose_rotation(chest_index)
+		if chest_before.angle_to(chest_after) <= 0.0001:
+			_fail("Talking clip did not change the chest bone pose for " + model_path)
 			character.queue_free()
 			return
 		animation_player.stop()
