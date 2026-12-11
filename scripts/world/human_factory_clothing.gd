@@ -241,10 +241,10 @@ static func _build_upper_garment(
 	if sleeve_mode != "none":
 		var sleeve_fraction := 0.56 if sleeve_mode == "short" else (0.34 if sleeve_mode == "cap" else 1.0)
 		for side in ["l", "r"]:
-			var clavicle_name := "clavicle_" + side
+			var clavicle_name: String = "clavicle_" + str(side)
 			var upper_name := "upperarm_" + side
 			var lower_name := "lowerarm_" + side
-			var hand_name := "hand_" + side
+			var hand_name: String = "hand_" + str(side)
 			var shoulder := _bone_position(skeleton, mesh_from_skeleton, clavicle_name)
 			var upper := _bone_position(skeleton, mesh_from_skeleton, upper_name)
 			var elbow := _bone_position(skeleton, mesh_from_skeleton, lower_name)
@@ -303,9 +303,9 @@ static func _build_lower_garment(
 
 	var is_shorts := str(style.get("lower_kind", "pants")) == "shorts"
 	for side in ["l", "r"]:
-		var thigh_name := "thigh_" + side
-		var calf_name := "calf_" + side
-		var foot_name := "foot_" + side
+		var thigh_name: String = "thigh_" + str(side)
+		var calf_name: String = "calf_" + str(side)
+		var foot_name: String = "foot_" + str(side)
 		var thigh := _bone_position(skeleton, mesh_from_skeleton, thigh_name)
 		var calf := _bone_position(skeleton, mesh_from_skeleton, calf_name)
 		var foot := _bone_position(skeleton, mesh_from_skeleton, foot_name)
@@ -350,7 +350,7 @@ static func _build_footwear(
 ) -> bool:
 	for side in ["l", "r"]:
 		var foot_name := "foot_" + side
-		var ball_name := "ball_" + side
+		var ball_name: String = "ball_" + str(side)
 		var foot := _bone_position(skeleton, mesh_from_skeleton, foot_name)
 		var ball := _bone_position(skeleton, mesh_from_skeleton, ball_name)
 		var forward := ball - foot
@@ -415,7 +415,7 @@ static func _append_path_tube(
 			reference = Vector3.FORWARD
 		var axis_a := tangent.cross(reference).normalized()
 		var axis_b := tangent.cross(axis_a).normalized()
-		var ring_start := data["vertices"].size()
+		var ring_start: int = data["vertices"].size()
 		ring_starts.append(ring_start)
 		for radial_index in range(radial_segments):
 			var angle := TAU * float(radial_index) / float(radial_segments)
@@ -453,7 +453,7 @@ static func _append_path_tube(
 
 	var start_tangent := (centers[1] - centers[0]).normalized()
 	var end_tangent := (centers[centers.size() - 1] - centers[centers.size() - 2]).normalized()
-	var start_center := data["vertices"].size()
+	var start_center: int = data["vertices"].size()
 	_append_weighted_vertex(data, centers[0], -start_tangent, Vector2(0.5, 0.0), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), int(bind_map.get(str(bone_names[0]).to_lower(), 0)), 0.0)
 	var end_center := (data["vertices"] as Array).size()
 	_append_weighted_vertex(data, centers[centers.size() - 1], end_tangent, Vector2(0.5, 1.0), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), int(bind_map.get(str(bone_names[bone_names.size() - 1]).to_lower(), 0)), 0.0)
