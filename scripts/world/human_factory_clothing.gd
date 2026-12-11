@@ -237,7 +237,7 @@ static func _is_garment_triangle(
 ) -> bool:
 	var bottom := float(style.get("bottom", 0.455))
 	var top := float(style.get("top", 0.825))
-	var torso_limit := bottom <= 0.50 and 0.385 or 0.365
+	var torso_limit := 0.385 if bottom <= 0.50 else 0.365
 	var arm_mode := str(style.get("sleeve", "short"))
 	var sleeve_bottom := float(style.get("sleeve_bottom", 0.60))
 	var sleeve_top := minf(top, 0.845)
