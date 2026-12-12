@@ -75,7 +75,6 @@ func begin_loading() -> void:
 
 	set_meta("asset_source", "res://assets/characters/realistic/Worker.glb")
 	set_meta("asset_local", true)
-	set_meta("asset_cached_locally", true)
 	set_meta("worker_asset_loaded", true)
 	set_meta("worker_bone_count", skeleton.get_bone_count())
 	set_meta("worker_animation_count", valid_animation_count)
