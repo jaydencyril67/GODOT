@@ -10,11 +10,13 @@ signal load_failed(message: String)
 const WORKER_SCENE: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
 const EXPECTED_BONE_COUNT := 71
 const EXPECTED_ANIMATION_COUNT := 20
+const LOD_MIN_VERTEX_COUNT := 30_000
 
 @export var start_on_ready := true
 
 var _base_worker_scene: Node3D
 var _loaded := false
+var _runtime_lod_surface_count := 0
 
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func begin_loading() -> void:
 		load_failed.emit("Worker.glb contains no renderable skinned mesh.")
 		return
 
+	_runtime_lod_surface_count = _generate_runtime_lods(worker_scene)
 	_base_worker_scene = worker_scene
 	_base_worker_scene.name = "Digital_World_Worker_Source"
 	_base_worker_scene.visible = false
@@ -79,6 +82,7 @@ func begin_loading() -> void:
 	set_meta("worker_bone_count", skeleton.get_bone_count())
 	set_meta("worker_animation_count", valid_animation_count)
 	set_meta("worker_render_mesh_count", _count_renderable_meshes(worker_scene))
+	set_meta("runtime_lod_surface_count", _runtime_lod_surface_count)
 	set_meta("worker_integrated_clothing", true)
 
 	status_changed.emit("LOCAL WORKER READY · 71-BONE RIG · 20 ANIMATIONS")
@@ -107,6 +111,7 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set_meta("worker_profile_id", str(profile.get("id", "")))
 	variant.set_meta("worker_role", str(profile.get("label", "CONSTRUCTION WORKER")))
 	variant.set_meta("worker_render_mesh_count", _count_renderable_meshes(variant))
+	variant.set_meta("worker_runtime_lods", _runtime_lod_surface_count)
 	return variant
 
 
@@ -120,6 +125,37 @@ func _short_animation_name(animation_name: StringName) -> String:
 	if separator_index >= 0:
 		short_name = short_name.substr(separator_index + 1)
 	return short_name
+
+
+func _generate_runtime_lods(root_node: Node) -> int:
+	var generated_surface_count := 0
+	for child in root_node.get_children():
+		generated_surface_count += _generate_runtime_lods(child)
+
+	if not root_node is MeshInstance3D:
+		return generated_surface_count
+	var mesh_instance := root_node as MeshInstance3D
+	if not mesh_instance.mesh is ArrayMesh:
+		return generated_surface_count
+
+	var source_mesh := mesh_instance.mesh as ArrayMesh
+	var vertex_count := 0
+	for surface_index in range(source_mesh.get_surface_count()):
+		var arrays := source_mesh.surface_get_arrays(surface_index)
+		if arrays.size() > Mesh.ARRAY_VERTEX and arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+			vertex_count += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	if vertex_count < LOD_MIN_VERTEX_COUNT:
+		return generated_surface_count
+
+	var importer_mesh := ImporterMesh.from_mesh(source_mesh)
+	if importer_mesh == null:
+		return generated_surface_count
+	importer_mesh.generate_lods(25.0, 60.0, [])
+	var optimized_mesh := importer_mesh.get_mesh()
+	if optimized_mesh != null:
+		mesh_instance.mesh = optimized_mesh
+		generated_surface_count += source_mesh.get_surface_count()
+	return generated_surface_count
 
 
 func _count_renderable_meshes(root_node: Node) -> int:
