@@ -38,20 +38,28 @@ func _run_worksite_theme_smoke_test() -> void:
 	var footer := worksite.find_child("WorksiteFooter", true, false) as VBoxContainer
 	var back_control := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var actions := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
-	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or actions == null:
+	var header := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
+	var workspace := worksite.find_child("BuildingWorksiteWorkspace", true, false) as BoxContainer
+	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
+	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
+	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
+	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or actions == null or header == null or workspace == null or preview_region == null or preview_viewport == null or configuration_scroll == null:
 		_fail("The Building Worksite must expose the shared root, backdrop, progress context, main content and footer containers.")
 		return
 	if screen.get_parent() != shell_root or backdrop.get_parent() != shell_root:
 		_fail("The themed Building Worksite screen and shared backdrop must belong to the common Worksite root.")
 		return
-	if not bool(shell_root.get_meta("standard_worksite_shell", false)) or str(progress_region.get_meta("worksite_mode", "")) != "single_stage_configuration":
-		_fail("The Building Worksite must identify its common shell and single-stage configuration mode.")
+	if not bool(shell_root.get_meta("standard_worksite_shell", false)) or str(shell_root.get_meta("worksite_layout", "")) != "phone_creation_split_preview_controls" or str(progress_region.get_meta("worksite_mode", "")) != "single_stage_configuration":
+		_fail("The Building Worksite must identify its Phone Creation-style shell while remaining a single-stage configurator.")
+		return
+	if header.get_child_count() != 2 or header.get_child(0) != back_control or header.get_child(1) != progress_region or workspace.get_child_count() != 2 or not bool(preview_region.get_meta("configuration_preview_only", false)) or configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+		_fail("The page must retain the Phone Creation header, split preview/control workspace and scrollable control column.")
 		return
 	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer:
 		_fail("The standard Worksite navigation and footer roles must wrap the existing Back, Cancel and Create actions.")
 		return
-	if main_content.find_child("BuildingConfigurationControls", true, false) == null or footer.find_child("CreateBuildingButton", true, false) == null:
-		_fail("The shared content and footer containers must retain the original building configuration and Create action.")
+	if main_content.find_child("BuildingConfigurationControls", true, false) == null or footer.find_child("CreateBuildingButton", true, false) == null or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
+		_fail("The shared content must retain the building controls, preview model and Create action.")
 		return
 
 	var custom_theme := screen.theme
