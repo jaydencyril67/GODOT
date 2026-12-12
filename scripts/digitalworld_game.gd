@@ -733,7 +733,6 @@ func _show_home_scene() -> void:
 
 
 func _open_test_factory() -> void:
-	# This architectural workshop is independent from career and authentication state.
 	current_screen = "test_factory"
 	_clear_world()
 	if is_instance_valid(ui_layer):
