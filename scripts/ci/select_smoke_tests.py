@@ -93,17 +93,20 @@ RULES: dict[str, tuple[str, ...]] = {
     "ground-construction-smoke": (
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
+        "scripts/realistic_human_character.gd",
         "scripts/tests/ground_construction_smoke.gd",
     ),
     "security-building-construction-smoke": (
         "scripts/world/security_building_assets.gd",
         "scripts/world/security_building_construction_manager.gd",
         "scripts/world/security_building_furnishings.gd",
+        "scripts/realistic_human_character.gd",
         "scripts/tests/security_building_construction_smoke.gd",
     ),
     "owned-plot-gates-smoke": (
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
+        "scripts/realistic_human_character.gd",
         "scripts/tests/owned_plot_gates_smoke.gd",
     ),
     "processor-worksite-smoke": (
@@ -213,6 +216,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/fence_worker_profiles.gd",
+        "scripts/realistic_human_character.gd",
         "scripts/tests/fence_construction_workers_smoke.gd",
     ),
     "api-client-session-smoke": (
@@ -221,9 +225,10 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "human-factory-native-animation-smoke": (
         "scripts/world/human_factory.gd",
-        "scripts/world/human_factory_garment_fitter.gd",
         "scenes/human_factory.tscn",
-        "assets/characters/realistic/T-shirt.glb",
+        "assets/characters/realistic/Worker.glb",
+        "assets/characters/realistic/OfficeMan.glb",
+        "assets/characters/realistic/OfficeWoman.glb",
         "scripts/tests/human_factory_native_animation_smoke.gd",
     ),
 }
@@ -377,11 +382,17 @@ def run_self_tests() -> None:
             {"human-factory-native-animation-smoke"},
         ),
         (
-            ["scripts/world/human_factory_garment_fitter.gd"],
-            {"human-factory-native-animation-smoke"},
+            ["scripts/realistic_human_character.gd"],
+            {
+                "company-campus-smoke",
+                "ground-construction-smoke",
+                "security-building-construction-smoke",
+                "owned-plot-gates-smoke",
+                "fence-construction-workers-smoke",
+            },
         ),
         (
-            ["assets/characters/realistic/T-shirt.glb"],
+            ["assets/characters/realistic/Worker.glb"],
             set(ALL_TEST_JOBS),
         ),
         (
