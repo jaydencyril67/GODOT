@@ -401,7 +401,17 @@ func _attach_shared_worker_animations(character_root: Node3D) -> bool:
 			return false
 		for track_index in range(animation.get_track_count()):
 			var track_path := str(animation.track_get_path(track_index))
-			if track_path == source_prefix or track_path.begins_with(source_prefix + ":") or track_path.begins_with(source_prefix + "/"):
+			var bone_separator := track_path.find(":")
+			if bone_separator >= 0:
+				# Every Worker.glb animation channel targets a humanoid joint.
+				# Keep the bone/property subnames and redirect the track to the
+				# target character's Skeleton3D node, whose scene path differs.
+				animation.track_set_path(
+					track_index,
+					NodePath(target_prefix + track_path.substr(bone_separator))
+				)
+				remapped_track_count += 1
+			elif track_path == source_prefix or track_path.begins_with(source_prefix + "/"):
 				animation.track_set_path(
 					track_index,
 					NodePath(target_prefix + track_path.substr(source_prefix.length()))
