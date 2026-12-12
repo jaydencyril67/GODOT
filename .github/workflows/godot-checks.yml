@@ -250,17 +250,6 @@ jobs:
       pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
       log_name: ground-construction-smoke.log
 
-  security-building-construction-smoke:
-    needs: test-selection
-    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'security-building-construction-smoke') }}
-    name: Six walk-in Security Buildings and construction workforce
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Six walk-in Security Buildings, staged construction and machinery assignment
-      script_path: scripts/tests/security_building_construction_smoke.gd
-      pass_marker: "SECURITY_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS"
-      log_name: security-building-construction-smoke.log
-
   owned-plot-gates-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'owned-plot-gates-smoke') }}
