@@ -78,6 +78,8 @@ func _validate_active_character(
 		return false
 
 	var actual_animation_count := 0
+	var has_walk_loop := false
+	var has_idle_loop := false
 	for animation_name in animation_player.get_animation_list():
 		var short_name := _short_animation_name(animation_name).to_lower()
 		if short_name in ["rest", "reset"]:
@@ -87,11 +89,13 @@ func _validate_active_character(
 			_fail("The %s character has an empty or invalid shared clip: %s" % [label, str(animation_name)])
 			return false
 		actual_animation_count += 1
+		has_walk_loop = has_walk_loop or short_name == "walk_loop"
+		has_idle_loop = has_idle_loop or short_name == "idle_loop"
 
 	if actual_animation_count != EXPECTED_ANIMATION_COUNT:
 		_fail("Expected 20 playable clips for %s, found %d." % [label, actual_animation_count])
 		return false
-	if not animation_player.has_animation("walk_loop") or not animation_player.has_animation("idle_loop"):
+	if not has_walk_loop or not has_idle_loop:
 		_fail("The %s character is missing the shared walk_loop or idle_loop." % label)
 		return false
 
