@@ -194,6 +194,39 @@ func _run_building_worksite_test() -> void:
 		_fail("The Building Worksite must render above the existing Test Factory controls.")
 		return
 	var worksite_screen := worksite.find_child("BuildingWorksiteScreen", true, false) as Control
+	var shared_worksite_root := worksite.find_child("WorksiteRoot", true, false) as Control
+	var shared_worksite_backdrop := worksite.find_child("WorksiteBackdrop", true, false) as ColorRect
+	var shared_worksite_content := worksite.find_child("WorksiteMainContent", true, false) as VBoxContainer
+	var shared_worksite_progress := worksite.find_child("WorksiteProgress", true, false) as VBoxContainer
+	var shared_worksite_footer := worksite.find_child("WorksiteFooter", true, false) as VBoxContainer
+	var shared_worksite_header := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
+	var shared_worksite_back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
+	var shared_worksite_actions := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
+	if (
+		shared_worksite_root == null
+		or shared_worksite_backdrop == null
+		or shared_worksite_content == null
+		or shared_worksite_progress == null
+		or shared_worksite_footer == null
+		or shared_worksite_header == null
+		or shared_worksite_back_button == null
+		or shared_worksite_actions == null
+	):
+		_fail("The Building Worksite must use the shared Worksite root, backdrop, progress context, main content and footer structure.")
+		return
+	if (
+		worksite_screen == null
+		or worksite_screen.get_parent() != shared_worksite_root
+		or shared_worksite_backdrop.get_parent() != shared_worksite_root
+		or shared_worksite_progress.get_parent() != shared_worksite_header
+		or shared_worksite_actions.get_parent() != shared_worksite_footer
+		or str(shared_worksite_back_button.get_meta("worksite_navigation_role", "")) != "back"
+		or not bool(shared_worksite_root.get_meta("standard_worksite_shell", false))
+		or str(shared_worksite_progress.get_meta("worksite_mode", "")) != "single_stage_configuration"
+		or shared_worksite_content.find_child("BuildingConfigurationControls", true, false) == null
+	):
+		_fail("The shared Worksite shell roles must wrap the original Building Worksite navigation, configuration and actions.")
+		return
 	var worksite_theme: Theme = worksite_screen.theme if worksite_screen != null else null
 	if worksite_screen == null or worksite_theme == null or not bool(worksite_screen.get_meta("custom_worksite_theme_applied", false)):
 		_fail("The Building Worksite must apply its own complete local theme instead of inheriting the project-wide Godot theme.")
