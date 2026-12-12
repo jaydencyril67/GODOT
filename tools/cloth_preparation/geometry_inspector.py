@@ -233,6 +233,121 @@ def _height_profile(points: list[tuple[float, float, float]], bands: int = 10) -
     return result
 
 
+class _KDNode:
+    __slots__ = ("point_index", "axis", "left", "right")
+
+    def __init__(self, point_index: int, axis: int, left: Any = None, right: Any = None):
+        self.point_index = point_index
+        self.axis = axis
+        self.left = left
+        self.right = right
+
+
+def _build_kd_tree(points: list[tuple[float, float, float]], indices: list[int], depth: int = 0) -> Any:
+    if not indices:
+        return None
+    axis = depth % 3
+    ordered = sorted(indices, key=lambda index: points[index][axis])
+    middle = len(ordered) // 2
+    return _KDNode(
+        ordered[middle],
+        axis,
+        _build_kd_tree(points, ordered[:middle], depth + 1),
+        _build_kd_tree(points, ordered[middle + 1:], depth + 1),
+    )
+
+
+def _nearest_distance_squared(
+    query: tuple[float, float, float],
+    points: list[tuple[float, float, float]],
+    tree: Any,
+    best: list[float],
+) -> None:
+    if tree is None:
+        return
+    candidate = points[tree.point_index]
+    distance_squared = sum((query[axis] - candidate[axis]) ** 2 for axis in range(3))
+    if distance_squared < best[0]:
+        best[0] = distance_squared
+
+    difference = query[tree.axis] - candidate[tree.axis]
+    near = tree.left if difference < 0 else tree.right
+    far = tree.right if difference < 0 else tree.left
+    _nearest_distance_squared(query, points, near, best)
+    if difference * difference < best[0]:
+        _nearest_distance_squared(query, points, far, best)
+
+
+def _all_mesh_positions(path: str | Path) -> list[tuple[float, float, float]]:
+    doc, binary = _read_glb(path)
+    nodes = doc.get("nodes", [])
+    meshes = doc.get("meshes", [])
+    matrices = _world_matrices(nodes)
+    result: list[tuple[float, float, float]] = []
+    for node_index, node in enumerate(nodes):
+        if "mesh" not in node:
+            continue
+        mesh_index = node["mesh"]
+        if not isinstance(mesh_index, int) or mesh_index < 0 or mesh_index >= len(meshes):
+            continue
+        for primitive in meshes[mesh_index].get("primitives", []):
+            accessor_index = primitive.get("attributes", {}).get("POSITION")
+            if accessor_index is None:
+                continue
+            values = _accessor_values(doc, binary, accessor_index)
+            result.extend(_transform_point(matrices[node_index], point) for point in values)
+    if not result:
+        raise GeometryReadError(f"No readable POSITION data found in {Path(path).name}.")
+    return result
+
+
+def compare_surface_proximity(
+    garment_path: str | Path,
+    character_path: str | Path,
+) -> dict[str, Any]:
+    """Measure how close garment vertices are to the character body vertices.
+
+    This is a diagnostic only; it does not alter either mesh.
+    """
+    garment_points = _all_mesh_positions(garment_path)
+    character_points = _all_mesh_positions(character_path)
+    tree = _build_kd_tree(character_points, list(range(len(character_points))))
+    distances = []
+    for point in garment_points:
+        best = [float("inf")]
+        _nearest_distance_squared(point, character_points, tree, best)
+        distances.append(math.sqrt(best[0]))
+    distances.sort()
+
+    def percentile(value: float) -> float:
+        index = min(len(distances) - 1, max(0, int(round((len(distances) - 1) * value))))
+        return round(distances[index], 6)
+
+    thresholds = (0.005, 0.01, 0.02, 0.05, 0.10)
+    return {
+        "garment_vertex_count": len(garment_points),
+        "character_vertex_count": len(character_points),
+        "nearest_character_vertex_distance": {
+            "minimum": round(distances[0], 6),
+            "median": percentile(0.50),
+            "p90": percentile(0.90),
+            "p95": percentile(0.95),
+            "maximum": round(distances[-1], 6),
+        },
+        "garment_vertices_within_distance": {
+            f"{threshold:.3f}m": round(
+                sum(distance <= threshold for distance in distances) / len(distances),
+                4,
+            )
+            for threshold in thresholds
+        },
+        "warning": (
+            "This measures vertex-to-vertex distance, not clothing fit or surface penetration. "
+            "It is only evidence for deciding what needs inspection next."
+        ),
+    }
+
+
 def inspect_mesh_geometry(path: str | Path) -> dict[str, Any]:
     doc, binary = _read_glb(path)
     nodes = doc.get("nodes", [])
