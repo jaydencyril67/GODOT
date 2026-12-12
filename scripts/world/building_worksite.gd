@@ -153,6 +153,7 @@ class PaintHueBar extends Control:
 var screen_root: Control
 var frame_container: MarginContainer
 var page_root: VBoxContainer
+var main_content: VBoxContainer
 var top_bar: GridContainer
 var back_button: Button
 var title_label: Label
@@ -651,26 +652,32 @@ func _get_floor_availability_hint(requested_floor_count: int) -> String:
 
 
 func _build_shell() -> void:
+	# Match the common creation-Worksite shell: one full-screen root, a shared
+	# charcoal backdrop, a themed work area, a navigation header and a footer.
+	var worksite_root := Control.new()
+	worksite_root.name = "WorksiteRoot"
+	worksite_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	worksite_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	worksite_root.set_meta("standard_worksite_shell", true)
+	worksite_root.set_meta("worksite_domain", "building")
+	add_child(worksite_root)
+
+	var backdrop := ColorRect.new()
+	backdrop.name = "WorksiteBackdrop"
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color("#292B2D")
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	worksite_root.add_child(backdrop)
+
+	# Keep the established themed screen node so existing Building Worksite
+	# styling, diagnostics and scene-level integrations remain compatible.
 	screen_root = Control.new()
 	screen_root.name = "BuildingWorksiteScreen"
 	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	screen_root.set_meta("standard_worksite_content_root", true)
 	_apply_worksite_theme(screen_root)
-	add_child(screen_root)
-
-	var background := ColorRect.new()
-	background.name = "BuildingWorksiteBackground"
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color("#111315")
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_root.add_child(background)
-
-	var atmosphere := ColorRect.new()
-	atmosphere.name = "BuildingWorksiteAtmosphere"
-	atmosphere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	atmosphere.color = Color(0.075, 0.065, 0.052, 0.28)
-	atmosphere.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_root.add_child(atmosphere)
+	worksite_root.add_child(screen_root)
 
 	frame_container = MarginContainer.new()
 	frame_container.name = "BuildingWorksiteFrame"
@@ -694,6 +701,7 @@ func _build_shell() -> void:
 
 	back_button = _button("‹  BACK", false, TEXT_MUTED)
 	back_button.name = "BuildingWorksiteBackButton"
+	back_button.set_meta("worksite_navigation_role", "back")
 	back_button.custom_minimum_size = Vector2(_scaled(116.0), _scaled(48.0))
 	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -719,14 +727,26 @@ func _build_shell() -> void:
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_stack.add_child(title_label)
 
+	# The building configurator is intentionally a single-stage workspace:
+	# retain a clear worksite context in the same header position used by the
+	# step/progress region in the multi-step creation Worksites.
+	var progress_container := VBoxContainer.new()
+	progress_container.name = "WorksiteProgress"
+	progress_container.custom_minimum_size.x = _scaled(190.0)
+	progress_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress_container.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	progress_container.alignment = BoxContainer.ALIGNMENT_CENTER
+	progress_container.add_theme_constant_override("separation", 1)
+	progress_container.set_meta("worksite_mode", "single_stage_configuration")
+	top_bar.add_child(progress_container)
+
 	var status_stack := VBoxContainer.new()
 	status_stack.name = "BuildingWorksiteStatusStack"
-	status_stack.custom_minimum_size.x = _scaled(190.0)
 	status_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	status_stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	status_stack.add_theme_constant_override("separation", 1)
-	top_bar.add_child(status_stack)
+	progress_container.add_child(status_stack)
 
 	worksite_status_caption = Label.new()
 	worksite_status_caption.name = "BuildingWorksiteStatusCaption"
@@ -746,20 +766,28 @@ func _build_shell() -> void:
 	worksite_status_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_stack.add_child(worksite_status_value)
 
+	main_content = VBoxContainer.new()
+	main_content.name = "WorksiteMainContent"
+	main_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_content.add_theme_constant_override("separation", roundi(_scaled(10.0)))
+	main_content.set_meta("building_configuration_content", true)
+	page_root.add_child(main_content)
+
 	var separator := ColorRect.new()
 	separator.name = "BuildingWorksiteHeaderSeparator"
 	separator.color = Color("#3B3832")
 	separator.custom_minimum_size.y = 1.0
 	separator.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page_root.add_child(separator)
+	main_content.add_child(separator)
 
 	workspace = VBoxContainer.new()
 	workspace.name = "BuildingConfigurationControls"
 	workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	workspace.set_meta("configuration_controls_added", true)
-	page_root.add_child(workspace)
+	main_content.add_child(workspace)
 
 func _build_configuration_controls() -> void:
 	configuration_stack = workspace as VBoxContainer
@@ -1176,6 +1204,8 @@ func _apply_shell_layout() -> void:
 		_apply_worksite_typography(worksite_status_value, 15 if narrow else 17)
 	if is_instance_valid(configuration_stack):
 		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
+	if is_instance_valid(main_content):
+		main_content.add_theme_constant_override("separation", roundi(_scaled(8.0 if narrow else 10.0)))
 	if is_instance_valid(component_grid):
 		component_grid.columns = 3 if narrow else 4
 		component_grid.add_theme_constant_override("h_separation", roundi(_scaled(7.0 if narrow else 10.0)))
