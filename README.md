@@ -17,7 +17,7 @@ This repository contains the game itself, not a website wrapper. The running gam
 
 The career home is an **800 m × 600 m** walkable campus covering **480,000 m² (48 hectares)**. Its sixteen independent plots are arranged as four columns by four rows, with each plot measuring approximately **188 m × 138 m**. The original campus footprint is unchanged.
 
-1. Main Entrance, Security & Reception
+1. Main Entrance & Reception
 2. Administration & Corporate Offices
 3. Staff Facilities, Cafeteria & Recreation
 4. Parking, Roads & Transport
