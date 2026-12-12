@@ -28,6 +28,32 @@ func _run_worksite_theme_smoke_test() -> void:
 	if worksite == null or screen == null:
 		_fail("The Building Worksite did not open from the Test Factory.")
 		return
+
+	# The Building Worksite keeps its existing building controls but now uses
+	# the same outer shell roles as the Phone/OS/Camera/Processor Worksites.
+	var shell_root := worksite.find_child("WorksiteRoot", true, false) as Control
+	var backdrop := worksite.find_child("WorksiteBackdrop", true, false) as ColorRect
+	var main_content := worksite.find_child("WorksiteMainContent", true, false) as VBoxContainer
+	var progress_region := worksite.find_child("WorksiteProgress", true, false) as VBoxContainer
+	var footer := worksite.find_child("WorksiteFooter", true, false) as VBoxContainer
+	var back_control := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
+	var actions := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
+	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or actions == null:
+		_fail("The Building Worksite must expose the shared root, backdrop, progress context, main content and footer containers.")
+		return
+	if screen.get_parent() != shell_root or backdrop.get_parent() != shell_root:
+		_fail("The themed Building Worksite screen and shared backdrop must belong to the common Worksite root.")
+		return
+	if not bool(shell_root.get_meta("standard_worksite_shell", false)) or str(progress_region.get_meta("worksite_mode", "")) != "single_stage_configuration":
+		_fail("The Building Worksite must identify its common shell and single-stage configuration mode.")
+		return
+	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer:
+		_fail("The standard Worksite navigation and footer roles must wrap the existing Back, Cancel and Create actions.")
+		return
+	if main_content.find_child("BuildingConfigurationControls", true, false) == null or footer.find_child("CreateBuildingButton", true, false) == null:
+		_fail("The shared content and footer containers must retain the original building configuration and Create action.")
+		return
+
 	var custom_theme := screen.theme
 	if custom_theme == null or not bool(screen.get_meta("custom_worksite_theme_applied", false)):
 		_fail("The Worksite must attach its own theme directly to its root, independent of project.godot.")
