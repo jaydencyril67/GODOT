@@ -33,6 +33,7 @@ var _worker_model: Node3D
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
 var _walk_animation_name := ""
+var _idle_animation_name := ""
 var _active_animation_name := ""
 var _bone_indices: Dictionary = {}
 var _bone_rest_rotations: Dictionary = {}
@@ -131,7 +132,7 @@ func initialize(
 	_visual_root = Node3D.new()
 	_visual_root.name = "VisualRoot"
 	_visual_root.visible = true
-	# The supplied Grab3D rig faces +Z, while CharacterBody3D faces -Z.
+	# The supplied Worker.glb rig faces +Z, while CharacterBody3D faces -Z.
 	_visual_root.rotation.y = PI
 	var height_scale := float(profile.get("height_scale", 1.0))
 	var width_scale := float(profile.get("width_scale", 1.0))
@@ -139,7 +140,7 @@ func initialize(
 	add_child(_visual_root)
 
 	if is_instance_valid(_worker_model):
-		_worker_model.name = "Rigged_Grab3D_Patrol_Worker"
+		_worker_model.name = "Rigged_Digital_World_Worker"
 		_worker_model.visible = true
 		_visual_root.add_child(_worker_model)
 		_force_worker_renderables_visible(_worker_model)
@@ -151,9 +152,10 @@ func initialize(
 		set_meta("integrated_head_protection", bool(_worker_model.get_meta("integrated_head_protection", false)))
 		set_meta("complete_construction_uniform", bool(_worker_model.get_meta("complete_construction_uniform", false)))
 
-	set_meta("worker_model_source", "Grab3D_CC0_Rigged_GLTF")
-	set_meta("workwear_geometry_style", "complete_skinned_character_asset")
-	set_meta("hardhat_geometry_style", "integrated_source_model_hardhat")
+	set_meta("worker_model_source", "Digital_World_Worker_GLb")
+	set_meta("workwear_geometry_style", "built_in_character_clothing")
+	set_meta("clothing_system_enabled", false)
+	set_meta("hardhat_geometry_style", "source_asset_geometry")
 	set_meta("hardhat_attached_to_head_bone", false)
 	set_meta("worker_profile_id", str(profile.get("id", "")))
 	set_meta("worker_role", str(profile.get("label", "PATROL WORKER")))
@@ -162,7 +164,7 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("worker_animation_update_mode", "distance_lod_manual_rigged_walk")
+	set_meta("worker_animation_update_mode", "distance_lod_manual_native_clips")
 	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_1_distant")
 	set_meta("worker_process_throttle_mode", "distance_scaled_elapsed_time_accumulator")
 	set_meta("worker_visibility_cull_distance_metres", WORKER_RENDER_DISTANCE)
@@ -179,7 +181,7 @@ func initialize(
 	set_meta("worker_can_carry_materials", false)
 	set_meta("worker_can_install_components", false)
 	set_meta("worker_can_use_tools", false)
-	set_meta("worker_locomotion_mode", "rigged_walk_clip_synced_to_real_ground_displacement_with_joint_fallback")
+	set_meta("worker_locomotion_mode", "native_walk_loop_synced_to_real_ground_displacement")
 	set_meta("worker_patrol_standoff_metres", 1.55)
 	set_meta("worker_patrol_states", "walking_observing_fence_walking")
 	set_meta("worker_physics_mode", "character_body_respects_ground_fence_and_gate_colliders")
@@ -1187,12 +1189,13 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 	_patrol_timer = _get_observation_duration() + maxf(extra_delay, 0.0)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
 	_face_target(_patrol_fence_target, 1.0)
-	if is_instance_valid(_animation_player):
-		_animation_player.stop()
-	_active_animation_name = ""
 	if is_instance_valid(_skeleton):
 		_skeleton.reset_bone_poses()
-	_apply_patrol_idle_pose()
+	if not _idle_animation_name.is_empty():
+		_play_worker_animation(_idle_animation_name, 1.0)
+	else:
+		_active_animation_name = ""
+		_apply_patrol_idle_pose()
 	set_physics_process(not is_on_floor())
 
 
@@ -1463,7 +1466,11 @@ func _process(delta: float) -> void:
 		_patrol_timer = maxf(_patrol_timer - update_delta, 0.0)
 		_face_target(_patrol_fence_target, clampf(update_delta * 3.5, 0.0, 1.0))
 		if pose_delta > 0.0:
-			_apply_patrol_idle_pose()
+			if is_instance_valid(_animation_player) and not _idle_animation_name.is_empty():
+				_play_worker_animation(_idle_animation_name, 1.0)
+				_animation_player.advance(pose_delta)
+			else:
+				_apply_patrol_idle_pose()
 		if _patrol_timer <= 0.0:
 			_start_next_patrol_leg()
 		return
@@ -1622,20 +1629,37 @@ func _get_bone_side(bone_name: String) -> String:
 func _cache_worker_animations() -> void:
 	_animation_player = _find_animation_player(_worker_model)
 	_walk_animation_name = ""
+	_idle_animation_name = ""
 	_active_animation_name = ""
 	if not is_instance_valid(_animation_player):
 		return
 
 	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var formal_walk_fallback := ""
 	for animation_name in _animation_player.get_animation_list():
-		var animation_label := str(animation_name).to_lower()
-		if animation_label.contains("walk"):
+		var short_name := str(animation_name)
+		var separator_index := short_name.rfind("/")
+		if separator_index >= 0:
+			short_name = short_name.substr(separator_index + 1)
+		short_name = short_name.to_lower()
+		if short_name == "walk_loop":
 			_walk_animation_name = str(animation_name)
-			var animation := _animation_player.get_animation(animation_name)
-			if animation != null:
-				animation.loop_mode = Animation.LOOP_LINEAR
-			break
+		elif short_name == "walk_formal_loop":
+			formal_walk_fallback = str(animation_name)
+		elif short_name == "idle_loop":
+			_idle_animation_name = str(animation_name)
+
+	if _walk_animation_name.is_empty():
+		_walk_animation_name = formal_walk_fallback
+	for animation_name in [_walk_animation_name, _idle_animation_name]:
+		if animation_name.is_empty():
+			continue
+		var animation := _animation_player.get_animation(animation_name)
+		if animation != null:
+			animation.loop_mode = Animation.LOOP_LINEAR
+
 	set_meta("worker_walk_animation", _walk_animation_name)
+	set_meta("worker_idle_animation", _idle_animation_name)
 	set_meta("worker_animation_process_mode", "manual_advance")
 	set_meta("worker_walk_clip_required_for_full_body_gait", not _walk_animation_name.is_empty())
 
