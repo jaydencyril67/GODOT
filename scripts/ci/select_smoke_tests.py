@@ -19,7 +19,6 @@ ALL_TEST_JOBS = (
     "research-dashboard-smoke",
     "project-dashboard-smoke",
     "ground-construction-smoke",
-    "security-building-construction-smoke",
     "owned-plot-gates-smoke",
     "processor-worksite-smoke",
     "phone-worksite-startup-visibility-smoke",
@@ -88,20 +87,12 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_construction_manager.gd",
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
-        "scripts/world/security_building_construction_manager.gd",
     ),
     "ground-construction-smoke": (
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
         "scripts/realistic_human_character.gd",
         "scripts/tests/ground_construction_smoke.gd",
-    ),
-    "security-building-construction-smoke": (
-        "scripts/world/security_building_assets.gd",
-        "scripts/world/security_building_construction_manager.gd",
-        "scripts/world/security_building_furnishings.gd",
-        "scripts/realistic_human_character.gd",
-        "scripts/tests/security_building_construction_smoke.gd",
     ),
     "owned-plot-gates-smoke": (
         "scripts/world/owned_plot_gate_assets.gd",
@@ -208,9 +199,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/ground_surface_library.gd",
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
-        "scripts/world/security_building_assets.gd",
-        "scripts/world/security_building_construction_manager.gd",
-        "scripts/world/security_building_furnishings.gd",
     ),
     "fence-construction-workers-smoke": (
         "scripts/world/fence_construction_manager.gd",
@@ -387,7 +375,6 @@ def run_self_tests() -> None:
             {
                 "company-campus-smoke",
                 "ground-construction-smoke",
-                "security-building-construction-smoke",
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
             },
