@@ -305,6 +305,7 @@ var preview_model_root: Node3D
 var preview_caption: Label
 var preview_details: Label
 var selection_scroll: ScrollContainer
+var selection_region: MarginContainer
 var right_panel_column: VBoxContainer
 var worksite_progress_bar: ProgressBar
 var worksite_footer: VBoxContainer
@@ -753,10 +754,15 @@ func _build_shell() -> void:
 	back_button.pressed.connect(func(): back_requested.emit())
 	top_bar.add_child(back_button)
 
+	var header_spacer := Control.new()
+	header_spacer.name = "WorksiteHeaderSpacer"
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(header_spacer)
+
 	var progress_container := VBoxContainer.new()
 	progress_container.name = "WorksiteProgress"
 	progress_container.custom_minimum_size = Vector2(_scaled(160.0), 0.0)
-	progress_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	progress_container.size_flags_horizontal = Control.SIZE_SHRINK_END
 	progress_container.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	progress_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	progress_container.add_theme_constant_override("separation", 3)
@@ -847,6 +853,15 @@ func _build_shell() -> void:
 	var selection_scroll_bar := selection_scroll.get_v_scroll_bar()
 	selection_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	selection_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	selection_region = MarginContainer.new()
+	selection_region.name = "BuildingConfigurationRegion"
+	selection_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selection_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	selection_region.add_theme_constant_override("margin_left", 24)
+	selection_region.add_theme_constant_override("margin_right", 24)
+	selection_region.add_theme_constant_override("margin_top", 20)
+	selection_region.add_theme_constant_override("margin_bottom", 20)
+	selection_scroll.add_child(selection_region)
 	right_panel_column.add_child(selection_scroll)
 
 	worksite_footer = VBoxContainer.new()
@@ -1121,7 +1136,7 @@ func _build_configuration_controls() -> void:
 	configuration_stack.set_meta("configuration_controls_added", true)
 	configuration_stack.set_meta("vertical_scroll_when_needed", true)
 	configuration_stack.set_meta("phone_creation_control_stack", true)
-	selection_scroll.add_child(configuration_stack)
+	selection_region.add_child(configuration_stack)
 
 	var heading := Label.new()
 	heading.name = "BuildingConfigurationHeading"
@@ -1249,11 +1264,16 @@ func _apply_shell_layout() -> void:
 		(workspace as BoxContainer).vertical = narrow
 		(workspace as BoxContainer).add_theme_constant_override("separation", roundi(_scaled(10.0)))
 	if is_instance_valid(preview_region):
-		preview_region.size_flags_stretch_ratio = 0.98 if narrow else 1.12
-		preview_region.custom_minimum_size = Vector2(0.0, maxf(140.0, get_viewport().get_visible_rect().size.y * 0.22)) if narrow else Vector2(0.0, 0.0)
+		preview_region.size_flags_stretch_ratio = 0.82 if narrow else 1.12
+		preview_region.custom_minimum_size = Vector2(0.0, maxf(140.0, get_viewport().get_visible_rect().size.y * 0.24)) if narrow else Vector2(0.0, 0.0)
 	if is_instance_valid(right_panel_column):
-		right_panel_column.size_flags_stretch_ratio = 1.22 if narrow else 0.88
-		right_panel_column.custom_minimum_size = Vector2(0.0, maxf(280.0, get_viewport().get_visible_rect().size.y * 0.48)) if narrow else Vector2(_scaled(280.0), 0.0)
+		right_panel_column.size_flags_stretch_ratio = 1.18 if narrow else 0.88
+		right_panel_column.custom_minimum_size = Vector2(0.0, maxf(300.0, get_viewport().get_visible_rect().size.y * 0.52)) if narrow else Vector2(_scaled(280.0), 0.0)
+	if is_instance_valid(selection_region):
+		selection_region.add_theme_constant_override("margin_left", 20 if narrow else 24)
+		selection_region.add_theme_constant_override("margin_right", 20 if narrow else 24)
+		selection_region.add_theme_constant_override("margin_top", 14 if narrow else 20)
+		selection_region.add_theme_constant_override("margin_bottom", 14 if narrow else 20)
 	if is_instance_valid(selection_scroll):
 		selection_scroll.custom_minimum_size = Vector2.ZERO
 		selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
