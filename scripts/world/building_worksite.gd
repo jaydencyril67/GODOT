@@ -1560,55 +1560,6 @@ func _create_configuration_button(button_name: String, open_picker: Callable) ->
 	return button
 
 
-func _apply_shell_layout() -> void:
-	var narrow := _is_narrow_layout()
-	if is_instance_valid(frame_container):
-		var horizontal_margin := roundi(_scaled(12.0 if narrow else 22.0))
-		var vertical_margin := roundi(_scaled(10.0 if narrow else 16.0))
-		frame_container.add_theme_constant_override("margin_left", horizontal_margin)
-		frame_container.add_theme_constant_override("margin_right", horizontal_margin)
-		frame_container.add_theme_constant_override("margin_top", vertical_margin)
-		frame_container.add_theme_constant_override("margin_bottom", vertical_margin)
-	if is_instance_valid(top_bar):
-		top_bar.columns = 1 if narrow else 3
-		top_bar.add_theme_constant_override("h_separation", roundi(_scaled(7.0 if narrow else 18.0)))
-		top_bar.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
-	if is_instance_valid(back_button):
-		back_button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 116.0), _scaled(46.0 if narrow else 48.0))
-	if is_instance_valid(title_label):
-		_apply_worksite_typography(title_label, 18 if narrow else 20)
-	if is_instance_valid(worksite_status_caption):
-		_apply_worksite_typography(worksite_status_caption, 10)
-	if is_instance_valid(worksite_status_value):
-		_apply_worksite_typography(worksite_status_value, 15 if narrow else 17)
-	if is_instance_valid(configuration_stack):
-		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	if is_instance_valid(main_content):
-		main_content.add_theme_constant_override("separation", roundi(_scaled(8.0 if narrow else 10.0)))
-	if is_instance_valid(component_grid):
-		component_grid.columns = 3 if narrow else 4
-		component_grid.add_theme_constant_override("h_separation", roundi(_scaled(7.0 if narrow else 10.0)))
-		component_grid.add_theme_constant_override("v_separation", roundi(_scaled(7.0 if narrow else 10.0)))
-	for button in configuration_buttons:
-		if is_instance_valid(button):
-			button.custom_minimum_size = Vector2(_scaled(104.0 if narrow else 160.0), _scaled(52.0 if narrow else 58.0))
-			_apply_worksite_typography(button, 13 if narrow else 17)
-	if is_instance_valid(actions_row):
-		actions_row.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
-	if is_instance_valid(cancel_button):
-		cancel_button.custom_minimum_size = Vector2(_scaled(150.0), _scaled(54.0))
-		cancel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_BEGIN
-	if is_instance_valid(create_building_button):
-		create_building_button.custom_minimum_size = Vector2(_scaled(200.0 if narrow else 220.0), _scaled(54.0))
-		create_building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_SHRINK_END
-	if is_instance_valid(page_root):
-		page_root.add_theme_constant_override("separation", roundi(_scaled(10.0)))
-
-func _on_viewport_size_changed() -> void:
-	ui_scale = _calculate_ui_scale()
-	_apply_shell_layout()
-
-
 func _apply_worksite_typography(control: Control, font_size: int) -> void:
 	var stix_font := FontVariation.new()
 	stix_font.base_font = load("res://assets/fonts/STIXTwoText[wght].ttf")
