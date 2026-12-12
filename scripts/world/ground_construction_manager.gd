@@ -145,8 +145,8 @@ func configure_state(parcel_values: Array, pending_ground: Dictionary, game_date
 func set_clock_paused(should_pause: bool) -> void:
 	_clock_paused = should_pause
 	set_meta("clock_paused", _clock_paused)
-	# This manager shares the campus excavator and telehandler with fences,
-	# gates and Security Buildings. When no Ground project is active, it must
+	# This manager shares the campus excavator and telehandler with fences
+	# and gates. When no Ground project is active, it must
 	# not relabel or pause another system's machines.
 	if _pending.is_empty():
 		return
