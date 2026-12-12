@@ -110,7 +110,15 @@ func _validate_active_character(
 			_fail("The %s character's animation tracks were not retargeted to its skeleton." % label)
 			return false
 
-	animation_player.play("walk_loop", 0.0, 1.0)
+	var walk_animation_name: StringName = &""
+	for animation_name in animation_player.get_animation_list():
+		if _short_animation_name(animation_name).to_lower() == "walk_loop":
+			walk_animation_name = animation_name
+			break
+	if walk_animation_name == &"":
+		_fail("The %s character has no resolvable walk_loop animation name." % label)
+		return false
+	animation_player.play(walk_animation_name, 0.0, 1.0)
 	if not animation_player.is_playing():
 		_fail("The %s character could not start the shared walk_loop." % label)
 		return false
