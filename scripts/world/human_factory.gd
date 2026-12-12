@@ -2,16 +2,17 @@ extends Node3D
 ## Human Factory preview stage with a one-at-a-time male/female character viewer.
 
 signal back_requested
-signal clothing_factory_requested
 
 const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
 const MALE_CHARACTER_PATH := "res://assets/characters/realistic/Male.glb"
 const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Woman.glb"
+const GarmentFitter = preload("res://scripts/world/human_factory_garment_fitter.gd")
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
 
 var _showing_female := false
 var _active_character: Node3D
+var _active_garment: MeshInstance3D
 var _character_name_label: Label
 var _character_status_label: Label
 var _switch_button: Button
@@ -255,13 +256,6 @@ func _build_character_switcher() -> void:
 	_play_animation_button.pressed.connect(_play_selected_animation)
 	layout.add_child(_play_animation_button)
 
-	var clothing_factory_button := Button.new()
-	clothing_factory_button.name = "ClothingFactoryButton"
-	clothing_factory_button.text = "CLOTHING FACTORY"
-	clothing_factory_button.custom_minimum_size = Vector2(0.0, 46.0)
-	clothing_factory_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clothing_factory_button.pressed.connect(func(): clothing_factory_requested.emit())
-	layout.add_child(clothing_factory_button)
 
 
 func _on_switch_button_pressed() -> void:
@@ -284,6 +278,7 @@ func _show_character(show_female: bool) -> void:
 	if is_instance_valid(_active_character):
 		_active_character.free()
 		_active_character = null
+	_active_garment = null
 
 	if not is_instance_valid(_rotation_pivot):
 		_rotation_pivot = Node3D.new()
@@ -306,11 +301,12 @@ func _show_character(show_female: bool) -> void:
 	_active_character.name = "DisplayedFemaleCharacter" if show_female else "DisplayedMaleCharacter"
 	_rotation_pivot.add_child(_active_character)
 	_fit_character_to_platform(_active_character)
+	_active_garment = GarmentFitter.equip_t_shirt(_active_character)
 	_disable_character_shadows(_active_character)
 	_setup_animation_controls(_active_character)
 
 	if _character_status_label != null:
-		_character_status_label.text = "Ready"
+		_character_status_label.text = "Ready · Tencent white T-shirt equipped" if _active_garment != null else "Ready · T-shirt fitting failed"
 	if _switch_button != null:
 		_switch_button.disabled = false
 
