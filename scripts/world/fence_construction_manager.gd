@@ -2227,5 +2227,3 @@ func _move_crew_to_exit(_exit_progress: float) -> void:
 		var board_position: Vector3 = board_sample.get("local_position", Vector3.ZERO)
 		_status_board.global_position = _fence_root.to_global(board_position + Vector3(0.0, 4.8, 0.0))
 		_status_board.text = "FENCE PATROL · %d WORKERS" % _workers.size()
-
-
