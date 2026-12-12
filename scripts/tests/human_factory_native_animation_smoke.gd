@@ -32,7 +32,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_TENCENT_TSHIRT_SMOKE_TEST: PASS | male_female_native_rigs=verified | 360_degree_preview=verified | imported_tencent_garment=verified | independent_garment_mesh=verified | shared_character_skin=verified | weighted_torso_and_arm_bones=verified | animation_ready=verified")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_native_rigs=verified | 360_degree_preview=verified | imported_tencent_garment=verified | independent_garment_mesh=verified | shared_character_skin=verified | weighted_torso_and_arm_bones=verified | animation_ready=verified")
 	quit(0)
 
 
