@@ -1,12 +1,10 @@
 extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
-const SecurityBuildingAssetsScript = preload("res://scripts/world/security_building_assets.gd")
 
 const EXPECTED_CATEGORIES := [
 	"main_building",
 	"hotels",
-	"security_building",
 	"utilities"
 ]
 
@@ -50,14 +48,14 @@ func _run_test() -> void:
 		_fail("The Project marketplace must not cover the shared scene background with its former opaque background layers.")
 		return
 
-	if str(dashboard.get_meta("project_dashboard_version", "")) != "four_category_marketplace_stage_one":
+	if str(dashboard.get_meta("project_dashboard_version", "")) != "three_category_marketplace_stage_one":
 		_fail("The Project dashboard is missing its four-category marketplace identity.")
 		return
 	if str(dashboard.get_meta("active_page", "")) != "projects":
 		_fail("The Project app did not open on the marketplace category page.")
 		return
 	if int(dashboard.get_meta("marketplace_category_count", 0)) != EXPECTED_CATEGORIES.size():
-		_fail("The marketplace must report exactly four top-level categories.")
+		_fail("The marketplace must report exactly three top-level categories.")
 		return
 
 	var category_grid := dashboard.find_child("ProjectCategoryGrid", true, false) as GridContainer
@@ -71,7 +69,7 @@ func _run_test() -> void:
 		_fail("The marketplace back control must match the right-aligned Create and Research page header.")
 		return
 	if category_grid.columns != 2:
-		_fail("The marketplace categories must use the same two-column, four-card layout as Create and Research.")
+		_fail("The marketplace categories must use the same two-column layout as Create and Research.")
 		return
 	for category_id in EXPECTED_CATEGORIES:
 		var category := dashboard.find_child("ProjectCategory_" + category_id, true, false) as PanelContainer
@@ -140,90 +138,6 @@ func _run_test() -> void:
 	if not _has_centered_marketplace_preview(dashboard, "MarketplaceEmpty3DPreview"):
 		_fail("Hotels must use the same centered worksite-style 3D preview structure.")
 		return
-	back_button.emit_signal("pressed")
-	await process_frame
-
-	dashboard.call("configure_security_building_state", "LAND-01", {}, {}, 900000000.0)
-	var security_button := dashboard.find_child("OpenProjectCategory_security_buildingButton", true, false) as Button
-	security_button.emit_signal("pressed")
-	await process_frame
-	if str(dashboard.get_meta("active_page", "")) != "security_building" or dashboard.find_child("MarketplaceEmptyState", true, false) != null:
-		_fail("Security Building should open the populated six-design catalogue, not an empty placeholder.")
-		return
-	if int(dashboard.get_meta("marketplace_design_count", 0)) != 6 or int(dashboard.get_meta("security_building_catalogue_count", 0)) != 6:
-		_fail("Security Building must expose all six approved independent designs.")
-		return
-	if not _has_centered_marketplace_preview(dashboard, "SecurityBuilding3DPreview"):
-		_fail("Security Building must use the same centered worksite preview layout as the other catalogues.")
-		return
-	var security_preview := dashboard.find_child("SecurityBuilding3DPreview", true, false) as SubViewportContainer
-	if security_preview == null or not _has_valid_security_building_preview(security_preview, "standard_security_post"):
-		_fail("The Standard Security Post must preview as a detailed walk-in 3D building with an interior and physical collision.")
-		return
-	var security_designs := SecurityBuildingAssetsScript.get_designs()
-	var expected_security := [
-		{"id":"standard_security_post","price":8000000,"days":25},
-		{"id":"modern_security_post","price":15000000,"days":35},
-		{"id":"executive_security_building","price":28000000,"days":45},
-		{"id":"high_security_facility","price":45000000,"days":60},
-		{"id":"advanced_surveillance_centre","price":65000000,"days":75},
-		{"id":"command_control_centre","price":95000000,"days":90}
-	]
-	if security_designs.size() != expected_security.size():
-		_fail("The security building library must contain exactly six original designs.")
-		return
-	for design_index in range(expected_security.size()):
-		var design: Dictionary = security_designs[design_index]
-		if str(design.get("id", "")) != str(expected_security[design_index]["id"]) or int(design.get("price", -1)) != int(expected_security[design_index]["price"]) or int(design.get("duration_days", -1)) != int(expected_security[design_index]["days"]):
-			_fail("Security Building design %d does not match its approved price and construction duration." % (design_index + 1))
-			return
-	var security_cost_label := dashboard.find_child("SecurityBuildingCost_standard_security_post", true, false) as Label
-	var security_purchase_button := dashboard.find_child("SelectSecurityBuildingButton_standard_security_post", true, false) as Button
-	if security_cost_label == null or not security_cost_label.text.contains("$8,000,000") or not security_cost_label.text.contains("25 DAYS"):
-		_fail("The Standard Security Post must display its $8,000,000 price and 25-day construction schedule.")
-		return
-	if security_purchase_button == null or security_purchase_button.disabled:
-		_fail("The Standard Security Post must be purchasable when the plot is free and the company can afford it.")
-		return
-	var security_purchase_requests: Array[Dictionary] = []
-	dashboard.connect("security_building_purchase_requested", func(design_id: String, cost: int, duration_days: int, plot_id: String):
-		security_purchase_requests.append({"id":design_id,"cost":cost,"days":duration_days,"plot_id":plot_id})
-	)
-	security_purchase_button.emit_signal("pressed")
-	if security_purchase_requests.size() != 1 or str(security_purchase_requests[0].get("id", "")) != "standard_security_post" or int(security_purchase_requests[0].get("cost", 0)) != 8000000 or int(security_purchase_requests[0].get("days", 0)) != 25 or str(security_purchase_requests[0].get("plot_id", "")) != "LAND-01":
-		_fail("Purchasing the Standard Security Post must emit the correct design, price, duration and active plot.")
-		return
-	dashboard.call("configure_security_building_state", "LAND-01", {}, {
-		"plot_id":"LAND-01",
-		"design_id":"standard_security_post",
-		"construction_progress_percent":43,
-		"construction_days_remaining":14.25,
-		"duration_days":25
-	}, 892000000.0)
-	await process_frame
-	security_cost_label = dashboard.find_child("SecurityBuildingCost_standard_security_post", true, false) as Label
-	security_purchase_button = dashboard.find_child("SelectSecurityBuildingButton_standard_security_post", true, false) as Button
-	if security_cost_label == null or not security_cost_label.text.contains("43%") or not security_purchase_button.disabled or not security_purchase_button.text.contains("CONSTRUCTION"):
-		_fail("A pending Security Building must show saved construction progress and prevent duplicate purchases.")
-		return
-	dashboard.call("configure_security_building_state", "LAND-01", {"LAND-01":"standard_security_post"}, {}, 892000000.0)
-	await process_frame
-	security_cost_label = dashboard.find_child("SecurityBuildingCost_standard_security_post", true, false) as Label
-	security_purchase_button = dashboard.find_child("SelectSecurityBuildingButton_standard_security_post", true, false) as Button
-	if security_cost_label == null or not security_cost_label.text.contains("ALREADY INSTALLED") or security_purchase_button == null or not security_purchase_button.disabled:
-		_fail("A completed Security Building must remain recorded on its plot and block a duplicate installation.")
-		return
-	var security_next_arrow := dashboard.find_child("MarketplaceNextButton", true, false) as Button
-	security_next_arrow.emit_signal("pressed")
-	await process_frame
-	if str(dashboard.get_meta("current_security_design_id", "")) != "modern_security_post":
-		_fail("The Security Building marketplace arrows must navigate independently through all six building designs.")
-		return
-	security_preview = dashboard.find_child("SecurityBuilding3DPreview", true, false) as SubViewportContainer
-	if security_preview == null or not _has_valid_security_building_preview(security_preview, "modern_security_post"):
-		_fail("Selecting the Modern Security Post must replace the 3D preview with the correct building model.")
-		return
-	back_button = dashboard.find_child("ProjectBackButton", true, false) as Button
 	back_button.emit_signal("pressed")
 	await process_frame
 
@@ -651,61 +565,6 @@ func _has_valid_gate_3d_preview(container: SubViewportContainer, design_id: Stri
 		return false
 	return gate_model.find_children("*", "MeshInstance3D", true, false).size() >= 20
 
-
-func _has_valid_security_building_preview(container: SubViewportContainer, design_id: String) -> bool:
-	if not bool(container.get_meta("actual_3d_preview", false)) or not bool(container.get_meta("actual_walk_in_building", false)) or str(container.get_meta("security_building_design_id", "")) != design_id:
-		return false
-	var viewport := container.get_child(0) as SubViewport
-	if viewport == null or not viewport.own_world_3d or not viewport.transparent_bg:
-		return false
-	var model := viewport.find_child("SecurityBuildingPreviewModel", true, false) as Node3D
-	if model == null or str(model.get_meta("security_building_design_id", "")) != design_id:
-		return false
-	if not bool(model.get_meta("actual_walk_in_building", false)):
-		return false
-
-	var floor_collision: CollisionShape3D = null
-	var is_legacy_standard_post := design_id == "standard_security_post"
-	if is_legacy_standard_post:
-		var floor_body := model.find_child("InteriorFloor_CollisionBody", true, false) as StaticBody3D
-		floor_collision = floor_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if floor_body != null else null
-	else:
-		var foundation_stage := model.get_node_or_null("Stage_Foundations") as Node3D
-		var foundation_body := foundation_stage.get_node_or_null("SharedCollisionBody") as StaticBody3D if foundation_stage != null else null
-		floor_collision = foundation_body.get_node_or_null("InteriorFloor_Collision") as CollisionShape3D if foundation_body != null else null
-	if floor_collision == null or not (floor_collision.shape is BoxShape3D):
-		return false
-
-	var mesh_nodes := model.find_children("*", "MeshInstance3D", true, false)
-	var collision_bodies := model.find_children("*", "StaticBody3D", true, false)
-	if is_legacy_standard_post:
-		var hinge := model.find_child("DoorHinge", true, false) as Node3D
-		var door_leaf := model.find_child("DoorLeaf", true, false) as AnimatableBody3D
-		var door_collision := door_leaf.get_node_or_null("DoorCollision") as CollisionShape3D if is_instance_valid(door_leaf) else null
-		return (
-			float(model.get_meta("doorway_clear_width_metres", 0.0)) >= 0.90
-			and model.find_child("OpenDoorFrameLeft", true, false) != null
-			and is_instance_valid(hinge)
-			and is_instance_valid(door_collision)
-			and collision_bodies.size() >= 8
-			and mesh_nodes.size() >= 24
-			and mesh_nodes.size() < 55
-		)
-
-	if float(model.get_meta("doorway_clear_width_metres", 0.0)) < 1.5:
-		return false
-	if model.find_child("OpenDoorFrameLeft", true, false) == null:
-		return false
-	var glazing_collision := model.find_child("GlazedWindow_Collision", true, false) as CollisionShape3D
-	var shared_collision_bodies := model.find_children("SharedCollisionBody", "StaticBody3D", true, false)
-	return (
-		glazing_collision != null
-		and glazing_collision.shape is BoxShape3D
-		and collision_bodies.size() >= 4
-		and collision_bodies.size() <= 8
-		and shared_collision_bodies.size() >= 4
-		and mesh_nodes.size() >= 45
-	)
 
 func _has_valid_3d_preview(container: SubViewportContainer, design_id: String) -> bool:
 	if not bool(container.get_meta("actual_3d_preview", false)):
