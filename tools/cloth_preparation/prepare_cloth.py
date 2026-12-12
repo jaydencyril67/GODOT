@@ -487,6 +487,8 @@ def _merge_garment_resources(
         character_document.setdefault("accessors", []).append(new_accessor)
 
     for image in garment_document.get("images", []):
+        if "uri" in image:
+            raise PreparationError("The garment contains an external image. Embed its textures in the GLB first.")
         new_image = copy.deepcopy(image)
         if "bufferView" in new_image:
             new_image["bufferView"] += char_view_offset
@@ -510,6 +512,8 @@ def _merge_garment_resources(
 
     garment_mesh = copy.deepcopy(garment_document["meshes"][0])
     for primitive in garment_mesh.get("primitives", []):
+        primitive.pop("_prepared_normal_data", None)
+        primitive.pop("_prepared_tangent_data", None)
         attributes = primitive.get("attributes", {})
         for key, accessor_index in list(attributes.items()):
             if isinstance(accessor_index, int):
@@ -597,6 +601,22 @@ def _transform_positions_and_normals(
                 world[2] * scale[2] + translation[2],
             ))
 
+        tangent_index = attributes.get("TANGENT")
+        if isinstance(tangent_index, int):
+            tangents = _accessor_data(garment_document, garment_binary, tangent_index)
+            if len(tangents) != len(transformed):
+                raise PreparationError("Garment tangent count does not match its vertex count.")
+            transformed_tangents = []
+            for tangent in tangents:
+                direction = _normalise([
+                    tangent[0] / scale[0],
+                    tangent[1] / scale[1],
+                    tangent[2] / scale[2],
+                ])
+                transformed_tangents.append((direction[0], direction[1], direction[2], tangent[3]))
+            tangent_bytes = b"".join(struct.pack("<4f", *tangent) for tangent in transformed_tangents)
+            primitive["_prepared_tangent_data"] = tangent_bytes
+
         normal_index = attributes.get("NORMAL")
         if isinstance(normal_index, int):
             normals = _accessor_data(garment_document, garment_binary, normal_index)
@@ -613,6 +633,45 @@ def _transform_positions_and_normals(
             primitive["_prepared_normal_data"] = normal_bytes
         transformed_primitives.append((primitive, transformed))
     return transformed_primitives
+
+
+def _validate_prepared_output(path: Path, expected_skin_index: int) -> dict[str, Any]:
+    document, binary = _read_glb(path)
+    nodes = document.get("nodes", [])
+    prepared_nodes = [
+        node for node in nodes
+        if node.get("name") == "Prepared_TShirt"
+        and node.get("skin") == expected_skin_index
+        and isinstance(node.get("mesh"), int)
+    ]
+    if len(prepared_nodes) != 1:
+        raise PreparationError("The exported GLB does not contain exactly one prepared, skinned T-shirt node.")
+    mesh = document["meshes"][prepared_nodes[0]["mesh"]]
+    if len(mesh.get("primitives", [])) < 1:
+        raise PreparationError("The exported T-shirt mesh has no mesh parts.")
+
+    vertex_count = 0
+    for primitive in mesh["primitives"]:
+        attributes = primitive.get("attributes", {})
+        if not all(key in attributes for key in ("POSITION", "JOINTS_0", "WEIGHTS_0")):
+            raise PreparationError("The exported T-shirt is missing positions or movement weights.")
+        positions = _accessor_data(document, binary, attributes["POSITION"])
+        joints = _accessor_data(document, binary, attributes["JOINTS_0"])
+        weights = _accessor_data(document, binary, attributes["WEIGHTS_0"])
+        if not (len(positions) == len(joints) == len(weights)):
+            raise PreparationError("The exported T-shirt vertex, joint and weight counts do not match.")
+        for row in weights:
+            if abs(sum(row) - 1.0) > 1e-4:
+                raise PreparationError("The exported T-shirt contains weights that do not add up to one.")
+        vertex_count += len(positions)
+
+    return {
+        "prepared_garment_node_found": True,
+        "garment_uses_character_skin": True,
+        "garment_vertex_count": vertex_count,
+        "character_mesh_count": len(document.get("meshes", [])),
+        "skin_joint_count": len(document.get("skins", [])[expected_skin_index].get("joints", [])),
+    }
 
 
 def prepare_clothing(
@@ -721,6 +780,13 @@ def prepare_clothing(
                 len(positions), 5126, "VEC3",
             )
             new_garment_mesh["primitives"][primitive_index]["attributes"]["NORMAL"] = normal_accessor
+        tangent_data = source_primitive.get("_prepared_tangent_data")
+        if tangent_data:
+            tangent_accessor = _append_data(
+                prepared_character, prepared_binary, tangent_data,
+                len(positions), 5126, "VEC4",
+            )
+            new_garment_mesh["primitives"][primitive_index]["attributes"]["TANGENT"] = tangent_accessor
         total_transfer = transfer_report
 
     garment_output_node = {
@@ -745,6 +811,11 @@ def prepare_clothing(
         raise PreparationError("Output path must be different from the original shirt and character files.")
 
     _write_glb(output, prepared_character, prepared_binary)
+    try:
+        output_validation = _validate_prepared_output(output, skin_index)
+    except Exception:
+        output.unlink(missing_ok=True)
+        raise
     report = {
         "pipeline_version": "0.2.0",
         "output_file": str(output),
@@ -754,6 +825,7 @@ def prepare_clothing(
         "fit_method": "automatic torso fit using pelvis, neck and mid-upper-arm landmarks",
         "fit": fit,
         "weight_transfer": total_transfer,
+        "output_validation": output_validation,
         "output": {
             "contains_target_character": True,
             "contains_original_character_mesh": True,

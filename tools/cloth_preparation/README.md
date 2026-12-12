@@ -2,78 +2,81 @@
 
 The Cloth Preparation Engine is a developer tool for preparing Tencent-made clothing for Digital World's Human Factory.
 
-It lives in `tools/cloth_preparation/` and is separate from the running game. It does not add anything to the Android APK.
+It lives in `tools/cloth_preparation/`. It runs as a separate preparation tool, not inside the mobile game, so it adds nothing to the Android APK.
 
-## First version: safe GLB inspection
+## What version 0.2.0 does
 
-Version 0.1.0 can:
+The engine now has two jobs.
 
-- Check that the garment and character files are valid GLB 2.0 files.
-- Read mesh, vertex, triangle, material and texture counts from the file metadata.
-- Check whether the garment has bone movement weights.
-- Check whether its mesh is attached to a skeleton.
-- Compare garment bone names with the selected character's bone names.
-- Report whether Draco or WebP conversion may be needed for Godot.
-- Print a simple report and optionally save the same report as JSON.
+**Inspect**
+- Check whether clothing and character files are valid GLB 2.0 files.
+- Read mesh sizes, vertices, materials and textures.
+- Check whether the clothing already has movement weights and a skeleton.
+- Compare the clothing with the selected character.
 
-**This version does not move, resize, reshape, skin, or export clothing.** It never changes the original GLB files. The report will not mark a garment as ready for Human Factory just because its bone names match.
+**Prepare**
+- Read the target character's hip, neck and arm positions.
+- Resize and position a copy of the clothing around the character's upper body.
+- Copy movement weights from nearby points on the character's body to the clothing.
+- Connect the new clothing mesh to the same skeleton as the character.
+- Save a new GLB containing the character and prepared clothing.
+- Verify that the exported clothing has matching vertex, bone and weight data.
+
+The original Tencent shirt and original character files are read-only inputs. The engine writes a new output file.
 
 ## Run it from Termux
 
-Open Termux and go to the project folder:
+Open Termux and go to your project folder:
 
 ```bash
 cd ~/storage/shared/Download/GODOT-Git
 ```
 
-If Python is not installed:
+Install Python if it is not already installed:
 
 ```bash
 pkg install python
 ```
 
-Inspect the Tencent T-shirt against the male character:
+Create an output folder outside the game project:
 
 ```bash
-python tools/cloth_preparation/cloth_prepare.py inspect \
-  --garment assets/characters/realistic/T-shirt.glb \
-  --character assets/characters/realistic/Male.glb
+mkdir -p ~/cloth-prep-output
 ```
 
-Inspect it against the female character:
+Prepare the T-shirt for the male character:
 
 ```bash
-python tools/cloth_preparation/cloth_prepare.py inspect \
-  --garment assets/characters/realistic/T-shirt.glb \
-  --character assets/characters/realistic/Woman.glb
-```
-
-To save a full machine-readable report:
-
-```bash
-python tools/cloth_preparation/cloth_prepare.py inspect \
+python tools/cloth_preparation/prepare_cloth.py prepare \
   --garment assets/characters/realistic/T-shirt.glb \
   --character assets/characters/realistic/Male.glb \
-  --report cloth-prep-male-report.json
+  --output ~/cloth-prep-output/Male-Tshirt-candidate.glb
 ```
 
-The report file is created separately; the original clothing and character files are read-only inputs.
+Prepare it for the female character:
 
-## Development stages
+```bash
+python tools/cloth_preparation/prepare_cloth.py prepare \
+  --garment assets/characters/realistic/T-shirt.glb \
+  --character assets/characters/realistic/Woman.glb \
+  --output ~/cloth-prep-output/Female-Tshirt-candidate.glb
+```
 
-1. **Inspection (this version):** identify what the garment and target character contain.
-2. **Fit preparation:** align a copy of the garment to the character's neutral standing pose without changing the original.
-3. **Movement weights:** transfer suitable movement weights from the character body to the garment.
-4. **Skeleton binding:** connect the garment to the correct skeleton and verify the bind pose.
-5. **Motion checks:** test shoulders, arms, elbows and torso for stretching, clipping and exposed body parts.
-6. **Export:** produce a separate prepared GLB for Human Factory.
+Each command creates a new GLB and a JSON report next to it. The output is a test character with the prepared T-shirt attached to its skeleton. It includes the target character mesh so the first result can be checked in Godot without having to attach a separate clothing file by hand.
 
-Stages 2–6 are not implemented yet. They require real geometry and animation tests; this tool will report them honestly rather than pretending the work has been completed.
+## Important limitations
+
+This is the first automatic fitting and weight-transfer pass. It uses the target character's current neutral pose and nearby body points to estimate the clothing fit and movement weights. It will refuse extreme scale changes or a fit that remains too far from the body.
+
+A successful export is **not yet proof of a perfect fit**. The candidate still needs to be opened in Godot and tested through walking, running, arm movement and other character animations. Check for stretching, clipping, bulges and exposed body parts before using it in Human Factory.
+
+The initial output combines the character and clothing in one GLB for reliable first testing. This duplicates the character mesh in each test outfit; it is a validation format, not the final storage format for a full wardrobe.
 
 ## Tests
 
-Run the automated tests:
+Run all automated tests:
 
 ```bash
+python -m py_compile tools/cloth_preparation/cloth_prepare.py tools/cloth_preparation/prepare_cloth.py
 python -m unittest discover -s tools/cloth_preparation/tests -v
 ```

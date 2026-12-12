@@ -26,7 +26,7 @@ jobs:
   inspect-and-test:
     name: Test the cloth preparation tool
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -37,7 +37,7 @@ jobs:
           python-version: "3.12"
 
       - name: Check Python syntax
-        run: python -m py_compile tools/cloth_preparation/cloth_prepare.py
+        run: python -m py_compile tools/cloth_preparation/cloth_prepare.py tools/cloth_preparation/geometry_inspector.py tools/cloth_preparation/prepare_cloth.py
 
       - name: Run automated tests
         run: python -m unittest discover -s tools/cloth_preparation/tests -v
@@ -54,3 +54,23 @@ jobs:
       - name: Report real mesh positions and sizes
         run: |
           python -c 'import json,sys; sys.path.insert(0,"tools/cloth_preparation"); from geometry_inspector import inspect_mesh_geometry,compare_surface_proximity; print("T-SHIRT GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/T-shirt.glb"), indent=2)); print("MALE CHARACTER GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/Male.glb"), indent=2)); print("FEMALE CHARACTER GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/Woman.glb"), indent=2)); print("T-SHIRT TO MALE SURFACE DISTANCE"); print(json.dumps(compare_surface_proximity("assets/characters/realistic/T-shirt.glb","assets/characters/realistic/Male.glb"), indent=2)); print("T-SHIRT TO FEMALE SURFACE DISTANCE"); print(json.dumps(compare_surface_proximity("assets/characters/realistic/T-shirt.glb","assets/characters/realistic/Woman.glb"), indent=2))'
+
+      - name: Prepare T-shirt for male and female characters
+        run: |
+          mkdir -p "$RUNNER_TEMP/cloth-preparation"
+          python tools/cloth_preparation/prepare_cloth.py prepare \
+            --garment assets/characters/realistic/T-shirt.glb \
+            --character assets/characters/realistic/Male.glb \
+            --output "$RUNNER_TEMP/cloth-preparation/Male-Tshirt-candidate.glb"
+          python tools/cloth_preparation/prepare_cloth.py prepare \
+            --garment assets/characters/realistic/T-shirt.glb \
+            --character assets/characters/realistic/Woman.glb \
+            --output "$RUNNER_TEMP/cloth-preparation/Female-Tshirt-candidate.glb"
+
+      - name: Upload prepared candidate files for visual testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepared-cloth-candidates
+          path: ${{ runner.temp }}/cloth-preparation/
+          if-no-files-found: error
+          retention-days: 7
