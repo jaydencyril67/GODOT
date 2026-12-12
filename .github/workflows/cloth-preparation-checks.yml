@@ -1,0 +1,53 @@
+name: Cloth Preparation Checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/cloth_preparation/**"
+      - ".github/workflows/cloth-preparation-checks.yml"
+      - "assets/characters/realistic/*.glb"
+  pull_request:
+    paths:
+      - "tools/cloth_preparation/**"
+      - ".github/workflows/cloth-preparation-checks.yml"
+      - "assets/characters/realistic/*.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloth-preparation-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inspect-and-test:
+    name: Test the cloth preparation tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: false
+
+      - name: Check Python syntax
+        run: python -m py_compile tools/cloth_preparation/cloth_prepare.py
+
+      - name: Run automated tests
+        run: python -m unittest discover -s tools/cloth_preparation/tests -v
+
+      - name: Inspect the Tencent T-shirt against both Human Factory characters
+        run: |
+          python tools/cloth_preparation/cloth_prepare.py inspect \
+            --garment assets/characters/realistic/T-shirt.glb \
+            --character assets/characters/realistic/Male.glb
+          python tools/cloth_preparation/cloth_prepare.py inspect \
+            --garment assets/characters/realistic/T-shirt.glb \
+            --character assets/characters/realistic/Woman.glb
