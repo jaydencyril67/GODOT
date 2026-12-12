@@ -1,6 +1,7 @@
 extends SceneTree
 
 const EXPECTED_ANIMATION_COUNT := 20
+const EXPECTED_BONE_COUNT := 71
 
 
 func _initialize() -> void:
@@ -17,26 +18,43 @@ func _run_test() -> void:
 	root.add_child(factory)
 	await process_frame
 
-	if not _validate_active_character(factory, "DisplayedMaleCharacter", "male"):
+	var shared_animations: Dictionary = factory.get("_shared_worker_animations")
+	if shared_animations.size() != EXPECTED_ANIMATION_COUNT:
+		_fail("The Human Factory did not cache all 20 Worker animation clips.")
+		factory.queue_free()
+		return
+
+	if not _validate_active_character(factory, "DisplayedWorkerCharacter", "worker", false):
 		factory.queue_free()
 		return
 	if not _validate_preview_rotation(factory):
 		factory.queue_free()
 		return
 
-	factory.call("_show_character", true)
+	factory.call("_show_character", 1)
 	await process_frame
-	if not _validate_active_character(factory, "DisplayedFemaleCharacter", "female"):
+	if not _validate_active_character(factory, "DisplayedOfficeManCharacter", "office man", true):
+		factory.queue_free()
+		return
+
+	factory.call("_show_character", 2)
+	await process_frame
+	if not _validate_active_character(factory, "DisplayedOfficeWomanCharacter", "office woman", true):
 		factory.queue_free()
 		return
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | male_female_native_rigs=verified | 360_degree_preview=verified | imported_tencent_garment=verified | independent_garment_mesh=verified | shared_character_skin=verified | weighted_torso_and_arm_bones=verified | animation_ready=verified")
+	print("HUMAN_FACTORY_SHARED_WORKER_ANIMATION_SMOKE_TEST: PASS | three_character_assets=verified | shared_71_bone_rig=verified | shared_20_worker_clips=verified | office_character_meshes_preserved=verified | external_clothing_system=removed")
 	quit(0)
 
 
-func _validate_active_character(factory: Node, expected_root_name: String, label: String) -> bool:
+func _validate_active_character(
+	factory: Node,
+	expected_root_name: String,
+	label: String,
+	expects_shared_library: bool
+) -> bool:
 	var character := factory.get("_active_character") as Node3D
 	if character == null or not is_instance_valid(character):
 		_fail("The %s character did not load into the Human Factory." % label)
@@ -47,12 +65,12 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 
 	var animation_player := factory.get("_animation_player") as AnimationPlayer
 	if animation_player == null or not is_instance_valid(animation_player):
-		_fail("The %s character has no imported AnimationPlayer." % label)
+		_fail("The %s character has no AnimationPlayer." % label)
 		return false
 
 	var skeleton := _find_skeleton(character)
-	if skeleton == null or skeleton.get_bone_count() < 70:
-		_fail("The %s character is missing its 71-joint humanoid rig." % label)
+	if skeleton == null or skeleton.get_bone_count() != EXPECTED_BONE_COUNT:
+		_fail("The %s character is missing the shared 71-bone humanoid rig." % label)
 		return false
 	var body_mesh := _find_skinned_mesh(character)
 	if body_mesh == null:
@@ -60,99 +78,37 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		return false
 
 	var actual_animation_count := 0
-	var first_valid_animation: StringName = &""
 	for animation_name in animation_player.get_animation_list():
 		var short_name := _short_animation_name(animation_name).to_lower()
 		if short_name in ["rest", "reset"]:
 			continue
 		var animation := animation_player.get_animation(animation_name)
 		if animation == null or animation.get_track_count() == 0 or animation.length <= 0.0:
-			_fail("The %s GLB contains an empty or invalid native clip: %s" % [label, str(animation_name)])
+			_fail("The %s character has an empty or invalid shared clip: %s" % [label, str(animation_name)])
 			return false
 		actual_animation_count += 1
-		if first_valid_animation == &"":
-			first_valid_animation = animation_name
 
 	if actual_animation_count != EXPECTED_ANIMATION_COUNT:
-		_fail("Expected 20 embedded animations for %s, found %d." % [label, actual_animation_count])
+		_fail("Expected 20 playable clips for %s, found %d." % [label, actual_animation_count])
 		return false
-	if first_valid_animation == &"":
-		_fail("The %s GLB has no playable embedded animation." % label)
-		return false
-	animation_player.play(first_valid_animation, 0.0, 1.0)
-	if not animation_player.is_playing():
-		_fail("The %s GLB's native animation did not start." % label)
+	if not animation_player.has_animation("walk_loop") or not animation_player.has_animation("idle_loop"):
+		_fail("The %s character is missing the shared walk_loop or idle_loop." % label)
 		return false
 
-	if not _validate_equipped_t_shirt(factory, body_mesh, skeleton, label):
-		return false
-	return true
-
-
-func _validate_equipped_t_shirt(
-	factory: Node,
-	body_mesh: MeshInstance3D,
-	skeleton: Skeleton3D,
-	label: String
-) -> bool:
-	var garment := factory.get("_active_garment") as MeshInstance3D
-	if garment == null or not is_instance_valid(garment):
-		_fail("The Tencent white T-shirt was not equipped on the %s character." % label)
-		return false
-	if garment.mesh == null or garment.mesh.get_surface_count() != 1:
-		_fail("The %s T-shirt does not contain its imported single-surface garment mesh." % label)
-		return false
-	if garment.skin == null or garment.skin != body_mesh.skin:
-		_fail("The %s T-shirt is not using the character's existing Skin palette." % label)
-		return false
-	if garment.get_parent() != body_mesh.get_parent():
-		_fail("The %s T-shirt is not placed alongside the source skinned body mesh." % label)
-		return false
-	if garment.skeleton != garment.get_path_to(skeleton):
-		_fail("The %s T-shirt is not bound to the character's live Skeleton3D." % label)
-		return false
-	if str(garment.get_meta("clothing_source_path", "")) != "res://assets/characters/realistic/T-shirt.glb":
-		_fail("The %s garment did not originate from the Tencent T-shirt GLB." % label)
-		return false
-	if not bool(garment.get_meta("clothing_source_geometry_preserved", false)):
-		_fail("The %s imported garment geometry was not preserved." % label)
-		return false
-
-	var arrays := garment.mesh.surface_get_arrays(0)
-	var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-	var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
-	var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
-	if vertices.size() < 10000:
-		_fail("The %s imported T-shirt mesh lost too much source geometry." % label)
-		return false
-	if bones.size() != vertices.size() * 4 or weights.size() != vertices.size() * 4:
-		_fail("The %s T-shirt does not have four skeletal influences per vertex." % label)
-		return false
-
-	var bind_count := garment.skin.get_bind_count()
-	for vertex_index in range(vertices.size()):
-		var weight_sum := 0.0
-		for influence_index in range(4):
-			var array_index := vertex_index * 4 + influence_index
-			var bone_index := bones[array_index]
-			var weight := weights[array_index]
-			if weight < 0.0:
-				_fail("The %s T-shirt contains a negative skin weight." % label)
-				return false
-			if weight > 0.0 and (bone_index < 0 or bone_index >= bind_count):
-				_fail("The %s T-shirt references a bone outside the character Skin palette." % label)
-				return false
-			weight_sum += weight
-		if absf(weight_sum - 1.0) > 0.002:
-			_fail("The %s T-shirt has a vertex whose skin weights do not sum to one." % label)
+	if expects_shared_library:
+		if not bool(character.get_meta("shared_worker_animations", false)):
+			_fail("The %s character did not receive the Worker animation library." % label)
+			return false
+		if int(animation_player.get_meta("shared_worker_animation_count", 0)) != EXPECTED_ANIMATION_COUNT:
+			_fail("The %s character's shared animation library count is incorrect." % label)
+			return false
+		if int(animation_player.get_meta("shared_worker_animation_track_remap_count", 0)) <= 0:
+			_fail("The %s character's animation tracks were not retargeted to its skeleton." % label)
 			return false
 
-	var fit_scale: Vector3 = garment.get_meta("clothing_fit_scale", Vector3.ZERO)
-	if fit_scale.x <= 0.0 or fit_scale.y <= 0.0 or fit_scale.z <= 0.0:
-		_fail("The %s T-shirt has invalid garment fitting dimensions." % label)
-		return false
-	if not bool(garment.get_meta("clothing_skinned", false)):
-		_fail("The %s T-shirt is not marked as a skinned garment." % label)
+	animation_player.play("walk_loop", 0.0, 1.0)
+	if not animation_player.is_playing():
+		_fail("The %s character could not start the shared walk_loop." % label)
 		return false
 	return true
 
@@ -205,6 +161,6 @@ func _short_animation_name(animation_name: StringName) -> String:
 
 
 func _fail(message: String) -> void:
-	push_error("[HumanFactoryTencentTShirtSmoke] " + message)
-	print("HUMAN_FACTORY_TENCENT_TSHIRT_SMOKE_TEST: FAIL")
+	push_error("[HumanFactorySharedWorkerAnimationSmoke] " + message)
+	print("HUMAN_FACTORY_SHARED_WORKER_ANIMATION_SMOKE_TEST: FAIL")
 	quit(1)
