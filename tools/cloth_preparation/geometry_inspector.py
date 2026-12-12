@@ -312,8 +312,12 @@ def compare_surface_proximity(
     garment_points = _all_mesh_positions(garment_path)
     character_points = _all_mesh_positions(character_path)
     tree = _build_kd_tree(character_points, list(range(len(character_points))))
+    # A deterministic sample keeps this diagnostic quick on low-power devices
+    # and CI runners while still checking points across the entire garment.
+    sample_step = max(1, math.ceil(len(garment_points) / 2048))
+    sampled_points = garment_points[::sample_step]
     distances = []
-    for point in garment_points:
+    for point in sampled_points:
         best = [float("inf")]
         _nearest_distance_squared(point, character_points, tree, best)
         distances.append(math.sqrt(best[0]))
@@ -326,6 +330,7 @@ def compare_surface_proximity(
     thresholds = (0.005, 0.01, 0.02, 0.05, 0.10)
     return {
         "garment_vertex_count": len(garment_points),
+        "sampled_garment_vertex_count": len(sampled_points),
         "character_vertex_count": len(character_points),
         "nearest_character_vertex_distance": {
             "minimum": round(distances[0], 6),

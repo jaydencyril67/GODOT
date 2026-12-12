@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from geometry_inspector import inspect_mesh_geometry
+from geometry_inspector import compare_surface_proximity, inspect_mesh_geometry
 
 
 def make_glb(path: Path) -> None:
@@ -51,6 +51,15 @@ class GeometryInspectorTests(unittest.TestCase):
         self.assertEqual(bounds["minimum"], [4.0, 5.0, 6.0])
         self.assertEqual(bounds["maximum"], [5.0, 7.0, 6.0])
         self.assertEqual(bounds["dimensions"], [1.0, 2.0, 0.0])
+
+    def test_surface_distance_is_zero_for_same_mesh(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            file_path = Path(temp) / "triangle.glb"
+            make_glb(file_path)
+            report = compare_surface_proximity(file_path, file_path)
+        self.assertEqual(report["sampled_garment_vertex_count"], 3)
+        self.assertEqual(report["nearest_character_vertex_distance"]["maximum"], 0.0)
+
 
 
 if __name__ == "__main__":
