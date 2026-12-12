@@ -54,7 +54,7 @@ func _run_test() -> void:
 
 	factory.queue_free()
 	await process_frame
-	print("HUMAN_FACTORY_SHARED_WORKER_ANIMATION_SMOKE_TEST: PASS | three_character_assets=verified | shared_71_bone_rig=verified | shared_20_worker_clips=verified | office_character_meshes_preserved=verified | external_clothing_system=removed")
+	print("HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS | three_character_assets=verified | shared_71_bone_rig=verified | shared_20_worker_clips=verified | office_character_meshes_preserved=verified | external_clothing_system=removed")
 	quit(0)
 
 
