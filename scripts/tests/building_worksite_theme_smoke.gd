@@ -52,7 +52,7 @@ func _run_worksite_theme_smoke_test() -> void:
 	if not bool(shell_root.get_meta("standard_worksite_shell", false)) or str(shell_root.get_meta("worksite_layout", "")) != "phone_creation_split_preview_controls" or str(progress_region.get_meta("worksite_mode", "")) != "single_stage_configuration":
 		_fail("The Building Worksite must identify its Phone Creation-style shell while remaining a single-stage configurator.")
 		return
-	if header.get_child_count() != 2 or header.get_child(0) != back_control or header.get_child(1) != progress_region or workspace.get_child_count() != 2 or not bool(preview_region.get_meta("configuration_preview_only", false)) or configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+	if header.get_child_count() != 3 or header.get_child(0) != back_control or header.get_child(2) != progress_region or not bool((header.get_child(1) as Control).size_flags_horizontal & Control.SIZE_EXPAND_FILL) or workspace.get_child_count() != 2 or not bool(preview_region.get_meta("configuration_preview_only", false)) or configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The page must retain the Phone Creation header, split preview/control workspace and scrollable control column.")
 		return
 	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer:
