@@ -901,7 +901,15 @@ func _build_configuration_controls() -> void:
 	actions_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	actions_row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	configuration_stack.add_child(actions_row)
+
+	var worksite_footer := VBoxContainer.new()
+	worksite_footer.name = "WorksiteFooter"
+	worksite_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	worksite_footer.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	worksite_footer.add_theme_constant_override("separation", 0)
+	worksite_footer.set_meta("worksite_role", "configuration_actions")
+	configuration_stack.add_child(worksite_footer)
+	worksite_footer.add_child(actions_row)
 
 	cancel_button = _button("CANCEL", false, TEXT_MUTED)
 	cancel_button.name = "BuildingWorksiteCancelButton"
