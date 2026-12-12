@@ -294,7 +294,7 @@ func _run_building_worksite_test() -> void:
 	var top_bar := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var component_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
-	var worksite_workspace := worksite.find_child("BuildingWorksiteWorkspace", true, false) as HBoxContainer
+	var worksite_workspace := worksite.find_child("BuildingWorksiteWorkspace", true, false) as BoxContainer
 	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
 	var preview_container := worksite.find_child("BuildingPreviewViewportContainer", true, false) as SubViewportContainer
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
