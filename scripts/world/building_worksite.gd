@@ -35,7 +35,13 @@ class GlassArrowButton extends Button:
 
 	func _ready() -> void:
 		focus_mode = Control.FOCUS_NONE
-		flat = true
+		flat = false
+		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+			var transparent_style := StyleBoxFlat.new()
+			transparent_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+			transparent_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+			transparent_style.set_border_width_all(0)
+			add_theme_stylebox_override(state, transparent_style)
 		custom_minimum_size = Vector2(54.0, 54.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		queue_redraw()
@@ -820,6 +826,7 @@ func _build_shell() -> void:
 	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_region.size_flags_stretch_ratio = 1.12
 	preview_region.set_meta("live_building_preview", true)
+	preview_region.set_meta("configuration_preview_only", true)
 	workspace.add_child(preview_region)
 	_build_building_preview()
 
@@ -864,7 +871,7 @@ func _build_building_preview() -> void:
 	preview_viewport = SubViewport.new()
 	preview_viewport.name = "BuildingPreviewViewport"
 	preview_viewport.size = Vector2i(640, 480)
-	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	preview_container.add_child(preview_viewport)
 	preview_region.add_child(preview_container)
 
@@ -921,11 +928,11 @@ func _build_building_preview() -> void:
 	stage_material.albedo_color = Color("#393C3D")
 	stage_material.roughness = 0.92
 	stage.material_override = stage_material
-	preview_model_root.add_child(stage)
+	preview_world.add_child(stage)
 
 	preview_caption = Label.new()
 	preview_caption.name = "BuildingPreviewCaption"
-	preview_caption.text = "LIVE BUILDING PREVIEW"
+	preview_caption.text = "BUILDING PREVIEW"
 	preview_caption.anchor_left = 0.0
 	preview_caption.anchor_top = 0.0
 	preview_caption.anchor_right = 1.0
@@ -1101,6 +1108,7 @@ func _refresh_building_preview() -> void:
 	set_meta("building_preview_depth_metres", roundi(building_depth_metres))
 	set_meta("building_preview_body_type", selected_building_body_type)
 	set_meta("building_preview_balcony_enabled", selected_balcony_enabled)
+	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _build_configuration_controls() -> void:
 	if not is_instance_valid(selection_scroll):
@@ -1176,6 +1184,7 @@ func _build_configuration_controls() -> void:
 	configuration_buttons.append(vertical_access_button)
 
 	var roof_access_button := _create_configuration_button("BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info)
+	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
 	component_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
