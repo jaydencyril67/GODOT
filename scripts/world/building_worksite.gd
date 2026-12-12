@@ -819,7 +819,7 @@ func _build_shell() -> void:
 	frame_container.add_child(page_root)
 	main_content = page_root
 
-	workspace = HBoxContainer.new()
+	workspace = BoxContainer.new()
 	workspace.name = "BuildingWorksiteWorkspace"
 	workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
