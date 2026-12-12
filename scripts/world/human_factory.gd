@@ -293,7 +293,7 @@ func _show_character(character_index: int) -> void:
 				_switch_button.text = "NEXT: OFFICE WOMAN"
 			_:
 				_switch_button.text = "NEXT: WORKER"
-			_switch_button.disabled = true
+		_switch_button.disabled = true
 	if _character_status_label != null:
 		_character_status_label.text = "Loading %s..." % character_title.to_lower()
 
