@@ -198,6 +198,41 @@ def _bounds(points: list[tuple[float, float, float]]) -> dict[str, Any] | None:
     }
 
 
+def _height_profile(points: list[tuple[float, float, float]], bands: int = 10) -> list[dict[str, Any]]:
+    if not points:
+        return []
+    low = min(point[1] for point in points)
+    high = max(point[1] for point in points)
+    span = high - low
+    if span <= 1e-9:
+        return []
+    result = []
+    for band in range(bands):
+        start = low + span * band / bands
+        end = low + span * (band + 1) / bands
+        selected = [
+            point for point in points
+            if start <= point[1] < end or (band == bands - 1 and point[1] <= end)
+        ]
+        if not selected:
+            result.append({"band": band, "vertex_count": 0})
+            continue
+        result.append({
+            "band": band,
+            "height_range": [round(start, 6), round(end, 6)],
+            "vertex_count": len(selected),
+            "x_range": [
+                round(min(point[0] for point in selected), 6),
+                round(max(point[0] for point in selected), 6),
+            ],
+            "z_range": [
+                round(min(point[2] for point in selected), 6),
+                round(max(point[2] for point in selected), 6),
+            ],
+        })
+    return result
+
+
 def inspect_mesh_geometry(path: str | Path) -> dict[str, Any]:
     doc, binary = _read_glb(path)
     nodes = doc.get("nodes", [])
@@ -254,7 +289,33 @@ def inspect_mesh_geometry(path: str | Path) -> dict[str, Any]:
             "skin_index": node.get("skin"),
             "local_transform_matrix": [round(value, 6) for value in matrices[node_index]],
             "bounds": _bounds(local_points),
+            "height_profile": _height_profile(local_points),
             "primitives": primitive_reports,
+        })
+
+    skin_reports = []
+    for skin_index, skin in enumerate(doc.get("skins", [])):
+        joints = []
+        for joint_index, node_index in enumerate(skin.get("joints", [])):
+            if not isinstance(node_index, int) or node_index < 0 or node_index >= len(nodes):
+                continue
+            node = nodes[node_index]
+            joints.append({
+                "joint_index": joint_index,
+                "node_index": node_index,
+                "name": str(node.get("name") or f"Node {node_index}"),
+                "translation": node.get("translation", [0.0, 0.0, 0.0]),
+                "parent_index": next(
+                    (parent_index for parent_index, parent in enumerate(nodes)
+                     if node_index in parent.get("children", [])),
+                    None,
+                ),
+            })
+        skin_reports.append({
+            "skin_index": skin_index,
+            "name": str(skin.get("name") or f"Skin {skin_index + 1}"),
+            "joint_count": len(joints),
+            "joints": joints,
         })
 
     return {
@@ -262,5 +323,7 @@ def inspect_mesh_geometry(path: str | Path) -> dict[str, Any]:
         "mesh_node_count": len(mesh_reports),
         "total_vertex_count": len(all_points),
         "overall_bounds": _bounds(all_points),
+        "height_profile": _height_profile(all_points),
+        "skins": skin_reports,
         "mesh_nodes": mesh_reports,
     }
