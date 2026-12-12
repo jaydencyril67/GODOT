@@ -50,3 +50,7 @@ jobs:
           python tools/cloth_preparation/cloth_prepare.py inspect \
             --garment assets/characters/realistic/T-shirt.glb \
             --character assets/characters/realistic/Woman.glb
+
+      - name: Report real mesh positions and sizes
+        run: |
+          python -c 'import json,sys; sys.path.insert(0,"tools/cloth_preparation"); from geometry_inspector import inspect_mesh_geometry; print("T-SHIRT GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/T-shirt.glb"), indent=2)); print("MALE CHARACTER GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/Male.glb"), indent=2)); print("FEMALE CHARACTER GEOMETRY"); print(json.dumps(inspect_mesh_geometry("assets/characters/realistic/Woman.glb"), indent=2))'
