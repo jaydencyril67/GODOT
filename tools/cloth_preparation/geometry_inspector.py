@@ -212,7 +212,7 @@ def _height_profile(points: list[tuple[float, float, float]], bands: int = 10) -
         end = low + span * (band + 1) / bands
         selected = [
             point for point in points
-            if start <= point[1] < end or (band == bands - 1 and point[1] <= end)
+            if start <= point[1] < end or (band == bands - 1 and start <= point[1] <= end)
         ]
         if not selected:
             result.append({"band": band, "vertex_count": 0})
@@ -305,6 +305,11 @@ def inspect_mesh_geometry(path: str | Path) -> dict[str, Any]:
                 "node_index": node_index,
                 "name": str(node.get("name") or f"Node {node_index}"),
                 "translation": node.get("translation", [0.0, 0.0, 0.0]),
+                "world_position": [
+                    round(matrices[node_index][12], 6),
+                    round(matrices[node_index][13], 6),
+                    round(matrices[node_index][14], 6),
+                ],
                 "parent_index": next(
                     (parent_index for parent_index, parent in enumerate(nodes)
                      if node_index in parent.get("children", [])),
