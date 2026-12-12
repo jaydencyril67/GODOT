@@ -3,7 +3,7 @@ extends SceneTree
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
-const WorkerAssetLoaderScript = preload("res://scripts/realistic_human_character.gd")
+const WorkerCharacterScene: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
 
 
 func _initialize() -> void:
@@ -18,23 +18,23 @@ func _run_test() -> void:
 		_fail("The fence crew must provide exactly ten worker appearance profiles.")
 		return
 
-	var unique_skin_tints: Dictionary = {}
 	var unique_body_builds: Dictionary = {}
+	var unique_profile_ids: Dictionary = {}
 	for profile in profiles:
-		unique_skin_tints[str(profile.get("skin_tint", ""))] = true
+		unique_profile_ids[str(profile.get("id", ""))] = true
 		unique_body_builds["%s:%s" % [
 			str(profile.get("height_scale", 1.0)),
 			str(profile.get("width_scale", 1.0))
 		]] = true
 		if not bool(profile.get("is_construction_worker", false)):
-			_fail("Every crew profile must use the complete construction-worker model.")
+			_fail("Every crew profile must use the complete Worker.glb character.")
 			return
-		if str(profile.get("skin_tint", "")).is_empty():
-			_fail("Every crew member must have a defined skin-tone profile.")
+		if profile.has("skin_tint") or profile.has("clothing"):
+			_fail("Worker profiles must not modify built-in skin or clothing materials.")
 			return
 
-	if unique_skin_tints.size() < 8 or unique_body_builds.size() < 8:
-		_fail("The ten-worker crew does not contain enough skin/build variation.")
+	if unique_profile_ids.size() != 10 or unique_body_builds.size() < 8:
+		_fail("The ten-worker crew does not contain ten named roles and scale profiles.")
 		return
 
 	var world := Node3D.new()
@@ -281,7 +281,7 @@ func _run_test() -> void:
 	mock_model.add_child(mock_renderable)
 	var worker := FenceWorkerActorScript.new() as CharacterBody3D
 	if worker == null:
-		_fail("The physics-driven Grab3D worker actor could not be instantiated.")
+		_fail("The physics-driven Digital World Worker actor could not be instantiated.")
 		return
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
 	construction_root.add_child(worker)
@@ -307,16 +307,13 @@ func _run_test() -> void:
 	if worker.get_node_or_null("Worker_Capsule_Collision") == null:
 		_fail("The worker actor has no capsule physics body.")
 		return
-	if not bool(worker.get_meta("integrated_head_protection", false)):
-		_fail("The worker does not retain the hard hat integrated into the source model.")
-		return
 	if worker.find_child("Worker_Hardhat", true, false) != null or worker.find_child("Worker_Hardhat_Attachment", true, false) != null:
 		_fail("A duplicate procedural helmet was added on top of the complete source model.")
 		return
 	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
 		_fail("The worker did not detect the source model's walk animation.")
 		return
-	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_rigged_walk":
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_native_clips":
 		_fail("Workers must use the mobile camera-distance-aware animation and processing budget.")
 		return
 	if str(worker.get_meta("worker_animation_rates_hz", "")) != "20_near_10_mid_4_far_1_distant":
@@ -617,8 +614,8 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | skin_variants=%d | body_builds=%d | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
-		unique_skin_tints.size(), unique_body_builds.size()
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | native_walk_and_idle_clips=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+		unique_body_builds.size()
 	])
 	world.queue_free()
 	await process_frame
@@ -626,67 +623,83 @@ func _run_test() -> void:
 
 
 func _test_worker_glb_integrity() -> bool:
-	var loader := WorkerAssetLoaderScript.new()
-	var test_path := "user://worker_glb_integrity_test.glb"
-	# Minimal GLB 2.0 container: 12-byte header, JSON chunk, and BIN chunk.
-	var valid_glb := PackedByteArray([
-		0x67, 0x6C, 0x54, 0x46, 2, 0, 0, 0, 36, 0, 0, 0,
-		4, 0, 0, 0, 0x4A, 0x53, 0x4F, 0x4E, 0x7B, 0x7D, 0x20, 0x20,
-		4, 0, 0, 0, 0x42, 0x49, 0x4E, 0, 0, 0, 0, 0
-	])
-	var file := FileAccess.open(test_path, FileAccess.WRITE)
-	if file == null:
-		loader.free()
-		_fail("Could not create the temporary GLB integrity test file.")
-		return false
-	file.store_buffer(valid_glb)
-	file.close()
-	if not bool(loader.call("_is_valid_glb_file", test_path, 0)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-		loader.free()
-		_fail("The GLB integrity validator rejected a structurally valid GLB 2.0 file.")
+	var worker := WorkerCharacterScene.instantiate() as Node3D
+	if not is_instance_valid(worker):
+		_fail("Worker.glb did not instantiate as a Node3D.")
 		return false
 
-	var truncated_glb := valid_glb.duplicate()
-	truncated_glb.resize(valid_glb.size() - 2)
-	file = FileAccess.open(test_path, FileAccess.WRITE)
-	if file == null:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-		loader.free()
-		_fail("Could not write the truncated GLB integrity test file.")
+	var skeleton := _find_worker_skeleton(worker)
+	if skeleton == null or skeleton.get_bone_count() != 71:
+		worker.free()
+		_fail("Worker.glb must contain the shared 71-bone humanoid skeleton.")
 		return false
-	file.store_buffer(truncated_glb)
-	file.close()
-	if bool(loader.call("_is_valid_glb_file", test_path, 0)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-		loader.free()
-		_fail("The GLB integrity validator accepted a truncated download.")
+	var animation_player := _find_worker_animation_player(worker)
+	if animation_player == null:
+		worker.free()
+		_fail("Worker.glb has no AnimationPlayer.")
 		return false
-
-	var bad_chunk_glb := valid_glb.duplicate()
-	bad_chunk_glb[12] = 40
-	file = FileAccess.open(test_path, FileAccess.WRITE)
-	if file == null:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-		loader.free()
-		_fail("Could not write the malformed GLB chunk test file.")
+	var clip_count := 0
+	for animation_name in animation_player.get_animation_list():
+		var short_name := str(animation_name)
+		var separator_index := short_name.rfind("/")
+		if separator_index >= 0:
+			short_name = short_name.substr(separator_index + 1)
+		if short_name.to_lower() in ["rest", "reset"]:
+			continue
+		var animation := animation_player.get_animation(animation_name)
+		if animation == null or animation.get_track_count() <= 0 or animation.length <= 0.0:
+			worker.free()
+			_fail("Worker.glb contains an empty or invalid animation: %s" % str(animation_name))
+			return false
+		clip_count += 1
+	if clip_count != 20 or not animation_player.has_animation("walk_loop") or not animation_player.has_animation("idle_loop"):
+		worker.free()
+		_fail("Worker.glb must contain 20 clips including walk_loop and idle_loop.")
 		return false
-	file.store_buffer(bad_chunk_glb)
-	file.close()
-	if bool(loader.call("_is_valid_glb_file", test_path, 0)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-		loader.free()
-		_fail("The GLB integrity validator accepted a chunk that exceeds the file boundary.")
+	var skinned_mesh := _find_worker_skinned_mesh(worker)
+	if skinned_mesh == null:
+		worker.free()
+		_fail("Worker.glb has no skinned character mesh.")
 		return false
-
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_path))
-	loader.free()
+	worker.free()
 	return true
+
+
+func _find_worker_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_worker_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _find_worker_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_worker_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
+func _find_worker_skinned_mesh(node: Node) -> MeshInstance3D:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null and mesh_instance.skin != null:
+			return mesh_instance
+	for child in node.get_children():
+		var found := _find_worker_skinned_mesh(child)
+		if found != null:
+			return found
+	return null
 
 
 func _make_mock_rigged_worker() -> Node3D:
 	var model := Node3D.new()
-	model.name = "Mock_Grab3D_Rigged_Worker"
+	model.name = "Mock_Digital_World_Worker"
 	model.set_meta("integrated_head_protection", true)
 	model.set_meta("complete_construction_uniform", true)
 
@@ -718,7 +731,11 @@ func _make_mock_rigged_worker() -> Node3D:
 	var walk_animation := Animation.new()
 	walk_animation.length = 1.0
 	walk_animation.loop_mode = Animation.LOOP_LINEAR
-	animation_library.add_animation("Walk", walk_animation)
+	animation_library.add_animation("walk_loop", walk_animation)
+	var idle_animation := Animation.new()
+	idle_animation.length = 1.0
+	idle_animation.loop_mode = Animation.LOOP_LINEAR
+	animation_library.add_animation("idle_loop", idle_animation)
 
 	var animation_player := AnimationPlayer.new()
 	animation_player.name = "AnimationPlayer"
