@@ -1636,22 +1636,16 @@ func _cache_worker_animations() -> void:
 		return
 
 	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	var formal_walk_fallback := ""
 	for animation_name in _animation_player.get_animation_list():
 		var short_name := str(animation_name)
 		var separator_index := short_name.rfind("/")
 		if separator_index >= 0:
 			short_name = short_name.substr(separator_index + 1)
 		short_name = short_name.to_lower()
-		if short_name == "walk_loop":
+		if short_name == "walk":
 			_walk_animation_name = str(animation_name)
-		elif short_name == "walk_formal_loop":
-			formal_walk_fallback = str(animation_name)
-		elif short_name == "idle_loop":
+		elif short_name == "idle":
 			_idle_animation_name = str(animation_name)
-
-	if _walk_animation_name.is_empty():
-		_walk_animation_name = formal_walk_fallback
 	for animation_name in [_walk_animation_name, _idle_animation_name]:
 		if animation_name.is_empty():
 			continue

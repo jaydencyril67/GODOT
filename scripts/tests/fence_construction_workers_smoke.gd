@@ -639,8 +639,8 @@ func _test_worker_glb_integrity() -> bool:
 		_fail("Worker.glb has no AnimationPlayer.")
 		return false
 	var clip_count := 0
-	var has_walk_loop := false
-	var has_idle_loop := false
+	var has_walk_animation := false
+	var has_idle_animation := false
 	for animation_name in animation_player.get_animation_list():
 		var short_name := str(animation_name)
 		var separator_index := short_name.rfind("/")
@@ -654,12 +654,11 @@ func _test_worker_glb_integrity() -> bool:
 			_fail("Worker.glb contains an empty or invalid animation: %s" % str(animation_name))
 			return false
 		clip_count += 1
-		has_walk_loop = has_walk_loop or short_name.to_lower() == "walk_loop"
-		has_idle_loop = has_idle_loop or short_name.to_lower() == "idle_loop"
-	print("[WorkerGLB] imported_animation_names=", animation_player.get_animation_list(), " valid_clips=", clip_count, " walk_loop=", has_walk_loop, " idle_loop=", has_idle_loop)
-	if clip_count != 20 or not has_walk_loop or not has_idle_loop:
+		has_walk_animation = has_walk_animation or short_name.to_lower() == "walk"
+		has_idle_animation = has_idle_animation or short_name.to_lower() == "idle"
+	if clip_count != 20 or not has_walk_animation or not has_idle_animation:
 		worker.free()
-		_fail("Worker.glb must contain 20 clips including walk_loop and idle_loop.")
+		_fail("Worker.glb must contain 20 clips including imported walk and idle animations.")
 		return false
 	var skinned_mesh := _find_worker_skinned_mesh(worker)
 	if skinned_mesh == null:
@@ -736,11 +735,11 @@ func _make_mock_rigged_worker() -> Node3D:
 	var walk_animation := Animation.new()
 	walk_animation.length = 1.0
 	walk_animation.loop_mode = Animation.LOOP_LINEAR
-	animation_library.add_animation("walk_loop", walk_animation)
+	animation_library.add_animation("walk", walk_animation)
 	var idle_animation := Animation.new()
 	idle_animation.length = 1.0
 	idle_animation.loop_mode = Animation.LOOP_LINEAR
-	animation_library.add_animation("idle_loop", idle_animation)
+	animation_library.add_animation("idle", idle_animation)
 
 	var animation_player := AnimationPlayer.new()
 	animation_player.name = "AnimationPlayer"

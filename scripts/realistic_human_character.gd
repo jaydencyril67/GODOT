@@ -51,6 +51,8 @@ func begin_loading() -> void:
 		return
 
 	var valid_animation_count := 0
+	var has_walk_animation := false
+	var has_idle_animation := false
 	for animation_name in animation_player.get_animation_list():
 		var short_name := _short_animation_name(animation_name).to_lower()
 		if short_name in ["rest", "reset"]:
@@ -58,10 +60,12 @@ func begin_loading() -> void:
 		var animation := animation_player.get_animation(animation_name)
 		if animation != null and animation.get_track_count() > 0 and animation.length > 0.0:
 			valid_animation_count += 1
-	if valid_animation_count != EXPECTED_ANIMATION_COUNT:
+			has_walk_animation = has_walk_animation or short_name == "walk"
+			has_idle_animation = has_idle_animation or short_name == "idle"
+	if valid_animation_count != EXPECTED_ANIMATION_COUNT or not has_walk_animation or not has_idle_animation:
 		worker_scene.free()
 		load_failed.emit(
-			"Worker.glb must provide exactly 20 playable animation clips; found %d." % valid_animation_count
+			"Worker.glb must provide 20 playable clips including imported walk and idle; found %d." % valid_animation_count
 		)
 		return
 

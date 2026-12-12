@@ -87,8 +87,8 @@ func _validate_active_character(
 		return false
 
 	var actual_animation_count := 0
-	var has_walk_loop := false
-	var has_idle_loop := false
+	var has_walk_animation := false
+	var has_idle_animation := false
 	for animation_name in animation_player.get_animation_list():
 		var short_name := _short_animation_name(animation_name).to_lower()
 		if short_name in ["rest", "reset"]:
@@ -98,14 +98,14 @@ func _validate_active_character(
 			_fail("The %s character has an empty or invalid shared clip: %s" % [label, str(animation_name)])
 			return false
 		actual_animation_count += 1
-		has_walk_loop = has_walk_loop or short_name == "walk_loop"
-		has_idle_loop = has_idle_loop or short_name == "idle_loop"
+		has_walk_animation = has_walk_animation or short_name == "walk"
+		has_idle_animation = has_idle_animation or short_name == "idle"
 
 	if actual_animation_count != EXPECTED_ANIMATION_COUNT:
 		_fail("Expected 20 playable clips for %s, found %d." % [label, actual_animation_count])
 		return false
-	if not has_walk_loop or not has_idle_loop:
-		_fail("The %s character is missing the shared walk_loop or idle_loop." % label)
+	if not has_walk_animation or not has_idle_animation:
+		_fail("The %s character is missing the shared walk or idle." % label)
 		return false
 
 	if expects_shared_library:
@@ -121,15 +121,15 @@ func _validate_active_character(
 
 	var walk_animation_name: StringName = &""
 	for animation_name in animation_player.get_animation_list():
-		if _short_animation_name(animation_name).to_lower() == "walk_loop":
+		if _short_animation_name(animation_name).to_lower() == "walk":
 			walk_animation_name = animation_name
 			break
 	if walk_animation_name == &"":
-		_fail("The %s character has no resolvable walk_loop animation name." % label)
+		_fail("The %s character has no resolvable walk animation name." % label)
 		return false
 	animation_player.play(walk_animation_name, 0.0, 1.0)
 	if not animation_player.is_playing():
-		_fail("The %s character could not start the shared walk_loop." % label)
+		_fail("The %s character could not start the shared walk." % label)
 		return false
 	return true
 
