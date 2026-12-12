@@ -1,0 +1,93 @@
+name: Building Worksite and Facade Regression
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/world/test_factory.gd"
+      - "scripts/world/skyscraper_facade_builder.gd"
+      - "scripts/tests/skyscraper_facade_panel_material_smoke.gd"
+      - "scripts/world/architectural_glass_library.gd"
+      - "shaders/architectural_glass.gdshader"
+      - "scripts/world/test_factory_elevator_system.gd"
+      - "scripts/world/building_engine.gd"
+      - "scripts/world/building_worksite.gd"
+      - "scripts/tests/building_worksite_smoke.gd"
+      - "scripts/tests/building_worksite_theme_smoke.gd"
+      - "scripts/tests/building_internal_layout_smoke.gd"
+      - "scripts/world/building_internal_layout.gd"
+      - "scripts/tests/test_factory_smoke.gd"
+      - "scripts/tests/test_factory_lobby_facade_regression.gd"
+      - "scripts/tests/conventional_window_orientation_smoke.gd"
+      - "scripts/tests/test_factory_elevator_cabin_occlusion_smoke.gd"
+      - "scripts/digitalworld_game.gd"
+      - "scenes/test_factory.tscn"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-factory-facade-alignment:
+    name: Test Factory facade pier and window alignment regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Test Factory full-height facade piers stay between every long-elevation window
+      script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
+      pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+      log_name: test-factory-facade-alignment.log
+
+  test-factory-lobby-facade-coverage:
+    name: Test Factory room-owned facade coverage regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Every room gets an aligned facade window or entrance opening on the compact multi-floor configuration
+      script_path: scripts/tests/test_factory_lobby_facade_regression.gd
+      pass_marker: "TEST_FACTORY_LOBBY_FACADE_REGRESSION: PASS"
+      log_name: test-factory-lobby-facade-regression.log
+
+  test-factory-flat-ceiling:
+    name: Test Factory flat ceiling and merged wall geometry regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Test Factory plain flat ceiling joins full-height walls in one shared mesh
+      script_path: scripts/tests/test_factory_smoke.gd
+      pass_marker: "TEST_FACTORY_SMOKE_TEST: PASS"
+      log_name: test-factory-flat-ceiling.log
+
+  building-internal-layout-smoke:
+    name: Internal elevator, staircase and corridor layout regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Internal elevator, staircase and corridor layout regression
+      script_path: scripts/tests/building_internal_layout_smoke.gd
+      pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+      log_name: building-internal-layout-smoke.log
+
+  conventional-window-interior-orientation:
+    name: Conventional window hardware faces room interior
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Conventional window handles face the room interior on all four elevations
+      script_path: scripts/tests/conventional_window_orientation_smoke.gd
+      pass_marker: "CONVENTIONAL_WINDOW_ORIENTATION_SMOKE_TEST: PASS"
+      log_name: conventional-window-orientation.log
+
+  skyscraper-facade-panel-material:
+    name: Skyscraper window panels match shared transparent reflective glass finish
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Skyscraper closed window modules use the shared transparent reflective architectural-glass material
+      script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+      pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+      log_name: skyscraper-facade-panel-material.log
+
+  building-worksite-ui-smoke:
+    name: Building Worksite complete custom UI theme regression
+    uses: ./.github/workflows/godot-smoke-test.yml
+    with:
+      test_name: Building Worksite custom buttons, sliders, cards, dropdowns and modal controls
+      script_path: scripts/tests/building_worksite_theme_smoke.gd
+      pass_marker: "BUILDING_WORKSITE_THEME_SMOKE_TEST: PASS"
+      log_name: building-worksite-ui-smoke.log
