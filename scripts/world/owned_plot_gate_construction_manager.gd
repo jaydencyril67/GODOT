@@ -369,7 +369,7 @@ func _begin_worker_loading() -> void:
 	if not is_instance_valid(_worker_loader):
 		_workers_failed = true
 		set_meta("worker_asset_status", "worker_asset_loader_unavailable")
-		push_warning("[OwnedPlotGate] The shared realistic-human asset loader could not be created.")
+		push_warning("[OwnedPlotGate] The local Worker.glb loader could not be created.")
 		return
 	_worker_loader.name = "Shared_Gate_Installation_Worker_Loader"
 	_worker_loader.set("start_on_ready", false)
@@ -389,7 +389,7 @@ func _on_worker_asset_status(message: String) -> void:
 func _on_workers_failed(message: String) -> void:
 	_workers_loading = false
 	_workers_failed = true
-	set_meta("worker_asset_status", "asset_download_failed")
+	set_meta("worker_asset_status", "asset_load_failed")
 	set_meta("worker_asset_error", message)
 	push_warning("[OwnedPlotGate] Gate installation worker assets failed: " + message)
 
@@ -399,7 +399,7 @@ func _on_workers_loaded() -> void:
 		_workers_loading = false
 		_workers_failed = true
 		return
-	# The shared character download can finish after a short installation has
+	# The local character scene can finish loading after a short installation has
 	# already completed or the pending project has otherwise been cleared.
 	# Never leave late-arriving workers on the campus after that hand-off.
 	if _pending.is_empty():
