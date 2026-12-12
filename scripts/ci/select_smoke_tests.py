@@ -203,6 +203,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
         "scripts/world/fence_worker_profiles.gd",
+        "scripts/realistic_human_character.gd",
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
         "scripts/world/owned_plot_gate_assets.gd",
