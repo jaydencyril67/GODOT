@@ -421,7 +421,7 @@ def print_report(report: dict[str, Any]) -> None:
     print(f"  Meshes: {garment['mesh_count']} | Mesh parts: {garment['mesh_node_count']}")
     print(f"  Vertices: {garment['vertex_count_from_accessors']:,}")
     print(f"  Estimated triangles: {garment['estimated_triangle_count']:,}")
-    print(f"  Materials: {garment['material_count']} | Textures: {character['texture_count']}")
+    print(f"  Materials: {garment['material_count']} | Textures: {garment['texture_count']}")
     print(f"  Skeletons: {garment['skeleton_count']}")
     print(f"  Has movement weights: {'Yes' if garment['has_any_joint_or_weight_attributes'] else 'No'}")
     print("")
