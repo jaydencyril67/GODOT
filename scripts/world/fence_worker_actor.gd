@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 ## Shared character actor for passive campus fence patrols and construction-site roamers.
-## Gate and Security Building crews only stand and walk independently around their projects;
+## Gate crews stand and walk independently around construction sites;
 ## project managers advance construction separately from worker movement.
 
 const PATROL_REFERENCE_SPEED := 1.08
@@ -264,36 +264,6 @@ func set_fence_work_target(
 
 
 
-func set_security_building_work_cycle(
-	work_position: Vector3,
-	standby_position: Vector3,
-	look_target: Vector3,
-	work_role: String,
-	initial_delay: float = 0.0,
-	task_source_root: Node3D = null,
-	task_output_root: Node3D = null,
-	task_target_position: Vector3 = Vector3.ZERO,
-	task_variant_index: int = -1
-) -> void:
-	_custom_work_role = work_role.strip_edges()
-	set_gate_work_cycle(
-		work_position,
-		standby_position,
-		look_target,
-		initial_delay,
-		task_source_root,
-		task_output_root,
-		task_target_position,
-		"security",
-		_custom_work_role,
-		task_variant_index
-	)
-	set_meta("security_building_work_cycle_enabled", true)
-	set_meta("security_building_work_role", _custom_work_role)
-	set_meta("security_building_work_states", "standing_walking_independent_site_roaming")
-	set_meta("construction_work_task", "stand_walk_site_roaming")
-
-
 func set_gate_work_cycle(
 	work_position: Vector3,
 	standby_position: Vector3,
@@ -306,9 +276,9 @@ func set_gate_work_cycle(
 	task_role: String = "",
 	_unused_variant_argument: int = -1
 ) -> void:
-	# Gate and Security Building crews are visual site crews only. The manager
-	# advances the build stages; each worker independently walks and stands nearby.
-	_task_mode = task_mode
+	# Gate crews are visual site crews only. The manager advances the build
+	# stages; each worker independently walks and stands nearby.
+	_task_mode = "gate"
 	_task_role = task_role.strip_edges()
 	_custom_work_role = _task_role if not _task_role.is_empty() else _custom_work_role
 	_gate_work_position = work_position
@@ -339,20 +309,18 @@ func set_gate_work_cycle(
 		side_axis = Vector3.RIGHT
 	else:
 		side_axis = side_axis.normalized()
-	var is_security_site := task_mode == "security"
 	set_construction_roam_cycle(
 		(work_position + standby_position) * 0.5,
 		side_axis,
 		forward_axis,
-		0.58 if is_security_site else 0.88,
-		0.90 if is_security_site else 1.15,
+		0.88,
+		1.15,
 		initial_delay,
 		look_target,
 		_custom_work_role,
 		task_mode
 	)
-	set_meta("gate_work_cycle_enabled", task_mode == "gate")
-	set_meta("construction_work_cycle_enabled", is_security_site)
+	set_meta("gate_work_cycle_enabled", true)
 	set_meta("gate_work_states", "standing_walking_independent_random_site_roaming")
 	set_meta("gate_work_uses_squat_pose", false)
 	set_meta("gate_worker_pose", "standing")
@@ -423,7 +391,6 @@ func set_construction_roam_cycle(
 	set_meta("worker_site_walk_speed_metres_per_second", _patrol_speed)
 	set_meta("worker_individual_walk_and_stand_cycle", true)
 	set_meta("worker_interaction_mode", "hands_off_site_roaming_only")
-	set_meta("worker_can_perform_security_building_work", false)
 	set_meta("worker_can_use_tools", false)
 	set_meta("worker_can_carry_materials", false)
 	set_meta("worker_can_install_components", false)
