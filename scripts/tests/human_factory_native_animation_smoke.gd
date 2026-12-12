@@ -84,14 +84,13 @@ func _validate_active_character(factory: Node, expected_root_name: String, label
 		_fail("The %s GLB's native animation did not start." % label)
 		return false
 
-	if not _validate_equipped_t_shirt(factory, character, body_mesh, skeleton, label):
+	if not _validate_equipped_t_shirt(factory, body_mesh, skeleton, label):
 		return false
 	return true
 
 
 func _validate_equipped_t_shirt(
 	factory: Node,
-	character: Node3D,
 	body_mesh: MeshInstance3D,
 	skeleton: Skeleton3D,
 	label: String
