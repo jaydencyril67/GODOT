@@ -150,6 +150,7 @@ func initialize(
 		set_meta("finger_grip_bone_count", 0)
 		set_meta("finger_grip_animation_enabled", false)
 		set_meta("integrated_head_protection", bool(_worker_model.get_meta("integrated_head_protection", false)))
+		set_meta("integrated_clothing", bool(_worker_model.get_meta("integrated_clothing", false)))
 		set_meta("complete_construction_uniform", bool(_worker_model.get_meta("complete_construction_uniform", false)))
 
 	set_meta("worker_model_source", "Digital_World_Worker_GLb")
