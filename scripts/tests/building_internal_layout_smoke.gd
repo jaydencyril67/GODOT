@@ -367,8 +367,9 @@ func _run_internal_layout_smoke() -> void:
 	if not _check(worksite != null, "The Building Worksite must open from the Test Factory."):
 		return
 	var configuration_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
+	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
 	var vertical_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
-	if not _check(configuration_grid != null and configuration_grid.columns >= 3 and configuration_grid.get_child_count() == 11 and vertical_button != null and vertical_button.get_parent() == configuration_grid, "All eleven Worksite settings, including Vertical Access, must be available together in one multi-column grid."):
+	if not _check(configuration_grid != null and configuration_grid.columns == 1 and configuration_grid.get_child_count() == 11 and bool(configuration_grid.get_meta("single_column_worksite_controls", false)) and vertical_button != null and vertical_button.get_parent() == configuration_grid and configuration_scroll != null and configuration_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO, "All eleven Worksite settings, including Vertical Access, must remain in the Phone-style scrollable single-column controls."):
 		return
 	if not _check(vertical_button.text.contains("VERTICAL ACCESS"), "The Vertical Access tile must show its selected configuration."):
 		return
