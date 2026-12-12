@@ -4,15 +4,16 @@ extends Node3D
 signal back_requested
 
 const STAGE_FLOOR_SIZE := Vector2(9.0, 9.0)
-const MALE_CHARACTER_PATH := "res://assets/characters/realistic/Male.glb"
-const FEMALE_CHARACTER_PATH := "res://assets/characters/realistic/Woman.glb"
-const GarmentFitter = preload("res://scripts/world/human_factory_garment_fitter.gd")
+const WORKER_CHARACTER_SCENE: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
+const OFFICE_MAN_CHARACTER_PATH := "res://assets/characters/realistic/OfficeMan.glb"
+const OFFICE_WOMAN_CHARACTER_PATH := "res://assets/characters/realistic/OfficeWoman.glb"
 const DISPLAY_FLOOR_HEIGHT := 0.205
 const TARGET_CHARACTER_HEIGHT := 1.72
 
-var _showing_female := false
+var _character_index := 0
 var _active_character: Node3D
-var _active_garment: MeshInstance3D
+var _shared_worker_animations: Dictionary = {}
+var _shared_worker_skeleton_path := NodePath()
 var _character_name_label: Label
 var _character_status_label: Label
 var _switch_button: Button
@@ -36,7 +37,8 @@ func _ready() -> void:
 	_rotation_pivot.name = "CharacterRotationPivot"
 	add_child(_rotation_pivot)
 	_build_character_switcher()
-	_show_character(false)
+	_load_shared_worker_animations()
+	_show_character(0)
 
 
 func _build_preview_environment() -> void:
@@ -191,12 +193,12 @@ func _build_character_switcher() -> void:
 	panel.add_child(layout)
 
 	_character_name_label = Label.new()
-	_character_name_label.text = "MALE CHARACTER"
+	_character_name_label.text = "CONSTRUCTION WORKER"
 	_character_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(_character_name_label)
 
 	_switch_button = Button.new()
-	_switch_button.text = "Switch to Female"
+	_switch_button.text = "Next: Office Man"
 	_switch_button.custom_minimum_size = Vector2(0.0, 46.0)
 	_switch_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_switch_button.pressed.connect(_on_switch_button_pressed)
@@ -259,26 +261,45 @@ func _build_character_switcher() -> void:
 
 
 func _on_switch_button_pressed() -> void:
-	_show_character(not _showing_female)
+	_show_character((_character_index + 1) % 3)
 
 
-func _show_character(show_female: bool) -> void:
-	_showing_female = show_female
-	var character_path := FEMALE_CHARACTER_PATH if show_female else MALE_CHARACTER_PATH
-	var character_title := "FEMALE CHARACTER" if show_female else "MALE CHARACTER"
+func _show_character(character_index: int) -> void:
+	_character_index = posmod(character_index, 3)
+	var character_path := ""
+	var character_title := ""
+	var character_node_name := ""
+	match _character_index:
+		0:
+			character_path = "res://assets/characters/realistic/Worker.glb"
+			character_title = "CONSTRUCTION WORKER"
+			character_node_name = "DisplayedWorkerCharacter"
+		1:
+			character_path = OFFICE_MAN_CHARACTER_PATH
+			character_title = "OFFICE MAN"
+			character_node_name = "DisplayedOfficeManCharacter"
+		_:
+			character_path = OFFICE_WOMAN_CHARACTER_PATH
+			character_title = "OFFICE WOMAN"
+			character_node_name = "DisplayedOfficeWomanCharacter"
 
 	if _character_name_label != null:
 		_character_name_label.text = character_title
 	if _switch_button != null:
-		_switch_button.text = "Switch to Male" if show_female else "Switch to Female"
-		_switch_button.disabled = true
+		match _character_index:
+			0:
+				_switch_button.text = "NEXT: OFFICE MAN"
+			1:
+				_switch_button.text = "NEXT: OFFICE WOMAN"
+			_:
+				_switch_button.text = "NEXT: WORKER"
+			_switch_button.disabled = true
 	if _character_status_label != null:
 		_character_status_label.text = "Loading %s..." % character_title.to_lower()
 
 	if is_instance_valid(_active_character):
 		_active_character.free()
 		_active_character = null
-	_active_garment = null
 
 	if not is_instance_valid(_rotation_pivot):
 		_rotation_pivot = Node3D.new()
@@ -286,7 +307,7 @@ func _show_character(show_female: bool) -> void:
 		add_child(_rotation_pivot)
 	_reset_character_rotation()
 
-	var packed_character := load(character_path) as PackedScene
+	var packed_character: PackedScene = WORKER_CHARACTER_SCENE if _character_index == 0 else load(character_path) as PackedScene
 	if packed_character == null:
 		_report_character_error("Godot could not import or load: " + character_path)
 		return
@@ -298,17 +319,121 @@ func _show_character(show_female: bool) -> void:
 		return
 
 	_active_character = instance as Node3D
-	_active_character.name = "DisplayedFemaleCharacter" if show_female else "DisplayedMaleCharacter"
+	_active_character.name = character_node_name
 	_rotation_pivot.add_child(_active_character)
 	_fit_character_to_platform(_active_character)
-	_active_garment = GarmentFitter.equip_t_shirt(_active_character)
+
+	if _character_index != 0 and not _attach_shared_worker_animations(_active_character):
+		_report_character_error("The Worker animation library could not be retargeted to the selected 71-bone rig.")
+		return
+
 	_disable_character_shadows(_active_character)
 	_setup_animation_controls(_active_character)
 
 	if _character_status_label != null:
-		_character_status_label.text = "Ready · Tencent white T-shirt equipped" if _active_garment != null else "Ready · T-shirt fitting failed"
+		_character_status_label.text = "Ready · 20 shared worker animations"
 	if _switch_button != null:
 		_switch_button.disabled = false
+
+
+func _load_shared_worker_animations() -> void:
+	_shared_worker_animations.clear()
+	_shared_worker_skeleton_path = NodePath()
+	var worker_instance := WORKER_CHARACTER_SCENE.instantiate() as Node3D
+	if not is_instance_valid(worker_instance):
+		push_error("[HumanFactory] Could not instantiate Worker.glb as the shared animation source.")
+		return
+
+	var source_player := _find_animation_player(worker_instance)
+	var source_skeleton := _find_skeleton(worker_instance)
+	if source_player == null or source_skeleton == null:
+		push_error("[HumanFactory] Worker.glb is missing its AnimationPlayer or Skeleton3D.")
+		worker_instance.free()
+		return
+
+	var source_animation_root := source_player.get_node_or_null(source_player.root_node)
+	if source_animation_root == null:
+		source_animation_root = worker_instance
+	_shared_worker_skeleton_path = source_animation_root.get_path_to(source_skeleton)
+
+	for animation_name in source_player.get_animation_list():
+		var short_name := _get_short_animation_name(animation_name)
+		if short_name.to_lower() in ["rest", "reset"]:
+			continue
+		var source_animation := source_player.get_animation(animation_name)
+		if source_animation == null or source_animation.get_track_count() == 0:
+			continue
+		_shared_worker_animations[short_name] = source_animation.duplicate(true)
+
+	worker_instance.free()
+	if _shared_worker_animations.size() != 20:
+		push_error(
+			"[HumanFactory] Expected 20 shared Worker animations, found %d." % _shared_worker_animations.size()
+		)
+
+
+func _attach_shared_worker_animations(character_root: Node3D) -> bool:
+	if _shared_worker_animations.size() != 20 or _shared_worker_skeleton_path.is_empty():
+		return false
+
+	var target_skeleton := _find_skeleton(character_root)
+	if target_skeleton == null or target_skeleton.get_bone_count() != 71:
+		return false
+
+	var target_player := _find_animation_player(character_root)
+	if target_player == null:
+		target_player = AnimationPlayer.new()
+		target_player.name = "SharedWorkerAnimationPlayer"
+		character_root.add_child(target_player)
+	target_player.root_node = NodePath("..")
+	var target_animation_root := target_player.get_node_or_null(target_player.root_node)
+	if target_animation_root == null:
+		return false
+	var target_skeleton_path: NodePath = target_animation_root.get_path_to(target_skeleton)
+	var source_prefix := str(_shared_worker_skeleton_path)
+	var target_prefix := str(target_skeleton_path)
+	var library := AnimationLibrary.new()
+	var remapped_track_count := 0
+
+	for animation_name in _shared_worker_animations.keys():
+		var animation := (_shared_worker_animations[animation_name] as Animation).duplicate(true) as Animation
+		if animation == null:
+			return false
+		for track_index in range(animation.get_track_count()):
+			var track_path := str(animation.track_get_path(track_index))
+			if track_path == source_prefix or track_path.begins_with(source_prefix + ":") or track_path.begins_with(source_prefix + "/"):
+				animation.track_set_path(
+					track_index,
+					NodePath(target_prefix + track_path.substr(source_prefix.length()))
+				)
+				remapped_track_count += 1
+		if library.add_animation(StringName(animation_name), animation) != OK:
+			return false
+
+	if remapped_track_count <= 0:
+		push_error("[HumanFactory] Worker animation tracks did not match the source Skeleton3D path.")
+		return false
+	if target_player.has_animation_library(""):
+		target_player.remove_animation_library("")
+	if target_player.add_animation_library("", library) != OK:
+		return false
+
+	target_player.set_meta("shared_worker_animation_count", library.get_animation_list().size())
+	target_player.set_meta("shared_worker_animation_track_remap_count", remapped_track_count)
+	target_player.set_meta("shared_worker_animation_source", "Worker.glb")
+	character_root.set_meta("shared_worker_animations", true)
+	character_root.set_meta("shared_worker_animation_count", library.get_animation_list().size())
+	return true
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 
 func _report_character_error(message: String) -> void:
@@ -452,9 +577,7 @@ func _add_animation_option(animation_name: StringName) -> void:
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
-		var player := node as AnimationPlayer
-		if not player.get_animation_list().is_empty():
-			return player
+		return node as AnimationPlayer
 	for child in node.get_children():
 		var found := _find_animation_player(child)
 		if found != null:
