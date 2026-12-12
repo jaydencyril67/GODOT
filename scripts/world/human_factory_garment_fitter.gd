@@ -248,11 +248,7 @@ static func _create_skin_arrays(
 		return {}
 
 	var mesh_from_skeleton := body_mesh.global_transform.affine_inverse() * skeleton.global_transform
-	var bind_for_bone: Dictionary = {}
-	for bind_index in range(skin.get_bind_count()):
-		var bone_index := skin.get_bind_bone(bind_index)
-		if bone_index >= 0 and bone_index < skeleton.get_bone_count():
-			bind_for_bone[bone_index] = bind_index
+	var bind_map := _make_skin_bind_map(skin, skeleton)
 
 	var segments: Array[Dictionary] = []
 	for definition in BONE_SEGMENTS:
@@ -262,13 +258,14 @@ static func _create_skin_arrays(
 		var influence_bone := skeleton.find_bone(StringName(influence_bone_name))
 		var start_bone := skeleton.find_bone(StringName(start_bone_name))
 		var end_bone := skeleton.find_bone(StringName(end_bone_name))
-		if influence_bone < 0 or start_bone < 0 or end_bone < 0 or not bind_for_bone.has(influence_bone):
+		var bind_index := _skin_bind_index(bind_map, influence_bone_name)
+		if influence_bone < 0 or start_bone < 0 or end_bone < 0 or bind_index < 0:
 			continue
 
 		var start_position: Vector3 = mesh_from_skeleton * skeleton.get_bone_global_rest(start_bone).origin
 		var end_position: Vector3 = mesh_from_skeleton * skeleton.get_bone_global_rest(end_bone).origin
 		segments.append({
-			"bind_index": int(bind_for_bone[influence_bone]),
+			"bind_index": bind_index,
 			"start": start_position,
 			"end": end_position
 		})
@@ -322,6 +319,43 @@ static func _create_skin_arrays(
 				weights[array_index] = 0.0
 
 	return {"bones": bones, "weights": weights}
+
+
+static func _make_skin_bind_map(skin: Skin, skeleton: Skeleton3D) -> Dictionary:
+	var result: Dictionary = {}
+	for bind_index in range(skin.get_bind_count()):
+		var bind_name := str(skin.get_bind_name(bind_index)).strip_edges()
+		if not bind_name.is_empty():
+			_register_skin_bind_name(result, bind_name, bind_index)
+		var bone_index := skin.get_bind_bone(bind_index)
+		if bone_index >= 0 and bone_index < skeleton.get_bone_count():
+			_register_skin_bind_name(result, str(skeleton.get_bone_name(bone_index)), bind_index)
+	return result
+
+
+static func _register_skin_bind_name(bind_map: Dictionary, raw_name: String, bind_index: int) -> void:
+	var normalized := raw_name.strip_edges().to_lower()
+	if normalized.is_empty():
+		return
+	bind_map[normalized] = bind_index
+	var slash_parts := normalized.split("/")
+	var leaf_name := str(slash_parts[slash_parts.size() - 1])
+	var colon_parts := leaf_name.split(":")
+	leaf_name = str(colon_parts[colon_parts.size() - 1])
+	var compact_name := leaf_name.replace("_", "").replace("-", "").replace(" ", "").replace(".", "")
+	if not compact_name.is_empty():
+		bind_map[compact_name] = bind_index
+	bind_map[leaf_name] = bind_index
+
+
+static func _skin_bind_index(bind_map: Dictionary, bone_name: String) -> int:
+	var normalized := bone_name.strip_edges().to_lower()
+	if bind_map.has(normalized):
+		return int(bind_map[normalized])
+	var compact_name := normalized.replace("_", "").replace("-", "").replace(" ", "").replace(".", "")
+	if bind_map.has(compact_name):
+		return int(bind_map[compact_name])
+	return -1
 
 
 static func _bone_position(skeleton: Skeleton3D, body_mesh: MeshInstance3D, bone_name: String) -> Vector3:

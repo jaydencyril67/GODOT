@@ -148,7 +148,7 @@ func _validate_equipped_t_shirt(
 			_fail("The %s T-shirt has a vertex whose skin weights do not sum to one." % label)
 			return false
 
-	var fit_scale := garment.get_meta("clothing_fit_scale", Vector3.ZERO) as Vector3
+	var fit_scale: Vector3 = garment.get_meta("clothing_fit_scale", Vector3.ZERO)
 	if fit_scale.x <= 0.0 or fit_scale.y <= 0.0 or fit_scale.z <= 0.0:
 		_fail("The %s T-shirt has invalid garment fitting dimensions." % label)
 		return false
