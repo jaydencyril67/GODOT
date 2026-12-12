@@ -1501,8 +1501,8 @@ func _create_construction_crew() -> void:
 	_status_board = board
 	set_meta("expected_worker_count", EXPECTED_WORKER_COUNT)
 	set_meta("worker_profile_count", _worker_profiles.size())
-	set_meta("worker_model_source", "Grab3D_CC0_rigged_construction_worker")
-	set_meta("worker_geometry_style", "complete_rigged_worker_asset_with_integrated_hardhat_and_uniform")
+	set_meta("worker_model_source", "Digital_World_Worker_GLb")
+	set_meta("worker_geometry_style", "complete_worker_glb_with_integrated_clothing")
 	set_meta("worker_physics_mode", "character_body_respects_fence_and_gate_colliders")
 	set_meta("worker_demolition_interaction", "disabled_hands_off_independent_perimeter_patrol")
 	set_meta("worker_interaction_mode", "walk_observe_walk_no_fence_contact")
@@ -1533,7 +1533,7 @@ func _ensure_workers_ready() -> void:
 	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status"))
 	add_child(_worker_asset_loader)
 	_worker_assets_loading = true
-	set_meta("worker_asset_status", "downloading_grab3d_construction_worker")
+	set_meta("worker_asset_status", "loading_local_digital_world_worker")
 	if is_instance_valid(_status_board):
 		_status_board.text = "PREPARING 10 CONSTRUCTION WORKERS"
 	_worker_asset_loader.call("begin_loading")
@@ -1548,7 +1548,7 @@ func _on_worker_asset_status(message: String) -> void:
 func _on_worker_assets_failed(message: String) -> void:
 	_worker_assets_loading = false
 	_worker_assets_failed = true
-	set_meta("worker_asset_status", "asset_download_failed")
+	set_meta("worker_asset_status", "asset_load_failed")
 	set_meta("worker_asset_error", message)
 	if is_instance_valid(_status_board):
 		_status_board.text = "WORKER ASSETS UNAVAILABLE · CHECK CONNECTION"
