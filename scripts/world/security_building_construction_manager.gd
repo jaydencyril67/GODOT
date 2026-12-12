@@ -386,7 +386,7 @@ func _begin_worker_loading() -> void:
 	_worker_loader.connect("status_changed", Callable(self, "_on_worker_asset_status"))
 	add_child(_worker_loader)
 	_workers_loading = true
-	set_meta("worker_asset_status", "loading_ten_realistic_construction_workers")
+	set_meta("worker_asset_status", "loading_ten_local_construction_workers")
 	_worker_loader.call("begin_loading")
 
 
@@ -397,7 +397,7 @@ func _on_worker_asset_status(message: String) -> void:
 func _on_workers_failed(message: String) -> void:
 	_workers_loading = false
 	_workers_failed = true
-	set_meta("worker_asset_status", "asset_download_failed")
+	set_meta("worker_asset_status", "asset_load_failed")
 	set_meta("worker_asset_error", message)
 	push_warning("[SecurityBuilding] Construction worker assets failed: " + message)
 
