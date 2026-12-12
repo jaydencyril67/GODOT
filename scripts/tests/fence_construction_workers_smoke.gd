@@ -656,6 +656,7 @@ func _test_worker_glb_integrity() -> bool:
 		clip_count += 1
 		has_walk_loop = has_walk_loop or short_name.to_lower() == "walk_loop"
 		has_idle_loop = has_idle_loop or short_name.to_lower() == "idle_loop"
+	print("[WorkerGLB] imported_animation_names=", animation_player.get_animation_list(), " valid_clips=", clip_count, " walk_loop=", has_walk_loop, " idle_loop=", has_idle_loop)
 	if clip_count != 20 or not has_walk_loop or not has_idle_loop:
 		worker.free()
 		_fail("Worker.glb must contain 20 clips including walk_loop and idle_loop.")

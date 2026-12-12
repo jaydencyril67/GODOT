@@ -18,7 +18,16 @@ func _run_test() -> void:
 	root.add_child(factory)
 	await process_frame
 
+	if int(factory.get_meta("human_factory_character_count", 0)) != 3:
+		_fail("The Human Factory must expose all three imported character assets.")
+		factory.queue_free()
+		return
+
 	var shared_animations: Dictionary = factory.get("_shared_worker_animations")
+	if int(factory.get_meta("shared_worker_animation_count", 0)) != EXPECTED_ANIMATION_COUNT:
+		_fail("The Human Factory did not publish its 20-clip shared animation count.")
+		factory.queue_free()
+		return
 	if shared_animations.size() != EXPECTED_ANIMATION_COUNT:
 		_fail("The Human Factory did not cache all 20 Worker animation clips.")
 		factory.queue_free()

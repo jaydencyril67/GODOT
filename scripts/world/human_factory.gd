@@ -38,6 +38,8 @@ func _ready() -> void:
 	add_child(_rotation_pivot)
 	_build_character_switcher()
 	_load_shared_worker_animations()
+	set_meta("human_factory_character_count", 3)
+	set_meta("shared_worker_animation_count", _shared_worker_animations.size())
 	_show_character(0)
 
 

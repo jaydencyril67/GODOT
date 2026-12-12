@@ -74,6 +74,9 @@ func begin_loading() -> void:
 	_base_worker_scene = worker_scene
 	_base_worker_scene.name = "Digital_World_Worker_Source"
 	_base_worker_scene.visible = false
+	# Keep the hidden source rig inside the loader so it is freed with the
+	# loader after its ten independent worker instances are removed.
+	add_child(_base_worker_scene)
 	_loaded = true
 
 	set_meta("asset_source", "res://assets/characters/realistic/Worker.glb")
