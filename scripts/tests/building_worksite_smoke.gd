@@ -199,7 +199,7 @@ func _run_building_worksite_test() -> void:
 	var shared_worksite_content := worksite.find_child("WorksiteMainContent", true, false) as VBoxContainer
 	var shared_worksite_progress := worksite.find_child("WorksiteProgress", true, false) as VBoxContainer
 	var shared_worksite_footer := worksite.find_child("WorksiteFooter", true, false) as VBoxContainer
-	var shared_worksite_header := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
+	var shared_worksite_header := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
 	var shared_worksite_back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var shared_worksite_actions := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	if (
@@ -219,6 +219,10 @@ func _run_building_worksite_test() -> void:
 		or worksite_screen.get_parent() != shared_worksite_root
 		or shared_worksite_backdrop.get_parent() != shared_worksite_root
 		or shared_worksite_progress.get_parent() != shared_worksite_header
+		or shared_worksite_header.get_child_count() != 2
+		or shared_worksite_header.get_child(0) != shared_worksite_back_button
+		or shared_worksite_header.get_child(1) != shared_worksite_progress
+		or str(shared_worksite_root.get_meta("worksite_layout", "")) != "phone_creation_split_preview_controls"
 		or shared_worksite_actions.get_parent() != shared_worksite_footer
 		or str(shared_worksite_back_button.get_meta("worksite_navigation_role", "")) != "back"
 		or not bool(shared_worksite_root.get_meta("standard_worksite_shell", false))
@@ -286,25 +290,41 @@ func _run_building_worksite_test() -> void:
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var vertical_access_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
-	var top_bar := worksite.find_child("BuildingWorksiteTopBar", true, false) as GridContainer
+	var top_bar := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var component_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
+	var worksite_workspace := worksite.find_child("BuildingWorksiteWorkspace", true, false) as HBoxContainer
+	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
+	var preview_container := worksite.find_child("BuildingPreviewViewportContainer", true, false) as SubViewportContainer
+	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
+	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
+	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
+	var progress_bar := worksite.find_child("WorksiteProgressBar", true, false) as ProgressBar
 	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
 	var actions_row := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
-	if (top_bar.columns != 1 and top_bar.columns != 3) or top_bar.get_child_count() != 3:
-		_fail("The Worksite header must keep the responsive back, centered title and right-side workspace status columns.")
+	if top_bar.get_child_count() != 2 or top_bar.get_child(0) != back_button or top_bar.get_child(1) != worksite.find_child("WorksiteProgress", true, false):
+		_fail("The Phone-style header must keep Back at the left and the single-stage progress/status region at the right.")
 		return
-	if not bool(configuration_root.get_meta("compact_component_grid", false)) or bool(configuration_root.get_meta("vertical_scroll_when_needed", true)):
-		_fail("The Worksite must use the compact component-grid layout instead of the old stacked scrolling controls.")
+	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
+		_fail("Building settings must use the Phone Creation-style scrollable configuration stack.")
 		return
-	if component_grid.columns < 3 or component_grid.columns > 4 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("single_screen_configuration_grid", false)):
-		_fail("All eleven building settings must be visible together in a single responsive grid with at least three tiles per row.")
+	if component_grid.columns != 1 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("single_column_worksite_controls", false)):
+		_fail("All eleven building settings must remain available in the scrollable single-column control stack.")
+		return
+	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false):
+		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
+		return
+	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_model.get_child_count() < 2 or worksite.find_child("BuildingPreviewGround", true, false) == null:
+		_fail("The building preview must render in its own lightweight viewport and update independently of building creation.")
+		return
+	if configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or progress_bar.max_value != 1.0 or progress_bar.value != 1.0:
+		_fail("The Building Worksite must retain a scrollable settings panel and a completed single-stage progress indicator.")
 		return
 	for tile in component_grid.get_children():
 		var configuration_tile := tile as Button
@@ -323,8 +343,8 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.")
 		return
-	if create_button.get_parent() != actions_row or cancel_button.get_parent() != actions_row or create_button.get_index() <= cancel_button.get_index() or create_button.text != "CREATE BUILDING 〉" or not bool(create_button.get_meta("creates_test_factory_preview", false)):
-		_fail("Cancel and Create Building must be anchored in the footer, with Create Building on the right.")
+	if create_button.get_parent() != actions_row or cancel_button.get_parent() != actions_row or create_button.get_index() <= cancel_button.get_index() or create_button.tooltip_text != "CREATE BUILDING" or cancel_button.tooltip_text != "BACK / CANCEL" or not bool(create_button.get_meta("creates_test_factory_preview", false)):
+		_fail("The circular Back and Create arrows must remain anchored in the footer with Create Building on the right.")
 		return
 	if worksite.find_child("BuildingConfigurationScrollPanel", true, false) != null or worksite.find_child("BuildingConfigurationCenter", true, false) != null:
 		_fail("The old centered stacked configuration scroll panel must be removed.")
