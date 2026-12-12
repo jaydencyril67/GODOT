@@ -219,9 +219,10 @@ func _run_building_worksite_test() -> void:
 		or worksite_screen.get_parent() != shared_worksite_root
 		or shared_worksite_backdrop.get_parent() != shared_worksite_root
 		or shared_worksite_progress.get_parent() != shared_worksite_header
-		or shared_worksite_header.get_child_count() != 2
+		or shared_worksite_header.get_child_count() != 3
 		or shared_worksite_header.get_child(0) != shared_worksite_back_button
-		or shared_worksite_header.get_child(1) != shared_worksite_progress
+		or not bool((shared_worksite_header.get_child(1) as Control).size_flags_horizontal & Control.SIZE_EXPAND_FILL)
+		or shared_worksite_header.get_child(2) != shared_worksite_progress
 		or str(shared_worksite_root.get_meta("worksite_layout", "")) != "phone_creation_split_preview_controls"
 		or shared_worksite_actions.get_parent() != shared_worksite_footer
 		or str(shared_worksite_back_button.get_meta("worksite_navigation_role", "")) != "back"
@@ -308,7 +309,7 @@ func _run_building_worksite_test() -> void:
 	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
-	if top_bar.get_child_count() != 2 or top_bar.get_child(0) != back_button or top_bar.get_child(1) != worksite.find_child("WorksiteProgress", true, false):
+	if top_bar.get_child_count() != 3 or top_bar.get_child(0) != back_button or top_bar.get_child(2) != worksite.find_child("WorksiteProgress", true, false):
 		_fail("The Phone-style header must keep Back at the left and the single-stage progress/status region at the right.")
 		return
 	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
@@ -317,7 +318,7 @@ func _run_building_worksite_test() -> void:
 	if component_grid.columns != 1 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("single_column_worksite_controls", false)):
 		_fail("All eleven building settings must remain available in the scrollable single-column control stack.")
 		return
-	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false):
+	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
 		return
 	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_model.get_child_count() < 2 or worksite.find_child("BuildingPreviewGround", true, false) == null:
