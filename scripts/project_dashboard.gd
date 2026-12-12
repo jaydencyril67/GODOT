@@ -9,6 +9,8 @@ signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
+const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
+const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
 
 const TEXT_MAIN := Color("#EEE9DF")
 const TEXT_MUTED := Color("#AAA49A")
@@ -103,6 +105,8 @@ var marketplace_header_spacer: Control
 var marketplace_worksite_layout: BoxContainer
 var marketplace_preview_region: Control
 var marketplace_details_panel: PanelContainer
+var building_worksite: CanvasLayer
+var confirm_modal: CanvasLayer
 var current_catalogue_category_id := ""
 var current_catalogue_designs: Array[Dictionary] = []
 var current_marketplace_design_index := 0
@@ -110,7 +114,6 @@ var category_grid: GridContainer
 var utility_design_selector: GridContainer
 var current_page := "projects"
 var current_fence_level := 1
-var current_utilities_design_index := 0
 var pending_fence_upgrade: Dictionary = {}
 var owned_plot_gates: Dictionary = {}
 var pending_owned_plot_gate: Dictionary = {}
@@ -127,8 +130,8 @@ func configure_fence_upgrade_state(installed_level: int, pending_upgrade: Dictio
 	set_meta("current_fence_level", current_fence_level)
 	set_meta("pending_fence_upgrade", pending_fence_upgrade.duplicate(true))
 	set_meta("available_balance", available_balance)
-	if current_page == "utilities" and is_instance_valid(content_body):
-		_show_utilities_catalogue()
+	if current_page == "fence" and is_instance_valid(content_body):
+		_show_catalogue_worksite("fence")
 
 
 func configure_gate_purchase_state(plot_id: String, installed_gates: Dictionary, pending_gate: Dictionary, balance: float) -> void:
@@ -140,8 +143,8 @@ func configure_gate_purchase_state(plot_id: String, installed_gates: Dictionary,
 	set_meta("owned_plot_gates", owned_plot_gates.duplicate(true))
 	set_meta("pending_owned_plot_gate", pending_owned_plot_gate.duplicate(true))
 	set_meta("available_balance", available_balance)
-	if current_page == "utilities" and is_instance_valid(content_body):
-		_show_utilities_catalogue()
+	if current_page == "gates" and is_instance_valid(content_body):
+		_show_catalogue_worksite("gates")
 
 func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pending_ground: Dictionary, balance: float) -> void:
 	active_plot_id = plot_id if plot_id.begins_with("LAND-") else "LAND-01"
@@ -159,12 +162,10 @@ func configure_ground_upgrade_state(plot_id: String, parcel_values: Array, pendi
 	set_meta("plot_ground_types", plot_ground_types.duplicate(true))
 	set_meta("pending_ground_upgrade", pending_ground_upgrade.duplicate(true))
 	set_meta("available_balance", available_balance)
-	if current_page == "utilities" and is_instance_valid(content_body):
-		_show_utilities_catalogue()
 
 
 func _ready() -> void:
-	set_meta("project_dashboard_version", "three_category_marketplace_stage_one")
+	set_meta("project_dashboard_version", "campus_project_three_destinations_v2")
 	set_meta("project_worksite_layout_version", "category_header_bottom_navigation_shared_surface_v2")
 	set_meta("marketplace_category_count", 3)
 	set_meta("fence_catalogue_count", FENCE_DESIGNS.size())
@@ -256,7 +257,7 @@ func _apply_shell_layout() -> void:
 	frame_container.add_theme_constant_override("margin_top", vertical_margin)
 	frame_container.add_theme_constant_override("margin_bottom", vertical_margin)
 	if is_instance_valid(category_grid):
-		category_grid.columns = 2
+		category_grid.columns = 3 if viewport_size.x >= viewport_size.y else 1
 	if is_instance_valid(utility_design_selector):
 		utility_design_selector.columns = FENCE_DESIGNS.size()
 
@@ -266,6 +267,7 @@ func _show_category_page() -> void:
 	current_page = "projects"
 	set_meta("active_page", current_page)
 	set_meta("active_category", "")
+	set_meta("building_worksite_open", false)
 	_clear_content()
 
 	var viewport_size := get_viewport_rect().size
@@ -273,43 +275,53 @@ func _show_category_page() -> void:
 	var horizontal_margin := 14 if compact else 48
 	var vertical_margin := 12 if compact else 24
 	var horizontal_page_width := maxf(0.0, viewport_size.x - float(horizontal_margin * 2))
-	var card_width := maxf(1.0, (horizontal_page_width - (10.0 if compact else 18.0)) * 0.5)
+	var columns := 3 if viewport_size.x >= viewport_size.y else 1
+	var rows := ceili(3.0 / float(columns))
+	var horizontal_separation := 10 if compact else 18
+	var vertical_separation := 10 if compact else 18
+	var card_width := maxf(
+		1.0,
+		(horizontal_page_width - float(horizontal_separation * (columns - 1))) / float(columns)
+	)
 	var top_bar_height := 40.0 if compact else 48.0
 	var page_separation := 10.0 if compact else 16.0
-	var grid_separation := 10.0 if compact else 18.0
-	var available_grid_height := viewport_size.y - float(vertical_margin * 2) - top_bar_height - page_separation - grid_separation
-	var card_height := maxf(108.0 if compact else 170.0, available_grid_height * 0.5)
+	var available_grid_height := maxf(
+		1.0,
+		viewport_size.y - float(vertical_margin * 2) - top_bar_height - page_separation
+			- float(vertical_separation * (rows - 1))
+	)
+	var card_height := maxf(108.0 if compact else 170.0, available_grid_height / float(rows))
 
 	category_grid = GridContainer.new()
 	category_grid.name = "ProjectCategoryGrid"
-	category_grid.columns = 2
+	category_grid.columns = columns
 	category_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	category_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	category_grid.add_theme_constant_override("h_separation", 10 if compact else 18)
-	category_grid.add_theme_constant_override("v_separation", 10 if compact else 18)
+	category_grid.add_theme_constant_override("h_separation", horizontal_separation)
+	category_grid.add_theme_constant_override("v_separation", vertical_separation)
 	content_body.add_child(category_grid)
 
 	var categories := [
 		{
-			"id": "main_building",
-			"name": "MAIN BUILDING",
+			"id": "building",
+			"name": "BUILDING",
 			"number": "01",
-			"descriptor": "OFFICES  /  WORKSHOPS  /  TOWERS",
-			"description": "Office buildings, workshops, skyscrapers, headquarters and other company structures."
+			"descriptor": "BUILDING DESIGN  /  WORKSITE",
+			"description": "Open the shared Building Worksite to configure a new campus building."
 		},
 		{
-			"id": "hotels",
-			"name": "HOTELS",
+			"id": "gates",
+			"name": "GATES",
 			"number": "02",
-			"descriptor": "LODGES  /  BUSINESS  /  LUXURY",
-			"description": "Different lodge and hotel designs, in a range of sizes and architectural styles."
+			"descriptor": "PLOT ENTRANCES  /  ACCESS",
+			"description": "Browse and commission entrance-gate designs for the selected owned plot."
 		},
 		{
-			"id": "utilities",
-			"name": "UTILITIES",
+			"id": "fence",
+			"name": "FENCE",
 			"number": "03",
-			"descriptor": "FENCES  /  ROADS  /  GATES",
-			"description": "Campus infrastructure and boundary designs, including the existing fence collection."
+			"descriptor": "CAMPUS BOUNDARY  /  PERIMETER",
+			"description": "Browse the campus fence collection and manage the next perimeter upgrade."
 		}
 	]
 
@@ -330,7 +342,7 @@ func _add_marketplace_category_card(
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(card_width, card_height)
-	card.set_meta("marketplace_card_pattern", "create_research_four_card")
+	card.set_meta("marketplace_card_pattern", "campus_project_three_destination_card")
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = Color(0.018, 0.065, 0.039, 0.84)
 	card_style.border_color = Color(0.58, 0.46, 0.29, 0.62)
@@ -387,9 +399,9 @@ func _add_marketplace_category_card(
 	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(description)
 
-	var button_caption := "EXPLORE CATEGORY  ›"
-	if category_id == "utilities":
-		button_caption = "OPEN UTILITIES  ›"
+	var button_caption := "OPEN " + str(category.get("name", "CATEGORY")) + "  ›"
+	if category_id == "building":
+		button_caption = "OPEN BUILDING WORKSITE  ›"
 	var choose := _make_button(button_caption, true)
 	choose.name = "OpenProjectCategory_" + category_id + "Button"
 	choose.custom_minimum_size = Vector2(0, 34 if compact else 48)
@@ -400,22 +412,103 @@ func _add_marketplace_category_card(
 
 
 func _on_marketplace_category_selected(category_id: String) -> void:
+	current_marketplace_design_index = 0
 	match category_id:
-		"utilities":
-			current_utilities_design_index = clampi(current_utilities_design_index, 0, FENCE_DESIGNS.size() + GateAssetsScript.get_designs().size() - 1)
-			_show_utilities_catalogue()
-		"main_building", "hotels":
-			_show_empty_category(category_id)
+		"building":
+			_open_building_worksite()
+		"gates", "fence":
+			_show_catalogue_worksite(category_id)
 		_:
 			_show_category_page()
 
 
+func _open_building_worksite() -> void:
+	if is_instance_valid(building_worksite):
+		return
+	current_page = "building_worksite"
+	set_meta("active_page", current_page)
+	set_meta("active_category", "building")
+	set_meta("building_worksite_open", true)
+
+	var overlay := BuildingWorksiteScene.instantiate() as CanvasLayer
+	if overlay == null:
+		set_meta("building_worksite_open", false)
+		push_error("[ProjectDashboard] The shared Building Worksite scene could not be instantiated.")
+		return
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = get_tree().root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		confirm_modal = ConfirmModalScript.new() as CanvasLayer
+		confirm_modal.name = "ProjectDashboard_Confirm_Modal"
+		add_child(confirm_modal)
+
+	overlay.name = "BuildingWorksite"
+	overlay.set_meta("opened_from_project_dashboard", true)
+	overlay.set_meta("shared_building_worksite_scene", "res://scenes/building_worksite.tscn")
+	overlay.call(
+		"configure",
+		confirm_modal,
+		10,
+		12,
+		"Push/Pull",
+		"#C4C1B8",
+		"#E5E1D8",
+		"Square Grid",
+		"#C9C6BD",
+		"Metal",
+		48.0,
+		32.0,
+		false,
+		"Conventional Body",
+		false,
+		"#536DFE",
+		0,
+		false,
+		"#536DFE",
+		0,
+		true,
+		true,
+		1,
+		2
+	)
+	overlay.connect("back_requested", Callable(self, "_close_building_worksite"))
+	overlay.connect("create_building_requested", Callable(self, "_on_building_creation_requested"))
+	building_worksite = overlay
+	add_child(building_worksite)
+
+
+func _close_building_worksite() -> void:
+	if not is_instance_valid(building_worksite):
+		building_worksite = null
+		set_meta("building_worksite_open", false)
+		if current_page == "building_worksite":
+			current_page = "projects"
+			set_meta("active_page", current_page)
+		return
+	var overlay := building_worksite
+	building_worksite = null
+	overlay.queue_free()
+	set_meta("building_worksite_open", false)
+	current_page = "projects"
+	set_meta("active_page", current_page)
+	set_meta("active_category", "")
+
+
+func _on_building_creation_requested(configuration: Dictionary) -> void:
+	set_meta("last_building_configuration", configuration.duplicate(true))
+	set_meta("campus_building_creation_status", "awaiting_campus_construction_pipeline")
+	if is_instance_valid(building_worksite):
+		building_worksite.call("set_creation_pending", false)
+	if is_instance_valid(confirm_modal):
+		confirm_modal.call(
+			"show_notice",
+			"BUILDING DESIGN CAPTURED",
+			"The Building Worksite has captured this configuration. Campus building construction has not been commissioned yet, so no structure has been placed."
+		)
+
+
 func _show_empty_category(category_id: String) -> void:
 	_show_catalogue_worksite(category_id)
-
-
-func _show_utilities_catalogue() -> void:
-	_show_catalogue_worksite("utilities")
 
 
 func _set_worksite_page_mode(enabled: bool) -> void:
@@ -503,22 +596,22 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	_clear_content()
 
 	current_catalogue_designs.clear()
-	if category_id == "utilities":
-		for design_value in FENCE_DESIGNS:
-			var fence_design: Dictionary = design_value.duplicate(true)
-			fence_design["asset_type"] = "fence"
-			current_catalogue_designs.append(fence_design)
-		for gate_design_value in GateAssetsScript.get_designs():
-			var gate_design: Dictionary = gate_design_value.duplicate(true)
-			gate_design["asset_type"] = "gate"
-			current_catalogue_designs.append(gate_design)
-		for ground_design_value in GroundSurfaceLibraryScript.get_designs():
-			var ground_design: Dictionary = ground_design_value.duplicate(true)
-			ground_design["asset_type"] = "ground"
-			current_catalogue_designs.append(ground_design)
-		current_marketplace_design_index = clampi(current_utilities_design_index, 0, current_catalogue_designs.size() - 1)
-	else:
-		current_marketplace_design_index = 0
+	match category_id:
+		"fence":
+			for design_value in FENCE_DESIGNS:
+				var fence_design: Dictionary = design_value.duplicate(true)
+				fence_design["asset_type"] = "fence"
+				current_catalogue_designs.append(fence_design)
+		"gates":
+			for gate_design_value in GateAssetsScript.get_designs():
+				var gate_design: Dictionary = gate_design_value.duplicate(true)
+				gate_design["asset_type"] = "gate"
+				current_catalogue_designs.append(gate_design)
+	current_marketplace_design_index = clampi(
+		current_marketplace_design_index,
+		0,
+		maxi(0, current_catalogue_designs.size() - 1)
+	)
 
 	var selected_design: Dictionary = {}
 	if not current_catalogue_designs.is_empty():
@@ -567,26 +660,20 @@ func _show_catalogue_worksite(category_id: String) -> void:
 	preview_region.add_child(preview_center)
 	marketplace_preview_center = preview_center
 
-	if category_id == "utilities" and not selected_design.is_empty():
-		var design_id := str(selected_design.get("id", "wooden"))
-		var asset_type := str(selected_design.get("asset_type", "fence"))
-		if asset_type == "gate":
+	if not selected_design.is_empty():
+		var design_id := str(selected_design.get("id", ""))
+		if category_id == "gates":
 			marketplace_preview = _create_gate_preview(design_id)
-			marketplace_preview.name = "UtilityGate3DPreview"
+			marketplace_preview.name = "GatesGate3DPreview"
 			marketplace_preview.set_meta("gate_design_id", design_id)
-		elif asset_type == "ground":
-			marketplace_preview = _create_ground_preview(design_id)
-			marketplace_preview.name = "UtilityGround3DPreview"
-			marketplace_preview.set_meta("ground_design_id", design_id)
 		else:
 			marketplace_preview = _create_fence_preview(design_id)
-			marketplace_preview.name = "UtilityFence3DPreview"
+			marketplace_preview.name = "Fence3DPreview"
 			marketplace_preview.set_meta("fence_design_id", design_id)
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
 		marketplace_preview.set_meta("marketplace_preview_column", "left_60_percent")
-		if current_catalogue_category_id == "utilities":
-			_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		_set_catalogue_design_metadata(design_id, current_marketplace_design_index)
 	else:
 		marketplace_preview = _create_empty_marketplace_preview(category_id)
 		marketplace_preview.name = "MarketplaceEmpty3DPreview"
@@ -799,8 +886,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)
 
-		if current_catalogue_category_id == "utilities":
-			_set_utility_design_metadata(design_id, current_marketplace_design_index)
+		_set_catalogue_design_metadata(design_id, current_marketplace_design_index)
 
 	marketplace_navigation_bar = HBoxContainer.new()
 	marketplace_navigation_bar.name = "MarketplaceWorksiteNavigation"
@@ -895,27 +981,23 @@ func _apply_marketplace_worksite_layout(_canvas_size: Vector2 = Vector2.ZERO) ->
 
 func _marketplace_category_title(category_id: String) -> String:
 	match category_id:
-		"main_building":
-			return "MAIN BUILDING"
-		"hotels":
-			return "HOTELS"
-		"utilities":
-			return "UTILITIES"
+		"building":
+			return "BUILDING"
+		"gates":
+			return "GATES"
+		"fence":
+			return "FENCE"
 	return "MARKETPLACE"
 
 
-func _set_utility_design_metadata(design_id: String, design_index: int) -> void:
-	if category_id_is_utilities():
-		set_meta("current_utilities_design_id", design_id)
-		set_meta("current_utilities_design_index", design_index)
+func _set_catalogue_design_metadata(design_id: String, design_index: int) -> void:
+	set_meta("current_catalogue_design_id", design_id)
+	set_meta("current_catalogue_design_index", design_index)
+	set_meta("current_catalogue_design_type", "gate" if current_catalogue_category_id == "gates" else "fence")
 	if is_instance_valid(marketplace_preview):
 		marketplace_preview.set_meta("selected_design_id", design_id)
 		marketplace_preview.set_meta("marketplace_centered_preview", true)
-		if current_catalogue_category_id == "utilities":
-			var ground_design := not GroundSurfaceLibraryScript.get_design(design_id).is_empty()
-			var gate_design := not GateAssetsScript.get_design(design_id).is_empty()
-			marketplace_preview.name = "UtilityGround3DPreview" if ground_design else ("UtilityGate3DPreview" if gate_design else "UtilityFence3DPreview")
-			set_meta("current_utilities_design_type", "ground" if ground_design else ("gate" if gate_design else "fence"))
+		marketplace_preview.name = "GatesGate3DPreview" if current_catalogue_category_id == "gates" else "Fence3DPreview"
 
 
 func _emit_gate_purchase_request(design_id: String, cost: int, duration_days: int, plot_id: String) -> void:
@@ -924,10 +1006,6 @@ func _emit_gate_purchase_request(design_id: String, cost: int, duration_days: in
 
 func _emit_ground_upgrade_request(ground_id: String, cost: int, duration_days: int, plot_id: String) -> void:
 	ground_upgrade_requested.emit(ground_id, cost, duration_days, plot_id)
-
-
-func category_id_is_utilities() -> bool:
-	return current_catalogue_category_id == "utilities"
 
 
 func _on_marketplace_previous_pressed() -> void:
@@ -942,8 +1020,6 @@ func _navigate_marketplace_design(direction: int) -> void:
 	if current_catalogue_designs.size() <= 1:
 		return
 	current_marketplace_design_index = posmod(current_marketplace_design_index + direction, current_catalogue_designs.size())
-	if current_catalogue_category_id == "utilities":
-		current_utilities_design_index = current_marketplace_design_index
 	_show_catalogue_worksite(current_catalogue_category_id)
 
 
@@ -1001,7 +1077,7 @@ func _create_empty_marketplace_preview(category_id: String) -> SubViewportContai
 
 func _create_gate_preview(design_id: String) -> SubViewportContainer:
 	var container := SubViewportContainer.new()
-	container.name = "UtilityGate3DPreview"
+	container.name = "GatesGate3DPreview"
 	container.stretch = true
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	container.set_meta("gate_design_id", design_id)
@@ -1546,6 +1622,9 @@ func _is_portrait() -> bool:
 
 
 func _on_back_pressed() -> void:
+	if is_instance_valid(building_worksite):
+		_close_building_worksite()
+		return
 	if current_page != "projects":
 		_show_category_page()
 	else:
