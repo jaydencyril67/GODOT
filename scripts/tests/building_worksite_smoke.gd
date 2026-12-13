@@ -300,6 +300,10 @@ func _run_building_worksite_test() -> void:
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
 	await process_frame
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
+	var preview_world := preview_viewport.get_node_or_null("BuildingPreviewWorld") as Node3D
+	var preview_environment_node := preview_world.get_node_or_null("BuildingPreviewEnvironment") as WorldEnvironment if preview_world != null else null
+	var preview_ground := preview_world.get_node_or_null("BuildingPreviewGround") as MeshInstance3D if preview_world != null else null
+	var preview_ground_material := preview_ground.material_override as StandardMaterial3D if preview_ground != null else null
 	var preview_building := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_model != null else null
 	var preview_body := preview_building.find_child("BuildingPreviewBody", false, false) as MeshInstance3D if preview_building != null else null
 	var preview_glazing := preview_building.find_child("BuildingPreviewGlazing", false, false) as MeshInstance3D if preview_building != null else null
@@ -346,6 +350,18 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("The Worksite must render a compact exterior-only preview without instantiating the Test Factory, interior systems or collision geometry.")
 		return
+	if (
+		preview_world == null
+		or preview_environment_node == null
+		or preview_environment_node.environment == null
+		or preview_environment_node.environment.background_mode != Environment.BG_COLOR
+		or preview_environment_node.environment.background_color != Color("#080A0D")
+		or preview_ground_material == null
+		or preview_ground_material.albedo_color != Color("#111519")
+	):
+		_fail("The compact Building Worksite preview must use an almost-black background and dark ground while preserving its separate building lights.")
+		return
+
 	if (
 		int(preview_building.get_meta("floor_count", -1)) != 10
 		or preview_building.get_meta("footprint_metres", Vector2.ZERO) != Vector2(48.0, 32.0)
