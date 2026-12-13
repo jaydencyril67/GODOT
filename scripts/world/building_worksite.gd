@@ -1016,6 +1016,9 @@ func _get_building_preview_configuration() -> Dictionary:
 		"building_body_type": selected_building_body_type,
 		"balcony_enabled": selected_balcony_enabled,
 		"balcony_layout": "Continuous Perimeter" if selected_balcony_enabled else "Disabled",
+		"balcony_cost_rate_per_floor": BuildingCostEngineScript.BALCONY_COST_PER_FLOOR,
+		"balcony_cost_breakdown": _get_balcony_cost_breakdown(),
+		"balcony_cost": int(_get_balcony_cost_breakdown()["total"]),
 		"exterior_paint_color": selected_exterior_paint_color,
 		"interior_paint_color": selected_interior_paint_color,
 		"exterior_paint_gradient_enabled": selected_exterior_paint_gradient_enabled,
@@ -3280,6 +3283,10 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
+func _get_balcony_cost_breakdown() -> Dictionary:
+	return BuildingCostEngineScript.get_balcony_breakdown(selected_floor_count, selected_balcony_enabled)
+
+
 func _get_vertical_access_cost_breakdown() -> Dictionary:
 	return BuildingCostEngineScript.get_vertical_access_breakdown(
 		selected_floor_count,
@@ -3500,7 +3507,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(building_body_type_button):
 		building_body_type_button.text = "BODY TYPE\n%s" % selected_building_body_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS" % _get_selected_balcony_count_preview()) if selected_balcony_enabled else "DISABLED")
+		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS\n+$%s" % [int(balcony_breakdown["balcony_floor_count"]), _format_building_cost(int(balcony_breakdown["total"]))]) if selected_balcony_enabled else "DISABLED · $0")
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
 	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
@@ -3562,6 +3569,9 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
 	set_meta("selected_balcony_ground_floor_open_terrace", false)
 	set_meta("selected_balcony_guardrail_floor_count", _get_selected_balcony_count_preview())
+	set_meta("balcony_cost_rate_per_floor", BuildingCostEngineScript.BALCONY_COST_PER_FLOOR)
+	set_meta("balcony_cost_breakdown", balcony_breakdown.duplicate(true))
+	set_meta("balcony_cost", int(balcony_breakdown["total"]))
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
 	set_meta("selected_interior_paint_color", selected_interior_paint_color)
 	set_meta("selected_exterior_paint_gradient_enabled", selected_exterior_paint_gradient_enabled)
