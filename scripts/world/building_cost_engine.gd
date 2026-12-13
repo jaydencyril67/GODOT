@@ -5,6 +5,8 @@ const DEPTH_COST_PER_METRE := 2000
 const SLIDING_DOOR_UPGRADE_COST_PER_DOOR := 200
 const DOOR_DESIGN_UPGRADE_COST_PER_DOOR := 300
 const DEFAULT_DOOR_DESIGN := "Metal"
+const ELEVATOR_COST_PER_FLOOR := 3000
+const STAIRCASE_COST_PER_FLOOR := 2000
 
 
 static func get_configurable_door_count(floor_count: int, rooms_per_floor: int) -> int:
@@ -39,6 +41,35 @@ static func get_door_upgrade_breakdown(floor_count: int, rooms_per_floor: int, d
 		"total_door_upgrade_cost": sliding_upgrade_cost + design_upgrade_cost,
 	}
 
+
+
+static func get_elevator_cost(floor_count: int, elevator_count: int, enabled: bool = true) -> int:
+	if not enabled:
+		return 0
+	return maxi(0, floor_count) * clampi(elevator_count, 0, 3) * ELEVATOR_COST_PER_FLOOR
+
+
+static func get_staircase_cost(floor_count: int, staircase_count: int, enabled: bool = true) -> int:
+	if not enabled:
+		return 0
+	return maxi(0, floor_count) * clampi(staircase_count, 0, 3) * STAIRCASE_COST_PER_FLOOR
+
+
+static func get_vertical_access_breakdown(floor_count: int, elevator_count: int, elevators_enabled: bool, staircase_count: int, stairs_enabled: bool) -> Dictionary:
+	var elevator_cost := get_elevator_cost(floor_count, elevator_count, elevators_enabled)
+	var staircase_cost := get_staircase_cost(floor_count, staircase_count, stairs_enabled)
+	return {
+		"floor_count": maxi(0, floor_count),
+		"elevators_enabled": elevators_enabled,
+		"elevator_count": clampi(elevator_count, 0, 3) if elevators_enabled else 0,
+		"elevator_rate_per_floor": ELEVATOR_COST_PER_FLOOR,
+		"elevator_cost": elevator_cost,
+		"stairs_enabled": stairs_enabled,
+		"staircase_count": clampi(staircase_count, 0, 3) if stairs_enabled else 0,
+		"staircase_rate_per_floor": STAIRCASE_COST_PER_FLOOR,
+		"staircase_cost": staircase_cost,
+		"total": elevator_cost + staircase_cost,
+	}
 
 static func get_width_cost(width_metres: float) -> int:
 	return maxi(0, roundi(width_metres)) * WIDTH_COST_PER_METRE
