@@ -762,6 +762,7 @@ func _show_home_scene() -> void:
 	campus.call("configure_ground_upgrade_state", career.get("land_parcels", []), career.get("pending_ground_upgrade", {}), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
+	campus.connect("building_placement_alert_requested", Callable(self, "_on_building_placement_alert_requested"))
 	campus.connect("back_requested", Callable(self, "_show_menu"))
 	campus.connect("game_clock_toggle_requested", Callable(self, "_toggle_game_clock"))
 	campus.connect("worksite_launch_requested", Callable(self, "_open_worksite_from_campus"))
@@ -3910,6 +3911,12 @@ func _on_create_category_pressed(category: String) -> void:
 		_show_os_creation_worksite()
 		return
 	_show_notice("PRODUCT STUDIO", category.capitalize() + " creation will be available here.")
+
+
+func _on_building_placement_alert_requested(title_text: String, message_text: String) -> void:
+	var modal := _ensure_confirm_modal()
+	if is_instance_valid(modal) and modal.has_method("show_close_notice"):
+		modal.call("show_close_notice", title_text, message_text)
 
 
 func _on_company_campus_setup_completed() -> void:
