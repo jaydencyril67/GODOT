@@ -14,6 +14,7 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
+# These near-black studio colors are isolated to the small preview viewport; dedicated lights keep the building readable.
 const BUILDING_PREVIEW_BACKGROUND_COLOR := Color("#080A0D")
 const BUILDING_PREVIEW_GROUND_COLOR := Color("#111519")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
