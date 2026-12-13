@@ -996,6 +996,8 @@ func _get_building_preview_configuration() -> Dictionary:
 	return {
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
+		"rooms_per_floor_cost_rate": BuildingCostEngineScript.ROOM_COST_PER_ROOM_PER_FLOOR,
+		"rooms_per_floor_total_cost": BuildingCostEngineScript.get_rooms_per_floor_cost(selected_floor_count, selected_rooms_per_floor),
 		"stairs_enabled": selected_stairs_enabled,
 		"elevators_enabled": selected_elevators_enabled,
 		"staircase_count": selected_staircase_count,
@@ -3494,8 +3496,9 @@ func _update_floor_count_display() -> void:
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
+	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
 	if is_instance_valid(rooms_per_floor_button):
-		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
+		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s · $%s" % [_format_rooms_per_floor(selected_rooms_per_floor), _format_building_cost(int(rooms_cost_breakdown["total"]))]
 	if is_instance_valid(building_width_button):
 		building_width_button.text = "BUILDING WIDTH\n%d M · $%s" % [roundi(building_width_metres), _format_building_cost(BuildingCostEngineScript.get_width_cost(building_width_metres))]
 	if is_instance_valid(building_depth_button):
@@ -3550,6 +3553,9 @@ func _update_floor_count_display() -> void:
 	set_meta("minimum_building_width_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_width_for_floor_count(selected_floor_count))
 	set_meta("minimum_building_depth_for_selected_floors_metres", BuildingEngineScript.get_minimum_building_depth_for_floor_count(selected_floor_count))
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
+	set_meta("rooms_per_floor_cost_rate", BuildingCostEngineScript.ROOM_COST_PER_ROOM_PER_FLOOR)
+	set_meta("rooms_per_floor_cost_breakdown", rooms_cost_breakdown.duplicate(true))
+	set_meta("rooms_per_floor_total_cost", int(rooms_cost_breakdown["total"]))
 	set_meta("building_footprint_width_metres", building_width_metres)
 	set_meta("building_footprint_depth_metres", building_depth_metres)
 	set_meta("building_width_cost", BuildingCostEngineScript.get_width_cost(building_width_metres))
