@@ -25,6 +25,12 @@ runs:
         use-dotnet: false
         include-templates: false
 
+    - name: Report installed Godot 4.8.0 version
+      shell: bash
+      run: |
+        set -euo pipefail
+        godot --version
+
     - name: Set up Android platform tools
       uses: android-actions/setup-android@v4
 
