@@ -387,6 +387,7 @@ def run_self_tests() -> None:
             {
                 "fence-construction-workers-smoke",
                 "company-campus-smoke",
+                "construction-skeleton-engine-smoke",
             },
         ),
         (
@@ -404,6 +405,7 @@ def run_self_tests() -> None:
                 "ground-construction-smoke",
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
+                "construction-skeleton-engine-smoke",
             },
         ),
         (
@@ -413,6 +415,7 @@ def run_self_tests() -> None:
                 "ground-construction-smoke",
                 "owned-plot-gates-smoke",
                 "fence-construction-workers-smoke",
+                "construction-skeleton-engine-smoke",
             },
         ),
         (
