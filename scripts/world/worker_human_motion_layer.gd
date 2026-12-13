@@ -41,6 +41,7 @@ var _look_target := 0.0
 var _walking_phase := 0.0
 var _talk_phase := 0.0
 var _smoothed_look_direction := 0.0
+var _motion_direction := 1.0
 var _recent_actions: Array[String] = []
 var _motion_update_count := 0
 var _action_count := 0
@@ -228,7 +229,7 @@ func _start_random_action(talking: bool, requested_action: String = "", requeste
 			_look_target = _rng.randf_range(-0.12, 0.12)
 		"look_up", "look_far_distance":
 			_look_target = _rng.randf_range(-0.08, 0.08)
-	_smoothed_look_direction = _smoothed_look_direction if not _look_target == 0.0 else 0.0
+	_motion_direction = -1.0 if _rng.randf() < 0.5 else 1.0
 	_recent_actions.append(_action_name)
 	while _recent_actions.size() > 4:
 		_recent_actions.pop_front()
