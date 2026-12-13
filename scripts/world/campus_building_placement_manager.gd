@@ -48,6 +48,10 @@ var _base_material: StandardMaterial3D
 var _valid_footprint := false
 var _validation_result: Dictionary = {}
 var _pin_rejection_count := 0
+var _anchor_pin_position := Vector3.ZERO
+var _depth_direction_sign := 1.0
+var _depth_direction_left_valid := false
+var _depth_direction_right_valid := false
 
 
 func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interaction_manager: Node, configuration: Dictionary) -> void:
@@ -86,6 +90,8 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 	_carried_flag_index = 0
 	_update_carried_flag()
 	_apply_forced_pin_action()
+	_set_cancel_button_visible(true)
+	_set_depth_rotation_buttons_visible(false)
 	_campus.call("clear_building_placement_status")
 	_campus.call(
 		"show_building_placement_alert",
@@ -99,13 +105,17 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 func _process(delta: float) -> void:
 	if not _placement_active or _confirmed:
 		_set_confirm_button_visible(false)
+		_set_depth_rotation_buttons_visible(false)
+		_set_cancel_button_visible(false)
 		return
 	if _footprint_confirmed_for_entrance:
 		_set_confirm_button_visible(false)
+		_set_depth_rotation_buttons_visible(false)
 		return
 	if _carrying_flag:
 		_update_carried_flag()
 		_set_confirm_button_visible(false)
+		_set_depth_rotation_buttons_visible(false)
 		return
 	_validation_refresh_elapsed += delta
 	if _validation_refresh_elapsed >= VALIDATION_REFRESH_INTERVAL:
@@ -256,39 +266,58 @@ func _update_carried_flag() -> void:
 	set_meta("footprint_geometry_profile", "width_depth_orthogonal_rectangle")
 
 
-func _corner_offset(flag_index: int, right: Vector3, forward: Vector3) -> Vector3:
-	# Width is the forward axis; depth extends sideways to the camera's right.
+func _corner_offset(flag_index: int, depth_axis: Vector3, forward: Vector3) -> Vector3:
+	# Width stays aligned to camera-forward. Depth may extend to either side.
 	match flag_index:
 		1:
 			return forward * _building_width_metres
 		2:
-			return right * _building_depth_metres
+			return depth_axis * _building_depth_metres
 		3:
-			return forward * _building_width_metres + right * _building_depth_metres
+			return forward * _building_width_metres + depth_axis * _building_depth_metres
 	return Vector3.ZERO
 
 
-func _calculate_footprint(pinned_position: Vector3, orientation_yaw: float, flag_index: int) -> Dictionary:
+func _calculate_footprint(
+	pinned_position: Vector3,
+	orientation_yaw: float,
+	flag_index: int,
+	depth_direction_sign: float = 1.0
+) -> Dictionary:
 	var forward := Vector3(sin(orientation_yaw), 0.0, -cos(orientation_yaw)).normalized()
-	var right := Vector3(cos(orientation_yaw), 0.0, sin(orientation_yaw)).normalized()
-	var candidate_origin := pinned_position - _corner_offset(flag_index, right, forward)
+	var camera_right := Vector3(cos(orientation_yaw), 0.0, sin(orientation_yaw)).normalized()
+	var depth_axis := camera_right * (-1.0 if depth_direction_sign < 0.0 else 1.0)
+	var candidate_origin := pinned_position - _corner_offset(flag_index, depth_axis, forward)
 	var candidate_corners: Array[Vector3] = [
 		candidate_origin,
 		candidate_origin + forward * _building_width_metres,
-		candidate_origin + right * _building_depth_metres,
-		candidate_origin + forward * _building_width_metres + right * _building_depth_metres
+		candidate_origin + depth_axis * _building_depth_metres,
+		candidate_origin + forward * _building_width_metres + depth_axis * _building_depth_metres
 	]
 	return {
 		"origin": candidate_origin,
 		"orientation_yaw": orientation_yaw,
+		"depth_direction_sign": -1.0 if depth_direction_sign < 0.0 else 1.0,
 		"corners": candidate_corners
 	}
+
+
+func _validate_candidate_footprint(candidate: Dictionary) -> Dictionary:
+	var candidate_corners: Array[Vector3] = candidate.get("corners", [])
+	return _validate_footprint(candidate_corners)
+
+
+func _depth_direction_name(direction_sign: float = 0.0) -> String:
+	var resolved_sign := direction_sign if not is_zero_approx(direction_sign) else _depth_direction_sign
+	return "left" if resolved_sign < 0.0 else "right"
 
 
 func _apply_footprint(candidate_origin: Vector3, candidate_yaw: float, candidate_corners: Array[Vector3]) -> void:
 	_origin = candidate_origin
 	_orientation_yaw = candidate_yaw
 	_corners = candidate_corners.duplicate()
+	set_meta("depth_direction", _depth_direction_name())
+	set_meta("depth_direction_sign", _depth_direction_sign)
 	for index in range(4):
 		var flag: StaticBody3D = _flag_bodies[index]
 		flag.global_position = _corners[index]
@@ -351,10 +380,41 @@ func _validate_footprint(candidate_corners: Array[Vector3]) -> Dictionary:
 func refresh_validation() -> Dictionary:
 	if not _anchor_pinned or _carrying_flag or _corners.size() != 4:
 		return {"ok": false, "reason": "The four-corner footprint has not been pinned."}
-	_validation_result = _validate_footprint(_corners)
+
+	# Re-check both mirrored rectangles against live campus geometry. If the
+	# selected side becomes blocked but the opposite side still fits, switch
+	# the holographic preview automatically without making the player repin.
+	var right_candidate := _calculate_footprint(_anchor_pin_position, _orientation_yaw, _carried_flag_index, 1.0)
+	var left_candidate := _calculate_footprint(_anchor_pin_position, _orientation_yaw, _carried_flag_index, -1.0)
+	var right_validation := _validate_candidate_footprint(right_candidate)
+	var left_validation := _validate_candidate_footprint(left_candidate)
+	_depth_direction_right_valid = bool(right_validation.get("ok", false))
+	_depth_direction_left_valid = bool(left_validation.get("ok", false))
+	var selected_candidate: Dictionary = right_candidate if _depth_direction_sign > 0.0 else left_candidate
+	var selected_validation: Dictionary = right_validation if _depth_direction_sign > 0.0 else left_validation
+	if not bool(selected_validation.get("ok", false)):
+		if _depth_direction_right_valid:
+			_depth_direction_sign = 1.0
+			selected_candidate = right_candidate
+			selected_validation = right_validation
+		elif _depth_direction_left_valid:
+			_depth_direction_sign = -1.0
+			selected_candidate = left_candidate
+			selected_validation = left_validation
+		if bool(selected_validation.get("ok", false)):
+			var selected_corners: Array[Vector3] = selected_candidate.get("corners", [])
+			_apply_footprint(
+				selected_candidate.get("origin", Vector3.ZERO),
+				float(selected_candidate.get("orientation_yaw", _orientation_yaw)),
+				selected_corners
+			)
+
+	_validation_result = selected_validation.duplicate(true)
 	_valid_footprint = bool(_validation_result.get("ok", false))
 	_set_flag_state_material()
 	set_meta("footprint_valid", _valid_footprint)
+	set_meta("depth_orientation_options", get_depth_orientation_status())
+	_update_depth_rotation_action_visibility()
 	return _validation_result.duplicate(true)
 
 
@@ -372,6 +432,29 @@ func _set_flag_state_material() -> void:
 func _set_confirm_button_visible(show_button: bool) -> void:
 	if is_instance_valid(_campus) and _campus.has_method("set_building_placement_confirm_visible"):
 		_campus.call("set_building_placement_confirm_visible", show_button)
+
+
+func _set_cancel_button_visible(show_button: bool) -> void:
+	if is_instance_valid(_campus) and _campus.has_method("set_building_placement_cancel_visible"):
+		_campus.call("set_building_placement_cancel_visible", show_button)
+
+
+func _set_depth_rotation_buttons_visible(show_buttons: bool) -> void:
+	if is_instance_valid(_campus) and _campus.has_method("set_building_placement_rotation_visible"):
+		_campus.call("set_building_placement_rotation_visible", show_buttons, _depth_direction_name())
+
+
+func _update_depth_rotation_action_visibility() -> void:
+	var should_show := (
+		_placement_active
+		and not _confirmed
+		and not _footprint_confirmed_for_entrance
+		and not _carrying_flag
+		and _anchor_pinned
+		and _depth_direction_left_valid
+		and _depth_direction_right_valid
+	)
+	_set_depth_rotation_buttons_visible(should_show)
 
 
 func _update_confirm_action_visibility() -> void:
@@ -438,47 +521,64 @@ func pin_anchor() -> bool:
 	if not _placement_active or _confirmed or not _carrying_flag or _flag_bodies.size() != 4:
 		return false
 
-	# Calculate and validate the full candidate before revealing its other
-	# flags and outline or changing the currently carried flag's state.
+	# Evaluate both mirrored rectangles from the exact same carried-flag point.
+	# Keep camera-right as the default only when both orientations are valid.
 	var pinned_ground_position := _current_ground_position()
 	var candidate_yaw := _current_camera_yaw()
-	var candidate: Dictionary = _calculate_footprint(pinned_ground_position, candidate_yaw, _carried_flag_index)
-	var candidate_origin: Vector3 = candidate.get("origin", Vector3.ZERO)
-	var candidate_corners: Array[Vector3] = candidate.get("corners", [])
-	var candidate_validation := _validate_footprint(candidate_corners)
-	if not bool(candidate_validation.get("ok", false)):
+	var right_candidate := _calculate_footprint(pinned_ground_position, candidate_yaw, _carried_flag_index, 1.0)
+	var left_candidate := _calculate_footprint(pinned_ground_position, candidate_yaw, _carried_flag_index, -1.0)
+	var right_validation := _validate_candidate_footprint(right_candidate)
+	var left_validation := _validate_candidate_footprint(left_candidate)
+	_depth_direction_right_valid = bool(right_validation.get("ok", false))
+	_depth_direction_left_valid = bool(left_validation.get("ok", false))
+
+	if not _depth_direction_right_valid and not _depth_direction_left_valid:
 		_pin_rejection_count += 1
 		_carrying_flag = true
 		_anchor_pinned = false
 		_valid_footprint = false
 		_corners.clear()
+		_validation_result = right_validation.duplicate(true)
+		if str(left_validation.get("reason", "")).contains("safe clearance"):
+			_validation_result = left_validation.duplicate(true)
 		_update_carried_flag()
-		_validation_result = candidate_validation.duplicate(true)
 		set_meta("pin_rejection_count", _pin_rejection_count)
-		set_meta("last_pin_rejection_reason", str(candidate_validation.get("reason", "The complete footprint is not valid here.")))
+		set_meta("last_pin_rejection_reason", str(_validation_result.get("reason", "The complete footprint is not valid in either depth direction.")))
+		set_meta("depth_orientation_options", get_depth_orientation_status())
 		set_meta("placement_state", "carrying_flag_after_rejected_pin")
 		_apply_forced_pin_action()
+		_set_depth_rotation_buttons_visible(false)
 		_campus.call("clear_building_placement_status")
 		_campus.call(
 			"show_building_placement_alert",
 			"PIN NOT ACCEPTED",
-			"The flag cannot be pinned at this location. %s\n\nThe flag remains with you. Move or turn, then try again." % str(candidate_validation.get("reason", "The complete footprint is not valid here."))
+			"The complete building footprint does not fit in either depth direction at this position. %s\n\nThe flag remains with you. Move to another position and try again." % str(_validation_result.get("reason", "Choose a location with enough clear space."))
 		)
 		return false
 
+	_depth_direction_sign = 1.0 if _depth_direction_right_valid else -1.0
+	var selected_candidate: Dictionary = right_candidate if _depth_direction_sign > 0.0 else left_candidate
+	var selected_validation: Dictionary = right_validation if _depth_direction_sign > 0.0 else left_validation
+	_anchor_pin_position = pinned_ground_position
 	_carrying_flag = false
 	_anchor_pinned = true
 	_valid_footprint = true
-	_validation_result = candidate_validation.duplicate(true)
-	_apply_footprint(candidate_origin, candidate_yaw, candidate_corners)
+	_validation_result = selected_validation.duplicate(true)
+	var selected_corners: Array[Vector3] = selected_candidate.get("corners", [])
+	_apply_footprint(
+		selected_candidate.get("origin", Vector3.ZERO),
+		candidate_yaw,
+		selected_corners
+	)
 	_validation_refresh_elapsed = 0.0
 	_clear_forced_action()
 	set_meta("pin_rejection_count", _pin_rejection_count)
+	set_meta("depth_orientation_options", get_depth_orientation_status())
 	set_meta("placement_state", "four_corner_footprint_pinned")
+	_update_depth_rotation_action_visibility()
 	_campus.call("clear_building_placement_status")
 	_update_confirm_action_visibility()
 	return true
-
 
 func pick_flag(flag_index: int) -> bool:
 	if not _placement_active or _confirmed or _footprint_confirmed_for_entrance or _carrying_flag or not _anchor_pinned:
@@ -489,7 +589,11 @@ func pick_flag(flag_index: int) -> bool:
 	_carrying_flag = true
 	_anchor_pinned = false
 	_valid_footprint = false
+	_depth_direction_left_valid = false
+	_depth_direction_right_valid = false
+	_depth_direction_sign = 1.0
 	_validation_result.clear()
+	_set_depth_rotation_buttons_visible(false)
 	_update_carried_flag()
 	_apply_forced_pin_action()
 	set_meta("placement_state", "carrying_picked_corner_flag")
@@ -527,6 +631,7 @@ func confirm_placement(_flag_index: int = -1) -> bool:
 		return false
 	_footprint_confirmed_for_entrance = true
 	_clear_forced_action()
+	_set_depth_rotation_buttons_visible(false)
 	for flag in _flag_bodies:
 		flag.collision_layer = 0
 	set_meta("placement_state", "choosing_entrance_wall")
@@ -618,10 +723,86 @@ func choose_entrance_wall(wall_color: String) -> bool:
 		flag.collision_layer = 0
 	_clear_forced_action()
 	_set_confirm_button_visible(false)
+	_set_depth_rotation_buttons_visible(false)
+	_set_cancel_button_visible(false)
 	_set_entrance_choice_visible(false)
 	placement_confirmed.emit(placement)
 	set_process(false)
 	return true
+
+
+func choose_depth_direction(direction: String) -> bool:
+	if not _placement_active or _confirmed or _footprint_confirmed_for_entrance or _carrying_flag or not _anchor_pinned:
+		return false
+	if not (_depth_direction_left_valid and _depth_direction_right_valid):
+		return false
+	var normalized_direction := direction.strip_edges().to_lower()
+	if normalized_direction != "left" and normalized_direction != "right":
+		return false
+	var requested_sign := -1.0 if normalized_direction == "left" else 1.0
+	if is_equal_approx(requested_sign, _depth_direction_sign):
+		return true
+	var candidate := _calculate_footprint(_anchor_pin_position, _orientation_yaw, _carried_flag_index, requested_sign)
+	var candidate_validation := _validate_candidate_footprint(candidate)
+	if not bool(candidate_validation.get("ok", false)):
+		if normalized_direction == "left":
+			_depth_direction_left_valid = false
+		else:
+			_depth_direction_right_valid = false
+		set_meta("depth_orientation_options", get_depth_orientation_status())
+		_update_depth_rotation_action_visibility()
+		return false
+	_depth_direction_sign = requested_sign
+	_validation_result = candidate_validation.duplicate(true)
+	_valid_footprint = true
+	var candidate_corners: Array[Vector3] = candidate.get("corners", [])
+	_apply_footprint(
+		candidate.get("origin", Vector3.ZERO),
+		_orientation_yaw,
+		candidate_corners
+	)
+	set_meta("depth_orientation_options", get_depth_orientation_status())
+	_update_depth_rotation_action_visibility()
+	_update_confirm_action_visibility()
+	return true
+
+
+func cancel_placement() -> bool:
+	if not _placement_active or _confirmed:
+		return false
+	_placement_active = false
+	_carrying_flag = false
+	_anchor_pinned = false
+	_footprint_confirmed_for_entrance = false
+	_valid_footprint = false
+	_corners.clear()
+	_clear_forced_action()
+	for flag in _flag_bodies:
+		flag.visible = false
+		flag.collision_layer = 0
+	for wall in _outline_segments:
+		wall.visible = false
+	_set_confirm_button_visible(false)
+	_set_depth_rotation_buttons_visible(false)
+	_set_cancel_button_visible(false)
+	_set_entrance_choice_visible(false)
+	set_meta("entrance_choice_active", false)
+	set_meta("placement_state", "cancelled")
+	set_process(false)
+	return true
+
+
+func get_depth_direction() -> String:
+	return _depth_direction_name()
+
+
+func get_depth_orientation_status() -> Dictionary:
+	return {
+		"left_valid": _depth_direction_left_valid,
+		"right_valid": _depth_direction_right_valid,
+		"both_valid": _depth_direction_left_valid and _depth_direction_right_valid,
+		"selected": _depth_direction_name()
+	}
 
 
 func get_corner_positions() -> Array[Vector3]:
