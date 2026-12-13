@@ -57,7 +57,7 @@ func _cache_bones() -> void:
 		elif (normalized_bone_name.contains("hips") or normalized_bone_name.ends_with("pelvis")) and not _bones.has("hips"):
 			_bones["hips"] = i
 		elif _side(normalized_bone_name) != "":
-			var side := _side(name)
+			var side := _side(normalized_bone_name)
 			if normalized_bone_name.contains("upperarm") or normalized_bone_name.ends_with("leftarm") or normalized_bone_name.ends_with("rightarm") or normalized_bone_name.ends_with("arml") or normalized_bone_name.ends_with("armr"):
 				_bones["upperarm_" + side] = i
 			elif normalized_bone_name.contains("lowerarm") or normalized_bone_name.contains("forearm"):
