@@ -18,6 +18,10 @@ func _run_test() -> void:
 	campus.call("configure_career_hud", "TEST MOBILES", ImageTexture.create_from_image(insignia_image), "$25,000", "2nd Jan 2020", true)
 	var observed_signals := {"campus_generated": false, "clock_toggle_requested": false}
 	var progress_updates: Array[Dictionary] = []
+	var placement_alerts: Array[Dictionary] = []
+	campus.building_placement_alert_requested.connect(func(title_text: String, message_text: String):
+		placement_alerts.append({"title": title_text, "message": message_text})
+	)
 	campus.setup_progress.connect(func(message: String, progress: float):
 		progress_updates.append({"message": message, "progress": progress})
 	)
@@ -1550,6 +1554,32 @@ func _run_test() -> void:
 	if not bool(placement_manager.call("is_carrying_flag")) or placement_manager.call("get_anchor_action") != "Pin":
 		_fail("The first flag must start carried and expose PIN.")
 		return
+	var placement_hint_label := campus.find_child("BuildingPlacementHint", true, false) as Label
+	if placement_alerts.size() != 1 or str(placement_alerts[0].get("title", "")) != "BUILDING LOCATION REQUIRED":
+		_fail("Starting building placement must show the initial reusable alert exactly once.")
+		return
+	if placement_hint_label == null or placement_hint_label.visible:
+		_fail("The initial flag instruction must not appear as text at the top of the campus screen.")
+		return
+
+	# A pin outside every owned plot must show a second modal alert and keep
+	# the single flag in the player's hands without revealing a footprint.
+	player.global_position = Vector3(1000.0, 0.0, 1000.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	placement_manager.call("_update_carried_flag")
+	if bool(placement_manager.call("pin_anchor")):
+		_fail("A flag pinned outside the campus plots must be rejected.")
+		return
+	if placement_alerts.size() != 2 or str(placement_alerts[1].get("title", "")) != "PIN NOT ACCEPTED":
+		_fail("Every rejected pin must show its error through the reusable alert modal.")
+		return
+	if not bool(placement_manager.call("is_carrying_flag")) or int(placement_manager.get_meta("pin_rejection_count", 0)) != 1:
+		_fail("A rejected pin must leave the player carrying the flag and increment its rejection count.")
+		return
+	if placement_hint_label.visible:
+		_fail("A rejected pin must not fall back to the campus top-of-screen notification.")
+		return
+
 	player.global_position = Vector3(-300.0, 0.0, 225.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	placement_manager.call("_update_carried_flag")
