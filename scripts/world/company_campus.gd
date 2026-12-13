@@ -105,6 +105,7 @@ const SECTION_HALF_WIDTH := 94.0
 const SECTION_HALF_DEPTH := 69.0
 const SECTION_GATE_WIDTH := 8.0
 const INTERNAL_ROAD_WIDTH := 12.0
+const ASPHALT_TEXTURE_REPEAT_METRES := 3.0
 const CENTRAL_DIVIDING_AISLE_WIDTH := INTERNAL_ROAD_WIDTH
 const ROAD_VERTICAL_CENTERS := [-200.0, 0.0, 200.0]
 const ROAD_HORIZONTAL_CENTERS := [-150.0, 0.0, 150.0]
@@ -972,16 +973,22 @@ func _build_terrain_batched() -> void:
 	# The actual road corridors are a little lighter, with centre-line markings.
 	_asphalt_texture = _create_asphalt_texture()
 	var base_ground_material := StandardMaterial3D.new()
-	base_ground_material.albedo_color = Color("#383C40")
+	base_ground_material.albedo_color = Color.WHITE
 	base_ground_material.albedo_texture = _asphalt_texture
-	base_ground_material.uv1_scale = Vector3(CAMPUS_WIDTH / 10.0, CAMPUS_DEPTH / 10.0, 1.0)
+	base_ground_material.uv1_scale = Vector3(
+		CAMPUS_WIDTH / ASPHALT_TEXTURE_REPEAT_METRES,
+		CAMPUS_DEPTH / ASPHALT_TEXTURE_REPEAT_METRES,
+		1.0
+	)
 	base_ground_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	base_ground_material.roughness = 0.99
 	base_ground_material.metallic = 0.0
 	base_ground_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	terrain.material_override = base_ground_material
-	terrain.set_meta("ground_surface_style", "fine_grain_asphalt_grey")
-	terrain.set_meta("ground_base_color", "#383C40")
+	terrain.set_meta("ground_surface_style", "dense_tileable_bitumen_mineral_aggregate")
+	terrain.set_meta("ground_base_color", "#34383A")
+	terrain.set_meta("ground_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
+	terrain.set_meta("ground_render_strategy", "single_plane_shared_256px_mipmapped_texture")
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	add_child(terrain)
@@ -1019,23 +1026,13 @@ func _build_terrain_batched() -> void:
 
 
 func _create_asphalt_texture() -> Texture2D:
-	const TEXTURE_SIZE := 128
-	var image := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGB8)
-	var broad_noise := FastNoiseLite.new()
-	broad_noise.seed = 31987
-	broad_noise.frequency = 0.035
-	broad_noise.fractal_octaves = 2
-	var grain_noise := FastNoiseLite.new()
-	grain_noise.seed = 84721
-	grain_noise.frequency = 0.62
-	for y in range(TEXTURE_SIZE):
-		for x in range(TEXTURE_SIZE):
-			var broad := broad_noise.get_noise_2d(float(x), float(y))
-			var grain := grain_noise.get_noise_2d(float(x), float(y))
-			var aggregate := clampf(0.955 + broad * 0.035 + grain * 0.025, 0.87, 1.0)
-			image.set_pixel(x, y, Color(aggregate, aggregate, aggregate))
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	# Reuse the same compact, tileable mineral-aggregate texture as asphalt plot finishes.
+	var asphalt_image := GroundSurfaceLibraryScript.create_ground_image(
+		"asphalt_ground",
+		GroundSurfaceLibraryScript.ASPHALT_TEXTURE_SIZE,
+		GroundSurfaceLibraryScript.ASPHALT_TEXTURE_SIZE
+	)
+	return ImageTexture.create_from_image(asphalt_image)
 
 
 func set_plot_grass_render_enabled(plot_id: String, enabled: bool) -> void:
@@ -1495,7 +1492,7 @@ func _build_asphalt_road_network() -> void:
 	var asphalt_material := StandardMaterial3D.new()
 	# A road-grey finish with fine aggregate grain; slightly lighter than the
 	# shared ground so the main traffic corridors remain visually legible.
-	asphalt_material.albedo_color = Color("#44494E")
+	asphalt_material.albedo_color = Color(1.04, 1.04, 1.04, 1.0)
 	asphalt_material.albedo_texture = _asphalt_texture
 	asphalt_material.roughness = 0.99
 	asphalt_material.metallic = 0.0
@@ -1534,8 +1531,10 @@ func _build_asphalt_road_network() -> void:
 	road_instance.set_meta("road_corridor_count", 6)
 	road_instance.set_meta("asphalt_surface_quad_count", 15)
 	road_instance.set_meta("road_width_metres", INTERNAL_ROAD_WIDTH)
-	road_instance.set_meta("asphalt_style", "fine_grain_dark_road_grey")
-	road_instance.set_meta("asphalt_base_color", "#44494E")
+	road_instance.set_meta("asphalt_style", "tileable_mineral_aggregate_asphalt")
+	road_instance.set_meta("asphalt_base_color", "#363A3C")
+	road_instance.set_meta("asphalt_texture_repeat_metres", ASPHALT_TEXTURE_REPEAT_METRES)
+	road_instance.set_meta("asphalt_render_strategy", "single_merged_mesh_shared_mipmapped_texture")
 	add_child(road_instance)
 
 	var marking_material := StandardMaterial3D.new()
@@ -1594,17 +1593,17 @@ func _append_road_quad(surface: SurfaceTool, min_x: float, max_x: float, min_z: 
 	var b := Vector3(min_x, 0.035, max_z)
 	var c := Vector3(max_x, 0.035, max_z)
 	var d := Vector3(max_x, 0.035, min_z)
-	surface.set_uv(Vector2(min_x / 10.0, min_z / 10.0))
+	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(a)
-	surface.set_uv(Vector2(min_x / 10.0, max_z / 10.0))
+	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(b)
-	surface.set_uv(Vector2(max_x / 10.0, max_z / 10.0))
+	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(c)
-	surface.set_uv(Vector2(min_x / 10.0, min_z / 10.0))
+	surface.set_uv(Vector2(min_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(a)
-	surface.set_uv(Vector2(max_x / 10.0, max_z / 10.0))
+	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, max_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(c)
-	surface.set_uv(Vector2(max_x / 10.0, min_z / 10.0))
+	surface.set_uv(Vector2(max_x / ASPHALT_TEXTURE_REPEAT_METRES, min_z / ASPHALT_TEXTURE_REPEAT_METRES))
 	surface.add_vertex(d)
 
 

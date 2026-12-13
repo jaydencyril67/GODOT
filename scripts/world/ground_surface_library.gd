@@ -42,6 +42,9 @@ const INTERLOCK_REPEAT_X := 26.0
 const INTERLOCK_REPEAT_Y := 29.0
 const CONCRETE_REPEAT_X := 32.0
 const CONCRETE_REPEAT_Y := 24.0
+const ASPHALT_REPEAT_METRES := 3.0
+const ASPHALT_TEXTURE_SIZE := 256
+const ASPHALT_SURFACE_STYLE := "tileable_bitumen_with_fine_mineral_aggregate"
 const CONCRETE_SURFACE_STYLE := "matte_cast_concrete_fine_aggregate"
 const CONCRETE_RENDER_STRATEGY := "single_plane_shared_mipmapped_texture"
 
@@ -67,12 +70,64 @@ static func is_valid_ground(ground_id: String) -> bool:
 
 
 static func get_uv1_scale(ground_id: String) -> Vector3:
+	if ground_id == "asphalt_ground":
+		# Repeat the shared fine-aggregate asphalt tile at a consistent real-world scale.
+		return Vector3(188.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES, 1.0)
 	if ground_id == "interlock_tiles":
 		return Vector3(INTERLOCK_REPEAT_X, INTERLOCK_REPEAT_Y, 1.0)
 	if ground_id == "concrete_ground":
 		# Repeat a seamless fine-grain cement texture at roughly 5.9 m x 5.75 m.
 		return Vector3(CONCRETE_REPEAT_X, CONCRETE_REPEAT_Y, 1.0)
 	return Vector3.ONE
+
+
+static func _make_periodic_noise_grid(grid_cells: int, seed: int) -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	values.resize(grid_cells * grid_cells)
+	for y in range(grid_cells):
+		for x in range(grid_cells):
+			# Integer hashing is deterministic and wraps exactly at the tile edge.
+			var hash_value := posmod(
+				x * 374761393 + y * 668265263 + seed * 1442695041,
+				2147483647
+			)
+			hash_value = posmod(hash_value * 48271 + 1, 2147483647)
+			values[y * grid_cells + x] = float(hash_value) / 1073741823.5 - 1.0
+	return values
+
+
+static func _sample_periodic_noise_grid(
+	noise_grid: PackedFloat32Array,
+	grid_cells: int,
+	pixel_x: int,
+	pixel_y: int,
+	image_width: int,
+	image_height: int
+) -> float:
+	var scaled_x := float(pixel_x) / float(image_width) * float(grid_cells)
+	var scaled_y := float(pixel_y) / float(image_height) * float(grid_cells)
+	var grid_x := floori(scaled_x)
+	var grid_y := floori(scaled_y)
+	var fraction_x := scaled_x - float(grid_x)
+	var fraction_y := scaled_y - float(grid_y)
+	var blend_x := fraction_x * fraction_x * (3.0 - 2.0 * fraction_x)
+	var blend_y := fraction_y * fraction_y * (3.0 - 2.0 * fraction_y)
+	var x0 := posmod(grid_x, grid_cells)
+	var x1 := posmod(grid_x + 1, grid_cells)
+	var y0 := posmod(grid_y, grid_cells)
+	var y1 := posmod(grid_y + 1, grid_cells)
+	var top_left := noise_grid[y0 * grid_cells + x0]
+	var top_right := noise_grid[y0 * grid_cells + x1]
+	var bottom_left := noise_grid[y1 * grid_cells + x0]
+	var bottom_right := noise_grid[y1 * grid_cells + x1]
+	var top := lerpf(top_left, top_right, blend_x)
+	var bottom := lerpf(bottom_left, bottom_right, blend_x)
+	return lerpf(top, bottom, blend_y)
+
+
+static func _smooth_noise_threshold(value: float, lower: float, upper: float) -> float:
+	var amount := clampf((value - lower) / maxf(upper - lower, 0.0001), 0.0, 1.0)
+	return amount * amount * (3.0 - 2.0 * amount)
 
 
 static func create_ground_image(ground_id: String, image_width: int = 256, image_height: int = 192) -> Image:
@@ -108,6 +163,13 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 	var concrete_y_aggregate_b := PackedFloat32Array()
 	var concrete_y_grain := PackedFloat32Array()
 	var concrete_y_micro := PackedFloat32Array()
+	var asphalt_broad_grid := PackedFloat32Array()
+	var asphalt_aggregate_grid := PackedFloat32Array()
+	var asphalt_micro_grid := PackedFloat32Array()
+	if ground_id == "asphalt_ground":
+		asphalt_broad_grid = _make_periodic_noise_grid(12, 31987)
+		asphalt_aggregate_grid = _make_periodic_noise_grid(128, 84721)
+		asphalt_micro_grid = _make_periodic_noise_grid(256, 20261213)
 	if ground_id == "concrete_ground":
 		for x in range(width):
 			var u := float(x) / float(width)
@@ -157,6 +219,30 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 					colour = face_colour.darkened(0.10)
 				else:
 					colour = face_colour
+			elif ground_id == "asphalt_ground":
+				# A seamless, multi-scale bitumen and mineral-stone field. The 256 px
+				# tile repeats every 3 m (about 1.2 cm per texel); mipmaps reduce
+				# distant sampling cost. No added geometry or per-frame shader work.
+				var broad_mottle := _sample_periodic_noise_grid(
+					asphalt_broad_grid, 12, x, y, width, height
+				)
+				var aggregate_noise := _sample_periodic_noise_grid(
+					asphalt_aggregate_grid, 128, x, y, width, height
+				)
+				var micro_noise := _sample_periodic_noise_grid(
+					asphalt_micro_grid, 256, x, y, width, height
+				)
+				var aggregate_signal := aggregate_noise * 0.55 + micro_noise * 0.45
+				var mineral_fleck := _smooth_noise_threshold(aggregate_signal, 0.12, 0.78) * 0.040
+				var dark_binder := _smooth_noise_threshold(-aggregate_signal, 0.18, 0.82) * 0.018
+				var warm_stone := _smooth_noise_threshold(micro_noise, 0.60, 0.96) * 0.014
+				var bitumen_variation := broad_mottle * 0.010 + aggregate_noise * 0.004
+				colour = Color(
+					clampf(base.r + bitumen_variation * 0.65 + mineral_fleck * 0.68 + warm_stone * 0.16 - dark_binder * 0.48, 0.0, 1.0),
+					clampf(base.g + bitumen_variation * 0.78 + mineral_fleck * 0.75 + warm_stone * 0.07 - dark_binder * 0.42, 0.0, 1.0),
+					clampf(base.b + bitumen_variation * 0.84 + mineral_fleck * 0.80 - warm_stone * 0.02 - dark_binder * 0.34, 0.0, 1.0),
+					1.0
+				)
 			elif ground_id == "concrete_ground":
 				# Low-contrast cement mottling plus progressively finer aggregate grain.
 				# This stays in one mipmapped image; no paver meshes, decals or runtime work.
@@ -199,7 +285,8 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 		return _material_cache[ground_id] as StandardMaterial3D
 
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = ImageTexture.create_from_image(create_ground_image(ground_id))
+	var ground_image := create_ground_image(ground_id, ASPHALT_TEXTURE_SIZE, ASPHALT_TEXTURE_SIZE) if ground_id == "asphalt_ground" else create_ground_image(ground_id)
+	material.albedo_texture = ImageTexture.create_from_image(ground_image)
 	material.uv1_scale = get_uv1_scale(ground_id)
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.metallic = 0.0
@@ -207,6 +294,12 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 	match ground_id:
 		"natural_grass":
 			material.roughness = 0.98
+		"asphalt_ground":
+			material.roughness = 0.99
+			material.specular = 0.10
+			material.set_meta("ground_surface_style", ASPHALT_SURFACE_STYLE)
+			material.set_meta("ground_texture_repeat", Vector2(188.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES))
+			material.set_meta("ground_render_strategy", "single_plane_tileable_256px_mipmapped_texture")
 		"concrete_ground":
 			material.roughness = 0.98
 			material.specular = 0.16
