@@ -299,6 +299,26 @@ func _run_test() -> void:
 	if str(human_motion_layer.get("_action_name")) == "none":
 		_fail("The human motion layer did not select an independent idle micro-action.")
 		return
+	if human_motion_layer.process_priority <= worker.process_priority:
+		_fail("Additive human poses must run after the native animation controller.")
+		return
+	var recent_action_history: Array[String] = []
+	for action_index in range(8):
+		human_motion_layer.call("_start_random_action", false)
+		recent_action_history.append(str(human_motion_layer.get("_action_name")))
+	var unique_action_history: Dictionary = {}
+	for action_name in recent_action_history:
+		unique_action_history[action_name] = true
+	if unique_action_history.size() < 5:
+		_fail("Independent worker idle behaviour did not produce enough action variety.")
+		return
+	var recent_window: Array[String] = recent_action_history.slice(4, 8)
+	var recent_unique: Dictionary = {}
+	for action_name in recent_window:
+		recent_unique[action_name] = true
+	if recent_unique.size() != recent_window.size():
+		_fail("The worker repeated an action inside its recent-action avoidance window.")
+		return
 	construction_root.add_child(worker)
 	if not worker.visible or not mock_model.visible or not mock_renderable.visible or mock_renderable.layers != 1:
 		_fail("The worker actor did not restore visibility on the model and its renderable meshes.")
