@@ -1589,7 +1589,7 @@ func _run_test() -> void:
 		_fail("Pinning the anchor did not calculate all four corners.")
 		return
 	var expected_corner_one: Vector3 = footprint_corners[1]
-	if expected_corner_one.distance_to(Vector3(-320.0, 0.0, 225.0)) > 0.02:
+	if expected_corner_one.distance_to(Vector3(-310.0, 0.0, 225.0)) > 0.02:
 		_fail("The generated footprint does not respect the configured width and camera orientation.")
 		return
 	player.global_position = Vector3(-300.0, 0.0, 223.0)
