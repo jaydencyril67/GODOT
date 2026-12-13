@@ -1182,7 +1182,7 @@ func _create_lightweight_exterior_preview(configuration: Dictionary) -> bool:
 	for floor_index in range(floor_count):
 		var window_y := float(floor_index) * floor_to_floor_height + window_center_offset
 		for bay_index in range(front_window_columns):
-			if floor_index == 0 and bay_index == int(front_window_columns / 2):
+			if floor_index == 0 and bay_index == floori(float(front_window_columns) * 0.5):
 				continue
 			var x_position := -building_width * 0.42 + (float(bay_index) + 0.5) * front_cell_width
 			var pane_width := front_cell_width * window_width_ratio
