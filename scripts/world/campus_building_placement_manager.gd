@@ -225,13 +225,14 @@ func _update_carried_flag() -> void:
 
 
 func _corner_offset(flag_index: int, right: Vector3, forward: Vector3) -> Vector3:
+	# Width is the forward axis; depth extends sideways to the camera's right.
 	match flag_index:
 		1:
-			return right * _building_width_metres
+			return forward * _building_width_metres
 		2:
-			return forward * _building_depth_metres
+			return right * _building_depth_metres
 		3:
-			return right * _building_width_metres + forward * _building_depth_metres
+			return forward * _building_width_metres + right * _building_depth_metres
 	return Vector3.ZERO
 
 
@@ -241,9 +242,9 @@ func _calculate_footprint(pinned_position: Vector3, orientation_yaw: float, flag
 	var candidate_origin := pinned_position - _corner_offset(flag_index, right, forward)
 	var candidate_corners: Array[Vector3] = [
 		candidate_origin,
-		candidate_origin + right * _building_width_metres,
-		candidate_origin + forward * _building_depth_metres,
-		candidate_origin + right * _building_width_metres + forward * _building_depth_metres
+		candidate_origin + forward * _building_width_metres,
+		candidate_origin + right * _building_depth_metres,
+		candidate_origin + forward * _building_width_metres + right * _building_depth_metres
 	]
 	return {
 		"origin": candidate_origin,
@@ -262,7 +263,7 @@ func _apply_footprint(candidate_origin: Vector3, candidate_yaw: float, candidate
 		flag.visible = true
 		flag.collision_layer = FLAG_COLLISION_LAYER
 
-	# Flag indices are width-first [0, 1] and depth-first [0, 2].
+	# Flag indices are width-first [0, 1] (forward) and depth-first [0, 2] (right).
 	# Walk the perimeter 0 -> 1 -> 3 -> 2 so the lines cannot cross diagonally.
 	for edge_index in range(FOOTPRINT_PERIMETER_ORDER.size()):
 		var start_corner_index: int = FOOTPRINT_PERIMETER_ORDER[edge_index]
