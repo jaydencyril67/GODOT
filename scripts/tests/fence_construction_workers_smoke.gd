@@ -417,8 +417,8 @@ func _run_test() -> void:
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
 	var patrol_route: Array[Dictionary] = [
 		{"position": Vector3(2.0, 0.0, -2.0), "fence_target": Vector3(1.0, 0.76, -2.0)},
-		{"position": Vector3(18.0, 0.0, -2.0), "fence_target": Vector3(18.0, 0.76, -1.0)},
-		{"position": Vector3(18.0, 0.0, 2.0), "fence_target": Vector3(17.0, 0.76, 2.0)},
+		{"position": Vector3(12.0, 0.0, -2.0), "fence_target": Vector3(12.0, 0.76, -1.0)},
+		{"position": Vector3(12.0, 0.0, 2.0), "fence_target": Vector3(11.0, 0.76, 2.0)},
 		{"position": Vector3(2.0, 0.0, 2.0), "fence_target": Vector3(1.0, 0.76, 2.0)}
 	]
 	worker.global_position = patrol_route[0]["position"]
