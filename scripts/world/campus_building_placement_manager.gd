@@ -498,33 +498,19 @@ func pick_flag(flag_index: int) -> bool:
 	return true
 
 
-func _get_looked_at_flag_index() -> int:
-	if not is_instance_valid(_interaction_manager):
-		return -1
-	if _interaction_manager.has_method("refresh_target"):
-		_interaction_manager.call("refresh_target")
-	if not _interaction_manager.has_method("get_current_target"):
-		return -1
-	var target: Variant = _interaction_manager.call("get_current_target")
-	for index in range(_flag_bodies.size()):
-		if target == _flag_bodies[index]:
-			return index
-	return -1
-
-
 func can_confirm_placement() -> bool:
 	return _placement_active and not _confirmed and not _footprint_confirmed_for_entrance and not _carrying_flag and _anchor_pinned and _valid_footprint and _corners.size() == 4
 
 
-func confirm_placement_for_current_target() -> bool:
+func confirm_footprint_for_entrance_selection() -> bool:
 	# The dedicated right-side Confirm button confirms the current accepted
 	# footprint directly. It must not require a placement flag to be targeted.
 	if not can_confirm_placement():
 		return false
-	return confirm_placement(0)
+	return confirm_placement()
 
 
-func confirm_placement(flag_index: int = -1) -> bool:
+func confirm_placement(_flag_index: int = -1) -> bool:
 	# The first confirmation freezes the accepted footprint and opens a second
 	# interaction stage. The final placement is emitted only after an entrance
 	# has been selected from one of the two width walls.
