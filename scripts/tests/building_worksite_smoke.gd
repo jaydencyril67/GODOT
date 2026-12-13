@@ -298,9 +298,11 @@ func _run_building_worksite_test() -> void:
 	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
 	var preview_container := worksite.find_child("BuildingPreviewViewportContainer", true, false) as SubViewportContainer
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
+	await process_frame
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
-	var preview_factory := worksite.find_child("BuildingPreviewFactory", true, false) as Node3D
-	var preview_building := preview_factory.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_factory != null else null
+	var preview_building := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_model != null else null
+	var preview_body := preview_building.find_child("BuildingPreviewBody", false, false) as MeshInstance3D if preview_building != null else null
+	var preview_glazing := preview_building.find_child("BuildingPreviewGlazing", false, false) as MeshInstance3D if preview_building != null else null
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
 	var progress_bar := worksite.find_child("WorksiteProgressBar", true, false) as ProgressBar
 	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
@@ -323,12 +325,48 @@ func _run_building_worksite_test() -> void:
 	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
 		return
-	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_factory == null or preview_building == null or preview_factory.find_child("TestBuilding01", true, false) != null or factory.find_child("TestBuilding01", true, false) != original_building or not bool(worksite.get_meta("building_preview_uses_test_factory_geometry", false)) or not bool(preview_factory.get_meta("building_preview_geometry_ready", false)):
-		_fail("The Worksite preview must render the real Test Factory-generated building in its isolated viewport.")
+	if (
+		not bool(preview_region.get_meta("live_building_preview", false))
+		or not bool(preview_region.get_meta("configuration_preview_only", false))
+		or preview_container.get_child(0) != preview_viewport
+		or preview_building == null
+		or preview_body == null
+		or preview_body.mesh == null
+		or preview_model.get_child_count() != 1
+		or worksite.find_child("BuildingPreviewFactory", true, false) != null
+		or factory.find_child("TestBuilding01", true, false) != original_building
+		or not bool(worksite.get_meta("building_preview_uses_lightweight_exterior", false))
+		or bool(worksite.get_meta("building_preview_uses_test_factory_geometry", true))
+		or not bool(preview_building.get_meta("exterior_only", false))
+		or bool(preview_building.get_meta("interior_geometry_generated", true))
+		or bool(preview_building.get_meta("collision_geometry_generated", true))
+		or int(preview_building.get_meta("mesh_batch_count", 99)) > 7
+		or preview_glazing == null
+		or preview_glazing.mesh == null
+	):
+		_fail("The Worksite must render a compact exterior-only preview without instantiating the Test Factory, interior systems or collision geometry.")
 		return
-	if int(preview_building.get_meta("floor_count", -1)) != 10 or preview_building.get_meta("footprint_metres", Vector2.ZERO) != Vector2(48.0, 32.0) or str(preview_building.get_meta("building_body_type", "")) != "Conventional Body":
-		_fail("The static preview must begin with the same ten-floor, 48 × 32 m conventional building as the default Test Factory configuration.")
+	if (
+		int(preview_building.get_meta("floor_count", -1)) != 10
+		or preview_building.get_meta("footprint_metres", Vector2.ZERO) != Vector2(48.0, 32.0)
+		or str(preview_building.get_meta("building_body_type", "")) != "Conventional Body"
+	):
+		_fail("The lightweight preview must begin with the same ten-floor, 48 × 32 m conventional exterior as the default Test Factory configuration.")
 		return
+
+	var initial_preview_instance_id := preview_building.get_instance_id()
+	var saved_interior_paint := str(worksite.get("selected_interior_paint_color"))
+	worksite.set("selected_interior_paint_color", "#D0E0F0")
+	worksite.call("_refresh_building_preview")
+	await process_frame
+	var interior_only_preview := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D
+	if interior_only_preview == null or interior_only_preview.get_instance_id() != initial_preview_instance_id:
+		_fail("Interior-only paint changes must not regenerate the exterior preview model.")
+		return
+	worksite.set("selected_interior_paint_color", saved_interior_paint)
+	worksite.call("_refresh_building_preview")
+	await process_frame
+
 	if configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or progress_bar.max_value != 1.0 or progress_bar.value != 1.0:
 		_fail("The Building Worksite must retain a scrollable settings panel and a completed single-stage progress indicator.")
 		return
@@ -486,6 +524,11 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("Increasing from one to seventeen floors must reserve the 16 m depth required by the internal staircase room and two lift shafts.")
 		return
+	await process_frame
+	var seventeen_floor_preview := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D
+	if seventeen_floor_preview == null or int(seventeen_floor_preview.get_meta("floor_count", -1)) != 17:
+		_fail("Changing the floor count must refresh the lightweight exterior model to the selected seventeen floors.")
+		return
 
 	building_body_type_button.pressed.emit()
 	await process_frame
@@ -508,6 +551,11 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	if building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY" or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body":
 		_fail("Applying Skyscraper Body must persist the selection in the Worksite.")
+		return
+	await process_frame
+	var skyscraper_preview := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D
+	if skyscraper_preview == null or str(skyscraper_preview.get_meta("building_body_type", "")) != "Skyscraper Body":
+		_fail("Changing the body type must update the exterior-only preview without invoking the Test Factory building engine.")
 		return
 
 	rooms_button.pressed.emit()

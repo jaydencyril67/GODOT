@@ -303,7 +303,8 @@ var preview_viewport: SubViewport
 var preview_camera: Camera3D
 var preview_model_root: Node3D
 var preview_world: Node3D
-var preview_factory: Node3D
+var preview_geometry_root: Node3D
+var preview_refresh_pending := false
 var preview_stage: MeshInstance3D
 var preview_stage_mesh: BoxMesh
 var preview_configuration_cache: Dictionary = {}
@@ -891,10 +892,10 @@ func _build_building_preview() -> void:
 	preview_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preview_container.stretch = true
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview_container.set_meta("preview_role", "live_test_factory_geometry")
+	preview_container.set_meta("preview_role", "lightweight_exterior_only_geometry")
 	preview_viewport = SubViewport.new()
 	preview_viewport.name = "BuildingPreviewViewport"
-	preview_viewport.size = Vector2i(640, 480)
+	preview_viewport.size = Vector2i(480, 360)
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	preview_container.add_child(preview_viewport)
 	preview_region.add_child(preview_container)
@@ -956,7 +957,7 @@ func _build_building_preview() -> void:
 
 	preview_caption = Label.new()
 	preview_caption.name = "BuildingPreviewCaption"
-	preview_caption.text = "LIVE TEST FACTORY MODEL"
+	preview_caption.text = "LIGHTWEIGHT EXTERIOR PREVIEW"
 	preview_caption.anchor_left = 0.0
 	preview_caption.anchor_top = 0.0
 	preview_caption.anchor_right = 1.0
@@ -1015,35 +1016,319 @@ func _get_building_preview_configuration() -> Dictionary:
 	}
 
 
-func _create_building_preview_factory(configuration: Dictionary) -> bool:
+func _get_building_exterior_preview_configuration(configuration: Dictionary) -> Dictionary:
+	# Interior paint, floor finishes, lift/stair counts and room construction do
+	# not change this miniature, so they are intentionally excluded from its cache.
+	return {
+		"floor_count": int(configuration.get("floor_count", 10)),
+		"rooms_per_floor": int(configuration.get("rooms_per_floor", 12)),
+		"building_width_metres": float(configuration.get("building_width_metres", 48.0)),
+		"building_depth_metres": float(configuration.get("building_depth_metres", 32.0)),
+		"building_body_type": str(configuration.get("building_body_type", "Conventional Body")),
+		"balcony_enabled": bool(configuration.get("balcony_enabled", false)),
+		"door_type": str(configuration.get("door_type", "Push/Pull")),
+		"door_design": str(configuration.get("door_design", "Metal")),
+		"exterior_paint_color": str(configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR)),
+		"exterior_paint_gradient_enabled": bool(configuration.get("exterior_paint_gradient_enabled", false)),
+		"exterior_paint_gradient_color": str(configuration.get("exterior_paint_gradient_color", DEFAULT_PAINT_GRADIENT_COLOR)),
+		"exterior_paint_gradient_direction": int(configuration.get("exterior_paint_gradient_direction", 0))
+	}
+
+
+func _create_preview_exterior_material(configuration: Dictionary, building_size: Vector3) -> Material:
+	var is_skyscraper := str(configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)) == "Skyscraper Body"
+	var base_color := Color("#080D12") if is_skyscraper else Color(
+		str(configuration.get("exterior_paint_color", DEFAULT_EXTERIOR_PAINT_COLOR))
+	)
+	var gradient_enabled := bool(configuration.get("exterior_paint_gradient_enabled", false)) and not is_skyscraper
+	if gradient_enabled:
+		var exterior_shader := Shader.new()
+		exterior_shader.code = """
+shader_type spatial;
+
+uniform vec4 base_color : source_color = vec4(0.77, 0.76, 0.73, 1.0);
+uniform vec4 gradient_color : source_color = vec4(0.32, 0.43, 0.99, 1.0);
+uniform bool gradient_enabled = false;
+uniform int gradient_direction = 0;
+uniform vec3 building_bounds = vec3(48.0, 36.0, 32.0);
+
+varying vec3 preview_local_position;
+
+void vertex() {
+	preview_local_position = VERTEX;
+}
+
+void fragment() {
+	vec3 normalized_position = clamp(
+		preview_local_position / max(building_bounds, vec3(0.001)) + vec3(0.5),
+		vec3(0.0),
+		vec3(1.0)
+	);
+	float blend_amount = normalized_position.y;
+	if (gradient_direction == 1) {
+		blend_amount = normalized_position.x;
+	} else if (gradient_direction == 2) {
+		blend_amount = clamp((normalized_position.x + normalized_position.y) * 0.5, 0.0, 1.0);
+	} else if (gradient_direction == 3) {
+		blend_amount = clamp(distance(normalized_position.xz, vec2(0.5)) * 1.4142, 0.0, 1.0);
+	}
+	ALBEDO = gradient_enabled ? mix(base_color.rgb, gradient_color.rgb, blend_amount) : base_color.rgb;
+	ROUGHNESS = 0.78;
+	METALLIC = 0.04;
+}
+"""
+		var shader_material := ShaderMaterial.new()
+		shader_material.shader = exterior_shader
+		shader_material.set_shader_parameter("base_color", base_color)
+		shader_material.set_shader_parameter(
+			"gradient_color",
+			Color(str(configuration.get("exterior_paint_gradient_color", DEFAULT_PAINT_GRADIENT_COLOR)))
+		)
+		shader_material.set_shader_parameter("gradient_enabled", true)
+		shader_material.set_shader_parameter(
+			"gradient_direction",
+			clampi(int(configuration.get("exterior_paint_gradient_direction", 0)), 0, 3)
+		)
+		shader_material.set_shader_parameter("building_bounds", building_size)
+		return shader_material
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = base_color
+	material.roughness = 0.78
+	material.metallic = 0.04 if not is_skyscraper else 0.16
+	return material
+
+
+func _build_preview_box_batch(
+	parent: Node3D,
+	node_name: String,
+	boxes: Array[Dictionary],
+	material: Material
+) -> MeshInstance3D:
+	if boxes.is_empty():
+		return null
+	var unit_box := BoxMesh.new()
+	unit_box.size = Vector3.ONE
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for box_data in boxes:
+		var box_size: Vector3 = box_data.get("size", Vector3.ONE)
+		var box_position: Vector3 = box_data.get("position", Vector3.ZERO)
+		var box_transform := Transform3D(Basis().scaled(box_size), box_position)
+		surface_tool.append_from(unit_box, 0, box_transform)
+	var combined_mesh := surface_tool.commit()
+	if combined_mesh == null or combined_mesh.get_surface_count() == 0:
+		return null
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = combined_mesh
+	instance.material_override = material
+	instance.set_meta("batched_box_count", boxes.size())
+	parent.add_child(instance)
+	return instance
+
+
+func _create_lightweight_exterior_preview(configuration: Dictionary) -> bool:
 	if not is_instance_valid(preview_model_root):
 		return false
-	var factory_scene := load("res://scenes/test_factory.tscn") as PackedScene
-	if factory_scene == null:
-		set_meta("building_preview_error", "The Test Factory scene could not be loaded.")
-		return false
-	var factory_instance := factory_scene.instantiate() as Node3D
-	if factory_instance == null or not factory_instance.has_method("configure_static_building_preview"):
-		if is_instance_valid(factory_instance):
-			factory_instance.free()
-		set_meta("building_preview_error", "The Test Factory scene does not expose its static preview setup.")
-		return false
-	factory_instance.name = "BuildingPreviewFactory"
-	factory_instance.call("configure_static_building_preview", configuration)
-	factory_instance.process_mode = Node.PROCESS_MODE_DISABLED
-	preview_model_root.add_child(factory_instance)
-	preview_factory = factory_instance
-	preview_configuration_cache = configuration.duplicate(true)
-	var generated_building := preview_factory.find_child("TestBuilding01", true, false) as Node3D
-	if not is_instance_valid(generated_building) or not bool(preview_factory.get_meta("building_preview_geometry_ready", false)):
-		preview_factory.queue_free()
-		preview_factory = null
-		set_meta("building_preview_error", "The Test Factory did not produce its building geometry.")
-		return false
-	generated_building.name = "BuildingPreviewGeometry"
-	set_meta("building_preview_uses_test_factory_geometry", true)
-	set_meta("building_preview_generation_source", "TestFactory._build_test_factory_building")
-	set_meta("building_preview_static_no_interaction", true)
+
+	var floor_to_floor_height := 3.6
+	var floor_count := clampi(int(configuration.get("floor_count", 10)), 1, 30)
+	var room_count := clampi(int(configuration.get("rooms_per_floor", 12)), 2, MAX_ROOMS_PER_FLOOR)
+	var building_width := maxf(10.0, float(configuration.get("building_width_metres", 48.0)))
+	var building_depth := maxf(10.0, float(configuration.get("building_depth_metres", 32.0)))
+	var building_height := float(floor_count) * floor_to_floor_height
+	var body_type := str(configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE))
+	var is_skyscraper := body_type == "Skyscraper Body"
+	var balcony_enabled := bool(configuration.get("balcony_enabled", false)) and floor_count > 1
+
+	var geometry_root := Node3D.new()
+	geometry_root.name = "BuildingPreviewGeometry"
+	geometry_root.set_meta("floor_count", floor_count)
+	geometry_root.set_meta("footprint_metres", Vector2(building_width, building_depth))
+	geometry_root.set_meta("building_body_type", body_type)
+	geometry_root.set_meta("balcony_enabled", balcony_enabled)
+	geometry_root.set_meta("exterior_only", true)
+	geometry_root.set_meta("interior_geometry_generated", false)
+	geometry_root.set_meta("collision_geometry_generated", false)
+	geometry_root.set_meta("preview_floor_to_floor_height_metres", floor_to_floor_height)
+
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(building_width, building_height, building_depth)
+	var body_instance := MeshInstance3D.new()
+	body_instance.name = "BuildingPreviewBody"
+	body_instance.mesh = body_mesh
+	body_instance.position.y = building_height * 0.5
+	body_instance.material_override = _create_preview_exterior_material(
+		configuration,
+		Vector3(building_width, building_height, building_depth)
+	)
+	geometry_root.add_child(body_instance)
+
+	var glazing_boxes: Array[Dictionary] = []
+	var facade_detail_boxes: Array[Dictionary] = []
+	var balcony_deck_boxes: Array[Dictionary] = []
+	var balcony_glass_boxes: Array[Dictionary] = []
+	var entrance_door_boxes: Array[Dictionary] = []
+
+	var front_window_columns := clampi(int(ceil(sqrt(float(room_count)))), 3, 7)
+	var side_window_columns := clampi(int(ceil(sqrt(float(room_count)) * 0.65)), 2, 4)
+	var front_cell_width := building_width * 0.84 / float(front_window_columns)
+	var side_cell_depth := building_depth * 0.82 / float(side_window_columns)
+	var window_height := 2.45 if is_skyscraper else 1.55
+	var window_width_ratio := 0.80 if is_skyscraper else 0.70
+	var window_center_offset := floor_to_floor_height * 0.54
+
+	for floor_index in range(floor_count):
+		var window_y := float(floor_index) * floor_to_floor_height + window_center_offset
+		for bay_index in range(front_window_columns):
+			if floor_index == 0 and bay_index == int(front_window_columns / 2):
+				continue
+			var x_position := -building_width * 0.42 + (float(bay_index) + 0.5) * front_cell_width
+			var pane_width := front_cell_width * window_width_ratio
+			for side_sign in [-1.0, 1.0]:
+				glazing_boxes.append({
+					"position": Vector3(x_position, window_y, side_sign * (building_depth * 0.5 + 0.045)),
+					"size": Vector3(pane_width, window_height, 0.07)
+				})
+		for bay_index in range(side_window_columns):
+			var z_position := -building_depth * 0.41 + (float(bay_index) + 0.5) * side_cell_depth
+			var pane_depth := side_cell_depth * window_width_ratio
+			for side_sign in [-1.0, 1.0]:
+				glazing_boxes.append({
+					"position": Vector3(side_sign * (building_width * 0.5 + 0.045), window_y, z_position),
+					"size": Vector3(0.07, window_height, pane_depth)
+				})
+
+	for floor_index in range(1, floor_count):
+		var band_y := float(floor_index) * floor_to_floor_height
+		for side_sign in [-1.0, 1.0]:
+			facade_detail_boxes.append({
+				"position": Vector3(0.0, band_y, side_sign * (building_depth * 0.5 + 0.045)),
+				"size": Vector3(building_width + 0.10, 0.09, 0.08)
+			})
+			facade_detail_boxes.append({
+				"position": Vector3(side_sign * (building_width * 0.5 + 0.045), band_y, 0.0),
+				"size": Vector3(0.08, 0.09, building_depth + 0.10)
+			})
+
+	var door_width := clampf(building_width * 0.055, 1.8, 2.5)
+	var entrance_z := building_depth * 0.5 + 0.09
+	var door_design := str(configuration.get("door_design", DEFAULT_DOOR_DESIGN))
+	if str(configuration.get("door_type", "Push/Pull")) == "Sliding":
+		for leaf_index in range(2):
+			var leaf_x := (-1.0 if leaf_index == 0 else 1.0) * door_width * 0.255
+			entrance_door_boxes.append({
+				"position": Vector3(leaf_x, 1.24, entrance_z),
+				"size": Vector3(door_width * 0.48, 2.48, 0.10)
+			})
+	else:
+		entrance_door_boxes.append({
+			"position": Vector3(0.0, 1.24, entrance_z),
+			"size": Vector3(door_width, 2.48, 0.10)
+		})
+	facade_detail_boxes.append({
+		"position": Vector3(-door_width * 0.5 - 0.07, 1.30, entrance_z),
+		"size": Vector3(0.12, 2.72, 0.14)
+	})
+	facade_detail_boxes.append({
+		"position": Vector3(door_width * 0.5 + 0.07, 1.30, entrance_z),
+		"size": Vector3(0.12, 2.72, 0.14)
+	})
+	facade_detail_boxes.append({
+		"position": Vector3(0.0, 2.66, entrance_z),
+		"size": Vector3(door_width + 0.26, 0.14, 0.14)
+	})
+
+	if balcony_enabled:
+		var balcony_extension := 1.45
+		for floor_index in range(1, floor_count):
+			var floor_base := float(floor_index) * floor_to_floor_height
+			var deck_y := floor_base + 0.10
+			var rail_y := floor_base + 0.96
+			for side_sign in [-1.0, 1.0]:
+				balcony_deck_boxes.append({
+					"position": Vector3(0.0, deck_y, side_sign * (building_depth * 0.5 + balcony_extension * 0.5)),
+					"size": Vector3(building_width + balcony_extension * 2.0, 0.16, balcony_extension)
+				})
+				balcony_deck_boxes.append({
+					"position": Vector3(side_sign * (building_width * 0.5 + balcony_extension * 0.5), deck_y, 0.0),
+					"size": Vector3(balcony_extension, 0.16, building_depth)
+				})
+				balcony_glass_boxes.append({
+					"position": Vector3(0.0, rail_y, side_sign * (building_depth * 0.5 + balcony_extension)),
+					"size": Vector3(building_width + balcony_extension * 2.0, 0.92, 0.06)
+				})
+				balcony_glass_boxes.append({
+					"position": Vector3(side_sign * (building_width * 0.5 + balcony_extension), rail_y, 0.0),
+					"size": Vector3(0.06, 0.92, building_depth)
+				})
+
+	var glazing_material := StandardMaterial3D.new()
+	glazing_material.albedo_color = Color("#193B52")
+	glazing_material.roughness = 0.26
+	glazing_material.metallic = 0.18
+
+	var facade_detail_material := StandardMaterial3D.new()
+	facade_detail_material.albedo_color = Color("#171D22") if is_skyscraper else Color("#34383A")
+	facade_detail_material.roughness = 0.72
+	facade_detail_material.metallic = 0.12
+
+	var deck_material := StandardMaterial3D.new()
+	deck_material.albedo_color = Color("#505153")
+	deck_material.roughness = 0.88
+
+	var balcony_glass_material := StandardMaterial3D.new()
+	balcony_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	balcony_glass_material.albedo_color = Color(0.16, 0.31, 0.41, 0.58)
+	balcony_glass_material.roughness = 0.28
+	balcony_glass_material.metallic = 0.12
+
+	var door_material := StandardMaterial3D.new()
+	match door_design:
+		"Glass":
+			door_material.albedo_color = Color("#193B52")
+			door_material.roughness = 0.24
+			door_material.metallic = 0.16
+		"Wood":
+			door_material.albedo_color = Color("#745238")
+			door_material.roughness = 0.72
+		_:
+			door_material.albedo_color = Color("#343A40")
+			door_material.roughness = 0.58
+			door_material.metallic = 0.24
+
+	_build_preview_box_batch(geometry_root, "BuildingPreviewGlazing", glazing_boxes, glazing_material)
+	_build_preview_box_batch(geometry_root, "BuildingPreviewFacadeDetails", facade_detail_boxes, facade_detail_material)
+	_build_preview_box_batch(geometry_root, "BuildingPreviewBalconyDecks", balcony_deck_boxes, deck_material)
+	_build_preview_box_batch(geometry_root, "BuildingPreviewBalconyGlass", balcony_glass_boxes, balcony_glass_material)
+	_build_preview_box_batch(geometry_root, "BuildingPreviewEntranceDoors", entrance_door_boxes, door_material)
+
+	var roof_visible := floor_count <= 4
+	if roof_visible:
+		var roof_mesh := BoxMesh.new()
+		roof_mesh.size = Vector3(building_width + 0.9, 0.28, building_depth + 0.9)
+		var roof_instance := MeshInstance3D.new()
+		roof_instance.name = "BuildingPreviewRoof"
+		roof_instance.mesh = roof_mesh
+		roof_instance.position.y = building_height + 0.12
+		roof_instance.material_override = facade_detail_material
+		geometry_root.add_child(roof_instance)
+
+	var generated_box_count := 1 + glazing_boxes.size() + facade_detail_boxes.size() + balcony_deck_boxes.size() + balcony_glass_boxes.size() + entrance_door_boxes.size()
+	if roof_visible:
+		generated_box_count += 1
+	geometry_root.set_meta("generated_box_count", generated_box_count)
+	geometry_root.set_meta("window_panel_count", glazing_boxes.size())
+	geometry_root.set_meta("balcony_level_count", floor_count - 1 if balcony_enabled else 0)
+	geometry_root.set_meta("roof_visible", roof_visible)
+	geometry_root.set_meta("mesh_batch_count", geometry_root.get_child_count())
+	geometry_root.set_meta("generation_source", "BuildingWorksite._create_lightweight_exterior_preview")
+	preview_model_root.add_child(geometry_root)
+	preview_geometry_root = geometry_root
+	set_meta("building_preview_uses_lightweight_exterior", true)
+	set_meta("building_preview_uses_test_factory_geometry", false)
+	set_meta("building_preview_generation_source", "BuildingWorksite._create_lightweight_exterior_preview")
 	set_meta("building_preview_error", "")
 	return true
 
@@ -1055,8 +1340,8 @@ func _fit_building_preview_camera(configuration: Dictionary) -> void:
 	var footprint_depth := float(configuration.get("building_depth_metres", 32.0))
 	var floors := int(configuration.get("floor_count", 10))
 	var building_height := float(floors) * 3.6
-	var roof_rise := clampf(minf(footprint_width, footprint_depth) * 0.18, 3.8, 5.5) if floors <= 4 else 0.0
-	var balcony_extension := 1.85 if bool(configuration.get("balcony_enabled", false)) else 0.0
+	var roof_rise := 0.7 if floors <= 4 else 0.0
+	var balcony_extension := 1.45 if bool(configuration.get("balcony_enabled", false)) else 0.0
 	var overall_width := footprint_width + balcony_extension * 2.0
 	var overall_depth := footprint_depth + balcony_extension * 2.0
 	var overall_height := building_height + roof_rise
@@ -1067,7 +1352,7 @@ func _fit_building_preview_camera(configuration: Dictionary) -> void:
 	var vertical_half_fov := deg_to_rad(preview_camera.fov * 0.5)
 	var horizontal_half_fov := atan(tan(vertical_half_fov) * maxf(0.1, aspect_ratio))
 	var limiting_half_fov := minf(vertical_half_fov, horizontal_half_fov)
-	var camera_distance := bounding_radius / maxf(0.1, sin(limiting_half_fov)) * 1.18
+	var camera_distance := bounding_radius / maxf(0.1, sin(limiting_half_fov)) * 1.12
 	var camera_direction := Vector3(1.08, 0.52, 1.42).normalized()
 	preview_camera.position = preview_target + camera_direction * camera_distance
 	preview_camera.far = maxf(100.0, camera_distance * 3.0 + overall_height)
@@ -1075,47 +1360,35 @@ func _fit_building_preview_camera(configuration: Dictionary) -> void:
 
 
 func _refresh_building_preview() -> void:
+	if preview_refresh_pending:
+		return
+	preview_refresh_pending = true
+	call_deferred("_refresh_building_preview_now")
+
+
+func _refresh_building_preview_now() -> void:
+	preview_refresh_pending = false
 	if not is_instance_valid(preview_model_root):
 		return
 	var configuration := _get_building_preview_configuration()
-	if not is_instance_valid(preview_factory):
-		if not _create_building_preview_factory(configuration):
+	var exterior_configuration := _get_building_exterior_preview_configuration(configuration)
+	if not is_instance_valid(preview_geometry_root) or exterior_configuration != preview_configuration_cache:
+		if is_instance_valid(preview_geometry_root):
+			preview_geometry_root.free()
+			preview_geometry_root = null
+		if not _create_lightweight_exterior_preview(exterior_configuration):
 			if is_instance_valid(preview_caption):
 				preview_caption.text = "BUILDING PREVIEW UNAVAILABLE"
-			return
-	elif configuration != preview_configuration_cache:
-		# The shared factory builder locates its current model by the canonical
-		# TestBuilding01 name. Keep that name scoped to the update call only so
-		# recursive searches in the live factory can never select this miniature.
-		var current_preview_geometry := preview_factory.find_child("BuildingPreviewGeometry", true, false) as Node3D
-		if not is_instance_valid(current_preview_geometry):
-			current_preview_geometry = preview_factory.find_child("BuildingPreviewFailedGeometry", true, false) as Node3D
-		if is_instance_valid(current_preview_geometry):
-			current_preview_geometry.name = "TestBuilding01"
-		var rebuilt := bool(preview_factory.call("apply_building_configuration", configuration))
-		var updated_preview_geometry := preview_factory.find_child("TestBuilding01", true, false) as Node3D
-		if not rebuilt:
-			if is_instance_valid(updated_preview_geometry):
-				updated_preview_geometry.name = "BuildingPreviewFailedGeometry"
-				updated_preview_geometry.visible = false
-			var failure_message := str(preview_factory.get_meta("last_build_configuration_failure", "Unknown Test Factory preview error."))
-			set_meta("building_preview_error", failure_message)
 			set_meta("building_preview_last_update_valid", false)
-			if is_instance_valid(preview_caption):
-				preview_caption.text = "PREVIEW CONFIGURATION NEEDS ADJUSTMENT"
 			return
-		if is_instance_valid(updated_preview_geometry):
-			updated_preview_geometry.name = "BuildingPreviewGeometry"
-			updated_preview_geometry.visible = true
-		preview_configuration_cache = configuration.duplicate(true)
-		set_meta("building_preview_error", "")
+		preview_configuration_cache = exterior_configuration.duplicate(true)
 		set_meta("building_preview_last_update_valid", true)
 		if is_instance_valid(preview_caption):
-			preview_caption.text = "LIVE TEST FACTORY MODEL"
+			preview_caption.text = "LIGHTWEIGHT EXTERIOR PREVIEW"
 
 	var footprint_width := float(configuration.get("building_width_metres", 48.0))
 	var footprint_depth := float(configuration.get("building_depth_metres", 32.0))
-	var balcony_extension := 1.85 if bool(configuration.get("balcony_enabled", false)) else 0.0
+	var balcony_extension := 1.45 if bool(configuration.get("balcony_enabled", false)) else 0.0
 	if is_instance_valid(preview_stage_mesh):
 		preview_stage_mesh.size = Vector3(
 			footprint_width + balcony_extension * 2.0 + 10.0,
@@ -1130,11 +1403,13 @@ func _refresh_building_preview() -> void:
 			int(configuration.get("rooms_per_floor", 12)),
 			"SKYSCRAPER" if str(configuration.get("building_body_type", "Conventional Body")) == "Skyscraper Body" else "CONVENTIONAL"
 		]
+	if is_instance_valid(preview_geometry_root):
+		preview_geometry_root.set_meta("configuration", configuration.duplicate(true))
 	_fit_building_preview_camera(configuration)
 	set_meta("building_preview_floor_count", int(configuration.get("floor_count", 10)))
 	set_meta("building_preview_width_metres", roundi(footprint_width))
 	set_meta("building_preview_depth_metres", roundi(footprint_depth))
-	set_meta("building_preview_body_type", str(configuration.get("building_body_type", "Conventional Body")))
+	set_meta("building_preview_body_type", str(configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE)))
 	set_meta("building_preview_balcony_enabled", bool(configuration.get("balcony_enabled", false)))
 	set_meta("building_preview_configuration", configuration.duplicate(true))
 	if is_instance_valid(preview_viewport):
