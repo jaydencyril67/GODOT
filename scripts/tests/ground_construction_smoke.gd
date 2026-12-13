@@ -54,7 +54,7 @@ func _run_test() -> void:
 			if not is_equal_approx(material.uv1_scale.x, 32.0) or not is_equal_approx(material.uv1_scale.y, 24.0):
 				_fail("Concrete grain must repeat at a fine real-world scale instead of stretching across the full plot.")
 				return
-			if float(material.roughness) < 0.96 or float(material.specular) > 0.20:
+			if float(material.roughness) < 0.96 or float(material.metallic_specular) > 0.20:
 				_fail("Concrete must remain matte and avoid bright polished-looking glare.")
 				return
 			if str(material.get_meta("ground_surface_style", "")) != "matte_cast_concrete_fine_aggregate" or str(material.get_meta("ground_render_strategy", "")) != "single_plane_shared_mipmapped_texture":
@@ -62,6 +62,23 @@ func _run_test() -> void:
 				return
 			if GroundSurfaceLibraryScript.create_material("concrete_ground") != material:
 				_fail("All campus plots must share one cached concrete material and texture.")
+				return
+
+		if ground_id == "asphalt_ground":
+			if not image.has_mipmaps():
+				_fail("Asphalt aggregate texture must generate mipmaps for stable mobile rendering at distance.")
+				return
+			if not is_equal_approx(material.uv1_scale.x, 188.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
+				_fail("Asphalt aggregate texture must repeat at a consistent 3 m real-world scale across every plot.")
+				return
+			if float(material.roughness) < 0.98 or float(material.metallic_specular) > 0.15:
+				_fail("Asphalt must retain a dry, matte finish without excessive specular glare.")
+				return
+			if str(material.get_meta("ground_surface_style", "")) != "tileable_bitumen_with_fine_mineral_aggregate" or str(material.get_meta("ground_render_strategy", "")) != "single_plane_tileable_256px_mipmapped_texture":
+				_fail("Asphalt aggregate detail must stay on the shared single-plane mipmapped texture.")
+				return
+			if GroundSurfaceLibraryScript.create_material("asphalt_ground") != material:
+				_fail("All asphalt plot surfaces must reuse one cached material and texture.")
 				return
 
 		if ground_id == "interlock_tiles":
@@ -76,7 +93,7 @@ func _run_test() -> void:
 			if not is_equal_approx(material.uv1_scale.x, 26.0) or not is_equal_approx(material.uv1_scale.y, 29.0):
 				_fail("Interlock pavers must repeat at approximately 0.90 m by 0.60 m across the campus plot.")
 				return
-			if float(material.roughness) < 0.95 or float(material.specular) > 0.25:
+			if float(material.roughness) < 0.95 or float(material.metallic_specular) > 0.25:
 				_fail("Interlock concrete must remain matte and avoid excessive surface glare.")
 				return
 			if str(material.get_meta("ground_render_strategy", "")) != "single_plane_repeated_mipmapped_texture":

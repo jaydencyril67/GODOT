@@ -400,13 +400,13 @@ func _prepare_progressive_surface() -> void:
 	material.uv1_scale = GroundLibraryScript.get_uv1_scale(_target_ground_id)
 	if _target_ground_id == "concrete_ground":
 		material.roughness = 0.98
-		material.specular = 0.16
+		material.metallic_specular = 0.16
 		material.set_meta("ground_surface_style", GroundLibraryScript.CONCRETE_SURFACE_STYLE)
 		material.set_meta("ground_texture_repeat", Vector2(GroundLibraryScript.CONCRETE_REPEAT_X, GroundLibraryScript.CONCRETE_REPEAT_Y))
 		material.set_meta("ground_render_strategy", GroundLibraryScript.CONCRETE_RENDER_STRATEGY)
 	elif _target_ground_id == "interlock_tiles":
 		material.roughness = 0.96
-		material.specular = 0.22
+		material.metallic_specular = 0.22
 		material.set_meta("ground_surface_style", "staggered_beveled_concrete_pavers")
 	material.set_meta("ground_type", _target_ground_id)
 	material.set_meta("ground_installation_in_progress", true)

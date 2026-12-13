@@ -296,19 +296,19 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 			material.roughness = 0.98
 		"asphalt_ground":
 			material.roughness = 0.99
-			material.specular = 0.10
+			material.metallic_specular = 0.10
 			material.set_meta("ground_surface_style", ASPHALT_SURFACE_STYLE)
 			material.set_meta("ground_texture_repeat", Vector2(188.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES))
 			material.set_meta("ground_render_strategy", "single_plane_tileable_256px_mipmapped_texture")
 		"concrete_ground":
 			material.roughness = 0.98
-			material.specular = 0.16
+			material.metallic_specular = 0.16
 			material.set_meta("ground_surface_style", CONCRETE_SURFACE_STYLE)
 			material.set_meta("ground_texture_repeat", Vector2(CONCRETE_REPEAT_X, CONCRETE_REPEAT_Y))
 			material.set_meta("ground_render_strategy", CONCRETE_RENDER_STRATEGY)
 		"interlock_tiles":
 			material.roughness = 0.96
-			material.specular = 0.22
+			material.metallic_specular = 0.22
 			material.set_meta("ground_surface_style", "staggered_beveled_concrete_pavers")
 			material.set_meta("ground_texture_repeat", Vector2(INTERLOCK_REPEAT_X, INTERLOCK_REPEAT_Y))
 			material.set_meta("ground_render_strategy", "single_plane_repeated_mipmapped_texture")
