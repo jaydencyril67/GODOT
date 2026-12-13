@@ -1730,10 +1730,13 @@ func _fail(message: String) -> void:
 func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBody3D) -> bool:
 	var interaction_manager := campus.get("world_interaction_manager") as Node
 	var confirm_button := campus.find_child("BuildingPlacementConfirmButton", true, false) as Button
+	var cancel_button := campus.find_child("BuildingPlacementCancelButton", true, false) as Button
+	var rotate_left_button := campus.find_child("BuildingPlacementRotateLeftButton", true, false) as Button
+	var rotate_right_button := campus.find_child("BuildingPlacementRotateRightButton", true, false) as Button
 	var pink_button := campus.find_child("BuildingEntrancePinkButton", true, false) as Button
 	var yellow_button := campus.find_child("BuildingEntranceYellowButton", true, false) as Button
-	if interaction_manager == null or confirm_button == null or pink_button == null or yellow_button == null:
-		_fail("Campus building placement must create Confirm plus separate Pink and Yellow entrance-choice buttons.")
+	if interaction_manager == null or confirm_button == null or cancel_button == null or rotate_left_button == null or rotate_right_button == null or pink_button == null or yellow_button == null:
+		_fail("Campus building placement must create Confirm, Cancel, Left/Right depth controls, and separate Pink/Yellow entrance choices.")
 		return false
 	for entrance_button in [pink_button, yellow_button]:
 		if str(entrance_button.get_meta("control_side", "")) != "right" or not bool(entrance_button.get_meta("round_action_button", false)) or entrance_button.mouse_filter != Control.MOUSE_FILTER_STOP:
@@ -1742,8 +1745,14 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if str(pink_button.get_meta("entrance_wall_choice", "")) != "pink" or str(yellow_button.get_meta("entrance_wall_choice", "")) != "yellow":
 		_fail("The two entrance interaction buttons must map to their matching wall colours.")
 		return false
-	if confirm_button.visible or pink_button.visible or yellow_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
-		_fail("Confirm and both entrance-choice actions must start hidden; Confirm must stay on the right side.")
+	if confirm_button.visible or cancel_button.visible or rotate_left_button.visible or rotate_right_button.visible or pink_button.visible or yellow_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
+		_fail("All placement controls must start hidden; Confirm must stay on the right side.")
+		return false
+	if str(cancel_button.get_meta("control_side", "")) != "right" or not bool(cancel_button.get_meta("round_action_button", false)) or not bool(cancel_button.get_meta("adjacent_to_pin_button", false)):
+		_fail("Cancel must be a round right-side control positioned directly beside the contextual PIN action.")
+		return false
+	if str(rotate_left_button.get_meta("depth_direction_choice", "")) != "left" or str(rotate_right_button.get_meta("depth_direction_choice", "")) != "right":
+		_fail("Depth rotation controls must map correctly to camera-left and camera-right.")
 		return false
 	var saved_position := test_player.global_position
 	var saved_yaw := float(campus.get("camera_yaw"))
@@ -1769,8 +1778,18 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if visible_count != 1 or str(placement_manager.call("get_flag_action", 0)) != "Pin":
 		_fail("Only one carried flag and one PIN action should be available before first placement.")
 		return false
+	if not cancel_button.visible or rotate_left_button.visible or rotate_right_button.visible:
+		_fail("Cancel must sit beside PIN during placement, while depth controls stay hidden before a footprint exists.")
+		return false
 	if not bool(placement_manager.call("pin_anchor")):
 		_fail("The first flag did not pin successfully.")
+		return false
+	var depth_status: Dictionary = placement_manager.call("get_depth_orientation_status")
+	if not bool(depth_status.get("both_valid", false)) or str(depth_status.get("selected", "")) != "right":
+		_fail("A clear central placement must detect both valid depth directions and prefer camera-right by default.")
+		return false
+	if not rotate_left_button.visible or not rotate_right_button.visible:
+		_fail("Manual depth direction controls must appear only when both orientations are valid.")
 		return false
 	var corners: Array = placement_manager.call("get_corner_positions")
 	if corners.size() != 4:
@@ -1778,6 +1797,20 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	var width_vector: Vector3 = corners[1] - corners[0]
 	var depth_vector: Vector3 = corners[2] - corners[0]
+	var original_depth_direction := depth_vector.normalized()
+	rotate_left_button.emit_signal("pressed")
+	var left_corners: Array = placement_manager.call("get_corner_positions")
+	var left_depth_direction: Vector3 = (left_corners[2] as Vector3 - left_corners[0] as Vector3).normalized()
+	if left_depth_direction.dot(original_depth_direction) > -0.999 or str(placement_manager.call("get_depth_direction")) != "left":
+		_fail("DEPTH LEFT must reverse only the depth axis while preserving the pinned anchor and configured width.")
+		return false
+	rotate_right_button.emit_signal("pressed")
+	corners = placement_manager.call("get_corner_positions")
+	width_vector = corners[1] - corners[0]
+	depth_vector = corners[2] - corners[0]
+	if str(placement_manager.call("get_depth_direction")) != "right" or depth_vector.normalized().dot(original_depth_direction) < 0.999:
+		_fail("DEPTH RIGHT must restore the preferred camera-right footprint immediately.")
+		return false
 	if not is_equal_approx(width_vector.length(), 20.0) or not is_equal_approx(depth_vector.length(), 16.0):
 		_fail("The footprint must calculate configured width before depth, without swapping the dimensions.")
 		return false
@@ -1837,8 +1870,8 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("can_confirm_placement")):
 		_fail("An unobstructed footprint within the starter plot should validate green.")
 		return false
-	if not confirm_button.visible or pink_button.visible or yellow_button.visible:
-		_fail("CONFIRM must appear for a valid footprint, while entrance choices remain hidden until the footprint is confirmed.")
+	if not confirm_button.visible or not cancel_button.visible or pink_button.visible or yellow_button.visible:
+		_fail("CONFIRM and Cancel must appear for a valid footprint, while entrance choices remain hidden until the footprint is confirmed.")
 		return false
 	interaction_manager.call("_clear_target", "smoke_test_player_not_looking_at_flags")
 	placement_manager.call("refresh_confirm_action_visibility")
@@ -1954,8 +1987,8 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("is_entrance_choice_active")) or bool(placement_manager.call("is_placement_confirmed")):
 		_fail("The first Confirm action must freeze the footprint and advance to the entrance-selection stage, not finish placement.")
 		return false
-	if confirm_button.visible or not pink_button.visible or not yellow_button.visible:
-		_fail("Confirm must hide and both width-wall entrance choices must appear after footprint confirmation.")
+	if confirm_button.visible or not cancel_button.visible or rotate_left_button.visible or rotate_right_button.visible or not pink_button.visible or not yellow_button.visible:
+		_fail("Confirm must hide, Cancel must remain available, rotation controls must hide, and both width-wall entrance choices must appear after footprint confirmation.")
 		return false
 	if not bool(interaction_manager.get_meta("interaction_suppressed", false)):
 		_fail("The ordinary look-target action must not compete with the focused entrance-choice controls.")
@@ -1985,8 +2018,8 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if entrance_start_index != 3 or entrance_end_index != 2 or entrance_wall_start.distance_to(corners[3]) > 0.02 or entrance_wall_end.distance_to(corners[2]) > 0.02:
 		_fail("The Yellow entrance record must point to the actual opposite width-wall endpoints, not a screen-relative side.")
 		return false
-	if pink_button.visible or yellow_button.visible or bool(interaction_manager.get_meta("interaction_suppressed", true)):
-		_fail("Selecting the entrance must hide both choice buttons and restore ordinary contextual interactions.")
+	if pink_button.visible or yellow_button.visible or cancel_button.visible or bool(interaction_manager.get_meta("interaction_suppressed", true)):
+		_fail("Selecting the entrance must hide all placement controls and restore ordinary contextual interactions.")
 		return false
 	if bool(confirmed_placement.get("construction_started", true)):
 		_fail("Confirming the footprint and entrance must still stop before starting construction.")
@@ -1995,7 +2028,31 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	placement_manager.queue_free()
 	campus.set("building_placement_manager", null)
 	campus.call("set_building_placement_confirm_visible", false)
+	campus.call("set_building_placement_cancel_visible", false)
+	campus.call("set_building_placement_rotation_visible", false)
 	campus.call("set_building_entrance_choice_visible", false)
+
+	# Start a fresh attempt and cancel it at the entrance stage. Cancel must
+	# remain available after pinning/confirming and restore normal interactions.
+	campus.call("begin_building_placement", {"building_width_metres": 20.0, "building_depth_metres": 16.0})
+	await process_frame
+	var cancel_test_manager := campus.get("building_placement_manager") as Node
+	if cancel_test_manager == null or not cancel_button.visible:
+		_fail("A new placement attempt must expose the Cancel control immediately.")
+		return false
+	if not bool(cancel_test_manager.call("pin_anchor")) or not bool(cancel_test_manager.call("confirm_footprint_for_entrance_selection")):
+		_fail("The cancel lifecycle test could not reach the entrance-selection stage.")
+		return false
+	if not cancel_button.visible or not bool(interaction_manager.get_meta("interaction_suppressed", false)):
+		_fail("Cancel must remain visible while the entrance selector owns the interaction stage.")
+		return false
+	cancel_button.emit_signal("pressed")
+	if is_instance_valid(campus.get("building_placement_manager")) or cancel_button.visible or confirm_button.visible or pink_button.visible or yellow_button.visible:
+		_fail("Cancel must destroy the active pinning session and hide every placement control.")
+		return false
+	if bool(interaction_manager.get_meta("interaction_suppressed", true)) or str(campus.get_meta("campus_building_creation_status", "")) != "placement_cancelled":
+		_fail("Cancelling must restore normal interactions and mark the placement process as cancelled.")
+		return false
 	test_player.global_position = saved_position
 	campus.set("camera_yaw", saved_yaw)
 	await process_frame
