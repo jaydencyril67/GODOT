@@ -108,6 +108,9 @@ var _task_is_two_hand_load := false
 var _task_load_attached := false
 var _task_animation_phase := 0.0
 var _construction_roam_mode := false
+var _station_roam_mode := false
+var _roam_inspection_target := Vector3.ZERO
+var _roam_safe_outward := Vector3.ZERO
 var _construction_roam_rng := RandomNumberGenerator.new()
 var _construction_roam_center := Vector3.ZERO
 var _construction_roam_side_axis := Vector3.RIGHT
@@ -221,6 +224,7 @@ func initialize(
 
 func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float = 0.0) -> void:
 	_construction_roam_mode = false
+	_station_roam_mode = false
 	_patrol_waypoints.clear()
 	for waypoint_value in waypoints:
 		if not waypoint_value is Dictionary:
@@ -251,6 +255,7 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 	_has_cached_movement_target = false
 	_avoidance_refresh_timer = 0.0
 	_apply_current_waypoint()
+	_configure_station_roaming()
 	var waypoint_position: Vector3 = _patrol_target_position
 	if global_position.distance_to(waypoint_position) <= PATROL_ARRIVAL_DISTANCE * 1.5:
 		_begin_fence_observation(maxf(initial_delay, 0.0))
@@ -267,6 +272,9 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 	set_meta("patrol_walk_speed_metres_per_second", _patrol_speed)
 	set_meta("patrol_initial_delay_seconds", initial_delay)
 	set_meta("patrol_is_independent", true)
+	set_meta("worker_local_roaming_enabled", _station_roam_mode)
+	set_meta("worker_local_roaming_half_width_metres", _construction_roam_half_width)
+	set_meta("worker_local_roaming_half_depth_metres", _construction_roam_half_depth)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
 	# Start the appropriate native clip immediately; the existing distance LOD
 	# accumulator takes over advancing it on the next scheduled visual update.
@@ -382,6 +390,7 @@ func set_construction_roam_cycle(
 	construction_mode: String
 ) -> void:
 	_construction_roam_mode = true
+	_station_roam_mode = false
 	_gate_work_mode = false
 	_task_mode = construction_mode
 	_task_role = work_role
@@ -404,6 +413,8 @@ func set_construction_roam_cycle(
 	_construction_roam_half_width = maxf(half_width, 0.35)
 	_construction_roam_half_depth = maxf(half_depth, 0.45)
 	_gate_look_target = look_target
+	_roam_inspection_target = _gate_look_target
+	_roam_safe_outward = _construction_roam_forward_axis
 
 	global_position = _construction_roam_center
 	reset_physics_interpolation()
@@ -1186,8 +1197,42 @@ func _apply_current_waypoint() -> void:
 	set_meta("patrol_outward_direction", _patrol_outward)
 
 
+func _configure_station_roaming() -> void:
+	if _patrol_waypoints.is_empty():
+		return
+	var current_waypoint: Dictionary = _patrol_waypoints[_patrol_waypoint_index]
+	_construction_roam_center = _patrol_target_position
+	_construction_roam_center.y = global_position.y
+	_roam_inspection_target = _patrol_fence_target
+	_roam_safe_outward = _patrol_outward
+
+	var tangent := Vector3.ZERO
+	if _patrol_waypoints.size() > 1:
+		var next_index := wrapi(_patrol_waypoint_index + 1, 0, _patrol_waypoints.size())
+		var next_waypoint: Dictionary = _patrol_waypoints[next_index]
+		var next_position: Vector3 = next_waypoint.get("position", _patrol_target_position)
+		tangent = next_position - _patrol_target_position
+	tangent.y = 0.0
+	if tangent.length_squared() <= 0.001:
+		tangent = -global_basis.z
+	_construction_roam_forward_axis = tangent.normalized()
+
+	var safe_outward := _roam_safe_outward
+	safe_outward.y = 0.0
+	safe_outward -= _construction_roam_forward_axis * safe_outward.dot(_construction_roam_forward_axis)
+	if safe_outward.length_squared() <= 0.001:
+		safe_outward = Vector3.UP.cross(_construction_roam_forward_axis)
+	_construction_roam_side_axis = safe_outward.normalized()
+	_construction_roam_half_width = 0.80
+	_construction_roam_half_depth = 5.60
+	_construction_roam_rng.randomize()
+	_station_roam_mode = true
+	_patrol_fence_target = _roam_inspection_target
+	_patrol_outward = _roam_safe_outward
+
+
 func _get_observation_duration() -> float:
-	if _construction_roam_mode:
+	if _construction_roam_mode or _station_roam_mode:
 		return _construction_roam_rng.randf_range(1.8, 5.2)
 	# Every stop has a slightly different inspection dwell, independent of
 	# other workers, so the crew never moves like one synchronized loop.
@@ -1240,9 +1285,10 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 
 
 func _start_next_patrol_leg() -> void:
-	if _construction_roam_mode:
+	if _construction_roam_mode or _station_roam_mode:
 		_patrol_target_position = _get_next_construction_roam_target()
-		_patrol_fence_target = _gate_look_target
+		_patrol_fence_target = _roam_inspection_target
+		_patrol_outward = _roam_safe_outward
 		_has_cached_movement_target = false
 		_avoidance_refresh_timer = 0.0
 		_patrol_state = "walking"
@@ -1701,6 +1747,8 @@ func _finish_worker_discussion(notify_partner: bool = true) -> void:
 		if is_instance_valid(previous_partner):
 			previous_partner.call("_finish_worker_discussion", false)
 	if _work_enabled:
+		_patrol_fence_target = _roam_inspection_target
+		_patrol_outward = _roam_safe_outward
 		_begin_fence_observation(_patrol_rng.randf_range(0.35, 1.1))
 
 
