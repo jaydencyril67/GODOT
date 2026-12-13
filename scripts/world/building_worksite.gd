@@ -756,7 +756,7 @@ func _build_shell() -> void:
 	back_button.custom_minimum_size = Vector2(82.0, 48.0)
 	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back_button.pressed.connect(func(): back_requested.emit())
+	back_button.pressed.connect(_on_worksite_back_pressed)
 	top_bar.add_child(back_button)
 
 	var header_spacer := Control.new()
@@ -813,6 +813,10 @@ func _build_shell() -> void:
 	frame_container = MarginContainer.new()
 	frame_container.name = "BuildingWorksiteFrame"
 	frame_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# This full-screen margin container must not sit on top of the header's
+	# Back button. Its child controls keep receiving input normally.
+	frame_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame_container.set_meta("worksite_navigation_passthrough", true)
 	screen_root.add_child(frame_container)
 
 	page_root = VBoxContainer.new()
@@ -1229,27 +1233,28 @@ func _build_configuration_controls() -> void:
 	worksite_footer.add_child(actions)
 	actions_row = actions
 
-	cancel_button = GlassArrowButton.new()
+	cancel_button = _button("BACK", false, TEXT_MUTED)
 	cancel_button.name = "BuildingWorksiteCancelButton"
-	(cancel_button as GlassArrowButton).points_right = false
-	cancel_button.tooltip_text = "BACK / CANCEL"
-	cancel_button.custom_minimum_size = Vector2(54.0, 54.0)
+	cancel_button.tooltip_text = "RETURN TO THE PREVIOUS PAGE"
+	cancel_button.custom_minimum_size = Vector2(_scaled(104.0), _scaled(54.0))
 	cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	cancel_button.pressed.connect(func(): back_requested.emit())
+	cancel_button.set_meta("worksite_navigation_role", "back")
+	cancel_button.pressed.connect(_on_worksite_back_pressed)
 	actions.add_child(cancel_button)
 
 	var action_spacer := Control.new()
 	action_spacer.name = "BuildingWorksiteActionSpacer"
 	action_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	actions.add_child(action_spacer)
 
-	create_building_button = GlassArrowButton.new()
+	create_building_button = _button("CREATE BUILDING", true, ACCENT)
 	create_building_button.name = "CreateBuildingButton"
-	(create_building_button as GlassArrowButton).points_right = true
 	create_building_button.tooltip_text = "CREATE BUILDING"
-	create_building_button.custom_minimum_size = Vector2(54.0, 54.0)
+	create_building_button.custom_minimum_size = Vector2(_scaled(190.0), _scaled(54.0))
 	create_building_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	create_building_button.set_meta("creates_test_factory_preview", true)
+	create_building_button.set_meta("worksite_action_role", "create_building")
 	create_building_button.pressed.connect(_on_create_building_pressed)
 	actions.add_child(create_building_button)
 
@@ -3198,6 +3203,11 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_floor_color", selected_floor_color)
 
 	_refresh_building_preview()
+
+func _on_worksite_back_pressed() -> void:
+	set_meta("worksite_back_requested", true)
+	back_requested.emit()
+
 
 func _on_create_building_pressed() -> void:
 	if creation_pending:
