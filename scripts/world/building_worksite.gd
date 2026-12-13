@@ -997,8 +997,7 @@ func _build_building_preview() -> void:
 	preview_cost_panel.name = "BuildingPreviewLiveCostPanel"
 	preview_cost_panel.anchor_left = 0.0
 	preview_cost_panel.anchor_top = 1.0
-	preview_cost_panel.anchor_right = 1.0
-	preview_cost_panel.anchor_bottom = 1.0
+	preview_cost_panel.anchor_right = 1.0	preview_cost_panel.anchor_bottom = 1.0
 	preview_cost_panel.offset_left = 14.0
 	preview_cost_panel.offset_top = -52.0
 	preview_cost_panel.offset_right = -14.0
@@ -1019,7 +1018,7 @@ func _build_building_preview() -> void:
 	preview_cost_panel.add_theme_stylebox_override("panel", live_cost_style)
 	preview_cost_label = Label.new()
 	preview_cost_label.name = "BuildingPreviewLiveCost"
-	preview_cost_label.text = "LIVE BUILDING COST · $0"
+	preview_cost_label.text = "TOTAL BUILDING COST · $0"
 	preview_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	preview_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	preview_cost_label.add_theme_font_size_override("font_size", _scaled_font(14))
@@ -1997,7 +1996,6 @@ func _open_building_depth_picker() -> void:
 		BUILDING_DIMENSION_STEP_METRES
 	)
 
-
 func _style_worksite_slider(slider: HSlider) -> void:
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.custom_minimum_size = Vector2(0.0, _scaled(40.0))
@@ -2779,7 +2777,7 @@ func _refresh_floor_color_picker_controls() -> void:
 		floor_color_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
 	if is_instance_valid(floor_color_status):
 		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
-		floor_color_status.text = "FLOOR COLOR · $%s" % _format_building_cost(floor_color_cost)
+		floor_color_status.text = "FLOOR COLOR"
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 
 
@@ -2794,7 +2792,7 @@ func _set_floor_color_draft(color: Color) -> void:
 		floor_color_hex_input.text = hex_value
 	if is_instance_valid(floor_color_status):
 		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
-		floor_color_status.text = "FLOOR COLOR · $%s" % _format_building_cost(floor_color_cost)
+		floor_color_status.text = "FLOOR COLOR"
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 	if is_instance_valid(floor_color_hue_bar):
 		floor_color_hue_bar.set_hue(color.h)
@@ -2997,8 +2995,7 @@ void fragment() {
 	picker_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_columns.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 	paint_picker_content.add_child(picker_columns)
-	picker_columns.add_child(_build_paint_color_picker_column(false))
-	paint_gradient_column = _build_paint_color_picker_column(true)
+	picker_columns.add_child(_build_paint_color_picker_column(false))	paint_gradient_column = _build_paint_color_picker_column(true)
 	picker_columns.add_child(paint_gradient_column)
 
 	paint_picker_status = Label.new()
@@ -3193,16 +3190,7 @@ func _refresh_paint_picker_controls() -> void:
 	if is_instance_valid(paint_gradient_preview_hex):
 		paint_gradient_preview_hex.text = "#" + gradient_color.to_html(false).to_upper()
 	if is_instance_valid(paint_picker_status):
-		var active_paint_cost := BuildingCostEngineScript.get_exterior_paint_cost(
-			building_width_metres, building_depth_metres, selected_floor_count, gradient_enabled
-		) if selected_paint_tab == "Exterior" else BuildingCostEngineScript.get_interior_paint_cost(
-			building_width_metres, building_depth_metres, selected_floor_count, gradient_enabled
-		)
-		paint_picker_status.text = (
-			("EXTERIOR" if selected_paint_tab == "Exterior" else "INTERIOR")
-			+ (" · GRADIENT" if gradient_enabled else " · SOLID")
-			+ " · $%s" % _format_building_cost(active_paint_cost)
-		)
+		paint_picker_status.text = ("EXTERIOR" if selected_paint_tab == "Exterior" else "INTERIOR") + (" · GRADIENT" if gradient_enabled else " · SOLID")
 		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
 
 
@@ -3393,8 +3381,8 @@ func _format_door_type_picker_value(door_type: String) -> String:
 	var count := int(breakdown["total_configurable_door_count"])
 	var sliding_cost := int(breakdown["sliding_upgrade_cost"])
 	if door_type == "Sliding":
-		return "SELECTED: SLIDING\n%d DOORS · $%s TOTAL UPGRADE ($200 EACH)" % [count, _format_building_cost(sliding_cost)]
-	return "SELECTED: HINGED / PUSH-PULL\n%d DOORS · NO OPENING-TYPE UPGRADE COST" % count
+		return "SELECTED: SLIDING\\n%d DOORS" % count
+	return "SELECTED: HINGED / PUSH-PULL\\n%d DOORS" % count
 
 
 func _format_door_design_picker_value(door_design: String) -> String:
@@ -3403,8 +3391,8 @@ func _format_door_design_picker_value(door_design: String) -> String:
 	var rate := int(breakdown["door_design_upgrade_rate_per_door"])
 	var cost := int(breakdown["door_design_upgrade_cost"])
 	if door_design == DEFAULT_DOOR_DESIGN:
-		return "SELECTED: %s\n%d DOORS · DEFAULT MATERIAL · NO DESIGN UPGRADE COST" % [door_design.to_upper(), count]
-	return "SELECTED: %s\n%d DOORS × $%s · $%s DESIGN UPGRADE" % [door_design.to_upper(), count, _format_building_cost(rate), _format_building_cost(cost)]
+		return "SELECTED: %s\\n%d DOORS" % [door_design.to_upper(), count]
+	return "SELECTED: %s\\n%d DOORS" % [door_design.to_upper(), count]
 
 
 func _format_building_cost(amount: int) -> String:
@@ -3574,34 +3562,25 @@ func _update_floor_count_display() -> void:
 	var building_total_cost_breakdown := _get_building_total_cost_breakdown()
 	var building_total_cost := int(building_total_cost_breakdown.get("total", 0))
 	if is_instance_valid(preview_cost_label):
-		preview_cost_label.text = "LIVE BUILDING COST · $%s" % _format_building_cost(building_total_cost)
+		preview_cost_label.text = "TOTAL BUILDING COST · $%s" % _format_building_cost(building_total_cost)
 	set_meta("building_total_cost_breakdown", building_total_cost_breakdown.duplicate(true))
 	set_meta("building_total_cost", building_total_cost)
 	if is_instance_valid(floor_count_button):
-		floor_count_button.text = "NUMBER OF FLOORS\n%s · $%s" % [_format_floor_count(selected_floor_count), _format_building_cost(int(floor_cost_breakdown["total"]))]
+		floor_count_button.text = "NUMBER OF FLOORS\\n%s" % _format_floor_count(selected_floor_count)
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
 	if is_instance_valid(rooms_per_floor_button):
-		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s · $%s" % [_format_rooms_per_floor(selected_rooms_per_floor), _format_building_cost(int(rooms_cost_breakdown["total"]))]
+		rooms_per_floor_button.text = "ROOMS PER FLOOR\\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(building_width_button):
-		building_width_button.text = "BUILDING WIDTH\n%d M · $%s" % [roundi(building_width_metres), _format_building_cost(BuildingCostEngineScript.get_width_cost(building_width_metres))]
+		building_width_button.text = "BUILDING WIDTH\\n%d M" % roundi(building_width_metres)
 	if is_instance_valid(building_depth_button):
-		building_depth_button.text = "BUILDING DEPTH\n%d M · $%s" % [roundi(building_depth_metres), _format_building_cost(BuildingCostEngineScript.get_depth_cost(building_depth_metres))]
+		building_depth_button.text = "BUILDING DEPTH\\n%d M" % roundi(building_depth_metres)
 	if is_instance_valid(door_type_button):
 		var door_count := int(door_breakdown["total_configurable_door_count"])
 		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
 		var design_cost := int(door_breakdown["door_design_upgrade_cost"])
-		door_type_button.text = "DOORS\n%s · %s\n%d DOORS · %s\nDESIGN UPGRADE +$%s" % [
-			selected_door_type.to_upper(), selected_door_design.to_upper(), door_count,
-			("SLIDING +$%s" % _format_building_cost(sliding_cost)) if selected_door_type == "Sliding" else "PUSH/PULL · NO UPGRADE COST",
-			_format_building_cost(design_cost)
-		]
+		door_type_button.text = "DOORS\\n%s · %s\\n%d DOORS" % [selected_door_type.to_upper(), selected_door_design.to_upper(), door_count]
 	if is_instance_valid(paint_button):
-		paint_button.text = "PAINT\nEXTERIOR %s · $%s\nINTERIOR %s · $%s" % [
-			"GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID",
-			_format_building_cost(int(exterior_paint_cost_breakdown["total"])),
-			"GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID",
-			_format_building_cost(int(interior_paint_cost_breakdown["total"]))
-		]
+		paint_button.text = "PAINT\\nEXTERIOR %s · INTERIOR %s" % ["GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID", "GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID"]
 	var body_type_breakdown := _get_building_body_type_cost_breakdown()
 	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
 		building_width_metres,
@@ -3611,32 +3590,14 @@ func _update_floor_count_display() -> void:
 	)
 	if is_instance_valid(building_body_type_button):
 		var body_type_cost := int(body_type_breakdown["total"])
-		building_body_type_button.text = "BODY TYPE\n%s%s" % [
-			selected_building_body_type.to_upper(),
-			("\n$%d/M²\n+$%s" % [
-				int(BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_SQUARE_METRE),
-				_format_building_cost(body_type_cost)
-			]) if body_type_cost > 0 else "\n$0"
-		]
+		building_body_type_button.text = "BODY TYPE\\n%s" % selected_building_body_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS · $%d/M²\n+$%s" % [
-			int(balcony_breakdown["balcony_floor_count"]),
-			int(BuildingCostEngineScript.BALCONY_COST_PER_SQUARE_METRE),
-			_format_building_cost(int(balcony_breakdown["total"]))
-		]) if selected_balcony_enabled else "DISABLED · $0")
+		balcony_button.text = "BALCONY\\n%s" % (("CONTINUOUS · %d FLOORS" % int(balcony_breakdown["balcony_floor_count"])) if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
-		floor_design_button.text = "FLOOR DESIGN\n%s · $%s\nFLOOR COLOR · $%s" % [
-			selected_floor_design.to_upper(),
-			_format_building_cost(int(floor_design_cost_breakdown["total"])),
-			_format_building_cost(int(floor_color_cost_breakdown["total"]))
-		]
+		floor_design_button.text = "FLOOR DESIGN\\n%s · FLOOR COLOR" % selected_floor_design.to_upper()
 	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
 	if is_instance_valid(vertical_access_button):
-		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR\n+$%s TOTAL" % [
-			str(selected_elevator_count) if selected_elevators_enabled else "OFF",
-			str(selected_staircase_count) if selected_stairs_enabled else "OFF",
-			_format_building_cost(int(vertical_access_breakdown["total"]))
-		]
+		vertical_access_button.text = "VERTICAL ACCESS\\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count) if selected_elevators_enabled else "OFF", str(selected_staircase_count) if selected_stairs_enabled else "OFF"]
 		vertical_access_button.disabled = selected_floor_count <= 1
 	set_meta("selected_stairs_enabled", selected_stairs_enabled)
 	set_meta("selected_elevators_enabled", selected_elevators_enabled)
@@ -3904,4 +3865,3 @@ func _close_creation_debug_panel() -> void:
 	creation_debug_overlay = null
 	creation_debug_copy_button = null
 	set_meta("creation_debug_panel_visible", false)
-
