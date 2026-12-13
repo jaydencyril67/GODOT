@@ -261,7 +261,7 @@ func _run_test_factory_test() -> void:
 	if int(first_lift_state.get("current_floor", -1)) != 1 or bool(first_lift_state.get("moving", true)) or str(first_lift_state.get("door_state", "")) != "open" or not is_equal_approx(float(first_lift_state.get("door_progress", 0.0)), 1.0):
 		_fail("A requested lift must travel to the selected floor, stop precisely and open its landing and cabin doors.")
 		return
-	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.6) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
+	if not is_equal_approx(float(first_lift_state.get("car_position", Vector3.ZERO).y), 3.8) or not is_equal_approx(float(first_lift_state.get("travel_velocity", -1.0)), 0.0):
 		_fail("The passenger car must settle exactly on the selected floor before the doors finish opening.")
 		return
 	elevator_system.call("_update_floor_selector")
@@ -342,7 +342,7 @@ func _run_test_factory_test() -> void:
 		return
 	var saved_player_position := lift_test_player.global_position
 	var lift_door_local_x := float(elevator_system.call("_get_door_target_x", -1.0))
-	lift_test_player.global_position = elevator_system.to_global(Vector3(lift_door_local_x, 3.6, 0.0))
+	lift_test_player.global_position = elevator_system.to_global(Vector3(lift_door_local_x, 3.8, 0.0))
 	elevator_system.call("request_floor", 0, 2)
 	elevator_system.call("_update_elevator", 0, 1.0 / 60.0)
 	var obstruction_state: Dictionary = elevator_system.call("get_elevator_state", 0)
@@ -557,7 +557,7 @@ func _run_test_factory_test() -> void:
 		Vector2(building_size.x * 0.30, building_size.y * 0.25)
 	]
 	for floor_index in range(10):
-		var floor_local_y := float(floor_index) * 3.6
+		var floor_local_y := float(floor_index) * 3.8
 		for region_index in range(floor_probe_regions.size()):
 			var probe_xz: Vector2 = floor_probe_regions[region_index]
 			var ray_from := building.to_global(Vector3(probe_xz.x, floor_local_y + 0.35, probe_xz.y))
@@ -712,8 +712,8 @@ func _run_test_factory_test() -> void:
 	var expected_flat_ceiling_levels: Dictionary = {}
 	var flat_plane_vertex_counts: Dictionary = {}
 	var flat_plane_downward_counts: Dictionary = {}
-	var floor_spacing := float(building.get_meta("floor_to_floor_height_metres", 3.6))
-	var first_ceiling_y := float(interior_walls.get_meta("ceiling_plane_y_metres", 3.4))
+	var floor_spacing := float(building.get_meta("floor_to_floor_height_metres", 3.8))
+	var first_ceiling_y := float(interior_walls.get_meta("ceiling_plane_y_metres", 3.6))
 	for vertex_index in range(ceiling_vertices.size()):
 		var ceiling_vertex := ceiling_vertices[vertex_index]
 		if absf(ceiling_vertex.x) > building_size.x * 0.5 + 0.02 or absf(ceiling_vertex.z) > building_size.y * 0.5 + 0.02:
@@ -875,7 +875,7 @@ func _run_test_factory_test() -> void:
 	for vertex in room_top_vertices:
 		room_min_y = minf(room_min_y, vertex.y)
 		room_max_y = maxf(room_max_y, vertex.y)
-	if not is_equal_approx(room_min_y, 0.003) or not is_equal_approx(room_max_y, 9.0 * 3.6 + 0.003):
+	if not is_equal_approx(room_min_y, 0.003) or not is_equal_approx(room_max_y, 9.0 * 3.8 + 0.003):
 		_fail("The patterned room finish must cover all ten floor levels.")
 		return
 	var floor_noise := FastNoiseLite.new()
@@ -1433,9 +1433,9 @@ func _run_test_factory_test() -> void:
 		window_ids[window_id] = true
 		room_window_owner_counts[adjacent_room_id] = int(room_window_owner_counts.get(adjacent_room_id, 0)) + 1
 		window_floor_counts[window_floor] = int(window_floor_counts.get(window_floor, 0)) + 1
-		var expected_y := float(window_floor) * 3.6 + 1.8
+		var expected_y := float(window_floor) * 3.8 + 1.9
 		if not is_equal_approx(frame_center.y, expected_y) or not is_equal_approx(pane_center.y, expected_y):
-			_fail("Every frame and pane must share the exact same 1.8 m centre datum on each 3.6 m floor level.")
+			_fail("Every frame and pane must share the exact same 1.8 m centre datum on each 3.8 m floor level.")
 			return
 		var allowed_centres: Array = []
 		if window_axis == 0:
@@ -1526,7 +1526,7 @@ func _run_test_factory_test() -> void:
 				return
 	var expected_short_window_centers: Array = factory.call("_get_short_elevation_window_centers")
 	var expected_short_window_spacing := float(expected_short_window_centers[3]) - float(expected_short_window_centers[2])
-	if not is_equal_approx(float(building.get_meta("window_long_elevation_spacing_metres", 0.0)), 47.6 / 6.0) or not is_equal_approx(float(building.get_meta("window_short_elevation_spacing_metres", 0.0)), expected_short_window_spacing) or not is_equal_approx(float(building.get_meta("window_floor_spacing_metres", 0.0)), 3.6):
+	if not is_equal_approx(float(building.get_meta("window_long_elevation_spacing_metres", 0.0)), 47.6 / 6.0) or not is_equal_approx(float(building.get_meta("window_short_elevation_spacing_metres", 0.0)), expected_short_window_spacing) or not is_equal_approx(float(building.get_meta("window_floor_spacing_metres", 0.0)), 3.8):
 		_fail("Long-wall windows must derive from room centres while end-wall spacing and vertical alignment remain consistent.")
 		return
 
@@ -1950,7 +1950,7 @@ func _run_test_factory_test() -> void:
 	var old_right_door_found := false
 	for door_record in room_door_data:
 		var door_origin: Vector3 = door_record["position"]
-		var door_floor := roundi(door_origin.y / 3.6)
+		var door_floor := roundi(door_origin.y / 3.8)
 		floor_door_counts[door_floor] = int(floor_door_counts.get(door_floor, 0)) + 1
 		if door_floor == 0 and is_equal_approx(door_origin.z, 1.6):
 			first_floor_front_door_count += 1
