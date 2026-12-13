@@ -135,6 +135,7 @@ var sprint_button: Button
 var jump_button: Button
 var bend_button: Button
 var world_interaction_button: Button
+var building_placement_confirm_button: Button
 var world_interaction_manager: Node
 var interaction_proximity_sensor: Area3D
 var sprint_requested := false
@@ -708,6 +709,29 @@ func _build_world_interaction_button(root: Control) -> void:
 	_style_player_action_button(world_interaction_button)
 	root.add_child(world_interaction_button)
 
+	building_placement_confirm_button = Button.new()
+	building_placement_confirm_button.name = "BuildingPlacementConfirmButton"
+	building_placement_confirm_button.text = "Confirm"
+	building_placement_confirm_button.visible = false
+	building_placement_confirm_button.focus_mode = Control.FOCUS_NONE
+	building_placement_confirm_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	building_placement_confirm_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	building_placement_confirm_button.custom_minimum_size = Vector2(82.0, 82.0)
+	building_placement_confirm_button.size = Vector2(82.0, 82.0)
+	building_placement_confirm_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	building_placement_confirm_button.offset_left = -106.0
+	building_placement_confirm_button.offset_top = 132.0
+	building_placement_confirm_button.offset_right = -24.0
+	building_placement_confirm_button.offset_bottom = 214.0
+	building_placement_confirm_button.tooltip_text = "Confirm this valid building footprint"
+	building_placement_confirm_button.set_meta("contextual_interaction_button", true)
+	building_placement_confirm_button.set_meta("control_side", "right")
+	building_placement_confirm_button.set_meta("round_action_button", true)
+	building_placement_confirm_button.set_meta("visible_only_when_looking_at_valid_building_flag", true)
+	_style_player_action_button(building_placement_confirm_button)
+	building_placement_confirm_button.pressed.connect(_on_building_placement_confirm_button_pressed)
+	root.add_child(building_placement_confirm_button)
+
 	world_interaction_manager = WorldInteractionManagerScript.new()
 	world_interaction_manager.name = "WorldInteractionManager"
 	world_interaction_manager.set_meta("single_active_context_action", true)
@@ -724,6 +748,22 @@ func _build_world_interaction_button(root: Control) -> void:
 		1
 	)
 
+
+
+func set_building_placement_confirm_visible(should_be_visible: bool) -> void:
+	if is_instance_valid(building_placement_confirm_button):
+		building_placement_confirm_button.visible = should_be_visible
+		building_placement_confirm_button.disabled = not should_be_visible
+
+
+func _on_building_placement_confirm_button_pressed() -> void:
+	if not is_instance_valid(building_placement_manager):
+		set_building_placement_confirm_visible(false)
+		return
+	if building_placement_manager.has_method("confirm_placement_for_current_target"):
+		var confirmed := bool(building_placement_manager.call("confirm_placement_for_current_target"))
+		if confirmed or not bool(building_placement_manager.call("can_confirm_placement")):
+			set_building_placement_confirm_visible(false)
 
 func _build_building_placement_hint(root: Control) -> void:
 	building_placement_hint_label = Label.new()
@@ -797,7 +837,8 @@ func _get_campus_world_interaction_action(collider: Object, _shape_index: int = 
 	var interaction_node := collider as Node
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	if interaction_type == "building_placement_flag" and is_instance_valid(building_placement_manager):
-		return str(building_placement_manager.call("get_anchor_action"))
+		var flag_index := int(interaction_node.get_meta("flag_index", -1))
+		return str(building_placement_manager.call("get_flag_action", flag_index))
 	if interaction_type == "owned_plot_gate":
 		var gate_body := interaction_node.get_parent() as StaticBody3D
 		if is_instance_valid(owned_plot_gate_construction_manager) and is_instance_valid(gate_body):
@@ -815,7 +856,8 @@ func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) 
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	if interaction_type == "building_placement_flag":
 		if is_instance_valid(building_placement_manager):
-			return bool(building_placement_manager.call("handle_anchor_interaction"))
+			var flag_index := int(interaction_node.get_meta("flag_index", -1))
+			return bool(building_placement_manager.call("handle_flag_interaction", flag_index))
 		return false
 	if interaction_type == "owned_plot_gate":
 		var gate_body := interaction_node.get_parent() as StaticBody3D
@@ -883,7 +925,7 @@ func validate_building_footprint(corners: Array) -> Dictionary:
 		if selected_column >= 0:
 			break
 	if selected_column < 0 or selected_row < 0:
-		return {"ok": false, "reason": "The first flag must be placed inside a campus plot."}
+		return {"ok": false, "reason": "The footprint must be placed inside one campus plot."}
 	var parcel_index := selected_row * SECTION_COLUMN_CENTERS.size() + selected_column
 	var parcel_id := "LAND-%02d" % (parcel_index + 1)
 	if not _is_land_parcel_accessible(parcel_id):
@@ -896,9 +938,46 @@ func validate_building_footprint(corners: Array) -> Dictionary:
 			return {"ok": false, "plot_id": parcel_id, "reason": "The footprint contains an invalid corner."}
 		var corner: Vector3 = corner_value
 		if absf(corner.x - center.x) > available_half_width or absf(corner.z - center.y) > available_half_depth:
-			return {"ok": false, "plot_id": parcel_id, "reason": "The complete building footprint must fit inside %s with a safe boundary clearance." % parcel_id}
-	return {"ok": true, "plot_id": parcel_id, "reason": "The complete footprint fits inside %s." % parcel_id}
+			return {"ok": false, "plot_id": parcel_id, "reason": "The complete building footprint must fit inside %s with safe clearance from its fence." % parcel_id}
+	var obstruction_reason := _get_building_footprint_obstruction_reason(corners)
+	if not obstruction_reason.is_empty():
+		return {"ok": false, "plot_id": parcel_id, "reason": obstruction_reason}
+	return {"ok": true, "plot_id": parcel_id, "reason": "The complete footprint fits inside %s without crossing a fence or overlapping an existing structure." % parcel_id}
 
+
+func _get_building_footprint_obstruction_reason(corners: Array) -> String:
+	var width_vector: Vector3 = corners[1] - corners[0]
+	var depth_vector: Vector3 = corners[2] - corners[0]
+	var width_metres := width_vector.length()
+	var depth_metres := depth_vector.length()
+	if width_metres <= 0.01 or depth_metres <= 0.01:
+		return "The footprint dimensions are invalid."
+	var world := get_world_3d()
+	if world == null:
+		return "Campus collision validation is unavailable."
+	var right_axis := width_vector.normalized()
+	var forward_axis := depth_vector.normalized()
+	var footprint_shape := BoxShape3D.new()
+	footprint_shape.size = Vector3(width_metres, 3.0, depth_metres)
+	var footprint_centre := (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25 + Vector3.UP * 1.5
+	var footprint_basis := Basis(right_axis, Vector3.UP, -forward_axis).orthonormalized()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = footprint_shape
+	query.transform = Transform3D(footprint_basis, footprint_centre)
+	query.collision_mask = 1
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	var overlaps := world.direct_space_state.intersect_shape(query, 64)
+	for overlap in overlaps:
+		var collider: Object = overlap.get("collider")
+		if collider == null or collider == player or collider is CharacterBody3D:
+			continue
+		if collider is StaticBody3D or collider is RigidBody3D:
+			var blocker_name := str((collider as Node).name) if collider is Node else "campus object"
+			return "The building footprint overlaps %s. Move or clear the obstruction before confirming." % blocker_name
+	return ""
 
 func begin_building_placement(configuration: Dictionary) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(world_interaction_manager):

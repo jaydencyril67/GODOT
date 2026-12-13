@@ -1,17 +1,15 @@
 extends Node3D
-## First-person campus building footprint placement.
-## The player carries one anchor flag, pins it at a chosen plot corner,
-## and the manager derives the remaining three corners from the Worksite dimensions.
+## One carried flag is pinned first. The configured width and depth then create
+## the remaining three corner flags. Any pinned corner may be picked up again.
 
 signal placement_confirmed(placement: Dictionary)
 
 const FLAG_COLLISION_LAYER := 1 << 3
-const FLAG_PICK_DISTANCE_METRES := 1.4
-const FLAG_INTERACTION_DISTANCE_METRES := 2.8
 const FLAG_POLE_HEIGHT_METRES := 1.75
 const FLAG_POLE_RADIUS_METRES := 0.035
 const FLAG_BANNER_WIDTH_METRES := 0.48
 const FLAG_BANNER_HEIGHT_METRES := 0.32
+const VALIDATION_REFRESH_INTERVAL := 0.25
 
 var _campus: Node3D
 var _player: CharacterBody3D
@@ -23,11 +21,12 @@ var _placement_active := false
 var _carrying_flag := true
 var _anchor_pinned := false
 var _confirmed := false
+var _carried_flag_index := 0
+var _validation_refresh_elapsed := 0.0
 var _origin := Vector3.ZERO
 var _orientation_yaw := 0.0
 var _corners: Array[Vector3] = []
-var _anchor_body: StaticBody3D
-var _corner_markers: Array[Node3D] = []
+var _flag_bodies: Array[StaticBody3D] = []
 var _outline_segments: Array[MeshInstance3D] = []
 var _pole_mesh: CylinderMesh
 var _banner_mesh: BoxMesh
@@ -39,23 +38,21 @@ var _valid_footprint := false
 var _validation_result: Dictionary = {}
 
 
-func begin(
-	campus: Node3D,
-	player: CharacterBody3D,
-	_camera: Camera3D,
-	interaction_manager: Node,
-	configuration: Dictionary
-) -> void:
+func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interaction_manager: Node, configuration: Dictionary) -> void:
 	_campus = campus
 	_player = player
 	_interaction_manager = interaction_manager
 	_configuration = configuration.duplicate(true)
 	_building_width_metres = float(_configuration.get("building_width_metres", 0.0))
 	_building_depth_metres = float(_configuration.get("building_depth_metres", 0.0))
-	set_meta("placement_profile", "first_person_four_corner_flag_footprint")
+	set_meta("placement_profile", "single_carried_flag_four_corner_width_first")
 	set_meta("confirmation_stops_before_construction", true)
 	set_meta("building_width_metres", _building_width_metres)
 	set_meta("building_depth_metres", _building_depth_metres)
+	set_meta("flag_count", 4)
+	set_meta("layout_hidden_until_first_pin", true)
+	set_meta("any_corner_can_be_picked", true)
+	set_meta("confirm_requires_green_footprint", true)
 	if _building_width_metres < 10.0 or _building_depth_metres < 10.0:
 		_campus.call("set_building_placement_status", "PLACEMENT UNAVAILABLE — the building dimensions are invalid.")
 		push_error("[CampusPlacement] The Building Worksite supplied invalid footprint dimensions.")
@@ -66,20 +63,27 @@ func begin(
 	_carrying_flag = true
 	_anchor_pinned = false
 	_confirmed = false
-	_update_carried_anchor()
+	_carried_flag_index = 0
+	_update_carried_flag()
 	_apply_forced_pin_action()
-	_campus.call(
-		"set_building_placement_status",
-		"WALK TO THE DESIRED CORNER — the four flags preview your configured building footprint. Select PIN to place the first corner."
-	)
-	set_meta("placement_state", "carrying_anchor_flag")
+	_campus.call("set_building_placement_status", "WALK TO THE BUILDING LOCATION — you are carrying one flag. Select PIN to place the first width corner.")
+	set_meta("placement_state", "carrying_first_flag")
 	set_process(true)
 
 
-func _process(_delta: float) -> void:
-	if not _placement_active or _confirmed or not _carrying_flag:
+func _process(delta: float) -> void:
+	if not _placement_active or _confirmed:
+		_set_confirm_button_visible(false)
 		return
-	_update_carried_anchor()
+	if _carrying_flag:
+		_update_carried_flag()
+		_set_confirm_button_visible(false)
+		return
+	_validation_refresh_elapsed += delta
+	if _validation_refresh_elapsed >= VALIDATION_REFRESH_INTERVAL:
+		_validation_refresh_elapsed = 0.0
+		refresh_validation()
+	_update_confirm_action_visibility()
 
 
 func _build_visual_resources() -> void:
@@ -97,7 +101,6 @@ func _build_visual_resources() -> void:
 	_base_mesh.height = 0.08
 	_base_mesh.radial_segments = 8
 	_base_mesh.rings = 1
-
 	_pole_material = StandardMaterial3D.new()
 	_pole_material.albedo_color = Color("#303941")
 	_pole_material.roughness = 0.88
@@ -112,38 +115,33 @@ func _build_visual_resources() -> void:
 
 
 func _create_flag_targets() -> void:
-	_anchor_body = StaticBody3D.new()
-	_anchor_body.name = "BuildingPlacementFlag_01"
-	_anchor_body.collision_layer = FLAG_COLLISION_LAYER
-	_anchor_body.collision_mask = 0
-	_anchor_body.set_meta("interaction_type", "building_placement_flag")
-	_anchor_body.set_meta("flag_index", 0)
-	var hit_shape := CollisionShape3D.new()
-	hit_shape.name = "FlagInteractionShape"
-	var hit_sphere := SphereShape3D.new()
-	hit_sphere.radius = 0.58
-	hit_shape.shape = hit_sphere
-	hit_shape.position.y = 0.88
-	_anchor_body.add_child(hit_shape)
-	_add_flag_visual(_anchor_body)
-	add_child(_anchor_body)
-
-	for index in range(3):
-		var marker := Node3D.new()
-		marker.name = "BuildingPlacementFlag_%02d" % (index + 2)
-		marker.set_meta("flag_index", index + 1)
-		_add_flag_visual(marker)
-		add_child(marker)
-		_corner_markers.append(marker)
-
+	for index in range(4):
+		var flag := StaticBody3D.new()
+		flag.name = "BuildingPlacementFlag_%02d" % (index + 1)
+		flag.collision_layer = 0
+		flag.collision_mask = 0
+		flag.set_meta("interaction_type", "building_placement_flag")
+		flag.set_meta("flag_index", index)
+		flag.visible = false
+		var hit_shape := CollisionShape3D.new()
+		hit_shape.name = "FlagInteractionShape"
+		var hit_sphere := SphereShape3D.new()
+		hit_sphere.radius = 0.58
+		hit_shape.shape = hit_sphere
+		hit_shape.position.y = 0.88
+		flag.add_child(hit_shape)
+		_add_flag_visual(flag)
+		add_child(flag)
+		_flag_bodies.append(flag)
 	for index in range(4):
 		var segment := MeshInstance3D.new()
 		segment.name = "BuildingFootprintEdge_%02d" % (index + 1)
-		var edge_mesh := BoxMesh.new()
-		edge_mesh.size = Vector3(1.0, 0.055, 0.055)
-		segment.mesh = edge_mesh
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(1.0, 0.055, 0.055)
+		segment.mesh = mesh
 		segment.material_override = _banner_material
 		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		segment.visible = false
 		add_child(segment)
 		_outline_segments.append(segment)
 
@@ -156,7 +154,6 @@ func _add_flag_visual(parent: Node3D) -> void:
 	pole.position.y = FLAG_POLE_HEIGHT_METRES * 0.5
 	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(pole)
-
 	var banner := MeshInstance3D.new()
 	banner.name = "CornerFlag"
 	banner.mesh = _banner_mesh
@@ -164,7 +161,6 @@ func _add_flag_visual(parent: Node3D) -> void:
 	banner.position = Vector3(FLAG_BANNER_WIDTH_METRES * 0.48, FLAG_POLE_HEIGHT_METRES - FLAG_BANNER_HEIGHT_METRES * 0.58, 0.0)
 	banner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(banner)
-
 	var base := MeshInstance3D.new()
 	base.name = "FlagFoot"
 	base.mesh = _base_mesh
@@ -190,45 +186,84 @@ func _current_camera_yaw() -> float:
 	return 0.0
 
 
-func _update_carried_anchor() -> void:
-	_origin = _current_ground_position()
-	_orientation_yaw = _current_camera_yaw()
-	_anchor_body.global_position = _origin
-	_update_footprint()
+func _update_carried_flag() -> void:
+	if _flag_bodies.size() != 4 or _carried_flag_index < 0 or _carried_flag_index >= _flag_bodies.size():
+		return
+	_corners.clear()
+	_valid_footprint = false
+	_validation_result.clear()
+	var position := _current_ground_position()
+	for index in range(4):
+		var is_carried := index == _carried_flag_index
+		var flag: StaticBody3D = _flag_bodies[index]
+		flag.visible = is_carried
+		flag.collision_layer = FLAG_COLLISION_LAYER if is_carried else 0
+		if is_carried:
+			flag.global_position = position
+	for line in _outline_segments:
+		line.visible = false
+	_set_flag_state_material()
+	set_meta("layout_visible", false)
+	set_meta("visible_flag_count", 1)
 
 
-func _update_footprint() -> void:
-	var forward := Vector3(sin(_orientation_yaw), 0.0, -cos(_orientation_yaw))
-	var right := Vector3(cos(_orientation_yaw), 0.0, sin(_orientation_yaw))
+func _corner_offset(flag_index: int, right: Vector3, forward: Vector3) -> Vector3:
+	match flag_index:
+		1:
+			return right * _building_width_metres
+		2:
+			return forward * _building_depth_metres
+		3:
+			return right * _building_width_metres + forward * _building_depth_metres
+	return Vector3.ZERO
+
+
+func _update_footprint(pinned_position: Vector3) -> void:
+	var forward := Vector3(sin(_orientation_yaw), 0.0, -cos(_orientation_yaw)).normalized()
+	var right := Vector3(cos(_orientation_yaw), 0.0, sin(_orientation_yaw)).normalized()
+	_origin = pinned_position - _corner_offset(_carried_flag_index, right, forward)
 	_corners = [
 		_origin,
 		_origin + right * _building_width_metres,
 		_origin + forward * _building_depth_metres,
 		_origin + right * _building_width_metres + forward * _building_depth_metres
 	]
-	if _corner_markers.size() == 3:
-		for index in range(3):
-			_corner_markers[index].global_position = _corners[index + 1]
+	for index in range(4):
+		var flag: StaticBody3D = _flag_bodies[index]
+		flag.global_position = _corners[index]
+		flag.visible = true
+		flag.collision_layer = FLAG_COLLISION_LAYER
 	for index in range(4):
 		var start_point := _corners[index]
 		var end_point := _corners[(index + 1) % 4]
 		var direction := end_point - start_point
-		var segment := _outline_segments[index]
-		segment.global_position = (start_point + end_point) * 0.5 + Vector3.UP * 0.045
-		segment.rotation.y = atan2(-direction.z, direction.x)
-		segment.scale = Vector3(maxf(direction.length(), 0.01), 1.0, 1.0)
-		segment.visible = true
-	for marker in _corner_markers:
-		marker.visible = true
+		var line: MeshInstance3D = _outline_segments[index]
+		line.global_position = (start_point + end_point) * 0.5 + Vector3.UP * 0.045
+		line.rotation.y = atan2(-direction.z, direction.x)
+		line.scale = Vector3(maxf(direction.length(), 0.01), 1.0, 1.0)
+		line.visible = true
 	_validation_result = _validate_footprint()
 	_valid_footprint = bool(_validation_result.get("ok", false))
 	_set_flag_state_material()
+	set_meta("layout_visible", true)
+	set_meta("visible_flag_count", 4)
+	set_meta("footprint_valid", _valid_footprint)
 
 
 func _validate_footprint() -> Dictionary:
 	if not is_instance_valid(_campus) or not _campus.has_method("validate_building_footprint"):
 		return {"ok": false, "reason": "Campus footprint validation is unavailable."}
 	return _campus.call("validate_building_footprint", _corners)
+
+
+func refresh_validation() -> Dictionary:
+	if not _anchor_pinned or _carrying_flag or _corners.size() != 4:
+		return {"ok": false, "reason": "The four-corner footprint has not been pinned."}
+	_validation_result = _validate_footprint()
+	_valid_footprint = bool(_validation_result.get("ok", false))
+	_set_flag_state_material()
+	set_meta("footprint_valid", _valid_footprint)
+	return _validation_result.duplicate(true)
 
 
 func _set_flag_state_material() -> void:
@@ -242,9 +277,29 @@ func _set_flag_state_material() -> void:
 		_banner_material.albedo_color = Color("#D65A54")
 
 
+func _set_confirm_button_visible(show_button: bool) -> void:
+	if is_instance_valid(_campus) and _campus.has_method("set_building_placement_confirm_visible"):
+		_campus.call("set_building_placement_confirm_visible", show_button)
+
+
+func _update_confirm_action_visibility() -> void:
+	var should_show := false
+	if can_confirm_placement() and is_instance_valid(_interaction_manager) and _interaction_manager.has_method("get_current_target"):
+		var target: Variant = _interaction_manager.call("get_current_target")
+		for flag in _flag_bodies:
+			if target == flag:
+				should_show = true
+				break
+	_set_confirm_button_visible(should_show)
+
+
+func refresh_confirm_action_visibility() -> void:
+	_update_confirm_action_visibility()
+
+
 func _apply_forced_pin_action() -> void:
 	if is_instance_valid(_interaction_manager) and _interaction_manager.has_method("set_forced_action"):
-		_interaction_manager.call("set_forced_action", "Pin", _anchor_body)
+		_interaction_manager.call("set_forced_action", "Pin", _flag_bodies[_carried_flag_index])
 
 
 func _clear_forced_action() -> void:
@@ -252,84 +307,123 @@ func _clear_forced_action() -> void:
 		_interaction_manager.call("clear_forced_action")
 
 
-func get_anchor_action() -> String:
-	if not _placement_active or _confirmed:
+func get_flag_action(flag_index: int) -> String:
+	if not _placement_active or _confirmed or flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
 	if _carrying_flag:
-		return "Pin"
-	if not _anchor_pinned or not is_instance_valid(_player):
+		return "Pin" if flag_index == _carried_flag_index else ""
+	return "Pick" if _anchor_pinned else ""
+
+
+func get_secondary_flag_action(flag_index: int) -> String:
+	if flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
-	var distance_to_flag := _player.global_position.distance_to(_origin)
-	return "Pick" if distance_to_flag <= FLAG_PICK_DISTANCE_METRES else "Confirm"
+	return "Confirm" if can_confirm_placement() else ""
+
+
+func get_anchor_action() -> String:
+	return get_flag_action(_carried_flag_index)
+
+
+func handle_flag_interaction(flag_index: int) -> bool:
+	if not _placement_active or _confirmed:
+		return false
+	if _carrying_flag:
+		return flag_index == _carried_flag_index and pin_anchor()
+	return pick_flag(flag_index)
 
 
 func handle_anchor_interaction() -> bool:
-	match get_anchor_action():
-		"Pin":
-			return pin_anchor()
-		"Pick":
-			return pick_anchor()
-		"Confirm":
-			return confirm_placement()
-	return false
+	return handle_flag_interaction(_carried_flag_index)
 
 
 func pin_anchor() -> bool:
-	if not _placement_active or _confirmed or not _carrying_flag:
+	if not _placement_active or _confirmed or not _carrying_flag or _flag_bodies.size() != 4:
 		return false
-	_origin = _current_ground_position()
+	var position := _current_ground_position()
 	_orientation_yaw = _current_camera_yaw()
 	_carrying_flag = false
 	_anchor_pinned = true
-	_anchor_body.global_position = _origin
-	_update_footprint()
+	_update_footprint(position)
+	_validation_refresh_elapsed = 0.0
 	_clear_forced_action()
-	set_meta("placement_state", "anchor_pinned")
-	if _valid_footprint:
-		_campus.call(
-			"set_building_placement_status",
-			"FOOTPRINT PLACED — inspect the four corners. Walk close to the first flag and look at it to PICK, or look at it from farther away to CONFIRM."
-		)
-	else:
-		_campus.call(
-			"set_building_placement_status",
-			"FOOTPRINT OUTSIDE A VALID PLOT — walk close to the first flag, look at it and PICK to reposition."
-		)
-	return true
-
-
-func pick_anchor() -> bool:
-	if not _placement_active or _confirmed or _carrying_flag or not _anchor_pinned:
-		return false
-	_carrying_flag = true
-	_anchor_pinned = false
-	_update_carried_anchor()
-	_apply_forced_pin_action()
-	set_meta("placement_state", "carrying_anchor_flag")
+	set_meta("placement_state", "four_corner_footprint_pinned")
 	_campus.call(
 		"set_building_placement_status",
-		"FLAG PICKED — walk to the new first-corner position and select PIN to recalculate the other three flags."
+		"FOOTPRINT PLACED — the width endpoint is set first and the configured depth completes the other two corners. Look at any flag to PICK; when the outline is green, CONFIRM is also available."
+		if _valid_footprint
+		else "FOOTPRINT INVALID — the red outline crosses a plot boundary, fence or existing structure. Look at any flag and PICK to reposition."
 	)
+	_update_confirm_action_visibility()
 	return true
 
 
-func confirm_placement() -> bool:
-	if not _placement_active or _confirmed or _carrying_flag or not _anchor_pinned or not is_instance_valid(_player):
+func pick_flag(flag_index: int) -> bool:
+	if not _placement_active or _confirmed or _carrying_flag or not _anchor_pinned:
 		return false
-	var distance_to_flag := _player.global_position.distance_to(_origin)
-	if distance_to_flag <= FLAG_PICK_DISTANCE_METRES or distance_to_flag > FLAG_INTERACTION_DISTANCE_METRES:
+	if flag_index < 0 or flag_index >= _flag_bodies.size():
+		return false
+	_carried_flag_index = flag_index
+	_carrying_flag = true
+	_anchor_pinned = false
+	_valid_footprint = false
+	_validation_result.clear()
+	_update_carried_flag()
+	_apply_forced_pin_action()
+	set_meta("placement_state", "carrying_picked_corner_flag")
+	_campus.call("set_building_placement_status", "FLAG PICKED — only the selected flag remains visible. Walk to its new position and PIN; the other three corners will be recalculated from the configured width and depth.")
+	_set_confirm_button_visible(false)
+	return true
+
+
+func _get_looked_at_flag_index() -> int:
+	if not is_instance_valid(_interaction_manager):
+		return -1
+	if _interaction_manager.has_method("refresh_target"):
+		_interaction_manager.call("refresh_target")
+	if not _interaction_manager.has_method("get_current_target"):
+		return -1
+	var target: Variant = _interaction_manager.call("get_current_target")
+	for index in range(_flag_bodies.size()):
+		if target == _flag_bodies[index]:
+			return index
+	return -1
+
+
+func can_confirm_placement() -> bool:
+	return _placement_active and not _confirmed and not _carrying_flag and _anchor_pinned and _valid_footprint and _corners.size() == 4
+
+
+func confirm_placement_for_current_target() -> bool:
+	if not can_confirm_placement():
+		return false
+	var flag_index := _get_looked_at_flag_index()
+	if flag_index < 0 or get_secondary_flag_action(flag_index) != "Confirm":
+		return false
+	return confirm_placement(flag_index)
+
+
+func confirm_placement(flag_index: int = -1) -> bool:
+	if not can_confirm_placement() or not is_instance_valid(_player):
+		return false
+	if flag_index < 0:
+		flag_index = _get_looked_at_flag_index()
+	if flag_index < 0 or flag_index >= _flag_bodies.size():
 		return false
 	_validation_result = _validate_footprint()
 	_valid_footprint = bool(_validation_result.get("ok", false))
 	_set_flag_state_material()
+	set_meta("footprint_valid", _valid_footprint)
 	if not _valid_footprint:
+		_set_confirm_button_visible(false)
 		var reason := str(_validation_result.get("reason", "The building footprint is not valid here."))
-		_campus.call("set_building_placement_status", "CANNOT CONFIRM — " + reason + " Pick the first flag and reposition it.")
+		_campus.call("set_building_placement_status", "CANNOT CONFIRM — " + reason + " Pick any flag and reposition it.")
 		return false
 	_confirmed = true
 	_placement_active = false
 	_clear_forced_action()
-	_anchor_body.collision_layer = 0
+	for flag in _flag_bodies:
+		flag.collision_layer = 0
 	var placement := {
 		"configuration": _configuration.duplicate(true),
 		"plot_id": str(_validation_result.get("plot_id", "")),
@@ -338,11 +432,13 @@ func confirm_placement() -> bool:
 		"building_width_metres": _building_width_metres,
 		"building_depth_metres": _building_depth_metres,
 		"corners": _corners.duplicate(),
+		"picked_corner_index": _carried_flag_index,
 		"status": "placement_confirmed_waiting_for_construction_pipeline",
 		"construction_started": false
 	}
 	set_meta("placement_state", "confirmed_waiting_for_construction_pipeline")
 	set_meta("last_confirmed_placement", placement)
+	_set_confirm_button_visible(false)
 	_campus.call("set_building_placement_status", "PLACEMENT CONFIRMED — construction has not started.")
 	placement_confirmed.emit(placement)
 	set_process(false)
@@ -351,6 +447,25 @@ func confirm_placement() -> bool:
 
 func get_corner_positions() -> Array[Vector3]:
 	return _corners.duplicate()
+
+
+func get_flag_positions() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for flag in _flag_bodies:
+		result.append(flag.global_position)
+	return result
+
+
+func get_flag_nodes() -> Array[StaticBody3D]:
+	return _flag_bodies.duplicate()
+
+
+func get_flag_count() -> int:
+	return _flag_bodies.size()
+
+
+func is_layout_visible() -> bool:
+	return _anchor_pinned and not _carrying_flag and _corners.size() == 4
 
 
 func is_anchor_pinned() -> bool:

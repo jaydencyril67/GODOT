@@ -129,6 +129,9 @@ func _run_test() -> void:
 	if not is_equal_approx(float(campus.get("camera_yaw")), -PI * 0.5):
 		_fail("The player must face west through the open Plot 1 entrance at spawn.")
 		return
+	var placement_test_passed: bool = await _verify_campus_building_placement(campus, spawned_player)
+	if not placement_test_passed:
+		return
 
 	var sections := campus.get_node_or_null("Campus_Sections") as Node3D
 	if sections == null or int(sections.get_meta("section_count", 0)) != 16:
@@ -1687,3 +1690,142 @@ func _fail(message: String) -> void:
 	push_error(message)
 	print("COMPANY_CAMPUS_SMOKE_TEST: FAIL: " + message)
 	quit(1)
+
+
+
+func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBody3D) -> bool:
+	var interaction_manager := campus.get("world_interaction_manager") as Node
+	var confirm_button := campus.find_child("BuildingPlacementConfirmButton", true, false) as Button
+	if interaction_manager == null or confirm_button == null:
+		_fail("Campus building placement must create its own right-side Confirm action button.")
+		return false
+	if confirm_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
+		_fail("The placement Confirm action must start hidden and stay on the right side.")
+		return false
+	var saved_position := test_player.global_position
+	var saved_yaw := float(campus.get("camera_yaw"))
+	test_player.global_position = Vector3(-300.0, 0.0, 225.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	campus.call("begin_building_placement", {"building_width_metres": 20.0, "building_depth_metres": 16.0})
+	await process_frame
+	var placement_manager := campus.get("building_placement_manager") as Node
+	if placement_manager == null or int(placement_manager.call("get_flag_count")) != 4:
+		_fail("Campus must create four independently targetable placement flags.")
+		return false
+	if bool(placement_manager.call("is_layout_visible")) or bool(placement_manager.call("is_anchor_pinned")) or placement_manager.call("get_corner_positions").size() != 0:
+		_fail("No size, depth, corner or outline preview may appear while carrying the first flag.")
+		return false
+	if not bool(placement_manager.call("is_carrying_flag")):
+		_fail("The player must start by carrying the first flag.")
+		return false
+	var flags: Array = placement_manager.call("get_flag_nodes")
+	var visible_count := 0
+	for flag_value in flags:
+		if (flag_value as StaticBody3D).visible:
+			visible_count += 1
+	if visible_count != 1 or str(placement_manager.call("get_flag_action", 0)) != "Pin":
+		_fail("Only one carried flag and one PIN action should be available before first placement.")
+		return false
+	if not bool(placement_manager.call("pin_anchor")):
+		_fail("The first flag did not pin successfully.")
+		return false
+	var corners: Array = placement_manager.call("get_corner_positions")
+	if corners.size() != 4:
+		_fail("Pinning must produce exactly four calculated corner coordinates.")
+		return false
+	var width_vector: Vector3 = corners[1] - corners[0]
+	var depth_vector: Vector3 = corners[2] - corners[0]
+	if not is_equal_approx(width_vector.length(), 20.0) or not is_equal_approx(depth_vector.length(), 16.0):
+		_fail("The footprint must calculate configured width before depth, without swapping the dimensions.")
+		return false
+	visible_count = 0
+	for flag_value in flags:
+		var flag := flag_value as StaticBody3D
+		if flag.visible:
+			visible_count += 1
+		if flag.collision_layer != (1 << 3):
+			_fail("All four pinned flags must be real interaction targets.")
+			return false
+	if visible_count != 4 or not bool(placement_manager.call("is_layout_visible")):
+		_fail("Pinning must show all four flags and connect them with the rectangular outline.")
+		return false
+	if not bool(placement_manager.call("can_confirm_placement")):
+		_fail("An unobstructed footprint within the starter plot should validate green.")
+		return false
+	if str(placement_manager.call("get_flag_action", 2)) != "Pick" or str(placement_manager.call("get_secondary_flag_action", 2)) != "Confirm":
+		_fail("Every pinned flag must offer PICK, with CONFIRM available as a second action when green.")
+		return false
+	interaction_manager.call("_set_target", flags[2], -1, "Pick", 1.0)
+	placement_manager.call("refresh_confirm_action_visibility")
+	if not confirm_button.visible:
+		_fail("Looking at any valid pinned flag must show both PICK and the separate CONFIRM button.")
+		return false
+	if not bool(placement_manager.call("pick_flag", 2)):
+		_fail("A non-anchor corner flag could not be picked up.")
+		return false
+	if bool(placement_manager.call("is_layout_visible")) or placement_manager.call("get_corner_positions").size() != 0:
+		_fail("Picking any flag must clear and hide the previous footprint.")
+		return false
+	visible_count = 0
+	for flag_value in flags:
+		if (flag_value as StaticBody3D).visible:
+			visible_count += 1
+	if visible_count != 1 or str(placement_manager.call("get_flag_action", 2)) != "Pin" or confirm_button.visible:
+		_fail("Picking a pinned flag must return to one carried flag, PIN, and no CONFIRM.")
+		return false
+	test_player.global_position = Vector3(-326.0, 0.0, 225.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	if not bool(placement_manager.call("pin_anchor")):
+		_fail("The picked flag did not re-pin at its new position.")
+		return false
+	corners = placement_manager.call("get_corner_positions")
+	var recalculated_origin: Vector3 = corners[0]
+	if absf(recalculated_origin.x + 310.0) > 0.1:
+		_fail("Re-pinning a non-origin flag must recalculate all four corners from that flag's corner index.")
+		return false
+	if not bool(placement_manager.call("can_confirm_placement")):
+		_fail("The repositioned clear footprint should return to green.")
+		return false
+	var centre: Vector3 = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
+	var obstruction := StaticBody3D.new()
+	obstruction.name = "PlacementSmokeTestObstacle"
+	obstruction.collision_layer = 1
+	obstruction.collision_mask = 1
+	obstruction.position = centre + Vector3.UP * 1.5
+	var obstruction_shape := CollisionShape3D.new()
+	var obstruction_box := BoxShape3D.new()
+	obstruction_box.size = Vector3(3.0, 3.0, 3.0)
+	obstruction_shape.shape = obstruction_box
+	obstruction.add_child(obstruction_shape)
+	campus.add_child(obstruction)
+	await physics_frame
+	var blocked: Dictionary = placement_manager.call("refresh_validation")
+	if bool(blocked.get("ok", true)) or bool(placement_manager.call("can_confirm_placement")):
+		_fail("A physical obstruction inside the footprint must turn the outline red and disable CONFIRM.")
+		return false
+	if str(placement_manager.call("get_secondary_flag_action", 2)) != "":
+		_fail("A red invalid footprint must not expose CONFIRM.")
+		return false
+	obstruction.queue_free()
+	await physics_frame
+	var cleared: Dictionary = placement_manager.call("refresh_validation")
+	if not bool(cleared.get("ok", false)) or not bool(placement_manager.call("can_confirm_placement")):
+		_fail("Removing the obstruction must restore the green valid footprint.")
+		return false
+	if not bool(placement_manager.call("pick_flag", 1)):
+		_fail("The width-end flag could not be picked for the fence-boundary test.")
+		return false
+	test_player.global_position = Vector3(-380.0, 0.0, 205.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	if not bool(placement_manager.call("pin_anchor")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
+		_fail("A footprint extending across a plot's safe fence boundary must be red and unconfirmable.")
+		return false
+	interaction_manager.call("clear_forced_action")
+	placement_manager.queue_free()
+	campus.set("building_placement_manager", null)
+	campus.call("set_building_placement_confirm_visible", false)
+	test_player.global_position = saved_position
+	campus.set("camera_yaw", saved_yaw)
+	await process_frame
+	print("CAMPUS_BUILDING_PLACEMENT_REFACTOR_SMOKE_TEST: PASS")
+	return true
