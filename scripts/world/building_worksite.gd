@@ -1102,6 +1102,7 @@ func _refresh_building_preview() -> void:
 			return
 		if is_instance_valid(updated_preview_geometry):
 			updated_preview_geometry.name = "BuildingPreviewGeometry"
+			updated_preview_geometry.visible = true
 		preview_configuration_cache = configuration.duplicate(true)
 		set_meta("building_preview_error", "")
 		set_meta("building_preview_last_update_valid", true)
