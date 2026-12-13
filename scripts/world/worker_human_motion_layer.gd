@@ -126,9 +126,6 @@ func _process(delta: float) -> void:
 	_update_action(dt)
 	_apply_motion(dt)
 	_motion_update_count += 1
-	set_meta("motion_layer_update_count", _motion_update_count)
-	set_meta("motion_layer_current_action", _action_name)
-	set_meta("motion_layer_completed_action_count", _action_count)
 
 
 func _get_step() -> float:
