@@ -1800,7 +1800,9 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	var original_depth_direction := depth_vector.normalized()
 	rotate_left_button.emit_signal("pressed")
 	var left_corners: Array = placement_manager.call("get_corner_positions")
-	var left_depth_direction: Vector3 = (left_corners[2] as Vector3 - left_corners[0] as Vector3).normalized()
+	var left_corner_2: Vector3 = left_corners[2]
+	var left_corner_0: Vector3 = left_corners[0]
+	var left_depth_direction := (left_corner_2 - left_corner_0).normalized()
 	if left_depth_direction.dot(original_depth_direction) > -0.999 or str(placement_manager.call("get_depth_direction")) != "left":
 		_fail("DEPTH LEFT must reverse only the depth axis while preserving the pinned anchor and configured width.")
 		return false
