@@ -362,6 +362,25 @@ func _run_test() -> void:
 	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")
 		return
+	var worker_motion_system: Variant = worker.get("_animation_system")
+	if worker_motion_system == null:
+		_fail("The shared worker animation controller did not bind its natural-motion layer.")
+		return
+	var natural_motion_catalog: PackedStringArray = worker_motion_system.call("get_motion_action_catalog")
+	if natural_motion_catalog.size() < 10:
+		_fail("The natural-motion controller must expose a varied library of at least ten secondary actions.")
+		return
+	var natural_idle_clip := str(worker.get("_idle_animation_name"))
+	if natural_idle_clip.is_empty() or not bool(worker_motion_system.call("play_clip", natural_idle_clip, 1.0)):
+		_fail("The worker natural-motion layer could not enter its native idle base pose.")
+		return
+	if not bool(worker_motion_system.call("request_motion", "inspect_bend", 1.2)):
+		_fail("The worker motion controller rejected a valid inspection-bend action.")
+		return
+	worker_motion_system.call("advance", 0.20)
+	if str(worker_motion_system.call("get_current_motion")) != "inspect_bend" or int(worker_motion_system.call("get_motion_update_count")) <= 0:
+		_fail("The inspection-bend action did not advance as a secondary motion over the native idle clip.")
+		return
 	# Workers are now scenery/patrol actors only. They must never signal a
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
 	var patrol_route: Array[Dictionary] = [
@@ -403,6 +422,13 @@ func _run_test() -> void:
 	second_worker.reset_physics_interpolation()
 	second_worker.call("set_patrol_route", patrol_route, 2, 0.65)
 	second_worker.call("set_work_enabled", true)
+	var second_motion_system: Variant = second_worker.get("_animation_system")
+	if second_motion_system == null or int(second_motion_system.call("get_motion_seed")) == int(worker_motion_system.call("get_motion_seed")):
+		_fail("Each worker must receive an independent random seed for unsynchronised natural movement.")
+		return
+	if int(worker_motion_system.call("get_motion_action_count")) < 1:
+		_fail("The worker natural-motion controller did not record its requested action.")
+		return
 	if int(worker.get_meta("patrol_start_waypoint", -1)) == int(second_worker.get_meta("patrol_start_waypoint", -1)):
 		_fail("Workers must begin at separately distributed patrol points.")
 		return
