@@ -425,10 +425,12 @@ func _run_test_factory_test() -> void:
 		_fail("The landing-page Test Factory button has no open handler.")
 		return
 	var open_start := game_source.find("func _open_test_factory() -> void:")
-	var open_end := game_source.find("\n\nfunc _open_worksite_from_campus", open_start)
-	if open_start < 0 or open_end < 0:
+	var open_end := game_source.find("\n\nfunc ", open_start + 1)
+	if open_start < 0:
 		_fail("The Test Factory routing function could not be isolated.")
 		return
+	if open_end < 0:
+		open_end = game_source.length()
 	var open_function := game_source.substr(open_start, open_end - open_start)
 	if open_function.contains("login") or open_function.contains("account"):
 		_fail("The Test Factory entrypoint must not request login or account state.")
