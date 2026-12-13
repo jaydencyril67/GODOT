@@ -3512,6 +3512,9 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
 	var body_type_breakdown := _get_building_body_type_cost_breakdown()
+	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
+		selected_floor_count, selected_balcony_enabled
+	)
 	if is_instance_valid(building_body_type_button):
 		var body_type_cost := int(body_type_breakdown["total"])
 		building_body_type_button.text = "BODY TYPE\n%s%s" % [selected_building_body_type.to_upper(), ("\n+$%s" % _format_building_cost(body_type_cost)) if body_type_cost > 0 else "\n$0"]
