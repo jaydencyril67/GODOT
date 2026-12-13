@@ -1610,7 +1610,7 @@ func _cache_worker_animations() -> void:
 		if short_name in ["rest", "reset"]:
 			continue
 		var animation := _animation_player.get_animation(animation_name)
-		if animation == null or animation.get_track_count() <= 0 or animation.length <= 0.0:
+		if animation == null or animation.length <= 0.0:
 			continue
 		_worker_animation_clips[short_name] = str(animation_name)
 		if short_name.ends_with("_loop"):
@@ -1696,6 +1696,9 @@ func _get_walk_animation_for_worker() -> String:
 func _advance_worker_animation(animation_name: String, pose_delta: float, playback_speed: float = 1.0) -> bool:
 	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
 		return false
+	# Hidden rigs continue their movement/state timers but do not restart or evaluate clips.
+	if is_instance_valid(_visual_root) and not _visual_root.visible:
+		return true
 	_play_worker_animation(animation_name, playback_speed)
 	if pose_delta > 0.0:
 		_animation_player.advance(pose_delta)
