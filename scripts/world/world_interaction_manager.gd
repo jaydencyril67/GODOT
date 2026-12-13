@@ -21,6 +21,7 @@ var _current_shape_index := -1
 var _current_action := ""
 var _forced_action_label := ""
 var _forced_action_target: Node
+var _interaction_suppressed := false
 
 
 func configure(
@@ -72,7 +73,19 @@ func _process(delta: float) -> void:
 	refresh_target()
 
 
+func set_interaction_suppressed(should_suppress: bool) -> void:
+	_interaction_suppressed = should_suppress
+	set_meta("interaction_suppressed", _interaction_suppressed)
+	if _interaction_suppressed:
+		_clear_target("interaction_suppressed")
+	else:
+		refresh_target()
+
+
 func refresh_target() -> void:
+	if _interaction_suppressed:
+		_clear_target("interaction_suppressed")
+		return
 	if not is_instance_valid(_camera) or not is_instance_valid(_action_button):
 		_clear_target("missing_camera_or_button")
 		return
