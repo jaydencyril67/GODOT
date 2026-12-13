@@ -1149,12 +1149,12 @@ func _build_configuration_controls() -> void:
 
 	component_grid = GridContainer.new()
 	component_grid.name = "BuildingConfigurationGrid"
-	component_grid.columns = 1
+	component_grid.columns = 2
 	component_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	component_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	component_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0)))
 	component_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
-	component_grid.set_meta("single_column_worksite_controls", true)
+	component_grid.set_meta("two_column_worksite_controls", true)
 	configuration_stack.add_child(component_grid)
 	configuration_buttons.clear()
 
@@ -1280,7 +1280,7 @@ func _apply_shell_layout() -> void:
 	if is_instance_valid(configuration_stack):
 		configuration_stack.add_theme_constant_override("separation", roundi(_scaled(10.0 if narrow else 12.0)))
 	if is_instance_valid(component_grid):
-		component_grid.columns = 1
+		component_grid.columns = 2
 		component_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0)))
 		component_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
 	for button in configuration_buttons:
