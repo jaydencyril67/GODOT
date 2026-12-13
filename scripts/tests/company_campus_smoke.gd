@@ -164,6 +164,10 @@ func _run_test() -> void:
 		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
 			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
 			return
+		var grass_chunk := campus.find_child("Plot_Grass_Chunk_%02d" % (section_index + 1), true, false) as MultiMeshInstance3D
+		if grass_chunk == null or not grass_chunk.visible or not bool(grass_chunk.get_meta("ground_finish_grass_enabled", false)):
+			_fail("A natural-grass plot must retain its own visible grass-detail chunk.")
+			return
 		if bool(section.get_meta("access_granted", false)) != (section_index == 1):
 			_fail("Only Plot 1 should have starter access when a new career begins.")
 			return
@@ -1464,6 +1468,18 @@ func _run_test() -> void:
 			return
 	if not bool(sections.get_node("Section_01").get_meta("access_granted", false)):
 		_fail("Rejecting a lock on the active starter plot changed its access state.")
+		return
+
+	# Paved plots must be able to remove decorative grass without touching
+	# their ground mesh; restoring Natural Grass must bring the chunk back.
+	var first_plot_grass_chunk := campus.find_child("Plot_Grass_Chunk_01", true, false) as MultiMeshInstance3D
+	campus.call("set_plot_grass_render_enabled", "LAND-01", false)
+	if first_plot_grass_chunk.visible or bool(first_plot_grass_chunk.get_meta("ground_finish_grass_enabled", true)):
+		_fail("A paved plot still renders decorative grass over its finished floor.")
+		return
+	campus.call("set_plot_grass_render_enabled", "LAND-01", true)
+	if not first_plot_grass_chunk.visible or not bool(first_plot_grass_chunk.get_meta("ground_finish_grass_enabled", false)):
+		_fail("Restoring Natural Grass did not restore its per-plot grass detail.")
 		return
 
 	# Building placement uses the first-person four-flag workflow and stops before construction.
