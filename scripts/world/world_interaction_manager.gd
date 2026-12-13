@@ -19,6 +19,8 @@ var _refresh_elapsed := 0.0
 var _current_target: Node
 var _current_shape_index := -1
 var _current_action := ""
+var _forced_action_label := ""
+var _forced_action_target: Node
 
 
 func configure(
@@ -40,6 +42,8 @@ func configure(
 	_target_collision_mask = target_collision_mask
 	_occlusion_collision_mask = occlusion_collision_mask
 	_refresh_elapsed = _refresh_interval
+	_forced_action_label = ""
+	_forced_action_target = null
 
 	set_meta("interaction_profile", "shared_camera_aimed_contextual_interaction")
 	set_meta("selection_rule", "camera_center_ray_with_proximity_and_world_line_of_sight")
@@ -71,6 +75,9 @@ func _process(delta: float) -> void:
 func refresh_target() -> void:
 	if not is_instance_valid(_camera) or not is_instance_valid(_action_button):
 		_clear_target("missing_camera_or_button")
+		return
+	if not _forced_action_label.is_empty() and is_instance_valid(_forced_action_target):
+		_set_target(_forced_action_target, -1, _forced_action_label, 0.0)
 		return
 	var viewport := _camera.get_viewport()
 	if viewport == null:
@@ -213,6 +220,21 @@ func activate_current_target() -> bool:
 	refresh_target()
 	return handled
 
+
+func set_forced_action(label: String, target: Node) -> void:
+	_forced_action_label = label.strip_edges()
+	_forced_action_target = target
+	refresh_target()
+
+
+func clear_forced_action() -> void:
+	_forced_action_label = ""
+	_forced_action_target = null
+	refresh_target()
+
+
+func has_forced_action() -> bool:
+	return not _forced_action_label.is_empty() and is_instance_valid(_forced_action_target)
 
 func get_current_target() -> Node:
 	return _current_target
