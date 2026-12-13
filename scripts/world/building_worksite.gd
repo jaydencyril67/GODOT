@@ -3576,7 +3576,6 @@ func _update_floor_count_display() -> void:
 		door_type_button.text = "DOORS\n%s · %s\n%d DOORS" % [selected_door_type.to_upper(), selected_door_design.to_upper(), door_count]
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT\nEXTERIOR %s · INTERIOR %s" % ["GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID", "GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID"]
-	var body_type_breakdown := _get_building_body_type_cost_breakdown()
 	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
 		building_width_metres,
 		building_depth_metres,
