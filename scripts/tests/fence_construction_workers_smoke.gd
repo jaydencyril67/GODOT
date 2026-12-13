@@ -705,6 +705,18 @@ func _test_worker_runtime_setup() -> bool:
 			loader.queue_free()
 			return false
 
+	actor.call("_apply_distance_lod", 120.0)
+	if str(actor.get_meta("worker_lod_tier", "")) != "distant" or not is_equal_approx(float(actor.get("_pose_update_interval")), 0.5):
+		_fail("Visible distant workers must keep a lightweight 2 Hz native animation budget.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if not actor.call("_advance_worker_animation", str(animation_clips["walk_loop"]), 0.5, 1.0) or not animation_player.is_playing():
+		_fail("A visible distant worker stopped animating before reaching the render cull distance.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+
 	actor.queue_free()
 	loader.queue_free()
 	await process_frame
