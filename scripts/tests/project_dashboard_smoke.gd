@@ -72,11 +72,31 @@ func _run_test() -> void:
 		_fail("The Project screen must track its active Building Worksite.")
 		return
 
+	var worksite_back := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
+	var worksite_frame := worksite.find_child("BuildingWorksiteFrame", true, false) as MarginContainer
+	if worksite_back == null or worksite_frame == null or worksite_frame.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		_fail("The shared Building Worksite must expose a touch-accessible Back control above a non-blocking content frame.")
+		return
+	worksite_back.pressed.emit()
+	await process_frame
+	if dashboard.find_child("BuildingWorksite", true, false) != null or bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects":
+		_fail("Pressing Building Worksite Back must close the overlay and restore the Project choices.")
+		return
+	dashboard.call("_open_building_worksite")
+	await process_frame
+	worksite = dashboard.find_child("BuildingWorksite", true, false) as CanvasLayer
+	if worksite == null:
+		_fail("The Building Worksite must be reopenable after using Back.")
+		return
+
 	var emitted_building_configurations: Array[Dictionary] = []
 	dashboard.connect("building_creation_requested", func(configuration: Dictionary) -> void:
 		emitted_building_configurations.append(configuration.duplicate(true))
 	)
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
+	if create_button != null and create_button.text != "CREATE BUILDING":
+		_fail("The Create action must be visibly labeled CREATE BUILDING.")
+		return
 	if create_button == null:
 		_fail("The shared Worksite is missing its Create Building action.")
 		return
