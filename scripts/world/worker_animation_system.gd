@@ -16,6 +16,10 @@ static func prepare_locomotion_clips(animation_player: AnimationPlayer, imported
 	var locomotion_keys := ["walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop"]
 	for animation_name in animation_player.get_animation_list():
 		var short_name := _short_name(animation_name).to_lower()
+		# Godot's GLB importer removes "_loop" from several imported names.
+		# Restore the canonical keys used by the worker actor and this controller.
+		if short_name in ["push", "walk", "walk_carry", "walk_formal"]:
+			short_name += "_loop"
 		if not locomotion_keys.has(short_name):
 			continue
 		var animation := animation_player.get_animation(animation_name)
@@ -103,5 +107,6 @@ static func _short_name(animation_name: StringName) -> String:
 static func _is_root_translation_track(track_path: NodePath) -> bool:
 	var value := str(track_path).to_lower()
 	var node_path := value.get_slice(":", 0)
-	var target := node_path.get_file()
-	return target == "root"
+	var target_node := node_path.get_file()
+	var target_subname := value.get_slice(":", 1) if value.contains(":") else ""
+	return target_node == "root" or target_subname == "root"

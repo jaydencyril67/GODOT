@@ -737,7 +737,8 @@ func _test_worker_runtime_setup() -> bool:
 				continue
 			var track_path := str(locomotion_animation.track_get_path(track_index)).to_lower()
 			var track_target := track_path.get_slice(":", 0).get_file()
-			if track_target != "root":
+			var track_subname := track_path.get_slice(":", 1) if track_path.contains(":") else ""
+			if track_target != "root" and track_subname != "root":
 				continue
 			found_root_track = true
 			var first_root_value: Vector3 = locomotion_animation.track_get_key_value(track_index, 0)
