@@ -998,6 +998,9 @@ func _get_building_preview_configuration() -> Dictionary:
 		"floor_cost_rate_per_square_metre_per_floor": BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE,
 		"floor_cost_breakdown": BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_total_cost": BuildingCostEngineScript.get_floor_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_design_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE,
+		"floor_design_cost_breakdown": BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_design_total_cost": BuildingCostEngineScript.get_floor_design_cost(building_width_metres, building_depth_metres, selected_floor_count),
 		"rooms_per_floor": selected_rooms_per_floor,
 		"rooms_per_floor_cost_rate": BuildingCostEngineScript.ROOM_COST_PER_ROOM_PER_FLOOR,
 		"rooms_per_floor_total_cost": BuildingCostEngineScript.get_rooms_per_floor_cost(selected_floor_count, selected_rooms_per_floor),
@@ -3498,6 +3501,7 @@ func _update_floor_count_display() -> void:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
 	var floor_cost_breakdown := BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
+	var floor_design_cost_breakdown := BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = "NUMBER OF FLOORS\n%s · $%s" % [_format_floor_count(selected_floor_count), _format_building_cost(int(floor_cost_breakdown["total"]))]
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
@@ -3528,7 +3532,7 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(balcony_button):
 		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS\n+$%s" % [int(balcony_breakdown["balcony_floor_count"]), _format_building_cost(int(balcony_breakdown["total"]))]) if selected_balcony_enabled else "DISABLED · $0")
 	if is_instance_valid(floor_design_button):
-		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
+		floor_design_button.text = "FLOOR DESIGN\n%s · $%s" % [selected_floor_design.to_upper(), _format_building_cost(int(floor_design_cost_breakdown["total"]))]
 	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
 	if is_instance_valid(vertical_access_button):
 		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR\n+$%s TOTAL" % [
@@ -3545,6 +3549,9 @@ func _update_floor_count_display() -> void:
 	set_meta("floor_cost_rate_per_square_metre_per_floor", BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE)
 	set_meta("floor_cost_breakdown", floor_cost_breakdown.duplicate(true))
 	set_meta("floor_total_cost", int(floor_cost_breakdown["total"]))
+	set_meta("floor_design_cost_rate_per_square_metre", BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE)
+	set_meta("floor_design_cost_breakdown", floor_design_cost_breakdown.duplicate(true))
+	set_meta("floor_design_total_cost", int(floor_design_cost_breakdown["total"]))
 	set_meta("elevator_cost_rate_per_floor", BuildingCostEngineScript.ELEVATOR_COST_PER_FLOOR)
 	set_meta("staircase_cost_rate_per_floor", BuildingCostEngineScript.STAIRCASE_COST_PER_FLOOR)
 	set_meta("vertical_access_cost_breakdown", vertical_access_breakdown.duplicate(true))
@@ -3634,6 +3641,9 @@ func _on_create_building_pressed() -> void:
 		"floor_cost_rate_per_square_metre_per_floor": BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE,
 		"floor_cost_breakdown": BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_total_cost": BuildingCostEngineScript.get_floor_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_design_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE,
+		"floor_design_cost_breakdown": BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_design_total_cost": BuildingCostEngineScript.get_floor_design_cost(building_width_metres, building_depth_metres, selected_floor_count),
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
