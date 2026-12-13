@@ -147,7 +147,7 @@ func _run_internal_layout_smoke() -> void:
 				initial_stair_wall_collision_count += 1
 				var wall_shape := collision_child.shape as BoxShape3D
 				var wall_floor_number := int(str(collision_child.name).get_slice("_Floor", 1).get_slice("_", 0))
-				var expected_wall_top_y := float(wall_floor_number) * float(building.get_meta("floor_to_floor_height_metres", 3.6)) - float(building.get_meta("floor_slab_thickness_metres", 0.20))
+				var expected_wall_top_y := float(wall_floor_number) * float(building.get_meta("floor_to_floor_height_metres", 3.8)) - float(building.get_meta("floor_slab_thickness_metres", 0.20))
 				var actual_wall_top_y := building.to_local(collision_child.global_position).y + wall_shape.size.y * 0.5 if wall_shape != null else -INF
 				if not _check(wall_shape != null and wall_floor_number > 0 and absf(actual_wall_top_y - expected_wall_top_y) <= 0.001, "Stairwell wall collision %s must meet the flat ceiling at the slab underside without a vertical gap." % str(collision_child.name)):
 					return
@@ -174,7 +174,7 @@ func _run_internal_layout_smoke() -> void:
 			"StairwellRoomLobbyFloorCollision_Floor%02d" % floor_number, false, false
 		) as CollisionShape3D
 		var lobby_floor_box := lobby_floor_shape.shape as BoxShape3D if lobby_floor_shape != null else null
-		var floor_y := float(floor_index) * 3.6
+		var floor_y := float(floor_index) * 3.8
 		if not _check(
 			lobby_floor_box != null
 			and is_equal_approx(lobby_floor_box.size.x, stair_room_width)
