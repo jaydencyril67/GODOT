@@ -58,7 +58,12 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 	set_meta("any_corner_can_be_picked", true)
 	set_meta("confirm_requires_green_footprint", true)
 	if _building_width_metres < 10.0 or _building_depth_metres < 10.0:
-		_campus.call("set_building_placement_status", "PLACEMENT UNAVAILABLE — the building dimensions are invalid.")
+		_campus.call("clear_building_placement_status")
+		_campus.call(
+			"show_building_placement_alert",
+			"BUILDING PLACEMENT UNAVAILABLE",
+			"The configured building width and depth are invalid. Return to Building Worksite and correct the dimensions."
+		)
 		push_error("[CampusPlacement] The Building Worksite supplied invalid footprint dimensions.")
 		return
 	_build_visual_resources()
@@ -70,7 +75,12 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 	_carried_flag_index = 0
 	_update_carried_flag()
 	_apply_forced_pin_action()
-	_campus.call("set_building_placement_status", "WALK TO THE BUILDING LOCATION — you are carrying one flag. Select PIN to place the first width corner.")
+	_campus.call("clear_building_placement_status")
+	_campus.call(
+		"show_building_placement_alert",
+		"BUILDING LOCATION REQUIRED",
+		"You are carrying one flag. Walk to your chosen building location and press PIN. The other three corner flags and the rectangular footprint will appear only after the first position is accepted."
+	)
 	set_meta("placement_state", "carrying_first_flag")
 	set_process(true)
 
@@ -409,9 +419,11 @@ func pin_anchor() -> bool:
 		set_meta("last_pin_rejection_reason", str(candidate_validation.get("reason", "The complete footprint is not valid here.")))
 		set_meta("placement_state", "carrying_flag_after_rejected_pin")
 		_apply_forced_pin_action()
+		_campus.call("clear_building_placement_status")
 		_campus.call(
-			"set_building_placement_status",
-			"CANNOT PIN — %s The flag remains with you. Move or turn, then try again." % str(candidate_validation.get("reason", "The complete footprint is not valid here."))
+			"show_building_placement_alert",
+			"PIN NOT ACCEPTED",
+			"The flag cannot be pinned at this location. %s\n\nThe flag remains with you. Move or turn, then try again." % str(candidate_validation.get("reason", "The complete footprint is not valid here."))
 		)
 		return false
 
