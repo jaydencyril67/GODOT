@@ -8,6 +8,7 @@ const DEFAULT_DOOR_DESIGN := "Metal"
 const ELEVATOR_COST_PER_FLOOR := 3000
 const STAIRCASE_COST_PER_FLOOR := 2000
 const BALCONY_COST_PER_FLOOR := 10000
+const SKYSCRAPER_BODY_COST_PER_FLOOR := 15000
 
 
 static func get_configurable_door_count(floor_count: int, rooms_per_floor: int) -> int:
@@ -71,6 +72,26 @@ static func get_vertical_access_breakdown(floor_count: int, elevator_count: int,
 		"staircase_cost": staircase_cost,
 		"total": elevator_cost + staircase_cost,
 	}
+
+static func get_skyscraper_body_cost(floor_count: int, body_type: String) -> int:
+	if body_type != "Skyscraper Body" or floor_count < 10:
+		return 0
+	return floor_count * SKYSCRAPER_BODY_COST_PER_FLOOR
+
+
+static func get_skyscraper_body_breakdown(floor_count: int, body_type: String) -> Dictionary:
+	var eligible := floor_count >= 10
+	var selected := body_type == "Skyscraper Body" and eligible
+	var total_cost := get_skyscraper_body_cost(floor_count, body_type)
+	return {
+		"body_type": body_type,
+		"floor_count": maxi(0, floor_count),
+		"minimum_floor_count": 10,
+		"eligible": eligible,
+		"rate_per_floor": SKYSCRAPER_BODY_COST_PER_FLOOR,
+		"total": total_cost,
+	}
+
 
 static func get_balcony_floor_count(floor_count: int, enabled: bool = true) -> int:
 	if not enabled:
