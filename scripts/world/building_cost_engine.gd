@@ -12,6 +12,62 @@ const SKYSCRAPER_BODY_COST_PER_FLOOR := 15000
 
 const FLOOR_COST_PER_SQUARE_METRE := 10
 const FLOOR_DESIGN_COST_PER_SQUARE_METRE := 3
+const FLOOR_COLOR_COST_PER_SQUARE_METRE := 1
+const INTERIOR_PAINT_COST_PER_SQUARE_METRE := 1
+const INTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE := 1.5
+const EXTERIOR_PAINT_COST_PER_SQUARE_METRE := 0.5
+const EXTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE := 1
+
+
+static func get_total_floor_area(width_metres: float, depth_metres: float, floor_count: int) -> float:
+	return maxf(0.0, width_metres) * maxf(0.0, depth_metres) * maxi(0, floor_count)
+
+
+static func _get_area_cost_breakdown(
+	width_metres: float,
+	depth_metres: float,
+	floor_count: int,
+	rate_per_square_metre: float,
+	gradient_enabled: bool = false
+) -> Dictionary:
+	var footprint_area := maxf(0.0, width_metres) * maxf(0.0, depth_metres)
+	var total_floor_area := footprint_area * maxi(0, floor_count)
+	return {
+		"width_metres": width_metres,
+		"depth_metres": depth_metres,
+		"floor_count": maxi(0, floor_count),
+		"footprint_area_square_metres": footprint_area,
+		"total_floor_area_square_metres": total_floor_area,
+		"rate_per_square_metre": rate_per_square_metre,
+		"gradient_enabled": gradient_enabled,
+		"total": roundi(total_floor_area * rate_per_square_metre),
+	}
+
+
+static func get_floor_color_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int) -> Dictionary:
+	return _get_area_cost_breakdown(width_metres, depth_metres, floor_count, FLOOR_COLOR_COST_PER_SQUARE_METRE)
+
+
+static func get_interior_paint_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> Dictionary:
+	var rate := INTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE if gradient_enabled else INTERIOR_PAINT_COST_PER_SQUARE_METRE
+	return _get_area_cost_breakdown(width_metres, depth_metres, floor_count, rate, gradient_enabled)
+
+
+static func get_exterior_paint_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> Dictionary:
+	var rate := EXTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE if gradient_enabled else EXTERIOR_PAINT_COST_PER_SQUARE_METRE
+	return _get_area_cost_breakdown(width_metres, depth_metres, floor_count, rate, gradient_enabled)
+
+
+static func get_floor_color_cost(width_metres: float, depth_metres: float, floor_count: int) -> int:
+	return int(get_floor_color_cost_breakdown(width_metres, depth_metres, floor_count)["total"])
+
+
+static func get_interior_paint_cost(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> int:
+	return int(get_interior_paint_cost_breakdown(width_metres, depth_metres, floor_count, gradient_enabled)["total"])
+
+
+static func get_exterior_paint_cost(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> int:
+	return int(get_exterior_paint_cost_breakdown(width_metres, depth_metres, floor_count, gradient_enabled)["total"])
 const ROOM_COST_PER_ROOM_PER_FLOOR := 1500
 
 static func get_floor_cost(width_metres: float, depth_metres: float, floor_count: int) -> int:
