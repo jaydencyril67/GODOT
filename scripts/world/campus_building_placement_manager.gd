@@ -591,7 +591,9 @@ func choose_entrance_wall(wall_color: String) -> bool:
 	_selected_entrance_wall_color = normalized_color
 	var selected_wall: MeshInstance3D = _outline_segments[selected_edge_index]
 	var highlighted_material := (_wall_materials[selected_edge_index] as StandardMaterial3D).duplicate() as StandardMaterial3D
-	highlighted_material.albedo_color.a = 0.52
+	var highlighted_color := highlighted_material.albedo_color
+	highlighted_color.a = 0.52
+	highlighted_material.albedo_color = highlighted_color
 	highlighted_material.emission_energy_multiplier = 3.0
 	selected_wall.material_override = highlighted_material
 	selected_wall.set_meta("entrance_selected", true)
