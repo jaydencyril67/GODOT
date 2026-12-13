@@ -1009,6 +1009,9 @@ func _get_building_preview_configuration() -> Dictionary:
 		"door_count": int(_get_door_upgrade_breakdown()["total_configurable_door_count"]),
 		"sliding_door_upgrade_rate_per_door": BuildingCostEngineScript.SLIDING_DOOR_UPGRADE_COST_PER_DOOR,
 		"sliding_door_upgrade_cost": int(_get_door_upgrade_breakdown()["sliding_upgrade_cost"]),
+		"door_design_upgrade_rate_per_door": BuildingCostEngineScript.DOOR_DESIGN_UPGRADE_COST_PER_DOOR,
+		"door_design_upgrade_cost": int(_get_door_upgrade_breakdown()["door_design_upgrade_cost"]),
+		"total_door_upgrade_cost": int(_get_door_upgrade_breakdown()["total_door_upgrade_cost"]),
 		"door_upgrade_breakdown": _get_door_upgrade_breakdown(),
 		"building_body_type": selected_building_body_type,
 		"balcony_enabled": selected_balcony_enabled,
@@ -2390,7 +2393,7 @@ func _open_door_type_picker() -> void:
 	picker_content.add_child(design_panel)
 	var design_current := Label.new()
 	design_current.name = "BuildingDoorDesignPickerCurrentValue"
-	design_current.text = "SELECTED: " + door_design_selection_draft.to_upper()
+	design_current.text = _format_door_design_picker_value(door_design_selection_draft)
 	design_current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	design_current.add_theme_font_size_override("font_size", _scaled_font(17))
 	design_current.add_theme_color_override("font_color", TEXT_MUTED)
@@ -2457,7 +2460,7 @@ func _on_door_design_option_pressed(
 	option_grid: GridContainer
 ) -> void:
 	door_design_selection_draft = DOOR_DESIGNS[DOOR_DESIGNS.find(design_name)] if DOOR_DESIGNS.has(design_name) else DEFAULT_DOOR_DESIGN
-	current_value.text = "SELECTED: " + door_design_selection_draft.to_upper()
+	current_value.text = _format_door_design_picker_value(door_design_selection_draft)
 	for child in option_grid.get_children():
 		var option_button := child as Button
 		if is_instance_valid(option_button):
@@ -3277,8 +3280,9 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
-func _get_door_upgrade_breakdown() -> Dictionary:
-	return BuildingCostEngineScript.get_door_upgrade_breakdown(selected_floor_count, selected_rooms_per_floor)
+func _get_door_upgrade_breakdown(door_design: String = "") -> Dictionary:
+	var design := selected_door_design if door_design.is_empty() else door_design
+	return BuildingCostEngineScript.get_door_upgrade_breakdown(selected_floor_count, selected_rooms_per_floor, design)
 
 
 func _get_selected_door_upgrade_cost() -> int:
@@ -3293,6 +3297,16 @@ func _format_door_type_picker_value(door_type: String) -> String:
 	if door_type == "Sliding":
 		return "SELECTED: SLIDING\n%d DOORS · $%s TOTAL UPGRADE ($200 EACH)" % [count, _format_building_cost(sliding_cost)]
 	return "SELECTED: HINGED / PUSH-PULL\n%d DOORS · NO OPENING-TYPE UPGRADE COST" % count
+
+
+func _format_door_design_picker_value(door_design: String) -> String:
+	var breakdown := _get_door_upgrade_breakdown(door_design)
+	var count := int(breakdown["total_configurable_door_count"])
+	var rate := int(breakdown["door_design_upgrade_rate_per_door"])
+	var cost := int(breakdown["door_design_upgrade_cost"])
+	if door_design == DEFAULT_DOOR_DESIGN:
+		return "SELECTED: %s\\n%d DOORS · DEFAULT MATERIAL · NO DESIGN UPGRADE COST" % [door_design.to_upper(), count]
+	return "SELECTED: %s\\n%d DOORS × $%s · $%s DESIGN UPGRADE" % [door_design.to_upper(), count, _format_building_cost(rate), _format_building_cost(cost)]
 
 
 func _format_building_cost(amount: int) -> String:
@@ -3465,9 +3479,11 @@ func _update_floor_count_display() -> void:
 		var door_breakdown := _get_door_upgrade_breakdown()
 		var door_count := int(door_breakdown["total_configurable_door_count"])
 		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
-		door_type_button.text = "DOORS\n%s · %s\n%d DOORS · %s" % [
+		var design_cost := int(door_breakdown["door_design_upgrade_cost"])
+		door_type_button.text = "DOORS\n%s · %s\n%d DOORS · %s\nDESIGN UPGRADE +$%s" % [
 			selected_door_type.to_upper(), selected_door_design.to_upper(), door_count,
-			("SLIDING +$%s" % _format_building_cost(sliding_cost)) if selected_door_type == "Sliding" else "PUSH/PULL · NO UPGRADE COST"
+			("SLIDING +$%s" % _format_building_cost(sliding_cost)) if selected_door_type == "Sliding" else "PUSH/PULL · NO UPGRADE COST",
+			_format_building_cost(design_cost)
 		]
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
@@ -3512,6 +3528,9 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_main_entrance_door_count", int(door_breakdown["entrance_door_count"]))
 	set_meta("sliding_door_upgrade_rate_per_door", int(door_breakdown["sliding_upgrade_rate_per_door"]))
 	set_meta("sliding_door_upgrade_cost", int(door_breakdown["sliding_upgrade_cost"]))
+	set_meta("door_design_upgrade_rate_per_door", int(door_breakdown["door_design_upgrade_rate_per_door"]))
+	set_meta("door_design_upgrade_cost", int(door_breakdown["door_design_upgrade_cost"]))
+	set_meta("total_door_upgrade_cost", int(door_breakdown["total_door_upgrade_cost"]))
 	set_meta("selected_door_opening_type_upgrade_cost", _get_selected_door_upgrade_cost())
 	set_meta("door_upgrade_breakdown", door_breakdown.duplicate(true))
 	set_meta("selected_door_design", selected_door_design)
