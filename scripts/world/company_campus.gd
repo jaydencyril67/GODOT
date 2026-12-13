@@ -1042,6 +1042,24 @@ func set_plot_grass_render_enabled(plot_id: String, enabled: bool) -> void:
 	chunk.set_meta("ground_finish_grass_enabled", enabled)
 
 
+func _synchronize_plot_grass_chunks_with_ground_surfaces() -> void:
+	# The detail batches are generated before the ground-upgrade manager is
+	# initialized. Reconcile them once the manager has applied saved finishes
+	# and any in-progress installation state to the actual plot surfaces.
+	var sections_root := get_node_or_null("Campus_Sections") as Node3D
+	if not is_instance_valid(sections_root):
+		return
+	for plot_index in range(LAND_PARCEL_COUNT):
+		var plot_id := "LAND-%02d" % (plot_index + 1)
+		var section := sections_root.get_node_or_null("Section_%02d" % (plot_index + 1)) as Node3D
+		var ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D if is_instance_valid(section) else null
+		if not is_instance_valid(ground):
+			continue
+		var is_natural_grass := str(ground.get_meta("ground_type", "natural_grass")) == "natural_grass"
+		var installation_in_progress := bool(ground.get_meta("ground_installation_in_progress", false))
+		set_plot_grass_render_enabled(plot_id, is_natural_grass and not installation_in_progress)
+
+
 func _is_saved_plot_natural_grass(plot_index: int) -> bool:
 	var plot_id := "LAND-%02d" % (plot_index + 1)
 	for parcel_value in land_parcels:
@@ -1316,6 +1334,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		configured_game_date_unix
 	)
 	ground_construction_manager.call("set_clock_paused", configured_game_clock_paused)
+	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
 	# Player-owned entrance gates have their own root and installer. The older
 	# Property_Gates above continue to protect unowned plots and are not altered.
