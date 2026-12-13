@@ -349,8 +349,19 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.")
 		return
-	if create_button.get_parent() != actions_row or cancel_button.get_parent() != actions_row or create_button.get_index() <= cancel_button.get_index() or create_button.tooltip_text != "CREATE BUILDING" or cancel_button.tooltip_text != "BACK / CANCEL" or not bool(create_button.get_meta("creates_test_factory_preview", false)):
-		_fail("The circular Back and Create arrows must remain anchored in the footer with Create Building on the right.")
+	if (
+		create_button.get_parent() != actions_row
+		or cancel_button.get_parent() != actions_row
+		or create_button.get_index() <= cancel_button.get_index()
+		or create_button.text != "CREATE BUILDING"
+		or cancel_button.text != "BACK"
+		or create_button.tooltip_text != "CREATE BUILDING"
+		or cancel_button.tooltip_text != "RETURN TO THE PREVIOUS PAGE"
+		or str(cancel_button.get_meta("worksite_navigation_role", "")) != "back"
+		or str(create_button.get_meta("worksite_action_role", "")) != "create_building"
+		or not bool(create_button.get_meta("creates_test_factory_preview", false))
+	):
+		_fail("The labeled Back and Create Building actions must remain visible in the footer, with Create Building on the right.")
 		return
 	if worksite.find_child("BuildingConfigurationScrollPanel", true, false) != null or worksite.find_child("BuildingConfigurationCenter", true, false) != null:
 		_fail("The old centered stacked configuration scroll panel must be removed.")
