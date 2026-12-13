@@ -1565,8 +1565,8 @@ func _run_test() -> void:
 		_fail("The generated footprint does not respect the configured width and camera orientation.")
 		return
 	player.global_position = Vector3(-300.0, 0.0, 223.0)
-	if placement_manager.call("get_anchor_action") != "Confirm":
-		_fail("A pinned flag viewed from farther away must expose CONFIRM.")
+	if placement_manager.call("get_secondary_flag_action", 0) != "Confirm":
+		_fail("A valid pinned footprint must expose CONFIRM as the secondary flag action.")
 		return
 	player.global_position = Vector3(-300.0, 0.0, 225.0)
 	if placement_manager.call("get_anchor_action") != "Pick":
@@ -1580,7 +1580,7 @@ func _run_test() -> void:
 		_fail("The player could not pin the repositioned first flag.")
 		return
 	player.global_position = Vector3(-300.0, 0.0, 223.0)
-	if not bool(placement_manager.call("confirm_placement")):
+	if not bool(placement_manager.call("confirm_placement", 0)):
 		_fail("A valid footprint could not be confirmed from a distance.")
 		return
 	var confirmed_placement: Dictionary = campus.get_meta("last_campus_building_placement", {})
