@@ -431,8 +431,8 @@ func pin_anchor() -> bool:
 	set_meta("placement_state", "four_corner_footprint_pinned")
 	_campus.call(
 		"set_building_placement_status",
-		"FOOTPRINT PLACED — the complete %g m × %g m rectangle fits inside the plot. Look at any flag to PICK; CONFIRM is available while the outline remains green."
-		% [_building_width_metres, _building_depth_metres]
+		"FOOTPRINT PLACED — the complete %s m × %s m rectangle fits inside the plot. Look at any flag to PICK; CONFIRM is available while the outline remains green."
+		% [str(_building_width_metres), str(_building_depth_metres)]
 	)
 	_update_confirm_action_visibility()
 	return true
