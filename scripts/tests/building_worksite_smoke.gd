@@ -1006,7 +1006,7 @@ func _run_building_worksite_test() -> void:
 	var curtainwall_footprint: Vector2 = rebuilt_building.get_meta("footprint_metres", Vector2.ZERO)
 	var expected_long_columns := maxi(1, roundi(curtainwall_footprint.x / 1.35))
 	var expected_short_columns := maxi(1, roundi(curtainwall_footprint.y / 1.35))
-	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / 1.35))
+	var expected_tile_rows := maxi(1, roundi(float(rebuilt_building.get_meta("floor_count", 0)) * 3.8 / 1.35))
 	var expected_vertical_mullion_runs := 2 * (expected_long_columns + 1) + 2 * (expected_short_columns + 1)
 	if skyscraper_curtainwall == null or skyscraper_curtainwall.mesh == null or skyscraper_curtainwall.mesh.get_surface_count() != 1 or skyscraper_curtainwall_vertices.is_empty() or skyscraper_core_vertices.is_empty() or skyscraper_glass_material == null or skyscraper_glass_material.shader == null or not skyscraper_glass_material.shader.code.contains("ALPHA =") or glass_base_tint != Color("#193B52", 0.24) or not is_equal_approx(glass_base_tint.a, 0.24) or not is_equal_approx(float(skyscraper_glass_material.get_shader_parameter("exterior_view_opacity")), 0.94) or not is_equal_approx(float(skyscraper_glass_material.get_shader_parameter("interior_view_opacity")), 0.24) or not is_equal_approx(glass_grid_pitch, 1.35) or not is_equal_approx(glass_surface_roughness, 0.22):
 		_fail("Skyscraper Body curtain-wall modules must be transparent dark-blue reflective architectural glass with an unobstructed view through the facade.")
@@ -1322,7 +1322,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var first_awning_record: Dictionary = awning_records[0]
 	var expected_module_width := curtainwall_footprint.x / float(expected_long_columns)
-	var expected_module_height := float(rebuilt_building.get_meta("floor_count", 0)) * 3.6 / float(expected_tile_rows)
+	var expected_module_height := float(rebuilt_building.get_meta("floor_count", 0)) * 3.8 / float(expected_tile_rows)
 	var first_module_column := int(first_awning_record.get("curtainwall_column_index", -1))
 	var first_module_row := int(first_awning_record.get("curtainwall_row_index", -1))
 	var first_module_left := -curtainwall_footprint.x * 0.5 + float(first_module_column) * expected_module_width
@@ -1581,7 +1581,7 @@ func _run_building_worksite_test() -> void:
 		_fail("The merged ceiling mesh must report one ceiling plane for every generated floor.")
 		return
 	for ceiling_floor_index in range(expected_ceiling_floor_count):
-		var expected_main_ceiling_y := snappedf(float(ceiling_floor_index) * 3.6 + 3.4, 0.001)
+		var expected_main_ceiling_y := snappedf(float(ceiling_floor_index) * 3.8 + 3.6, 0.001)
 		if not ceiling_y_values.has(expected_main_ceiling_y):
 			_fail("The merged ceiling mesh is missing the continuous main ceiling plane for floor %d." % (ceiling_floor_index + 1))
 			return
@@ -1717,7 +1717,7 @@ func _run_building_worksite_test() -> void:
 	if room_catalogue.size() != expected_rebuilt_total_room_count or int(rebuilt_building.get_meta("room_identity_catalogue_count", -1)) != expected_rebuilt_total_room_count:
 		_fail("Every generated room must receive a unique functional identity after rebuilding.")
 		return
-	if not is_equal_approx(float(rebuilt_building.get_meta("total_height_metres", 0.0)), 17.0 * 3.6):
+	if not is_equal_approx(float(rebuilt_building.get_meta("total_height_metres", 0.0)), 17.0 * 3.8):
 		_fail("Building height must be recalculated from the selected floor count.")
 		return
 	if rebuilt_elevator == null or int(rebuilt_elevator.get_meta("floor_count", -1)) != 17:
