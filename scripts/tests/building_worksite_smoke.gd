@@ -405,14 +405,14 @@ func _run_building_worksite_test() -> void:
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
 	if (
-		floor_button.text != "NUMBER OF FLOORS\n10 FLOORS"
-		or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS"
+		floor_button.text != "NUMBER OF FLOORS\n10 FLOORS · $153,600"
+		or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS · $180,000"
 		or building_width_button.text != "BUILDING WIDTH\n48 M · $96,000"
 		or building_depth_button.text != "BUILDING DEPTH\n32 M · $64,000"
 		or door_type_button.text != "DOORS\nPUSH/PULL · METAL\n121 DOORS · PUSH/PULL · NO UPGRADE COST\nDESIGN UPGRADE +$0"
 		or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0"
 		or balcony_button.text != "BALCONY\nDISABLED · $0"
-		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID"
+		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID · $46,080"
 		or paint_button.text != "PAINT\nEXTERIOR + INTERIOR"
 		or roof_access_button.text != "ROOF POLICY\nAUTOMATIC"
 	):
