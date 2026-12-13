@@ -177,6 +177,55 @@ func _run_test() -> void:
 		_fail("Changing a plot Ground type must never modify the campus roads.")
 		return
 
+	# A replacement must start from the finish already installed on this plot,
+	# not from the Natural Grass default. The first machine pass then replaces
+	# only its swept area while the untouched image remains the previous finish.
+	var previous_ground_material := plot_two.material_override as StandardMaterial3D
+	var previous_ground_texture := previous_ground_material.albedo_texture as Texture2D if previous_ground_material != null else null
+	var expected_previous_image := previous_ground_texture.get_image() if previous_ground_texture != null else null
+	if expected_previous_image == null or expected_previous_image.is_empty():
+		_fail("The installed Interlock finish must expose its image for a progressive replacement.")
+		return
+	expected_previous_image.resize(256, 192, Image.INTERPOLATE_LANCZOS)
+	crew_controller.set("_active_plot_id", "LAND-02")
+	crew_controller.set("_active_plot_root", sections_root.get_node("Section_02"))
+	crew_controller.set("_active_ground", plot_two)
+	crew_controller.set("_target_ground_id", "concrete_ground")
+	crew_controller.call("_prepare_progressive_surface")
+	var transition_images: Dictionary = crew_controller.get("_surface_images")
+	var transition_targets: Dictionary = crew_controller.get("_target_images")
+	var transition_image := transition_images.get("LAND-02") as Image
+	var transition_target := transition_targets.get("LAND-02") as Image
+	var transition_material := plot_two.material_override as StandardMaterial3D
+	if transition_image == null or transition_target == null or transition_material == null:
+		_fail("The progressive replacement must prepare a live source image, target image and transition material.")
+		return
+	if str(plot_two.get_meta("ground_type", "")) != "interlock_tiles" or str(plot_two.get_meta("ground_transition_source_type", "")) != "interlock_tiles" or str(plot_two.get_meta("ground_target_type", "")) != "concrete_ground":
+		_fail("An in-progress upgrade must retain Interlock as the current finish until each area is physically replaced.")
+		return
+	if not is_equal_approx(transition_material.uv1_scale.x, previous_ground_material.uv1_scale.x) or not is_equal_approx(transition_material.uv1_scale.y, previous_ground_material.uv1_scale.y):
+		_fail("The replacement must initially preserve the installed finish's texture scale.")
+		return
+	for probe in [Vector2i(0, 0), Vector2i(16, 16), Vector2i(255, 191)]:
+		if not transition_image.get_pixel(probe.x, probe.y).is_equal_approx(expected_previous_image.get_pixel(probe.x, probe.y)):
+			_fail("The new ground transition image must exactly begin with the previous Interlock finish.")
+			return
+	crew_controller.set("_routes", [
+		[Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)],
+		[Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, 1.0)]
+	])
+	crew_controller.set("_route_lengths", [2.0, 2.0])
+	crew_controller.call("_stamp_route_range", 0, 0.0, 1.3)
+	if not transition_image.get_pixel(128, 96).is_equal_approx(transition_target.get_pixel(128, 96)):
+		_fail("The machine sweep must paint the new Concrete finish into the area it passes over.")
+		return
+	if not transition_image.get_pixel(0, 0).is_equal_approx(expected_previous_image.get_pixel(0, 0)):
+		_fail("The machine sweep must leave the untouched plot area on its previous Interlock finish.")
+		return
+	if str(plot_two.get_meta("ground_type", "")) != "interlock_tiles" or not bool(plot_two.get_meta("ground_installation_in_progress", false)):
+		_fail("The previous ground type must remain authoritative until the replacement project completes.")
+		return
+
 	var same_route_length := 900.0
 	var concrete_speed := GroundConstructionManagerScript.calculate_machine_speed(same_route_length, 60.0)
 	var asphalt_speed := GroundConstructionManagerScript.calculate_machine_speed(same_route_length, 65.0)
@@ -188,7 +237,7 @@ func _run_test() -> void:
 		_fail("Ground machine speed no longer matches the in-game clock and ground-laying work window.")
 		return
 
-	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS")
+	print("GROUND_CONSTRUCTION_SMOKE_TEST: PASS | per_plot_finishes=verified | progressive_replacement_preserves_current_finish=verified | machine_sweep_changes_only_covered_area=verified")
 	crew_controller.free()
 	sections_root.free()
 	road_surface.free()
