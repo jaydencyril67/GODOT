@@ -89,8 +89,9 @@ func _run_test() -> void:
 	if str(dashboard.get_meta("campus_building_creation_status", "")) != "awaiting_first_flag":
 		_fail("Submitting a campus building design must advance to first-flag placement, not construction.")
 		return
-	if emitted_building_configurations.size() != 1 or int(emitted_building_configurations[0].get("building_width_metres", 0)) != int(captured_configuration.get("building_width_metres", 0)):
-		_fail("The Project screen did not emit the full Building Worksite configuration back to Campus.")
+	if emitted_building_configurations.size() != 1 or emitted_building_configurations[0] != captured_configuration:
+		_fail("The Project screen did not emit the exact full Building Worksite configuration back to Campus, including both footprint dimensions.")
+		return
 		return
 	await process_frame
 	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects" or dashboard.find_child("BuildingWorksite", true, false) != null:
