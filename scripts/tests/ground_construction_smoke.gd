@@ -36,6 +36,34 @@ func _run_test() -> void:
 		if material == null or material.albedo_texture == null:
 			_fail("The " + ground_id + " finish has no usable 3D surface material.")
 			return
+		if ground_id == "concrete_ground":
+			if not image.has_mipmaps():
+				_fail("Concrete must generate mipmaps for stable mobile rendering at distance.")
+				return
+			var minimum_tone := 1.0
+			var maximum_tone := 0.0
+			for y in range(image.get_height()):
+				for x in range(image.get_width()):
+					var pixel := image.get_pixel(x, y)
+					var tone := (pixel.r + pixel.g + pixel.b) / 3.0
+					minimum_tone = minf(minimum_tone, tone)
+					maximum_tone = maxf(maximum_tone, tone)
+			if minimum_tone < 0.30 or maximum_tone > 0.62 or maximum_tone - minimum_tone < 0.02 or maximum_tone - minimum_tone > 0.13:
+				_fail("Concrete must stay medium grey with restrained, visible natural cement variation.")
+				return
+			if not is_equal_approx(material.uv1_scale.x, 32.0) or not is_equal_approx(material.uv1_scale.y, 24.0):
+				_fail("Concrete grain must repeat at a fine real-world scale instead of stretching across the full plot.")
+				return
+			if float(material.roughness) < 0.96 or float(material.specular) > 0.20:
+				_fail("Concrete must remain matte and avoid bright polished-looking glare.")
+				return
+			if str(material.get_meta("ground_surface_style", "")) != "matte_cast_concrete_fine_aggregate" or str(material.get_meta("ground_render_strategy", "")) != "single_plane_shared_mipmapped_texture":
+				_fail("Concrete must keep its fine detail inside the shared single-plane texture.")
+				return
+			if GroundSurfaceLibraryScript.create_material("concrete_ground") != material:
+				_fail("All campus plots must share one cached concrete material and texture.")
+				return
+
 		if ground_id == "interlock_tiles":
 			var joint_colour := image.get_pixel(0, 0)
 			var paver_face_colour := image.get_pixel(8, 6)
