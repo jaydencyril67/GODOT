@@ -3291,8 +3291,8 @@ func _format_door_type_picker_value(door_type: String) -> String:
 	var count := int(breakdown["total_configurable_door_count"])
 	var sliding_cost := int(breakdown["sliding_upgrade_cost"])
 	if door_type == "Sliding":
-		return "SELECTED: SLIDING\\n%d DOORS · $%s TOTAL UPGRADE ($200 EACH)" % [count, _format_building_cost(sliding_cost)]
-	return "SELECTED: HINGED / PUSH-PULL\\n%d DOORS · NO OPENING-TYPE UPGRADE COST" % count
+		return "SELECTED: SLIDING\n%d DOORS · $%s TOTAL UPGRADE ($200 EACH)" % [count, _format_building_cost(sliding_cost)]
+	return "SELECTED: HINGED / PUSH-PULL\n%d DOORS · NO OPENING-TYPE UPGRADE COST" % count
 
 
 func _format_building_cost(amount: int) -> String:
@@ -3465,7 +3465,7 @@ func _update_floor_count_display() -> void:
 		var door_breakdown := _get_door_upgrade_breakdown()
 		var door_count := int(door_breakdown["total_configurable_door_count"])
 		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
-		door_type_button.text = "DOORS\\n%s · %s\\n%d DOORS · %s" % [
+		door_type_button.text = "DOORS\n%s · %s\n%d DOORS · %s" % [
 			selected_door_type.to_upper(), selected_door_design.to_upper(), door_count,
 			("SLIDING +$%s" % _format_building_cost(sliding_cost)) if selected_door_type == "Sliding" else "PUSH/PULL · NO UPGRADE COST"
 		]
