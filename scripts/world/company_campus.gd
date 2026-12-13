@@ -472,6 +472,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	setup_progress.emit("Generating campus grounds and landscaping", 0.0)
 	await _build_terrain_batched()
+	# Grass detail chunks are created during terrain generation, after the
+	# ground manager has applied saved surface types. Apply final visibility
+	# only now, when both the ground metadata and chunk nodes exist.
+	_synchronize_plot_grass_chunks_with_ground_surfaces()
 
 	await get_tree().process_frame
 	setup_progress.emit("Setting up first-person campus controls", 0.0)
