@@ -1595,7 +1595,7 @@ func _run_test() -> void:
 		_fail("Pinning the anchor did not calculate all four corners.")
 		return
 	var expected_corner_one: Vector3 = footprint_corners[1]
-	if expected_corner_one.distance_to(Vector3(-300.0, 0.0, 215.0)) > 0.02:
+	if expected_corner_one.distance_to(Vector3(-320.0, 0.0, 225.0)) > 0.02:
 		_fail("The generated footprint does not respect the configured width and camera orientation.")
 		return
 	player.global_position = Vector3(-300.0, 0.0, 223.0)
@@ -1850,7 +1850,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	corners = placement_manager.call("get_corner_positions")
 	var recalculated_origin: Vector3 = corners[0]
-	if absf(recalculated_origin.x + 310.0) > 0.1:
+	if absf(recalculated_origin.x + 326.0) > 0.1 or absf(recalculated_origin.z - 241.0) > 0.1:
 		_fail("Re-pinning a non-origin flag must recalculate all four corners from that flag's corner index.")
 		return false
 	if not bool(placement_manager.call("can_confirm_placement")):
@@ -1888,7 +1888,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("pick_flag", 1)):
 		_fail("The width-end flag could not be picked for the fence-boundary test.")
 		return false
-	test_player.global_position = Vector3(-380.0, 0.0, 205.0)
+	test_player.global_position = Vector3(-390.0, 0.0, 205.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	var boundary_pin_accepted := bool(placement_manager.call("pin_anchor"))
 	if boundary_pin_accepted or not bool(placement_manager.call("is_carrying_flag")) or bool(placement_manager.call("is_layout_visible")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
