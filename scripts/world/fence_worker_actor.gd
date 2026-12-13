@@ -1201,7 +1201,8 @@ func _configure_station_roaming() -> void:
 	if _patrol_waypoints.is_empty():
 		return
 	var current_waypoint: Dictionary = _patrol_waypoints[_patrol_waypoint_index]
-	_construction_roam_center = _patrol_target_position
+	var current_position: Vector3 = current_waypoint.get("position", _patrol_target_position)
+	_construction_roam_center = current_position
 	_construction_roam_center.y = global_position.y
 	_roam_inspection_target = _patrol_fence_target
 	_roam_safe_outward = _patrol_outward
@@ -1211,7 +1212,7 @@ func _configure_station_roaming() -> void:
 		var next_index := wrapi(_patrol_waypoint_index + 1, 0, _patrol_waypoints.size())
 		var next_waypoint: Dictionary = _patrol_waypoints[next_index]
 		var next_position: Vector3 = next_waypoint.get("position", _patrol_target_position)
-		tangent = next_position - _patrol_target_position
+		tangent = next_position - current_position
 	tangent.y = 0.0
 	if tangent.length_squared() <= 0.001:
 		tangent = -global_basis.z
