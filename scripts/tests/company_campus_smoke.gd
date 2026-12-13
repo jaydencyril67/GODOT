@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
+const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 
 
 func _initialize() -> void:
@@ -369,6 +370,9 @@ func _run_test() -> void:
 			if longitudinal_detail_count == 0:
 				_fail("Fence upgrade Level %d has no correctly scaled horizontal rail/detail along the selected edge on %s." % [upgrade_level, plot_label])
 				return
+	if not _test_fence_endpoint_cleanup():
+		return
+
 	if float(construction_manager.get_meta("panel_joint_overlap_metres", 0.0)) < 0.02:
 		_fail("Replacement fence panels must overlap at their structural posts to prevent visible joint holes.")
 		return
@@ -1564,6 +1568,70 @@ func _run_test() -> void:
 	campus.queue_free()
 	await process_frame
 	quit()
+
+
+func _test_fence_endpoint_cleanup() -> bool:
+	# A component whose centre lies exactly at the end of its edge must still
+	# disappear when the installed fence reaches 100% completion.
+	var probe_manager := FenceConstructionManagerScript.new() as Node3D
+	root.add_child(probe_manager)
+	var post_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 1.0, 0.0))
+	var picket_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 0.59, 0.0))
+	var post_master := _make_fence_probe_multimesh("Probe_Post_Master", post_transform)
+	var post_chunk := _make_fence_probe_multimesh("Probe_Post_Chunk", post_transform)
+	var picket_master := _make_fence_probe_multimesh("Probe_Picket_Master", picket_transform)
+	var picket_chunk := _make_fence_probe_multimesh("Probe_Picket_Chunk", picket_transform)
+	for probe in [post_master, post_chunk, picket_master, picket_chunk]:
+		probe_manager.add_child(probe)
+	var segment: Dictionary = {
+		"section_index": 0,
+		"start": Vector3.ZERO,
+		"direction": Vector3.RIGHT,
+		"length": 10.0,
+		"post_start": 0,
+		"post_count": 1,
+		"post_plot_start": 0,
+		"picket_start": 0,
+		"picket_count": 1,
+		"picket_plot_start": 0
+	}
+	var post_transforms: Array[Transform3D] = [post_transform]
+	var picket_transforms: Array[Transform3D] = [picket_transform]
+	probe_manager.set("_segments", [segment])
+	probe_manager.set("_old_posts", post_master)
+	probe_manager.set("_old_pickets", picket_master)
+	probe_manager.set("_old_post_transforms", post_transforms)
+	probe_manager.set("_old_picket_transforms", picket_transforms)
+	probe_manager.set("_old_post_visual_chunks", {0: post_chunk})
+	probe_manager.set("_old_picket_visual_chunks", {0: picket_chunk})
+	probe_manager.call("_set_old_group_progress", 0, 0.0)
+	probe_manager.call("_physics_process", 0.0)
+	for probe in [post_master, post_chunk]:
+		if probe.multimesh.get_instance_transform(0).origin.y > post_transform.origin.y - 9.99:
+			_fail("A wooden structural post remained visible at the completed fence edge.")
+			probe_manager.queue_free()
+			return false
+	for probe in [picket_master, picket_chunk]:
+		if probe.multimesh.get_instance_transform(0).origin.y > picket_transform.origin.y - 9.99:
+			_fail("A wooden picket remained visible at the completed fence edge.")
+			probe_manager.queue_free()
+			return false
+	probe_manager.queue_free()
+	return true
+
+
+func _make_fence_probe_multimesh(node_name: String, transform: Transform3D) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	multi.mesh = mesh
+	multi.instance_count = 1
+	multi.set_instance_transform(0, transform)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multi
+	return instance
 
 
 func _fail(message: String) -> void:
