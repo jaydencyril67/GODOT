@@ -1,7 +1,7 @@
 extends RefCounted
 
-const WIDTH_COST_PER_METRE := 1000
-const DEPTH_COST_PER_METRE := 1200
+const WIDTH_COST_PER_METRE := 2000
+const DEPTH_COST_PER_METRE := 2000
 
 
 static func get_width_cost(width_metres: float) -> int:
