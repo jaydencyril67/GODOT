@@ -162,7 +162,7 @@ func _apply_motion(_delta: float) -> void:
 	_add(overlays, "hips", Vector3(0.0, 0.0, 0.012 * sin(_life_time * 0.72 + _worker_index * 0.7)))
 
 	if walking:
-		var gait := sin(_life_time * 5.4 + float(_worker_index) * 0.6)
+		var gait := sin(_walking_phase * 5.4 + float(_worker_index) * 0.6)
 		_add(overlays, "spine", Vector3(0.025, 0.0, 0.035 * gait))
 		_add(overlays, "neck", Vector3(0.0, 0.025 * sin(_life_time * 0.8 + _worker_index), 0.0))
 		_add(overlays, "upperarm_left", Vector3(0.0, 0.0, 0.055 * gait))
