@@ -538,10 +538,13 @@ func pin_anchor() -> bool:
 		_anchor_pinned = false
 		_valid_footprint = false
 		_corners.clear()
-		_validation_result = right_validation.duplicate(true)
+		var rejection_validation: Dictionary = right_validation.duplicate(true)
 		if str(left_validation.get("reason", "")).contains("safe clearance"):
-			_validation_result = left_validation.duplicate(true)
+			rejection_validation = left_validation.duplicate(true)
 		_update_carried_flag()
+		# _update_carried_flag clears candidate state for the next attempt;
+		# restore the final rejection detail after resetting the carried flag.
+		_validation_result = rejection_validation.duplicate(true)
 		set_meta("pin_rejection_count", _pin_rejection_count)
 		set_meta("last_pin_rejection_reason", str(_validation_result.get("reason", "The complete footprint is not valid in either depth direction.")))
 		set_meta("depth_orientation_options", get_depth_orientation_status())
