@@ -89,9 +89,28 @@ func _run_test() -> void:
 	if str(installed_gate.get_meta("entrance_side", "")) != "east" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("The starter property gate must face the road and preserve the open player passage.")
 		return
-	if installed_gate.find_children("*", "CollisionShape3D", true, false).size() != 2:
-		_fail("The installed gate must retain physical support-pillar collision without blocking the open leaves.")
+	var gate_collision_shapes := installed_gate.find_children("*", "CollisionShape3D", true, false)
+	var leaf_collision_bodies := installed_gate.find_children("*", "AnimatableBody3D", true, false)
+	var interaction_targets: Array[Area3D] = []
+	for target_value in installed_gate.find_children("*", "Area3D", true, false):
+		var target := target_value as Area3D
+		if is_instance_valid(target) and str(target.get_meta("interaction_type", "")) == "owned_plot_gate":
+			interaction_targets.append(target)
+	if gate_collision_shapes.size() != 6 or leaf_collision_bodies.size() != 2:
+		_fail("An installed gate must keep two pillar colliders and two hinge-following physical leaf colliders, plus two interaction hit shapes.")
 		return
+	for leaf_body_value in leaf_collision_bodies:
+		var leaf_body := leaf_body_value as AnimatableBody3D
+		if not leaf_body.sync_to_physics or leaf_body.find_children("*", "CollisionShape3D", true, false).size() != 1:
+			_fail("Each visible gate leaf must have one physics-synchronised collider that follows its animated hinge.")
+			return
+	if interaction_targets.size() != 2:
+		_fail("The installed gate must expose an independent camera-aimed Open/Close target on both sides.")
+		return
+	for target in interaction_targets:
+		if target.collision_layer != (1 << 3) or target.collision_mask != 0 or str(target.get_meta("interaction_action", "")) != "Close":
+			_fail("Gate interaction targets must use the shared world-interaction layer and initially advertise Close.")
+			return
 	if installed_gate.is_in_group("locked_land_gates") or world.find_child("Property_Gates", true, false) != null:
 		_fail("Owned-plot entrance gates must not join or replace the locked unowned-plot gate system.")
 		return
@@ -106,6 +125,39 @@ func _run_test() -> void:
 	var entrance_position: Vector3 = entrance.get("position", Vector3.ZERO)
 	if str(entrance.get("side", "")) != "east" or entrance_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
 		_fail("The plot entrance resolver does not match the starter plot entrance.")
+		return
+
+	var left_gate_pivot := installed_gate.find_child("GateLeafPivot_Left", true, false) as Node3D
+	var right_gate_pivot := installed_gate.find_child("GateLeafPivot_Right", true, false) as Node3D
+	var front_gate_target := installed_gate.get_node_or_null("GateInteractionFront") as Area3D
+	if str(manager.call("get_gate_interaction_action", installed_gate)) != "Close":
+		_fail("An open installed gate must present Close as its current contextual player action.")
+		return
+	if not bool(manager.call("toggle_gate", installed_gate)):
+		_fail("The player interaction controller could not request a gate-close transition.")
+		return
+	await create_timer(0.75).timeout
+	if str(installed_gate.get_meta("gate_state", "")) != "closed" or bool(installed_gate.get_meta("gate_passage_clear", true)):
+		_fail("Closing the campus gate must complete the physical closed state and block the entrance.")
+		return
+	if left_gate_pivot == null or right_gate_pivot == null or not is_zero_approx(left_gate_pivot.rotation.y) or not is_zero_approx(right_gate_pivot.rotation.y):
+		_fail("Both gate leaves must rotate smoothly back onto their closed hinge alignment.")
+		return
+	if front_gate_target == null or str(front_gate_target.get_meta("interaction_action", "")) != "Open" or str(manager.call("get_gate_interaction_action", installed_gate)) != "Open":
+		_fail("A closed gate must switch both sides of the contextual interaction to Open.")
+		return
+	if not bool(manager.call("toggle_gate", installed_gate)):
+		_fail("The player interaction controller could not request a gate-open transition.")
+		return
+	await create_timer(0.75).timeout
+	if str(installed_gate.get_meta("gate_state", "")) != "open" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
+		_fail("Opening the campus gate must restore the clear entrance passage.")
+		return
+	if not is_equal_approx(left_gate_pivot.rotation.y, PI * 0.5) or not is_equal_approx(right_gate_pivot.rotation.y, -PI * 0.5):
+		_fail("Both gate leaves must return to their clear-open hinge positions.")
+		return
+	if str(front_gate_target.get_meta("interaction_action", "")) != "Close":
+		_fail("An open gate must restore Close as the next contextual player action.")
 		return
 
 	manager.set("_pending", {
@@ -262,7 +314,7 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_roamers=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_roamers=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physical_leaf_colliders_follow_hinges=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
