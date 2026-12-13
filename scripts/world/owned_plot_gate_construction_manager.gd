@@ -13,6 +13,7 @@ const SECTION_HALF_WIDTH := 94.0
 const SECTION_HALF_DEPTH := 69.0
 const EXPECTED_WORKER_COUNT := 3
 const WORKER_STANDOFF := 1.8
+const GATE_TRANSITION_SECONDS := 0.62
 
 var _installed_gates: Dictionary = {}
 var _pending: Dictionary = {}
@@ -30,6 +31,7 @@ var _construction_gate_body: StaticBody3D
 var _construction_gate_model: Node3D
 var _gate_worksite_root: Node3D
 var _last_assembly_stage := -1
+var _gate_tweens: Dictionary = {}
 
 
 func initialize(installed_gates: Dictionary, pending_gate: Dictionary, game_date_unix: float) -> void:
@@ -163,6 +165,11 @@ func get_plot_entrance_transform(plot_id: String) -> Dictionary:
 func _sync_installed_gate_models() -> void:
 	if not is_instance_valid(_asset_root):
 		return
+	for tween_value in _gate_tweens.values():
+		var active_tween := tween_value as Tween
+		if is_instance_valid(active_tween) and active_tween.is_running():
+			active_tween.kill()
+	_gate_tweens.clear()
 	for child in _asset_root.get_children():
 		_asset_root.remove_child(child)
 		child.queue_free()
@@ -203,9 +210,11 @@ func _create_gate_body(plot_id: String, design_id: String, under_construction: b
 	gate_body.set_meta("property_id", plot_id)
 	gate_body.set_meta("entrance_side", str(frame["side"]))
 	gate_body.set_meta("gate_front_faces_internal_road", true)
-	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open_for_player_access")
+	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open")
+	gate_body.set_meta("gate_target_open", true)
 	gate_body.set_meta("gate_passage_clear", true)
 	gate_body.set_meta("gate_passage_clear_when_open", true)
+	gate_body.set_meta("gate_motion_duration_seconds", GATE_TRANSITION_SECONDS)
 	gate_body.set_meta("construction_target", "owned_plot_entrance_only")
 	var model := GateAssetsScript.create_gate_model(design_id, true)
 	if is_instance_valid(model):
@@ -217,7 +226,132 @@ func _create_gate_body(plot_id: String, design_id: String, under_construction: b
 			GateAssetsScript.apply_assembly_stage(model, 6)
 	if not under_construction:
 		_add_gate_pillar_collisions(gate_body)
+		_add_gate_leaf_collisions(gate_body, model)
+		_add_gate_interaction_targets(gate_body)
 	return gate_body
+
+
+func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
+	var leaf_collision_count := 0
+	for leaf_index in range(2):
+		var is_left_leaf := leaf_index == 0
+		var pivot_name := "GateLeafPivot_Left" if is_left_leaf else "GateLeafPivot_Right"
+		var pivot := model.get_node_or_null(pivot_name) as Node3D
+		if not is_instance_valid(pivot):
+			push_error("[OwnedPlotGate] Missing moving gate hinge pivot: " + pivot_name)
+			continue
+		var leaf_body := AnimatableBody3D.new()
+		leaf_body.name = "GateLeafCollision_Left" if is_left_leaf else "GateLeafCollision_Right"
+		leaf_body.collision_layer = 1
+		leaf_body.collision_mask = 1
+		leaf_body.sync_to_physics = true
+		leaf_body.set_meta("blocks_player", true)
+		leaf_body.set_meta("gate_leaf_index", leaf_index)
+		var collision := CollisionShape3D.new()
+		collision.name = "GateLeafCollisionShape"
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(3.35, 2.10, 0.26)
+		collision.shape = shape
+		collision.position = Vector3(1.675 if is_left_leaf else -1.675, 1.12, 0.0)
+		leaf_body.add_child(collision)
+		pivot.add_child(leaf_body)
+		leaf_collision_count += 1
+	gate_body.set_meta("gate_leaf_collision_body_count", leaf_collision_count)
+	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
+
+
+func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
+	var target_count := 0
+	for face in ["Front", "Rear"]:
+		var face_sign := 1.0 if face == "Front" else -1.0
+		var target := Area3D.new()
+		target.name = "GateInteraction" + face
+		target.position = Vector3(0.0, 1.32, face_sign * 0.34)
+		target.collision_layer = 1 << 3
+		target.collision_mask = 0
+		target.monitoring = false
+		target.monitorable = true
+		target.set_meta("interaction_type", "owned_plot_gate")
+		target.set_meta("interaction_action", "Close")
+		target.set_meta("interaction_target_profile", "two_sided_camera_aimed_gate_aperture")
+		target.set_meta("gate_plot_id", str(gate_body.get_meta("property_id", "")))
+		var hit_shape := CollisionShape3D.new()
+		hit_shape.name = "GateInteractionHitShape"
+		var hit_box := BoxShape3D.new()
+		hit_box.size = Vector3(7.05, 2.64, 0.38)
+		hit_shape.shape = hit_box
+		target.add_child(hit_shape)
+		gate_body.add_child(target)
+		target_count += 1
+	gate_body.set_meta("gate_interaction_enabled", true)
+	gate_body.set_meta("gate_interaction_target_count", target_count)
+	gate_body.set_meta("gate_interaction_mode", "shared_camera_aimed_open_close")
+
+
+func get_gate_interaction_action(gate_body: StaticBody3D) -> String:
+	if not is_instance_valid(gate_body) or not bool(gate_body.get_meta("gate_interaction_enabled", false)):
+		return ""
+	return "Close" if bool(gate_body.get_meta("gate_target_open", true)) else "Open"
+
+
+func toggle_gate(gate_body: StaticBody3D) -> bool:
+	if not is_instance_valid(gate_body) or not gate_body.is_inside_tree():
+		return false
+	var plot_id := str(gate_body.get_meta("property_id", ""))
+	if plot_id.is_empty() or _gate_roots.get(plot_id) != gate_body:
+		return false
+	if str(gate_body.get_meta("gate_state", "")) == "under_construction":
+		return false
+	var target_open := not bool(gate_body.get_meta("gate_target_open", true))
+	return _animate_gate(gate_body, target_open)
+
+
+func _animate_gate(gate_body: StaticBody3D, open: bool) -> bool:
+	var design_id := str(gate_body.get_meta("gate_design_id", ""))
+	var model := gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+	if not is_instance_valid(model):
+		return false
+	var left_pivot := model.get_node_or_null("GateLeafPivot_Left") as Node3D
+	var right_pivot := model.get_node_or_null("GateLeafPivot_Right") as Node3D
+	if not is_instance_valid(left_pivot) or not is_instance_valid(right_pivot):
+		return false
+	var gate_key := gate_body.get_instance_id()
+	if _gate_tweens.has(gate_key):
+		var previous_tween := _gate_tweens[gate_key] as Tween
+		if is_instance_valid(previous_tween) and previous_tween.is_running():
+			previous_tween.kill()
+	var left_target := PI * 0.5 if open else 0.0
+	var right_target := -PI * 0.5 if open else 0.0
+	gate_body.set_meta("gate_target_open", open)
+	gate_body.set_meta("gate_state", "opening" if open else "closing")
+	gate_body.set_meta("gate_passage_clear", false)
+	_set_gate_interaction_action(gate_body, "Close" if open else "Open")
+	var tween := create_tween()
+	_gate_tweens[gate_key] = tween
+	tween.set_parallel(true)
+	tween.tween_property(left_pivot, "rotation:y", left_target, GATE_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(right_pivot, "rotation:y", right_target, GATE_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.finished.connect(_finish_gate_transition.bind(gate_body, open, tween))
+	return true
+
+
+func _finish_gate_transition(gate_body: StaticBody3D, open: bool, tween: Tween) -> void:
+	if not is_instance_valid(gate_body):
+		return
+	var gate_key := gate_body.get_instance_id()
+	if _gate_tweens.get(gate_key) != tween:
+		return
+	_gate_tweens.erase(gate_key)
+	gate_body.set_meta("gate_state", "open" if open else "closed")
+	gate_body.set_meta("gate_target_open", open)
+	gate_body.set_meta("gate_passage_clear", open)
+	_set_gate_interaction_action(gate_body, "Close" if open else "Open")
+
+
+func _set_gate_interaction_action(gate_body: StaticBody3D, action: String) -> void:
+	for child in gate_body.get_children():
+		if child is Area3D and str(child.get_meta("interaction_type", "")) == "owned_plot_gate":
+			child.set_meta("interaction_action", action)
 
 
 func _add_gate_pillar_collisions(gate_body: StaticBody3D) -> void:
