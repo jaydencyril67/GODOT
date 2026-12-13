@@ -10,6 +10,7 @@ signal load_failed(message: String)
 const WORKER_SCENE: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
 const EXPECTED_BONE_COUNT := 71
 const EXPECTED_ANIMATION_COUNT := 20
+const TARGET_WORKER_HEIGHT_METRES := 1.78
 const LOD_MIN_VERTEX_COUNT := 30_000
 
 @export var start_on_ready := true
@@ -17,6 +18,8 @@ const LOD_MIN_VERTEX_COUNT := 30_000
 var _base_worker_scene: Node3D
 var _loaded := false
 var _runtime_lod_surface_count := 0
+var _source_worker_height_metres := 0.0
+var _height_normalization_factor := 1.0
 
 
 func _ready() -> void:
@@ -60,8 +63,8 @@ func begin_loading() -> void:
 		var animation := animation_player.get_animation(animation_name)
 		if animation != null and animation.get_track_count() > 0 and animation.length > 0.0:
 			valid_animation_count += 1
-			has_walk_animation = has_walk_animation or short_name == "walk"
-			has_idle_animation = has_idle_animation or short_name == "idle"
+			has_walk_animation = has_walk_animation or short_name in ["walk_loop", "walk_formal_loop", "walk"]
+			has_idle_animation = has_idle_animation or short_name in ["idle_loop", "idle"]
 	if valid_animation_count != EXPECTED_ANIMATION_COUNT or not has_walk_animation or not has_idle_animation:
 		worker_scene.free()
 		load_failed.emit(
@@ -73,6 +76,17 @@ func begin_loading() -> void:
 		worker_scene.free()
 		load_failed.emit("Worker.glb contains no renderable skinned mesh.")
 		return
+
+	_source_worker_height_metres = _measure_worker_mesh_height(worker_scene)
+	if _source_worker_height_metres <= 0.1:
+		worker_scene.free()
+		load_failed.emit("Worker.glb has no measurable humanoid mesh height.")
+		return
+	_height_normalization_factor = TARGET_WORKER_HEIGHT_METRES / _source_worker_height_metres
+	worker_scene.scale = worker_scene.scale * Vector3.ONE * _height_normalization_factor
+	worker_scene.set_meta("worker_source_height_metres", _source_worker_height_metres)
+	worker_scene.set_meta("worker_normalized_height_metres", TARGET_WORKER_HEIGHT_METRES)
+	worker_scene.set_meta("worker_height_normalization_factor", _height_normalization_factor)
 
 	_runtime_lod_surface_count = _generate_runtime_lods(worker_scene)
 	_base_worker_scene = worker_scene
@@ -88,6 +102,9 @@ func begin_loading() -> void:
 	set_meta("worker_asset_loaded", true)
 	set_meta("worker_bone_count", skeleton.get_bone_count())
 	set_meta("worker_animation_count", valid_animation_count)
+	set_meta("worker_source_height_metres", _source_worker_height_metres)
+	set_meta("worker_normalized_height_metres", TARGET_WORKER_HEIGHT_METRES)
+	set_meta("worker_height_normalization_factor", _height_normalization_factor)
 	set_meta("worker_render_mesh_count", _count_renderable_meshes(worker_scene))
 	set_meta("runtime_lod_surface_count", _runtime_lod_surface_count)
 	set_meta("worker_integrated_clothing", true)
@@ -117,6 +134,9 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set_meta("complete_construction_uniform", true)
 	variant.set_meta("worker_profile_id", str(profile.get("id", "")))
 	variant.set_meta("worker_role", str(profile.get("label", "CONSTRUCTION WORKER")))
+	variant.set_meta("worker_source_height_metres", _source_worker_height_metres)
+	variant.set_meta("worker_normalized_height_metres", TARGET_WORKER_HEIGHT_METRES)
+	variant.set_meta("worker_height_normalization_factor", _height_normalization_factor)
 	variant.set_meta("worker_render_mesh_count", _count_renderable_meshes(variant))
 	variant.set_meta("worker_runtime_lods", _runtime_lod_surface_count)
 	return variant
@@ -163,6 +183,43 @@ func _generate_runtime_lods(root_node: Node) -> int:
 		mesh_instance.mesh = optimized_mesh
 		generated_surface_count += source_mesh.get_surface_count()
 	return generated_surface_count
+
+
+func _measure_worker_mesh_height(root_node: Node3D) -> float:
+	var bounds := {
+		"minimum": Vector3(INF, INF, INF),
+		"maximum": Vector3(-INF, -INF, -INF),
+		"has_mesh": false
+	}
+	_collect_worker_mesh_bounds(root_node, Transform3D.IDENTITY, bounds)
+	if not bool(bounds.get("has_mesh", false)):
+		return 0.0
+	var minimum: Vector3 = bounds["minimum"]
+	var maximum: Vector3 = bounds["maximum"]
+	return maxf(maximum.y - minimum.y, 0.0)
+
+
+func _collect_worker_mesh_bounds(node: Node, parent_transform: Transform3D, bounds: Dictionary) -> void:
+	var accumulated_transform := parent_transform
+	if node is Node3D:
+		accumulated_transform = parent_transform * (node as Node3D).transform
+
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		var mesh_instance := node as MeshInstance3D
+		var local_bounds := mesh_instance.get_aabb()
+		if local_bounds.size.length_squared() > 0.000001:
+			for x in [local_bounds.position.x, local_bounds.end.x]:
+				for y in [local_bounds.position.y, local_bounds.end.y]:
+					for z in [local_bounds.position.z, local_bounds.end.z]:
+						var point := accumulated_transform * Vector3(x, y, z)
+						var current_minimum: Vector3 = bounds["minimum"]
+						var current_maximum: Vector3 = bounds["maximum"]
+						bounds["minimum"] = current_minimum.min(point)
+						bounds["maximum"] = current_maximum.max(point)
+						bounds["has_mesh"] = true
+
+	for child in node.get_children():
+		_collect_worker_mesh_bounds(child, accumulated_transform, bounds)
 
 
 func _count_renderable_meshes(root_node: Node) -> int:
