@@ -164,7 +164,7 @@ func _run_test() -> void:
 		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
 			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
 			return
-		var grass_chunk := campus.find_child("Plot_Grass_Chunk_%02d" % (section_index + 1), true, false) as MultiMeshInstance3D
+		var grass_chunk := campus.find_child("Plot_Grass_Chunk_%02d" % section_index, true, false) as MultiMeshInstance3D
 		if grass_chunk == null or not grass_chunk.visible or not bool(grass_chunk.get_meta("ground_finish_grass_enabled", false)):
 			_fail("A natural-grass plot must retain its own visible grass-detail chunk.")
 			return
