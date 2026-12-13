@@ -362,24 +362,17 @@ func _run_test() -> void:
 	if worker_animation_player == null or worker_animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
 		_fail("Worker walk clips must be manually advanced instead of evaluated at full render-frame rate.")
 		return
-	var worker_motion_system: Variant = worker.get("_animation_system")
-	if worker_motion_system == null:
-		_fail("The shared worker animation controller did not bind its natural-motion layer.")
+	var worker_motion_layer := worker.get_node_or_null("HumanMotionLayer")
+	if not is_instance_valid(worker_motion_layer):
+		_fail("The worker must own the shared natural HumanMotionLayer.")
 		return
-	var natural_motion_catalog: PackedStringArray = worker_motion_system.call("get_motion_action_catalog")
-	if natural_motion_catalog.size() < 10:
-		_fail("The natural-motion controller must expose a varied library of at least ten secondary actions.")
+	var natural_motion_catalog: PackedStringArray = worker_motion_layer.call("get_action_catalog")
+	if natural_motion_catalog.size() < 40 or not natural_motion_catalog.has("crouch_inspect") or not natural_motion_catalog.has("talk_point"):
+		_fail("The worker must expose a broad idle, inspection, movement and social-action library.")
 		return
-	var natural_idle_clip := str(worker.get("_idle_animation_name"))
-	if natural_idle_clip.is_empty() or not bool(worker_motion_system.call("play_clip", natural_idle_clip, 1.0)):
-		_fail("The worker natural-motion layer could not enter its native idle base pose.")
-		return
-	if not bool(worker_motion_system.call("request_motion", "inspect_bend", 1.2)):
-		_fail("The worker motion controller rejected a valid inspection-bend action.")
-		return
-	worker_motion_system.call("advance", 0.20)
-	if str(worker_motion_system.call("get_current_motion")) != "inspect_bend" or int(worker_motion_system.call("get_motion_update_count")) <= 0:
-		_fail("The inspection-bend action did not advance as a secondary motion over the native idle clip.")
+	var worker_motion_seed := int(worker_motion_layer.get_meta("motion_layer_individual_seed", 0))
+	if worker_motion_seed == 0:
+		_fail("Each worker must receive its own non-zero natural-motion seed.")
 		return
 	# Workers are now scenery/patrol actors only. They must never signal a
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
@@ -422,12 +415,12 @@ func _run_test() -> void:
 	second_worker.reset_physics_interpolation()
 	second_worker.call("set_patrol_route", patrol_route, 2, 0.65)
 	second_worker.call("set_work_enabled", true)
-	var second_motion_system: Variant = second_worker.get("_animation_system")
-	if second_motion_system == null or int(second_motion_system.call("get_motion_seed")) == int(worker_motion_system.call("get_motion_seed")):
+	var second_motion_layer := second_worker.get_node_or_null("HumanMotionLayer")
+	if not is_instance_valid(second_motion_layer) or int(second_motion_layer.get_meta("motion_layer_individual_seed", 0)) == worker_motion_seed:
 		_fail("Each worker must receive an independent random seed for unsynchronised natural movement.")
 		return
-	if int(worker_motion_system.call("get_motion_action_count")) < 1:
-		_fail("The worker natural-motion controller did not record its requested action.")
+	if second_motion_layer.call("get_action_catalog").size() != natural_motion_catalog.size():
+		_fail("All workers must share the same full natural-motion action library.")
 		return
 	if int(worker.get_meta("patrol_start_waypoint", -1)) == int(second_worker.get_meta("patrol_start_waypoint", -1)):
 		_fail("Workers must begin at separately distributed patrol points.")
@@ -524,6 +517,12 @@ func _run_test() -> void:
 		await process_frame
 	if float(worker.call("get_distance_walked")) <= 0.5 or float(second_worker.call("get_distance_walked")) <= 0.5:
 		_fail("Patrol workers must physically walk along their route, not stand in place.")
+		return
+	if int(worker_motion_layer.call("get_motion_update_count")) <= 0 or int(second_motion_layer.call("get_motion_update_count")) <= 0:
+		_fail("Natural motion must keep updating independently while the workers patrol.")
+		return
+	if int(worker_motion_layer.call("get_action_count")) <= 0 or int(second_motion_layer.call("get_action_count")) <= 0:
+		_fail("Patrol workers must transition through real secondary actions instead of repeating one static pose.")
 		return
 	if not worker.is_on_floor() or not second_worker.is_on_floor() or absf(worker.global_position.y) > 0.06 or absf(second_worker.global_position.y) > 0.06:
 		_fail("Patrol workers must remain grounded instead of floating above or sinking into the campus.")
