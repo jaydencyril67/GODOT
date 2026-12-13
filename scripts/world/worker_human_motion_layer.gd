@@ -22,9 +22,7 @@ var _action_time := 0.0
 var _action_duration := 1.0
 var _action_name := "none"
 var _action_strength := 1.0
-var _look_direction := 0.0
 var _look_target := 0.0
-var _breath_phase := 0.0
 var _walking_phase := 0.0
 var _talk_phase := 0.0
 
@@ -49,29 +47,29 @@ func _cache_bones() -> void:
 		return
 	for i in range(_skeleton.get_bone_count()):
 		var raw := str(_skeleton.get_bone_name(i)).to_lower()
-		var name := raw.replace("mixamorig:", "").replace("_", "").replace("-", "").replace(".", "")
-		if (name.contains("head") and not _bones.has("head")):
+		var normalized_bone_name := raw.replace("mixamorig:", "").replace("_", "").replace("-", "").replace(".", "")
+		if (normalized_bone_name.contains("head") and not _bones.has("head")):
 			_bones["head"] = i
-		elif name.contains("neck") and not _bones.has("neck"):
+		elif normalized_bone_name.contains("neck") and not _bones.has("neck"):
 			_bones["neck"] = i
-		elif name.contains("spine") and not _bones.has("spine"):
+		elif normalized_bone_name.contains("spine") and not _bones.has("spine"):
 			_bones["spine"] = i
-		elif (name.contains("hips") or name.ends_with("pelvis")) and not _bones.has("hips"):
+		elif (normalized_bone_name.contains("hips") or normalized_bone_name.ends_with("pelvis")) and not _bones.has("hips"):
 			_bones["hips"] = i
-		elif _side(name) != "":
+		elif _side(normalized_bone_name) != "":
 			var side := _side(name)
-			if name.contains("upperarm") or name.ends_with("leftarm") or name.ends_with("rightarm") or name.ends_with("arml") or name.ends_with("armr"):
+			if normalized_bone_name.contains("upperarm") or normalized_bone_name.ends_with("leftarm") or normalized_bone_name.ends_with("rightarm") or normalized_bone_name.ends_with("arml") or normalized_bone_name.ends_with("armr"):
 				_bones["upperarm_" + side] = i
-			elif name.contains("lowerarm") or name.contains("forearm"):
+			elif normalized_bone_name.contains("lowerarm") or normalized_bone_name.contains("forearm"):
 				_bones["lowerarm_" + side] = i
-			elif name.contains("hand") or name.contains("wrist"):
+			elif normalized_bone_name.contains("hand") or normalized_bone_name.contains("wrist"):
 				_bones["hand_" + side] = i
 
 
-func _side(name: String) -> String:
-	if name.contains("left") or name.ends_with("l"):
+func _side(bone_name: String) -> String:
+	if bone_name.contains("left") or bone_name.ends_with("l"):
 		return "left"
-	if name.contains("right") or name.ends_with("r"):
+	if bone_name.contains("right") or bone_name.ends_with("r"):
 		return "right"
 	return ""
 
