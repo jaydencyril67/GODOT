@@ -210,11 +210,13 @@ func _run_test() -> void:
 		if not transition_image.get_pixel(probe.x, probe.y).is_equal_approx(expected_previous_image.get_pixel(probe.x, probe.y)):
 			_fail("The new ground transition image must exactly begin with the previous Interlock finish.")
 			return
-	crew_controller.set("_routes", [
+	var test_routes: Array = [
 		[Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0)],
 		[Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.0, 1.0)]
-	])
-	crew_controller.set("_route_lengths", [2.0, 2.0])
+	]
+	var test_route_lengths: Array[float] = [2.0, 2.0]
+	crew_controller.set("_routes", test_routes)
+	crew_controller.set("_route_lengths", test_route_lengths)
 	crew_controller.call("_stamp_route_range", 0, 0.0, 1.3)
 	if not transition_image.get_pixel(128, 96).is_equal_approx(transition_target.get_pixel(128, 96)):
 		_fail("The machine sweep must paint the new Concrete finish into the area it passes over.")
