@@ -3573,6 +3573,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_staircase_count", selected_staircase_count)
 	set_meta("selected_elevator_count", selected_elevator_count)
 	set_meta("selected_floor_count", selected_floor_count)
+	set_meta("total_floor_area_square_metres", BuildingCostEngineScript.get_total_floor_area(building_width_metres, building_depth_metres, selected_floor_count))
 	set_meta("floor_cost_rate_per_square_metre_per_floor", BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE)
 	set_meta("floor_cost_breakdown", floor_cost_breakdown.duplicate(true))
 	set_meta("floor_total_cost", int(floor_cost_breakdown["total"]))
@@ -3674,6 +3675,7 @@ func _on_create_building_pressed() -> void:
 		"elevator_count": selected_elevator_count,
 		"building_width_metres": roundi(building_width_metres),
 		"building_depth_metres": roundi(building_depth_metres),
+		"total_floor_area_square_metres": BuildingCostEngineScript.get_total_floor_area(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_cost_rate_per_square_metre_per_floor": BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE,
 		"floor_cost_breakdown": BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_total_cost": BuildingCostEngineScript.get_floor_cost(building_width_metres, building_depth_metres, selected_floor_count),
