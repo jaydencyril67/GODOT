@@ -41,6 +41,7 @@ ALL_TEST_JOBS = (
 # complete suite rather than silently skipping a potentially relevant test.
 RULES: dict[str, tuple[str, ...]] = {
     "building-worksite-square-only-smoke": (
+        "scripts/world/building_cost_engine.gd",
         "scripts/world/building_engine.gd",
         "scripts/world/building_worksite.gd",
         "scripts/world/test_factory.gd",
