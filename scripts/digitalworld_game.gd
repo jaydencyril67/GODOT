@@ -817,6 +817,7 @@ func _open_project_from_campus() -> void:
 	project_dashboard.connect("fence_upgrade_requested", Callable(self, "_on_fence_upgrade_requested"))
 	project_dashboard.connect("gate_purchase_requested", Callable(self, "_on_gate_purchase_requested"))
 	project_dashboard.connect("ground_upgrade_requested", Callable(self, "_on_ground_upgrade_requested"))
+	project_dashboard.connect("building_creation_requested", Callable(self, "_on_campus_building_creation_requested"))
 	project_dashboard.call(
 		"configure_fence_upgrade_state",
 		int(career.get("fence_level", 1)),
@@ -1393,6 +1394,12 @@ func _advance_fence_upgrade_schedule() -> void:
 		"%s is now installed. The demolition, new fence installation, final inspection, site cleanup and crew exit have all been completed." % str(FENCE_UPGRADE_DESIGN_NAMES.get(target_level, "The new fence"))
 	)
 
+
+func _on_campus_building_creation_requested(configuration: Dictionary) -> void:
+	var captured_configuration := configuration.duplicate(true)
+	_return_from_project_dashboard()
+	if is_instance_valid(company_campus):
+		company_campus.call_deferred("begin_building_placement", captured_configuration)
 
 func _return_from_project_dashboard() -> void:
 	if is_instance_valid(project_dashboard):
