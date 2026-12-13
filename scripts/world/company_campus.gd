@@ -2476,7 +2476,7 @@ func _build_player() -> void:
 	player.add_child(player_collision_shape)
 	add_child(player)
 	player.get_global_transform_interpolated()
-	player.reset_physics_interpolation
+	player.reset_physics_interpolation()
 
 func _build_camera() -> void:
 	player_camera = Camera3D.new()
