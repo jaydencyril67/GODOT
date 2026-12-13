@@ -94,7 +94,7 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	var long_facade_band_corner_preserved := false
 	for vertex in graphite_vertices:
 		var near_short_facade_band_depth := absf(absf(vertex.x) - SHORT_FACADE_GRAPHITE_X_CENTER) <= SHORT_FACADE_GRAPHITE_X_TOLERANCE
-		var at_first_floor_band_edge := absf(vertex.y - (3.6 - 0.08 - 0.10)) < 0.001 or absf(vertex.y - (3.6 - 0.08 + 0.10)) < 0.001
+		var at_first_floor_band_edge := absf(vertex.y - (3.8 - 0.08 - 0.10)) < 0.001 or absf(vertex.y - (3.8 - 0.08 + 0.10)) < 0.001
 		if near_short_facade_band_depth and at_first_floor_band_edge:
 			if absf(absf(vertex.z) - LEGACY_FACADE_SHAFT_HALF_WIDTH) < 0.001:
 				legacy_band_split_edge_detected = true
@@ -197,7 +197,7 @@ func _run_elevator_cabin_occlusion_test() -> void:
 	var after_travel_state: Dictionary = elevator.call("get_elevator_state", 0)
 	var after_travel_car_position: Vector3 = after_travel_state.get("car_position", Vector3.ZERO)
 	var travel_delta_y := after_travel_car_position.y - initial_car_y
-	if not is_equal_approx(after_travel_car_position.y, 3.6) or travel_delta_y <= 3.59 or bool(after_travel_state.get("moving", true)) or str(after_travel_state.get("door_state", "")) != "open":
+	if not is_equal_approx(after_travel_car_position.y, 3.8) or travel_delta_y <= 3.79 or bool(after_travel_state.get("moving", true)) or str(after_travel_state.get("door_state", "")) != "open":
 		_fail("The passenger cabin must complete its floor travel and open normally with the portal returns installed.")
 		return
 	var expected_return_global_position := initial_return_global_position + Vector3.UP * travel_delta_y
