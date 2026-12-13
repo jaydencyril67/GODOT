@@ -1735,6 +1735,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 			return false
 	if str(pink_button.get_meta("entrance_wall_choice", "")) != "pink" or str(yellow_button.get_meta("entrance_wall_choice", "")) != "yellow":
 		_fail("The two entrance interaction buttons must map to their matching wall colours.")
+		return false
 	if confirm_button.visible or pink_button.visible or yellow_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
 		_fail("Confirm and both entrance-choice actions must start hidden; Confirm must stay on the right side.")
 		return false
@@ -1972,7 +1973,9 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	var entrance_start_index := int(confirmed_placement.get("entrance_wall_start_corner_index", -1))
 	var entrance_end_index := int(confirmed_placement.get("entrance_wall_end_corner_index", -1))
-	if entrance_start_index != 3 or entrance_end_index != 2 or Vector3(confirmed_placement.get("entrance_wall_start", Vector3.ZERO)).distance_to(corners[3]) > 0.02 or Vector3(confirmed_placement.get("entrance_wall_end", Vector3.ZERO)).distance_to(corners[2]) > 0.02:
+	var entrance_wall_start: Vector3 = confirmed_placement.get("entrance_wall_start", Vector3.ZERO)
+	var entrance_wall_end: Vector3 = confirmed_placement.get("entrance_wall_end", Vector3.ZERO)
+	if entrance_start_index != 3 or entrance_end_index != 2 or entrance_wall_start.distance_to(corners[3]) > 0.02 or entrance_wall_end.distance_to(corners[2]) > 0.02:
 		_fail("The Yellow entrance record must point to the actual opposite width-wall endpoints, not a screen-relative side.")
 		return false
 	if pink_button.visible or yellow_button.visible or bool(interaction_manager.get_meta("interaction_suppressed", true)):
