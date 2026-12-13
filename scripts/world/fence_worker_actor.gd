@@ -124,10 +124,10 @@ func initialize(
 	var collision := CollisionShape3D.new()
 	collision.name = "Worker_Capsule_Collision"
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.28
-	capsule.height = 1.82
+	capsule.radius = 0.31
+	capsule.height = 1.90
 	collision.shape = capsule
-	collision.position.y = 0.91
+	collision.position.y = 0.95
 	add_child(collision)
 
 	_visual_root = Node3D.new()
@@ -150,7 +150,9 @@ func initialize(
 		_cache_worker_animations()
 		set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
 		set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
-		set_meta("worker_visual_height_metres", float(_worker_model.get_meta("worker_normalized_height_metres", 1.78)) * height_scale)
+		set_meta("worker_visual_height_metres", float(_worker_model.get_meta("worker_normalized_height_metres", 1.84)) * height_scale)
+		set_meta("worker_visual_width_scale", width_scale)
+		set_meta("worker_body_profile", "broader_player_proportioned_humanoid")
 		set_meta("worker_source_height_metres", float(_worker_model.get_meta("worker_source_height_metres", 0.0)))
 		set_meta("worker_height_normalization_factor", float(_worker_model.get_meta("worker_height_normalization_factor", 1.0)))
 		set_meta("finger_grip_bone_count", 0)
@@ -172,6 +174,7 @@ func initialize(
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("worker_animation_update_mode", "distance_lod_manual_native_clips")
+	set_meta("worker_auto_walk_idle_cycle", true)
 	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_2_distant")
 	set_meta("worker_process_throttle_mode", "distance_scaled_elapsed_time_accumulator")
 	set_meta("worker_visibility_cull_distance_metres", WORKER_RENDER_DISTANCE)
@@ -238,6 +241,12 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 	set_meta("patrol_initial_delay_seconds", initial_delay)
 	set_meta("patrol_is_independent", true)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
+	# Start the appropriate native clip immediately; the existing distance LOD
+	# accumulator takes over advancing it on the next scheduled visual update.
+	if _patrol_state == "walking":
+		_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+	elif _patrol_state == "observing_fence":
+		_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
 	set_process(_work_enabled)
 
 
@@ -1085,6 +1094,9 @@ func set_work_enabled(enabled: bool) -> void:
 		_active_animation_name = ""
 		return
 
+	# Re-enable the visual state machine immediately after a scene/clock pause.
+	# This prevents workers from remaining frozen until a full LOD interval passes.
+	_worker_update_accumulator = maxf(_worker_update_accumulator, _pose_update_interval)
 	var gate_is_moving := _gate_work_mode and _action_state in [
 		"walking_to_materials",
 		"walking_to_gate",
@@ -1093,6 +1105,11 @@ func set_work_enabled(enabled: bool) -> void:
 	]
 	var needs_physics := gate_is_moving or _patrol_state == "walking" or not is_on_floor()
 	set_physics_process(needs_physics)
+	if not _gate_work_mode:
+		if _patrol_state == "walking":
+			_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+		elif _patrol_state == "observing_fence":
+			_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
 
 
 func get_action_state() -> String:
@@ -1168,8 +1185,9 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 	_face_target(_patrol_fence_target, 1.0)
 	if is_instance_valid(_skeleton):
 		_skeleton.reset_bone_poses()
-	if not _idle_animation_name.is_empty():
-		_play_worker_animation(_idle_animation_name, 1.0)
+	var idle_clip := _get_idle_animation_for_worker()
+	if not idle_clip.is_empty():
+		_play_worker_animation(idle_clip, 1.0)
 	else:
 		_active_animation_name = ""
 		_apply_patrol_idle_pose()
@@ -1186,6 +1204,7 @@ func _start_next_patrol_leg() -> void:
 		_action_state = "walking"
 		_at_workstation = false
 		_measured_walk_speed = 0.0
+		_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
 		set_physics_process(true)
 		return
 
@@ -1205,6 +1224,7 @@ func _start_next_patrol_leg() -> void:
 	_action_state = "walking"
 	_at_workstation = false
 	_measured_walk_speed = 0.0
+	_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
 	set_physics_process(true)
 
 
@@ -1600,6 +1620,8 @@ func _cache_worker_animations() -> void:
 	if not is_instance_valid(_animation_player):
 		return
 
+	_animation_player.active = true
+	_animation_player.process_mode = Node.PROCESS_MODE_INHERIT
 	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for animation_name in _animation_player.get_animation_list():
 		var short_name := str(animation_name)
@@ -1696,6 +1718,10 @@ func _get_walk_animation_for_worker() -> String:
 func _advance_worker_animation(animation_name: String, pose_delta: float, playback_speed: float = 1.0) -> bool:
 	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
 		return false
+	if not _animation_player.active:
+		_animation_player.active = true
+	if _animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
+		_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# Hidden rigs continue their movement/state timers but do not restart or evaluate clips.
 	if is_instance_valid(_visual_root) and not _visual_root.visible:
 		return true
