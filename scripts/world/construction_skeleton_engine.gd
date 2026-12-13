@@ -106,7 +106,7 @@ func configure_from_snapshot(snapshot: Dictionary) -> bool:
 	else:
 		_worker_asset_status = "disabled"
 		_worker_loading = false
-		workers_ready.emit(0)
+		call_deferred("_emit_workers_ready", 0)
 
 	return true
 
@@ -958,14 +958,14 @@ func _begin_worker_loading() -> void:
 	if not is_instance_valid(_worker_root):
 		_worker_loading = false
 		_worker_asset_status = "worker_root_unavailable"
-		workers_ready.emit(0)
+		call_deferred("_emit_workers_ready", 0)
 		return
 
 	var loader := WorkerAssetLoaderScene.instantiate() as Node3D
 	if not is_instance_valid(loader):
 		_worker_loading = false
 		_worker_asset_status = "loader_unavailable"
-		workers_ready.emit(0)
+		call_deferred("_emit_workers_ready", 0)
 		return
 	_worker_asset_loader = loader
 	_worker_asset_loader.name = "Construction_Skeleton_Worker_Asset_Loader"
@@ -985,14 +985,14 @@ func _on_worker_assets_failed(message: String) -> void:
 	_worker_loading = false
 	_worker_asset_status = "failed: " + message
 	push_warning("[ConstructionSkeleton] Realistic worker assets could not be loaded: " + message)
-	workers_ready.emit(0)
+	call_deferred("_emit_workers_ready", 0)
 
 
 func _on_worker_assets_loaded() -> void:
 	if not is_instance_valid(_worker_asset_loader):
 		_worker_loading = false
 		_worker_asset_status = "loader_disappeared"
-		workers_ready.emit(0)
+		call_deferred("_emit_workers_ready", 0)
 		return
 
 	var profiles: Array[Dictionary] = WorkerProfilesScript.get_profiles()
@@ -1068,6 +1068,10 @@ func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> vo
 		"structural_frame"
 	)
 	worker.call("set_work_enabled", true)
+
+
+func _emit_workers_ready(worker_count: int) -> void:
+	workers_ready.emit(worker_count)
 
 
 func _update_worker_visibility() -> void:
