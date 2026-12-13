@@ -1930,18 +1930,41 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	obstruction.add_child(obstruction_shape)
 	campus.add_child(obstruction)
 	await physics_frame
+	var auto_switched: Dictionary = placement_manager.call("refresh_validation")
+	var switched_status: Dictionary = placement_manager.call("get_depth_orientation_status")
+	if not bool(auto_switched.get("ok", false)) or str(placement_manager.call("get_depth_direction")) == "right" or not bool(switched_status.get("left_valid", false)) or bool(switched_status.get("right_valid", true)):
+		_fail("Blocking the selected depth side must automatically move the preview to the other valid side without rejecting the pin.")
+		return false
+	if rotate_left_button.visible or rotate_right_button.visible:
+		_fail("Manual depth controls must hide when only one depth orientation remains valid.")
+		return false
+	var alternate_corners: Array = placement_manager.call("get_corner_positions")
+	var alternate_centre: Vector3 = (alternate_corners[0] + alternate_corners[1] + alternate_corners[2] + alternate_corners[3]) * 0.25
+	var opposite_obstruction := StaticBody3D.new()
+	opposite_obstruction.name = "PlacementSmokeTestOppositeObstacle"
+	opposite_obstruction.collision_layer = 1
+	opposite_obstruction.collision_mask = 1
+	opposite_obstruction.position = alternate_centre + Vector3.UP * 1.5
+	var opposite_shape := CollisionShape3D.new()
+	var opposite_box := BoxShape3D.new()
+	opposite_box.size = Vector3(3.0, 3.0, 3.0)
+	opposite_shape.shape = opposite_box
+	opposite_obstruction.add_child(opposite_shape)
+	campus.add_child(opposite_obstruction)
+	await physics_frame
 	var blocked: Dictionary = placement_manager.call("refresh_validation")
 	if bool(blocked.get("ok", true)) or bool(placement_manager.call("can_confirm_placement")):
-		_fail("A physical obstruction inside the footprint must turn the outline red and disable CONFIRM.")
+		_fail("Obstructions in both depth orientations must turn the footprint red and disable CONFIRM.")
 		return false
 	if str(placement_manager.call("get_secondary_flag_action", 2)) != "":
 		_fail("A red invalid footprint must not expose CONFIRM.")
 		return false
 	obstruction.queue_free()
+	opposite_obstruction.queue_free()
 	await physics_frame
 	var cleared: Dictionary = placement_manager.call("refresh_validation")
 	if not bool(cleared.get("ok", false)) or not bool(placement_manager.call("can_confirm_placement")):
-		_fail("Removing the obstruction must restore the green valid footprint.")
+		_fail("Removing obstructions from both depth orientations must restore the green valid footprint.")
 		return false
 	if not bool(placement_manager.call("pick_flag", 1)):
 		_fail("The width-end flag could not be picked for the fence-boundary test.")
