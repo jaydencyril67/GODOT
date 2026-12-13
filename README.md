@@ -1,6 +1,6 @@
 # DigitalWorld — Native Godot Game
 
-DigitalWorld is an online company-building and operations game implemented with **Godot 4 and GDScript**. Player accounts and career records are stored through API-GODOT and Supabase; the client keeps only the authentication refresh token locally.
+DigitalWorld is an online company-building and operations game implemented with **Godot 4.8.0 and GDScript**. Player accounts and career records are stored through API-GODOT and Supabase; the client keeps only the authentication refresh token locally.
 
 This repository contains the game itself, not a website wrapper. The running game uses native Godot Node3D, MeshInstance3D, Camera3D, WorldEnvironment, Control, and CanvasLayer nodes. It does not embed React, a browser, or Three.js.
 
@@ -74,7 +74,7 @@ Players create an account or sign in using email and password, or use Google sig
 
 ## Build and validation
 
-Open this repository's project.godot in Godot 4. The project is configured for the Compatibility renderer to support a broad range of mobile devices.
+Open this repository's project.godot in Godot 4.8.0. The project is configured for the Compatibility renderer to support a broad range of mobile devices.
 
 The DigitalWorld Godot Checks GitHub Actions workflow imports the project and smoke-tests the company campus career home, phone navigation, and the other major workspaces. Android APK builds are handled by the separate android-debug-apk.yml workflow.
 
