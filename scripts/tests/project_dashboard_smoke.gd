@@ -72,6 +72,10 @@ func _run_test() -> void:
 		_fail("The Project screen must track its active Building Worksite.")
 		return
 
+	var emitted_building_configurations: Array[Dictionary] = []
+	dashboard.connect("building_creation_requested", func(configuration: Dictionary) -> void:
+		emitted_building_configurations.append(configuration.duplicate(true))
+	)
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	if create_button == null:
 		_fail("The shared Worksite is missing its Create Building action.")
@@ -82,22 +86,15 @@ func _run_test() -> void:
 	if captured_configuration.is_empty() or int(captured_configuration.get("floor_count", 0)) != 10 or int(captured_configuration.get("rooms_per_floor", 0)) != 12:
 		_fail("Submitting the Building Worksite must capture its full configuration.")
 		return
-	if str(dashboard.get_meta("campus_building_creation_status", "")) != "awaiting_campus_construction_pipeline":
-		_fail("A captured campus design must not be reported as a completed construction.")
+	if str(dashboard.get_meta("campus_building_creation_status", "")) != "awaiting_first_flag":
+		_fail("Submitting a campus building design must advance to first-flag placement, not construction.")
 		return
-	var notice_modal := dashboard.find_child("ProjectDashboard_Confirm_Modal", true, false) as CanvasLayer
-	if notice_modal != null:
-		notice_modal.call("dismiss")
-	await process_frame
-
-	var worksite_back := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
-	if worksite_back == null:
-		_fail("The shared Building Worksite is missing its Back control.")
+	if emitted_building_configurations.size() != 1 or int(emitted_building_configurations[0].get("building_width_metres", 0)) != int(captured_configuration.get("building_width_metres", 0)):
+		_fail("The Project screen did not emit the full Building Worksite configuration back to Campus.")
 		return
-	worksite_back.emit_signal("pressed")
 	await process_frame
-	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects":
-		_fail("Building Worksite Back must return to the four Project choices.")
+	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects" or dashboard.find_child("BuildingWorksite", true, false) != null:
+		_fail("Submitting the Building Worksite must close it and return to the Project choices.")
 		return
 
 	# Gates contains only the four gate designs and keeps purchase routing.
