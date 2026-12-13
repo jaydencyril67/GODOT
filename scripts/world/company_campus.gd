@@ -1030,6 +1030,26 @@ func _create_asphalt_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+func set_plot_grass_render_enabled(plot_id: String, enabled: bool) -> void:
+	if not plot_id.begins_with("LAND-"):
+		return
+	var plot_number := clampi(int(plot_id.get_slice("-", 1)), 1, LAND_PARCEL_COUNT)
+	var chunks_root := get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
+	var chunk := chunks_root.get_node_or_null("Plot_Grass_Chunk_%02d" % plot_number) as MultiMeshInstance3D if is_instance_valid(chunks_root) else null
+	if not is_instance_valid(chunk):
+		return
+	chunk.visible = enabled
+	chunk.set_meta("ground_finish_grass_enabled", enabled)
+
+
+func _is_saved_plot_natural_grass(plot_index: int) -> bool:
+	var plot_id := "LAND-%02d" % (plot_index + 1)
+	for parcel_value in land_parcels:
+		if parcel_value is Dictionary and str(parcel_value.get("id", "")) == plot_id:
+			return str(parcel_value.get("ground_type", "natural_grass")) == "natural_grass"
+	return true
+
+
 func _add_plot_ground_surface(section: Node3D) -> void:
 	if _plot_ground_mesh == null or _plot_grass_material == null:
 		return
@@ -2139,6 +2159,9 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		chunk.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		chunk.visibility_range_end = GRASS_CHUNK_VISIBILITY_END
+		var grass_finish_enabled := _is_saved_plot_natural_grass(plot_index)
+		chunk.visible = grass_finish_enabled
+		chunk.set_meta("ground_finish_grass_enabled", grass_finish_enabled)
 		chunk.set_meta("plot_index", plot_index)
 		chunk.set_meta("instance_count", transforms.size())
 		grass_chunks_root.add_child(chunk)
