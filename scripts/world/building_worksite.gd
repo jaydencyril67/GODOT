@@ -1006,6 +1006,10 @@ func _get_building_preview_configuration() -> Dictionary:
 		"building_dimensions_cost": BuildingCostEngineScript.get_dimensions_cost(building_width_metres, building_depth_metres),
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
+		"door_count": int(_get_door_upgrade_breakdown()["total_configurable_door_count"]),
+		"sliding_door_upgrade_rate_per_door": BuildingCostEngineScript.SLIDING_DOOR_UPGRADE_COST_PER_DOOR,
+		"sliding_door_upgrade_cost": int(_get_door_upgrade_breakdown()["sliding_upgrade_cost"]),
+		"door_upgrade_breakdown": _get_door_upgrade_breakdown(),
 		"building_body_type": selected_building_body_type,
 		"balcony_enabled": selected_balcony_enabled,
 		"balcony_layout": "Continuous Perimeter" if selected_balcony_enabled else "Disabled",
@@ -2349,7 +2353,7 @@ func _open_door_type_picker() -> void:
 	picker_content.add_child(type_panel)
 	var type_current := Label.new()
 	type_current.name = "BuildingDoorTypePickerCurrentValue"
-	type_current.text = "SELECTED: " + door_type_selection_draft.to_upper()
+	type_current.text = _format_door_type_picker_value(door_type_selection_draft)
 	type_current.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	type_current.add_theme_font_size_override("font_size", _scaled_font(17))
 	type_current.add_theme_color_override("font_color", TEXT_MUTED)
@@ -2440,7 +2444,7 @@ func _on_door_type_option_pressed(
 	option_grid: GridContainer
 ) -> void:
 	door_type_selection_draft = _normalise_door_type(door_type)
-	current_value.text = "SELECTED: " + door_type_selection_draft.to_upper()
+	current_value.text = _format_door_type_picker_value(door_type_selection_draft)
 	for child in option_grid.get_children():
 		var option_button := child as Button
 		if is_instance_valid(option_button):
@@ -3273,6 +3277,24 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
+func _get_door_upgrade_breakdown() -> Dictionary:
+	return BuildingCostEngineScript.get_door_upgrade_breakdown(selected_floor_count, selected_rooms_per_floor)
+
+
+func _get_selected_door_upgrade_cost() -> int:
+	var breakdown := _get_door_upgrade_breakdown()
+	return int(breakdown["sliding_upgrade_cost"]) if selected_door_type == "Sliding" else 0
+
+
+func _format_door_type_picker_value(door_type: String) -> String:
+	var breakdown := _get_door_upgrade_breakdown()
+	var count := int(breakdown["total_configurable_door_count"])
+	var sliding_cost := int(breakdown["sliding_upgrade_cost"])
+	if door_type == "Sliding":
+		return "SELECTED: SLIDING\\n%d DOORS · $%s TOTAL UPGRADE ($200 EACH)" % [count, _format_building_cost(sliding_cost)]
+	return "SELECTED: HINGED / PUSH-PULL\\n%d DOORS · NO OPENING-TYPE UPGRADE COST" % count
+
+
 func _format_building_cost(amount: int) -> String:
 	var digits := str(amount)
 	var formatted := ""
@@ -3440,7 +3462,13 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(building_depth_button):
 		building_depth_button.text = "BUILDING DEPTH\n%d M · $%s" % [roundi(building_depth_metres), _format_building_cost(BuildingCostEngineScript.get_depth_cost(building_depth_metres))]
 	if is_instance_valid(door_type_button):
-		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
+		var door_breakdown := _get_door_upgrade_breakdown()
+		var door_count := int(door_breakdown["total_configurable_door_count"])
+		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
+		door_type_button.text = "DOORS\\n%s · %s\\n%d DOORS · %s" % [
+			selected_door_type.to_upper(), selected_door_design.to_upper(), door_count,
+			("SLIDING +$%s" % _format_building_cost(sliding_cost)) if selected_door_type == "Sliding" else "PUSH/PULL · NO UPGRADE COST"
+		]
 	if is_instance_valid(paint_button):
 		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
 	if is_instance_valid(building_body_type_button):
@@ -3477,7 +3505,15 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_building_width_metres", building_width_metres)
 	set_meta("selected_building_depth_metres", building_depth_metres)
 	set_meta("selected_maximum_supported_rooms_per_floor", maximum_supported_rooms)
+	var door_breakdown := _get_door_upgrade_breakdown()
 	set_meta("selected_door_type", selected_door_type)
+	set_meta("selected_configurable_door_count", int(door_breakdown["total_configurable_door_count"]))
+	set_meta("selected_room_door_count", int(door_breakdown["room_door_count"]))
+	set_meta("selected_main_entrance_door_count", int(door_breakdown["entrance_door_count"]))
+	set_meta("sliding_door_upgrade_rate_per_door", int(door_breakdown["sliding_upgrade_rate_per_door"]))
+	set_meta("sliding_door_upgrade_cost", int(door_breakdown["sliding_upgrade_cost"]))
+	set_meta("selected_door_opening_type_upgrade_cost", _get_selected_door_upgrade_cost())
+	set_meta("door_upgrade_breakdown", door_breakdown.duplicate(true))
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_body_type", selected_building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
