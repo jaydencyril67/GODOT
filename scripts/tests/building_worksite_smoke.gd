@@ -698,7 +698,7 @@ func _run_building_worksite_test() -> void:
 		int(worksite.get_meta("selected_rooms_per_floor", -1)),
 		maxi(BuildingEngineScript.MIN_ROOMS_PER_FLOOR, expected_small_footprint_room_capacity)
 	)
-	var expected_small_footprint_room_label := "ROOMS PER FLOOR\n%d ROOMS" % expected_small_footprint_room_count
+	var expected_small_footprint_room_label := "ROOMS PER FLOOR\n%d ROOMS · $%s" % [expected_small_footprint_room_count, str(worksite.call("_format_building_cost", 17 * expected_small_footprint_room_count * 1500))]
 	shrink_width_slider.value = 18.0
 	await process_frame
 	if not shrink_width_hint.text.contains("ROOM CAPACITY: %d" % expected_small_footprint_room_capacity) or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: %d" % expected_small_footprint_room_count):
