@@ -1,0 +1,1076 @@
+extends Node3D
+class_name ConstructionSkeletonEngine
+## Standalone, visual-only construction frame generator.
+## It owns only temporary construction geometry and never modifies or replaces
+## a finished building. It has no dependency on the Building Engine, Worksite,
+## campus placement manager, payments, or plot pinning.
+
+signal progress_changed(progress: float, stage: String)
+signal construction_completed
+signal workers_ready(worker_count: int)
+
+const WorkerAssetLoaderScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
+const WorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
+const WorkerProfilesScript = preload("res://scripts/world/construction_skeleton_worker_profiles.gd")
+
+const DEFAULT_WIDTH_METRES := 10.0
+const DEFAULT_DEPTH_METRES := 10.0
+const DEFAULT_FLOOR_COUNT := 1
+const DEFAULT_FLOOR_HEIGHT_METRES := 3.8
+const MIN_DIMENSION_METRES := 2.0
+const MAX_DIMENSION_METRES := 400.0
+const MAX_FLOOR_COUNT := 30
+const MAX_GRID_LINES := 16
+const TARGET_GRID_SPACING_METRES := 6.0
+const FOUNDATION_TOP_Y := 0.28
+const FOUNDATION_FOOTING_HEIGHT := 0.56
+const FOUNDATION_BEAM_HEIGHT := 0.34
+const SLAB_THICKNESS := 0.18
+const SCAFFOLD_OFFSET := 1.45
+const NETTING_OFFSET := 2.10
+const WORKER_STANDOFF := 5.20
+
+var _configuration: Dictionary = {}
+var _construction_root: Node3D
+var _foundation_root: Node3D
+var _frame_root: Node3D
+var _scaffolding_root: Node3D
+var _netting_root: Node3D
+var _worker_root: Node3D
+var _worker_ground: StaticBody3D
+var _worker_asset_loader: Node3D
+var _worker_actors: Array[CharacterBody3D] = []
+var _floor_records: Array[Dictionary] = []
+var _x_grid_points: Array[float] = []
+var _z_grid_points: Array[float] = []
+var _foundation_data: Dictionary = {}
+
+var _concrete_material: StandardMaterial3D
+var _steel_material: StandardMaterial3D
+var _netting_material: ShaderMaterial
+
+var _configured := false
+var _progress := 0.0
+var _stage := "NOT CONFIGURED"
+var _active_floor := -1
+var _running := false
+var _worker_loading := false
+var _worker_asset_status := "not_requested"
+var _duration_seconds := 90.0
+var _elapsed_seconds := 0.0
+
+
+func _ready() -> void:
+	set_process(true)
+	set_meta("construction_skeleton_system", "standalone_visual_engine_v1")
+	set_meta("finished_building_mutation_enabled", false)
+	set_meta("campus_integration_enabled", false)
+
+
+func _process(delta: float) -> void:
+	if not _running or not _configured:
+		return
+	_elapsed_seconds += maxf(delta, 0.0)
+	set_progress(_elapsed_seconds / maxf(_duration_seconds, 0.1))
+	if _progress >= 1.0:
+		_running = false
+
+
+## Accepts a read-only snapshot from a future caller.
+## Supported keys: width_m, depth_m, floor_count, floor_height_m, spawn_workers.
+## The caller remains responsible for payment, pinning, persistence and placement.
+func configure_from_snapshot(snapshot: Dictionary) -> bool:
+	reset()
+	_configuration = _normalize_configuration(snapshot)
+	_create_runtime_roots()
+	_create_materials()
+	_x_grid_points = _build_axis_points(float(_configuration.width_m))
+	_z_grid_points = _build_axis_points(float(_configuration.depth_m))
+	_build_foundation()
+	_build_floor_structures()
+	_configured = true
+	set_meta("configured_width_m", float(_configuration.width_m))
+	set_meta("configured_depth_m", float(_configuration.depth_m))
+	set_meta("configured_floor_count", int(_configuration.floor_count))
+	set_meta("configured_floor_height_m", float(_configuration.floor_height_m))
+	set_meta("total_height_m", float(_configuration.floor_count) * float(_configuration.floor_height_m))
+	set_meta("temporary_geometry_only", true)
+	set_meta("original_building_modified", false)
+	set_progress(0.0)
+
+	if bool(_configuration.spawn_workers):
+		_create_worker_ground()
+		_worker_asset_status = "loading"
+		_worker_loading = true
+		call_deferred("_begin_worker_loading")
+	else:
+		_worker_asset_status = "disabled"
+		_worker_loading = false
+		workers_ready.emit(0)
+
+	return true
+
+
+## Drives the staged visual only. Values may be moved forwards or backwards,
+## which also makes this API safe for a future save/resume integration.
+func set_progress(value: float) -> void:
+	if not _configured:
+		return
+
+	var previous_progress := _progress
+	_progress = clampf(value, 0.0, 1.0)
+	var floor_count := int(_configuration.floor_count)
+	var stage_count := 1 + floor_count * 3
+	var stage_cursor := _progress * float(stage_count)
+
+	var foundation_progress := clampf(stage_cursor, 0.0, 1.0)
+	_apply_foundation_progress(foundation_progress)
+
+	_active_floor = -1
+	_stage = "COMPLETE" if _progress >= 1.0 else "FOUNDATION"
+	for floor_index in range(_floor_records.size()):
+		var floor_stage_start := 1.0 + float(floor_index * 3)
+		var columns_progress := clampf(stage_cursor - floor_stage_start, 0.0, 1.0)
+		var beams_progress := clampf(stage_cursor - (floor_stage_start + 1.0), 0.0, 1.0)
+		var slab_progress := clampf(stage_cursor - (floor_stage_start + 2.0), 0.0, 1.0)
+		_apply_floor_progress(floor_index, columns_progress, beams_progress, slab_progress)
+
+		if _active_floor < 0 and slab_progress < 1.0:
+			_active_floor = floor_index
+			if columns_progress < 1.0:
+				_stage = "COLUMNS · FLOOR %d" % (floor_index + 1)
+			elif beams_progress < 1.0:
+				_stage = "BEAMS · FLOOR %d" % (floor_index + 1)
+			else:
+				_stage = "FLOOR SLAB · LEVEL %d" % (floor_index + 1)
+
+	_update_worker_visibility()
+	set_meta("construction_progress", _progress)
+	set_meta("construction_stage", _stage)
+	set_meta("active_floor", _active_floor)
+	progress_changed.emit(_progress, _stage)
+
+	if previous_progress < 1.0 and _progress >= 1.0:
+		_running = false
+		construction_completed.emit()
+
+
+## Optional local demonstration clock. Campus integration can instead drive
+## set_progress() from its own authoritative schedule.
+func start_construction(duration_seconds: float = 90.0) -> bool:
+	if not _configured:
+		return false
+	_elapsed_seconds = 0.0
+	_duration_seconds = maxf(duration_seconds, 0.1)
+	_running = true
+	set_progress(0.0)
+	return true
+
+
+func pause_construction(paused: bool) -> void:
+	_running = not paused and _configured and _progress < 1.0
+
+
+func is_running() -> bool:
+	return _running
+
+
+func get_snapshot() -> Dictionary:
+	var completed_floor_count := 0
+	var scaffolded_floor_count := 0
+	var netted_floor_count := 0
+	for floor_record in _floor_records:
+		if float(floor_record.get("slab_progress", 0.0)) >= 0.999:
+			completed_floor_count += 1
+		if float(floor_record.get("scaffold_progress", 0.0)) > 0.001:
+			scaffolded_floor_count += 1
+		if float(floor_record.get("netting_progress", 0.0)) > 0.001:
+			netted_floor_count += 1
+
+	return {
+		"configured": _configured,
+		"width_m": float(_configuration.get("width_m", 0.0)),
+		"depth_m": float(_configuration.get("depth_m", 0.0)),
+		"floor_count": int(_configuration.get("floor_count", 0)),
+		"floor_height_m": float(_configuration.get("floor_height_m", DEFAULT_FLOOR_HEIGHT_METRES)),
+		"total_height_m": float(_configuration.get("floor_count", 0)) * float(_configuration.get("floor_height_m", DEFAULT_FLOOR_HEIGHT_METRES)),
+		"progress": _progress,
+		"stage": _stage,
+		"active_floor": _active_floor,
+		"completed_floors": completed_floor_count,
+		"scaffolded_floors": scaffolded_floor_count,
+		"netted_floors": netted_floor_count,
+		"worker_count": _worker_actors.size(),
+		"worker_loading": _worker_loading,
+		"worker_asset_status": _worker_asset_status,
+		"running": _running,
+		"temporary_geometry_only": true,
+		"original_building_modified": false,
+		"campus_integration_enabled": false
+	}
+
+
+func reset() -> void:
+	_running = false
+	_configured = false
+	_progress = 0.0
+	_stage = "NOT CONFIGURED"
+	_active_floor = -1
+	_elapsed_seconds = 0.0
+	_worker_loading = false
+	_worker_asset_status = "not_requested"
+	_worker_actors.clear()
+	_floor_records.clear()
+	_x_grid_points.clear()
+	_z_grid_points.clear()
+	_foundation_data.clear()
+	_configuration.clear()
+
+	if is_instance_valid(_construction_root):
+		_construction_root.free()
+	_construction_root = null
+	_foundation_root = null
+	_frame_root = null
+	_scaffolding_root = null
+	_netting_root = null
+	_worker_root = null
+	_worker_ground = null
+	_worker_asset_loader = null
+
+
+func _normalize_configuration(snapshot: Dictionary) -> Dictionary:
+	var width_value := float(snapshot.get("width_m", snapshot.get("width", DEFAULT_WIDTH_METRES)))
+	var depth_value := float(snapshot.get("depth_m", snapshot.get("depth", DEFAULT_DEPTH_METRES)))
+	var floor_count_value := int(snapshot.get("floor_count", snapshot.get("floors", DEFAULT_FLOOR_COUNT)))
+	var floor_height_value := float(snapshot.get("floor_height_m", snapshot.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES)))
+	if floor_height_value <= 0.1:
+		floor_height_value = DEFAULT_FLOOR_HEIGHT_METRES
+
+	return {
+		"width_m": clampf(width_value, MIN_DIMENSION_METRES, MAX_DIMENSION_METRES),
+		"depth_m": clampf(depth_value, MIN_DIMENSION_METRES, MAX_DIMENSION_METRES),
+		"floor_count": clampi(floor_count_value, 1, MAX_FLOOR_COUNT),
+		"floor_height_m": clampf(floor_height_value, 2.0, 8.0),
+		"spawn_workers": bool(snapshot.get("spawn_workers", true))
+	}
+
+
+func _create_runtime_roots() -> void:
+	_construction_root = Node3D.new()
+	_construction_root.name = "Temporary_Construction_Skeleton"
+	add_child(_construction_root)
+
+	_foundation_root = _make_root("Foundation", _construction_root)
+	_frame_root = _make_root("Structural_Frame", _construction_root)
+	_scaffolding_root = _make_root("Scaffolding", _construction_root)
+	_netting_root = _make_root("Safety_Netting", _construction_root)
+	_worker_root = _make_root("Worker_Crew", _construction_root)
+
+
+func _make_root(root_name: String, parent: Node3D) -> Node3D:
+	var result := Node3D.new()
+	result.name = root_name
+	parent.add_child(result)
+	return result
+
+
+func _create_materials() -> void:
+	_concrete_material = StandardMaterial3D.new()
+	_concrete_material.albedo_color = Color("#969B9E")
+	_concrete_material.roughness = 0.90
+	_concrete_material.metallic = 0.02
+
+	_steel_material = StandardMaterial3D.new()
+	_steel_material.albedo_color = Color("#515D66")
+	_steel_material.roughness = 0.72
+	_steel_material.metallic = 0.48
+
+	var net_shader := Shader.new()
+	net_shader.code = """
+shader_type spatial;
+render_mode blend_mix, cull_disabled;
+
+uniform vec4 net_tint : source_color = vec4(0.08, 0.38, 0.18, 0.62);
+
+void fragment() {
+	vec2 mesh_cell = abs(fract(UV * vec2(34.0, 24.0)) - vec2(0.5));
+	float strand = 1.0 - smoothstep(0.41, 0.48, max(mesh_cell.x, mesh_cell.y));
+	ALBEDO = net_tint.rgb;
+	ROUGHNESS = 1.0;
+	ALPHA = net_tint.a * strand;
+}
+"""
+	_netting_material = ShaderMaterial.new()
+	_netting_material.shader = net_shader
+
+
+func _build_axis_points(dimension: float) -> Array[float]:
+	var span_count := clampi(int(ceil(dimension / TARGET_GRID_SPACING_METRES)), 1, MAX_GRID_LINES - 1)
+	var points: Array[float] = []
+	for point_index in range(span_count + 1):
+		points.append(lerpf(-dimension * 0.5, dimension * 0.5, float(point_index) / float(span_count)))
+	return points
+
+
+func _build_foundation() -> void:
+	var footing_width := _get_column_width()
+	var footing_depth := FOUNDATION_FOOTING_HEIGHT
+	var footing_transforms: Array[Transform3D] = []
+	for x_value in _x_grid_points:
+		for z_value in _z_grid_points:
+			footing_transforms.append(
+				Transform3D(
+					Basis.from_scale(Vector3(footing_width * 1.55, footing_depth, footing_width * 1.55)),
+					Vector3(x_value, 0.02, z_value)
+				)
+			)
+	var footing_instance := _make_box_multimesh(
+		"Pad_Footings",
+		_foundation_root,
+		footing_transforms,
+		_concrete_material
+	)
+
+	var grade_beam_height := FOUNDATION_BEAM_HEIGHT
+	var grade_beam_width := clampf(footing_width * 0.82, 0.28, 0.55)
+	var grade_x_definitions := _make_grid_line_definitions(
+		"x", _x_grid_points, _z_grid_points, FOUNDATION_TOP_Y - grade_beam_height * 0.5,
+		grade_beam_width, grade_beam_height
+	)
+	var grade_z_definitions := _make_grid_line_definitions(
+		"z", _x_grid_points, _z_grid_points, FOUNDATION_TOP_Y - grade_beam_height * 0.5,
+		grade_beam_width, grade_beam_height
+	)
+	var grade_x_instance := _make_box_multimesh(
+		"Ground_Beams_X",
+		_foundation_root,
+		_make_line_transforms(grade_x_definitions, 1.0),
+		_concrete_material
+	)
+	var grade_z_instance := _make_box_multimesh(
+		"Ground_Beams_Z",
+		_foundation_root,
+		_make_line_transforms(grade_z_definitions, 1.0),
+		_concrete_material
+	)
+
+	var starter_bar_transforms: Array[Transform3D] = []
+	var bar_radius := clampf(footing_width * 0.035, 0.035, 0.065)
+	for x_value in _x_grid_points:
+		for z_value in _z_grid_points:
+			for bar_offset in [
+				Vector2(-0.13, -0.13), Vector2(0.13, -0.13),
+				Vector2(-0.13, 0.13), Vector2(0.13, 0.13)
+			]:
+				starter_bar_transforms.append(
+					Transform3D(
+						Basis.from_scale(Vector3(bar_radius, 0.92, bar_radius)),
+						Vector3(x_value + bar_offset.x, FOUNDATION_TOP_Y + 0.36, z_value + bar_offset.y)
+					)
+				)
+	var rebar_instance := _make_box_multimesh(
+		"Column_Rebar_Starter_Bars",
+		_foundation_root,
+		starter_bar_transforms,
+		_steel_material
+	)
+
+	_foundation_root.set_meta("footing_count", footing_transforms.size())
+	_foundation_root.set_meta("grade_beam_count", grade_x_definitions.size() + grade_z_definitions.size())
+	_foundation_root.set_meta("starter_rebar_count", starter_bar_transforms.size())
+	_foundation_root.set_meta("foundation_type", "isolated_pad_footings_with_ground_beams_and_column_starters")
+	_foundation_data = {
+		"footings": footing_instance,
+		"grade_x": grade_x_instance,
+		"grade_x_defs": grade_x_definitions,
+		"grade_z": grade_z_instance,
+		"grade_z_defs": grade_z_definitions,
+		"rebar": rebar_instance,
+		"footing_progress": -1.0,
+		"beam_progress": -1.0
+	}
+
+
+func _build_floor_structures() -> void:
+	_floor_records.clear()
+	var floor_count := int(_configuration.floor_count)
+	var floor_height := float(_configuration.floor_height_m)
+	var base_y := FOUNDATION_TOP_Y
+
+	for floor_index in range(floor_count):
+		var floor_number := floor_index + 1
+		var floor_root := _make_root("Floor_%02d" % floor_number, _frame_root)
+		var scaffold_floor_root := _make_root("Floor_%02d" % floor_number, _scaffolding_root)
+		var net_floor_root := _make_root("Floor_%02d" % floor_number, _netting_root)
+		var floor_base_y := base_y + float(floor_index) * floor_height
+		var beam_height := clampf(floor_height * 0.115, 0.34, 0.56)
+		var beam_width := clampf(_get_minimum_grid_spacing() * 0.105, 0.30, 0.72)
+		var column_width := _get_column_width()
+
+		var column_definitions: Array[Dictionary] = []
+		for x_value in _x_grid_points:
+			for z_value in _z_grid_points:
+				column_definitions.append({"x": x_value, "z": z_value})
+		var column_instance := _make_box_multimesh(
+			"Concrete_Columns",
+			floor_root,
+			_make_column_transforms(column_definitions, floor_base_y, floor_height, column_width, 1.0),
+			_concrete_material
+		)
+
+		var beam_y := floor_base_y + floor_height - beam_height * 0.5
+		var beam_x_definitions := _make_grid_line_definitions(
+			"x", _x_grid_points, _z_grid_points, beam_y, beam_width, beam_height
+		)
+		var beam_z_definitions := _make_grid_line_definitions(
+			"z", _x_grid_points, _z_grid_points, beam_y, beam_width, beam_height
+		)
+		var beam_x_instance := _make_box_multimesh(
+			"Structural_Beams_X",
+			floor_root,
+			_make_line_transforms(beam_x_definitions, 1.0),
+			_concrete_material
+		)
+		var beam_z_instance := _make_box_multimesh(
+			"Structural_Beams_Z",
+			floor_root,
+			_make_line_transforms(beam_z_definitions, 1.0),
+			_concrete_material
+		)
+
+		var slab := _make_box_mesh_instance(
+			"Reinforced_Concrete_Slab",
+			floor_root,
+			_concrete_material
+		)
+		slab.scale = Vector3(float(_configuration.width_m), SLAB_THICKNESS, float(_configuration.depth_m))
+		slab.position = Vector3(0.0, floor_base_y + floor_height - SLAB_THICKNESS * 0.5, 0.0)
+		slab.visible = false
+		slab.set_meta("level_number", floor_number)
+		slab.set_meta("acts_as_roof_when_final_level", floor_index == floor_count - 1)
+
+		var scaffold_width := float(_configuration.width_m) * 0.5 + SCAFFOLD_OFFSET
+		var scaffold_depth := float(_configuration.depth_m) * 0.5 + SCAFFOLD_OFFSET
+		var scaffold_pole_definitions := _make_perimeter_pole_definitions(scaffold_width, scaffold_depth)
+		var scaffold_poles := _make_box_multimesh(
+			"Scaffold_Standards",
+			scaffold_floor_root,
+			_make_scaffold_pole_transforms(scaffold_pole_definitions, floor_base_y, floor_height, 1.0),
+			_steel_material
+		)
+		var scaffold_rail_definitions := _make_scaffold_rail_definitions(
+			scaffold_width, scaffold_depth, floor_base_y, floor_height
+		)
+		var scaffold_rails := _make_box_multimesh(
+			"Scaffold_Ledgers_And_Guardrails",
+			scaffold_floor_root,
+			_make_line_transforms(scaffold_rail_definitions, 1.0),
+			_steel_material
+		)
+		var platform_definitions := _make_scaffold_platform_definitions(
+			scaffold_width, scaffold_depth, floor_base_y, floor_height
+		)
+		var scaffold_platforms := _make_box_multimesh(
+			"Scaffold_Working_Platforms",
+			scaffold_floor_root,
+			_make_platform_transforms(platform_definitions, 1.0),
+			_steel_material
+		)
+
+		var net_panels := _create_netting_panels(
+			net_floor_root,
+			float(_configuration.width_m) + NETTING_OFFSET * 2.0,
+			float(_configuration.depth_m) + NETTING_OFFSET * 2.0,
+			floor_base_y,
+			floor_height
+		)
+
+		_floor_records.append({
+			"floor_index": floor_index,
+			"floor_root": floor_root,
+			"scaffold_root": scaffold_floor_root,
+			"net_root": net_floor_root,
+			"columns": column_instance,
+			"column_defs": column_definitions,
+			"beam_x": beam_x_instance,
+			"beam_x_defs": beam_x_definitions,
+			"beam_z": beam_z_instance,
+			"beam_z_defs": beam_z_definitions,
+			"slab": slab,
+			"scaffold_poles": scaffold_poles,
+			"scaffold_pole_defs": scaffold_pole_definitions,
+			"scaffold_rails": scaffold_rails,
+			"scaffold_rail_defs": scaffold_rail_definitions,
+			"scaffold_platforms": scaffold_platforms,
+			"scaffold_platform_defs": platform_definitions,
+			"net_panels": net_panels,
+			"base_y": floor_base_y,
+			"floor_height": floor_height,
+			"column_width": column_width,
+			"beam_height": beam_height,
+			"beam_width": beam_width,
+			"columns_progress": -1.0,
+			"beams_progress": -1.0,
+			"slab_progress": -1.0,
+			"scaffold_progress": -1.0,
+			"netting_progress": -1.0
+		})
+
+
+func _apply_foundation_progress(value: float) -> void:
+	if _foundation_data.is_empty():
+		return
+	var footing_progress := clampf(value / 0.62, 0.0, 1.0)
+	var beam_progress := clampf((value - 0.22) / 0.78, 0.0, 1.0)
+
+	if not is_equal_approx(float(_foundation_data.get("footing_progress", -1.0)), footing_progress):
+		var footings := _foundation_data.get("footings") as MultiMeshInstance3D
+		if is_instance_valid(footings) and footings.multimesh != null:
+			footings.visible = footing_progress > 0.001
+			if footings.visible:
+				var definitions: Array = []
+				for x_value in _x_grid_points:
+					for z_value in _z_grid_points:
+						definitions.append({"x": x_value, "z": z_value})
+				for index in range(definitions.size()):
+					var point: Dictionary = definitions[index]
+					var scale_factor := maxf(footing_progress, 0.001)
+					var full_width := _get_column_width() * 1.55
+					var transform := Transform3D(
+						Basis.from_scale(Vector3(full_width * scale_factor, FOUNDATION_FOOTING_HEIGHT * footing_progress, full_width * scale_factor)),
+						Vector3(float(point.x), 0.02, float(point.z))
+					)
+					footings.multimesh.set_instance_transform(index, transform)
+		var rebar := _foundation_data.get("rebar") as MultiMeshInstance3D
+		if is_instance_valid(rebar):
+			rebar.visible = footing_progress >= 0.72
+		_foundation_data["footing_progress"] = footing_progress
+
+	if not is_equal_approx(float(_foundation_data.get("beam_progress", -1.0)), beam_progress):
+		var grade_x := _foundation_data.get("grade_x") as MultiMeshInstance3D
+		var grade_x_defs: Array = _foundation_data.get("grade_x_defs", [])
+		_apply_growing_lines(grade_x, grade_x_defs, beam_progress)
+		var grade_z := _foundation_data.get("grade_z") as MultiMeshInstance3D
+		var grade_z_defs: Array = _foundation_data.get("grade_z_defs", [])
+		_apply_growing_lines(grade_z, grade_z_defs, beam_progress)
+		_foundation_data["beam_progress"] = beam_progress
+
+
+func _apply_floor_progress(
+	floor_index: int,
+	columns_progress: float,
+	beams_progress: float,
+	slab_progress: float
+) -> void:
+	if floor_index < 0 or floor_index >= _floor_records.size():
+		return
+	var record: Dictionary = _floor_records[floor_index]
+	var floor_height := float(record.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES))
+	var base_y := float(record.get("base_y", FOUNDATION_TOP_Y))
+	var column_width := float(record.get("column_width", 0.4))
+	var width := float(_configuration.width_m)
+	var depth := float(_configuration.depth_m)
+
+	if not is_equal_approx(float(record.get("columns_progress", -1.0)), columns_progress):
+		var columns := record.get("columns") as MultiMeshInstance3D
+		var column_defs: Array = record.get("column_defs", [])
+		if is_instance_valid(columns) and columns.multimesh != null:
+			columns.visible = columns_progress > 0.001
+			if columns.visible:
+				var current_height := maxf(floor_height * columns_progress, 0.025)
+				for index in range(column_defs.size()):
+					var point: Dictionary = column_defs[index]
+					columns.multimesh.set_instance_transform(
+						index,
+						Transform3D(
+							Basis.from_scale(Vector3(column_width, current_height, column_width)),
+							Vector3(float(point.x), base_y + current_height * 0.5, float(point.z))
+						)
+					)
+		record["columns_progress"] = columns_progress
+
+	if not is_equal_approx(float(record.get("beams_progress", -1.0)), beams_progress):
+		var beam_x := record.get("beam_x") as MultiMeshInstance3D
+		_apply_growing_lines(beam_x, record.get("beam_x_defs", []), beams_progress)
+		var beam_z := record.get("beam_z") as MultiMeshInstance3D
+		_apply_growing_lines(beam_z, record.get("beam_z_defs", []), beams_progress)
+		record["beams_progress"] = beams_progress
+
+	if not is_equal_approx(float(record.get("slab_progress", -1.0)), slab_progress):
+		var slab := record.get("slab") as MeshInstance3D
+		if is_instance_valid(slab):
+			slab.visible = slab_progress > 0.001
+			slab.scale = Vector3(width * maxf(slab_progress, 0.001), SLAB_THICKNESS, depth * maxf(slab_progress, 0.001))
+		record["slab_progress"] = slab_progress
+
+	var scaffold_progress := maxf(columns_progress, maxf(beams_progress, slab_progress))
+	if not is_equal_approx(float(record.get("scaffold_progress", -1.0)), scaffold_progress):
+		_apply_scaffold_progress(record, scaffold_progress)
+		record["scaffold_progress"] = scaffold_progress
+
+	var netting_progress := maxf(beams_progress, slab_progress)
+	if not is_equal_approx(float(record.get("netting_progress", -1.0)), netting_progress):
+		_apply_netting_progress(record, netting_progress)
+		record["netting_progress"] = netting_progress
+
+	_floor_records[floor_index] = record
+
+
+func _apply_scaffold_progress(record: Dictionary, value: float) -> void:
+	var poles := record.get("scaffold_poles") as MultiMeshInstance3D
+	var pole_defs: Array = record.get("scaffold_pole_defs", [])
+	if is_instance_valid(poles) and poles.multimesh != null:
+		poles.visible = value > 0.001
+		if poles.visible:
+			var floor_height := float(record.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES))
+			var base_y := float(record.get("base_y", FOUNDATION_TOP_Y))
+			for index in range(pole_defs.size()):
+				var point: Dictionary = pole_defs[index]
+				var current_height := maxf(floor_height * value, 0.025)
+				poles.multimesh.set_instance_transform(
+					index,
+					Transform3D(
+						Basis.from_scale(Vector3(0.075, current_height, 0.075)),
+						Vector3(float(point.x), base_y + current_height * 0.5, float(point.z))
+					)
+				)
+
+	var rails := record.get("scaffold_rails") as MultiMeshInstance3D
+	_apply_growing_lines(rails, record.get("scaffold_rail_defs", []), value)
+	var platforms := record.get("scaffold_platforms") as MultiMeshInstance3D
+	_apply_growing_lines(platforms, record.get("scaffold_platform_defs", []), value)
+
+
+func _apply_netting_progress(record: Dictionary, value: float) -> void:
+	var net_panels: Array = record.get("net_panels", [])
+	var floor_height := float(record.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES))
+	var base_y := float(record.get("base_y", FOUNDATION_TOP_Y))
+	for panel_value in net_panels:
+		var panel := panel_value as MeshInstance3D
+		if not is_instance_valid(panel):
+			continue
+		panel.visible = value > 0.001
+		panel.scale = Vector3.ONE
+		panel.scale.y = maxf(value, 0.001)
+		panel.position.y = base_y + floor_height * value * 0.5
+
+
+func _make_grid_line_definitions(
+	axis: String,
+	x_points: Array[float],
+	z_points: Array[float],
+	y: float,
+	line_width: float,
+	line_height: float
+) -> Array[Dictionary]:
+	var definitions: Array[Dictionary] = []
+	if axis == "x":
+		for z_value in z_points:
+			for span_index in range(x_points.size() - 1):
+				var start_x := x_points[span_index]
+				var span_length := x_points[span_index + 1] - start_x
+				definitions.append({
+					"axis": "x",
+					"start": Vector3(start_x, y, z_value),
+					"length": span_length,
+					"width": line_width,
+					"height": line_height
+				})
+	else:
+		for x_value in x_points:
+			for span_index in range(z_points.size() - 1):
+				var start_z := z_points[span_index]
+				var span_length := z_points[span_index + 1] - start_z
+				definitions.append({
+					"axis": "z",
+					"start": Vector3(x_value, y, start_z),
+					"length": span_length,
+					"width": line_width,
+					"height": line_height
+				})
+	return definitions
+
+
+func _make_line_transforms(definitions: Array[Dictionary], progress: float) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	for definition in definitions:
+		transforms.append(_make_growing_line_transform(definition, progress))
+	return transforms
+
+
+func _make_growing_line_transform(definition: Dictionary, progress: float) -> Transform3D:
+	var start: Vector3 = definition.get("start", Vector3.ZERO)
+	var full_length := float(definition.get("length", 0.0))
+	var current_length := maxf(full_length * progress, 0.001)
+	var width := float(definition.get("width", 0.1))
+	var height := float(definition.get("height", 0.1))
+	var axis := str(definition.get("axis", "x"))
+	var size := Vector3(current_length, height, width)
+	var center := start + Vector3(current_length * 0.5, 0.0, 0.0)
+	if axis == "z":
+		size = Vector3(width, height, current_length)
+		center = start + Vector3(0.0, 0.0, current_length * 0.5)
+	return Transform3D(Basis.from_scale(size), center)
+
+
+func _apply_growing_lines(instance: MultiMeshInstance3D, definitions: Array, progress: float) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	instance.visible = progress > 0.001
+	if not instance.visible:
+		return
+	for index in range(definitions.size()):
+		var definition: Dictionary = definitions[index]
+		instance.multimesh.set_instance_transform(
+			index,
+			_make_growing_line_transform(definition, progress)
+		)
+
+
+func _make_column_transforms(
+	definitions: Array[Dictionary],
+	base_y: float,
+	floor_height: float,
+	column_width: float,
+	progress: float
+) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	var height := maxf(floor_height * progress, 0.001)
+	for definition in definitions:
+		transforms.append(
+			Transform3D(
+				Basis.from_scale(Vector3(column_width, height, column_width)),
+				Vector3(float(definition.x), base_y + height * 0.5, float(definition.z))
+			)
+		)
+	return transforms
+
+
+func _make_box_multimesh(
+	node_name: String,
+	parent: Node3D,
+	transforms: Array[Transform3D],
+	material: Material
+) -> MultiMeshInstance3D:
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3.ONE
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = box_mesh
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.visible = false
+	parent.add_child(instance)
+	return instance
+
+
+func _make_box_mesh_instance(
+	node_name: String,
+	parent: Node3D,
+	material: Material
+) -> MeshInstance3D:
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3.ONE
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = box_mesh
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+
+func _get_minimum_grid_spacing() -> float:
+	var min_x_spacing := float(_configuration.width_m) / float(maxi(_x_grid_points.size() - 1, 1))
+	var min_z_spacing := float(_configuration.depth_m) / float(maxi(_z_grid_points.size() - 1, 1))
+	return minf(min_x_spacing, min_z_spacing)
+
+
+func _get_column_width() -> float:
+	return clampf(_get_minimum_grid_spacing() * 0.13, 0.30, 0.82)
+
+
+func _make_perimeter_pole_definitions(half_width: float, half_depth: float) -> Array[Dictionary]:
+	var definitions: Array[Dictionary] = []
+	for x_value in _x_grid_points:
+		definitions.append({"x": x_value, "z": -half_depth})
+		definitions.append({"x": x_value, "z": half_depth})
+	for z_value in _z_grid_points:
+		definitions.append({"x": -half_width, "z": z_value})
+		definitions.append({"x": half_width, "z": z_value})
+	return definitions
+
+
+func _make_scaffold_pole_transforms(
+	definitions: Array[Dictionary],
+	base_y: float,
+	floor_height: float,
+	progress: float
+) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	var height := maxf(floor_height * progress, 0.001)
+	for definition in definitions:
+		transforms.append(
+			Transform3D(
+				Basis.from_scale(Vector3(0.075, height, 0.075)),
+				Vector3(float(definition.x), base_y + height * 0.5, float(definition.z))
+			)
+		)
+	return transforms
+
+
+func _make_scaffold_rail_definitions(
+	half_width: float,
+	half_depth: float,
+	base_y: float,
+	floor_height: float
+) -> Array[Dictionary]:
+	var definitions: Array[Dictionary] = []
+	var rail_heights := [0.62, 1.68, floor_height - 0.32]
+	for rail_y in rail_heights:
+		for x_index in range(_x_grid_points.size() - 1):
+			var start_x := _x_grid_points[x_index]
+			var length_x := _x_grid_points[x_index + 1] - start_x
+			for side_z in [-half_depth, half_depth]:
+				definitions.append({
+					"axis": "x",
+					"start": Vector3(start_x, base_y + float(rail_y), float(side_z)),
+					"length": length_x,
+					"width": 0.065,
+					"height": 0.065
+				})
+		for z_index in range(_z_grid_points.size() - 1):
+			var start_z := _z_grid_points[z_index]
+			var length_z := _z_grid_points[z_index + 1] - start_z
+			for side_x in [-half_width, half_width]:
+				definitions.append({
+					"axis": "z",
+					"start": Vector3(float(side_x), base_y + float(rail_y), start_z),
+					"length": length_z,
+					"width": 0.065,
+					"height": 0.065
+				})
+	return definitions
+
+
+func _make_scaffold_platform_definitions(
+	half_width: float,
+	half_depth: float,
+	base_y: float,
+	floor_height: float
+) -> Array[Dictionary]:
+	var definitions: Array[Dictionary] = []
+	var platform_y := base_y + floor_height * 0.72
+	for x_index in range(_x_grid_points.size() - 1):
+		var start_x := _x_grid_points[x_index]
+		var length_x := _x_grid_points[x_index + 1] - start_x
+		for side_z in [-half_depth, half_depth]:
+			definitions.append({
+				"axis": "x",
+				"start": Vector3(start_x, platform_y, float(side_z)),
+				"length": length_x,
+				"width": 0.66,
+				"height": 0.12
+			})
+	for z_index in range(_z_grid_points.size() - 1):
+		var start_z := _z_grid_points[z_index]
+		var length_z := _z_grid_points[z_index + 1] - start_z
+		for side_x in [-half_width, half_width]:
+			definitions.append({
+				"axis": "z",
+				"start": Vector3(float(side_x), platform_y, start_z),
+				"length": length_z,
+				"width": 0.66,
+				"height": 0.12
+			})
+	return definitions
+
+
+func _make_platform_transforms(definitions: Array[Dictionary], progress: float) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	for definition in definitions:
+		transforms.append(_make_growing_line_transform(definition, progress))
+	return transforms
+
+
+func _create_netting_panels(
+	parent: Node3D,
+	panel_width: float,
+	panel_depth: float,
+	base_y: float,
+	floor_height: float
+) -> Array[MeshInstance3D]:
+	var panels: Array[MeshInstance3D] = []
+	var half_width := float(_configuration.width_m) * 0.5 + NETTING_OFFSET
+	var half_depth := float(_configuration.depth_m) * 0.5 + NETTING_OFFSET
+	var panel_specs := [
+		{"name": "North_Netting", "size": Vector2(panel_width, floor_height), "position": Vector3(0.0, base_y + floor_height * 0.5, -half_depth), "rotation_y": 0.0},
+		{"name": "South_Netting", "size": Vector2(panel_width, floor_height), "position": Vector3(0.0, base_y + floor_height * 0.5, half_depth), "rotation_y": PI},
+		{"name": "East_Netting", "size": Vector2(panel_depth, floor_height), "position": Vector3(half_width, base_y + floor_height * 0.5, 0.0), "rotation_y": -PI * 0.5},
+		{"name": "West_Netting", "size": Vector2(panel_depth, floor_height), "position": Vector3(-half_width, base_y + floor_height * 0.5, 0.0), "rotation_y": PI * 0.5}
+	]
+	for spec in panel_specs:
+		var quad := QuadMesh.new()
+		quad.size = spec.get("size", Vector2.ONE)
+		var panel := MeshInstance3D.new()
+		panel.name = str(spec.get("name", "Safety_Net_Panel"))
+		panel.mesh = quad
+		panel.material_override = _netting_material
+		panel.position = spec.get("position", Vector3.ZERO)
+		panel.rotation.y = float(spec.get("rotation_y", 0.0))
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		panel.visible = false
+		parent.add_child(panel)
+		panels.append(panel)
+	return panels
+
+
+func _create_worker_ground() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Temporary_Worker_Ground_Collision"
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var collision := CollisionShape3D.new()
+	collision.name = "Worker_Ground_Collision"
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(
+		float(_configuration.width_m) + 28.0,
+		0.20,
+		float(_configuration.depth_m) + 28.0
+	)
+	collision.shape = ground_shape
+	body.position.y = -0.10
+	body.add_child(collision)
+	_worker_root.add_child(body)
+	_worker_ground = body
+
+
+func _begin_worker_loading() -> void:
+	if not _configured or not bool(_configuration.get("spawn_workers", true)):
+		_worker_loading = false
+		return
+	if not is_instance_valid(_worker_root):
+		_worker_loading = false
+		_worker_asset_status = "worker_root_unavailable"
+		workers_ready.emit(0)
+		return
+
+	var loader := WorkerAssetLoaderScene.instantiate() as Node3D
+	if not is_instance_valid(loader):
+		_worker_loading = false
+		_worker_asset_status = "loader_unavailable"
+		workers_ready.emit(0)
+		return
+	_worker_asset_loader = loader
+	_worker_asset_loader.name = "Construction_Skeleton_Worker_Asset_Loader"
+	_worker_asset_loader.set("start_on_ready", false)
+	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded"), CONNECT_ONE_SHOT)
+	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed"), CONNECT_ONE_SHOT)
+	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status_changed"))
+	_worker_root.add_child(_worker_asset_loader)
+	_worker_asset_loader.call("begin_loading")
+
+
+func _on_worker_asset_status_changed(message: String) -> void:
+	_worker_asset_status = message
+
+
+func _on_worker_assets_failed(message: String) -> void:
+	_worker_loading = false
+	_worker_asset_status = "failed: " + message
+	push_warning("[ConstructionSkeleton] Realistic worker assets could not be loaded: " + message)
+	workers_ready.emit(0)
+
+
+func _on_worker_assets_loaded() -> void:
+	if not is_instance_valid(_worker_asset_loader):
+		_worker_loading = false
+		_worker_asset_status = "loader_disappeared"
+		workers_ready.emit(0)
+		return
+
+	var profiles: Array[Dictionary] = WorkerProfilesScript.get_profiles()
+	for worker_index in range(profiles.size()):
+		var profile: Dictionary = profiles[worker_index]
+		var worker_model := _worker_asset_loader.call("create_variant", profile) as Node3D
+		if not is_instance_valid(worker_model):
+			continue
+		var worker := WorkerActorScript.new() as CharacterBody3D
+		if not is_instance_valid(worker):
+			worker_model.free()
+			continue
+		worker.call("initialize", worker_model, profile, worker_index, self)
+		worker.remove_from_group("campus_fence_workers")
+		worker.name = str(profile.get("node_name", "ConstructionSkeletonWorker_%02d" % (worker_index + 1)))
+		_worker_root.add_child(worker)
+		worker.remove_from_group("campus_fence_workers")
+		worker.add_to_group("construction_skeleton_workers")
+		_configure_worker_station(worker, worker_index)
+		worker.visible = _progress > 0.001 and _progress < 1.0
+		_worker_actors.append(worker)
+
+	_worker_loading = false
+	_worker_asset_status = "ready" if _worker_actors.size() == profiles.size() else "partial"
+	set_meta("construction_skeleton_worker_count", _worker_actors.size())
+	set_meta("worker_source", "local_realistic_worker_glb")
+	set_meta("worker_actor_group", "construction_skeleton_workers")
+	workers_ready.emit(_worker_actors.size())
+	if is_instance_valid(_worker_asset_loader):
+		_worker_asset_loader.queue_free()
+		_worker_asset_loader = null
+
+
+func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> void:
+	var width := float(_configuration.width_m)
+	var depth := float(_configuration.depth_m)
+	var center := Vector3.ZERO
+	var side_axis := Vector3.RIGHT
+	var forward_axis := Vector3.BACK
+	match worker_index % 4:
+		0:
+			center = Vector3(0.0, 0.0, -(depth * 0.5 + WORKER_STANDOFF))
+			side_axis = Vector3.RIGHT
+			forward_axis = Vector3.BACK
+		1:
+			center = Vector3(0.0, 0.0, depth * 0.5 + WORKER_STANDOFF)
+			side_axis = Vector3.LEFT
+			forward_axis = Vector3.FORWARD
+		2:
+			center = Vector3(width * 0.5 + WORKER_STANDOFF, 0.0, 0.0)
+			side_axis = Vector3.BACK
+			forward_axis = Vector3.LEFT
+		3:
+			center = Vector3(-(width * 0.5 + WORKER_STANDOFF), 0.0, 0.0)
+			side_axis = Vector3.FORWARD
+			forward_axis = Vector3.RIGHT
+
+	var world_center := to_global(center)
+	var world_side_axis := (global_transform.basis * side_axis).normalized()
+	var world_forward_axis := (global_transform.basis * forward_axis).normalized()
+	var look_target := to_global(Vector3(0.0, 1.6, 0.0))
+	var profile: Dictionary = WorkerProfilesScript.get_profile(worker_index)
+	worker.call(
+		"set_construction_roam_cycle",
+		world_center,
+		world_side_axis,
+		world_forward_axis,
+		2.25,
+		2.65,
+		float(worker_index) * 0.36,
+		look_target,
+		str(profile.get("label", "CONSTRUCTION CREW")),
+		"structural_frame"
+	)
+	worker.call("set_work_enabled", true)
+
+
+func _update_worker_visibility() -> void:
+	var should_be_visible := _progress > 0.001 and _progress < 1.0
+	for worker in _worker_actors:
+		if is_instance_valid(worker):
+			worker.visible = should_be_visible
