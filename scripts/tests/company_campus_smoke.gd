@@ -1016,7 +1016,7 @@ func _run_test() -> void:
 	if not bool(ProjectSettings.get_setting("physics/common/physics_interpolation", false)):
 		_fail("Project-wide physics interpolation must be enabled for smooth rendered movement.")
 		return
-	if campus.get_meta("movement_model", "") != "continuous_velocity" or campus.get_meta("movement_response", "") != "analog_walk_hold_to_sprint_with_acceleration_and_deceleration":
+	if campus.get_meta("movement_model", "") != "continuous_velocity" or campus.get_meta("movement_response", "") != "analog_walk_toggle_run_with_acceleration_and_deceleration":
 		_fail("Player movement must use analog walk/run velocity with a controlled acceleration and braking response.")
 		return
 	if player.get_meta("motion_model", "") != "continuous_velocity" or bool(player.get_meta("motion_animation_drives_translation", true)):
@@ -1132,8 +1132,8 @@ func _run_test() -> void:
 	if not is_equal_approx(float(joystick.get_meta("knob_radius", 0.0)), 53.04) or not is_equal_approx(float(joystick.get_meta("knob_scale_factor", 0.0)), 1.3):
 		_fail("The joystick knob must retain its 1.3-times relationship while scaling with the larger control.")
 		return
-	if sprint_button == null or not bool(sprint_button.get_meta("hold_to_sprint", false)):
-		_fail("The dedicated mobile RUN button is missing or is not configured as hold-to-sprint.")
+	if sprint_button == null or not bool(sprint_button.get_meta("tap_to_toggle_sprint", false)) or not sprint_button.toggle_mode:
+		_fail("The dedicated mobile RUN button must use the Test Factory tap-to-toggle sprint behaviour.")
 		return
 	if sprint_button.custom_minimum_size != Vector2(82.0, 82.0) or sprint_button.mouse_filter != Control.MOUSE_FILTER_STOP:
 		_fail("The RUN button must have a clear, touch-responsive 82-by-82 hit area.")
@@ -1144,13 +1144,31 @@ func _run_test() -> void:
 	if sprint_button.position.x + sprint_button.size.x >= get_root().get_visible_rect().size.x * 0.52:
 		_fail("The RUN button must remain in the movement-control half of the landscape screen.")
 		return
-	sprint_button.emit_signal("button_down")
+	sprint_button.emit_signal("toggled", true)
 	if not bool(campus.get("sprint_requested")):
-		_fail("Holding the RUN button did not activate sprint.")
+		_fail("Tapping RUN did not toggle sprint on.")
 		return
-	sprint_button.emit_signal("button_up")
+	sprint_button.emit_signal("toggled", false)
 	if bool(campus.get("sprint_requested")):
-		_fail("Releasing the RUN button did not deactivate sprint.")
+		_fail("Tapping RUN again did not toggle sprint off.")
+		return
+	var jump_button := campus.find_child("JumpButton", true, false) as Button
+	var bend_button := campus.find_child("BendButton", true, false) as Button
+	var interaction_button := campus.find_child("WorldInteractionButton", true, false) as Button
+	var interaction_manager := campus.find_child("WorldInteractionManager", true, false)
+	if jump_button == null or bend_button == null or interaction_button == null or interaction_manager == null:
+		_fail("Campus is missing the Test Factory JUMP, BEND, or contextual interaction controls.")
+		return
+	if not bool(bend_button.get_meta("tap_to_toggle_bend", false)) or str(player.get_meta("jump_control", "")) != "tap_when_grounded":
+		_fail("Campus player action metadata does not match the Test Factory controls.")
+		return
+	bend_button.emit_signal("toggled", true)
+	if not bool(campus.get("bend_requested")) or not is_equal_approx((player.get_node("Humanoid_Collision").shape as CapsuleShape3D).height, 1.10):
+		_fail("Tapping BEND did not lower the player capsule.")
+		return
+	bend_button.emit_signal("toggled", false)
+	if bool(campus.get("bend_requested")) or not is_equal_approx((player.get_node("Humanoid_Collision").shape as CapsuleShape3D).height, 1.84):
+		_fail("Tapping BEND again did not restore the standing capsule.") 
 		return
 	if campus.find_child("BackToMenuButton", true, false) != null:
 		_fail("The campus overlay must not display a return-to-menu button.")
@@ -1446,6 +1464,62 @@ func _run_test() -> void:
 			return
 	if not bool(sections.get_node("Section_01").get_meta("access_granted", false)):
 		_fail("Rejecting a lock on the active starter plot changed its access state.")
+		return
+
+	# Building placement uses the first-person four-flag workflow and stops before construction.
+	campus.call("begin_building_placement", {
+		"floor_count": 4,
+		"rooms_per_floor": 2,
+		"building_width_metres": 10,
+		"building_depth_metres": 10
+	})
+	await process_frame
+	var placement_manager := campus.find_child("CampusBuildingPlacementManager", true, false)
+	if placement_manager == null:
+		_fail("The Campus building handoff did not create the four-flag placement manager.")
+		return
+	if not bool(placement_manager.call("is_carrying_flag")) or placement_manager.call("get_anchor_action") != "Pin":
+		_fail("The first flag must start carried and expose PIN.")
+		return
+	player.global_position = Vector3(-300.0, 0.0, 225.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	placement_manager.call("_update_carried_anchor")
+	if not bool(placement_manager.call("pin_anchor")):
+		_fail("The player could not pin the first flag at the selected ground position.")
+		return
+	var footprint_corners: Array = placement_manager.call("get_corner_positions")
+	if footprint_corners.size() != 4:
+		_fail("Pinning the anchor did not calculate all four corners.")
+		return
+	var expected_corner_one: Vector3 = footprint_corners[1]
+	if expected_corner_one.distance_to(Vector3(-300.0, 0.0, 215.0)) > 0.02:
+		_fail("The generated footprint does not respect the configured width and camera orientation.")
+		return
+	player.global_position = Vector3(-300.0, 0.0, 223.0)
+	if placement_manager.call("get_anchor_action") != "Confirm":
+		_fail("A pinned flag viewed from farther away must expose CONFIRM.")
+		return
+	player.global_position = Vector3(-300.0, 0.0, 225.0)
+	if placement_manager.call("get_anchor_action") != "Pick":
+		_fail("A pinned flag viewed at close range must expose PICK.")
+		return
+	if not bool(placement_manager.call("pick_anchor")) or placement_manager.call("get_anchor_action") != "Pin":
+		_fail("Picking the first flag did not restore its carried PIN action.")
+		return
+	placement_manager.call("_update_carried_anchor")
+	if not bool(placement_manager.call("pin_anchor")):
+		_fail("The player could not pin the repositioned first flag.")
+		return
+	player.global_position = Vector3(-300.0, 0.0, 223.0)
+	if not bool(placement_manager.call("confirm_placement")):
+		_fail("A valid footprint could not be confirmed from a distance.")
+		return
+	var confirmed_placement: Dictionary = campus.get_meta("last_campus_building_placement", {})
+	if confirmed_placement.is_empty() or str(confirmed_placement.get("plot_id", "")) != "LAND-01" or bool(confirmed_placement.get("construction_started", true)):
+		_fail("Confirmation must store the placement draft without starting construction.")
+		return
+	if campus.get_meta("campus_building_creation_status", "") != "placement_confirmed_waiting_for_construction_pipeline" or campus.find_child("CampusBuilding_01", true, false) != null:
+		_fail("The workflow progressed past player placement confirmation into construction.")
 		return
 
 	project_app_icon.emit_signal("pressed")
