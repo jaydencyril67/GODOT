@@ -3,6 +3,12 @@ extends SceneTree
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 
+var placement_alerts: Array[Dictionary] = []
+
+
+func _capture_building_placement_alert(title_text: String, message_text: String) -> void:
+	placement_alerts.append({"title": title_text, "message": message_text})
+
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -18,10 +24,8 @@ func _run_test() -> void:
 	campus.call("configure_career_hud", "TEST MOBILES", ImageTexture.create_from_image(insignia_image), "$25,000", "2nd Jan 2020", true)
 	var observed_signals := {"campus_generated": false, "clock_toggle_requested": false}
 	var progress_updates: Array[Dictionary] = []
-	var placement_alerts: Array[Dictionary] = []
-	campus.building_placement_alert_requested.connect(func(title_text: String, message_text: String):
-		placement_alerts.append({"title": title_text, "message": message_text})
-	)
+	placement_alerts.clear()
+	campus.building_placement_alert_requested.connect(Callable(self, "_capture_building_placement_alert"))
 	campus.setup_progress.connect(func(message: String, progress: float):
 		progress_updates.append({"message": message, "progress": progress})
 	)
