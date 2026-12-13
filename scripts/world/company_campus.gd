@@ -485,6 +485,10 @@ func _ready() -> void:
 	setup_progress.emit("Setting up first-person campus controls", 35.0)
 	await get_tree().process_frame
 	await _build_overlay_batched()
+	# Final reconciliation runs after every ground, construction, and landscaping
+	# system has finished initializing, so no startup manager can leave a stale
+	# grass-detail visibility state behind before the campus is announced ready.
+	_synchronize_plot_grass_chunks_with_ground_surfaces()
 	setup_progress.emit("Setting up first-person campus controls", 100.0)
 	set_meta("campus_generation_complete", true)
 	setup_completed.emit()
