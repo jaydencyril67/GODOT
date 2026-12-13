@@ -13,6 +13,11 @@ const VALIDATION_REFRESH_INTERVAL := 0.25
 const FLAG_PICK_RANGE_METRES := 1.5
 const FOOTPRINT_PERIMETER_ORDER := [0, 1, 3, 2]
 const FOOTPRINT_GEOMETRY_TOLERANCE_METRES := 0.02
+const HOLOGRAM_WALL_HEIGHT_METRES := 1.15
+const HOLOGRAM_WALL_THICKNESS_METRES := 0.09
+const FOOTPRINT_WALL_COLORS := ["#FF55B8", "#398CFF", "#FFD34D", "#39D98A"]
+const FOOTPRINT_WALL_NAMES := ["pink", "blue", "yellow", "green"]
+const FOOTPRINT_WALL_ROLES := ["width", "depth", "width", "depth"]
 
 var _campus: Node3D
 var _player: CharacterBody3D
@@ -31,6 +36,9 @@ var _orientation_yaw := 0.0
 var _corners: Array[Vector3] = []
 var _flag_bodies: Array[StaticBody3D] = []
 var _outline_segments: Array[MeshInstance3D] = []
+var _wall_materials: Array[StandardMaterial3D] = []
+var _footprint_confirmed_for_entrance := false
+var _selected_entrance_wall_color := ""
 var _pole_mesh: CylinderMesh
 var _banner_mesh: BoxMesh
 var _base_mesh: CylinderMesh
@@ -57,6 +65,9 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 	set_meta("layout_hidden_until_first_pin", true)
 	set_meta("any_corner_can_be_picked", true)
 	set_meta("confirm_requires_green_footprint", true)
+	set_meta("holographic_wall_colors", FOOTPRINT_WALL_NAMES.duplicate())
+	set_meta("width_entrance_choices", ["pink", "yellow"])
+	set_meta("entrance_selection_after_footprint_confirmation", true)
 	if _building_width_metres < 10.0 or _building_depth_metres < 10.0:
 		_campus.call("clear_building_placement_status")
 		_campus.call(
@@ -87,6 +98,9 @@ func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interacti
 
 func _process(delta: float) -> void:
 	if not _placement_active or _confirmed:
+		_set_confirm_button_visible(false)
+		return
+	if _footprint_confirmed_for_entrance:
 		_set_confirm_button_visible(false)
 		return
 	if _carrying_flag:
@@ -123,6 +137,19 @@ func _build_visual_resources() -> void:
 	_banner_material.albedo_color = Color("#E0A33A")
 	_banner_material.roughness = 0.85
 	_banner_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wall_materials.clear()
+	for color_hex in FOOTPRINT_WALL_COLORS:
+		var wall_material := StandardMaterial3D.new()
+		var wall_color := Color(str(color_hex))
+		wall_color.a = 0.30
+		wall_material.albedo_color = wall_color
+		wall_material.roughness = 0.22
+		wall_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wall_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wall_material.emission_enabled = true
+		wall_material.emission = Color(str(color_hex))
+		wall_material.emission_energy_multiplier = 1.8
+		_wall_materials.append(wall_material)
 	_base_material = StandardMaterial3D.new()
 	_base_material.albedo_color = Color("#48525A")
 	_base_material.roughness = 0.9
@@ -147,17 +174,22 @@ func _create_flag_targets() -> void:
 		_add_flag_visual(flag)
 		add_child(flag)
 		_flag_bodies.append(flag)
-	for index in range(4):
-		var segment := MeshInstance3D.new()
-		segment.name = "BuildingFootprintEdge_%02d" % (index + 1)
+	for edge_index in range(4):
+		var wall := MeshInstance3D.new()
+		wall.name = "BuildingFootprintWall_%02d" % (edge_index + 1)
 		var mesh := BoxMesh.new()
-		mesh.size = Vector3(1.0, 0.055, 0.055)
-		segment.mesh = mesh
-		segment.material_override = _banner_material
-		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		segment.visible = false
-		add_child(segment)
-		_outline_segments.append(segment)
+		mesh.size = Vector3(1.0, HOLOGRAM_WALL_HEIGHT_METRES, HOLOGRAM_WALL_THICKNESS_METRES)
+		wall.mesh = mesh
+		wall.material_override = _wall_materials[edge_index]
+		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wall.visible = false
+		wall.set_meta("wall_edge_index", edge_index)
+		wall.set_meta("wall_color", FOOTPRINT_WALL_NAMES[edge_index])
+		wall.set_meta("wall_role", FOOTPRINT_WALL_ROLES[edge_index])
+		wall.set_meta("entrance_selectable", FOOTPRINT_WALL_ROLES[edge_index] == "width")
+		wall.set_meta("wall_height_metres", HOLOGRAM_WALL_HEIGHT_METRES)
+		add_child(wall)
+		_outline_segments.append(wall)
 
 
 func _add_flag_visual(parent: Node3D) -> void:
@@ -263,27 +295,33 @@ func _apply_footprint(candidate_origin: Vector3, candidate_yaw: float, candidate
 		flag.visible = true
 		flag.collision_layer = FLAG_COLLISION_LAYER
 
-	# Flag indices are width-first [0, 1] (forward) and depth-first [0, 2] (right).
-	# Walk the perimeter 0 -> 1 -> 3 -> 2 so the lines cannot cross diagonally.
+	# Perimeter order is [0, 1, 3, 2]: Pink and Yellow span width;
+	# Blue and Green span depth. Every connection is a translucent hologram panel.
 	for edge_index in range(FOOTPRINT_PERIMETER_ORDER.size()):
 		var start_corner_index: int = FOOTPRINT_PERIMETER_ORDER[edge_index]
 		var end_corner_index: int = FOOTPRINT_PERIMETER_ORDER[(edge_index + 1) % FOOTPRINT_PERIMETER_ORDER.size()]
 		var start_point := _corners[start_corner_index]
 		var end_point := _corners[end_corner_index]
 		var direction := end_point - start_point
-		var line: MeshInstance3D = _outline_segments[edge_index]
-		line.global_position = (start_point + end_point) * 0.5 + Vector3.UP * 0.045
-		line.rotation.y = atan2(-direction.z, direction.x)
-		line.scale = Vector3(maxf(direction.length(), 0.01), 1.0, 1.0)
-		line.set_meta("start_corner_index", start_corner_index)
-		line.set_meta("end_corner_index", end_corner_index)
-		line.visible = true
+		var wall: MeshInstance3D = _outline_segments[edge_index]
+		wall.global_position = (start_point + end_point) * 0.5 + Vector3.UP * (HOLOGRAM_WALL_HEIGHT_METRES * 0.5 + 0.045)
+		wall.rotation.y = atan2(-direction.z, direction.x)
+		wall.scale = Vector3(maxf(direction.length(), 0.01), 1.0, 1.0)
+		wall.set_meta("start_corner_index", start_corner_index)
+		wall.set_meta("end_corner_index", end_corner_index)
+		wall.set_meta("wall_length_metres", direction.length())
+		wall.visible = true
 
 	_set_flag_state_material()
 	set_meta("footprint_edge_order", FOOTPRINT_PERIMETER_ORDER.duplicate())
 	set_meta("footprint_geometry_profile", "width_depth_orthogonal_rectangle")
+	set_meta("footprint_wall_profile", "four_translucent_emissive_hologram_panels")
+	set_meta("footprint_wall_colors", FOOTPRINT_WALL_NAMES.duplicate())
+	set_meta("width_wall_colors", ["pink", "yellow"])
+	set_meta("depth_wall_colors", ["blue", "green"])
 	set_meta("layout_visible", true)
 	set_meta("visible_flag_count", 4)
+	set_meta("visible_hologram_wall_count", _outline_segments.size())
 	set_meta("footprint_valid", _valid_footprint)
 
 
@@ -363,7 +401,7 @@ func _is_flag_within_pick_range(flag_index: int) -> bool:
 
 
 func get_flag_action(flag_index: int) -> String:
-	if not _placement_active or _confirmed or flag_index < 0 or flag_index >= _flag_bodies.size():
+	if not _placement_active or _confirmed or _footprint_confirmed_for_entrance or flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
 	if _carrying_flag:
 		return "Pin" if flag_index == _carried_flag_index else ""
@@ -373,7 +411,7 @@ func get_flag_action(flag_index: int) -> String:
 
 
 func get_secondary_flag_action(flag_index: int) -> String:
-	if flag_index < 0 or flag_index >= _flag_bodies.size():
+	if _footprint_confirmed_for_entrance or flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
 	return "Confirm" if can_confirm_placement() else ""
 
@@ -437,17 +475,13 @@ func pin_anchor() -> bool:
 	_clear_forced_action()
 	set_meta("pin_rejection_count", _pin_rejection_count)
 	set_meta("placement_state", "four_corner_footprint_pinned")
-	_campus.call(
-		"set_building_placement_status",
-		"FOOTPRINT PLACED — the complete %s m × %s m rectangle fits inside the plot. Look at any flag to PICK; CONFIRM is available while the outline remains green."
-		% [str(_building_width_metres), str(_building_depth_metres)]
-	)
+	_campus.call("clear_building_placement_status")
 	_update_confirm_action_visibility()
 	return true
 
 
 func pick_flag(flag_index: int) -> bool:
-	if not _placement_active or _confirmed or _carrying_flag or not _anchor_pinned:
+	if not _placement_active or _confirmed or _footprint_confirmed_for_entrance or _carrying_flag or not _anchor_pinned:
 		return false
 	if flag_index < 0 or flag_index >= _flag_bodies.size():
 		return false
@@ -459,7 +493,7 @@ func pick_flag(flag_index: int) -> bool:
 	_update_carried_flag()
 	_apply_forced_pin_action()
 	set_meta("placement_state", "carrying_picked_corner_flag")
-	_campus.call("set_building_placement_status", "FLAG PICKED — only the selected flag remains visible. Walk to its new position and PIN; the other three corners will be recalculated from the configured width and depth.")
+	_campus.call("clear_building_placement_status")
 	_set_confirm_button_visible(false)
 	return true
 
@@ -479,7 +513,7 @@ func _get_looked_at_flag_index() -> int:
 
 
 func can_confirm_placement() -> bool:
-	return _placement_active and not _confirmed and not _carrying_flag and _anchor_pinned and _valid_footprint and _corners.size() == 4
+	return _placement_active and not _confirmed and not _footprint_confirmed_for_entrance and not _carrying_flag and _anchor_pinned and _valid_footprint and _corners.size() == 4
 
 
 func confirm_placement_for_current_target() -> bool:
@@ -491,11 +525,10 @@ func confirm_placement_for_current_target() -> bool:
 
 
 func confirm_placement(flag_index: int = -1) -> bool:
-	if not can_confirm_placement() or not is_instance_valid(_player):
-		return false
-	if flag_index < 0:
-		flag_index = _get_looked_at_flag_index()
-	if flag_index < 0 or flag_index >= _flag_bodies.size():
+	# The first confirmation freezes the accepted footprint and opens a second
+	# interaction stage. The final placement is emitted only after an entrance
+	# has been selected from one of the two width walls.
+	if not can_confirm_placement():
 		return false
 	_validation_result = _validate_footprint(_corners)
 	_valid_footprint = bool(_validation_result.get("ok", false))
@@ -504,13 +537,69 @@ func confirm_placement(flag_index: int = -1) -> bool:
 	if not _valid_footprint:
 		_set_confirm_button_visible(false)
 		var reason := str(_validation_result.get("reason", "The building footprint is not valid here."))
-		_campus.call("set_building_placement_status", "CANNOT CONFIRM — " + reason + " Pick any flag and reposition it.")
+		_campus.call("show_building_placement_alert", "FOOTPRINT NOT ACCEPTED", "The footprint is no longer valid. %s Move a flag and confirm the footprint again." % reason)
 		return false
-	_confirmed = true
-	_placement_active = false
+	_footprint_confirmed_for_entrance = true
 	_clear_forced_action()
 	for flag in _flag_bodies:
 		flag.collision_layer = 0
+	set_meta("placement_state", "choosing_entrance_wall")
+	set_meta("entrance_choice_active", true)
+	set_meta("entrance_wall_options", ["pink", "yellow"])
+	_set_confirm_button_visible(false)
+	_set_entrance_choice_visible(true)
+	_campus.call("clear_building_placement_status")
+	return true
+
+
+func _set_entrance_choice_visible(should_be_visible: bool) -> void:
+	if is_instance_valid(_campus) and _campus.has_method("set_building_entrance_choice_visible"):
+		_campus.call("set_building_entrance_choice_visible", should_be_visible)
+
+
+func is_entrance_choice_active() -> bool:
+	return _footprint_confirmed_for_entrance and not _confirmed
+
+
+func choose_entrance_wall(wall_color: String) -> bool:
+	if not is_entrance_choice_active():
+		return false
+	var normalized_color := wall_color.strip_edges().to_lower()
+	var selected_edge_index := -1
+	if normalized_color == "pink":
+		selected_edge_index = 0
+	elif normalized_color == "yellow":
+		selected_edge_index = 2
+	else:
+		return false
+
+	# Revalidate before accepting the choice so stale footprint geometry can
+	# never be committed as a building placement.
+	_validation_result = _validate_footprint(_corners)
+	_valid_footprint = bool(_validation_result.get("ok", false))
+	if not _valid_footprint:
+		_footprint_confirmed_for_entrance = false
+		set_meta("entrance_choice_active", false)
+		for flag in _flag_bodies:
+			flag.collision_layer = FLAG_COLLISION_LAYER
+		_set_flag_state_material()
+		_set_entrance_choice_visible(false)
+		_update_confirm_action_visibility()
+		_campus.call("show_building_placement_alert", "FOOTPRINT NO LONGER VALID", str(_validation_result.get("reason", "The building footprint is no longer valid.")) + " Reposition a flag and confirm again.")
+		return false
+
+	_selected_entrance_wall_color = normalized_color
+	var selected_wall: MeshInstance3D = _outline_segments[selected_edge_index]
+	var highlighted_material := (_wall_materials[selected_edge_index] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	highlighted_material.albedo_color.a = 0.52
+	highlighted_material.emission_energy_multiplier = 3.0
+	selected_wall.material_override = highlighted_material
+	selected_wall.set_meta("entrance_selected", true)
+	set_meta("selected_entrance_wall_color", normalized_color)
+	set_meta("selected_entrance_wall_edge_index", selected_edge_index)
+
+	var start_corner_index := int(selected_wall.get_meta("start_corner_index", 0))
+	var end_corner_index := int(selected_wall.get_meta("end_corner_index", 1))
 	var placement := {
 		"configuration": _configuration.duplicate(true),
 		"plot_id": str(_validation_result.get("plot_id", "")),
@@ -520,13 +609,28 @@ func confirm_placement(flag_index: int = -1) -> bool:
 		"building_depth_metres": _building_depth_metres,
 		"corners": _corners.duplicate(),
 		"picked_corner_index": _carried_flag_index,
+		"entrance_wall": normalized_color.capitalize(),
+		"entrance_wall_color": normalized_color,
+		"entrance_wall_index": selected_edge_index,
+		"entrance_wall_start_corner_index": start_corner_index,
+		"entrance_wall_end_corner_index": end_corner_index,
+		"entrance_wall_start": _corners[start_corner_index],
+		"entrance_wall_end": _corners[end_corner_index],
+		"entrance_wall_midpoint": (_corners[start_corner_index] + _corners[end_corner_index]) * 0.5,
+		"entrance_wall_width_metres": _corners[start_corner_index].distance_to(_corners[end_corner_index]),
 		"status": "placement_confirmed_waiting_for_construction_pipeline",
 		"construction_started": false
 	}
+	_confirmed = true
+	_placement_active = false
+	set_meta("entrance_choice_active", false)
 	set_meta("placement_state", "confirmed_waiting_for_construction_pipeline")
 	set_meta("last_confirmed_placement", placement)
+	for flag in _flag_bodies:
+		flag.collision_layer = 0
+	_clear_forced_action()
 	_set_confirm_button_visible(false)
-	_campus.call("set_building_placement_status", "PLACEMENT CONFIRMED — construction has not started.")
+	_set_entrance_choice_visible(false)
 	placement_confirmed.emit(placement)
 	set_process(false)
 	return true
@@ -534,6 +638,10 @@ func confirm_placement(flag_index: int = -1) -> bool:
 
 func get_corner_positions() -> Array[Vector3]:
 	return _corners.duplicate()
+
+
+func get_wall_nodes() -> Array[MeshInstance3D]:
+	return _outline_segments.duplicate()
 
 
 func get_flag_positions() -> Array[Vector3]:
@@ -565,6 +673,10 @@ func is_carrying_flag() -> bool:
 
 func is_placement_confirmed() -> bool:
 	return _confirmed
+
+
+func get_selected_entrance_wall_color() -> String:
+	return _selected_entrance_wall_color
 
 
 func get_validation_result() -> Dictionary:
