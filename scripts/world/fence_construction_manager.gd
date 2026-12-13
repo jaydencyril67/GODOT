@@ -504,7 +504,7 @@ func _set_old_group_progress(segment_index: int, visible_ratio: float) -> void:
 	_set_ordered_instance_range(
 		_old_posts, _old_post_transforms,
 		int(segment.get("post_start", 0)), int(segment.get("post_count", 0)),
-		clampf(removed_progress - 0.005, 0.0, 1.0),
+		removed_progress,
 		start, direction, length, direction, 0.72, 0.45, 2.2,
 		_old_post_visual_chunks.get(section_index) as MultiMeshInstance3D,
 		int(segment.get("post_plot_start", 0))
@@ -538,7 +538,14 @@ func _set_ordered_instance_range(
 	for index in range(safe_start, end_index):
 		var local_index := index - range_start
 		var next_transform := originals[index]
-		if instance == _old_pickets and _worker_removed_pickets.has(index):
+		# The coordinate-based demolition window intentionally leaves each
+		# component in place until the machine reaches it. At full completion,
+		# however, the terminal post/picket can sit beyond the last travel window
+		# because its centre is exactly at the segment endpoint. Explicitly
+		# collapse the complete edge so no wooden sliver survives at a corner.
+		if safe_progress >= 1.0:
+			next_transform = _collapsed_transform(originals[index])
+		elif instance == _old_pickets and _worker_removed_pickets.has(index):
 			if str(_worker_removed_pickets[index]) == "completed":
 				next_transform = _collapsed_transform(originals[index])
 			else:
