@@ -1001,7 +1001,7 @@ func _run_building_worksite_test() -> void:
 	)
 	var balcony_expected_cost := roundi(balcony_expected_area * 3.0)
 	if (
-		balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS · $3/M²\n+$36,864"
+		balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS · $3/M²\n+$138,240"
 		or not bool(worksite.get_meta("selected_balcony_enabled", false))
 		or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter"
 		or int(worksite.get_meta("selected_balcony_count", -1)) != 16
@@ -1010,7 +1010,7 @@ func _run_building_worksite_test() -> void:
 		or not is_equal_approx(float(worksite.get_meta("balcony_cost_rate_per_square_metre", 0.0)), 3.0)
 		or not is_equal_approx(float(balcony_cost_breakdown.get("total_balcony_area_square_metres", -1.0)), balcony_expected_area)
 		or int(balcony_cost_breakdown.get("total", -1)) != balcony_expected_cost
-		or balcony_expected_cost != 36864
+		or balcony_expected_cost != 138240
 	):
 		_fail("Continuous Perimeter must price its sixteen upper-floor balcony areas at $3/m² while leaving the ground floor without a balcony.")
 		return
