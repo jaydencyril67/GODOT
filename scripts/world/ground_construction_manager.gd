@@ -385,33 +385,36 @@ func _prepare_progressive_surface() -> void:
 	var campus_root := _sections_root.get_parent() if is_instance_valid(_sections_root) else null
 	if is_instance_valid(campus_root) and campus_root.has_method("set_plot_grass_render_enabled"):
 		campus_root.call("set_plot_grass_render_enabled", _active_plot_id, false)
-	var source := GroundLibraryScript.create_ground_image("natural_grass", IMAGE_WIDTH, IMAGE_HEIGHT)
-	if is_instance_valid(_grass_material) and _grass_material.albedo_texture is Texture2D:
-		var grass_image := (_grass_material.albedo_texture as Texture2D).get_image()
-		if grass_image != null and not grass_image.is_empty():
-			grass_image.resize(IMAGE_WIDTH, IMAGE_HEIGHT, Image.INTERPOLATE_LANCZOS)
-			source = grass_image
+	# Begin with the finish that is actually installed on this plot. The
+	# machines then paint the selected finish into that image along their swept
+	# routes, leaving every untouched part visually unchanged until reached.
+	var source_ground_id := str(_active_ground.get_meta("ground_type", "natural_grass"))
+	if not GroundLibraryScript.is_valid_ground(source_ground_id):
+		source_ground_id = "natural_grass"
+	var source_material := _active_ground.material_override as BaseMaterial3D
+	var source: Image
+	if is_instance_valid(source_material) and source_material.albedo_texture is Texture2D:
+		source = (source_material.albedo_texture as Texture2D).get_image()
+	if source == null or source.is_empty():
+		source = GroundLibraryScript.create_ground_image(source_ground_id, IMAGE_WIDTH, IMAGE_HEIGHT)
+	else:
+		source = source.duplicate()
+	source.resize(IMAGE_WIDTH, IMAGE_HEIGHT, Image.INTERPOLATE_LANCZOS)
 	var target := GroundLibraryScript.create_ground_image(_target_ground_id, IMAGE_WIDTH, IMAGE_HEIGHT)
 	var source_texture := ImageTexture.create_from_image(source)
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = source_texture
-	material.roughness = 0.94
+	material.roughness = source_material.roughness if is_instance_valid(source_material) else 0.94
+	material.metallic_specular = source_material.metallic_specular if is_instance_valid(source_material) else 0.0
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	material.uv1_scale = GroundLibraryScript.get_uv1_scale(_target_ground_id)
-	if _target_ground_id == "concrete_ground":
-		material.roughness = 0.98
-		material.metallic_specular = 0.16
-		material.set_meta("ground_surface_style", GroundLibraryScript.CONCRETE_SURFACE_STYLE)
-		material.set_meta("ground_texture_repeat", Vector2(GroundLibraryScript.CONCRETE_REPEAT_X, GroundLibraryScript.CONCRETE_REPEAT_Y))
-		material.set_meta("ground_render_strategy", GroundLibraryScript.CONCRETE_RENDER_STRATEGY)
-	elif _target_ground_id == "interlock_tiles":
-		material.roughness = 0.96
-		material.metallic_specular = 0.22
-		material.set_meta("ground_surface_style", "staggered_beveled_concrete_pavers")
-	material.set_meta("ground_type", _target_ground_id)
+	material.uv1_scale = source_material.uv1_scale if is_instance_valid(source_material) else GroundLibraryScript.get_uv1_scale(source_ground_id)
+	material.set_meta("ground_type", source_ground_id)
+	material.set_meta("ground_target_type", _target_ground_id)
+	material.set_meta("ground_transition_source_type", source_ground_id)
 	material.set_meta("ground_installation_in_progress", true)
 	_active_ground.material_override = material
-	_active_ground.set_meta("ground_type", "natural_grass")
+	_active_ground.set_meta("ground_type", source_ground_id)
+	_active_ground.set_meta("ground_transition_source_type", source_ground_id)
 	_active_ground.set_meta("ground_target_type", _target_ground_id)
 	_active_ground.set_meta("ground_installation_in_progress", true)
 	_surface_images[_active_plot_id] = source
