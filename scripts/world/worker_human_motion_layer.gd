@@ -57,7 +57,7 @@ func _cache_bones() -> void:
 			_bones["hips"] = i
 		elif _side(name) != "":
 			var side := _side(name)
-			if name.contains("upperarm") or name.ends_with("arm" + side.substr(0, 1)):
+			if name.contains("upperarm") or name.ends_with("leftarm") or name.ends_with("rightarm") or name.ends_with("arml") or name.ends_with("armr"):
 				_bones["upperarm_" + side] = i
 			elif name.contains("lowerarm") or name.contains("forearm"):
 				_bones["lowerarm_" + side] = i
