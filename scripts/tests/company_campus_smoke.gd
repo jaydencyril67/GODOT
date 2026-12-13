@@ -1181,6 +1181,29 @@ func _run_test() -> void:
 	if jump_button == null or bend_button == null or interaction_button == null or interaction_manager == null:
 		_fail("Campus is missing the Test Factory JUMP, BEND, or contextual interaction controls.")
 		return
+	# Exercise the same campus action resolver and handler used by the player's
+	# camera-aimed interaction button, not only the gate manager in isolation.
+	owned_gate_manager.call("configure_state", {"LAND-01":"standard"}, {}, 1577836800.0)
+	await process_frame
+	var player_gate := owned_gate_assets.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
+	var player_gate_target := player_gate.get_node_or_null("GateInteractionFront") as Area3D if player_gate != null else null
+	if player_gate_target == null or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Close":
+		_fail("The campus contextual interaction resolver did not expose Close when the player targets an installed open gate.")
+		return
+	if not bool(campus.call("_handle_campus_world_interaction", player_gate_target)) or str(player_gate.get_meta("gate_state", "")) != "closing":
+		_fail("The campus contextual interaction handler did not start the gate closing animation.")
+		return
+	await create_timer(0.70).timeout
+	if str(player_gate.get_meta("gate_state", "")) != "closed" or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Open":
+		_fail("Using the campus interaction button did not close the gate and change the next action to Open.")
+		return
+	if not bool(campus.call("_handle_campus_world_interaction", player_gate_target)) or str(player_gate.get_meta("gate_state", "")) != "opening":
+		_fail("The campus contextual interaction handler did not start the gate opening animation.")
+		return
+	await create_timer(0.70).timeout
+	if str(player_gate.get_meta("gate_state", "")) != "open" or str(campus.call("_get_campus_world_interaction_action", player_gate_target)) != "Close":
+		_fail("Using the campus interaction button did not reopen the gate and restore Close as the next action.")
+		return
 	if not bool(bend_button.get_meta("tap_to_toggle_bend", false)) or str(player.get_meta("jump_control", "")) != "tap_when_grounded":
 		_fail("Campus player action metadata does not match the Test Factory controls.")
 		return
