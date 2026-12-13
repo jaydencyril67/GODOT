@@ -874,6 +874,13 @@ func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) 
 
 
 func show_building_placement_alert(title_text: String, message_text: String) -> void:
+	var alert_count := int(get_meta("building_placement_alert_count", 0)) + 1
+	set_meta("building_placement_alert_count", alert_count)
+	set_meta("last_building_placement_alert", {
+		"title": title_text,
+		"message": message_text,
+		"count": alert_count
+	})
 	building_placement_alert_requested.emit(title_text, message_text)
 
 
