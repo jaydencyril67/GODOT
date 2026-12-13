@@ -51,8 +51,6 @@ var _patrol_waypoint_index := 0
 var _patrol_state := "waiting"
 var _action_state := "waiting"
 var _patrol_rng := RandomNumberGenerator.new()
-var _patrol_direction := 1
-var _last_patrol_waypoint_index := -1
 var _social_partner_instance_id := 0
 var _social_phase := ""
 var _social_timer := 0.0
@@ -127,7 +125,6 @@ func initialize(
 ) -> void:
 	_worker_index = worker_index
 	_patrol_rng.randomize()
-	_patrol_direction = -1 if _patrol_rng.randf() < 0.5 else 1
 	_profile = profile.duplicate(true)
 	_worker_model = worker_model
 	# Stagger LOD checks and update work so the crew does not spike together.
@@ -245,8 +242,6 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 		return
 
 	_patrol_waypoint_index = wrapi(start_index, 0, _patrol_waypoints.size())
-	_last_patrol_waypoint_index = -1
-	_patrol_direction = -1 if _patrol_rng.randf() < 0.5 else 1
 	_social_partner_instance_id = 0
 	_social_phase = ""
 	_social_timer = 0.0
@@ -1240,7 +1235,7 @@ func _get_observation_duration() -> float:
 	return _patrol_rng.randf_range(3.0, 6.4)
 
 
-func _get_next_construction_roam_target() -> Vector3:
+func _get_next_local_roam_target() -> Vector3:
 	var current_offset := global_position - _construction_roam_center
 	current_offset.y = 0.0
 	for attempt in range(14):
@@ -1287,7 +1282,7 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 
 func _start_next_patrol_leg() -> void:
 	if _construction_roam_mode or _station_roam_mode:
-		_patrol_target_position = _get_next_construction_roam_target()
+		_patrol_target_position = _get_next_local_roam_target()
 		_patrol_fence_target = _roam_inspection_target
 		_patrol_outward = _roam_safe_outward
 		_has_cached_movement_target = false
@@ -1300,32 +1295,9 @@ func _start_next_patrol_leg() -> void:
 		set_physics_process(true)
 		return
 
-	if _patrol_waypoints.size() < 2:
-		_begin_fence_observation()
-		return
-
-	# Keep travelling along the perimeter, but vary direction and stride.
-	# Workers no longer replay the exact same forward/backward sequence.
-	var previous_index := _patrol_waypoint_index
-	var next_index := previous_index
-	for attempt in range(_patrol_waypoints.size()):
-		if _patrol_rng.randf() < 0.14:
-			_patrol_direction *= -1
-		var stride := 1 if _patrol_rng.randf() < 0.82 else 2
-		next_index = wrapi(previous_index + _patrol_direction * stride, 0, _patrol_waypoints.size())
-		if next_index != previous_index and (_patrol_waypoints.size() <= 2 or next_index != _last_patrol_waypoint_index):
-			break
-	_last_patrol_waypoint_index = previous_index
-	_patrol_waypoint_index = next_index
-	_apply_current_waypoint()
-	_has_cached_movement_target = false
-	_avoidance_refresh_timer = 0.0
-	_patrol_state = "walking"
-	_action_state = "walking"
-	_at_workstation = false
-	_measured_walk_speed = 0.0
-	_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
-	set_physics_process(true)
+	# All assigned patrols now use a bounded local work zone. Do not fall
+	# back to the old full-perimeter loop if a route is temporarily unavailable.
+	_begin_fence_observation()
 
 
 func _face_target(target: Vector3, turn_weight: float) -> void:
