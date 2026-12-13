@@ -5,10 +5,10 @@ const GateConstructionManagerScript = preload("res://scripts/world/owned_plot_ga
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GATES := [
-	{"id":"standard","price":10000,"days":15},
-	{"id":"modern","price":15000,"days":20},
-	{"id":"premium","price":24000,"days":25},
-	{"id":"high_security","price":35000,"days":30}
+	{"id":"standard","price":5000,"days":15},
+	{"id":"modern","price":8000,"days":20},
+	{"id":"premium","price":12000,"days":25},
+	{"id":"high_security","price":15000,"days":30}
 ]
 
 
@@ -28,7 +28,7 @@ func _run_test() -> void:
 			_fail("The gate asset library is missing " + str(expected["id"]) + ".")
 			return
 		if int(design.get("price", -1)) != int(expected["price"]):
-			_fail("The " + str(expected["id"]) + " gate price does not match its approved USD price.")
+			_fail("The " + str(expected["id"]) + " gate price does not match its approved game price.")
 			return
 		if int(design.get("duration_days", -1)) != int(expected["days"]):
 			_fail("The " + str(expected["id"]) + " gate installation duration is incorrect.")
