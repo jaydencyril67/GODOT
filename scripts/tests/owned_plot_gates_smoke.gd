@@ -284,7 +284,10 @@ func _run_test() -> void:
 					observed_standing[worker_index] = true
 				elif worker_state == "walking":
 					observed_walking[worker_index] = true
-				elif worker_state == "discussing":
+				elif worker_state == "walking_to_discussion":
+					# Approaching a colleague is a walking transition, not an invalid pose.
+					observed_walking[worker_index] = true
+				elif worker_state in ["waiting_for_discussion_partner", "discussing"]:
 					observed_discussing[worker_index] = true
 				else:
 					invalid_worker_state = worker_state
