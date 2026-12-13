@@ -26,10 +26,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install Godot 4.7.2
+      - name: Install Godot 4.8.0
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: false
 
@@ -82,7 +82,7 @@ jobs:
           )
 
           echo "Found ${#scripts[@]} GDScript files."
-          echo "Checking every script with Godot 4.7.2."
+          echo "Checking every script with Godot 4.8.0."
 
           for script in "${scripts[@]}"; do
             relative_path="${script#./}"
