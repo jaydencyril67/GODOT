@@ -23,7 +23,7 @@ const WORKER_RENDER_REAPPEAR_DISTANCE := 126.0
 const NEAR_POSE_INTERVAL := 1.0 / 20.0
 const MID_POSE_INTERVAL := 1.0 / 10.0
 const FAR_POSE_INTERVAL := 1.0 / 4.0
-const DISTANT_POSE_INTERVAL := 0.75
+const DISTANT_POSE_INTERVAL := 0.50
 const AVOIDANCE_REFRESH_INTERVAL := 0.12
 
 var _worker_index := 0
@@ -35,6 +35,7 @@ var _animation_player: AnimationPlayer
 var _walk_animation_name := ""
 var _idle_animation_name := ""
 var _active_animation_name := ""
+var _worker_animation_clips: Dictionary = {}
 var _bone_indices: Dictionary = {}
 var _bone_rest_rotations: Dictionary = {}
 var _bone_rest_positions: Dictionary = {}
@@ -147,6 +148,11 @@ func initialize(
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
 		_cache_worker_animations()
+		set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
+		set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
+		set_meta("worker_visual_height_metres", float(_worker_model.get_meta("worker_normalized_height_metres", 1.78)) * height_scale)
+		set_meta("worker_source_height_metres", float(_worker_model.get_meta("worker_source_height_metres", 0.0)))
+		set_meta("worker_height_normalization_factor", float(_worker_model.get_meta("worker_height_normalization_factor", 1.0)))
 		set_meta("finger_grip_bone_count", 0)
 		set_meta("finger_grip_animation_enabled", false)
 		set_meta("integrated_head_protection", bool(_worker_model.get_meta("integrated_head_protection", false)))
@@ -780,36 +786,39 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 		"standing_looking_at_gate", "standing_at_worksite":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_face_target(_gate_look_target, clampf(delta * 2.8, 0.0, 1.0))
-			if pose_delta > 0.0:
+			if pose_delta > 0.0 and not _advance_worker_animation(_get_idle_animation_for_worker(), pose_delta, 1.0):
 				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
 				_begin_gate_approach()
 		"walking_to_materials", "walking_to_gate", "carrying_material_to_site", "walking_back_to_standby":
-			if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
-				if _measured_walk_speed > 0.06:
-					var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.18)
-					_play_worker_animation(_walk_animation_name, speed_ratio)
-					if pose_delta > 0.0:
-						_animation_player.advance(pose_delta)
-				else:
-					_stop_walk_animation()
-			elif pose_delta > 0.0 and _measured_walk_speed > 0.06:
-				_apply_procedural_walk_pose()
+			var walk_clip := _get_walk_animation_for_worker()
+			if _action_state == "carrying_material_to_site":
+				if _task_is_cart and _worker_animation_clips.has("push_loop"):
+					walk_clip = str(_worker_animation_clips["push_loop"])
+				elif _worker_animation_clips.has("walk_carry_loop"):
+					walk_clip = str(_worker_animation_clips["walk_carry_loop"])
+			if _measured_walk_speed > 0.06:
+				var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.18)
+				var native_walk_active := _advance_worker_animation(walk_clip, pose_delta, speed_ratio)
+				if not native_walk_active and pose_delta > 0.0:
+					_apply_procedural_walk_pose()
+			else:
+				_stop_walk_animation()
 			if _action_state == "carrying_material_to_site":
 				_animate_task_cart(delta)
-				if pose_delta > 0.0:
+				if pose_delta > 0.0 and not _worker_animation_clips.has("walk_carry_loop") and not _worker_animation_clips.has("push_loop"):
 					_apply_material_carry_pose()
 		"collecting_material":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_face_target(_task_pickup_position + Vector3.UP * 0.8, clampf(delta * 3.0, 0.0, 1.0))
-			if pose_delta > 0.0:
+			if pose_delta > 0.0 and not _advance_worker_animation(str(_worker_animation_clips.get("crouch_idle_loop", "")), pose_delta, 1.0):
 				_apply_material_reach_pose()
 			if _patrol_timer <= 0.0:
 				_begin_material_carry()
 		"placing_material":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_face_target(_task_target_position, clampf(delta * 3.0, 0.0, 1.0))
-			if pose_delta > 0.0:
+			if pose_delta > 0.0 and not _advance_worker_animation(str(_worker_animation_clips.get("interact", "")), pose_delta, 1.0):
 				_apply_material_place_pose()
 			if _patrol_timer <= 0.0:
 				_finish_material_placement()
@@ -817,7 +826,7 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_task_animation_phase += delta * 7.2
 			_face_target(_task_target_position, clampf(delta * 2.6, 0.0, 1.0))
-			if pose_delta > 0.0:
+			if pose_delta > 0.0 and not _advance_worker_animation(str(_worker_animation_clips.get("fixing_kneeling", "")), pose_delta, 1.0):
 				_apply_tool_work_pose(_task_animation_phase)
 			_animate_task_tool(delta)
 			if _patrol_timer <= 0.0:
@@ -825,7 +834,7 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 		"standing_inspecting_gate":
 			_patrol_timer = maxf(_patrol_timer - delta, 0.0)
 			_face_target(_task_target_position, clampf(delta * 2.8, 0.0, 1.0))
-			if pose_delta > 0.0:
+			if pose_delta > 0.0 and not _advance_worker_animation(str(_worker_animation_clips.get("interact", "")), pose_delta, 1.0):
 				_apply_work_ready_pose()
 			if _patrol_timer <= 0.0:
 				if _task_items_placed >= _task_max_materials:
@@ -1424,7 +1433,8 @@ func _process(delta: float) -> void:
 	# Accumulated time preserves task durations and production state transitions.
 	var update_delta := _worker_update_accumulator
 	_worker_update_accumulator = 0.0
-	var pose_delta := update_delta if _worker_lod_tier != "distant" else 0.0
+	# Keep visible distant workers alive at a lightweight 2 Hz pose budget.
+	var pose_delta := update_delta
 
 	if _gate_work_mode:
 		_process_gate_work_cycle(update_delta, pose_delta)
@@ -1434,32 +1444,19 @@ func _process(delta: float) -> void:
 		_patrol_timer = maxf(_patrol_timer - update_delta, 0.0)
 		_face_target(_patrol_fence_target, clampf(update_delta * 3.5, 0.0, 1.0))
 		if pose_delta > 0.0:
-			if is_instance_valid(_animation_player) and not _idle_animation_name.is_empty():
-				_play_worker_animation(_idle_animation_name, 1.0)
-				_animation_player.advance(pose_delta)
-			else:
+			if not _advance_worker_animation(_get_idle_animation_for_worker(), pose_delta, 1.0):
 				_apply_patrol_idle_pose()
 		if _patrol_timer <= 0.0:
 			_start_next_patrol_leg()
 		return
 
 	if _patrol_state == "walking":
-		if _worker_lod_tier == "distant":
-			# Freeze the rig at a neutral pose; world-space movement and collision
-			# continue independently at the regular physics rate.
-			if not _active_animation_name.is_empty():
-				_stop_walk_animation()
-			return
-		if is_instance_valid(_animation_player) and not _walk_animation_name.is_empty():
-			if _measured_walk_speed > 0.06:
-				var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.28)
-				_play_worker_animation(_walk_animation_name, speed_ratio)
-				if pose_delta > 0.0:
-					_animation_player.advance(pose_delta)
-			else:
-				_stop_walk_animation()
-		elif pose_delta > 0.0 and _measured_walk_speed > 0.06:
-			_apply_procedural_walk_pose()
+		if _measured_walk_speed > 0.06:
+			var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.28)
+			if not _advance_worker_animation(_get_walk_animation_for_worker(), pose_delta, speed_ratio) and pose_delta > 0.0:
+				_apply_procedural_walk_pose()
+		else:
+			_stop_walk_animation()
 		return
 
 
@@ -1599,6 +1596,7 @@ func _cache_worker_animations() -> void:
 	_walk_animation_name = ""
 	_idle_animation_name = ""
 	_active_animation_name = ""
+	_worker_animation_clips.clear()
 	if not is_instance_valid(_animation_player):
 		return
 
@@ -1609,17 +1607,24 @@ func _cache_worker_animations() -> void:
 		if separator_index >= 0:
 			short_name = short_name.substr(separator_index + 1)
 		short_name = short_name.to_lower()
-		if short_name == "walk":
-			_walk_animation_name = str(animation_name)
-		elif short_name == "idle":
-			_idle_animation_name = str(animation_name)
-	for animation_name in [_walk_animation_name, _idle_animation_name]:
-		if animation_name.is_empty():
+		if short_name in ["rest", "reset"]:
 			continue
 		var animation := _animation_player.get_animation(animation_name)
-		if animation != null:
+		if animation == null or animation.get_track_count() <= 0 or animation.length <= 0.0:
+			continue
+		_worker_animation_clips[short_name] = str(animation_name)
+		if short_name.ends_with("_loop"):
 			animation.loop_mode = Animation.LOOP_LINEAR
 
+	_walk_animation_name = str(_worker_animation_clips.get("walk_loop", _worker_animation_clips.get("walk", "")))
+	_idle_animation_name = str(_worker_animation_clips.get("idle_loop", _worker_animation_clips.get("idle", "")))
+	var catalog_names := PackedStringArray()
+	for clip_name in _worker_animation_clips.keys():
+		catalog_names.append(str(clip_name))
+	catalog_names.sort()
+	set_meta("worker_animation_catalog", ",".join(catalog_names))
+	set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
+	set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("worker_idle_animation", _idle_animation_name)
 	set_meta("worker_animation_process_mode", "manual_advance")
@@ -1661,16 +1666,12 @@ func _apply_distance_lod(distance: float) -> void:
 		elif distance <= WORKER_RENDER_REAPPEAR_DISTANCE:
 			_visual_root.visible = true
 
-	if _worker_lod_tier == "distant":
+	if distance >= WORKER_RENDER_DISTANCE:
 		if is_instance_valid(_animation_player) and _animation_player.is_playing():
 			_animation_player.stop()
 			_active_animation_name = ""
 			if is_instance_valid(_skeleton):
 				_skeleton.reset_bone_poses()
-				if _gate_work_mode:
-					_apply_work_ready_pose()
-				else:
-					_apply_patrol_idle_pose()
 
 	set_meta("worker_lod_tier", _worker_lod_tier)
 	set_meta("worker_animation_step_hz", roundi(1.0 / _pose_update_interval))
@@ -1678,14 +1679,38 @@ func _apply_distance_lod(distance: float) -> void:
 	set_meta("worker_rig_visible", is_instance_valid(_visual_root) and _visual_root.visible)
 
 
+func _get_idle_animation_for_worker() -> String:
+	if _worker_index % 3 == 0 and _worker_animation_clips.has("idle_talking_loop"):
+		return str(_worker_animation_clips["idle_talking_loop"])
+	return _idle_animation_name
+
+
+func _get_walk_animation_for_worker() -> String:
+	if _worker_index % 4 == 0 and _worker_animation_clips.has("walk_formal_loop"):
+		return str(_worker_animation_clips["walk_formal_loop"])
+	return _walk_animation_name
+
+
+func _advance_worker_animation(animation_name: String, pose_delta: float, playback_speed: float = 1.0) -> bool:
+	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
+		return false
+	_play_worker_animation(animation_name, playback_speed)
+	if pose_delta > 0.0:
+		_animation_player.advance(pose_delta)
+	set_meta("worker_active_animation", animation_name)
+	set_meta("worker_animation_play_count", int(get_meta("worker_animation_play_count", 0)) + 1)
+	return true
+
+
 func _play_worker_animation(animation_name: String, playback_speed: float) -> void:
-	if not is_instance_valid(_animation_player) or animation_name.is_empty():
+	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
 		return
 	if _active_animation_name == animation_name and _animation_player.is_playing():
 		_animation_player.speed_scale = playback_speed
 		return
 	_animation_player.play(animation_name, -1.0, playback_speed)
 	_active_animation_name = animation_name
+	set_meta("worker_active_animation", animation_name)
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
