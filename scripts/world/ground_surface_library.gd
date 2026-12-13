@@ -92,6 +92,9 @@ static func _make_periodic_noise_grid(grid_cells: int, seed_value: int) -> Packe
 				2147483647
 			)
 			hash_value = posmod(hash_value * 48271 + 1, 2147483647)
+			# Quadratic mixing breaks directional patterns in the coordinate hash.
+			# The products remain within signed 64-bit range before modulo reduction.
+			hash_value = posmod(hash_value * hash_value + hash_value * 31 + 19, 2147483647)
 			values[y * grid_cells + x] = float(hash_value) / 1073741823.5 - 1.0
 	return values
 
