@@ -4,6 +4,7 @@ const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_prof
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const WorkerCharacterScene: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
+const RealisticHumanCharacterScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 
 
 func _initialize() -> void:
@@ -12,6 +13,8 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	if not _test_worker_glb_integrity():
+		return
+	if not await _test_worker_runtime_setup():
 		return
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
 	if profiles.size() != 10:
@@ -316,7 +319,7 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_native_clips":
 		_fail("Workers must use the mobile camera-distance-aware animation and processing budget.")
 		return
-	if str(worker.get_meta("worker_animation_rates_hz", "")) != "20_near_10_mid_4_far_1_distant":
+	if str(worker.get_meta("worker_animation_rates_hz", "")) != "20_near_10_mid_4_far_2_distant":
 		_fail("Workers must use the reduced near, mid, far and distant animation rates.")
 		return
 	if not is_equal_approx(float(worker.get_meta("worker_avoidance_refresh_interval_seconds", 0.0)), 0.12):
@@ -614,12 +617,132 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | native_walk_and_idle_clips=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height=verified | all_20_native_clips=verified | task_animation_mapping=verified | distant_animation_lod=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_body_builds.size()
 	])
 	world.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _test_worker_runtime_setup() -> bool:
+	var loader := RealisticHumanCharacterScene.instantiate() as Node3D
+	if not is_instance_valid(loader):
+		_fail("The shared realistic worker loader scene could not be instantiated.")
+		return false
+	loader.set("start_on_ready", false)
+	root.add_child(loader)
+	loader.call("begin_loading")
+	if not bool(loader.call("is_loaded")):
+		_fail("The shared worker loader did not complete local asset preparation.")
+		loader.queue_free()
+		return false
+
+	var profile := FenceWorkerProfilesScript.get_profile(0)
+	var worker_model := loader.call("create_variant", profile) as Node3D
+	if not is_instance_valid(worker_model):
+		_fail("The shared loader could not create a normalized human worker variant.")
+		loader.queue_free()
+		return false
+	var model_height := _measure_worker_mesh_height(worker_model)
+	if absf(model_height - 1.78) > 0.025:
+		_fail("The worker model must normalize to 1.78 m; measured %.3f m." % model_height)
+		worker_model.queue_free()
+		loader.queue_free()
+		return false
+
+	var actor := FenceWorkerActorScript.new() as CharacterBody3D
+	if not is_instance_valid(actor):
+		_fail("The normalized worker actor could not be created.")
+		worker_model.queue_free()
+		loader.queue_free()
+		return false
+	actor.call("initialize", worker_model, profile, 0, root)
+	root.add_child(actor)
+	var actor_height := _measure_worker_mesh_height(actor)
+	var expected_actor_height := 1.78 * float(profile.get("height_scale", 1.0))
+	if absf(actor_height - expected_actor_height) > 0.03:
+		_fail("The worker actor height must follow the player-scale profile; expected %.3f m, measured %.3f m." % [expected_actor_height, actor_height])
+		actor.queue_free()
+		loader.queue_free()
+		return false
+
+	if int(actor.get_meta("worker_animation_catalog_count", 0)) != 20 or not bool(actor.get_meta("worker_native_animation_library_ready", false)):
+		_fail("Each campus worker must receive all 20 native animation clips.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var animation_player := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if not is_instance_valid(animation_player):
+		_fail("The campus worker has no native AnimationPlayer.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var animation_clips: Dictionary = actor.get("_worker_animation_clips")
+	var expected_clips := [
+		"consume", "crouch_idle_loop", "death01", "driving_loop", "farm_harvest",
+		"farm_plantseed", "fixing_kneeling", "idle_loop", "idle_talking_loop",
+		"interact", "jump_land", "jump_start", "push_loop", "sitting_enter",
+		"sitting_exit", "sitting_idle_loop", "sitting_talking_loop",
+		"walk_carry_loop", "walk_formal_loop", "walk_loop"
+	]
+	for clip_name in expected_clips:
+		if not animation_clips.has(clip_name) or not animation_player.has_animation(str(animation_clips[clip_name])):
+			_fail("The campus worker is missing a playable native clip: %s." % clip_name)
+			actor.queue_free()
+			loader.queue_free()
+			return false
+
+	for clip_name in ["idle_loop", "idle_talking_loop", "walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
+		if not actor.call("_advance_worker_animation", str(animation_clips[clip_name]), 0.05, 1.0):
+			_fail("The campus worker could not start its native state animation: %s." % clip_name)
+			actor.queue_free()
+			loader.queue_free()
+			return false
+		if animation_player.current_animation != StringName(str(animation_clips[clip_name])) or not animation_player.is_playing():
+			_fail("The campus worker did not actively play the requested native animation: %s." % clip_name)
+			actor.queue_free()
+			loader.queue_free()
+			return false
+
+	actor.queue_free()
+	loader.queue_free()
+	await process_frame
+	return true
+
+
+func _measure_worker_mesh_height(root_node: Node3D) -> float:
+	var bounds := {
+		"minimum": Vector3(INF, INF, INF),
+		"maximum": Vector3(-INF, -INF, -INF),
+		"has_mesh": false
+	}
+	_collect_worker_mesh_bounds(root_node, Transform3D.IDENTITY, bounds)
+	if not bool(bounds.get("has_mesh", false)):
+		return 0.0
+	var minimum: Vector3 = bounds["minimum"]
+	var maximum: Vector3 = bounds["maximum"]
+	return maxf(maximum.y - minimum.y, 0.0)
+
+
+func _collect_worker_mesh_bounds(node: Node, parent_transform: Transform3D, bounds: Dictionary) -> void:
+	var accumulated_transform := parent_transform
+	if node is Node3D:
+		accumulated_transform = parent_transform * (node as Node3D).transform
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		var local_bounds := (node as MeshInstance3D).get_aabb()
+		if local_bounds.size.length_squared() > 0.000001:
+			for x in [local_bounds.position.x, local_bounds.end.x]:
+				for y in [local_bounds.position.y, local_bounds.end.y]:
+					for z in [local_bounds.position.z, local_bounds.end.z]:
+						var point := accumulated_transform * Vector3(x, y, z)
+						var current_minimum: Vector3 = bounds["minimum"]
+						var current_maximum: Vector3 = bounds["maximum"]
+						bounds["minimum"] = current_minimum.min(point)
+						bounds["maximum"] = current_maximum.max(point)
+						bounds["has_mesh"] = true
+	for child in node.get_children():
+		_collect_worker_mesh_bounds(child, accumulated_transform, bounds)
 
 
 func _test_worker_glb_integrity() -> bool:
@@ -654,11 +777,11 @@ func _test_worker_glb_integrity() -> bool:
 			_fail("Worker.glb contains an empty or invalid animation: %s" % str(animation_name))
 			return false
 		clip_count += 1
-		has_walk_animation = has_walk_animation or short_name.to_lower() == "walk"
-		has_idle_animation = has_idle_animation or short_name.to_lower() == "idle"
+		has_walk_animation = has_walk_animation or short_name.to_lower() in ["walk_loop", "walk_formal_loop", "walk"]
+		has_idle_animation = has_idle_animation or short_name.to_lower() in ["idle_loop", "idle"]
 	if clip_count != 20 or not has_walk_animation or not has_idle_animation:
 		worker.free()
-		_fail("Worker.glb must contain 20 clips including imported walk and idle animations.")
+		_fail("Worker.glb must contain 20 playable clips including imported walk_loop and idle_loop.")
 		return false
 	var skinned_mesh := _find_worker_skinned_mesh(worker)
 	if skinned_mesh == null:
