@@ -618,7 +618,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS · $120,000" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS · $204,000" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Applying Rooms per Floor must update the selected configuration without rebuilding early.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
