@@ -137,6 +137,9 @@ var jump_button: Button
 var bend_button: Button
 var world_interaction_button: Button
 var building_placement_confirm_button: Button
+var building_entrance_pink_button: Button
+var building_entrance_yellow_button: Button
+var building_entrance_hint_label: Label
 var world_interaction_manager: Node
 var interaction_proximity_sensor: Area3D
 var sprint_requested := false
@@ -734,6 +737,51 @@ func _build_world_interaction_button(root: Control) -> void:
 	building_placement_confirm_button.pressed.connect(_on_building_placement_confirm_button_pressed)
 	root.add_child(building_placement_confirm_button)
 
+	building_entrance_hint_label = Label.new()
+	building_entrance_hint_label.name = "BuildingEntranceChoiceHint"
+	building_entrance_hint_label.text = "CHOOSE ENTRANCE WALL\nTAP PINK OR YELLOW"
+	building_entrance_hint_label.visible = false
+	building_entrance_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	building_entrance_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	building_entrance_hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	building_entrance_hint_label.offset_left = -220.0
+	building_entrance_hint_label.offset_top = -86.0
+	building_entrance_hint_label.offset_right = -18.0
+	building_entrance_hint_label.offset_bottom = -48.0
+	building_entrance_hint_label.add_theme_font_size_override("font_size", 10)
+	building_entrance_hint_label.add_theme_color_override("font_color", Color("#F2F7FF"))
+	building_entrance_hint_label.add_theme_color_override("font_shadow_color", Color("#07121B"))
+	building_entrance_hint_label.add_theme_constant_override("shadow_offset_x", 1)
+	building_entrance_hint_label.add_theme_constant_override("shadow_offset_y", 1)
+	building_entrance_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	building_entrance_hint_label.set_meta("control_side", "right")
+	building_entrance_hint_label.set_meta("placement_instruction", true)
+	root.add_child(building_entrance_hint_label)
+
+	building_entrance_pink_button = _make_building_entrance_choice_button(
+		"BuildingEntrancePinkButton",
+		"PINK",
+		Color("#7C2459"),
+		Color("#FF72C4"),
+		"Choose the Pink width wall as the building's main entrance.",
+		-194.0,
+		-112.0
+	)
+	building_entrance_pink_button.pressed.connect(_on_building_entrance_wall_button_pressed.bind("pink"))
+	root.add_child(building_entrance_pink_button)
+
+	building_entrance_yellow_button = _make_building_entrance_choice_button(
+		"BuildingEntranceYellowButton",
+		"YELLOW",
+		Color("#755F1C"),
+		Color("#FFE16A"),
+		"Choose the Yellow width wall as the building's main entrance.",
+		-106.0,
+		-24.0
+	)
+	building_entrance_yellow_button.pressed.connect(_on_building_entrance_wall_button_pressed.bind("yellow"))
+	root.add_child(building_entrance_yellow_button)
+
 	world_interaction_manager = WorldInteractionManagerScript.new()
 	world_interaction_manager.name = "WorldInteractionManager"
 	world_interaction_manager.set_meta("single_active_context_action", true)
@@ -756,6 +804,72 @@ func set_building_placement_confirm_visible(should_be_visible: bool) -> void:
 	if is_instance_valid(building_placement_confirm_button):
 		building_placement_confirm_button.visible = should_be_visible
 		building_placement_confirm_button.disabled = not should_be_visible
+
+
+func _make_building_entrance_choice_button(
+	node_name: String,
+	caption: String,
+	background_color: Color,
+	border_color: Color,
+	hint: String,
+	left_offset: float,
+	right_offset: float
+) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.visible = false
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(82.0, 82.0)
+	button.size = Vector2(82.0, 82.0)
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	button.offset_left = left_offset
+	button.offset_top = -41.0
+	button.offset_right = right_offset
+	button.offset_bottom = 41.0
+	button.tooltip_text = hint
+	button.set_meta("contextual_interaction_button", true)
+	button.set_meta("control_side", "right")
+	button.set_meta("round_action_button", true)
+	button.set_meta("matches_movement_action_button_size", true)
+	button.set_meta("entrance_wall_choice", caption.to_lower())
+	button.set_meta("touch_input_isolated_to_button_bounds", true)
+	_style_player_action_button(button)
+	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_stylebox_override("normal", _make_entrance_choice_style(background_color.darkened(0.10), border_color))
+	button.add_theme_stylebox_override("hover", _make_entrance_choice_style(background_color.lightened(0.12), border_color))
+	button.add_theme_stylebox_override("pressed", _make_entrance_choice_style(background_color.lightened(0.28), border_color))
+	return button
+
+
+func _make_entrance_choice_style(background_color: Color, border_color: Color) -> StyleBoxFlat:
+	var style := _make_player_action_style(background_color)
+	style.border_color = border_color
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(48)
+	return style
+
+
+func set_building_entrance_choice_visible(should_be_visible: bool) -> void:
+	for button in [building_entrance_pink_button, building_entrance_yellow_button]:
+		if is_instance_valid(button):
+			button.visible = should_be_visible
+			button.disabled = not should_be_visible
+	if is_instance_valid(building_entrance_hint_label):
+		building_entrance_hint_label.visible = should_be_visible
+	if is_instance_valid(world_interaction_manager) and world_interaction_manager.has_method("set_interaction_suppressed"):
+		world_interaction_manager.call("set_interaction_suppressed", should_be_visible)
+	set_meta("building_entrance_choice_visible", should_be_visible)
+
+
+func _on_building_entrance_wall_button_pressed(wall_color: String) -> void:
+	if not is_instance_valid(building_placement_manager):
+		set_building_entrance_choice_visible(false)
+		return
+	if building_placement_manager.has_method("choose_entrance_wall"):
+		building_placement_manager.call("choose_entrance_wall", wall_color)
 
 
 func _on_building_placement_confirm_button_pressed() -> void:
@@ -1014,6 +1128,7 @@ func _get_building_footprint_obstruction_reason(corners: Array) -> String:
 	return ""
 
 func begin_building_placement(configuration: Dictionary) -> void:
+	set_building_entrance_choice_visible(false)
 	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(world_interaction_manager):
 		push_error("[Campus] Cannot begin building placement before the first-person controller is ready.")
 		return
