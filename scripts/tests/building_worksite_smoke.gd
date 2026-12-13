@@ -404,19 +404,35 @@ func _run_building_worksite_test() -> void:
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
+	var preview_cost_label := worksite.find_child("BuildingPreviewLiveCost", true, false) as Label
+	var initial_total_cost := int(worksite.get_meta("building_total_cost", -1))
+	var expected_preview_cost_text := "TOTAL BUILDING COST · $%s" % str(worksite.call("_format_building_cost", initial_total_cost))
+	if preview_cost_label == null or initial_total_cost < 0 or preview_cost_label.text != expected_preview_cost_text:
+		_fail("The 3D preview must contain the single total-building-cost display and keep it synchronized with the Worksite total.")
+		return
+	var nodes_to_inspect: Array[Node] = [worksite]
+	while not nodes_to_inspect.is_empty():
+		var inspected_node := nodes_to_inspect.pop_back()
+		if inspected_node != preview_cost_label:
+			for property in inspected_node.get_property_list():
+				if str(property.get("name", "")) == "text" and str(inspected_node.get("text")).contains("$"):
+					_fail("The preview total must be the only price display anywhere in the Building Worksite.")
+					return
+		for child in inspected_node.get_children():
+			nodes_to_inspect.append(child)
 	if (
-		floor_button.text != "NUMBER OF FLOORS\n10 FLOORS · $153,600"
-		or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS · $180,000"
-		or building_width_button.text != "BUILDING WIDTH\n48 M · $96,000"
-		or building_depth_button.text != "BUILDING DEPTH\n32 M · $64,000"
-		or door_type_button.text != "DOORS\nPUSH/PULL · METAL\n121 DOORS · PUSH/PULL · NO UPGRADE COST\nDESIGN UPGRADE +$0"
-		or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0"
-		or balcony_button.text != "BALCONY\nDISABLED · $0"
-		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID · $46,080\nFLOOR COLOR · $15,360"
-		or paint_button.text != "PAINT\nEXTERIOR SOLID · $7,680\nINTERIOR SOLID · $15,360"
+		floor_button.text != "NUMBER OF FLOORS\n10 FLOORS"
+		or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS"
+		or building_width_button.text != "BUILDING WIDTH\n48 M"
+		or building_depth_button.text != "BUILDING DEPTH\n32 M"
+		or door_type_button.text != "DOORS\nPUSH/PULL · METAL\n121 DOORS"
+		or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY"
+		or balcony_button.text != "BALCONY\nDISABLED"
+		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID · FLOOR COLOR"
+		or paint_button.text != "PAINT\nEXTERIOR SOLID · INTERIOR SOLID"
 		or roof_access_button.text != "ROOF POLICY\nAUTOMATIC"
 	):
-		_fail("Every component tile must identify its setting, selected value and current calculated price.")
+		_fail("Every component tile must identify its setting and selected value without showing an individual price.")
 		return
 	if not is_equal_approx(float(worksite.get_meta("total_floor_area_square_metres", -1.0)), 15360.0):
 		_fail("The Worksite must expose total floor area as footprint area multiplied by the number of floors.")
@@ -531,7 +547,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS · $261,120" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
+	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
 		_fail("Applying the floor slider must update the Worksite's chosen floor count.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -554,7 +570,7 @@ func _run_building_worksite_test() -> void:
 	if (
 		not is_equal_approx(float(worksite.get("building_width_metres")), 48.0)
 		or not is_equal_approx(float(worksite.get("building_depth_metres")), 16.0)
-		or building_depth_button.text != "BUILDING DEPTH\n16 M · $32,000"
+		or building_depth_button.text != "BUILDING DEPTH\n16 M"
 		or not bool(worksite.get_meta("selected_stairs_available", false))
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
@@ -594,7 +610,7 @@ func _run_building_worksite_test() -> void:
 	)
 	var skyscraper_body_expected_cost := roundi(skyscraper_body_expected_area * 9.0)
 	if (
-		building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY\n$9/M²\n+$117,504"
+		building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY"
 		or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body"
 		or not is_equal_approx(float(worksite.get_meta("building_body_type_cost_rate_per_square_metre", 0.0)), 9.0)
 		or not is_equal_approx(float(skyscraper_body_breakdown.get("total_floor_area_square_metres", -1.0)), skyscraper_body_expected_area)
@@ -635,7 +651,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS · $204,000" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
+	if rooms_button.text != "ROOMS PER FLOOR\n8 ROOMS" or int(worksite.get_meta("selected_rooms_per_floor", -1)) != 8:
 		_fail("Applying Rooms per Floor must update the selected configuration without rebuilding early.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -654,7 +670,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M · $120,000" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
 		_fail("Increasing building width to 60 m must update the Worksite footprint and unlock at least thirteen properly sized rooms.")
 		return
 
@@ -715,7 +731,7 @@ func _run_building_worksite_test() -> void:
 		int(worksite.get_meta("selected_rooms_per_floor", -1)),
 		maxi(BuildingEngineScript.MIN_ROOMS_PER_FLOOR, expected_small_footprint_room_capacity)
 	)
-	var expected_small_footprint_room_label := "ROOMS PER FLOOR\n%d ROOMS · $%s" % [expected_small_footprint_room_count, str(worksite.call("_format_building_cost", 17 * expected_small_footprint_room_count * 1500))]
+	var expected_small_footprint_room_label := "ROOMS PER FLOOR\n%d ROOMS" % expected_small_footprint_room_count
 	shrink_width_slider.value = 18.0
 	await process_frame
 	if not shrink_width_hint.text.contains("ROOM CAPACITY: %d" % expected_small_footprint_room_capacity) or not shrink_width_hint.text.contains("ROOMS AFTER APPLY: %d" % expected_small_footprint_room_count):
@@ -761,7 +777,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 48.0) or building_depth_button.text != "BUILDING DEPTH\n48 M · $96,000":
+	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 48.0) or building_depth_button.text != "BUILDING DEPTH\n48 M":
 		_fail("Applying the depth control must retain a selected 48 m building depth.")
 		return
 
@@ -814,7 +830,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not door_type_button.text.begins_with("DOORS\nSLIDING · WOOD\n") or not door_type_button.text.contains("SLIDING +$") or not door_type_button.text.contains("DESIGN UPGRADE +$") or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wood":
+	if not door_type_button.text.begins_with("DOORS\nSLIDING · WOOD\n") or door_type_button.text.contains("$") or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wood":
 		_fail("Applying door type and design must save both selections in the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -894,8 +910,8 @@ func _run_building_worksite_test() -> void:
 	if int(worksite.get_meta("exterior_paint_total_cost", -1)) != 48960 or int(worksite.get_meta("interior_paint_total_cost", -1)) != 73440:
 		_fail("Exterior and interior gradient paint must use their selected per-square-metre rates across all floors.")
 		return
-	if not paint_button.text.contains("EXTERIOR GRADIENT · $48,960") or not paint_button.text.contains("INTERIOR GRADIENT · $73,440"):
-		_fail("The Paint component must display the current solid or gradient cost for both surfaces.")
+	if paint_button.text != "PAINT\nEXTERIOR GRADIENT · INTERIOR GRADIENT" or paint_button.text.contains("$"):
+		_fail("The Paint component must display the selected solid or gradient mode for both surfaces without individual prices.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
@@ -967,7 +983,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · $146,880\nFLOOR COLOR · $48,960" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4" or int(worksite.get_meta("floor_color_total_cost", -1)) != 48960:
+	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · FLOOR COLOR" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4" or int(worksite.get_meta("floor_color_total_cost", -1)) != 48960:
 		_fail("Applying Floor Design must save the selected pattern and independent floor color into the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -1001,7 +1017,7 @@ func _run_building_worksite_test() -> void:
 	)
 	var balcony_expected_cost := roundi(balcony_expected_area * 3.0)
 	if (
-		balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS · $3/M²\n+$138,240"
+		balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS"
 		or not bool(worksite.get_meta("selected_balcony_enabled", false))
 		or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter"
 		or int(worksite.get_meta("selected_balcony_count", -1)) != 16
@@ -2052,7 +2068,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var low_floor_worksite := factory.find_child("BuildingWorksite", true, false) as CanvasLayer
 	var low_floor_body_button := low_floor_worksite.find_child("BuildingBodyTypeButton", true, false) as Button if low_floor_worksite != null else null
-	if low_floor_body_button == null or low_floor_body_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0":
+	if low_floor_body_button == null or low_floor_body_button.text != "BODY TYPE\nCONVENTIONAL BODY":
 		_fail("A building below ten floors must display Conventional Body as its active body type.")
 		return
 	low_floor_body_button.pressed.emit()
