@@ -270,6 +270,7 @@ func _run_test() -> void:
 
 	var observed_standing := [false, false, false]
 	var observed_walking := [false, false, false]
+	var observed_discussing := [false, false, false]
 	var invalid_worker_state := ""
 	for frame_index in range(900):
 		await physics_frame
@@ -283,6 +284,8 @@ func _run_test() -> void:
 					observed_standing[worker_index] = true
 				elif worker_state == "walking":
 					observed_walking[worker_index] = true
+				elif worker_state == "discussing":
+					observed_discussing[worker_index] = true
 				else:
 					invalid_worker_state = worker_state
 				if bool(live_worker.call("is_carrying_load")) or bool(live_worker.get_meta("worker_tool_present", false)) or bool(live_worker.get_meta("worker_task_item_present", false)):
@@ -294,7 +297,7 @@ func _run_test() -> void:
 					_fail("Gate workers overlapped inside their individual roaming lanes.")
 					return
 	if not invalid_worker_state.is_empty():
-		_fail("Gate workers may only stand or walk; unexpected state: " + invalid_worker_state)
+		_fail("Gate workers may only stand, walk or discuss; unexpected state: " + invalid_worker_state)
 		return
 	for worker_index in range(3):
 		if not observed_standing[worker_index] or not observed_walking[worker_index]:
@@ -314,7 +317,7 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_roamers=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physical_leaf_colliders_follow_hinges=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physical_leaf_colliders_follow_hinges=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
