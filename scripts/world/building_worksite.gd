@@ -997,7 +997,8 @@ func _build_building_preview() -> void:
 	preview_cost_panel.name = "BuildingPreviewLiveCostPanel"
 	preview_cost_panel.anchor_left = 0.0
 	preview_cost_panel.anchor_top = 1.0
-	preview_cost_panel.anchor_right = 1.0	preview_cost_panel.anchor_bottom = 1.0
+	preview_cost_panel.anchor_right = 1.0
+	preview_cost_panel.anchor_bottom = 1.0
 	preview_cost_panel.offset_left = 14.0
 	preview_cost_panel.offset_top = -52.0
 	preview_cost_panel.offset_right = -14.0
@@ -2995,7 +2996,8 @@ void fragment() {
 	picker_columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker_columns.add_theme_constant_override("separation", roundi(_scaled(10.0)))
 	paint_picker_content.add_child(picker_columns)
-	picker_columns.add_child(_build_paint_color_picker_column(false))	paint_gradient_column = _build_paint_color_picker_column(true)
+	picker_columns.add_child(_build_paint_color_picker_column(false))
+	paint_gradient_column = _build_paint_color_picker_column(true)
 	picker_columns.add_child(paint_gradient_column)
 
 	paint_picker_status = Label.new()
