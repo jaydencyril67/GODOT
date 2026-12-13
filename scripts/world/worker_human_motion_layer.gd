@@ -33,6 +33,9 @@ func bind(skeleton: Skeleton3D, worker_index: int) -> void:
 	_skeleton = skeleton
 	_actor = get_parent() as CharacterBody3D
 	_worker_index = worker_index
+	# Actor priority is 250; run after its manual AnimationPlayer advance so
+	# additive poses are applied to the freshly evaluated native pose.
+	set_process_priority(251)
 	_rng.seed = int(worker_index + 1) * 92821 + 417
 	_cache_bones()
 	set_process(is_instance_valid(_skeleton))
