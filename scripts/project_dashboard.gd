@@ -6,6 +6,7 @@ signal back_requested
 signal fence_upgrade_requested(level: int, cost: int)
 signal gate_purchase_requested(design_id: String, cost: int, duration_days: int, plot_id: String)
 signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int, plot_id: String)
+signal building_creation_requested(configuration: Dictionary)
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
@@ -505,17 +506,13 @@ func _close_building_worksite() -> void:
 
 
 func _on_building_creation_requested(configuration: Dictionary) -> void:
-	set_meta("last_building_configuration", configuration.duplicate(true))
-	set_meta("campus_building_creation_status", "awaiting_campus_construction_pipeline")
+	var captured_configuration := configuration.duplicate(true)
+	set_meta("last_building_configuration", captured_configuration)
+	set_meta("campus_building_creation_status", "awaiting_first_flag")
 	if is_instance_valid(building_worksite):
 		building_worksite.call("set_creation_pending", false)
-	if is_instance_valid(confirm_modal):
-		confirm_modal.call(
-			"show_notice",
-			"BUILDING DESIGN CAPTURED",
-			"The Building Worksite has captured this configuration. Campus building construction has not been commissioned yet, so no structure has been placed."
-		)
-
+		_close_building_worksite()
+	building_creation_requested.emit(captured_configuration)
 
 func _show_empty_category(category_id: String) -> void:
 	_show_catalogue_worksite(category_id)
