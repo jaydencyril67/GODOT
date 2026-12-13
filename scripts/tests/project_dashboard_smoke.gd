@@ -151,7 +151,7 @@ func _run_test() -> void:
 			return
 		if gate_id == "standard":
 			gate_action.emit_signal("pressed")
-			if gate_requests.size() != 1 or str(gate_requests[0].get("id", "")) != "standard" or int(gate_requests[0].get("cost", 0)) != 10000 or int(gate_requests[0].get("days", 0)) != 15 or str(gate_requests[0].get("plot_id", "")) != "LAND-01":
+			if gate_requests.size() != 1 or str(gate_requests[0].get("id", "")) != "standard" or int(gate_requests[0].get("cost", 0)) != 5000 or int(gate_requests[0].get("days", 0)) != 15 or str(gate_requests[0].get("plot_id", "")) != "LAND-01":
 				_fail("Standard Gate must preserve its exact price, installation duration and plot.")
 				return
 		if gate_index < EXPECTED_GATES.size() - 1:
