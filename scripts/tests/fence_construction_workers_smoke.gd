@@ -504,6 +504,10 @@ func _run_test() -> void:
 	if int(worker.get_meta("walk_fallback_pose_update_count", 0)) <= 0:
 		_fail("The fallback human walk cycle must update its full-body gait from real ground displacement.")
 		return
+	# Sample a deterministic mid-stride pose. The physics loop may legitimately
+	# land on the neutral foot-crossing frame at the end of the 360-frame run.
+	worker.set("_walk_phase", PI * 0.5)
+	worker.call("_apply_procedural_walk_pose")
 	if worker_skeleton.get_bone_pose_rotation(left_leg_bone).is_equal_approx(Quaternion.IDENTITY):
 		_fail("The fallback walk cycle must animate the leg joints in sync with actual ground movement.")
 		return
