@@ -418,6 +418,9 @@ func _run_building_worksite_test() -> void:
 	):
 		_fail("Every component tile must identify its setting, selected value and current calculated price.")
 		return
+	if not is_equal_approx(float(worksite.get_meta("total_floor_area_square_metres", -1.0)), 15360.0):
+		_fail("The Worksite must expose total floor area as footprint area multiplied by the number of floors.")
+		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.")
 		return
