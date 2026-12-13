@@ -1552,7 +1552,7 @@ func _run_test() -> void:
 		return
 	player.global_position = Vector3(-300.0, 0.0, 225.0)
 	campus.set("camera_yaw", -PI * 0.5)
-	placement_manager.call("_update_carried_anchor")
+	placement_manager.call("_update_carried_flag")
 	if not bool(placement_manager.call("pin_anchor")):
 		_fail("The player could not pin the first flag at the selected ground position.")
 		return
@@ -1572,10 +1572,10 @@ func _run_test() -> void:
 	if placement_manager.call("get_anchor_action") != "Pick":
 		_fail("A pinned flag viewed at close range must expose PICK.")
 		return
-	if not bool(placement_manager.call("pick_anchor")) or placement_manager.call("get_anchor_action") != "Pin":
+	if not bool(placement_manager.call("pick_flag", 0)) or placement_manager.call("get_anchor_action") != "Pin":
 		_fail("Picking the first flag did not restore its carried PIN action.")
 		return
-	placement_manager.call("_update_carried_anchor")
+	placement_manager.call("_update_carried_flag")
 	if not bool(placement_manager.call("pin_anchor")):
 		_fail("The player could not pin the repositioned first flag.")
 		return
