@@ -698,7 +698,93 @@ func get_max_supported_rooms_per_floor(requested_width: float = -1.0, requested_
 	)
 
 
+func configure_static_building_preview(requested_configuration: Dictionary) -> void:
+	# This instance is only a render source for the Worksite viewport. Configure it
+	# before it enters the tree so the ordinary factory geometry is generated once
+	# from the exact same inputs used by the live Test Factory.
+	set_meta("building_preview_mode", true)
+	set_meta("building_preview_static", true)
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+	floor_count = int(requested_configuration.get("floor_count", FLOOR_COUNT))
+	rooms_per_floor = int(requested_configuration.get("rooms_per_floor", DEFAULT_ROOMS_PER_FLOOR))
+	building_size = Vector2(
+		float(requested_configuration.get("building_width_metres", BUILDING_SIZE.x)),
+		float(requested_configuration.get("building_depth_metres", BUILDING_SIZE.y))
+	)
+	room_door_type = str(requested_configuration.get("door_type", "Push/Pull"))
+	door_design = str(requested_configuration.get("door_design", "Metal"))
+	building_body_type = str(requested_configuration.get("building_body_type", DEFAULT_BUILDING_BODY_TYPE))
+	balcony_enabled = bool(requested_configuration.get("balcony_enabled", false))
+	stairs_enabled = bool(requested_configuration.get("stairs_enabled", floor_count > 1))
+	elevators_enabled = bool(requested_configuration.get("elevators_enabled", floor_count > 1))
+	staircase_count = int(requested_configuration.get("staircase_count", 1)) if stairs_enabled else 0
+	elevator_count = int(requested_configuration.get("elevator_count", 2)) if elevators_enabled else 0
+	exterior_paint_color = Color.from_string(
+		str(requested_configuration.get("exterior_paint_color", "#C4C1B8")),
+		DEFAULT_EXTERIOR_PAINT_COLOR
+	)
+	interior_paint_color = Color.from_string(
+		str(requested_configuration.get("interior_paint_color", "#E5E1D8")),
+		DEFAULT_INTERIOR_PAINT_COLOR
+	)
+	exterior_paint_gradient_enabled = bool(requested_configuration.get("exterior_paint_gradient_enabled", false))
+	exterior_paint_gradient_color = Color.from_string(
+		str(requested_configuration.get("exterior_paint_gradient_color", "#536DFE")),
+		Color("#536DFE")
+	)
+	exterior_paint_gradient_direction = int(requested_configuration.get("exterior_paint_gradient_direction", 0))
+	interior_paint_gradient_enabled = bool(requested_configuration.get("interior_paint_gradient_enabled", false))
+	interior_paint_gradient_color = Color.from_string(
+		str(requested_configuration.get("interior_paint_gradient_color", "#536DFE")),
+		Color("#536DFE")
+	)
+	interior_paint_gradient_direction = int(requested_configuration.get("interior_paint_gradient_direction", 0))
+	floor_design = str(requested_configuration.get("floor_design", DEFAULT_FLOOR_DESIGN))
+	floor_color = Color.from_string(
+		str(requested_configuration.get("floor_color", "#C9C6BD")),
+		DEFAULT_FLOOR_COLOR
+	)
+	map_size = Vector2(
+		maxf(MAP_SIZE.x, building_size.x + 24.0),
+		maxf(MAP_SIZE.y, building_size.y + 24.0)
+	)
+	map_half = map_size * 0.5
+	_preferred_multi_floor_stairs_enabled = stairs_enabled
+	_preferred_multi_floor_elevators_enabled = elevators_enabled
+	_preferred_multi_floor_staircase_count = staircase_count
+	_preferred_multi_floor_elevator_count = elevator_count
+	set_meta("building_preview_configuration", requested_configuration.duplicate(true))
+
+
+func _ready_static_building_preview() -> void:
+	# Keep the generated geometry, but never run character, interaction, lift or
+	# factory simulation updates in the small Worksite SubViewport.
+	process_mode = Node.PROCESS_MODE_DISABLED
+	set_process(false)
+	set_physics_process(false)
+	_sync_floor_count_derived_values()
+	building_engine = BuildingEngineScript.new()
+	set_meta("test_factory", true)
+	set_meta("account_required", false)
+	set_meta("login_required", false)
+	set_meta("building_preview_generation_source", "TestFactory._build_test_factory_building")
+	set_meta("building_preview_interactions_disabled", true)
+	set_meta("map_dimensions_metres", map_size)
+	set_meta("building_footprint_metres", building_size)
+	_build_test_factory_building()
+	_apply_initial_window_multimesh_transforms()
+	_build_elevator_system()
+	var generated_building := find_child("TestBuilding01", true, false) as Node3D
+	set_meta("building_preview_geometry_ready", is_instance_valid(generated_building))
+	if is_instance_valid(generated_building):
+		generated_building.set_meta("static_preview_instance", true)
+
+
 func _ready() -> void:
+	if bool(get_meta("building_preview_mode", false)):
+		_ready_static_building_preview()
+		return
 	_preferred_multi_floor_stairs_enabled = stairs_enabled
 	_preferred_multi_floor_elevators_enabled = elevators_enabled
 	_preferred_multi_floor_staircase_count = staircase_count
@@ -9996,14 +10082,15 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	floor_design = requested_floor_design
 	floor_color = next_floor_color
 	_sync_floor_count_derived_values()
-	var old_ground := find_child("TestFactoryWorksiteFloor", true, false)
-	if is_instance_valid(old_ground):
-		old_ground.free()
-	var old_ground_collision := find_child("TestFactoryGroundCollider", true, false)
-	if is_instance_valid(old_ground_collision):
-		old_ground_collision.free()
-	_build_worksite_floor()
-	_update_entrance_approach_positions()
+	if not bool(get_meta("building_preview_mode", false)):
+		var old_ground := find_child("TestFactoryWorksiteFloor", true, false)
+		if is_instance_valid(old_ground):
+			old_ground.free()
+		var old_ground_collision := find_child("TestFactoryGroundCollider", true, false)
+		if is_instance_valid(old_ground_collision):
+			old_ground_collision.free()
+		_build_worksite_floor()
+		_update_entrance_approach_positions()
 	if is_instance_valid(player):
 		player.velocity = Vector3.ZERO
 		player.global_position = Vector3(0.0, 0.0, _get_building_front_edge_metres() + 6.0)
