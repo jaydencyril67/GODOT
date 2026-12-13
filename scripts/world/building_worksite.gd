@@ -14,6 +14,8 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
+const BUILDING_PREVIEW_BACKGROUND_COLOR := Color("#080A0D")
+const BUILDING_PREVIEW_GROUND_COLOR := Color("#111519")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
@@ -908,7 +910,7 @@ func _build_building_preview() -> void:
 	environment_node.name = "BuildingPreviewEnvironment"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#292B2D")
+	environment.background_color = BUILDING_PREVIEW_BACKGROUND_COLOR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#B9B2A7")
 	environment.ambient_light_energy = 0.72
@@ -950,7 +952,7 @@ func _build_building_preview() -> void:
 	preview_stage.mesh = preview_stage_mesh
 	preview_stage.position = Vector3(0.0, -0.10, 0.0)
 	var stage_material := StandardMaterial3D.new()
-	stage_material.albedo_color = Color("#393C3D")
+	stage_material.albedo_color = BUILDING_PREVIEW_GROUND_COLOR
 	stage_material.roughness = 0.92
 	preview_stage.material_override = stage_material
 	preview_world.add_child(preview_stage)
