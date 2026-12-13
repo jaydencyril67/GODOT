@@ -81,14 +81,14 @@ static func get_uv1_scale(ground_id: String) -> Vector3:
 	return Vector3.ONE
 
 
-static func _make_periodic_noise_grid(grid_cells: int, seed: int) -> PackedFloat32Array:
+static func _make_periodic_noise_grid(grid_cells: int, seed_value: int) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
 	values.resize(grid_cells * grid_cells)
 	for y in range(grid_cells):
 		for x in range(grid_cells):
 			# Integer hashing is deterministic and wraps exactly at the tile edge.
 			var hash_value := posmod(
-				x * 374761393 + y * 668265263 + seed * 1442695041,
+				x * 374761393 + y * 668265263 + seed_value * 1442695041,
 				2147483647
 			)
 			hash_value = posmod(hash_value * 48271 + 1, 2147483647)
