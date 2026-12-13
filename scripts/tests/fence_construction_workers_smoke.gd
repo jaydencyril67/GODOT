@@ -700,7 +700,7 @@ func _test_worker_runtime_setup() -> bool:
 		"farm_plantseed", "fixing_kneeling", "idle_loop", "idle_talking_loop",
 		"interact", "jump_land", "jump_start", "push_loop", "sitting_enter",
 		"sitting_exit", "sitting_idle_loop", "sitting_talking_loop",
-		"walk_carry_loop", "walk_formal_loop"
+		"walk_carry_loop", "walk_formal_loop", "walk_loop"
 	]
 	if not animation_clips.has("walk_loop") and not animation_clips.has("walk_formal_loop") and not animation_clips.has("walk"):
 		_fail("The campus worker is missing a usable native walking cycle.")
@@ -714,7 +714,7 @@ func _test_worker_runtime_setup() -> bool:
 			loader.queue_free()
 			return false
 
-	for clip_name in ["idle_loop", "idle_talking_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
+	for clip_name in ["idle_loop", "idle_talking_loop", "walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
 		if not actor.call("_advance_worker_animation", str(animation_clips[clip_name]), 0.05, 1.0):
 			_fail("The campus worker could not start its native state animation: %s." % clip_name)
 			actor.queue_free()
