@@ -1397,9 +1397,19 @@ func _advance_fence_upgrade_schedule() -> void:
 
 func _on_campus_building_creation_requested(configuration: Dictionary) -> void:
 	var captured_configuration := configuration.duplicate(true)
+	var requested_width := int(captured_configuration.get("building_width_metres", 0))
+	var requested_depth := int(captured_configuration.get("building_depth_metres", 0))
 	_return_from_project_dashboard()
-	if is_instance_valid(company_campus):
-		company_campus.call_deferred("begin_building_placement", captured_configuration)
+	if not is_instance_valid(company_campus):
+		return
+	if requested_width < 10 or requested_width > 400 or requested_depth < 10 or requested_depth > 400:
+		push_error("[Campus] Rejected a building placement request with invalid footprint dimensions.")
+		company_campus.call(
+			"set_building_placement_status",
+			"PLACEMENT UNAVAILABLE — return to Building Worksite and correct the building width and depth."
+		)
+		return
+	company_campus.call_deferred("begin_building_placement", captured_configuration)
 
 func _return_from_project_dashboard() -> void:
 	if is_instance_valid(project_dashboard):
