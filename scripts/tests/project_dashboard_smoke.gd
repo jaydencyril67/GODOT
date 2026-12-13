@@ -92,7 +92,6 @@ func _run_test() -> void:
 	if emitted_building_configurations.size() != 1 or emitted_building_configurations[0] != captured_configuration:
 		_fail("The Project screen did not emit the exact full Building Worksite configuration back to Campus, including both footprint dimensions.")
 		return
-		return
 	await process_frame
 	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects" or dashboard.find_child("BuildingWorksite", true, false) != null:
 		_fail("Submitting the Building Worksite must close it and return to the Project choices.")
