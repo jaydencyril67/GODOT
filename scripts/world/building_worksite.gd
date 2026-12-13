@@ -1159,7 +1159,7 @@ func _create_lightweight_exterior_preview(configuration: Dictionary) -> bool:
 	if not is_instance_valid(preview_model_root):
 		return false
 
-	var floor_to_floor_height := 3.6
+	var floor_to_floor_height := 3.8
 	var floor_count := clampi(int(configuration.get("floor_count", 10)), 1, 30)
 	var room_count := clampi(int(configuration.get("rooms_per_floor", 12)), 2, MAX_ROOMS_PER_FLOOR)
 	var building_width := maxf(10.0, float(configuration.get("building_width_metres", 48.0)))
@@ -1366,7 +1366,7 @@ func _fit_building_preview_camera(configuration: Dictionary) -> void:
 	var footprint_width := float(configuration.get("building_width_metres", 48.0))
 	var footprint_depth := float(configuration.get("building_depth_metres", 32.0))
 	var floors := int(configuration.get("floor_count", 10))
-	var building_height := float(floors) * 3.6
+	var building_height := float(floors) * 3.8
 	var roof_rise := 0.7 if floors <= 4 else 0.0
 	var balcony_extension := 1.45 if bool(configuration.get("balcony_enabled", false)) else 0.0
 	var overall_width := footprint_width + balcony_extension * 2.0
