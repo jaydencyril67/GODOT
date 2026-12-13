@@ -1535,6 +1535,7 @@ func _run_test() -> void:
 		return
 
 	# Building placement uses the first-person four-flag workflow and stops before construction.
+	var placement_alert_count_before := int(campus.get_meta("building_placement_alert_count", 0))
 	campus.call("begin_building_placement", {
 		"floor_count": 4,
 		"rooms_per_floor": 2,
@@ -1551,7 +1552,7 @@ func _run_test() -> void:
 		return
 	var placement_hint_label := campus.find_child("BuildingPlacementHint", true, false) as Label
 	var initial_alert: Dictionary = campus.get_meta("last_building_placement_alert", {})
-	if int(campus.get_meta("building_placement_alert_count", 0)) != 1 or str(initial_alert.get("title", "")) != "BUILDING LOCATION REQUIRED":
+	if int(campus.get_meta("building_placement_alert_count", 0)) != placement_alert_count_before + 1 or str(initial_alert.get("title", "")) != "BUILDING LOCATION REQUIRED":
 		_fail("Starting building placement must show the initial reusable alert exactly once.")
 		return
 	if placement_hint_label == null or placement_hint_label.visible:
@@ -1567,7 +1568,7 @@ func _run_test() -> void:
 		_fail("A flag pinned outside the campus plots must be rejected.")
 		return
 	var rejection_alert: Dictionary = campus.get_meta("last_building_placement_alert", {})
-	if int(campus.get_meta("building_placement_alert_count", 0)) != 2 or str(rejection_alert.get("title", "")) != "PIN NOT ACCEPTED":
+	if int(campus.get_meta("building_placement_alert_count", 0)) != placement_alert_count_before + 2 or str(rejection_alert.get("title", "")) != "PIN NOT ACCEPTED":
 		_fail("Every rejected pin must show its error through the reusable alert modal.")
 		return
 	if not bool(placement_manager.call("is_carrying_flag")) or int(placement_manager.get_meta("pin_rejection_count", 0)) != 1:
