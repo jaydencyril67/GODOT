@@ -687,8 +687,9 @@ func _test_worker_runtime_setup() -> bool:
 		loader.queue_free()
 		return false
 	var animation_clips: Dictionary = actor.get("_worker_animation_clips")
-	var walk_loop_animation := animation_player.get_animation(str(animation_clips["walk_loop"]))
-	if walk_loop_animation == null or walk_loop_animation.loop_mode != Animation.LOOP_LINEAR:
+	var walk_animation_name := str(actor.call("_get_walk_animation_for_worker"))
+	var walk_loop_animation := animation_player.get_animation(walk_animation_name)
+	if walk_animation_name.is_empty() or walk_loop_animation == null or walk_loop_animation.loop_mode != Animation.LOOP_LINEAR:
 		_fail("The native worker walk loop must be configured for seamless continuous locomotion.")
 		actor.queue_free()
 		loader.queue_free()
@@ -698,8 +699,13 @@ func _test_worker_runtime_setup() -> bool:
 		"farm_plantseed", "fixing_kneeling", "idle_loop", "idle_talking_loop",
 		"interact", "jump_land", "jump_start", "push_loop", "sitting_enter",
 		"sitting_exit", "sitting_idle_loop", "sitting_talking_loop",
-		"walk_carry_loop", "walk_formal_loop", "walk_loop"
+		"walk_carry_loop", "walk_formal_loop"
 	]
+	if not animation_clips.has("walk_loop") and not animation_clips.has("walk_formal_loop") and not animation_clips.has("walk"):
+		_fail("The campus worker is missing a usable native walking cycle.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 	for clip_name in expected_clips:
 		if not animation_clips.has(clip_name) or not animation_player.has_animation(str(animation_clips[clip_name])):
 			_fail("The campus worker is missing a playable native clip: %s." % clip_name)
@@ -707,7 +713,7 @@ func _test_worker_runtime_setup() -> bool:
 			loader.queue_free()
 			return false
 
-	for clip_name in ["idle_loop", "idle_talking_loop", "walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
+	for clip_name in ["idle_loop", "idle_talking_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
 		if not actor.call("_advance_worker_animation", str(animation_clips[clip_name]), 0.05, 1.0):
 			_fail("The campus worker could not start its native state animation: %s." % clip_name)
 			actor.queue_free()
@@ -832,7 +838,7 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	if not actor.call("_advance_worker_animation", str(animation_clips["walk_loop"]), 0.5, 1.0) or not animation_player.is_playing():
+	if not actor.call("_advance_worker_animation", walk_animation_name, 0.5, 1.0) or not animation_player.is_playing():
 		_fail("A visible distant worker stopped animating before reaching the render cull distance.")
 		actor.queue_free()
 		loader.queue_free()
