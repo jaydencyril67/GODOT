@@ -68,6 +68,11 @@ func _run_test() -> void:
 			if not image.has_mipmaps():
 				_fail("Asphalt aggregate texture must generate mipmaps for stable mobile rendering at distance.")
 				return
+			var asphalt_material_texture := material.albedo_texture as ImageTexture
+			var asphalt_material_image := asphalt_material_texture.get_image() if asphalt_material_texture != null else null
+			if asphalt_material_image == null or asphalt_material_image.get_width() != 256 or asphalt_material_image.get_height() != 256 or not asphalt_material_image.has_mipmaps():
+				_fail("The cached asphalt material must use the full 256-by-256 mipmapped aggregate texture.")
+				return
 			if not is_equal_approx(material.uv1_scale.x, 188.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
 				_fail("Asphalt aggregate texture must repeat at a consistent 3 m real-world scale across every plot.")
 				return
