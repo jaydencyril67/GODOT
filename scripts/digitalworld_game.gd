@@ -909,7 +909,7 @@ func _open_project_from_campus() -> void:
 
 
 func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := _get_gate_asset_library_script().get_design(design_id)
+	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match a configured Utilities catalogue item.")
 		return
@@ -955,7 +955,7 @@ func _career_plot_is_accessible(plot_id: String) -> bool:
 
 
 func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := _get_gate_asset_library_script().get_design(design_id)
+	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected gate is no longer valid. No money was deducted.")
 		return
@@ -1041,7 +1041,7 @@ func _advance_owned_plot_gate_schedule() -> void:
 	var pending: Dictionary = pending_value.duplicate(true)
 	if str(pending.get("status", "")) != "installation_in_progress":
 		return
-	var design := _get_gate_asset_library_script().get_design(str(pending.get("design_id", "")))
+	var design: Dictionary = _get_gate_asset_library_script().get_design(str(pending.get("design_id", "")))
 	if design.is_empty():
 		push_warning("[OwnedPlotGate] Pending installation references an unknown gate design.")
 		return
@@ -1176,7 +1176,7 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 
 
 func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := _get_ground_surface_library_script().get_design(ground_id)
+	var design: Dictionary = _get_ground_surface_library_script().get_design(ground_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GROUND NOT AVAILABLE", "That Ground selection does not match a configured Utilities catalogue item.")
 		return
@@ -1219,7 +1219,7 @@ func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, reques
 
 
 func _complete_ground_upgrade_payment(ground_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := _get_ground_surface_library_script().get_design(ground_id)
+	var design: Dictionary = _get_ground_surface_library_script().get_design(ground_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected ground finish is no longer valid. No money was deducted.")
 		return
@@ -1325,7 +1325,7 @@ func _advance_ground_upgrade_schedule() -> void:
 	var pending: Dictionary = pending_value.duplicate(true)
 	if str(pending.get("status", "")) != "ground_installation_in_progress":
 		return
-	var design := _get_ground_surface_library_script().get_design(str(pending.get("ground_id", "")))
+	var design: Dictionary = _get_ground_surface_library_script().get_design(str(pending.get("ground_id", "")))
 	if design.is_empty():
 		push_warning("[GroundConstruction] Pending project references an unknown ground finish.")
 		return
