@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
+const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const EXPECTED_GATES := ["standard", "modern", "premium", "high_security"]
 const EXPECTED_FENCES := ["wooden", "concrete_block", "modern_steel", "premium_architectural"]
 const EXPECTED_GROUNDS := ["natural_grass", "concrete_ground", "asphalt_ground", "interlock_tiles"]
@@ -68,6 +69,18 @@ func _run_test() -> void:
 	if int(worksite.get("selected_floor_count")) != 10 or int(worksite.get("selected_rooms_per_floor")) != 12:
 		_fail("The campus Building Worksite must start with the Test Factory's default dimensions.")
 		return
+	var live_cost_label := worksite.find_child("BuildingPreviewLiveCost", true, false) as Label
+	var initial_cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(worksite.call("_get_building_preview_configuration"))
+	if live_cost_label == null or int(worksite.get_meta("building_total_cost", -1)) != int(initial_cost_breakdown.get("total", -2)) or not live_cost_label.text.contains("$"):
+		_fail("The 3D preview must show the complete live building cost calculated from the current Worksite configuration.")
+		return
+	var initial_live_cost := int(worksite.get_meta("building_total_cost", -1))
+	worksite.set("building_width_metres", 50.0)
+	worksite.call("_update_floor_count_display")
+	var updated_cost_breakdown := BuildingCostEngineScript.get_building_total_cost_breakdown(worksite.call("_get_building_preview_configuration"))
+	if int(worksite.get_meta("building_total_cost", -1)) != int(updated_cost_breakdown.get("total", -2)) or int(worksite.get_meta("building_total_cost", -1)) == initial_live_cost:
+		_fail("Changing a building dimension must immediately update the live total inside the 3D preview.")
+		return
 	if not bool(dashboard.get_meta("building_worksite_open", false)) or str(dashboard.get_meta("active_page", "")) != "building_worksite":
 		_fail("The Project screen must track its active Building Worksite.")
 		return
@@ -111,6 +124,9 @@ func _run_test() -> void:
 		return
 	if emitted_building_configurations.size() != 1 or emitted_building_configurations[0] != captured_configuration:
 		_fail("The Project screen did not emit the exact full Building Worksite configuration back to Campus, including both footprint dimensions.")
+		return
+	if int(captured_configuration.get("building_total_cost", -1)) != int(BuildingCostEngineScript.get_building_total_cost_breakdown(captured_configuration).get("total", -2)):
+		_fail("The submitted building configuration must carry the same authoritative total shown live in the 3D preview.")
 		return
 	await process_frame
 	if bool(dashboard.get_meta("building_worksite_open", true)) or str(dashboard.get_meta("active_page", "")) != "projects" or dashboard.find_child("BuildingWorksite", true, false) != null:

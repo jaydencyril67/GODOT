@@ -288,3 +288,82 @@ static func get_dimensions_breakdown(width_metres: float, depth_metres: float) -
 		"depth_cost": depth_cost,
 		"total": width_cost + depth_cost,
 	}
+
+
+static func get_building_total_cost_breakdown(configuration: Dictionary) -> Dictionary:
+	var width_metres := maxf(0.0, float(configuration.get("building_width_metres", 0.0)))
+	var depth_metres := maxf(0.0, float(configuration.get("building_depth_metres", 0.0)))
+	var floor_count := maxi(0, int(configuration.get("floor_count", 0)))
+	var rooms_per_floor := maxi(0, int(configuration.get("rooms_per_floor", 0)))
+	var door_type := str(configuration.get("door_type", "Push/Pull"))
+	var door_design := str(configuration.get("door_design", DEFAULT_DOOR_DESIGN))
+	var building_body_type := str(configuration.get("building_body_type", "Conventional Body"))
+	var balcony_enabled := bool(configuration.get("balcony_enabled", false))
+	var stairs_enabled := bool(configuration.get("stairs_enabled", false))
+	var elevators_enabled := bool(configuration.get("elevators_enabled", false))
+	var staircase_count := int(configuration.get("staircase_count", 0))
+	var elevator_count := int(configuration.get("elevator_count", 0))
+	var exterior_gradient_enabled := bool(configuration.get("exterior_paint_gradient_enabled", false))
+	var interior_gradient_enabled := bool(configuration.get("interior_paint_gradient_enabled", false))
+
+	var dimensions_breakdown := get_dimensions_breakdown(width_metres, depth_metres)
+	var floor_breakdown := get_floor_cost_breakdown(width_metres, depth_metres, floor_count)
+	var floor_design_breakdown := get_floor_design_cost_breakdown(width_metres, depth_metres, floor_count)
+	var floor_color_breakdown := get_floor_color_cost_breakdown(width_metres, depth_metres, floor_count)
+	var rooms_breakdown := get_rooms_per_floor_breakdown(floor_count, rooms_per_floor)
+	var door_breakdown := get_door_upgrade_breakdown(floor_count, rooms_per_floor, door_design)
+	var sliding_door_cost := int(door_breakdown["sliding_upgrade_cost"]) if door_type.to_lower() == "sliding" else 0
+	var door_design_cost := int(door_breakdown["door_design_upgrade_cost"])
+	var total_door_cost := sliding_door_cost + door_design_cost
+	door_breakdown["selected_door_type"] = door_type
+	door_breakdown["sliding_upgrade_cost"] = sliding_door_cost
+	door_breakdown["total_door_upgrade_cost"] = total_door_cost
+	var body_breakdown := get_skyscraper_body_breakdown(width_metres, depth_metres, floor_count, building_body_type)
+	var balcony_breakdown := get_balcony_breakdown(width_metres, depth_metres, floor_count, balcony_enabled)
+	var exterior_paint_breakdown := get_exterior_paint_cost_breakdown(width_metres, depth_metres, floor_count, exterior_gradient_enabled)
+	var interior_paint_breakdown := get_interior_paint_cost_breakdown(width_metres, depth_metres, floor_count, interior_gradient_enabled)
+	var vertical_access_breakdown := get_vertical_access_breakdown(
+		floor_count,
+		elevator_count,
+		elevators_enabled,
+		staircase_count,
+		stairs_enabled
+	)
+
+	var component_costs := {
+		"Building Width": int(dimensions_breakdown["width_cost"]),
+		"Building Depth": int(dimensions_breakdown["depth_cost"]),
+		"Floor": int(floor_breakdown["total"]),
+		"Rooms": int(rooms_breakdown["total"]),
+		"Doors": total_door_cost,
+		"Skyscraper Body": int(body_breakdown["total"]),
+		"Balcony": int(balcony_breakdown["total"]),
+		"Floor Design": int(floor_design_breakdown["total"]),
+		"Floor Color": int(floor_color_breakdown["total"]),
+		"Exterior Paint": int(exterior_paint_breakdown["total"]),
+		"Interior Paint": int(interior_paint_breakdown["total"]),
+		"Elevators": int(vertical_access_breakdown["elevator_cost"]),
+		"Staircases": int(vertical_access_breakdown["staircase_cost"]),
+	}
+	var total_cost := 0
+	for component_cost in component_costs.values():
+		total_cost += int(component_cost)
+
+	return {
+		"currency": "USD",
+		"component_costs": component_costs,
+		"component_breakdowns": {
+			"dimensions": dimensions_breakdown,
+			"floor": floor_breakdown,
+			"rooms": rooms_breakdown,
+			"doors": door_breakdown,
+			"building_body": body_breakdown,
+			"balcony": balcony_breakdown,
+			"floor_design": floor_design_breakdown,
+			"floor_color": floor_color_breakdown,
+			"exterior_paint": exterior_paint_breakdown,
+			"interior_paint": interior_paint_breakdown,
+			"vertical_access": vertical_access_breakdown,
+		},
+		"total": total_cost,
+	}

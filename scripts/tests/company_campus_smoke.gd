@@ -2057,9 +2057,18 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	campus.call("set_building_placement_rotation_visible", false)
 	campus.call("set_building_entrance_choice_visible", false)
 
-	# Start a fresh attempt and cancel it at the entrance stage. Cancel must
-	# remain available after pinning/confirming and restore normal interactions.
-	campus.call("begin_building_placement", {"building_width_metres": 20.0, "building_depth_metres": 16.0})
+	# Start a fresh paid attempt and cancel it at the entrance stage. The campus
+	# must emit the original payment ID once so the game controller can refund it.
+	var cancelled_payment_ids: Array[String] = []
+	campus.building_placement_cancelled.connect(func(payment_id: String) -> void:
+		cancelled_payment_ids.append(payment_id)
+	)
+	var cancellation_payment_id := "TEST-BUILDING-PAYMENT-001"
+	campus.call("begin_building_placement", {
+		"building_payment_id": cancellation_payment_id,
+		"building_width_metres": 20.0,
+		"building_depth_metres": 16.0
+	})
 	await process_frame
 	var cancel_test_manager := campus.get("building_placement_manager") as Node
 	if cancel_test_manager == null or not cancel_button.visible:
@@ -2077,6 +2086,9 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	if bool(interaction_manager.get_meta("interaction_suppressed", true)) or str(campus.get_meta("campus_building_creation_status", "")) != "placement_cancelled":
 		_fail("Cancelling must restore normal interactions and mark the placement process as cancelled.")
+		return false
+	if cancelled_payment_ids.size() != 1 or cancelled_payment_ids[0] != cancellation_payment_id:
+		_fail("Cancelling a paid building placement must emit its payment ID exactly once for a single-use refund.")
 		return false
 	test_player.global_position = saved_position
 	campus.set("camera_yaw", saved_yaw)

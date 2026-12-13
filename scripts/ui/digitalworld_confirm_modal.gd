@@ -58,6 +58,19 @@ func show_notice(title_text: String, message_text: String) -> void:
 	_show_notice_with_button(title_text, message_text, "GOT IT")
 
 
+func show_action_notice(title_text: String, message_text: String, action_text: String, action: Callable) -> void:
+	_clear_custom_content()
+	_pending_action = action
+	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
+	_title.text = title_text.to_upper()
+	_message.text = message_text
+	_confirm_button.text = action_text.to_upper()
+	_cancel_button.hide()
+	_configure_action_buttons()
+	_open_overlay()
+
+
 func show_close_notice(title_text: String, message_text: String) -> void:
 	_show_notice_with_button(title_text, message_text, "CLOSE")
 

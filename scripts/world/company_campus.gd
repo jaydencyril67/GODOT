@@ -9,6 +9,7 @@ signal research_launch_requested(research_id: String)
 signal project_launch_requested
 signal staff_launch_requested(staff_screen_id: String)
 signal building_placement_confirmed(placement: Dictionary)
+signal building_placement_cancelled(payment_id: String)
 signal building_placement_alert_requested(title_text: String, message_text: String)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
@@ -1005,6 +1006,8 @@ func _on_building_placement_cancel_button_pressed() -> void:
 	var cancelled := bool(building_placement_manager.call("cancel_placement"))
 	if not cancelled:
 		return
+	var payment_id := str(building_placement_manager.get_meta("building_payment_id", ""))
+	building_placement_cancelled.emit(payment_id)
 	building_placement_manager.queue_free()
 	building_placement_manager = null
 	set_building_placement_confirm_visible(false)
@@ -1276,6 +1279,7 @@ func begin_building_placement(configuration: Dictionary) -> void:
 		building_placement_manager = null
 	var placement_manager := CampusBuildingPlacementManagerScript.new() as Node3D
 	placement_manager.name = "CampusBuildingPlacementManager"
+	placement_manager.set_meta("building_payment_id", str(configuration.get("building_payment_id", "")))
 	building_placement_manager = placement_manager
 	add_child(placement_manager)
 	placement_manager.connect("placement_confirmed", Callable(self, "_on_building_placement_confirmed"))

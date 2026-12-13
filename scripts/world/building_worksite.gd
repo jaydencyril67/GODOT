@@ -314,6 +314,8 @@ var preview_stage_mesh: BoxMesh
 var preview_configuration_cache: Dictionary = {}
 var preview_caption: Label
 var preview_details: Label
+var preview_cost_panel: PanelContainer
+var preview_cost_label: Label
 var selection_scroll: ScrollContainer
 var selection_region: MarginContainer
 var right_panel_column: VBoxContainer
@@ -982,14 +984,49 @@ func _build_building_preview() -> void:
 	preview_details.anchor_right = 1.0
 	preview_details.anchor_bottom = 1.0
 	preview_details.offset_left = 14.0
-	preview_details.offset_top = -36.0
+	preview_details.offset_top = -82.0
 	preview_details.offset_right = -14.0
-	preview_details.offset_bottom = -12.0
+	preview_details.offset_bottom = -58.0
 	preview_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	preview_details.add_theme_font_size_override("font_size", _scaled_font(10))
 	preview_details.add_theme_color_override("font_color", Color("#D8D0C3"))
 	preview_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_region.add_child(preview_details)
+
+	preview_cost_panel = PanelContainer.new()
+	preview_cost_panel.name = "BuildingPreviewLiveCostPanel"
+	preview_cost_panel.anchor_left = 0.0
+	preview_cost_panel.anchor_top = 1.0
+	preview_cost_panel.anchor_right = 1.0
+	preview_cost_panel.anchor_bottom = 1.0
+	preview_cost_panel.offset_left = 14.0
+	preview_cost_panel.offset_top = -52.0
+	preview_cost_panel.offset_right = -14.0
+	preview_cost_panel.offset_bottom = -10.0
+	preview_cost_panel.custom_minimum_size.y = _scaled(42.0)
+	preview_cost_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_cost_panel.set_meta("live_configuration_cost_display", true)
+	var live_cost_style := StyleBoxFlat.new()
+	live_cost_style.bg_color = Color(0.035, 0.045, 0.055, 0.96)
+	live_cost_style.border_color = Color("#80663F")
+	live_cost_style.set_border_width_all(1)
+	live_cost_style.border_width_top = 2
+	live_cost_style.set_corner_radius_all(9)
+	live_cost_style.content_margin_left = _scaled(10.0)
+	live_cost_style.content_margin_right = _scaled(10.0)
+	live_cost_style.content_margin_top = _scaled(6.0)
+	live_cost_style.content_margin_bottom = _scaled(6.0)
+	preview_cost_panel.add_theme_stylebox_override("panel", live_cost_style)
+	preview_cost_label = Label.new()
+	preview_cost_label.name = "BuildingPreviewLiveCost"
+	preview_cost_label.text = "LIVE BUILDING COST · $0"
+	preview_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	preview_cost_label.add_theme_font_size_override("font_size", _scaled_font(14))
+	preview_cost_label.add_theme_color_override("font_color", Color("#F0C98F"))
+	preview_cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_cost_panel.add_child(preview_cost_label)
+	preview_region.add_child(preview_cost_panel)
 
 
 func _get_building_preview_configuration() -> Dictionary:
@@ -3309,6 +3346,10 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
+func _get_building_total_cost_breakdown() -> Dictionary:
+	return BuildingCostEngineScript.get_building_total_cost_breakdown(_get_building_preview_configuration())
+
+
 func _get_building_body_type_cost_breakdown() -> Dictionary:
 	return BuildingCostEngineScript.get_skyscraper_body_breakdown(
 		building_width_metres,
@@ -3530,6 +3571,12 @@ func _update_floor_count_display() -> void:
 	var floor_color_cost_breakdown := BuildingCostEngineScript.get_floor_color_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
 	var exterior_paint_cost_breakdown := BuildingCostEngineScript.get_exterior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled)
 	var interior_paint_cost_breakdown := BuildingCostEngineScript.get_interior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled)
+	var building_total_cost_breakdown := _get_building_total_cost_breakdown()
+	var building_total_cost := int(building_total_cost_breakdown.get("total", 0))
+	if is_instance_valid(preview_cost_label):
+		preview_cost_label.text = "LIVE BUILDING COST · $%s" % _format_building_cost(building_total_cost)
+	set_meta("building_total_cost_breakdown", building_total_cost_breakdown.duplicate(true))
+	set_meta("building_total_cost", building_total_cost)
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = "NUMBER OF FLOORS\n%s · $%s" % [_format_floor_count(selected_floor_count), _format_building_cost(int(floor_cost_breakdown["total"]))]
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
@@ -3689,7 +3736,13 @@ func _on_create_building_pressed() -> void:
 		return
 	creation_pending = true
 	create_building_button.disabled = true
+	var building_total_cost_breakdown := _get_building_total_cost_breakdown()
+	var building_total_cost := int(building_total_cost_breakdown.get("total", 0))
+	set_meta("building_total_cost_breakdown", building_total_cost_breakdown.duplicate(true))
+	set_meta("building_total_cost", building_total_cost)
 	create_building_requested.emit({
+		"building_total_cost_breakdown": building_total_cost_breakdown,
+		"building_total_cost": building_total_cost,
 		"floor_count": selected_floor_count,
 		"rooms_per_floor": selected_rooms_per_floor,
 		"stairs_enabled": selected_stairs_enabled,
