@@ -626,6 +626,9 @@ func _run_test() -> void:
 
 
 func _test_worker_runtime_setup() -> bool:
+	var worker_runtime_root := Node3D.new()
+	worker_runtime_root.name = "Worker_Runtime_Test_Root"
+	root.add_child(worker_runtime_root)
 	var loader := RealisticHumanCharacterScene.instantiate() as Node3D
 	if not is_instance_valid(loader):
 		_fail("The shared realistic worker loader scene could not be instantiated.")
@@ -657,8 +660,8 @@ func _test_worker_runtime_setup() -> bool:
 		worker_model.queue_free()
 		loader.queue_free()
 		return false
-	actor.call("initialize", worker_model, profile, 0, root)
-	root.add_child(actor)
+	actor.call("initialize", worker_model, profile, 0, worker_runtime_root)
+	worker_runtime_root.add_child(actor)
 	var actor_height := _measure_worker_mesh_height(actor)
 	var expected_actor_height := 1.84 * float(profile.get("height_scale", 1.0))
 	if absf(actor_height - expected_actor_height) > 0.03:
@@ -779,8 +782,8 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	second_actor.call("initialize", second_model, second_profile, 1, root)
-	root.add_child(second_actor)
+	second_actor.call("initialize", second_model, second_profile, 1, worker_runtime_root)
+	worker_runtime_root.add_child(second_actor)
 	second_actor.global_position = Vector3(1.6, 0.0, 0.0)
 	var social_duration := 6.0
 	if not bool(second_actor.call("_begin_worker_discussion", actor, Vector3(1.0, 0.0, 0.78), social_duration)):
@@ -837,6 +840,7 @@ func _test_worker_runtime_setup() -> bool:
 
 	actor.queue_free()
 	loader.queue_free()
+	worker_runtime_root.queue_free()
 	await process_frame
 	return true
 
