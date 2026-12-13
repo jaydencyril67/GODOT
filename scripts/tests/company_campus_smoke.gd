@@ -1992,7 +1992,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	var rejected_pin_result: Dictionary = placement_manager.call("get_validation_result")
 	if bool(rejected_pin_result.get("ok", true)) or not str(rejected_pin_result.get("reason", "")).contains("safe clearance"):
-		_fail("A rejected pin must retain the exact plot-boundary validation reason.")
+		_fail("A rejected pin must retain the exact plot-boundary validation reason. Actual: %s" % str(rejected_pin_result))
 		return false
 	# Recover to a valid rectangle and prove the Confirm button works with
 	# no current look target and no flag selected by the interaction ray.
