@@ -49,12 +49,12 @@ static func get_floor_color_cost_breakdown(width_metres: float, depth_metres: fl
 
 
 static func get_interior_paint_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> Dictionary:
-	var rate: float = INTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE if gradient_enabled else INTERIOR_PAINT_COST_PER_SQUARE_METRE
+	var rate: float = float(INTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE) if gradient_enabled else float(INTERIOR_PAINT_COST_PER_SQUARE_METRE)
 	return _get_area_cost_breakdown(width_metres, depth_metres, floor_count, rate, gradient_enabled)
 
 
 static func get_exterior_paint_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int, gradient_enabled: bool = false) -> Dictionary:
-	var rate: float = EXTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE if gradient_enabled else EXTERIOR_PAINT_COST_PER_SQUARE_METRE
+	var rate: float = float(EXTERIOR_PAINT_GRADIENT_COST_PER_SQUARE_METRE) if gradient_enabled else float(EXTERIOR_PAINT_COST_PER_SQUARE_METRE)
 	return _get_area_cost_breakdown(width_metres, depth_metres, floor_count, rate, gradient_enabled)
 
 
