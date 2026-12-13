@@ -15,7 +15,6 @@ const FLAG_BANNER_HEIGHT_METRES := 0.32
 
 var _campus: Node3D
 var _player: CharacterBody3D
-var _camera: Camera3D
 var _interaction_manager: Node
 var _configuration: Dictionary = {}
 var _building_width_metres := 0.0
@@ -43,13 +42,12 @@ var _validation_result: Dictionary = {}
 func begin(
 	campus: Node3D,
 	player: CharacterBody3D,
-	camera: Camera3D,
+	_camera: Camera3D,
 	interaction_manager: Node,
 	configuration: Dictionary
 ) -> void:
 	_campus = campus
 	_player = player
-	_camera = camera
 	_interaction_manager = interaction_manager
 	_configuration = configuration.duplicate(true)
 	_building_width_metres = float(_configuration.get("building_width_metres", 0.0))
