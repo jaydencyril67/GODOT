@@ -95,12 +95,14 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/ground_construction_manager.gd",
         "scripts/world/ground_surface_library.gd",
         "scripts/realistic_human_character.gd",
+        "scripts/world/worker_animation_system.gd",
         "scripts/tests/ground_construction_smoke.gd",
     ),
     "owned-plot-gates-smoke": (
         "scripts/world/owned_plot_gate_assets.gd",
         "scripts/world/owned_plot_gate_construction_manager.gd",
         "scripts/realistic_human_character.gd",
+        "scripts/world/worker_animation_system.gd",
         "scripts/tests/owned_plot_gates_smoke.gd",
     ),
     "processor-worksite-smoke": (
@@ -196,6 +198,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_construction_manager.gd",
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
+        "scripts/world/worker_animation_system.gd",
         "scripts/world/fence_worker_profiles.gd",
         "scripts/realistic_human_character.gd",
         "scripts/world/ground_construction_manager.gd",
@@ -207,6 +210,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/fence_construction_manager.gd",
         "scripts/world/fence_geometry.gd",
         "scripts/world/fence_worker_actor.gd",
+        "scripts/world/worker_animation_system.gd",
         "scripts/world/fence_worker_profiles.gd",
         "scripts/realistic_human_character.gd",
         "scripts/tests/fence_construction_workers_smoke.gd",
@@ -375,6 +379,15 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/realistic_human_character.gd"],
+            {
+                "company-campus-smoke",
+                "ground-construction-smoke",
+                "owned-plot-gates-smoke",
+                "fence-construction-workers-smoke",
+            },
+        ),
+        (
+            ["scripts/world/worker_animation_system.gd"],
             {
                 "company-campus-smoke",
                 "ground-construction-smoke",

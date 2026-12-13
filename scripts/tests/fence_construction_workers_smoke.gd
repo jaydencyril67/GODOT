@@ -316,30 +316,30 @@ func _run_test() -> void:
 	if str(worker.get_meta("worker_walk_animation", "")).is_empty():
 		_fail("The worker did not detect the source model's walk animation.")
 		return
-	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_native_clips":
+	if str(worker.get_meta("worker_animation_update_mode", "")) != "distance_lod_manual_blended_in_place_native_clips":
 		_fail("Workers must use the mobile camera-distance-aware animation and processing budget.")
 		return
-	if str(worker.get_meta("worker_animation_rates_hz", "")) != "20_near_10_mid_4_far_2_distant":
+	if str(worker.get_meta("worker_animation_rates_hz", "")) != "30_near_20_mid_12_far_6_distant":
 		_fail("Workers must use the reduced near, mid, far and distant animation rates.")
 		return
 	if not is_equal_approx(float(worker.get_meta("worker_avoidance_refresh_interval_seconds", 0.0)), 0.12):
 		_fail("Worker peer and machine avoidance must remain responsive with a bounded refresh interval.")
 		return
 	worker.call("_apply_distance_lod", 12.0)
-	if str(worker.get_meta("worker_lod_tier", "")) != "near" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 20.0):
+	if str(worker.get_meta("worker_lod_tier", "")) != "near" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 30.0):
 		_fail("Nearby workers must retain the highest animation and processing detail.")
 		return
 	worker.call("_apply_distance_lod", 36.0)
-	if str(worker.get_meta("worker_lod_tier", "")) != "mid" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 10.0):
+	if str(worker.get_meta("worker_lod_tier", "")) != "mid" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 20.0):
 		_fail("Medium-distance workers must use the reduced update budget.")
 		return
 	worker.call("_apply_distance_lod", 78.0)
-	if str(worker.get_meta("worker_lod_tier", "")) != "far" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 4.0):
-		_fail("Far workers must keep lightweight movement with a four-hertz visual budget.")
+	if str(worker.get_meta("worker_lod_tier", "")) != "far" or not is_equal_approx(float(worker.get("_pose_update_interval")), 1.0 / 12.0):
+		_fail("Far workers must retain a twelve-hertz animation budget without hard visibility culling.")
 		return
 	worker.call("_apply_distance_lod", 150.0)
-	if str(worker.get_meta("worker_lod_tier", "")) != "distant" or worker_visual_root.visible:
-		_fail("Very distant worker rigs must be culled and stop expensive animation updates.")
+	if str(worker.get_meta("worker_lod_tier", "")) != "distant" or not worker_visual_root.visible or bool(worker.get_meta("worker_visibility_culling_enabled", true)):
+		_fail("Distant workers must remain visible; camera distance must never hard-cull the rig.")
 		return
 	worker.call("_apply_distance_lod", 100.0)
 	if not worker_visual_root.visible:
@@ -621,7 +621,7 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height_1_84m=verified | broader_body_profiles=verified | automatic_walk_idle_cycle=verified | all_20_native_clips=verified | task_animation_mapping=verified | distant_animation_lod=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height_1_84m=verified | broader_body_profiles=verified | automatic_walk_idle_cycle=verified | all_20_native_clips=verified | root_motion_extracted=verified | animation_crossfades=verified | no_distance_pop=verified | task_animation_mapping=verified | distance_lod_without_hard_cull=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_body_builds.size()
 	])
 	world.queue_free()
@@ -681,6 +681,8 @@ func _test_worker_runtime_setup() -> bool:
 
 	if int(actor.get_meta("worker_animation_catalog_count", 0)) != 20 or not bool(actor.get_meta("worker_native_animation_library_ready", false)):
 		_fail("Each campus worker must receive all 20 native animation clips.")
+	if int(actor.get_meta("worker_root_motion_normalized_clip_count", 0)) != 4 or int(actor.get_meta("worker_root_motion_track_count", 0)) != 4:
+		_fail("All four locomotion clips must be made in-place before worker instances are created.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
@@ -718,6 +720,36 @@ func _test_worker_runtime_setup() -> bool:
 			loader.queue_free()
 			return false
 
+	for clip_name in ["walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop"]:
+		var locomotion_animation := animation_player.get_animation(str(animation_clips[clip_name]))
+		var found_root_track := false
+		if locomotion_animation == null:
+			_fail("The %s locomotion clip could not be inspected after normalization." % clip_name)
+			actor.queue_free()
+			loader.queue_free()
+			return false
+		for track_index in range(locomotion_animation.get_track_count()):
+			if locomotion_animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
+				continue
+			var track_path := str(locomotion_animation.track_get_path(track_index)).to_lower()
+			var track_target := track_path.get_slice(":", 1) if track_path.contains(":") else track_path.get_file()
+			if track_target != "root":
+				continue
+			found_root_track = true
+			var first_root_value: Vector3 = locomotion_animation.track_get_key_value(track_index, 0)
+			for key_index in range(1, locomotion_animation.track_get_key_count(track_index)):
+				var root_value: Vector3 = locomotion_animation.track_get_key_value(track_index, key_index)
+				if root_value.distance_to(first_root_value) > 0.0001:
+					_fail("The %s clip still translates its root bone; movement must be physics-driven and in-place." % clip_name)
+					actor.queue_free()
+					loader.queue_free()
+					return false
+		if not found_root_track or float(locomotion_animation.get_meta("worker_native_root_motion_speed", 0.0)) <= 0.05:
+			_fail("The %s clip has no measured source stride for synchronized playback." % clip_name)
+			actor.queue_free()
+			loader.queue_free()
+			return false
+
 	for clip_name in ["idle_loop", "idle_talking_loop", "walk_loop", "walk_formal_loop", "walk_carry_loop", "push_loop", "crouch_idle_loop", "interact", "fixing_kneeling"]:
 		if not actor.call("_advance_worker_animation", str(animation_clips[clip_name]), 0.05, 1.0):
 			_fail("The campus worker could not start its native state animation: %s." % clip_name)
@@ -726,6 +758,11 @@ func _test_worker_runtime_setup() -> bool:
 			return false
 		if animation_player.current_animation != StringName(str(animation_clips[clip_name])) or not animation_player.is_playing():
 			_fail("The campus worker did not actively play the requested native animation: %s." % clip_name)
+	if int(actor.get_meta("worker_animation_transition_count", 0)) < 8 or float(actor.get_meta("worker_last_animation_blend_seconds", 0.0)) < 0.15:
+		_fail("Native worker clips must transition through the shared crossfade controller instead of snapping between poses.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 			actor.queue_free()
 			loader.queue_free()
 			return false
@@ -838,8 +875,8 @@ func _test_worker_runtime_setup() -> bool:
 	second_actor.queue_free()
 
 	actor.call("_apply_distance_lod", 120.0)
-	if str(actor.get_meta("worker_lod_tier", "")) != "distant" or not is_equal_approx(float(actor.get("_pose_update_interval")), 0.5):
-		_fail("Visible distant workers must keep a lightweight 2 Hz native animation budget.")
+	if str(actor.get_meta("worker_lod_tier", "")) != "distant" or not is_equal_approx(float(actor.get("_pose_update_interval")), 1.0 / 6.0):
+		_fail("Visible distant workers must retain a six-hertz animation budget without stopping their pose clock.")
 		actor.queue_free()
 		loader.queue_free()
 		return false

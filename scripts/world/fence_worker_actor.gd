@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
+const WorkerAnimationSystemScript = preload("res://scripts/world/worker_animation_system.gd")
 ## Shared character actor for passive campus fence patrols and construction-site roamers.
 ## Gate crews stand and walk independently around construction sites;
 ## project managers advance construction separately from worker movement.
@@ -18,12 +19,10 @@ const MACHINE_YIELD_CLEARANCE := 0.72
 const NEAR_ANIMATION_DISTANCE := 20.0
 const MID_ANIMATION_DISTANCE := 52.0
 const FAR_ANIMATION_DISTANCE := 100.0
-const WORKER_RENDER_DISTANCE := 140.0
-const WORKER_RENDER_REAPPEAR_DISTANCE := 126.0
-const NEAR_POSE_INTERVAL := 1.0 / 20.0
-const MID_POSE_INTERVAL := 1.0 / 10.0
-const FAR_POSE_INTERVAL := 1.0 / 4.0
-const DISTANT_POSE_INTERVAL := 0.50
+const NEAR_POSE_INTERVAL := 1.0 / 30.0
+const MID_POSE_INTERVAL := 1.0 / 20.0
+const FAR_POSE_INTERVAL := 1.0 / 12.0
+const DISTANT_POSE_INTERVAL := 1.0 / 6.0
 const AVOIDANCE_REFRESH_INTERVAL := 0.12
 const SOCIAL_DISCUSSION_SEARCH_DISTANCE := 22.0
 const SOCIAL_DISCUSSION_APPROACH_TIMEOUT := 14.0
@@ -38,6 +37,7 @@ var _visual_root: Node3D
 var _worker_model: Node3D
 var _skeleton: Skeleton3D
 var _animation_player: AnimationPlayer
+var _animation_system
 var _walk_animation_name := ""
 var _idle_animation_name := ""
 var _active_animation_name := ""
@@ -190,11 +190,13 @@ func initialize(
 	set_meta("physics_collision_layer", collision_layer)
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
-	set_meta("worker_animation_update_mode", "distance_lod_manual_native_clips")
+	set_meta("worker_animation_update_mode", "distance_lod_manual_blended_in_place_native_clips")
+	set_meta("worker_animation_transition_blend_seconds", WorkerAnimationSystemScript.DEFAULT_TRANSITION_BLEND_SECONDS)
 	set_meta("worker_auto_walk_idle_cycle", true)
-	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_2_distant")
+	set_meta("worker_animation_rates_hz", "30_near_20_mid_12_far_6_distant")
+	set_meta("worker_visibility_culling_enabled", false)
 	set_meta("worker_process_throttle_mode", "distance_scaled_elapsed_time_accumulator")
-	set_meta("worker_visibility_cull_distance_metres", WORKER_RENDER_DISTANCE)
+	set_meta("worker_visibility_cull_distance_metres", 0.0)
 	set_meta("worker_avoidance_refresh_interval_seconds", AVOIDANCE_REFRESH_INTERVAL)
 	set_meta("worker_idle_physics_mode", "sleep_while_standing_on_ground")
 	set_meta("worker_interaction_mode", "hands_off_independent_fence_patrol")
@@ -271,10 +273,9 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 	set_meta("worker_local_roaming_half_width_metres", _construction_roam_half_width)
 	set_meta("worker_local_roaming_half_depth_metres", _construction_roam_half_depth)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
-	# Start the appropriate native clip immediately; the existing distance LOD
-	# accumulator takes over advancing it on the next scheduled visual update.
+	# Select the pose only after the worker-specific movement speed is known.
 	if _patrol_state == "walking":
-		_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+		_play_worker_animation(_get_walk_animation_for_worker(), _get_locomotion_playback_speed(_get_walk_animation_for_worker(), _patrol_speed))
 	elif _patrol_state == "observing_fence":
 		_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
 	set_process(_work_enabled)
@@ -840,7 +841,7 @@ func _process_gate_work_cycle(delta: float, pose_delta: float) -> void:
 				elif _worker_animation_clips.has("walk_carry_loop"):
 					walk_clip = str(_worker_animation_clips["walk_carry_loop"])
 			if _measured_walk_speed > 0.06:
-				var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.18)
+				var speed_ratio := _get_locomotion_playback_speed(walk_clip, _measured_walk_speed)
 				var native_walk_active := _advance_worker_animation(walk_clip, pose_delta, speed_ratio)
 				if not native_walk_active and pose_delta > 0.0:
 					_apply_procedural_walk_pose()
@@ -1129,8 +1130,11 @@ func set_work_enabled(enabled: bool) -> void:
 				partner.call("_finish_worker_discussion", false)
 		set_physics_process(false)
 		_measured_walk_speed = 0.0
-		if is_instance_valid(_animation_player):
-			_animation_player.stop()
+		if is_instance_valid(_animation_system):
+			_animation_system.stop()
+		else:
+			if is_instance_valid(_animation_player):
+				_animation_player.stop()
 		_active_animation_name = ""
 		return
 
@@ -1147,12 +1151,12 @@ func set_work_enabled(enabled: bool) -> void:
 	set_physics_process(needs_physics)
 	if not _gate_work_mode:
 		if _social_phase == "approaching":
-			_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+			_play_worker_animation(_get_walk_animation_for_worker(), _get_locomotion_playback_speed(_get_walk_animation_for_worker(), _patrol_speed))
 		elif _social_phase in ["waiting", "talking"]:
 			var social_clip := _get_talking_animation_for_worker() if _social_phase == "talking" else _get_idle_animation_for_worker()
 			_play_worker_animation(social_clip, 1.0)
 		elif _patrol_state == "walking":
-			_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+			_play_worker_animation(_get_walk_animation_for_worker(), _get_locomotion_playback_speed(_get_walk_animation_for_worker(), _patrol_speed))
 		elif _patrol_state == "observing_fence":
 			_play_worker_animation(_get_inspection_animation_for_worker() if _inspection_animation_started else _get_idle_animation_for_worker(), 1.0)
 
@@ -1264,8 +1268,6 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 	_patrol_timer = _get_observation_duration() + maxf(extra_delay, 0.0)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
 	_face_target(_patrol_fence_target, 1.0)
-	if is_instance_valid(_skeleton):
-		_skeleton.reset_bone_poses()
 	var inspection_clip := _get_inspection_animation_for_worker()
 	if not inspection_clip.is_empty():
 		_inspection_animation_started = true
@@ -1291,7 +1293,7 @@ func _start_next_patrol_leg() -> void:
 		_action_state = "walking"
 		_at_workstation = false
 		_measured_walk_speed = 0.0
-		_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+		_play_worker_animation(_get_walk_animation_for_worker(), _get_locomotion_playback_speed(_get_walk_animation_for_worker(), _patrol_speed))
 		set_physics_process(true)
 		return
 
@@ -1590,8 +1592,9 @@ func _process(delta: float) -> void:
 
 	if _patrol_state == "walking":
 		if _measured_walk_speed > 0.06:
-			var speed_ratio := clampf(_measured_walk_speed / PATROL_REFERENCE_SPEED, 0.68, 1.28)
-			if not _advance_worker_animation(_get_walk_animation_for_worker(), pose_delta, speed_ratio) and pose_delta > 0.0:
+			var walk_clip := _get_walk_animation_for_worker()
+			var speed_ratio := _get_locomotion_playback_speed(walk_clip, _measured_walk_speed)
+			if not _advance_worker_animation(walk_clip, pose_delta, speed_ratio) and pose_delta > 0.0:
 				_apply_procedural_walk_pose()
 		else:
 			_stop_walk_animation()
@@ -1672,7 +1675,7 @@ func _begin_worker_discussion(peer: CharacterBody3D, target_position: Vector3, d
 	set_meta("worker_social_partner_id", _social_partner_instance_id)
 	set_meta("worker_social_state", "walking_to_colleague")
 	set_physics_process(true)
-	_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+	_play_worker_animation(_get_walk_animation_for_worker(), _get_locomotion_playback_speed(_get_walk_animation_for_worker(), _patrol_speed))
 	return true
 
 
@@ -1726,10 +1729,11 @@ func _finish_worker_discussion(notify_partner: bool = true) -> void:
 
 
 func _stop_walk_animation() -> void:
-	if is_instance_valid(_animation_player) and not _active_animation_name.is_empty():
-		_animation_player.stop()
-		_active_animation_name = ""
-	if is_instance_valid(_skeleton):
+	# Stop locomotion by blending into standing, never by snapping to the rest pose.
+	var idle_clip := _get_idle_animation_for_worker()
+	if not idle_clip.is_empty():
+		_play_worker_animation(idle_clip, 1.0)
+	elif is_instance_valid(_skeleton):
 		_skeleton.reset_bone_poses()
 
 
@@ -1858,6 +1862,8 @@ func _get_bone_side(bone_name: String) -> String:
 
 func _cache_worker_animations() -> void:
 	_animation_player = _find_animation_player(_worker_model)
+	_animation_system = WorkerAnimationSystemScript.new()
+	_animation_system.bind(_animation_player)
 	_walk_animation_name = ""
 	_idle_animation_name = ""
 	_active_animation_name = ""
@@ -1905,7 +1911,10 @@ func _cache_worker_animations() -> void:
 	set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("worker_idle_animation", _idle_animation_name)
-	set_meta("worker_animation_process_mode", "manual_advance")
+	set_meta("worker_animation_process_mode", "manual_advance_with_crossfade")
+	set_meta("worker_root_motion_policy", "in_place_physics_driven_locomotion")
+	set_meta("worker_root_motion_normalized_clip_count", int(_worker_model.get_meta("worker_root_motion_normalized_clip_count", 0)))
+	set_meta("worker_root_motion_track_count", int(_worker_model.get_meta("worker_root_motion_track_count", 0)))
 	set_meta("worker_walk_clip_required_for_full_body_gait", not _walk_animation_name.is_empty())
 	set_meta("worker_locomotion_clip_looping", true)
 	set_meta("worker_inspection_clip", _get_inspection_animation_for_worker())
@@ -1940,24 +1949,24 @@ func _apply_distance_lod(distance: float) -> void:
 		_worker_lod_tier = "distant"
 		_pose_update_interval = DISTANT_POSE_INTERVAL
 
-	# Apply a wide render cull with hysteresis so visibility does not flicker.
-	if is_instance_valid(_visual_root):
-		if distance >= WORKER_RENDER_DISTANCE:
-			_visual_root.visible = false
-		elif distance <= WORKER_RENDER_REAPPEAR_DISTANCE:
-			_visual_root.visible = true
-
-	if distance >= WORKER_RENDER_DISTANCE:
-		if is_instance_valid(_animation_player) and _animation_player.is_playing():
-			_animation_player.stop()
-			_active_animation_name = ""
-			if is_instance_valid(_skeleton):
-				_skeleton.reset_bone_poses()
-
+	# Distance changes sampling only. The renderer handles frustum culling;
+	# this actor never hides or stops a worker because of camera distance.
 	set_meta("worker_lod_tier", _worker_lod_tier)
 	set_meta("worker_animation_step_hz", roundi(1.0 / _pose_update_interval))
 	set_meta("worker_process_step_hz", roundi(1.0 / _pose_update_interval))
 	set_meta("worker_rig_visible", is_instance_valid(_visual_root) and _visual_root.visible)
+	set_meta("worker_visibility_culling_enabled", false)
+
+
+func _get_locomotion_playback_speed(animation_name: String, actual_speed: float) -> float:
+	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
+		return 1.0
+	var animation := _animation_player.get_animation(animation_name)
+	if animation == null:
+		return 1.0
+	var native_speed := float(animation.get_meta("worker_native_root_motion_speed", PATROL_REFERENCE_SPEED))
+	native_speed *= float(_profile.get("width_scale", 1.0))
+	return clampf(actual_speed / maxf(native_speed, 0.05), 0.65, 2.40)
 
 
 func _get_idle_animation_for_worker() -> String:
@@ -1983,30 +1992,32 @@ func _get_walk_animation_for_worker() -> String:
 func _advance_worker_animation(animation_name: String, pose_delta: float, playback_speed: float = 1.0) -> bool:
 	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
 		return false
-	if not _animation_player.active:
-		_animation_player.active = true
-	if _animation_player.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL:
-		_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	# Hidden rigs continue their movement/state timers but do not restart or evaluate clips.
 	if is_instance_valid(_visual_root) and not _visual_root.visible:
 		return true
-	_play_worker_animation(animation_name, playback_speed)
+	if not _play_worker_animation(animation_name, playback_speed):
+		return false
 	if pose_delta > 0.0:
-		_animation_player.advance(pose_delta)
+		_animation_system.advance(pose_delta)
 	set_meta("worker_active_animation", animation_name)
 	set_meta("worker_animation_play_count", int(get_meta("worker_animation_play_count", 0)) + 1)
+	set_meta("worker_animation_transition_count", _animation_system.get_transition_count())
+	set_meta("worker_last_animation_blend_seconds", _animation_system.get_last_blend_seconds())
 	return true
 
 
-func _play_worker_animation(animation_name: String, playback_speed: float) -> void:
+func _play_worker_animation(animation_name: String, playback_speed: float) -> bool:
 	if not is_instance_valid(_animation_player) or animation_name.is_empty() or not _animation_player.has_animation(animation_name):
-		return
-	if _active_animation_name == animation_name and _animation_player.is_playing():
-		_animation_player.speed_scale = playback_speed
-		return
-	_animation_player.play(animation_name, -1.0, playback_speed)
-	_active_animation_name = animation_name
-	set_meta("worker_active_animation", animation_name)
+		return false
+	if not is_instance_valid(_animation_system):
+		_animation_system = WorkerAnimationSystemScript.new()
+		_animation_system.bind(_animation_player)
+	var played := bool(_animation_system.play_clip(animation_name, playback_speed))
+	if played:
+		_active_animation_name = animation_name
+		set_meta("worker_active_animation", animation_name)
+		set_meta("worker_animation_transition_count", _animation_system.get_transition_count())
+		set_meta("worker_last_animation_blend_seconds", _animation_system.get_last_blend_seconds())
+	return played
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
@@ -2045,6 +2056,6 @@ func _apply_mobile_crowd_render_budget(node: Node) -> void:
 		var geometry := node as GeometryInstance3D
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		geometry.visibility_range_end = WORKER_RENDER_DISTANCE
+		geometry.visibility_range_end = 0.0
 	for child in node.get_children():
 		_apply_mobile_crowd_render_budget(child)
