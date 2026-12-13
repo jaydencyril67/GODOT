@@ -100,7 +100,7 @@ func _get_step() -> float:
 
 
 func _update_action(delta: float) -> void:
-	var state := _actor.get_action_state()
+	var state: String = str(_actor.call("get_action_state"))
 	var social := str(_actor.get_meta("worker_social_state", ""))
 	var is_walking := state.begins_with("walking") or state == "carrying_material_to_site"
 	var is_talking := state == "discussing" or social == "discussing_with_colleague"
@@ -127,7 +127,8 @@ func _start_random_action(talking: bool) -> void:
 		"look_left", "look_right", "glance_down", "small_nod",
 		"shoulder_roll", "weight_shift", "hand_gesture_left",
 		"hand_gesture_right", "adjust_glove", "scratch_head",
-		"brush_shoulder", "inspect_ground", "look_over_shoulder"
+		"brush_shoulder", "inspect_ground", "look_over_shoulder",
+		"bend_to_inspect", "stretch_back", "hands_on_hips", "look_up"
 	]
 	if talking:
 		choices = ["talk_gesture_left", "talk_gesture_right", "talk_nod", "talk_explain"]
@@ -143,11 +144,13 @@ func _start_random_action(talking: bool) -> void:
 			_look_target = -_rng.randf_range(0.24, 0.48)
 		"glance_down", "inspect_ground":
 			_look_target = _rng.randf_range(-0.10, 0.10)
+		"look_up":
+			_look_target = _rng.randf_range(-0.08, 0.08)
 
 
 func _apply_motion(_delta: float) -> void:
 	var overlays: Dictionary = {}
-	var state := _actor.get_action_state()
+	var state: String = str(_actor.call("get_action_state"))
 	var walking := state.begins_with("walking") or state == "carrying_material_to_site"
 	var talking := state == "discussing" or str(_actor.get_meta("worker_social_state", "")) == "discussing_with_colleague"
 	var action_weight := sin(clampf(_action_time / maxf(_action_duration, 0.01), 0.0, 1.0) * PI)
@@ -206,6 +209,24 @@ func _apply_motion(_delta: float) -> void:
 				"inspect_ground":
 					_add(overlays, "spine", Vector3(0.10 * action_weight, 0.0, 0.0))
 					_add(overlays, "neck", Vector3(0.16 * action_weight, 0.0, 0.0))
+				"bend_to_inspect":
+					_add(overlays, "hips", Vector3(0.16 * action_weight, 0.0, 0.0))
+					_add(overlays, "spine", Vector3(0.28 * action_weight, 0.0, 0.0))
+					_add(overlays, "neck", Vector3(0.12 * action_weight, 0.0, 0.0))
+					_add(overlays, "upperarm_left", Vector3(-0.18 * action_weight, 0.0, 0.16 * action_weight))
+					_add(overlays, "upperarm_right", Vector3(-0.18 * action_weight, 0.0, -0.16 * action_weight))
+				"stretch_back":
+					_add(overlays, "spine", Vector3(-0.13 * action_weight, 0.0, 0.0))
+					_add(overlays, "upperarm_left", Vector3(0.0, 0.0, 0.20 * action_weight))
+					_add(overlays, "upperarm_right", Vector3(0.0, 0.0, -0.20 * action_weight))
+				"hands_on_hips":
+					_add(overlays, "upperarm_left", Vector3(-0.18 * action_weight, 0.0, 0.34 * action_weight))
+					_add(overlays, "lowerarm_left", Vector3(-0.34 * action_weight, 0.0, -0.28 * action_weight))
+					_add(overlays, "upperarm_right", Vector3(-0.18 * action_weight, 0.0, -0.34 * action_weight))
+					_add(overlays, "lowerarm_right", Vector3(-0.34 * action_weight, 0.0, 0.28 * action_weight))
+				"look_up":
+					_add(overlays, "neck", Vector3(-0.16 * action_weight, 0.0, 0.0))
+					_add(overlays, "head", Vector3(-0.12 * action_weight, 0.0, 0.0))
 				"look_over_shoulder":
 					_add(overlays, "spine", Vector3(0.0, _look_target * 0.22 * action_weight, 0.0))
 
