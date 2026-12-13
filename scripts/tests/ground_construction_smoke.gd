@@ -95,12 +95,22 @@ func _run_test() -> void:
 		_fail("A legacy parcel without saved Ground data must keep the existing Natural Grass default.")
 		return
 	crew_controller.configure_state(
-		[{"id":"LAND-01","ground_type":"natural_grass"},{"id":"LAND-02","ground_type":"asphalt_ground"}],
+		[{"id":"LAND-01","ground_type":"natural_grass"},{"id":"LAND-02","ground_type":"interlock_tiles"}],
 		{},
 		1577836800.0
 	)
-	if str(plot_one.get_meta("ground_type", "")) != "natural_grass" or str(plot_two.get_meta("ground_type", "")) != "asphalt_ground":
+	if str(plot_one.get_meta("ground_type", "")) != "natural_grass" or str(plot_two.get_meta("ground_type", "")) != "interlock_tiles":
 		_fail("Ground application must remain independent for each parcel.")
+		return
+	var applied_interlock := plot_two.material_override as StandardMaterial3D
+	if applied_interlock == null or not is_equal_approx(applied_interlock.uv1_scale.x, 26.0) or not is_equal_approx(applied_interlock.uv1_scale.y, 29.0):
+		_fail("The selected plot must receive the correctly scaled Interlock material.")
+		return
+	if not (plot_two.mesh is PlaneMesh):
+		_fail("Interlock detail must use the existing single plot plane, not per-paver geometry.")
+		return
+	if applied_interlock != GroundSurfaceLibraryScript.create_material("interlock_tiles"):
+		_fail("The applied plot must reuse the shared cached Interlock material.")
 		return
 	if road_surface.material_override != road_material:
 		_fail("Changing a plot Ground type must never modify the campus roads.")
