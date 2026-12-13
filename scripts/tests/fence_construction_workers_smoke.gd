@@ -736,7 +736,7 @@ func _test_worker_runtime_setup() -> bool:
 	var roam_center: Vector3 = actor.get("_construction_roam_center")
 	var roam_side: Vector3 = actor.get("_construction_roam_side_axis")
 	var roam_forward: Vector3 = actor.get("_construction_roam_forward_axis")
-	var local_target: Vector3 = actor.call("_get_next_construction_roam_target")
+	var local_target: Vector3 = actor.call("_get_next_local_roam_target")
 	var local_offset := local_target - roam_center
 	if absf(local_offset.dot(roam_side)) > 0.81 or absf(local_offset.dot(roam_forward)) > 5.61:
 		_fail("A worker's random movement target escaped its assigned local roaming area.")
