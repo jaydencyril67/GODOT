@@ -1347,7 +1347,9 @@ func _get_peer_yield_offset(direction: Vector3) -> float:
 				return WORKER_PASSING_LANE_OFFSET
 		_passing_peer_instance_id = 0
 
-	for peer_value in get_tree().get_nodes_in_group("campus_fence_workers"):
+	var peer_values := get_tree().get_nodes_in_group("campus_fence_workers")
+	peer_values.append_array(get_tree().get_nodes_in_group("campus_gate_workers"))
+	for peer_value in peer_values:
 		var peer := peer_value as CharacterBody3D
 		if not is_instance_valid(peer) or peer == self:
 			continue
@@ -1585,7 +1587,9 @@ func _try_start_worker_discussion() -> bool:
 
 	var nearest_peer: CharacterBody3D = null
 	var nearest_distance := SOCIAL_DISCUSSION_SEARCH_DISTANCE
-	for peer_value in get_tree().get_nodes_in_group("campus_fence_workers"):
+	var peer_values := get_tree().get_nodes_in_group("campus_fence_workers")
+	peer_values.append_array(get_tree().get_nodes_in_group("campus_gate_workers"))
+	for peer_value in peer_values:
 		if not peer_value is CharacterBody3D:
 			continue
 		var peer := peer_value as CharacterBody3D
