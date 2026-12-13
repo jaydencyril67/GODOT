@@ -1433,7 +1433,7 @@ func _run_test_factory_test() -> void:
 		window_ids[window_id] = true
 		room_window_owner_counts[adjacent_room_id] = int(room_window_owner_counts.get(adjacent_room_id, 0)) + 1
 		window_floor_counts[window_floor] = int(window_floor_counts.get(window_floor, 0)) + 1
-		var expected_y := float(window_floor) * 3.8 + 1.9
+		var expected_y := float(window_floor) * 3.8 + 1.8
 		if not is_equal_approx(frame_center.y, expected_y) or not is_equal_approx(pane_center.y, expected_y):
 			_fail("Every frame and pane must share the exact same 1.8 m centre datum on each 3.8 m floor level.")
 			return
