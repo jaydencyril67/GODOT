@@ -691,14 +691,16 @@ func _build_world_interaction_button(root: Control) -> void:
 	world_interaction_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	world_interaction_button.custom_minimum_size = Vector2(82.0, 82.0)
 	world_interaction_button.size = Vector2(82.0, 82.0)
-	world_interaction_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	world_interaction_button.offset_left = 365.0
-	world_interaction_button.offset_top = -198.0
-	world_interaction_button.offset_right = 447.0
-	world_interaction_button.offset_bottom = -116.0
+	# Contextual world actions belong on the right, matching the Test Factory.
+	# Keep the left half reserved for the joystick and RUN / JUMP / BEND controls.
+	world_interaction_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	world_interaction_button.offset_left = -106.0
+	world_interaction_button.offset_top = 42.0
+	world_interaction_button.offset_right = -24.0
+	world_interaction_button.offset_bottom = 124.0
 	world_interaction_button.tooltip_text = "Interact with the object you are looking at"
 	world_interaction_button.set_meta("contextual_interaction_button", true)
-	world_interaction_button.set_meta("control_side", "left")
+	world_interaction_button.set_meta("control_side", "right")
 	world_interaction_button.set_meta("short_action_labels_only", true)
 	world_interaction_button.set_meta("round_action_button", true)
 	world_interaction_button.set_meta("matches_movement_action_button_size", true)

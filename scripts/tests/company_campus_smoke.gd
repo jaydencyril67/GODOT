@@ -1181,6 +1181,15 @@ func _run_test() -> void:
 	if jump_button == null or bend_button == null or interaction_button == null or interaction_manager == null:
 		_fail("Campus is missing the Test Factory JUMP, BEND, or contextual interaction controls.")
 		return
+	if str(sprint_button.get_meta("control_side", "")) != "left" or str(jump_button.get_meta("control_side", "")) != "left" or str(bend_button.get_meta("control_side", "")) != "left":
+		_fail("RUN, JUMP, and BEND must remain in the left-side movement-control cluster.")
+		return
+	if str(interaction_button.get_meta("control_side", "")) != "right" or not is_equal_approx(interaction_button.anchor_left, 1.0) or not is_equal_approx(interaction_button.anchor_right, 1.0):
+		_fail("The contextual world interaction button must be anchored to the right edge like the Test Factory.")
+		return
+	if not is_equal_approx(interaction_button.anchor_top, 0.5) or not is_equal_approx(interaction_button.anchor_bottom, 0.5) or not is_equal_approx(interaction_button.offset_left, -106.0) or not is_equal_approx(interaction_button.offset_right, -24.0):
+		_fail("The contextual interaction button must use the Test Factory right-center placement and spacing.")
+		return
 	# Exercise the same campus action resolver and handler used by the player's
 	# camera-aimed interaction button, not only the gate manager in isolation.
 	owned_gate_manager.call("configure_state", {"LAND-01":"standard"}, {}, 1577836800.0)
