@@ -9,6 +9,7 @@ signal research_launch_requested(research_id: String)
 signal project_launch_requested
 signal staff_launch_requested(staff_screen_id: String)
 signal building_placement_confirmed(placement: Dictionary)
+signal building_placement_alert_requested(title_text: String, message_text: String)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
@@ -870,6 +871,10 @@ func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) 
 	if interaction_node.has_method("interact"):
 		return bool(interaction_node.call("interact", player))
 	return false
+
+
+func show_building_placement_alert(title_text: String, message_text: String) -> void:
+	building_placement_alert_requested.emit(title_text, message_text)
 
 
 func set_building_placement_status(message: String) -> void:
