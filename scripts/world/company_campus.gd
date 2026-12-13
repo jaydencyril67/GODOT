@@ -449,7 +449,7 @@ func _ready() -> void:
 	set_meta("movement_model", "continuous_velocity")
 	set_meta("movement_response", "analog_walk_toggle_run_with_acceleration_and_deceleration")
 	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
-	set_meta("movement_sprint_control", "hold_run_button_or_left_shift")
+	set_meta("movement_sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
 	set_meta("mobile_render_profile", "performance_first_no_realtime_shadows")
 	set_meta("movement_grass_follow_enabled", false)
 	set_meta("camera_perspective", "first_person_eye_only")
@@ -2481,7 +2481,7 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	player_camera = Camera3D.new()
-	player_camera.name = "CharacterViewCamera"
+	player_camera.name = "PlayerCamera"
 	player_camera.fov = 78.0
 	player_camera.near = 0.08
 	player_camera.far = CAMPUS_CAMERA_FAR
