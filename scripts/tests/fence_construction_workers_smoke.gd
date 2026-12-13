@@ -680,13 +680,14 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-	var animation_player := actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var animation_player := actor.get("_animation_player") as AnimationPlayer
 	if not is_instance_valid(animation_player):
 		_fail("The campus worker has no native AnimationPlayer.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
 	var animation_clips: Dictionary = actor.get("_worker_animation_clips")
+	print("FENCE_WORKER_NATIVE_CLIP_CATALOG: ", str(actor.get_meta("worker_animation_catalog", "")))
 	var walk_animation_name := str(actor.call("_get_walk_animation_for_worker"))
 	var walk_loop_animation := animation_player.get_animation(walk_animation_name)
 	if walk_animation_name.is_empty() or walk_loop_animation == null or walk_loop_animation.loop_mode != Animation.LOOP_LINEAR:
@@ -810,7 +811,7 @@ func _test_worker_runtime_setup() -> bool:
 	actor.call("_process", 0.25)
 	second_actor.call("_process", 0.25)
 	var expected_talking_clip := str(actor.call("_get_talking_animation_for_worker"))
-	var second_animation_player := second_actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var second_animation_player := second_actor.get("_animation_player") as AnimationPlayer
 	if str(actor.get("_social_phase")) != "talking" or str(second_actor.get("_social_phase")) != "talking":
 		_fail("Both workers must synchronize into the discussion state after reaching each other.")
 		second_actor.queue_free()
