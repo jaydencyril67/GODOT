@@ -1029,12 +1029,12 @@ func _get_building_preview_configuration() -> Dictionary:
 		"total_door_upgrade_cost": int(_get_door_upgrade_breakdown()["total_door_upgrade_cost"]),
 		"door_upgrade_breakdown": _get_door_upgrade_breakdown(),
 		"building_body_type": selected_building_body_type,
-		"building_body_type_cost_rate_per_floor": BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_FLOOR,
+		"building_body_type_cost_rate_per_square_metre": BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_SQUARE_METRE,
 		"building_body_type_cost_breakdown": _get_building_body_type_cost_breakdown(),
 		"building_body_type_cost": int(_get_building_body_type_cost_breakdown()["total"]),
 		"balcony_enabled": selected_balcony_enabled,
 		"balcony_layout": "Continuous Perimeter" if selected_balcony_enabled else "Disabled",
-		"balcony_cost_rate_per_floor": BuildingCostEngineScript.BALCONY_COST_PER_FLOOR,
+		"balcony_cost_rate_per_square_metre": BuildingCostEngineScript.BALCONY_COST_PER_SQUARE_METRE,
 		"balcony_cost_breakdown": _get_balcony_cost_breakdown(),
 		"balcony_cost": int(_get_balcony_cost_breakdown()["total"]),
 		"exterior_paint_color": selected_exterior_paint_color,
@@ -3310,11 +3310,21 @@ func _apply_paint_selection() -> void:
 	_update_floor_count_display()
 
 func _get_building_body_type_cost_breakdown() -> Dictionary:
-	return BuildingCostEngineScript.get_skyscraper_body_breakdown(selected_floor_count, selected_building_body_type)
+	return BuildingCostEngineScript.get_skyscraper_body_breakdown(
+		building_width_metres,
+		building_depth_metres,
+		selected_floor_count,
+		selected_building_body_type
+	)
 
 
 func _get_balcony_cost_breakdown() -> Dictionary:
-	return BuildingCostEngineScript.get_balcony_breakdown(selected_floor_count, selected_balcony_enabled)
+	return BuildingCostEngineScript.get_balcony_breakdown(
+		building_width_metres,
+		building_depth_metres,
+		selected_floor_count,
+		selected_balcony_enabled
+	)
 
 
 func _get_vertical_access_cost_breakdown() -> Dictionary:
@@ -3547,13 +3557,26 @@ func _update_floor_count_display() -> void:
 		]
 	var body_type_breakdown := _get_building_body_type_cost_breakdown()
 	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
-		selected_floor_count, selected_balcony_enabled
+		building_width_metres,
+		building_depth_metres,
+		selected_floor_count,
+		selected_balcony_enabled
 	)
 	if is_instance_valid(building_body_type_button):
 		var body_type_cost := int(body_type_breakdown["total"])
-		building_body_type_button.text = "BODY TYPE\n%s%s" % [selected_building_body_type.to_upper(), ("\n+$%s" % _format_building_cost(body_type_cost)) if body_type_cost > 0 else "\n$0"]
+		building_body_type_button.text = "BODY TYPE\n%s%s" % [
+			selected_building_body_type.to_upper(),
+			("\n$%d/M²\n+$%s" % [
+				int(BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_SQUARE_METRE),
+				_format_building_cost(body_type_cost)
+			]) if body_type_cost > 0 else "\n$0"
+		]
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS\n+$%s" % [int(balcony_breakdown["balcony_floor_count"]), _format_building_cost(int(balcony_breakdown["total"]))]) if selected_balcony_enabled else "DISABLED · $0")
+		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS · $%d/M²\n+$%s" % [
+			int(balcony_breakdown["balcony_floor_count"]),
+			int(BuildingCostEngineScript.BALCONY_COST_PER_SQUARE_METRE),
+			_format_building_cost(int(balcony_breakdown["total"]))
+		]) if selected_balcony_enabled else "DISABLED · $0")
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s · $%s\nFLOOR COLOR · $%s" % [
 			selected_floor_design.to_upper(),
@@ -3632,7 +3655,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_door_design", selected_door_design)
 	set_meta("selected_building_body_type", selected_building_body_type)
 	set_meta("skyscraper_body_minimum_floor_count", MIN_SKYSCRAPER_FLOOR_COUNT)
-	set_meta("building_body_type_cost_rate_per_floor", BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_FLOOR)
+	set_meta("building_body_type_cost_rate_per_square_metre", BuildingCostEngineScript.SKYSCRAPER_BODY_COST_PER_SQUARE_METRE)
 	set_meta("building_body_type_cost_breakdown", _get_building_body_type_cost_breakdown().duplicate(true))
 	set_meta("building_body_type_cost", int(_get_building_body_type_cost_breakdown()["total"]))
 	set_meta("selected_balcony_enabled", selected_balcony_enabled)
@@ -3640,7 +3663,7 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_balcony_count", _get_selected_balcony_count_preview())
 	set_meta("selected_balcony_ground_floor_open_terrace", false)
 	set_meta("selected_balcony_guardrail_floor_count", _get_selected_balcony_count_preview())
-	set_meta("balcony_cost_rate_per_floor", BuildingCostEngineScript.BALCONY_COST_PER_FLOOR)
+	set_meta("balcony_cost_rate_per_square_metre", BuildingCostEngineScript.BALCONY_COST_PER_SQUARE_METRE)
 	set_meta("balcony_cost_breakdown", balcony_breakdown.duplicate(true))
 	set_meta("balcony_cost", int(balcony_breakdown["total"]))
 	set_meta("selected_exterior_paint_color", selected_exterior_paint_color)
