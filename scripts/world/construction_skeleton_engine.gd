@@ -970,8 +970,8 @@ func _begin_worker_loading() -> void:
 	_worker_asset_loader = loader
 	_worker_asset_loader.name = "Construction_Skeleton_Worker_Asset_Loader"
 	_worker_asset_loader.set("start_on_ready", false)
-	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded"), CONNECT_ONE_SHOT)
-	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed"), CONNECT_ONE_SHOT)
+	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded"), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed"), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status_changed"))
 	_worker_root.add_child(_worker_asset_loader)
 	_worker_asset_loader.call("begin_loading")
