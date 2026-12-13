@@ -1611,12 +1611,18 @@ func _run_test() -> void:
 	if not bool(placement_manager.call("confirm_placement", 0)):
 		_fail("A valid footprint could not be confirmed from a distance.")
 		return
+	var entrance_pink_button := campus.find_child("BuildingEntrancePinkButton", true, false) as Button
+	var entrance_yellow_button := campus.find_child("BuildingEntranceYellowButton", true, false) as Button
+	if not bool(placement_manager.call("is_entrance_choice_active")) or entrance_pink_button == null or entrance_yellow_button == null or not entrance_pink_button.visible or not entrance_yellow_button.visible:
+		_fail("Confirming the footprint must open the two width-wall entrance choices before the placement can be emitted.")
+		return
+	entrance_pink_button.emit_signal("pressed")
 	var confirmed_placement: Dictionary = campus.get_meta("last_campus_building_placement", {})
-	if confirmed_placement.is_empty() or str(confirmed_placement.get("plot_id", "")) != "LAND-01" or bool(confirmed_placement.get("construction_started", true)):
-		_fail("Confirmation must store the placement draft without starting construction.")
+	if confirmed_placement.is_empty() or str(confirmed_placement.get("plot_id", "")) != "LAND-01" or str(confirmed_placement.get("entrance_wall_color", "")) != "pink" or bool(confirmed_placement.get("construction_started", true)):
+		_fail("Choosing an entrance must store the complete placement draft without starting construction.")
 		return
 	if campus.get_meta("campus_building_creation_status", "") != "placement_confirmed_waiting_for_construction_pipeline" or campus.find_child("CampusBuilding_01", true, false) != null:
-		_fail("The workflow progressed past player placement confirmation into construction.")
+		_fail("The workflow progressed past player placement and entrance confirmation into construction.")
 		return
 
 	project_app_icon.emit_signal("pressed")
