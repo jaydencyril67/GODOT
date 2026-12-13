@@ -3305,8 +3305,8 @@ func _format_door_design_picker_value(door_design: String) -> String:
 	var rate := int(breakdown["door_design_upgrade_rate_per_door"])
 	var cost := int(breakdown["door_design_upgrade_cost"])
 	if door_design == DEFAULT_DOOR_DESIGN:
-		return "SELECTED: %s\\n%d DOORS · DEFAULT MATERIAL · NO DESIGN UPGRADE COST" % [door_design.to_upper(), count]
-	return "SELECTED: %s\\n%d DOORS × $%s · $%s DESIGN UPGRADE" % [door_design.to_upper(), count, _format_building_cost(rate), _format_building_cost(cost)]
+		return "SELECTED: %s\n%d DOORS · DEFAULT MATERIAL · NO DESIGN UPGRADE COST" % [door_design.to_upper(), count]
+	return "SELECTED: %s\n%d DOORS × $%s · $%s DESIGN UPGRADE" % [door_design.to_upper(), count, _format_building_cost(rate), _format_building_cost(cost)]
 
 
 func _format_building_cost(amount: int) -> String:
