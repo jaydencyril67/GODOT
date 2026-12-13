@@ -528,7 +528,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
+	if floor_button.text != "NUMBER OF FLOORS\n17 FLOORS · $261,120" or int(worksite.get_meta("selected_floor_count", -1)) != 17:
 		_fail("Applying the floor slider must update the Worksite's chosen floor count.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
