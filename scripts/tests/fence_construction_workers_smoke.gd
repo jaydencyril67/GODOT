@@ -617,7 +617,7 @@ func _run_test() -> void:
 		_fail("Workers and machinery must be hidden and disabled when final inspection reaches 100 percent.")
 		return
 
-	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height=verified | all_20_native_clips=verified | task_animation_mapping=verified | distant_animation_lod=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
+	print("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS | profiles=10 | body_scale_profiles=%d | normalized_human_height_1_84m=verified | broader_body_profiles=verified | automatic_walk_idle_cycle=verified | all_20_native_clips=verified | task_animation_mapping=verified | distant_animation_lod=verified | hands_off_patrol_only=verified | individual_patrol_timing=verified | grounded_walk_cycle=verified | replacement_fence_lay_raise=verified | inspection_walk_only=verified | inspection_perimeter_route=verified | crew_machine_disappear_at_100=verified | schedule_40_50_10=verified | no_box_meshes=true" % [
 		unique_body_builds.size()
 	])
 	world.queue_free()
@@ -645,8 +645,8 @@ func _test_worker_runtime_setup() -> bool:
 		loader.queue_free()
 		return false
 	var model_height := _measure_worker_mesh_height(worker_model)
-	if absf(model_height - 1.78) > 0.025:
-		_fail("The worker model must normalize to 1.78 m; measured %.3f m." % model_height)
+	if absf(model_height - 1.84) > 0.025:
+		_fail("The worker model must normalize to the player's 1.84 m standing height; measured %.3f m." % model_height)
 		worker_model.queue_free()
 		loader.queue_free()
 		return false
@@ -660,9 +660,14 @@ func _test_worker_runtime_setup() -> bool:
 	actor.call("initialize", worker_model, profile, 0, root)
 	root.add_child(actor)
 	var actor_height := _measure_worker_mesh_height(actor)
-	var expected_actor_height := 1.78 * float(profile.get("height_scale", 1.0))
+	var expected_actor_height := 1.84 * float(profile.get("height_scale", 1.0))
 	if absf(actor_height - expected_actor_height) > 0.03:
 		_fail("The worker actor height must follow the player-scale profile; expected %.3f m, measured %.3f m." % [expected_actor_height, actor_height])
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if float(profile.get("width_scale", 1.0)) < 1.18 or float(actor.get_meta("worker_visual_width_scale", 0.0)) < 1.18:
+		_fail("Campus worker body profiles must be visibly broader than the original slim models.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
@@ -704,6 +709,32 @@ func _test_worker_runtime_setup() -> bool:
 			actor.queue_free()
 			loader.queue_free()
 			return false
+
+	# Exercise the actual automatic patrol state changes: the actor must start
+	# walking when assigned a distant waypoint, then switch to its idle/standing
+	# clip when it reaches an observation point.
+	var automatic_route: Array[Dictionary] = [
+		{"position": Vector3(3.0, 0.0, 0.0), "fence_target": Vector3(3.0, 0.0, -1.0)},
+		{"position": Vector3(0.0, 0.0, 3.0), "fence_target": Vector3(0.0, 0.0, 2.0)}
+	]
+	actor.global_position = Vector3.ZERO
+	actor.call("set_patrol_route", automatic_route, 0, 0.0)
+	actor.set("_measured_walk_speed", 1.0)
+	actor.call("_process", 0.25)
+	var expected_walk_clip := str(actor.call("_get_walk_animation_for_worker"))
+	if str(actor.get_meta("worker_active_animation", "")) != expected_walk_clip or animation_player.current_animation != StringName(expected_walk_clip) or not animation_player.is_playing():
+		_fail("Campus workers must automatically play their native walking animation while patrolling.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	actor.call("_begin_fence_observation", 0.0)
+	actor.call("_process", 0.25)
+	var expected_idle_clip := str(actor.call("_get_idle_animation_for_worker"))
+	if str(actor.get_meta("worker_active_animation", "")) != expected_idle_clip or animation_player.current_animation != StringName(expected_idle_clip) or not animation_player.is_playing():
+		_fail("Campus workers must automatically switch to their native standing/idle animation at observation points.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 
 	actor.call("_apply_distance_lod", 120.0)
 	if str(actor.get_meta("worker_lod_tier", "")) != "distant" or not is_equal_approx(float(actor.get("_pose_update_interval")), 0.5):
