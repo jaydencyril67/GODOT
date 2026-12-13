@@ -1146,10 +1146,11 @@ func begin_building_placement(configuration: Dictionary) -> void:
 
 
 func _on_building_placement_confirmed(placement: Dictionary) -> void:
+	set_building_entrance_choice_visible(false)
 	last_campus_building_placement = placement.duplicate(true)
 	set_meta("last_campus_building_placement", last_campus_building_placement)
 	set_meta("campus_building_creation_status", "placement_confirmed_waiting_for_construction_pipeline")
-	set_building_placement_status("PLACEMENT CONFIRMED — construction has not started.")
+	clear_building_placement_status()
 	building_placement_confirmed.emit(last_campus_building_placement.duplicate(true))
 
 
