@@ -303,7 +303,7 @@ func _run_test() -> void:
 		_fail("Additive human poses must run after the native animation controller.")
 		return
 	var recent_action_history: Array[String] = []
-	for action_index in range(8):
+	for _action_index in range(8):
 		human_motion_layer.call("_start_random_action", false)
 		recent_action_history.append(str(human_motion_layer.get("_action_name")))
 	var unique_action_history: Dictionary = {}
