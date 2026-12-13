@@ -1724,11 +1724,19 @@ func _fail(message: String) -> void:
 func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBody3D) -> bool:
 	var interaction_manager := campus.get("world_interaction_manager") as Node
 	var confirm_button := campus.find_child("BuildingPlacementConfirmButton", true, false) as Button
-	if interaction_manager == null or confirm_button == null:
-		_fail("Campus building placement must create its own right-side Confirm action button.")
+	var pink_button := campus.find_child("BuildingEntrancePinkButton", true, false) as Button
+	var yellow_button := campus.find_child("BuildingEntranceYellowButton", true, false) as Button
+	if interaction_manager == null or confirm_button == null or pink_button == null or yellow_button == null:
+		_fail("Campus building placement must create Confirm plus separate Pink and Yellow entrance-choice buttons.")
 		return false
-	if confirm_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
-		_fail("The placement Confirm action must start hidden and stay on the right side.")
+	for entrance_button in [pink_button, yellow_button]:
+		if str(entrance_button.get_meta("control_side", "")) != "right" or not bool(entrance_button.get_meta("round_action_button", false)) or entrance_button.mouse_filter != Control.MOUSE_FILTER_STOP:
+			_fail("Entrance choices must use the standard round right-side interaction-button input behaviour.")
+			return false
+	if str(pink_button.get_meta("entrance_wall_choice", "")) != "pink" or str(yellow_button.get_meta("entrance_wall_choice", "")) != "yellow":
+		_fail("The two entrance interaction buttons must map to their matching wall colours.")
+	if confirm_button.visible or pink_button.visible or yellow_button.visible or str(confirm_button.get_meta("control_side", "")) != "right":
+		_fail("Confirm and both entrance-choice actions must start hidden; Confirm must stay on the right side.")
 		return false
 	var saved_position := test_player.global_position
 	var saved_yaw := float(campus.get("camera_yaw"))
@@ -1780,19 +1788,33 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		var edge_start: Vector3 = corners[start_corner_index]
 		var edge_end: Vector3 = corners[end_corner_index]
 		var edge_vector := edge_end - edge_start
-		var outline := placement_manager.find_child("BuildingFootprintEdge_%02d" % (edge_index + 1), true, false) as MeshInstance3D
+		var outline := placement_manager.find_child("BuildingFootprintWall_%02d" % (edge_index + 1), true, false) as MeshInstance3D
 		if outline == null or not outline.visible:
-			_fail("The rectangular outline is missing one of its four perimeter edges.")
+			_fail("The rectangular footprint is missing one of its four holographic connection walls.")
 			return false
-		if outline.global_position.distance_to((edge_start + edge_end) * 0.5 + Vector3.UP * 0.045) > 0.02:
-			_fail("An outline segment is not centred on its corresponding rectangle edge.")
+		var expected_wall_names := ["pink", "blue", "yellow", "green"]
+		var expected_wall_roles := ["width", "depth", "width", "depth"]
+		if str(outline.get_meta("wall_color", "")) != expected_wall_names[edge_index] or str(outline.get_meta("wall_role", "")) != expected_wall_roles[edge_index]:
+			_fail("Holographic wall colours must map Pink/Yellow to width and Blue/Green to depth.")
+			return false
+		if bool(outline.get_meta("entrance_selectable", false)) != (expected_wall_roles[edge_index] == "width"):
+			_fail("Only the two width hologram walls may be marked as entrance choices.")
+			return false
+		var wall_material := outline.material_override as StandardMaterial3D
+		var wall_mesh := outline.mesh as BoxMesh
+		if wall_material == null or not wall_material.emission_enabled or wall_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or wall_mesh == null or wall_mesh.size.y < 1.0 or wall_mesh.size.z < 0.05:
+			_fail("Footprint connections must be translucent emissive wall panels, not thin laser-like line meshes.")
+			return false
+		var expected_wall_centre := (edge_start + edge_end) * 0.5 + Vector3.UP * (float(outline.get_meta("wall_height_metres", 1.15)) * 0.5 + 0.045)
+		if outline.global_position.distance_to(expected_wall_centre) > 0.02:
+			_fail("A holographic wall panel is not centred on its footprint edge.")
 			return false
 		if absf(outline.scale.x - edge_vector.length()) > 0.02:
-			_fail("An outline segment length does not match its corresponding rectangle edge.")
+			_fail("A holographic wall length does not match its corresponding rectangle edge.")
 			return false
 		var outline_axis := Vector3(cos(outline.rotation.y), 0.0, -sin(outline.rotation.y))
 		if outline_axis.dot(edge_vector.normalized()) < 0.999:
-			_fail("An outline segment is rotated onto a diagonal instead of following the rectangle perimeter.")
+			_fail("A holographic wall is rotated onto a diagonal instead of following the rectangle perimeter.")
 			return false
 	visible_count = 0
 	for flag_value in flags:
@@ -1808,8 +1830,8 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("can_confirm_placement")):
 		_fail("An unobstructed footprint within the starter plot should validate green.")
 		return false
-	if not confirm_button.visible:
-		_fail("CONFIRM must appear as soon as the footprint is accepted, without requiring the player to look at a flag.")
+	if not confirm_button.visible or pink_button.visible or yellow_button.visible:
+		_fail("CONFIRM must appear for a valid footprint, while entrance choices remain hidden until the footprint is confirmed.")
 		return false
 	interaction_manager.call("_clear_target", "smoke_test_player_not_looking_at_flags")
 	placement_manager.call("refresh_confirm_action_visibility")
@@ -1897,8 +1919,8 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 			_fail("A rejected pin must leave the one carried flag as the only active interaction target.")
 			return false
 	for edge_value in placement_manager.get_children():
-		if edge_value is MeshInstance3D and str(edge_value.name).begins_with("BuildingFootprintEdge_") and edge_value.visible:
-			_fail("A rejected pin must not reveal any footprint outline segment.")
+		if edge_value is MeshInstance3D and str(edge_value.name).begins_with("BuildingFootprintWall_") and edge_value.visible:
+			_fail("A rejected pin must not reveal any holographic footprint wall.")
 			return false
 	if visible_count != 1 or str(placement_manager.call("get_flag_action", 1)) != "Pin":
 		_fail("A rejected boundary pin must preserve the carried flag and its PIN action.")
@@ -1919,14 +1941,51 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not confirm_button.visible:
 		_fail("CONFIRM must remain visible when the accepted rectangle has no looked-at flag.")
 		return false
+	var selection_camera_yaw := float(campus.get("camera_yaw"))
 	confirm_button.emit_signal("pressed")
+	if not bool(placement_manager.call("is_entrance_choice_active")) or bool(placement_manager.call("is_placement_confirmed")):
+		_fail("The first Confirm action must freeze the footprint and advance to the entrance-selection stage, not finish placement.")
+		return false
+	if confirm_button.visible or not pink_button.visible or not yellow_button.visible:
+		_fail("Confirm must hide and both width-wall entrance choices must appear after footprint confirmation.")
+		return false
+	if not bool(interaction_manager.get_meta("interaction_suppressed", false)):
+		_fail("The ordinary look-target action must not compete with the focused entrance-choice controls.")
+		return false
+	if str(placement_manager.call("get_flag_action", 0)) != "":
+		_fail("Pinned flags must stop offering PICK once the footprint has been confirmed for entrance selection.")
+		return false
+	if float(campus.get("camera_yaw")) != selection_camera_yaw:
+		_fail("Opening entrance selection must not alter the player's camera orientation.")
+		return false
+	# Select the opposite width boundary through the actual right-side button.
+	yellow_button.emit_signal("pressed")
 	if not bool(placement_manager.call("is_placement_confirmed")):
-		_fail("The visible Confirm button must confirm an accepted rectangle without any flag look target.")
+		_fail("The Yellow entrance interaction button must complete placement selection.")
+		return false
+	if str(placement_manager.call("get_selected_entrance_wall_color")) != "yellow":
+		_fail("The selected entrance wall must retain the chosen Yellow identity.")
+		return false
+	var confirmed_placement: Dictionary = campus.get_meta("last_campus_building_placement", {})
+	if confirmed_placement.is_empty() or str(confirmed_placement.get("entrance_wall_color", "")) != "yellow" or int(confirmed_placement.get("entrance_wall_index", -1)) != 2:
+		_fail("The final placement must store the Yellow wall identity and exact perimeter edge index.")
+		return false
+	var entrance_start_index := int(confirmed_placement.get("entrance_wall_start_corner_index", -1))
+	var entrance_end_index := int(confirmed_placement.get("entrance_wall_end_corner_index", -1))
+	if entrance_start_index != 3 or entrance_end_index != 2 or Vector3(confirmed_placement.get("entrance_wall_start", Vector3.ZERO)).distance_to(corners[3]) > 0.02 or Vector3(confirmed_placement.get("entrance_wall_end", Vector3.ZERO)).distance_to(corners[2]) > 0.02:
+		_fail("The Yellow entrance record must point to the actual opposite width-wall endpoints, not a screen-relative side.")
+		return false
+	if pink_button.visible or yellow_button.visible or bool(interaction_manager.get_meta("interaction_suppressed", true)):
+		_fail("Selecting the entrance must hide both choice buttons and restore ordinary contextual interactions.")
+		return false
+	if bool(confirmed_placement.get("construction_started", true)):
+		_fail("Confirming the footprint and entrance must still stop before starting construction.")
 		return false
 	interaction_manager.call("clear_forced_action")
 	placement_manager.queue_free()
 	campus.set("building_placement_manager", null)
 	campus.call("set_building_placement_confirm_visible", false)
+	campus.call("set_building_entrance_choice_visible", false)
 	test_player.global_position = saved_position
 	campus.set("camera_yaw", saved_yaw)
 	await process_frame
