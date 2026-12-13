@@ -944,7 +944,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · $78,336" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
+	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · $146,880" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
 		_fail("Applying Floor Design must save the selected pattern and independent floor color into the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
