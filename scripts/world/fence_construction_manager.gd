@@ -1662,7 +1662,8 @@ func _assign_workers_to_patrol(should_reposition: bool) -> void:
 		worker.call("set_work_enabled", not _clock_paused and not _pending.is_empty())
 
 	set_meta("worker_patrol_waypoint_count", _worker_patrol_waypoints.size())
-	set_meta("worker_patrol_mode", "independent_perimeter_walk_pause_look_repeat")
+	set_meta("worker_patrol_mode", "continuous_perimeter_roaming_with_inspection_and_social_discussion")
+	set_meta("worker_social_discussions_enabled", true)
 	set_meta("worker_patrol_standoff_metres", PATROL_STANDOFF)
 	set_meta("worker_patrol_contact_enabled", false)
 
