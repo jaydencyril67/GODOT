@@ -55,13 +55,21 @@ func show_action_prompt(title_text: String, message_text: String, action_text: S
 
 
 func show_notice(title_text: String, message_text: String) -> void:
+	_show_notice_with_button(title_text, message_text, "GOT IT")
+
+
+func show_close_notice(title_text: String, message_text: String) -> void:
+	_show_notice_with_button(title_text, message_text, "CLOSE")
+
+
+func _show_notice_with_button(title_text: String, message_text: String, button_text: String) -> void:
 	_clear_custom_content()
 	_pending_action = Callable()
 	_pending_cancel_action = Callable()
 	_keep_open_on_confirm = false
 	_title.text = title_text.to_upper()
 	_message.text = message_text
-	_confirm_button.text = "GOT IT"
+	_confirm_button.text = button_text
 	_cancel_button.hide()
 	_configure_action_buttons()
 	_open_overlay()
