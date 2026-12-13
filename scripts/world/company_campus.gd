@@ -137,6 +137,9 @@ var jump_button: Button
 var bend_button: Button
 var world_interaction_button: Button
 var building_placement_confirm_button: Button
+var building_placement_cancel_button: Button
+var building_placement_rotate_left_button: Button
+var building_placement_rotate_right_button: Button
 var building_entrance_pink_button: Button
 var building_entrance_yellow_button: Button
 var building_entrance_hint_label: Label
@@ -737,6 +740,57 @@ func _build_world_interaction_button(root: Control) -> void:
 	building_placement_confirm_button.pressed.connect(_on_building_placement_confirm_button_pressed)
 	root.add_child(building_placement_confirm_button)
 
+	building_placement_cancel_button = Button.new()
+	building_placement_cancel_button.name = "BuildingPlacementCancelButton"
+	building_placement_cancel_button.text = "CANCEL"
+	building_placement_cancel_button.visible = false
+	building_placement_cancel_button.focus_mode = Control.FOCUS_NONE
+	building_placement_cancel_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	building_placement_cancel_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	building_placement_cancel_button.custom_minimum_size = Vector2(82.0, 82.0)
+	building_placement_cancel_button.size = Vector2(82.0, 82.0)
+	building_placement_cancel_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	building_placement_cancel_button.offset_left = -194.0
+	building_placement_cancel_button.offset_top = 42.0
+	building_placement_cancel_button.offset_right = -112.0
+	building_placement_cancel_button.offset_bottom = 124.0
+	building_placement_cancel_button.tooltip_text = "Cancel the entire building placement process"
+	building_placement_cancel_button.set_meta("contextual_interaction_button", true)
+	building_placement_cancel_button.set_meta("control_side", "right")
+	building_placement_cancel_button.set_meta("round_action_button", true)
+	building_placement_cancel_button.set_meta("adjacent_to_pin_button", true)
+	building_placement_cancel_button.set_meta("touch_input_isolated_to_button_bounds", true)
+	_style_player_action_button(building_placement_cancel_button)
+	building_placement_cancel_button.add_theme_font_size_override("font_size", 10)
+	var cancel_normal := _make_player_action_style(Color("#4B2630"))
+	cancel_normal.border_color = Color("#F09AA8")
+	var cancel_hover := _make_player_action_style(Color("#713542"))
+	cancel_hover.border_color = Color("#FFC0C9")
+	var cancel_pressed := _make_player_action_style(Color("#8B3948"))
+	cancel_pressed.border_color = Color("#FFD6DC")
+	building_placement_cancel_button.add_theme_stylebox_override("normal", cancel_normal)
+	building_placement_cancel_button.add_theme_stylebox_override("hover", cancel_hover)
+	building_placement_cancel_button.add_theme_stylebox_override("pressed", cancel_pressed)
+	building_placement_cancel_button.pressed.connect(_on_building_placement_cancel_button_pressed)
+	root.add_child(building_placement_cancel_button)
+
+	building_placement_rotate_left_button = _make_building_placement_rotation_button(
+		"BuildingPlacementRotateLeftButton",
+		"DEPTH\nLEFT",
+		"left",
+		-224.0,
+		-170.0
+	)
+	root.add_child(building_placement_rotate_left_button)
+	building_placement_rotate_right_button = _make_building_placement_rotation_button(
+		"BuildingPlacementRotateRightButton",
+		"DEPTH\nRIGHT",
+		"right",
+		-164.0,
+		-110.0
+	)
+	root.add_child(building_placement_rotate_right_button)
+
 	building_entrance_hint_label = Label.new()
 	building_entrance_hint_label.name = "BuildingEntranceChoiceHint"
 	building_entrance_hint_label.text = "CHOOSE ENTRANCE WALL\nTAP PINK OR YELLOW"
@@ -804,6 +858,58 @@ func set_building_placement_confirm_visible(should_be_visible: bool) -> void:
 	if is_instance_valid(building_placement_confirm_button):
 		building_placement_confirm_button.visible = should_be_visible
 		building_placement_confirm_button.disabled = not should_be_visible
+
+
+func set_building_placement_cancel_visible(should_be_visible: bool) -> void:
+	if is_instance_valid(building_placement_cancel_button):
+		building_placement_cancel_button.visible = should_be_visible
+		building_placement_cancel_button.disabled = not should_be_visible
+
+
+func set_building_placement_rotation_visible(should_be_visible: bool, active_direction: String = "right") -> void:
+	for button in [building_placement_rotate_left_button, building_placement_rotate_right_button]:
+		if is_instance_valid(button):
+			button.visible = should_be_visible
+			button.disabled = not should_be_visible
+	if is_instance_valid(building_placement_rotate_left_button):
+		building_placement_rotate_left_button.modulate = Color("#B8F1D4") if active_direction == "left" else Color.WHITE
+	if is_instance_valid(building_placement_rotate_right_button):
+		building_placement_rotate_right_button.modulate = Color("#B8F1D4") if active_direction == "right" else Color.WHITE
+	set_meta("building_placement_rotation_visible", should_be_visible)
+	set_meta("building_placement_depth_direction", active_direction)
+
+
+func _make_building_placement_rotation_button(
+	node_name: String,
+	caption: String,
+	direction: String,
+	left_offset: float,
+	right_offset: float
+) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.visible = false
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(54.0, 54.0)
+	button.size = Vector2(54.0, 54.0)
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	button.offset_left = left_offset
+	button.offset_top = 146.0
+	button.offset_right = right_offset
+	button.offset_bottom = 200.0
+	button.tooltip_text = "Extend the configured building depth toward the camera's %s." % direction
+	button.set_meta("contextual_interaction_button", true)
+	button.set_meta("control_side", "right")
+	button.set_meta("round_action_button", true)
+	button.set_meta("depth_direction_choice", direction)
+	button.set_meta("touch_input_isolated_to_button_bounds", true)
+	_style_player_action_button(button)
+	button.add_theme_font_size_override("font_size", 8)
+	button.pressed.connect(_on_building_placement_depth_direction_pressed.bind(direction))
+	return button
 
 
 func _make_building_entrance_choice_button(
@@ -880,6 +986,34 @@ func _on_building_placement_confirm_button_pressed() -> void:
 		var confirmed := bool(building_placement_manager.call("confirm_footprint_for_entrance_selection"))
 		if confirmed or not bool(building_placement_manager.call("can_confirm_placement")):
 			set_building_placement_confirm_visible(false)
+
+
+func _on_building_placement_depth_direction_pressed(direction: String) -> void:
+	if not is_instance_valid(building_placement_manager):
+		set_building_placement_rotation_visible(false)
+		return
+	if building_placement_manager.has_method("choose_depth_direction"):
+		building_placement_manager.call("choose_depth_direction", direction)
+
+
+func _on_building_placement_cancel_button_pressed() -> void:
+	if not is_instance_valid(building_placement_manager):
+		set_building_placement_cancel_visible(false)
+		return
+	if not building_placement_manager.has_method("cancel_placement"):
+		return
+	var cancelled := bool(building_placement_manager.call("cancel_placement"))
+	if not cancelled:
+		return
+	building_placement_manager.queue_free()
+	building_placement_manager = null
+	set_building_placement_confirm_visible(false)
+	set_building_placement_cancel_visible(false)
+	set_building_placement_rotation_visible(false)
+	set_building_entrance_choice_visible(false)
+	clear_building_placement_status()
+	set_meta("campus_building_creation_status", "placement_cancelled")
+
 
 func _build_building_placement_hint(root: Control) -> void:
 	building_placement_hint_label = Label.new()
@@ -1129,10 +1263,15 @@ func _get_building_footprint_obstruction_reason(corners: Array) -> String:
 
 func begin_building_placement(configuration: Dictionary) -> void:
 	set_building_entrance_choice_visible(false)
+	set_building_placement_confirm_visible(false)
+	set_building_placement_cancel_visible(false)
+	set_building_placement_rotation_visible(false)
 	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(world_interaction_manager):
 		push_error("[Campus] Cannot begin building placement before the first-person controller is ready.")
 		return
 	if is_instance_valid(building_placement_manager):
+		if building_placement_manager.has_method("cancel_placement"):
+			building_placement_manager.call("cancel_placement")
 		building_placement_manager.queue_free()
 		building_placement_manager = null
 	var placement_manager := CampusBuildingPlacementManagerScript.new() as Node3D
@@ -1147,6 +1286,8 @@ func begin_building_placement(configuration: Dictionary) -> void:
 
 func _on_building_placement_confirmed(placement: Dictionary) -> void:
 	set_building_entrance_choice_visible(false)
+	set_building_placement_cancel_visible(false)
+	set_building_placement_rotation_visible(false)
 	last_campus_building_placement = placement.duplicate(true)
 	set_meta("last_campus_building_placement", last_campus_building_placement)
 	set_meta("campus_building_creation_status", "placement_confirmed_waiting_for_construction_pipeline")
