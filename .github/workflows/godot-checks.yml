@@ -127,46 +127,54 @@ jobs:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-worksite-square-only-smoke') }}
     name: Building Worksite square-only configuration and UI
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Building Worksite exposes no shape selector and keeps the square-only structure
-      script_path: scripts/tests/building_worksite_smoke.gd
-      pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
-      log_name: building-worksite-square-only-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Building Worksite exposes no shape selector and keeps the square-only structure
+          script_path: scripts/tests/building_worksite_smoke.gd
+          pass_marker: "BUILDING_WORKSITE_SMOKE_TEST: PASS"
+          log_name: building-worksite-square-only-smoke.log
   facade-opening-clearance-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'facade-opening-clearance-smoke') }}
     name: Square facade opening clearance regression
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Square facade pier clearance around every window, balcony door and entrance opening
-      script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
-      pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
-      log_name: facade-opening-clearance-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Square facade pier clearance around every window, balcony door and entrance opening
+          script_path: scripts/tests/test_factory_facade_alignment_smoke.gd
+          pass_marker: "TEST_FACTORY_FACADE_ALIGNMENT: PASS"
+          log_name: facade-opening-clearance-smoke.log
   building-internal-layout-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'building-internal-layout-smoke') }}
     name: Internal elevator, staircase and corridor layout regression
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Internal elevator, staircase and corridor layout regression
-      script_path: scripts/tests/building_internal_layout_smoke.gd
-      pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
-      log_name: building-internal-layout-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Internal elevator, staircase and corridor layout regression
+          script_path: scripts/tests/building_internal_layout_smoke.gd
+          pass_marker: "BUILDING_INTERNAL_LAYOUT_SMOKE_TEST: PASS"
+          log_name: building-internal-layout-smoke.log
   skyscraper-blue-glass-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'skyscraper-blue-glass-smoke') }}
     name: Skyscraper blue architectural-glass and graphite structure regression
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Skyscraper blue architectural-glass and graphite structure regression
-      script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
-      pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
-      log_name: skyscraper-blue-glass-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Skyscraper blue architectural-glass and graphite structure regression
+          script_path: scripts/tests/skyscraper_facade_panel_material_smoke.gd
+          pass_marker: "SKYSCRAPER_FACADE_PANEL_MATERIAL_SMOKE_TEST: PASS"
+          log_name: skyscraper-blue-glass-smoke.log
   project-import-parse:
     needs: test-selection
     if: ${{ needs.test-selection.outputs.run_project_validation == 'true' }}
@@ -221,201 +229,236 @@ jobs:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'research-dashboard-smoke') }}
     name: Phone, Camera and Processor Research dashboards
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Phone, Camera and Processor Research dashboards
-      script_path: scripts/tests/research_dashboard_smoke.gd
-      pass_marker: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
-      log_name: research-dashboard-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone, Camera and Processor Research dashboards
+          script_path: scripts/tests/research_dashboard_smoke.gd
+          pass_marker: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
+          log_name: research-dashboard-smoke.log
   project-dashboard-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
     name: Project app, fence and owned gate catalogues
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Project app, fence and owned gate catalogues
-      script_path: scripts/tests/project_dashboard_smoke.gd
-      pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
-      log_name: project-dashboard-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Project app, fence and owned gate catalogues
+          script_path: scripts/tests/project_dashboard_smoke.gd
+          pass_marker: "PROJECT_DASHBOARD_SMOKE_TEST: PASS"
+          log_name: project-dashboard-smoke.log
   ground-construction-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'ground-construction-smoke') }}
     name: Per-plot Ground surfaces and construction configuration
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Per-plot Ground surfaces, prices and machine schedule
-      script_path: scripts/tests/ground_construction_smoke.gd
-      pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
-      log_name: ground-construction-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Per-plot Ground surfaces, prices and machine schedule
+          script_path: scripts/tests/ground_construction_smoke.gd
+          pass_marker: "GROUND_CONSTRUCTION_SMOKE_TEST: PASS"
+          log_name: ground-construction-smoke.log
   owned-plot-gates-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'owned-plot-gates-smoke') }}
     name: Owned plot gate catalogue, installation and three-worker crew
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Owned plot gate catalogue, installation and three-worker crew
-      script_path: scripts/tests/owned_plot_gates_smoke.gd
-      pass_marker: "OWNED_PLOT_GATES_SMOKE_TEST: PASS"
-      log_name: owned-plot-gates-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Owned plot gate catalogue, installation and three-worker crew
+          script_path: scripts/tests/owned_plot_gates_smoke.gd
+          pass_marker: "OWNED_PLOT_GATES_SMOKE_TEST: PASS"
+          log_name: owned-plot-gates-smoke.log
   processor-worksite-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'processor-worksite-smoke') }}
     name: Processor Worksite and 3D chip preview
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Processor Worksite and 3D chip preview
-      script_path: scripts/tests/processor_worksite_smoke.gd
-      pass_marker: "PROCESSOR_WORKSITE_SMOKE_TEST: PASS"
-      log_name: processor-worksite-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Processor Worksite and 3D chip preview
+          script_path: scripts/tests/processor_worksite_smoke.gd
+          pass_marker: "PROCESSOR_WORKSITE_SMOKE_TEST: PASS"
+          log_name: processor-worksite-smoke.log
   phone-worksite-startup-visibility-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'phone-worksite-startup-visibility-smoke') }}
     name: Phone Worksite startup visibility isolation
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Phone Worksite startup visibility isolation
-      script_path: scripts/tests/phone_worksite_startup_visibility_smoke.gd
-      pass_marker: "PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS"
-      log_name: phone-worksite-startup-visibility-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone Worksite startup visibility isolation
+          script_path: scripts/tests/phone_worksite_startup_visibility_smoke.gd
+          pass_marker: "PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS"
+          log_name: phone-worksite-startup-visibility-smoke.log
   camera-creation-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'camera-creation-smoke') }}
     name: Camera Creation Worksite full-project smoke test
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Camera Creation Worksite full-project smoke test
-      script_path: scripts/tests/camera_creation_worksite_smoke.gd
-      pass_marker: "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS"
-      log_name: camera-creation-worksite-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Camera Creation Worksite full-project smoke test
+          script_path: scripts/tests/camera_creation_worksite_smoke.gd
+          pass_marker: "CAMERA_CREATION_WORKSITE_SMOKE_TEST: PASS"
+          log_name: camera-creation-worksite-smoke.log
   lock-screen-designer-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'lock-screen-designer-smoke') }}
     name: Hybrid lock-screen designer
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Hybrid lock-screen designer
-      script_path: scripts/tests/lock_screen_designer_smoke.gd
-      pass_marker: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
-      log_name: lock-screen-designer-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Hybrid lock-screen designer
+          script_path: scripts/tests/lock_screen_designer_smoke.gd
+          pass_marker: "HYBRID_LOCK_SCREEN_SMOKE_TEST: PASS"
+          log_name: lock-screen-designer-smoke.log
   os-phone-model-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-phone-model-smoke') }}
     name: OS handset geometry and display surface
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: OS handset geometry and display surface
-      script_path: scripts/tests/os_worksite_phone_model_smoke.gd
-      pass_marker: "OS_WORKSITE_PHONE_MODEL_SMOKE_TEST: PASS"
-      log_name: os-worksite-phone-model-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: OS handset geometry and display surface
+          script_path: scripts/tests/os_worksite_phone_model_smoke.gd
+          pass_marker: "OS_WORKSITE_PHONE_MODEL_SMOKE_TEST: PASS"
+          log_name: os-worksite-phone-model-smoke.log
   xmorph-lock-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'xmorph-lock-screen-smoke') }}
     name: XMorph clocks, media player and notifications
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: XMorph clocks, media player and notifications
-      script_path: scripts/tests/xmorph_lock_screen_assets_smoke.gd
-      pass_marker: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
-      log_name: xmorph-lock-screen-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: XMorph clocks, media player and notifications
+          script_path: scripts/tests/xmorph_lock_screen_assets_smoke.gd
+          pass_marker: "XMORPH_LOCK_SCREEN_ASSETS_SMOKE_TEST: PASS"
+          log_name: xmorph-lock-screen-smoke.log
   pin-entry-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'pin-entry-smoke') }}
     name: Lock-screen swipe-up PIN entry
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Lock-screen swipe-up PIN entry
-      script_path: scripts/tests/pin_entry_swipe_smoke.gd
-      pass_marker: "PIN_ENTRY_SWIPE_SMOKE_TEST: PASS"
-      log_name: pin-entry-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Lock-screen swipe-up PIN entry
+          script_path: scripts/tests/pin_entry_swipe_smoke.gd
+          pass_marker: "PIN_ENTRY_SWIPE_SMOKE_TEST: PASS"
+          log_name: pin-entry-smoke.log
   home-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'home-screen-smoke') }}
     name: One UI home screen and app drawer
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: One UI home screen and app drawer
-      script_path: scripts/tests/home_screen_smoke.gd
-      pass_marker: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
-      log_name: home-screen-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: One UI home screen and app drawer
+          script_path: scripts/tests/home_screen_smoke.gd
+          pass_marker: "ONE_UI_HOME_SCREEN_SMOKE_TEST: PASS"
+          log_name: home-screen-smoke.log
   os-boot-lock-screen-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'os-boot-lock-screen-smoke') }}
     name: OS boot and automatic lock-screen handoff
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: OS boot and automatic lock-screen handoff
-      script_path: scripts/tests/os_creation_boot_lock_screen_smoke.gd
-      pass_marker: "OS_BOOT_LOCK_SCREEN_SMOKE_TEST: PASS"
-      log_name: os-boot-lock-screen-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: OS boot and automatic lock-screen handoff
+          script_path: scripts/tests/os_creation_boot_lock_screen_smoke.gd
+          pass_marker: "OS_BOOT_LOCK_SCREEN_SMOKE_TEST: PASS"
+          log_name: os-boot-lock-screen-smoke.log
   world-globe-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'world-globe-smoke') }}
     name: Standalone online Earth globe
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Standalone online Earth globe
-      script_path: scripts/tests/world_globe_smoke.gd
-      pass_marker: "WORLD_GLOBE_SMOKE_TEST: PASS"
-      log_name: world-globe-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Standalone online Earth globe
+          script_path: scripts/tests/world_globe_smoke.gd
+          pass_marker: "WORLD_GLOBE_SMOKE_TEST: PASS"
+          log_name: world-globe-smoke.log
   company-campus-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'company-campus-smoke') }}
     name: Company campus career home and phone apps
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Company campus career home and phone apps
-      script_path: scripts/tests/company_campus_smoke.gd
-      pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
-      log_name: company-campus-smoke.log
- 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Company campus career home and phone apps
+          script_path: scripts/tests/company_campus_smoke.gd
+          pass_marker: "COMPANY_CAMPUS_SMOKE_TEST: PASS"
+          log_name: company-campus-smoke.log
   fence-construction-workers-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'fence-construction-workers-smoke') }}
     name: Physics-driven 10-worker fence construction crew
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Physics-driven 10-worker fence construction crew
-      script_path: scripts/tests/fence_construction_workers_smoke.gd
-      pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
-      log_name: fence-construction-workers-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Physics-driven 10-worker fence construction crew
+          script_path: scripts/tests/fence_construction_workers_smoke.gd
+          pass_marker: "FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: PASS"
+          log_name: fence-construction-workers-smoke.log
   api-client-session-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'api-client-session-smoke') }}
     name: Device login session persistence and expiry
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Device login session persistence and expiry
-      script_path: scripts/tests/api_client_session_smoke.gd
-      pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
-      log_name: api-client-session-smoke.log
-
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Device login session persistence and expiry
+          script_path: scripts/tests/api_client_session_smoke.gd
+          pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
+          log_name: api-client-session-smoke.log
   human-factory-native-animation-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'human-factory-native-animation-smoke') }}
     name: Male and female GLB native animation clips
-    uses: ./.github/workflows/godot-smoke-test.yml
-    with:
-      test_name: Both rigged GLBs import and play all 20 embedded animations
-      script_path: scripts/tests/human_factory_native_animation_smoke.gd
-      pass_marker: "HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS"
-      log_name: human-factory-native-animation-smoke.log
-
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Both rigged GLBs import and play all 20 embedded animations
+          script_path: scripts/tests/human_factory_native_animation_smoke.gd
+          pass_marker: "HUMAN_FACTORY_NATIVE_ANIMATION_SMOKE_TEST: PASS"
+          log_name: human-factory-native-animation-smoke.log
   main-scene-startup:
     needs: test-selection
     if: ${{ needs.test-selection.outputs.run_main_scene == 'true' }}
