@@ -1605,19 +1605,36 @@ func _test_fence_endpoint_cleanup() -> bool:
 	probe_manager.set("_old_post_visual_chunks", {0: post_chunk})
 	probe_manager.set("_old_picket_visual_chunks", {0: picket_chunk})
 	probe_manager.call("_set_old_group_progress", 0, 0.0)
-	probe_manager.call("_physics_process", 0.0)
+	# The manager batches GPU-facing instance changes for the next physics
+	# tick. Inspect the exact queued target transforms instead of reading the
+	# MultiMesh before that tick has consumed the queue.
+	var queued_updates: Dictionary = probe_manager.get("_pending_multimesh_transforms")
 	for probe in [post_master, post_chunk]:
-		if probe.multimesh.get_instance_transform(0).origin.y > post_transform.origin.y - 9.99:
-			_fail("A wooden structural post remained visible at the completed fence edge.")
+		if not _has_collapsed_fence_probe_update(queued_updates, probe, post_transform):
+			_fail("A wooden structural post was not queued for removal at the completed fence edge.")
 			probe_manager.queue_free()
 			return false
 	for probe in [picket_master, picket_chunk]:
-		if probe.multimesh.get_instance_transform(0).origin.y > picket_transform.origin.y - 9.99:
-			_fail("A wooden picket remained visible at the completed fence edge.")
+		if not _has_collapsed_fence_probe_update(queued_updates, probe, picket_transform):
+			_fail("A wooden picket was not queued for removal at the completed fence edge.")
 			probe_manager.queue_free()
 			return false
 	probe_manager.queue_free()
 	return true
+
+
+func _has_collapsed_fence_probe_update(
+	queued_updates: Dictionary,
+	probe: MultiMeshInstance3D,
+	original_transform: Transform3D
+) -> bool:
+	for update_value in queued_updates.values():
+		var update: Dictionary = update_value
+		if update.get("instance") != probe:
+			continue
+		var target_transform: Transform3D = update.get("transform", Transform3D.IDENTITY)
+		return target_transform.origin.y <= original_transform.origin.y - 9.99
+	return false
 
 
 func _make_fence_probe_multimesh(node_name: String, transform: Transform3D) -> MultiMeshInstance3D:
