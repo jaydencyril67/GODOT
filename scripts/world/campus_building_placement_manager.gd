@@ -10,6 +10,7 @@ const FLAG_POLE_RADIUS_METRES := 0.035
 const FLAG_BANNER_WIDTH_METRES := 0.48
 const FLAG_BANNER_HEIGHT_METRES := 0.32
 const VALIDATION_REFRESH_INTERVAL := 0.25
+const FLAG_PICK_RANGE_METRES := 1.5
 
 var _campus: Node3D
 var _player: CharacterBody3D
@@ -286,8 +287,8 @@ func _update_confirm_action_visibility() -> void:
 	var should_show := false
 	if can_confirm_placement() and is_instance_valid(_interaction_manager) and _interaction_manager.has_method("get_current_target"):
 		var target: Variant = _interaction_manager.call("get_current_target")
-		for flag in _flag_bodies:
-			if target == flag:
+		for index in range(_flag_bodies.size()):
+			if target == _flag_bodies[index] and not _is_flag_within_pick_range(index):
 				should_show = true
 				break
 	_set_confirm_button_visible(should_show)
@@ -307,16 +308,26 @@ func _clear_forced_action() -> void:
 		_interaction_manager.call("clear_forced_action")
 
 
+func _is_flag_within_pick_range(flag_index: int) -> bool:
+	if not is_instance_valid(_player) or flag_index < 0 or flag_index >= _flag_bodies.size():
+		return false
+	return _player.global_position.distance_to(_flag_bodies[flag_index].global_position) <= FLAG_PICK_RANGE_METRES
+
+
 func get_flag_action(flag_index: int) -> String:
 	if not _placement_active or _confirmed or flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
 	if _carrying_flag:
 		return "Pin" if flag_index == _carried_flag_index else ""
-	return "Pick" if _anchor_pinned else ""
+	if not _anchor_pinned:
+		return ""
+	if _is_flag_within_pick_range(flag_index):
+		return "Pick"
+	return "Confirm" if can_confirm_placement() else ""
 
 
 func get_secondary_flag_action(flag_index: int) -> String:
-	if flag_index < 0 or flag_index >= _flag_bodies.size():
+	if flag_index < 0 or flag_index >= _flag_bodies.size() or _is_flag_within_pick_range(flag_index):
 		return ""
 	return "Confirm" if can_confirm_placement() else ""
 
@@ -330,6 +341,10 @@ func handle_flag_interaction(flag_index: int) -> bool:
 		return false
 	if _carrying_flag:
 		return flag_index == _carried_flag_index and pin_anchor()
+	if not _anchor_pinned or flag_index < 0 or flag_index >= _flag_bodies.size():
+		return false
+	if not _is_flag_within_pick_range(flag_index) and can_confirm_placement():
+		return confirm_placement(flag_index)
 	return pick_flag(flag_index)
 
 
