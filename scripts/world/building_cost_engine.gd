@@ -2,6 +2,28 @@ extends RefCounted
 
 const WIDTH_COST_PER_METRE := 2000
 const DEPTH_COST_PER_METRE := 2000
+const SLIDING_DOOR_UPGRADE_COST_PER_DOOR := 200
+
+
+static func get_configurable_door_count(floor_count: int, rooms_per_floor: int) -> int:
+	return maxi(1, floor_count) * maxi(0, rooms_per_floor) + 1
+
+
+static func get_sliding_door_upgrade_cost(door_count: int) -> int:
+	return maxi(0, door_count) * SLIDING_DOOR_UPGRADE_COST_PER_DOOR
+
+
+static func get_door_upgrade_breakdown(floor_count: int, rooms_per_floor: int) -> Dictionary:
+	var room_door_count := maxi(1, floor_count) * maxi(0, rooms_per_floor)
+	var entrance_door_count := 1
+	var total_door_count := room_door_count + entrance_door_count
+	return {
+		"room_door_count": room_door_count,
+		"entrance_door_count": entrance_door_count,
+		"total_configurable_door_count": total_door_count,
+		"sliding_upgrade_rate_per_door": SLIDING_DOOR_UPGRADE_COST_PER_DOOR,
+		"sliding_upgrade_cost": get_sliding_door_upgrade_cost(total_door_count),
+	}
 
 
 static func get_width_cost(width_metres: float) -> int:
