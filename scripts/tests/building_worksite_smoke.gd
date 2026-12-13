@@ -299,6 +299,8 @@ func _run_building_worksite_test() -> void:
 	var preview_container := worksite.find_child("BuildingPreviewViewportContainer", true, false) as SubViewportContainer
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
+	var preview_factory := worksite.find_child("BuildingPreviewFactory", true, false) as Node3D
+	var preview_building := preview_factory.find_child("TestBuilding01", true, false) as Node3D if preview_factory != null else null
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
 	var progress_bar := worksite.find_child("WorksiteProgressBar", true, false) as ProgressBar
 	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
@@ -315,14 +317,17 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
 		_fail("Building settings must use the Phone Creation-style scrollable configuration stack.")
 		return
-	if component_grid.columns != 1 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("single_column_worksite_controls", false)):
-		_fail("All eleven building settings must remain available in the scrollable single-column control stack.")
+	if component_grid.columns != 2 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
+		_fail("All eleven building settings must remain available in the scrollable two-column control grid.")
 		return
 	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
 		return
-	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_model.get_child_count() < 2 or worksite.find_child("BuildingPreviewGround", true, false) == null:
-		_fail("The building preview must render in its own lightweight viewport and update independently of building creation.")
+	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_factory == null or preview_building == null or not bool(worksite.get_meta("building_preview_uses_test_factory_geometry", false)) or not bool(preview_factory.get_meta("building_preview_geometry_ready", false)):
+		_fail("The Worksite preview must render the real Test Factory-generated building in its isolated viewport.")
+		return
+	if int(preview_building.get_meta("floor_count", -1)) != 10 or preview_building.get_meta("footprint_metres", Vector2.ZERO) != Vector2(48.0, 32.0) or str(preview_building.get_meta("building_body_type", "")) != "Conventional Body":
+		_fail("The static preview must begin with the same ten-floor, 48 × 32 m conventional building as the default Test Factory configuration.")
 		return
 	if configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or progress_bar.max_value != 1.0 or progress_bar.value != 1.0:
 		_fail("The Building Worksite must retain a scrollable settings panel and a completed single-stage progress indicator.")
