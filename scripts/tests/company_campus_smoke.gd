@@ -1937,6 +1937,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("pin_anchor")) or not bool(placement_manager.call("can_confirm_placement")):
 		_fail("A valid re-pin after the rejected fence attempt should be accepted.")
 		return false
+	corners = placement_manager.call("get_corner_positions")
 	interaction_manager.call("_clear_target", "smoke_test_confirm_without_look_target")
 	placement_manager.call("refresh_confirm_action_visibility")
 	if not confirm_button.visible:
