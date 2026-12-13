@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build-android-release:
     if: inputs.build_apk
-    name: Build Android APK (Godot 4.7.2)
+    name: Build Android APK (Godot 4.8.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -92,10 +92,10 @@ jobs:
       - name: Install pinned Android SDK components
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Install Godot 4.7.2 and matching export templates
+      - name: Install Godot 4.8.0 and matching export templates
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.7.2
+          version: 4.8.0
           use-dotnet: false
           include-templates: true
 
