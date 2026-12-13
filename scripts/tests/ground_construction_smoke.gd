@@ -73,6 +73,17 @@ func _run_test() -> void:
 			if asphalt_material_image == null or asphalt_material_image.get_width() != 256 or asphalt_material_image.get_height() != 256 or not asphalt_material_image.has_mipmaps():
 				_fail("The cached asphalt material must use the full 256-by-256 mipmapped aggregate texture.")
 				return
+			var asphalt_min_tone := 1.0
+			var asphalt_max_tone := 0.0
+			for sample_y in range(0, asphalt_material_image.get_height(), 32):
+				for sample_x in range(0, asphalt_material_image.get_width(), 32):
+					var sample_pixel := asphalt_material_image.get_pixel(sample_x, sample_y)
+					var sample_tone := (sample_pixel.r + sample_pixel.g + sample_pixel.b) / 3.0
+					asphalt_min_tone = minf(asphalt_min_tone, sample_tone)
+					asphalt_max_tone = maxf(asphalt_max_tone, sample_tone)
+			if asphalt_max_tone - asphalt_min_tone < 0.02 or asphalt_max_tone - asphalt_min_tone > 0.10:
+				_fail("Plot asphalt must keep visible fine aggregate without excessive contrast or bright speckling.")
+				return
 			if not is_equal_approx(material.uv1_scale.x, 188.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
 				_fail("Asphalt aggregate texture must repeat at a consistent 3 m real-world scale across every plot.")
 				return

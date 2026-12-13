@@ -962,6 +962,17 @@ func _run_test() -> void:
 	if asphalt_image == null or asphalt_image.get_width() != 256 or asphalt_image.get_height() != 256:
 		_fail("The shared ground and road corridors must use the compact 256-by-256 mipmapped aggregate asphalt texture.")
 		return
+	var asphalt_min_tone := 1.0
+	var asphalt_max_tone := 0.0
+	for sample_y in range(0, asphalt_image.get_height(), 32):
+		for sample_x in range(0, asphalt_image.get_width(), 32):
+			var sample_pixel := asphalt_image.get_pixel(sample_x, sample_y)
+			var sample_tone := (sample_pixel.r + sample_pixel.g + sample_pixel.b) / 3.0
+			asphalt_min_tone = minf(asphalt_min_tone, sample_tone)
+			asphalt_max_tone = maxf(asphalt_max_tone, sample_tone)
+	if asphalt_max_tone - asphalt_min_tone < 0.02 or asphalt_max_tone - asphalt_min_tone > 0.10:
+		_fail("Campus asphalt must preserve visible but restrained natural mineral-aggregate colour variation.")
+		return
 	if not bool(campus.call("_is_inside_plot_area", -300.0, 225.0)) or bool(campus.call("_is_inside_plot_area", 0.0, 150.0)) or bool(campus.call("_is_inside_plot_area", 400.0, 0.0)):
 		_fail("The campus plot-boundary mask does not distinguish plot interiors from shared road/perimeter land.")
 		return
