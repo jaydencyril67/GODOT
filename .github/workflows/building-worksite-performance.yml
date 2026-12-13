@@ -33,6 +33,8 @@ jobs:
     name: Test Factory facade pier and window alignment regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -44,6 +46,8 @@ jobs:
     name: Test Factory room-owned facade coverage regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -55,6 +59,8 @@ jobs:
     name: Test Factory flat ceiling and merged wall geometry regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -66,6 +72,8 @@ jobs:
     name: Internal elevator, staircase and corridor layout regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -77,6 +85,8 @@ jobs:
     name: Conventional window hardware faces room interior
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -88,6 +98,8 @@ jobs:
     name: Skyscraper window panels match shared transparent reflective glass finish
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -99,6 +111,8 @@ jobs:
     name: Building Worksite complete custom UI theme regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
