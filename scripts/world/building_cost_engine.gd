@@ -7,8 +7,8 @@ const DOOR_DESIGN_UPGRADE_COST_PER_DOOR := 300
 const DEFAULT_DOOR_DESIGN := "Metal"
 const ELEVATOR_COST_PER_FLOOR := 3000
 const STAIRCASE_COST_PER_FLOOR := 2000
-const BALCONY_COST_PER_FLOOR := 10000
-const SKYSCRAPER_BODY_COST_PER_FLOOR := 15000
+const BALCONY_COST_PER_SQUARE_METRE := 3.0
+const SKYSCRAPER_BODY_COST_PER_SQUARE_METRE := 9.0
 
 const FLOOR_COST_PER_SQUARE_METRE := 10
 const FLOOR_DESIGN_COST_PER_SQUARE_METRE := 3
@@ -187,24 +187,41 @@ static func get_vertical_access_breakdown(floor_count: int, elevator_count: int,
 		"total": elevator_cost + staircase_cost,
 	}
 
-static func get_skyscraper_body_cost(floor_count: int, body_type: String) -> int:
-	if body_type != "Skyscraper Body" or floor_count < 10:
-		return 0
-	return floor_count * SKYSCRAPER_BODY_COST_PER_FLOOR
+static func get_skyscraper_body_cost(
+	width_metres: float,
+	depth_metres: float,
+	floor_count: int,
+	body_type: String
+) -> int:
+	return int(get_skyscraper_body_breakdown(width_metres, depth_metres, floor_count, body_type)["total"])
 
 
-static func get_skyscraper_body_breakdown(floor_count: int, body_type: String) -> Dictionary:
+static func get_skyscraper_body_breakdown(
+	width_metres: float,
+	depth_metres: float,
+	floor_count: int,
+	body_type: String
+) -> Dictionary:
 	var eligible := floor_count >= 10
 	var selected := body_type == "Skyscraper Body" and eligible
-	var total_cost := get_skyscraper_body_cost(floor_count, body_type)
+	var area_breakdown := _get_area_cost_breakdown(
+		width_metres,
+		depth_metres,
+		floor_count,
+		SKYSCRAPER_BODY_COST_PER_SQUARE_METRE
+	)
 	return {
 		"body_type": body_type,
+		"width_metres": width_metres,
+		"depth_metres": depth_metres,
 		"floor_count": maxi(0, floor_count),
 		"minimum_floor_count": 10,
 		"eligible": eligible,
 		"selected": selected,
-		"rate_per_floor": SKYSCRAPER_BODY_COST_PER_FLOOR,
-		"total": total_cost,
+		"footprint_area_square_metres": area_breakdown["footprint_area_square_metres"],
+		"total_floor_area_square_metres": area_breakdown["total_floor_area_square_metres"],
+		"rate_per_square_metre": SKYSCRAPER_BODY_COST_PER_SQUARE_METRE,
+		"total": int(area_breakdown["total"]) if selected else 0,
 	}
 
 
@@ -215,19 +232,35 @@ static func get_balcony_floor_count(floor_count: int, enabled: bool = true) -> i
 	return maxi(0, floor_count - 1)
 
 
-static func get_balcony_cost(floor_count: int, enabled: bool = true) -> int:
-	return get_balcony_floor_count(floor_count, enabled) * BALCONY_COST_PER_FLOOR
+static func get_balcony_cost(
+	width_metres: float,
+	depth_metres: float,
+	floor_count: int,
+	enabled: bool = true
+) -> int:
+	return int(get_balcony_breakdown(width_metres, depth_metres, floor_count, enabled)["total"])
 
 
-static func get_balcony_breakdown(floor_count: int, enabled: bool = true) -> Dictionary:
+static func get_balcony_breakdown(
+	width_metres: float,
+	depth_metres: float,
+	floor_count: int,
+	enabled: bool = true
+) -> Dictionary:
 	var balcony_floors := get_balcony_floor_count(floor_count, enabled)
-	var total_cost := balcony_floors * BALCONY_COST_PER_FLOOR
+	var footprint_area := maxf(0.0, width_metres) * maxf(0.0, depth_metres)
+	var total_balcony_area := footprint_area * balcony_floors
 	return {
 		"enabled": enabled,
 		"layout": "Continuous Perimeter" if enabled else "Disabled",
+		"width_metres": width_metres,
+		"depth_metres": depth_metres,
+		"floor_count": maxi(0, floor_count),
 		"balcony_floor_count": balcony_floors,
-		"rate_per_balcony_floor": BALCONY_COST_PER_FLOOR,
-		"total": total_cost,
+		"footprint_area_square_metres": footprint_area,
+		"total_balcony_area_square_metres": total_balcony_area,
+		"rate_per_square_metre": BALCONY_COST_PER_SQUARE_METRE,
+		"total": roundi(total_balcony_area * BALCONY_COST_PER_SQUARE_METRE),
 	}
 
 
