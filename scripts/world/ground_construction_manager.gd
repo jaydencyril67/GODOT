@@ -391,6 +391,11 @@ func _prepare_progressive_surface() -> void:
 	material.albedo_texture = source_texture
 	material.roughness = 0.94
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	material.uv1_scale = GroundLibraryScript.get_uv1_scale(_target_ground_id)
+	if _target_ground_id == "interlock_tiles":
+		material.roughness = 0.96
+		material.specular = 0.22
+		material.set_meta("ground_surface_style", "staggered_beveled_concrete_pavers")
 	material.set_meta("ground_type", _target_ground_id)
 	material.set_meta("ground_installation_in_progress", true)
 	_active_ground.material_override = material

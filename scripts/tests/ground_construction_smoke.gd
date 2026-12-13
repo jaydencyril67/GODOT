@@ -36,6 +36,27 @@ func _run_test() -> void:
 		if material == null or material.albedo_texture == null:
 			_fail("The " + ground_id + " finish has no usable 3D surface material.")
 			return
+		if ground_id == "interlock_tiles":
+			var joint_colour := image.get_pixel(0, 0)
+			var paver_face_colour := image.get_pixel(8, 6)
+			if paver_face_colour.r <= joint_colour.r + 0.10:
+				_fail("Interlock pavers must have visible concrete faces separated by narrow, darker joints.")
+				return
+			if not image.has_mipmaps():
+				_fail("Interlock texture must generate mipmaps for stable mobile rendering at distance.")
+				return
+			if not is_equal_approx(material.uv1_scale.x, 26.0) or not is_equal_approx(material.uv1_scale.y, 29.0):
+				_fail("Interlock pavers must repeat at approximately 0.90 m by 0.60 m across the campus plot.")
+				return
+			if float(material.roughness) < 0.95 or float(material.specular) > 0.25:
+				_fail("Interlock concrete must remain matte and avoid excessive surface glare.")
+				return
+			if str(material.get_meta("ground_render_strategy", "")) != "single_plane_repeated_mipmapped_texture":
+				_fail("Interlock detail must stay on one repeated plane rather than spawning individual paver meshes.")
+				return
+			if GroundSurfaceLibraryScript.create_material("interlock_tiles") != material:
+				_fail("All campus plots must share one cached interlock material and texture.")
+				return
 
 	if not GroundSurfaceLibraryScript.is_valid_ground("natural_grass") or GroundSurfaceLibraryScript.is_valid_ground("unknown_ground"):
 		_fail("Ground id validation must accept only the four configured finishes.")
