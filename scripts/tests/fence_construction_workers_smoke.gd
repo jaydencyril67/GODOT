@@ -569,8 +569,11 @@ func _run_test() -> void:
 			second_worker.global_position.y, str(second_worker.is_on_floor()), str(second_worker.velocity)
 		])
 		return
-	if str(worker.call("get_action_state")) not in ["walking", "observing_fence"] or str(second_worker.call("get_action_state")) not in ["walking", "observing_fence"]:
-		_fail("Workers may only alternate between walking and observing the fence.")
+	if not _is_valid_patrol_action_state(worker) or not _is_valid_patrol_action_state(second_worker):
+		_fail("Patrol workers entered an invalid action state | worker=%s social=%s | second=%s social=%s" % [
+			str(worker.call("get_action_state")), str(worker.get("_social_phase")),
+			str(second_worker.call("get_action_state")), str(second_worker.get("_social_phase"))
+		])
 		return
 	var worker_skeleton := worker.find_child("WorkerSkeleton", true, false) as Skeleton3D
 	if worker_skeleton == null:
@@ -1146,3 +1149,19 @@ func _contains_box_mesh(node: Node) -> bool:
 func _fail(message: String) -> void:
 	push_error("FENCE_CONSTRUCTION_WORKERS_SMOKE_TEST: FAIL | " + message)
 	quit(1)
+
+func _is_valid_patrol_action_state(worker: CharacterBody3D) -> bool:
+	if not is_instance_valid(worker):
+		return false
+	var action_state := str(worker.call("get_action_state"))
+	var social_phase := str(worker.get("_social_phase"))
+	match social_phase:
+		"approaching":
+			return action_state == "walking_to_discussion"
+		"waiting":
+			return action_state == "waiting_for_discussion_partner"
+		"talking":
+			return action_state == "discussing"
+		"":
+			return action_state in ["walking", "observing_fence"]
+	return false
