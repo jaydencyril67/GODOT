@@ -42,6 +42,8 @@ const INTERLOCK_REPEAT_X := 26.0
 const INTERLOCK_REPEAT_Y := 29.0
 const CONCRETE_REPEAT_X := 32.0
 const CONCRETE_REPEAT_Y := 24.0
+const CONCRETE_SURFACE_STYLE := "matte_cast_concrete_fine_aggregate"
+const CONCRETE_RENDER_STRATEGY := "single_plane_shared_mipmapped_texture"
 
 # One low-resolution material/texture per finish is shared by all campus plots.
 static var _material_cache: Dictionary = {}
@@ -208,9 +210,9 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 		"concrete_ground":
 			material.roughness = 0.98
 			material.specular = 0.16
-			material.set_meta("ground_surface_style", "matte_cast_concrete_fine_aggregate")
+			material.set_meta("ground_surface_style", CONCRETE_SURFACE_STYLE)
 			material.set_meta("ground_texture_repeat", Vector2(CONCRETE_REPEAT_X, CONCRETE_REPEAT_Y))
-			material.set_meta("ground_render_strategy", "single_plane_shared_mipmapped_texture")
+			material.set_meta("ground_render_strategy", CONCRETE_RENDER_STRATEGY)
 		"interlock_tiles":
 			material.roughness = 0.96
 			material.specular = 0.22
