@@ -412,7 +412,7 @@ func _run_building_worksite_test() -> void:
 		return
 	var nodes_to_inspect: Array[Node] = [worksite]
 	while not nodes_to_inspect.is_empty():
-		var inspected_node := nodes_to_inspect.pop_back()
+		var inspected_node: Node = nodes_to_inspect.pop_back()
 		if inspected_node != preview_cost_label:
 			for property in inspected_node.get_property_list():
 				if str(property.get("name", "")) == "text" and str(inspected_node.get("text")).contains("$"):
