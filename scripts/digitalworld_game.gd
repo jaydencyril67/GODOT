@@ -1,23 +1,23 @@
 extends Node3D
 
-const PhoneCreationWorksiteScene: PackedScene = preload("res://scenes/phone_creation_worksite.tscn")
-const OSCreationWorksiteScene: PackedScene = preload("res://scenes/os_creation_worksite.tscn")
-const ProcessorCreationWorksiteScene: PackedScene = preload("res://scenes/processor_creation_worksite.tscn")
-const CameraCreationWorksiteScene: PackedScene = preload("res://scenes/camera_creation_worksite.tscn")
-const ResearchAllocationDashboardScene: PackedScene = preload("res://scenes/research_allocation_dashboard.tscn")
-const CameraResearchDashboardScene: PackedScene = preload("res://scenes/camera_research_dashboard.tscn")
-const ProcessorResearchDashboardScene: PackedScene = preload("res://scenes/processor_research_dashboard.tscn")
-const ProjectDashboardScene: PackedScene = preload("res://scenes/project_dashboard.tscn")
-const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
-const GateAssetLibraryScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
-const StaffMarketScene: PackedScene = preload("res://scenes/staff_market.tscn")
+const PHONE_CREATION_WORKSITE_SCENE_PATH := "res://scenes/phone_creation_worksite.tscn"
+const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn"
+const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
+const CAMERA_CREATION_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
+const RESEARCH_ALLOCATION_DASHBOARD_SCENE_PATH := "res://scenes/research_allocation_dashboard.tscn"
+const CAMERA_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/camera_research_dashboard.tscn"
+const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_research_dashboard.tscn"
+const PROJECT_DASHBOARD_SCENE_PATH := "res://scenes/project_dashboard.tscn"
+const RESEARCH_MANAGER_SCRIPT_PATH := "res://scripts/digitalworld_research_manager.gd"
+const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_assets.gd"
+const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
+const STAFF_MARKET_SCENE_PATH := "res://scenes/staff_market.tscn"
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
-const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
-const HumanFactoryScene: PackedScene = preload("res://scenes/human_factory.tscn")
-const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
-const WorldGlobeScene: PackedScene = preload("res://scenes/world_globe.tscn")
-const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
+const TEST_FACTORY_SCENE_PATH := "res://scenes/test_factory.tscn"
+const HUMAN_FACTORY_SCENE_PATH := "res://scenes/human_factory.tscn"
+const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
+const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
+const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
@@ -138,15 +138,16 @@ var auth_email_input: LineEdit
 var auth_password_input: LineEdit
 var auth_confirm_password_input: LineEdit
 var auth_status_label: Label
+var _research_manager_script = null
+var _gate_asset_library_script = null
+var _ground_surface_library_script = null
+var _confirm_modal_script = null
 
 func _ready() -> void:
 	print("[DigitalWorld] Main scene _ready reached")
 	set_process(true)
 	if OS.has_feature("android"):
 		call_deferred("_apply_android_fullscreen")
-	confirm_modal = ConfirmModalScript.new()
-	confirm_modal.name = "DigitalWorld_Confirm_Modal"
-	add_child(confirm_modal)
 	api_client = APIClientScript.new()
 	api_client.name = "DigitalWorld_API_Client"
 	add_child(api_client)
@@ -162,6 +163,49 @@ func _ready() -> void:
 	account_state_ready = true
 	_update_landing_button_states()
 	print("[DigitalWorld] Online account startup completed")
+
+func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScene:
+	var scene_resource: Resource = ResourceLoader.load(scene_path)
+	if not (scene_resource is PackedScene):
+		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
+		return null
+	return scene_resource as PackedScene
+
+
+func _get_research_manager_script():
+	if _research_manager_script == null:
+		_research_manager_script = ResourceLoader.load(RESEARCH_MANAGER_SCRIPT_PATH)
+	return _research_manager_script
+
+
+func _get_gate_asset_library_script():
+	if _gate_asset_library_script == null:
+		_gate_asset_library_script = ResourceLoader.load(GATE_ASSET_LIBRARY_SCRIPT_PATH)
+	return _gate_asset_library_script
+
+
+func _get_ground_surface_library_script():
+	if _ground_surface_library_script == null:
+		_ground_surface_library_script = ResourceLoader.load(GROUND_SURFACE_LIBRARY_SCRIPT_PATH)
+	return _ground_surface_library_script
+
+
+func _ensure_confirm_modal() -> CanvasLayer:
+	if is_instance_valid(confirm_modal):
+		return confirm_modal
+	if _confirm_modal_script == null:
+		_confirm_modal_script = ResourceLoader.load(CONFIRM_MODAL_SCRIPT_PATH) as Script
+	if _confirm_modal_script == null:
+		push_error("[DigitalWorld] The shared confirmation modal script could not be loaded.")
+		return null
+	confirm_modal = _confirm_modal_script.new() as CanvasLayer
+	if not is_instance_valid(confirm_modal):
+		push_error("[DigitalWorld] The shared confirmation modal could not be created.")
+		return null
+	confirm_modal.name = "DigitalWorld_Confirm_Modal"
+	add_child(confirm_modal)
+	return confirm_modal
+
 
 
 func _remove_legacy_local_career() -> void:
@@ -194,7 +238,7 @@ func _process(delta: float) -> void:
 	if research_update_elapsed_seconds >= 0.25:
 		var research_game_time_delta := research_update_elapsed_seconds * 28800.0
 		research_update_elapsed_seconds = 0.0
-		completed_rd_projects = ResearchManagerScript.advance_projects(career, research_game_time_delta, game_date_unix)
+		completed_rd_projects = _get_research_manager_script().advance_projects(career, research_game_time_delta, game_date_unix)
 	if not completed_rd_projects.is_empty():
 		_save_career()
 		for completed_id in completed_rd_projects:
@@ -203,7 +247,7 @@ func _process(delta: float) -> void:
 					continue
 				var completed_project: Dictionary = project_value
 				var component_name := str(completed_project.get("component", "Research"))
-				if str(completed_project.get("status", "")) == ResearchManagerScript.STATUS_AWAITING_VALIDATION:
+				if str(completed_project.get("status", "")) == _get_research_manager_script().STATUS_AWAITING_VALIDATION:
 					_show_notice("RESEARCH READY FOR VALIDATION", "%s completed its R&D work and is ready for technical validation." % component_name)
 				else:
 					_show_notice("RESEARCH UNSUCCESSFUL", "%s research did not produce a successful result." % component_name)
@@ -300,7 +344,7 @@ func _finish_authenticated_startup() -> void:
 			career["career_id"] = str(row.get("id", ""))
 			_normalize_land_parcel_state()
 			_normalize_phone_identity()
-			ResearchManagerScript.ensure_state(career)
+			_get_research_manager_script().ensure_state(career)
 			game_date_unix = float(career.get("game_date_unix", GAME_START_DATE_UNIX))
 			game_clock_paused = bool(career.get("game_clock_paused", false))
 			last_saved_game_day = floori(game_date_unix / 86400.0)
@@ -353,7 +397,7 @@ func _normalize_land_parcel_state() -> void:
 			access_granted = section_index == 0
 			tenure_status = default_tenure
 		var ground_type := str(parcel.get("ground_type", "natural_grass"))
-		if not GroundSurfaceLibraryScript.is_valid_ground(ground_type):
+		if not _get_ground_surface_library_script().is_valid_ground(ground_type):
 			ground_type = "natural_grass"
 		parcel["ground_type"] = ground_type
 		parcel["id"] = parcel_id
@@ -694,7 +738,11 @@ func _show_home_scene() -> void:
 
 	await _prepare_staff_scenes_batched()
 
-	var campus := CompanyCampusScene.instantiate() as Node3D
+	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
+	if campus_scene == null:
+		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be loaded. Please restart the game.")
+		return
+	var campus := campus_scene.instantiate() as Node3D
 	if not is_instance_valid(campus):
 		push_error("The company campus scene could not be generated.")
 		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be created. Please restart the game.")
@@ -732,7 +780,11 @@ func _open_test_factory() -> void:
 		ui_layer.queue_free()
 	ui_layer = null
 	ui_root = null
-	var factory := TestFactoryScene.instantiate() as Node3D
+	var factory_scene := _load_feature_scene(TEST_FACTORY_SCENE_PATH, "Test Factory")
+	if factory_scene == null:
+		_show_menu()
+		return
+	var factory := factory_scene.instantiate() as Node3D
 	if not is_instance_valid(factory):
 		push_error("The Test Factory scene could not be instantiated.")
 		_show_notice("TEST FACTORY UNAVAILABLE", "The standalone Test Factory could not be opened.")
@@ -752,7 +804,11 @@ func _open_human_factory() -> void:
 		ui_layer.queue_free()
 	ui_layer = null
 	ui_root = null
-	var factory := HumanFactoryScene.instantiate() as Node3D
+	var factory_scene := _load_feature_scene(HUMAN_FACTORY_SCENE_PATH, "Human Factory")
+	if factory_scene == null:
+		_show_menu()
+		return
+	var factory := factory_scene.instantiate() as Node3D
 	if not is_instance_valid(factory):
 		push_error("The Human Factory scene could not be instantiated.")
 		_show_notice("HUMAN FACTORY UNAVAILABLE", "The standalone Human Factory could not be opened.")
@@ -807,7 +863,11 @@ func _open_project_from_campus() -> void:
 	var root := _new_screen()
 	root.name = "ProjectDevelopmentScreen"
 	root.modulate.a = 0.0
-	project_dashboard = ProjectDashboardScene.instantiate() as Control
+	var dashboard_scene := _load_feature_scene(PROJECT_DASHBOARD_SCENE_PATH, "Project Dashboard")
+	if dashboard_scene == null:
+		_resume_company_campus_after_phone_app()
+		return
+	project_dashboard = dashboard_scene.instantiate() as Control
 	if not is_instance_valid(project_dashboard):
 		push_error("The Project development screen could not be instantiated.")
 		_resume_company_campus_after_phone_app()
@@ -849,7 +909,7 @@ func _open_project_from_campus() -> void:
 
 
 func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := GateAssetLibraryScript.get_design(design_id)
+	var design := _get_gate_asset_library_script().get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match a configured Utilities catalogue item.")
 		return
@@ -895,7 +955,7 @@ func _career_plot_is_accessible(plot_id: String) -> bool:
 
 
 func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := GateAssetLibraryScript.get_design(design_id)
+	var design := _get_gate_asset_library_script().get_design(design_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected gate is no longer valid. No money was deducted.")
 		return
@@ -981,7 +1041,7 @@ func _advance_owned_plot_gate_schedule() -> void:
 	var pending: Dictionary = pending_value.duplicate(true)
 	if str(pending.get("status", "")) != "installation_in_progress":
 		return
-	var design := GateAssetLibraryScript.get_design(str(pending.get("design_id", "")))
+	var design := _get_gate_asset_library_script().get_design(str(pending.get("design_id", "")))
 	if design.is_empty():
 		push_warning("[OwnedPlotGate] Pending installation references an unknown gate design.")
 		return
@@ -1116,7 +1176,7 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 
 
 func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := GroundSurfaceLibraryScript.get_design(ground_id)
+	var design := _get_ground_surface_library_script().get_design(ground_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GROUND NOT AVAILABLE", "That Ground selection does not match a configured Utilities catalogue item.")
 		return
@@ -1159,7 +1219,7 @@ func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, reques
 
 
 func _complete_ground_upgrade_payment(ground_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
-	var design := GroundSurfaceLibraryScript.get_design(ground_id)
+	var design := _get_ground_surface_library_script().get_design(ground_id)
 	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected ground finish is no longer valid. No money was deducted.")
 		return
@@ -1265,7 +1325,7 @@ func _advance_ground_upgrade_schedule() -> void:
 	var pending: Dictionary = pending_value.duplicate(true)
 	if str(pending.get("status", "")) != "ground_installation_in_progress":
 		return
-	var design := GroundSurfaceLibraryScript.get_design(str(pending.get("ground_id", "")))
+	var design := _get_ground_surface_library_script().get_design(str(pending.get("ground_id", "")))
 	if design.is_empty():
 		push_warning("[GroundConstruction] Pending project references an unknown ground finish.")
 		return
@@ -1432,7 +1492,11 @@ func _show_world_globe() -> void:
 	current_screen = "globe"
 	_clear_world()
 	_new_screen() # Hide and release the landing-page controls before opening the globe scene.
-	world_globe = WorldGlobeScene.instantiate() as Node3D
+	var globe_scene := _load_feature_scene(WORLD_GLOBE_SCENE_PATH, "World Globe")
+	if globe_scene == null:
+		_show_menu()
+		return
+	world_globe = globe_scene.instantiate() as Node3D
 	world_globe.name = "Standalone_Earth_Globe"
 	world_globe.connect("back_requested", Callable(self, "_show_menu"))
 	add_child(world_globe)
@@ -1605,7 +1669,7 @@ func _style_command_menu_button(button: Button, primary: bool) -> void:
 func _show_auth_screen() -> void:
 	# Authentication is collected inside the existing shared alert modal.
 	# The landing scene stays alive underneath it; no sign-in page is created.
-	if not is_instance_valid(confirm_modal) or current_screen != "menu":
+	if current_screen != "menu" or not is_instance_valid(_ensure_confirm_modal()):
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
 	var short_viewport := viewport_size.y < 560.0
@@ -1762,7 +1826,7 @@ func _start_google_sign_in() -> void:
 
 func _show_account_screen() -> void:
 	# Reuse the shared alert modal; do not create a second overlay or page.
-	if not is_instance_valid(confirm_modal) or current_screen != "menu":
+	if current_screen != "menu" or not is_instance_valid(_ensure_confirm_modal()):
 		return
 	if not api_client.is_authenticated():
 		if api_client.has_saved_session():
@@ -2510,7 +2574,7 @@ func _create_company() -> void:
 	if not career.has("last_payroll_billed_month"):
 		career["last_payroll_billed_month"] = _get_game_month_key(game_date_unix)
 	_ensure_staff_data()
-	ResearchManagerScript.ensure_state(career)
+	_get_research_manager_script().ensure_state(career)
 	if str(career.get("created_at", "")).is_empty():
 		career["created_at"] = Time.get_datetime_string_from_system(true)
 	profile_status.text = "Creating your company online..."
@@ -3485,17 +3549,26 @@ func _show_research_allocation_dashboard(camera_research: bool = false, processo
 		return
 	if is_instance_valid(research_allocation_dashboard):
 		research_allocation_dashboard.queue_free()
-	var dashboard_scene: PackedScene = ResearchAllocationDashboardScene
+	var dashboard_path := RESEARCH_ALLOCATION_DASHBOARD_SCENE_PATH
+	var dashboard_name := "Phone Research Allocation Dashboard"
 	if camera_research:
-		dashboard_scene = CameraResearchDashboardScene
+		dashboard_path = CAMERA_RESEARCH_DASHBOARD_SCENE_PATH
+		dashboard_name = "Camera Research Allocation Dashboard"
 	elif processor_research:
-		dashboard_scene = ProcessorResearchDashboardScene
+		dashboard_path = PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH
+		dashboard_name = "Processor Research Allocation Dashboard"
+	var dashboard_scene := _load_feature_scene(dashboard_path, dashboard_name)
+	if dashboard_scene == null:
+		return
 	research_allocation_dashboard = dashboard_scene.instantiate() as Control
 	if not is_instance_valid(research_allocation_dashboard):
 		push_error("Could not instantiate the %s Research Allocation Dashboard." % ("Processor" if processor_research else ("Camera" if camera_research else "Phone")))
 		return
 	research_allocation_dashboard.name = "CompanyCameraResearchDashboard" if camera_research else ("CompanyProcessorResearchDashboard" if processor_research else "CompanyResearchAllocationDashboard")
-	research_allocation_dashboard.call("configure", _get_research_dashboard_data(), confirm_modal)
+	var modal := _ensure_confirm_modal()
+	if not is_instance_valid(modal):
+		return
+	research_allocation_dashboard.call("configure", _get_research_dashboard_data(), modal)
 	research_allocation_dashboard.connect("back_requested", Callable(self, "_return_from_research_allocation_dashboard"))
 	research_allocation_dashboard.connect("project_commission_requested", Callable(self, "_on_rd_project_commission_requested"))
 	research_allocation_dashboard.connect("project_approve_requested", Callable(self, "_on_rd_project_approve_requested"))
@@ -3603,7 +3676,7 @@ func _on_rd_project_retry_requested(project_id: String) -> void:
 		if project_value is Dictionary and str(project_value.get("id", "")) == project_id:
 			failed_project = project_value.duplicate(true)
 			break
-	if failed_project.is_empty() or str(failed_project.get("status", "")) != ResearchManagerScript.STATUS_UNSUCCESSFUL:
+	if failed_project.is_empty() or str(failed_project.get("status", "")) != _get_research_manager_script().STATUS_UNSUCCESSFUL:
 		_show_notice("RETRY UNAVAILABLE", "This research project is no longer eligible for a retry.")
 		return
 	var retry_result := commission_research_project({
@@ -3628,7 +3701,7 @@ func _on_rd_project_cancel_requested(project_id: String) -> void:
 
 func cancel_research_project(project_id: String) -> Dictionary:
 	var previous_career := career.duplicate(true)
-	var result: Dictionary = ResearchManagerScript.cancel_project(career, project_id, game_date_unix)
+	var result: Dictionary = _get_research_manager_script().cancel_project(career, project_id, game_date_unix)
 	if not bool(result.get("ok", false)):
 		return result
 	if not _save_career():
@@ -3638,12 +3711,12 @@ func cancel_research_project(project_id: String) -> Dictionary:
 
 
 func get_research_workforce_summary() -> Dictionary:
-	return ResearchManagerScript.get_workforce_summary(career)
+	return _get_research_manager_script().get_workforce_summary(career)
 
 
 func commission_research_project(request: Dictionary) -> Dictionary:
 	var previous_career := career.duplicate(true)
-	var result: Dictionary = ResearchManagerScript.commission_project(career, request, game_date_unix)
+	var result: Dictionary = _get_research_manager_script().commission_project(career, request, game_date_unix)
 	if not bool(result.get("ok", false)):
 		return result
 	if not _save_career():
@@ -3655,7 +3728,7 @@ func commission_research_project(request: Dictionary) -> Dictionary:
 
 func approve_research_project(project_id: String, results: Array) -> Dictionary:
 	var previous_career := career.duplicate(true)
-	var result: Dictionary = ResearchManagerScript.approve_project(career, project_id, results, game_date_unix)
+	var result: Dictionary = _get_research_manager_script().approve_project(career, project_id, results, game_date_unix)
 	if not bool(result.get("ok", false)):
 		return result
 
@@ -3667,13 +3740,13 @@ func approve_research_project(project_id: String, results: Array) -> Dictionary:
 		var component_levels: Dictionary = career.get("research_component_levels", {})
 		match sequence_component:
 			"Mobile Network":
-				next_target = ResearchManagerScript.get_mobile_network_research_target(component_levels)
+				next_target = _get_research_manager_script().get_mobile_network_research_target(component_levels)
 			"Wi-Fi":
-				next_target = ResearchManagerScript.get_wifi_research_target(component_levels)
+				next_target = _get_research_manager_script().get_wifi_research_target(component_levels)
 			"Bluetooth":
-				next_target = ResearchManagerScript.get_bluetooth_research_target(component_levels)
+				next_target = _get_research_manager_script().get_bluetooth_research_target(component_levels)
 		if not previous_team.is_empty() and not next_target.is_empty():
-			var next_project_result: Dictionary = ResearchManagerScript.commission_project(career, {
+			var next_project_result: Dictionary = _get_research_manager_script().commission_project(career, {
 				"component": sequence_component,
 				"staff_ids": previous_team
 			}, game_date_unix)
@@ -3728,7 +3801,7 @@ func approve_research_project(project_id: String, results: Array) -> Dictionary:
 
 func reject_research_project(project_id: String, review_note: String) -> Dictionary:
 	var previous_career := career.duplicate(true)
-	var result: Dictionary = ResearchManagerScript.reject_project(career, project_id, review_note)
+	var result: Dictionary = _get_research_manager_script().reject_project(career, project_id, review_note)
 	if not bool(result.get("ok", false)):
 		return result
 	if not _save_career():
@@ -3857,7 +3930,10 @@ func _on_os_worksite_setup_failed(message: String) -> void:
 func _prepare_os_creation_worksite() -> void:
 	if is_instance_valid(os_creation_worksite):
 		return
-	os_creation_worksite = OSCreationWorksiteScene.instantiate() as Node3D
+	var worksite_scene := _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
+	if worksite_scene == null:
+		return
+	os_creation_worksite = worksite_scene.instantiate() as Node3D
 	if not is_instance_valid(os_creation_worksite):
 		push_error("OS Creation Worksite scene could not be initialized during company startup.")
 		return
@@ -4033,7 +4109,10 @@ func _apply_camera_startup_settings_batched() -> void:
 func _prepare_camera_creation_worksite() -> void:
 	if is_instance_valid(camera_creation_worksite):
 		return
-	camera_creation_worksite = CameraCreationWorksiteScene.instantiate() as Node3D
+	var worksite_scene := _load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH, "Camera Creation Worksite")
+	if worksite_scene == null:
+		return
+	camera_creation_worksite = worksite_scene.instantiate() as Node3D
 	if not is_instance_valid(camera_creation_worksite):
 		push_error("Camera Creation Worksite scene could not be initialized.")
 		return
@@ -4127,7 +4206,10 @@ func _return_from_camera_creation_worksite() -> void:
 func _prepare_processor_creation_worksite() -> void:
 	if is_instance_valid(processor_creation_worksite):
 		return
-	processor_creation_worksite = ProcessorCreationWorksiteScene.instantiate() as Node3D
+	var worksite_scene := _load_feature_scene(PROCESSOR_CREATION_WORKSITE_SCENE_PATH, "Processor Creation Worksite")
+	if worksite_scene == null:
+		return
+	processor_creation_worksite = worksite_scene.instantiate() as Node3D
 	if not is_instance_valid(processor_creation_worksite):
 		push_error("Processor Creation Worksite scene could not be initialized.")
 		return
@@ -4239,7 +4321,10 @@ func _dispose_phone_creation_worksite() -> void:
 func _prepare_phone_creation_worksite() -> void:
 	if is_instance_valid(phone_creation_worksite):
 		return
-	phone_creation_worksite = PhoneCreationWorksiteScene.instantiate() as Node3D
+	var worksite_scene := _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
+	if worksite_scene == null:
+		return
+	phone_creation_worksite = worksite_scene.instantiate() as Node3D
 	if not is_instance_valid(phone_creation_worksite):
 		push_error("Phone Creation Worksite scene could not be initialized during company startup.")
 		return
@@ -4489,6 +4574,10 @@ func _prepare_staff_scenes_batched() -> void:
 		_update_campus_loading_range("Preparing Staff screens", 100.0, 30.0, 38.0)
 		return
 
+	var staff_market_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
+	if staff_market_scene == null:
+		return
+
 	staff_ui_layer = CanvasLayer.new()
 	staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
 	staff_ui_layer.layer = 60
@@ -4496,7 +4585,7 @@ func _prepare_staff_scenes_batched() -> void:
 	staff_ui_layer.hide()
 
 	_update_campus_loading_range("Preparing Staff Market", 0.0, 30.0, 34.0)
-	staff_market_screen = StaffMarketScene.instantiate()
+	staff_market_screen = staff_market_scene.instantiate()
 	staff_market_screen.name = "Prepared_Staff_Market"
 	staff_ui_layer.add_child(staff_market_screen)
 	_connect_staff_screen_signals(staff_market_screen)
@@ -4517,7 +4606,7 @@ func _prepare_staff_scenes_batched() -> void:
 	await get_tree().process_frame
 
 	_update_campus_loading_range("Preparing Staff Management", 0.0, 34.0, 38.0)
-	staff_management_screen = StaffMarketScene.instantiate()
+	staff_management_screen = staff_market_scene.instantiate()
 	staff_management_screen.name = "Prepared_Staff_Management"
 	staff_ui_layer.add_child(staff_management_screen)
 	_connect_staff_screen_signals(staff_management_screen)
@@ -4541,20 +4630,24 @@ func _prepare_staff_scenes_batched() -> void:
 func _prepare_staff_scenes() -> void:
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
 		return
+	var staff_market_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
+	if staff_market_scene == null:
+		return
+
 	staff_ui_layer = CanvasLayer.new()
 	staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
 	staff_ui_layer.layer = 60
 	add_child(staff_ui_layer)
 	staff_ui_layer.hide()
 
-	staff_market_screen = StaffMarketScene.instantiate()
+	staff_market_screen = staff_market_scene.instantiate()
 	staff_market_screen.name = "Prepared_Staff_Market"
 	staff_ui_layer.add_child(staff_market_screen)
 	_connect_staff_screen_signals(staff_market_screen)
 	staff_market_screen.open("market", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
 	staff_market_screen.hide()
 
-	staff_management_screen = StaffMarketScene.instantiate()
+	staff_management_screen = staff_market_scene.instantiate()
 	staff_management_screen.name = "Prepared_Staff_Management"
 	staff_ui_layer.add_child(staff_management_screen)
 	_connect_staff_screen_signals(staff_management_screen)
@@ -5007,13 +5100,15 @@ func _confirm_exit() -> void:
 func _exit_digitalworld() -> void:
 	get_tree().quit()
 func _show_confirmation(title_text: String, message_text: String, action_text: String, action: Callable) -> void:
-	if is_instance_valid(confirm_modal):
-		confirm_modal.show_confirmation(title_text, message_text, action_text, action)
+	var modal := _ensure_confirm_modal()
+	if is_instance_valid(modal):
+		modal.show_confirmation(title_text, message_text, action_text, action)
 
 
 func _show_notice(title_text: String, message_text: String) -> void:
-	if is_instance_valid(confirm_modal):
-		confirm_modal.show_notice(title_text, message_text)
+	var modal := _ensure_confirm_modal()
+	if is_instance_valid(modal):
+		modal.show_notice(title_text, message_text)
 
 func _add_plain_background(root: Control, color: Color) -> void:
 	var backdrop := ColorRect.new()
