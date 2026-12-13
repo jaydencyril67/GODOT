@@ -725,6 +725,21 @@ func _test_worker_runtime_setup() -> bool:
 	]
 	actor.global_position = Vector3.ZERO
 	actor.call("set_patrol_route", automatic_route, 0, 0.0)
+	if not bool(actor.get("_station_roam_mode")) or not bool(actor.get_meta("worker_local_roaming_enabled", false)):
+		_fail("Campus patrol workers must use a bounded local roaming zone rather than circle the full campus perimeter.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	var roam_center: Vector3 = actor.get("_construction_roam_center")
+	var roam_side: Vector3 = actor.get("_construction_roam_side_axis")
+	var roam_forward: Vector3 = actor.get("_construction_roam_forward_axis")
+	var local_target: Vector3 = actor.call("_get_next_construction_roam_target")
+	var local_offset := local_target - roam_center
+	if absf(local_offset.dot(roam_side)) > 0.81 or absf(local_offset.dot(roam_forward)) > 5.61:
+		_fail("A worker's random movement target escaped its assigned local roaming area.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 	actor.set("_measured_walk_speed", 1.0)
 	actor.call("_process", 0.25)
 	var expected_walk_clip := str(actor.call("_get_walk_animation_for_worker"))
