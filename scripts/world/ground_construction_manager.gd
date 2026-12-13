@@ -395,9 +395,9 @@ func _prepare_progressive_surface() -> void:
 	if _target_ground_id == "concrete_ground":
 		material.roughness = 0.98
 		material.specular = 0.16
-		material.set_meta("ground_surface_style", "matte_cast_concrete_fine_aggregate")
+		material.set_meta("ground_surface_style", GroundLibraryScript.CONCRETE_SURFACE_STYLE)
 		material.set_meta("ground_texture_repeat", Vector2(GroundLibraryScript.CONCRETE_REPEAT_X, GroundLibraryScript.CONCRETE_REPEAT_Y))
-		material.set_meta("ground_render_strategy", "single_plane_shared_mipmapped_texture")
+		material.set_meta("ground_render_strategy", GroundLibraryScript.CONCRETE_RENDER_STRATEGY)
 	elif _target_ground_id == "interlock_tiles":
 		material.roughness = 0.96
 		material.specular = 0.22
