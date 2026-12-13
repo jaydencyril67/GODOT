@@ -931,7 +931,7 @@ func validate_building_footprint(corners: Array) -> Dictionary:
 
 	# Resolve the target plot from the complete footprint, not only the first
 	# corner. This keeps rotated/repositioned rectangles tied to one plot.
-	var footprint_center := (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
+	var footprint_center: Vector3 = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
 	var selected_column := -1
 	var selected_row := -1
 	for row_index in range(SECTION_ROW_CENTERS.size()):

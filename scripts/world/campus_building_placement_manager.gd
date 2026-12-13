@@ -268,6 +268,7 @@ func _apply_footprint(candidate_origin: Vector3, candidate_yaw: float, candidate
 		line.set_meta("end_corner_index", end_corner_index)
 		line.visible = true
 
+	_set_flag_state_material()
 	set_meta("footprint_edge_order", FOOTPRINT_PERIMETER_ORDER.duplicate())
 	set_meta("footprint_geometry_profile", "width_depth_orthogonal_rectangle")
 	set_meta("layout_visible", true)
