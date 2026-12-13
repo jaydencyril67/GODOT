@@ -326,14 +326,9 @@ func _set_confirm_button_visible(show_button: bool) -> void:
 
 
 func _update_confirm_action_visibility() -> void:
-	var should_show := false
-	if can_confirm_placement() and is_instance_valid(_interaction_manager) and _interaction_manager.has_method("get_current_target"):
-		var target: Variant = _interaction_manager.call("get_current_target")
-		for index in range(_flag_bodies.size()):
-			if target == _flag_bodies[index]:
-				should_show = true
-				break
-	_set_confirm_button_visible(should_show)
+	# CONFIRM belongs to the accepted footprint, not the player's look target.
+	# Keep it available for as long as the complete rectangle remains valid.
+	_set_confirm_button_visible(can_confirm_placement())
 
 
 func refresh_confirm_action_visibility() -> void:
@@ -475,12 +470,11 @@ func can_confirm_placement() -> bool:
 
 
 func confirm_placement_for_current_target() -> bool:
+	# The dedicated right-side Confirm button confirms the current accepted
+	# footprint directly. It must not require a placement flag to be targeted.
 	if not can_confirm_placement():
 		return false
-	var flag_index := _get_looked_at_flag_index()
-	if flag_index < 0 or get_secondary_flag_action(flag_index) != "Confirm":
-		return false
-	return confirm_placement(flag_index)
+	return confirm_placement(0)
 
 
 func confirm_placement(flag_index: int = -1) -> bool:

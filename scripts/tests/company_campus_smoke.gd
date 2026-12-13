@@ -1780,13 +1780,21 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("can_confirm_placement")):
 		_fail("An unobstructed footprint within the starter plot should validate green.")
 		return false
+	if not confirm_button.visible:
+		_fail("CONFIRM must appear as soon as the footprint is accepted, without requiring the player to look at a flag.")
+		return false
+	interaction_manager.call("_clear_target", "smoke_test_player_not_looking_at_flags")
+	placement_manager.call("refresh_confirm_action_visibility")
+	if not confirm_button.visible:
+		_fail("CONFIRM must remain visible while the footprint is valid even when no flag is targeted.")
+		return false
 	if str(placement_manager.call("get_flag_action", 2)) != "Pick" or str(placement_manager.call("get_secondary_flag_action", 2)) != "Confirm":
 		_fail("Every pinned flag must offer PICK, with CONFIRM available as a second action when green.")
 		return false
 	interaction_manager.call("_set_target", flags[2], -1, "Pick", 1.0)
 	placement_manager.call("refresh_confirm_action_visibility")
 	if not confirm_button.visible:
-		_fail("Looking at any valid pinned flag must show both PICK and the separate CONFIRM button.")
+		_fail("A valid pinned footprint must keep CONFIRM visible while a flag is targeted for PICK.")
 		return false
 	if not bool(placement_manager.call("pick_flag", 2)):
 		_fail("A non-anchor corner flag could not be picked up.")
@@ -1813,6 +1821,9 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	if not bool(placement_manager.call("can_confirm_placement")):
 		_fail("The repositioned clear footprint should return to green.")
+		return false
+	if not confirm_button.visible:
+		_fail("CONFIRM must reappear immediately after a repositioned footprint is accepted.")
 		return false
 	var centre: Vector3 = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
 	var obstruction := StaticBody3D.new()
@@ -1867,6 +1878,22 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	var rejected_pin_result: Dictionary = placement_manager.call("get_validation_result")
 	if bool(rejected_pin_result.get("ok", true)) or not str(rejected_pin_result.get("reason", "")).contains("safe clearance"):
 		_fail("A rejected pin must retain the exact plot-boundary validation reason.")
+		return false
+	# Recover to a valid rectangle and prove the Confirm button works with
+	# no current look target and no flag selected by the interaction ray.
+	test_player.global_position = Vector3(-350.0, 0.0, 205.0)
+	campus.set("camera_yaw", -PI * 0.5)
+	if not bool(placement_manager.call("pin_anchor")) or not bool(placement_manager.call("can_confirm_placement")):
+		_fail("A valid re-pin after the rejected fence attempt should be accepted.")
+		return false
+	interaction_manager.call("_clear_target", "smoke_test_confirm_without_look_target")
+	placement_manager.call("refresh_confirm_action_visibility")
+	if not confirm_button.visible:
+		_fail("CONFIRM must remain visible when the accepted rectangle has no looked-at flag.")
+		return false
+	confirm_button.emit_signal("pressed")
+	if not bool(placement_manager.call("is_placement_confirmed")):
+		_fail("The visible Confirm button must confirm an accepted rectangle without any flag look target.")
 		return false
 	interaction_manager.call("clear_forced_action")
 	placement_manager.queue_free()
