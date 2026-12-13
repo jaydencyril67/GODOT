@@ -404,8 +404,19 @@ func _run_building_worksite_test() -> void:
 	if component_heading.text != "SELECT COMPONENT":
 		_fail("The Worksite component heading must match the research scene heading.")
 		return
-	if floor_button.text != "NUMBER OF FLOORS\n10 FLOORS" or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS" or building_width_button.text != "BUILDING WIDTH\n48 M" or building_depth_button.text != "BUILDING DEPTH\n32 M" or door_type_button.text != "DOORS\nPUSH/PULL · METAL" or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY" or balcony_button.text != "BALCONY\nDISABLED" or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID" or paint_button.text != "PAINT\nEXTERIOR + INTERIOR" or roof_access_button.text != "ROOF POLICY\nAUTOMATIC":
-		_fail("Every component tile must identify its setting and show the current Test Factory selection.")
+	if (
+		floor_button.text != "NUMBER OF FLOORS\n10 FLOORS"
+		or rooms_button.text != "ROOMS PER FLOOR\n12 ROOMS"
+		or building_width_button.text != "BUILDING WIDTH\n48 M · $96,000"
+		or building_depth_button.text != "BUILDING DEPTH\n32 M · $64,000"
+		or door_type_button.text != "DOORS\nPUSH/PULL · METAL\n121 DOORS · PUSH/PULL · NO UPGRADE COST\nDESIGN UPGRADE +$0"
+		or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0"
+		or balcony_button.text != "BALCONY\nDISABLED · $0"
+		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID"
+		or paint_button.text != "PAINT\nEXTERIOR + INTERIOR"
+		or roof_access_button.text != "ROOF POLICY\nAUTOMATIC"
+	):
+		_fail("Every component tile must identify its setting, selected value and current calculated price.")
 		return
 	if worksite.find_child("BuildingConfigurationTitle", true, false) != null or worksite.find_child("BuildingFloorCountHint", true, false) != null:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.")
@@ -540,7 +551,7 @@ func _run_building_worksite_test() -> void:
 	if (
 		not is_equal_approx(float(worksite.get("building_width_metres")), 48.0)
 		or not is_equal_approx(float(worksite.get("building_depth_metres")), 16.0)
-		or building_depth_button.text != "BUILDING DEPTH\n16 M"
+		or building_depth_button.text != "BUILDING DEPTH\n16 M · $32,000"
 		or not bool(worksite.get_meta("selected_stairs_available", false))
 		or not bool(worksite.get_meta("selected_elevators_available", false))
 		or bool(worksite.get_meta("selected_automatic_roof_available", true))
@@ -572,7 +583,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY" or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body":
+	if building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY\n+$255,000" or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body":
 		_fail("Applying Skyscraper Body must persist the selection in the Worksite.")
 		return
 	await process_frame
@@ -626,7 +637,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
+	if not is_equal_approx(float(worksite.get_meta("selected_building_width_metres", 0.0)), 60.0) or building_width_button.text != "BUILDING WIDTH\n60 M · $120,000" or int(worksite.get_meta("maximum_supported_rooms_per_floor", -1)) < 13:
 		_fail("Increasing building width to 60 m must update the Worksite footprint and unlock at least thirteen properly sized rooms.")
 		return
 
@@ -733,7 +744,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 48.0) or building_depth_button.text != "BUILDING DEPTH\n48 M":
+	if not is_equal_approx(float(worksite.get_meta("selected_building_depth_metres", 0.0)), 48.0) or building_depth_button.text != "BUILDING DEPTH\n48 M · $96,000":
 		_fail("Applying the depth control must retain a selected 48 m building depth.")
 		return
 
@@ -786,7 +797,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	modal.call("_confirm")
 	await process_frame
-	if door_type_button.text != "DOORS\nSLIDING · WOOD" or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wood":
+	if not door_type_button.text.begins_with("DOORS\nSLIDING · WOOD\n") or not door_type_button.text.contains("SLIDING +$") or not door_type_button.text.contains("DESIGN UPGRADE +$") or str(worksite.get_meta("selected_door_type", "")) != "Sliding" or str(worksite.get_meta("selected_door_design", "")) != "Wood":
 		_fail("Applying door type and design must save both selections in the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
@@ -959,7 +970,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 16 or bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", true)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
+	if balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS\n+$160,000" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 16 or bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", true)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
 		_fail("Continuous Perimeter must reserve the ground floor for the entrance and generate balconies only on the sixteen upper floors.")
 		return
 
@@ -2000,7 +2011,7 @@ func _run_building_worksite_test() -> void:
 	await process_frame
 	var low_floor_worksite := factory.find_child("BuildingWorksite", true, false) as CanvasLayer
 	var low_floor_body_button := low_floor_worksite.find_child("BuildingBodyTypeButton", true, false) as Button if low_floor_worksite != null else null
-	if low_floor_body_button == null or low_floor_body_button.text != "BODY TYPE\nCONVENTIONAL BODY":
+	if low_floor_body_button == null or low_floor_body_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0":
 		_fail("A building below ten floors must display Conventional Body as its active body type.")
 		return
 	low_floor_body_button.pressed.emit()
