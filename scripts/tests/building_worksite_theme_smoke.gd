@@ -37,13 +37,14 @@ func _run_worksite_theme_smoke_test() -> void:
 	var progress_region := worksite.find_child("WorksiteProgress", true, false) as VBoxContainer
 	var footer := worksite.find_child("WorksiteFooter", true, false) as VBoxContainer
 	var back_control := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
+	var frame_container := worksite.find_child("BuildingWorksiteFrame", true, false) as MarginContainer
 	var actions := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	var header := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
 	var workspace := worksite.find_child("BuildingWorksiteWorkspace", true, false) as BoxContainer
 	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
-	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or actions == null or header == null or workspace == null or preview_region == null or preview_viewport == null or configuration_scroll == null:
+	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or frame_container == null or actions == null or header == null or workspace == null or preview_region == null or preview_viewport == null or configuration_scroll == null:
 		_fail("The Building Worksite must expose the shared root, backdrop, progress context, main content and footer containers.")
 		return
 	if screen.get_parent() != shell_root or backdrop.get_parent() != shell_root:
@@ -55,10 +56,12 @@ func _run_worksite_theme_smoke_test() -> void:
 	if header.get_child_count() != 3 or header.get_child(0) != back_control or header.get_child(2) != progress_region or not bool((header.get_child(1) as Control).size_flags_horizontal & Control.SIZE_EXPAND_FILL) or workspace.get_child_count() != 2 or not bool(preview_region.get_meta("configuration_preview_only", false)) or configuration_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The page must retain the Phone Creation header, split preview/control workspace and scrollable control column.")
 		return
-	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer:
+	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer or frame_container.mouse_filter != Control.MOUSE_FILTER_IGNORE or not bool(frame_container.get_meta("worksite_navigation_passthrough", false)):
 		_fail("The standard Worksite navigation and footer roles must wrap the existing Back, Cancel and Create actions.")
 		return
-	if main_content.find_child("BuildingConfigurationControls", true, false) == null or footer.find_child("CreateBuildingButton", true, false) == null or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
+	var create_action := footer.find_child("CreateBuildingButton", true, false) as Button
+	var footer_back_action := footer.find_child("BuildingWorksiteCancelButton", true, false) as Button
+	if main_content.find_child("BuildingConfigurationControls", true, false) == null or create_action == null or create_action.text != "CREATE BUILDING" or footer_back_action == null or footer_back_action.text != "BACK" or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
 		_fail("The shared content must retain the building controls, preview model and Create action.")
 		return
 
@@ -233,6 +236,14 @@ func _run_worksite_theme_smoke_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
+
+	# Exercise the visible header Back control through the same signal route
+	# used by the live Test Factory scene.
+	back_control.pressed.emit()
+	await process_frame
+	if factory.find_child("BuildingWorksite", true, false) != null or bool(factory.get_meta("building_worksite_open", true)):
+		_fail("Pressing Worksite Back must close the overlay and return control to the Test Factory.")
+		return
 
 	factory.queue_free()
 	await process_frame
