@@ -911,21 +911,41 @@ func sample_building_ground_position(reference_position: Vector3) -> Vector3:
 func validate_building_footprint(corners: Array) -> Dictionary:
 	if corners.size() != 4:
 		return {"ok": false, "reason": "A building footprint must have exactly four corners."}
-	var anchor: Vector3 = corners[0]
+	for corner_value in corners:
+		if not (corner_value is Vector3):
+			return {"ok": false, "reason": "The footprint contains an invalid corner."}
+
+	var corner_zero: Vector3 = corners[0]
+	var width_vector: Vector3 = corners[1] - corner_zero
+	var depth_vector: Vector3 = corners[2] - corner_zero
+	if width_vector.length() <= 0.01 or depth_vector.length() <= 0.01:
+		return {"ok": false, "reason": "The footprint dimensions are invalid."}
+	if absf(width_vector.normalized().dot(depth_vector.normalized())) > 0.001:
+		return {"ok": false, "reason": "The footprint axes must be perpendicular; only square and rectangular layouts are supported."}
+	for corner_value in corners:
+		var corner: Vector3 = corner_value
+		if absf(corner.y - corner_zero.y) > 0.02:
+			return {"ok": false, "reason": "The footprint corners must share one ground elevation."}
+	if corners[3].distance_to(corners[1] + depth_vector) > 0.02:
+		return {"ok": false, "reason": "The four flags do not form a complete square or rectangle."}
+
+	# Resolve the target plot from the complete footprint, not only the first
+	# corner. This keeps rotated/repositioned rectangles tied to one plot.
+	var footprint_center := (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25
 	var selected_column := -1
 	var selected_row := -1
 	for row_index in range(SECTION_ROW_CENTERS.size()):
 		for column_index in range(SECTION_COLUMN_CENTERS.size()):
 			var plot_center_x := float(SECTION_COLUMN_CENTERS[column_index])
 			var plot_center_z := float(SECTION_ROW_CENTERS[row_index])
-			if absf(anchor.x - plot_center_x) <= SECTION_HALF_WIDTH and absf(anchor.z - plot_center_z) <= SECTION_HALF_DEPTH:
+			if absf(footprint_center.x - plot_center_x) <= SECTION_HALF_WIDTH and absf(footprint_center.z - plot_center_z) <= SECTION_HALF_DEPTH:
 				selected_column = column_index
 				selected_row = row_index
 				break
 		if selected_column >= 0:
 			break
 	if selected_column < 0 or selected_row < 0:
-		return {"ok": false, "reason": "The footprint must be placed inside one campus plot."}
+		return {"ok": false, "reason": "The complete footprint must be placed inside one campus plot."}
 	var parcel_index := selected_row * SECTION_COLUMN_CENTERS.size() + selected_column
 	var parcel_id := "LAND-%02d" % (parcel_index + 1)
 	if not _is_land_parcel_accessible(parcel_id):
@@ -934,15 +954,13 @@ func validate_building_footprint(corners: Array) -> Dictionary:
 	var available_half_width := SECTION_HALF_WIDTH - BUILDING_PLOT_EDGE_CLEARANCE_METRES
 	var available_half_depth := SECTION_HALF_DEPTH - BUILDING_PLOT_EDGE_CLEARANCE_METRES
 	for corner_value in corners:
-		if not (corner_value is Vector3):
-			return {"ok": false, "plot_id": parcel_id, "reason": "The footprint contains an invalid corner."}
 		var corner: Vector3 = corner_value
 		if absf(corner.x - center.x) > available_half_width or absf(corner.z - center.y) > available_half_depth:
 			return {"ok": false, "plot_id": parcel_id, "reason": "The complete building footprint must fit inside %s with safe clearance from its fence." % parcel_id}
 	var obstruction_reason := _get_building_footprint_obstruction_reason(corners)
 	if not obstruction_reason.is_empty():
 		return {"ok": false, "plot_id": parcel_id, "reason": obstruction_reason}
-	return {"ok": true, "plot_id": parcel_id, "reason": "The complete footprint fits inside %s without crossing a fence or overlapping an existing structure." % parcel_id}
+	return {"ok": true, "plot_id": parcel_id, "reason": "The complete square or rectangular footprint fits inside %s without crossing a fence or overlapping an existing structure." % parcel_id}
 
 
 func _get_building_footprint_obstruction_reason(corners: Array) -> String:

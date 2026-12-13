@@ -1738,6 +1738,34 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not is_equal_approx(width_vector.length(), 20.0) or not is_equal_approx(depth_vector.length(), 16.0):
 		_fail("The footprint must calculate configured width before depth, without swapping the dimensions.")
 		return false
+	if absf(width_vector.normalized().dot(depth_vector.normalized())) > 0.001:
+		_fail("The width and depth axes must remain perpendicular at the player's current facing.")
+		return false
+	var expected_far_corner: Vector3 = corners[1] + depth_vector
+	if corners[3].distance_to(expected_far_corner) > 0.02:
+		_fail("The four generated flags must form one exact square or rectangular footprint.")
+		return false
+	var expected_edge_order: Array[int] = [0, 1, 3, 2]
+	for edge_index in range(expected_edge_order.size()):
+		var start_corner_index := expected_edge_order[edge_index]
+		var end_corner_index := expected_edge_order[(edge_index + 1) % expected_edge_order.size()]
+		var edge_start: Vector3 = corners[start_corner_index]
+		var edge_end: Vector3 = corners[end_corner_index]
+		var edge_vector := edge_end - edge_start
+		var outline := placement_manager.find_child("BuildingFootprintEdge_%02d" % (edge_index + 1), true, false) as MeshInstance3D
+		if outline == null or not outline.visible:
+			_fail("The rectangular outline is missing one of its four perimeter edges.")
+			return false
+		if outline.global_position.distance_to((edge_start + edge_end) * 0.5 + Vector3.UP * 0.045) > 0.02:
+			_fail("An outline segment is not centred on its corresponding rectangle edge.")
+			return false
+		if absf(outline.scale.x - edge_vector.length()) > 0.02:
+			_fail("An outline segment length does not match its corresponding rectangle edge.")
+			return false
+		var outline_axis := Vector3(cos(outline.rotation.y), 0.0, -sin(outline.rotation.y))
+		if outline_axis.dot(edge_vector.normalized()) < 0.999:
+			_fail("An outline segment is rotated onto a diagonal instead of following the rectangle perimeter.")
+			return false
 	visible_count = 0
 	for flag_value in flags:
 		var flag := flag_value as StaticBody3D
@@ -1817,8 +1845,28 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	test_player.global_position = Vector3(-380.0, 0.0, 205.0)
 	campus.set("camera_yaw", -PI * 0.5)
-	if not bool(placement_manager.call("pin_anchor")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
-		_fail("A footprint extending across a plot's safe fence boundary must be red and unconfirmable.")
+	var boundary_pin_accepted := bool(placement_manager.call("pin_anchor"))
+	if boundary_pin_accepted or not bool(placement_manager.call("is_carrying_flag")) or bool(placement_manager.call("is_layout_visible")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
+		_fail("A footprint crossing the plot fence must be rejected before the other flags or outline are shown.")
+		return false
+	visible_count = 0
+	for flag_value in flags:
+		var flag := flag_value as StaticBody3D
+		if flag.visible:
+			visible_count += 1
+		if flag.visible and flag.collision_layer != (1 << 3):
+			_fail("A rejected pin must leave the one carried flag as the only active interaction target.")
+			return false
+	for edge_value in placement_manager.get_children():
+		if edge_value is MeshInstance3D and str(edge_value.name).begins_with("BuildingFootprintEdge_") and edge_value.visible:
+			_fail("A rejected pin must not reveal any footprint outline segment.")
+			return false
+	if visible_count != 1 or str(placement_manager.call("get_flag_action", 1)) != "Pin":
+		_fail("A rejected boundary pin must preserve the carried flag and its PIN action.")
+		return false
+	var rejected_pin_result: Dictionary = placement_manager.call("get_validation_result")
+	if bool(rejected_pin_result.get("ok", true)) or not str(rejected_pin_result.get("reason", "")).contains("safe clearance"):
+		_fail("A rejected pin must retain the exact plot-boundary validation reason.")
 		return false
 	interaction_manager.call("clear_forced_action")
 	placement_manager.queue_free()

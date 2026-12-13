@@ -11,6 +11,8 @@ const FLAG_BANNER_WIDTH_METRES := 0.48
 const FLAG_BANNER_HEIGHT_METRES := 0.32
 const VALIDATION_REFRESH_INTERVAL := 0.25
 const FLAG_PICK_RANGE_METRES := 1.5
+const FOOTPRINT_PERIMETER_ORDER := [0, 1, 3, 2]
+const FOOTPRINT_GEOMETRY_TOLERANCE_METRES := 0.02
 
 var _campus: Node3D
 var _player: CharacterBody3D
@@ -37,6 +39,7 @@ var _banner_material: StandardMaterial3D
 var _base_material: StandardMaterial3D
 var _valid_footprint := false
 var _validation_result: Dictionary = {}
+var _pin_rejection_count := 0
 
 
 func begin(campus: Node3D, player: CharacterBody3D, _camera: Camera3D, interaction_manager: Node, configuration: Dictionary) -> void:
@@ -204,8 +207,11 @@ func _update_carried_flag() -> void:
 	for line in _outline_segments:
 		line.visible = false
 	_set_flag_state_material()
+	_set_confirm_button_visible(false)
 	set_meta("layout_visible", false)
 	set_meta("visible_flag_count", 1)
+	set_meta("footprint_valid", false)
+	set_meta("footprint_geometry_profile", "width_depth_orthogonal_rectangle")
 
 
 func _corner_offset(flag_index: int, right: Vector3, forward: Vector3) -> Vector3:
@@ -219,48 +225,83 @@ func _corner_offset(flag_index: int, right: Vector3, forward: Vector3) -> Vector
 	return Vector3.ZERO
 
 
-func _update_footprint(pinned_position: Vector3) -> void:
-	var forward := Vector3(sin(_orientation_yaw), 0.0, -cos(_orientation_yaw)).normalized()
-	var right := Vector3(cos(_orientation_yaw), 0.0, sin(_orientation_yaw)).normalized()
-	_origin = pinned_position - _corner_offset(_carried_flag_index, right, forward)
-	_corners = [
-		_origin,
-		_origin + right * _building_width_metres,
-		_origin + forward * _building_depth_metres,
-		_origin + right * _building_width_metres + forward * _building_depth_metres
+func _calculate_footprint(pinned_position: Vector3, orientation_yaw: float, flag_index: int) -> Dictionary:
+	var forward := Vector3(sin(orientation_yaw), 0.0, -cos(orientation_yaw)).normalized()
+	var right := Vector3(cos(orientation_yaw), 0.0, sin(orientation_yaw)).normalized()
+	var candidate_origin := pinned_position - _corner_offset(flag_index, right, forward)
+	var candidate_corners: Array[Vector3] = [
+		candidate_origin,
+		candidate_origin + right * _building_width_metres,
+		candidate_origin + forward * _building_depth_metres,
+		candidate_origin + right * _building_width_metres + forward * _building_depth_metres
 	]
+	return {
+		"origin": candidate_origin,
+		"orientation_yaw": orientation_yaw,
+		"corners": candidate_corners
+	}
+
+
+func _apply_footprint(candidate_origin: Vector3, candidate_yaw: float, candidate_corners: Array[Vector3]) -> void:
+	_origin = candidate_origin
+	_orientation_yaw = candidate_yaw
+	_corners = candidate_corners.duplicate()
 	for index in range(4):
 		var flag: StaticBody3D = _flag_bodies[index]
 		flag.global_position = _corners[index]
 		flag.visible = true
 		flag.collision_layer = FLAG_COLLISION_LAYER
-	for index in range(4):
-		var start_point := _corners[index]
-		var end_point := _corners[(index + 1) % 4]
+
+	# Flag indices are width-first [0, 1] and depth-first [0, 2].
+	# Walk the perimeter 0 -> 1 -> 3 -> 2 so the lines cannot cross diagonally.
+	for edge_index in range(FOOTPRINT_PERIMETER_ORDER.size()):
+		var start_corner_index: int = FOOTPRINT_PERIMETER_ORDER[edge_index]
+		var end_corner_index: int = FOOTPRINT_PERIMETER_ORDER[(edge_index + 1) % FOOTPRINT_PERIMETER_ORDER.size()]
+		var start_point := _corners[start_corner_index]
+		var end_point := _corners[end_corner_index]
 		var direction := end_point - start_point
-		var line: MeshInstance3D = _outline_segments[index]
+		var line: MeshInstance3D = _outline_segments[edge_index]
 		line.global_position = (start_point + end_point) * 0.5 + Vector3.UP * 0.045
 		line.rotation.y = atan2(-direction.z, direction.x)
 		line.scale = Vector3(maxf(direction.length(), 0.01), 1.0, 1.0)
+		line.set_meta("start_corner_index", start_corner_index)
+		line.set_meta("end_corner_index", end_corner_index)
 		line.visible = true
-	_validation_result = _validate_footprint()
-	_valid_footprint = bool(_validation_result.get("ok", false))
-	_set_flag_state_material()
+
+	set_meta("footprint_edge_order", FOOTPRINT_PERIMETER_ORDER.duplicate())
+	set_meta("footprint_geometry_profile", "width_depth_orthogonal_rectangle")
 	set_meta("layout_visible", true)
 	set_meta("visible_flag_count", 4)
 	set_meta("footprint_valid", _valid_footprint)
 
 
-func _validate_footprint() -> Dictionary:
+func _validate_footprint(candidate_corners: Array[Vector3]) -> Dictionary:
+	if candidate_corners.size() != 4:
+		return {"ok": false, "reason": "A building footprint must have exactly four corners."}
+	var width_vector: Vector3 = candidate_corners[1] - candidate_corners[0]
+	var depth_vector: Vector3 = candidate_corners[2] - candidate_corners[0]
+	if width_vector.length() <= 0.01 or depth_vector.length() <= 0.01:
+		return {"ok": false, "reason": "The footprint dimensions are invalid."}
+	if absf(width_vector.length() - _building_width_metres) > FOOTPRINT_GEOMETRY_TOLERANCE_METRES:
+		return {"ok": false, "reason": "The calculated width does not match the Building Worksite configuration."}
+	if absf(depth_vector.length() - _building_depth_metres) > FOOTPRINT_GEOMETRY_TOLERANCE_METRES:
+		return {"ok": false, "reason": "The calculated depth does not match the Building Worksite configuration."}
+	if absf(width_vector.normalized().dot(depth_vector.normalized())) > 0.001:
+		return {"ok": false, "reason": "The footprint axes are not perpendicular; a square or rectangle is required."}
+	if absf(width_vector.y) > FOOTPRINT_GEOMETRY_TOLERANCE_METRES or absf(depth_vector.y) > FOOTPRINT_GEOMETRY_TOLERANCE_METRES:
+		return {"ok": false, "reason": "The footprint corners do not share one ground elevation."}
+	var expected_opposite_corner := candidate_corners[1] + depth_vector
+	if candidate_corners[3].distance_to(expected_opposite_corner) > FOOTPRINT_GEOMETRY_TOLERANCE_METRES:
+		return {"ok": false, "reason": "The four corners do not form a complete rectangle."}
 	if not is_instance_valid(_campus) or not _campus.has_method("validate_building_footprint"):
 		return {"ok": false, "reason": "Campus footprint validation is unavailable."}
-	return _campus.call("validate_building_footprint", _corners)
+	return _campus.call("validate_building_footprint", candidate_corners)
 
 
 func refresh_validation() -> Dictionary:
 	if not _anchor_pinned or _carrying_flag or _corners.size() != 4:
 		return {"ok": false, "reason": "The four-corner footprint has not been pinned."}
-	_validation_result = _validate_footprint()
+	_validation_result = _validate_footprint(_corners)
 	_valid_footprint = bool(_validation_result.get("ok", false))
 	_set_flag_state_material()
 	set_meta("footprint_valid", _valid_footprint)
@@ -351,19 +392,46 @@ func handle_anchor_interaction() -> bool:
 func pin_anchor() -> bool:
 	if not _placement_active or _confirmed or not _carrying_flag or _flag_bodies.size() != 4:
 		return false
+
+	# Calculate and validate the full candidate before revealing its other
+	# flags and outline or changing the currently carried flag's state.
 	var pinned_ground_position := _current_ground_position()
-	_orientation_yaw = _current_camera_yaw()
+	var candidate_yaw := _current_camera_yaw()
+	var candidate: Dictionary = _calculate_footprint(pinned_ground_position, candidate_yaw, _carried_flag_index)
+	var candidate_origin: Vector3 = candidate.get("origin", Vector3.ZERO)
+	var candidate_corners: Array[Vector3] = candidate.get("corners", [])
+	var candidate_validation := _validate_footprint(candidate_corners)
+	if not bool(candidate_validation.get("ok", false)):
+		_pin_rejection_count += 1
+		_carrying_flag = true
+		_anchor_pinned = false
+		_valid_footprint = false
+		_corners.clear()
+		_update_carried_flag()
+		_validation_result = candidate_validation.duplicate(true)
+		set_meta("pin_rejection_count", _pin_rejection_count)
+		set_meta("last_pin_rejection_reason", str(candidate_validation.get("reason", "The complete footprint is not valid here.")))
+		set_meta("placement_state", "carrying_flag_after_rejected_pin")
+		_apply_forced_pin_action()
+		_campus.call(
+			"set_building_placement_status",
+			"CANNOT PIN — %s The flag remains with you. Move or turn, then try again." % str(candidate_validation.get("reason", "The complete footprint is not valid here."))
+		)
+		return false
+
 	_carrying_flag = false
 	_anchor_pinned = true
-	_update_footprint(pinned_ground_position)
+	_valid_footprint = true
+	_validation_result = candidate_validation.duplicate(true)
+	_apply_footprint(candidate_origin, candidate_yaw, candidate_corners)
 	_validation_refresh_elapsed = 0.0
 	_clear_forced_action()
+	set_meta("pin_rejection_count", _pin_rejection_count)
 	set_meta("placement_state", "four_corner_footprint_pinned")
 	_campus.call(
 		"set_building_placement_status",
-		"FOOTPRINT PLACED — the width endpoint is set first and the configured depth completes the other two corners. Look at any flag to PICK; when the outline is green, CONFIRM is also available."
-		if _valid_footprint
-		else "FOOTPRINT INVALID — the red outline crosses a plot boundary, fence or existing structure. Look at any flag and PICK to reposition."
+		"FOOTPRINT PLACED — the complete %g m × %g m rectangle fits inside the plot. Look at any flag to PICK; CONFIRM is available while the outline remains green."
+		% [_building_width_metres, _building_depth_metres]
 	)
 	_update_confirm_action_visibility()
 	return true
@@ -421,7 +489,7 @@ func confirm_placement(flag_index: int = -1) -> bool:
 		flag_index = _get_looked_at_flag_index()
 	if flag_index < 0 or flag_index >= _flag_bodies.size():
 		return false
-	_validation_result = _validate_footprint()
+	_validation_result = _validate_footprint(_corners)
 	_valid_footprint = bool(_validation_result.get("ok", false))
 	_set_flag_state_material()
 	set_meta("footprint_valid", _valid_footprint)

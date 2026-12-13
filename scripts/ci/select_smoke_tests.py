@@ -191,6 +191,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "company-campus-smoke": (
         "scripts/world/company_campus.gd",
+        "scripts/world/campus_building_placement_manager.gd",
         "scripts/world/campus_joystick.gd",
         "scripts/world/digitalworld_landing_campus.gd",
         "scenes/company_campus.tscn",
@@ -363,6 +364,10 @@ def run_self_tests() -> None:
                 "facade-opening-clearance-smoke",
                 "building-internal-layout-smoke",
             },
+        ),
+        (
+            ["scripts/world/campus_building_placement_manager.gd"],
+            {"company-campus-smoke"},
         ),
         (
             ["scripts/world/fence_worker_actor.gd"],
