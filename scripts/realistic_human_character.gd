@@ -10,7 +10,7 @@ signal load_failed(message: String)
 const WORKER_SCENE: PackedScene = preload("res://assets/characters/realistic/Worker.glb")
 const EXPECTED_BONE_COUNT := 71
 const EXPECTED_ANIMATION_COUNT := 20
-const TARGET_WORKER_HEIGHT_METRES := 1.78
+const TARGET_WORKER_HEIGHT_METRES := 1.84
 const LOD_MIN_VERTEX_COUNT := 30_000
 
 @export var start_on_ready := true
