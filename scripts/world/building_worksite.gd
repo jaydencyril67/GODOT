@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 
 signal back_requested
@@ -1001,6 +1002,8 @@ func _get_building_preview_configuration() -> Dictionary:
 		"elevator_count": selected_elevator_count,
 		"building_width_metres": roundi(building_width_metres),
 		"building_depth_metres": roundi(building_depth_metres),
+		"building_cost_breakdown": BuildingCostEngineScript.get_dimensions_breakdown(building_width_metres, building_depth_metres),
+		"building_dimensions_cost": BuildingCostEngineScript.get_dimensions_cost(building_width_metres, building_depth_metres),
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
@@ -3270,6 +3273,16 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
+func _format_building_cost(amount: int) -> String:
+	var digits := str(amount)
+	var formatted := ""
+	for index in range(digits.length()):
+		if index > 0 and (digits.length() - index) % 3 == 0:
+			formatted += ","
+		formatted += digits.substr(index, 1)
+	return formatted
+
+
 func _format_component_value(component_id: String, value: int) -> String:
 	match component_id:
 		"BuildingFloorCount":
@@ -3423,9 +3436,9 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(building_width_button):
-		building_width_button.text = "BUILDING WIDTH\n%d M" % roundi(building_width_metres)
+		building_width_button.text = "BUILDING WIDTH\n%d M · $%s" % [roundi(building_width_metres), _format_building_cost(BuildingCostEngineScript.get_width_cost(building_width_metres))]
 	if is_instance_valid(building_depth_button):
-		building_depth_button.text = "BUILDING DEPTH\n%d M" % roundi(building_depth_metres)
+		building_depth_button.text = "BUILDING DEPTH\n%d M · $%s" % [roundi(building_depth_metres), _format_building_cost(BuildingCostEngineScript.get_depth_cost(building_depth_metres))]
 	if is_instance_valid(door_type_button):
 		door_type_button.text = "DOORS\n%s · %s" % [selected_door_type.to_upper(), selected_door_design.to_upper()]
 	if is_instance_valid(paint_button):
@@ -3455,6 +3468,9 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_rooms_per_floor", selected_rooms_per_floor)
 	set_meta("building_footprint_width_metres", building_width_metres)
 	set_meta("building_footprint_depth_metres", building_depth_metres)
+	set_meta("building_width_cost", BuildingCostEngineScript.get_width_cost(building_width_metres))
+	set_meta("building_depth_cost", BuildingCostEngineScript.get_depth_cost(building_depth_metres))
+	set_meta("building_dimensions_cost", BuildingCostEngineScript.get_dimensions_cost(building_width_metres, building_depth_metres))
 	set_meta("minimum_room_width_metres", BuildingEngineScript.MIN_ROOM_WIDTH_METRES)
 	set_meta("minimum_room_depth_metres", BuildingEngineScript.MIN_ROOM_DEPTH_METRES)
 	set_meta("maximum_supported_rooms_per_floor", maximum_supported_rooms)
