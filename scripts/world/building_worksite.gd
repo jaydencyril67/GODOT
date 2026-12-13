@@ -995,6 +995,8 @@ func _build_building_preview() -> void:
 func _get_building_preview_configuration() -> Dictionary:
 	return {
 		"floor_count": selected_floor_count,
+		"floor_cost_rate_per_floor": BuildingCostEngineScript.FLOOR_COST_PER_FLOOR,
+		"floor_total_cost": BuildingCostEngineScript.get_floor_cost(selected_floor_count),
 		"rooms_per_floor": selected_rooms_per_floor,
 		"rooms_per_floor_cost_rate": BuildingCostEngineScript.ROOM_COST_PER_ROOM_PER_FLOOR,
 		"rooms_per_floor_total_cost": BuildingCostEngineScript.get_rooms_per_floor_cost(selected_floor_count, selected_rooms_per_floor),
@@ -3494,8 +3496,9 @@ func _update_floor_count_display() -> void:
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
+	var floor_cost_breakdown := BuildingCostEngineScript.get_floor_cost_breakdown(selected_floor_count)
 	if is_instance_valid(floor_count_button):
-		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
+		floor_count_button.text = "NUMBER OF FLOORS\n%s · $%s" % [_format_floor_count(selected_floor_count), _format_building_cost(int(floor_cost_breakdown["total"]))]
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s · $%s" % [_format_rooms_per_floor(selected_rooms_per_floor), _format_building_cost(int(rooms_cost_breakdown["total"]))]
@@ -3538,6 +3541,9 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_staircase_count", selected_staircase_count)
 	set_meta("selected_elevator_count", selected_elevator_count)
 	set_meta("selected_floor_count", selected_floor_count)
+	set_meta("floor_cost_rate_per_floor", BuildingCostEngineScript.FLOOR_COST_PER_FLOOR)
+	set_meta("floor_cost_breakdown", floor_cost_breakdown.duplicate(true))
+	set_meta("floor_total_cost", int(floor_cost_breakdown["total"]))
 	set_meta("elevator_cost_rate_per_floor", BuildingCostEngineScript.ELEVATOR_COST_PER_FLOOR)
 	set_meta("staircase_cost_rate_per_floor", BuildingCostEngineScript.STAIRCASE_COST_PER_FLOOR)
 	set_meta("vertical_access_cost_breakdown", vertical_access_breakdown.duplicate(true))
