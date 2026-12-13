@@ -394,6 +394,25 @@ func _run_test() -> void:
 	if worker_motion_seed == 0:
 		_fail("Each worker must receive its own non-zero natural-motion seed.")
 		return
+	var worker_animation_system: Variant = worker.get("_animation_system")
+	if worker_animation_system == null:
+		_fail("The native worker animation controller did not bind.")
+		return
+	var native_motion_catalog: PackedStringArray = worker_animation_system.call("get_motion_action_catalog")
+	if native_motion_catalog.size() < 10:
+		_fail("The native animation controller must retain its secondary motion library.")
+		return
+	var natural_idle_clip := str(worker.get("_idle_animation_name"))
+	if natural_idle_clip.is_empty() or not bool(worker_animation_system.call("play_clip", natural_idle_clip, 1.0)):
+		_fail("The native worker controller could not enter its idle base clip.")
+		return
+	if not bool(worker_animation_system.call("request_motion", "inspect_bend", 1.2)):
+		_fail("The native worker controller rejected the inspection-bend action.")
+		return
+	worker_animation_system.call("advance", 0.20)
+	if str(worker_animation_system.call("get_current_motion")) != "inspect_bend" or int(worker_animation_system.call("get_motion_update_count")) <= 0:
+		_fail("The native inspection-bend overlay did not advance.")
+		return
 	# Workers are now scenery/patrol actors only. They must never signal a
 	# fence-picket removal, grip, carry, install, sweep, or use tools.
 	var patrol_route: Array[Dictionary] = [
