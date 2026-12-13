@@ -10,6 +10,22 @@ const STAIRCASE_COST_PER_FLOOR := 2000
 const BALCONY_COST_PER_FLOOR := 10000
 const SKYSCRAPER_BODY_COST_PER_FLOOR := 15000
 
+const ROOM_COST_PER_ROOM_PER_FLOOR := 1500
+
+static func get_rooms_per_floor_cost(floor_count: int, rooms_per_floor: int) -> int:
+	return maxi(0, floor_count) * maxi(0, rooms_per_floor) * ROOM_COST_PER_ROOM_PER_FLOOR
+
+static func get_rooms_per_floor_breakdown(floor_count: int, rooms_per_floor: int) -> Dictionary:
+	var total_rooms := maxi(0, floor_count) * maxi(0, rooms_per_floor)
+	var total_cost := total_rooms * ROOM_COST_PER_ROOM_PER_FLOOR
+	return {
+		"floor_count": maxi(0, floor_count),
+		"rooms_per_floor": maxi(0, rooms_per_floor),
+		"total_rooms": total_rooms,
+		"rate_per_room": ROOM_COST_PER_ROOM_PER_FLOOR,
+		"total": total_cost,
+	}
+
 
 static func get_configurable_door_count(floor_count: int, rooms_per_floor: int) -> int:
 	return maxi(1, floor_count) * maxi(0, rooms_per_floor) + 1
