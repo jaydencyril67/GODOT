@@ -392,7 +392,13 @@ func _prepare_progressive_surface() -> void:
 	material.roughness = 0.94
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	material.uv1_scale = GroundLibraryScript.get_uv1_scale(_target_ground_id)
-	if _target_ground_id == "interlock_tiles":
+	if _target_ground_id == "concrete_ground":
+		material.roughness = 0.98
+		material.specular = 0.16
+		material.set_meta("ground_surface_style", "matte_cast_concrete_fine_aggregate")
+		material.set_meta("ground_texture_repeat", Vector2(32.0, 24.0))
+		material.set_meta("ground_render_strategy", "single_plane_shared_mipmapped_texture")
+	elif _target_ground_id == "interlock_tiles":
 		material.roughness = 0.96
 		material.specular = 0.22
 		material.set_meta("ground_surface_style", "staggered_beveled_concrete_pavers")
