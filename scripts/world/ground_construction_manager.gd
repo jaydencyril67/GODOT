@@ -379,6 +379,12 @@ func _reset_telehandler_animation_pose() -> void:
 func _prepare_progressive_surface() -> void:
 	if not is_instance_valid(_active_ground):
 		return
+	# The construction texture begins as grass and is painted by the machines.
+	# Hide decorative grass clumps immediately so they cannot overlay the
+	# progressive paved surface at any camera distance.
+	var campus_root := _sections_root.get_parent() if is_instance_valid(_sections_root) else null
+	if is_instance_valid(campus_root) and campus_root.has_method("set_plot_grass_render_enabled"):
+		campus_root.call("set_plot_grass_render_enabled", _active_plot_id, false)
 	var source := GroundLibraryScript.create_ground_image("natural_grass", IMAGE_WIDTH, IMAGE_HEIGHT)
 	if is_instance_valid(_grass_material) and _grass_material.albedo_texture is Texture2D:
 		var grass_image := (_grass_material.albedo_texture as Texture2D).get_image()
@@ -520,6 +526,9 @@ func _apply_saved_ground_types(parcel_values: Array) -> void:
 			ground.material_override = GroundLibraryScript.create_material(ground_id)
 		ground.set_meta("ground_type", ground_id)
 		ground.set_meta("ground_installation_in_progress", false)
+		var campus_root := _sections_root.get_parent() if is_instance_valid(_sections_root) else null
+		if is_instance_valid(campus_root) and campus_root.has_method("set_plot_grass_render_enabled"):
+			campus_root.call("set_plot_grass_render_enabled", plot_id, ground_id == "natural_grass")
 
 
 func _clear_active_surface_state() -> void:
