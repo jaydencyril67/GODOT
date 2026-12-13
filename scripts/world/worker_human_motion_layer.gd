@@ -217,7 +217,8 @@ func _add(overlays: Dictionary, key: String, euler: Vector3) -> void:
 		return
 	var q := Quaternion(Vector3.RIGHT, euler.x) * Quaternion(Vector3.UP, euler.y) * Quaternion(Vector3.BACK, euler.z)
 	if overlays.has(key):
-		overlays[key] = (overlays[key] as Quaternion) * q
+		var existing: Quaternion = overlays[key]
+		overlays[key] = existing * q
 	else:
 		overlays[key] = q
 
