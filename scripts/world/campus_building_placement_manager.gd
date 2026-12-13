@@ -192,14 +192,14 @@ func _update_carried_flag() -> void:
 	_corners.clear()
 	_valid_footprint = false
 	_validation_result.clear()
-	var position := _current_ground_position()
+	var carried_ground_position := _current_ground_position()
 	for index in range(4):
 		var is_carried := index == _carried_flag_index
 		var flag: StaticBody3D = _flag_bodies[index]
 		flag.visible = is_carried
 		flag.collision_layer = FLAG_COLLISION_LAYER if is_carried else 0
 		if is_carried:
-			flag.global_position = position
+			flag.global_position = carried_ground_position
 	for line in _outline_segments:
 		line.visible = false
 	_set_flag_state_material()
@@ -340,11 +340,11 @@ func handle_anchor_interaction() -> bool:
 func pin_anchor() -> bool:
 	if not _placement_active or _confirmed or not _carrying_flag or _flag_bodies.size() != 4:
 		return false
-	var position := _current_ground_position()
+	var pinned_ground_position := _current_ground_position()
 	_orientation_yaw = _current_camera_yaw()
 	_carrying_flag = false
 	_anchor_pinned = true
-	_update_footprint(position)
+	_update_footprint(pinned_ground_position)
 	_validation_refresh_elapsed = 0.0
 	_clear_forced_action()
 	set_meta("placement_state", "four_corner_footprint_pinned")
