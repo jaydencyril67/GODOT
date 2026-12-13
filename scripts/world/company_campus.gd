@@ -796,6 +796,11 @@ func _get_campus_world_interaction_action(collider: Object, _shape_index: int = 
 	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
 	if interaction_type == "building_placement_flag" and is_instance_valid(building_placement_manager):
 		return str(building_placement_manager.call("get_anchor_action"))
+	if interaction_type == "owned_plot_gate":
+		var gate_body := interaction_node.get_parent() as StaticBody3D
+		if is_instance_valid(owned_plot_gate_construction_manager) and is_instance_valid(gate_body):
+			return str(owned_plot_gate_construction_manager.call("get_gate_interaction_action", gate_body))
+		return ""
 	if interaction_node.has_method("get_interaction_action"):
 		return str(interaction_node.call("get_interaction_action", player))
 	return str(interaction_node.get_meta("interaction_action", "")).strip_edges()
@@ -805,9 +810,15 @@ func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) 
 	if collider == null or not is_instance_valid(collider) or not (collider is Node):
 		return false
 	var interaction_node := collider as Node
-	if str(interaction_node.get_meta("interaction_type", "")) == "building_placement_flag":
+	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
+	if interaction_type == "building_placement_flag":
 		if is_instance_valid(building_placement_manager):
 			return bool(building_placement_manager.call("handle_anchor_interaction"))
+		return false
+	if interaction_type == "owned_plot_gate":
+		var gate_body := interaction_node.get_parent() as StaticBody3D
+		if is_instance_valid(owned_plot_gate_construction_manager) and is_instance_valid(gate_body):
+			return bool(owned_plot_gate_construction_manager.call("toggle_gate", gate_body))
 		return false
 	if interaction_node.has_method("handle_world_interaction"):
 		return bool(interaction_node.call("handle_world_interaction", player))
