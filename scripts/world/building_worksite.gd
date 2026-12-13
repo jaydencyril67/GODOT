@@ -1001,6 +1001,13 @@ func _get_building_preview_configuration() -> Dictionary:
 		"floor_design_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE,
 		"floor_design_cost_breakdown": BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_design_total_cost": BuildingCostEngineScript.get_floor_design_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_color_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_COLOR_COST_PER_SQUARE_METRE,
+		"floor_color_cost_breakdown": BuildingCostEngineScript.get_floor_color_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_color_total_cost": BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"exterior_paint_cost_breakdown": BuildingCostEngineScript.get_exterior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled),
+		"exterior_paint_total_cost": BuildingCostEngineScript.get_exterior_paint_cost(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled),
+		"interior_paint_cost_breakdown": BuildingCostEngineScript.get_interior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled),
+		"interior_paint_total_cost": BuildingCostEngineScript.get_interior_paint_cost(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled),
 		"rooms_per_floor": selected_rooms_per_floor,
 		"rooms_per_floor_cost_rate": BuildingCostEngineScript.ROOM_COST_PER_ROOM_PER_FLOOR,
 		"rooms_per_floor_total_cost": BuildingCostEngineScript.get_rooms_per_floor_cost(selected_floor_count, selected_rooms_per_floor),
@@ -2734,7 +2741,8 @@ func _refresh_floor_color_picker_controls() -> void:
 	if is_instance_valid(floor_color_preview_hex):
 		floor_color_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
 	if is_instance_valid(floor_color_status):
-		floor_color_status.text = "FLOOR COLOR"
+		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
+		floor_color_status.text = "FLOOR COLOR · $%s" % _format_building_cost(floor_color_cost)
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 
 
@@ -2748,7 +2756,8 @@ func _set_floor_color_draft(color: Color) -> void:
 	if is_instance_valid(floor_color_hex_input):
 		floor_color_hex_input.text = hex_value
 	if is_instance_valid(floor_color_status):
-		floor_color_status.text = "FLOOR COLOR"
+		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
+		floor_color_status.text = "FLOOR COLOR · $%s" % _format_building_cost(floor_color_cost)
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 	if is_instance_valid(floor_color_hue_bar):
 		floor_color_hue_bar.set_hue(color.h)
@@ -3147,9 +3156,15 @@ func _refresh_paint_picker_controls() -> void:
 	if is_instance_valid(paint_gradient_preview_hex):
 		paint_gradient_preview_hex.text = "#" + gradient_color.to_html(false).to_upper()
 	if is_instance_valid(paint_picker_status):
+		var active_paint_cost := BuildingCostEngineScript.get_exterior_paint_cost(
+			building_width_metres, building_depth_metres, selected_floor_count, gradient_enabled
+		) if selected_paint_tab == "Exterior" else BuildingCostEngineScript.get_interior_paint_cost(
+			building_width_metres, building_depth_metres, selected_floor_count, gradient_enabled
+		)
 		paint_picker_status.text = (
 			("EXTERIOR" if selected_paint_tab == "Exterior" else "INTERIOR")
-			+ (" · GRADIENT ENABLED" if gradient_enabled else " · SOLID COLOR")
+			+ (" · GRADIENT" if gradient_enabled else " · SOLID")
+			+ " · $%s" % _format_building_cost(active_paint_cost)
 		)
 		paint_picker_status.add_theme_color_override("font_color", TEXT_MUTED)
 
@@ -3502,6 +3517,9 @@ func _update_floor_count_display() -> void:
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
 	var floor_cost_breakdown := BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
 	var floor_design_cost_breakdown := BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
+	var floor_color_cost_breakdown := BuildingCostEngineScript.get_floor_color_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count)
+	var exterior_paint_cost_breakdown := BuildingCostEngineScript.get_exterior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled)
+	var interior_paint_cost_breakdown := BuildingCostEngineScript.get_interior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled)
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = "NUMBER OF FLOORS\n%s · $%s" % [_format_floor_count(selected_floor_count), _format_building_cost(int(floor_cost_breakdown["total"]))]
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
@@ -3521,7 +3539,12 @@ func _update_floor_count_display() -> void:
 			_format_building_cost(design_cost)
 		]
 	if is_instance_valid(paint_button):
-		paint_button.text = "PAINT\nEXTERIOR + INTERIOR"
+		paint_button.text = "PAINT\nEXTERIOR %s · $%s\nINTERIOR %s · $%s" % [
+			"GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID",
+			_format_building_cost(int(exterior_paint_cost_breakdown["total"])),
+			"GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID",
+			_format_building_cost(int(interior_paint_cost_breakdown["total"]))
+		]
 	var body_type_breakdown := _get_building_body_type_cost_breakdown()
 	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
 		selected_floor_count, selected_balcony_enabled
@@ -3532,7 +3555,11 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(balcony_button):
 		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS\n+$%s" % [int(balcony_breakdown["balcony_floor_count"]), _format_building_cost(int(balcony_breakdown["total"]))]) if selected_balcony_enabled else "DISABLED · $0")
 	if is_instance_valid(floor_design_button):
-		floor_design_button.text = "FLOOR DESIGN\n%s · $%s" % [selected_floor_design.to_upper(), _format_building_cost(int(floor_design_cost_breakdown["total"]))]
+		floor_design_button.text = "FLOOR DESIGN\n%s · $%s\nFLOOR COLOR · $%s" % [
+			selected_floor_design.to_upper(),
+			_format_building_cost(int(floor_design_cost_breakdown["total"])),
+			_format_building_cost(int(floor_color_cost_breakdown["total"]))
+		]
 	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
 	if is_instance_valid(vertical_access_button):
 		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR\n+$%s TOTAL" % [
@@ -3552,6 +3579,15 @@ func _update_floor_count_display() -> void:
 	set_meta("floor_design_cost_rate_per_square_metre", BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE)
 	set_meta("floor_design_cost_breakdown", floor_design_cost_breakdown.duplicate(true))
 	set_meta("floor_design_total_cost", int(floor_design_cost_breakdown["total"]))
+	set_meta("floor_color_cost_rate_per_square_metre", BuildingCostEngineScript.FLOOR_COLOR_COST_PER_SQUARE_METRE)
+	set_meta("floor_color_cost_breakdown", floor_color_cost_breakdown.duplicate(true))
+	set_meta("floor_color_total_cost", int(floor_color_cost_breakdown["total"]))
+	set_meta("exterior_paint_cost_breakdown", exterior_paint_cost_breakdown.duplicate(true))
+	set_meta("exterior_paint_cost_rate_per_square_metre", float(exterior_paint_cost_breakdown["rate_per_square_metre"]))
+	set_meta("exterior_paint_total_cost", int(exterior_paint_cost_breakdown["total"]))
+	set_meta("interior_paint_cost_breakdown", interior_paint_cost_breakdown.duplicate(true))
+	set_meta("interior_paint_cost_rate_per_square_metre", float(interior_paint_cost_breakdown["rate_per_square_metre"]))
+	set_meta("interior_paint_total_cost", int(interior_paint_cost_breakdown["total"]))
 	set_meta("elevator_cost_rate_per_floor", BuildingCostEngineScript.ELEVATOR_COST_PER_FLOOR)
 	set_meta("staircase_cost_rate_per_floor", BuildingCostEngineScript.STAIRCASE_COST_PER_FLOOR)
 	set_meta("vertical_access_cost_breakdown", vertical_access_breakdown.duplicate(true))
@@ -3644,6 +3680,13 @@ func _on_create_building_pressed() -> void:
 		"floor_design_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_DESIGN_COST_PER_SQUARE_METRE,
 		"floor_design_cost_breakdown": BuildingCostEngineScript.get_floor_design_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_design_total_cost": BuildingCostEngineScript.get_floor_design_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_color_cost_rate_per_square_metre": BuildingCostEngineScript.FLOOR_COLOR_COST_PER_SQUARE_METRE,
+		"floor_color_cost_breakdown": BuildingCostEngineScript.get_floor_color_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
+		"floor_color_total_cost": BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count),
+		"exterior_paint_cost_breakdown": BuildingCostEngineScript.get_exterior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled),
+		"exterior_paint_total_cost": BuildingCostEngineScript.get_exterior_paint_cost(building_width_metres, building_depth_metres, selected_floor_count, selected_exterior_paint_gradient_enabled),
+		"interior_paint_cost_breakdown": BuildingCostEngineScript.get_interior_paint_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled),
+		"interior_paint_total_cost": BuildingCostEngineScript.get_interior_paint_cost(building_width_metres, building_depth_metres, selected_floor_count, selected_interior_paint_gradient_enabled),
 		"door_type": selected_door_type,
 		"door_design": selected_door_design,
 		"building_body_type": selected_building_body_type,
