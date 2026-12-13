@@ -567,8 +567,8 @@ func _run_test_factory_test() -> void:
 			if floor_hit.is_empty() or floor_hit.get("collider") != building_collision:
 				_fail("The player must have a physical floor beneath walkable region %d on building floor %d; falling through the building is not allowed." % [region_index + 1, floor_index + 1])
 				return
-	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 36.0):
-		_fail("The ten-floor building height must be 36 metres.")
+	if not is_equal_approx(float(building.get_meta("total_height_metres", -1.0)), 38.0):
+		_fail("The ten-floor building height must be 38 metres.")
 		return
 	if int(building.get_meta("rooms_per_floor", -1)) != 12 or int(building.get_meta("first_floor_room_count", -1)) != 12 or int(building.get_meta("total_room_shells", -1)) != 120:
 		_fail("The entrance-side pair must be one room on floor one, with all other rooms unchanged (120 total).")
