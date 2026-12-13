@@ -11,6 +11,7 @@ const BALCONY_COST_PER_FLOOR := 10000
 const SKYSCRAPER_BODY_COST_PER_FLOOR := 15000
 
 const FLOOR_COST_PER_SQUARE_METRE := 10
+const FLOOR_DESIGN_COST_PER_SQUARE_METRE := 3
 const ROOM_COST_PER_ROOM_PER_FLOOR := 1500
 
 static func get_floor_cost(width_metres: float, depth_metres: float, floor_count: int) -> int:
@@ -31,6 +32,25 @@ static func get_floor_cost_breakdown(width_metres: float, depth_metres: float, f
 		"total_floor_area_square_metres": total_floor_area,
 		"rate_per_square_metre_per_floor": FLOOR_COST_PER_SQUARE_METRE,
 		"total": total_cost,
+	}
+
+static func get_floor_design_cost(width_metres: float, depth_metres: float, floor_count: int) -> int:
+	var total_floor_area := maxf(0.0, width_metres) * maxf(0.0, depth_metres) * maxi(0, floor_count)
+	return roundi(total_floor_area * FLOOR_DESIGN_COST_PER_SQUARE_METRE)
+
+
+static func get_floor_design_cost_breakdown(width_metres: float, depth_metres: float, floor_count: int) -> Dictionary:
+	var total_floors := maxi(0, floor_count)
+	var footprint_area := maxf(0.0, width_metres) * maxf(0.0, depth_metres)
+	var total_floor_area := footprint_area * total_floors
+	return {
+		"width_metres": width_metres,
+		"depth_metres": depth_metres,
+		"floor_count": total_floors,
+		"footprint_area_square_metres": footprint_area,
+		"total_floor_area_square_metres": total_floor_area,
+		"rate_per_square_metre": FLOOR_DESIGN_COST_PER_SQUARE_METRE,
+		"total": roundi(total_floor_area * FLOOR_DESIGN_COST_PER_SQUARE_METRE),
 	}
 
 
