@@ -14,4 +14,4 @@ Both models are from the **Demolition and Site Clearance** pack by 3DAssets.dev 
 - Pack: https://3dassets.dev/packs/demolition-and-site-clearance
 - Licence: https://creativecommons.org/publicdomain/zero/1.0/
 
-Imported and smoke-tested with Godot 4.7.2.
+Imported and smoke-tested with Godot 4.8.0.
