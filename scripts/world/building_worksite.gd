@@ -3280,6 +3280,16 @@ func _apply_paint_selection() -> void:
 	selected_interior_paint_gradient_direction = clampi(paint_draft_interior_gradient_direction, 0, 3)
 	_update_floor_count_display()
 
+func _get_vertical_access_cost_breakdown() -> Dictionary:
+	return BuildingCostEngineScript.get_vertical_access_breakdown(
+		selected_floor_count,
+		selected_elevator_count,
+		selected_elevators_enabled,
+		selected_staircase_count,
+		selected_stairs_enabled
+	)
+
+
 func _get_door_upgrade_breakdown(door_design: String = "") -> Dictionary:
 	var design := selected_door_design if door_design.is_empty() else door_design
 	return BuildingCostEngineScript.get_door_upgrade_breakdown(selected_floor_count, selected_rooms_per_floor, design)
@@ -3493,14 +3503,25 @@ func _update_floor_count_display() -> void:
 		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS" % _get_selected_balcony_count_preview()) if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
 		floor_design_button.text = "FLOOR DESIGN\n%s" % selected_floor_design.to_upper()
+	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
 	if is_instance_valid(vertical_access_button):
-		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count), str(selected_staircase_count)]
+		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR\n+$%s TOTAL" % [
+			str(selected_elevator_count) if selected_elevators_enabled else "OFF",
+			str(selected_staircase_count) if selected_stairs_enabled else "OFF",
+			_format_building_cost(int(vertical_access_breakdown["total"]))
+		]
 		vertical_access_button.disabled = selected_floor_count <= 1
 	set_meta("selected_stairs_enabled", selected_stairs_enabled)
 	set_meta("selected_elevators_enabled", selected_elevators_enabled)
 	set_meta("selected_staircase_count", selected_staircase_count)
 	set_meta("selected_elevator_count", selected_elevator_count)
 	set_meta("selected_floor_count", selected_floor_count)
+	set_meta("elevator_cost_rate_per_floor", BuildingCostEngineScript.ELEVATOR_COST_PER_FLOOR)
+	set_meta("staircase_cost_rate_per_floor", BuildingCostEngineScript.STAIRCASE_COST_PER_FLOOR)
+	set_meta("vertical_access_cost_breakdown", vertical_access_breakdown.duplicate(true))
+	set_meta("elevator_cost", int(vertical_access_breakdown["elevator_cost"]))
+	set_meta("staircase_cost", int(vertical_access_breakdown["staircase_cost"]))
+	set_meta("vertical_access_total_cost", int(vertical_access_breakdown["total"]))
 	var selected_floor_features := BuildingEngineScript.get_floor_function_availability(selected_floor_count)
 	set_meta("selected_floor_function_availability", selected_floor_features.duplicate(true))
 	set_meta("selected_stairs_available", bool(selected_floor_features["stairs"]))
