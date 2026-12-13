@@ -1881,7 +1881,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("pick_flag", 1)):
 		_fail("The width-end flag could not be picked for the fence-boundary test.")
 		return false
-	test_player.global_position = Vector3(-390.0, 0.0, 205.0)
+	test_player.global_position = Vector3(-395.0, 0.0, 205.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	var boundary_pin_accepted := bool(placement_manager.call("pin_anchor"))
 	if boundary_pin_accepted or not bool(placement_manager.call("is_carrying_flag")) or bool(placement_manager.call("is_layout_visible")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
