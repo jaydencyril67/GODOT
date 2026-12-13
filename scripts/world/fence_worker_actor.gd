@@ -1874,13 +1874,21 @@ func _cache_worker_animations() -> void:
 		if separator_index >= 0:
 			short_name = short_name.substr(separator_index + 1)
 		short_name = short_name.to_lower()
+		# Godot's GLB importer strips "_loop" from several animation names.
+		# Restore the canonical keys used by worker state selection so the
+		# runtime can address all native looping clips consistently.
+		if short_name in [
+			"crouch_idle", "driving", "idle", "idle_talking", "push",
+			"sitting_idle", "sitting_talking", "walk", "walk_carry", "walk_formal"
+		]:
+			short_name += "_loop"
 		if short_name in ["rest", "reset"]:
 			continue
 		var animation := _animation_player.get_animation(animation_name)
 		if animation == null or animation.length <= 0.0:
 			continue
 		_worker_animation_clips[short_name] = str(animation_name)
-		if short_name.ends_with("_loop") or short_name in ["walk", "walk_formal", "walk_carry", "idle"]:
+		if short_name.ends_with("_loop"):
 			# Locomotion must remain a seamless in-place gait. A non-looping
 			# imported "walk" clip restarts at its first frame and looks like
 			# the worker is snapping back on every stride.
