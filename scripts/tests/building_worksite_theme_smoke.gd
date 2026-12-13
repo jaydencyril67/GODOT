@@ -153,6 +153,11 @@ func _run_worksite_theme_smoke_test() -> void:
 	if shared_cancel.visible or not shared_confirm.visible or not bool(shared_confirm.size_flags_horizontal & Control.SIZE_EXPAND_FILL):
 		_fail("One-action notices must hide the unused button and let the remaining action fill the footer.")
 		return
+	modal.call("show_close_notice", "CAMPUS PLACEMENT", "Close this placement alert.")
+	await process_frame
+	if shared_cancel.visible or not shared_confirm.visible or shared_confirm.text != "CLOSE":
+		_fail("Campus placement alerts must use one visible CLOSE action in the shared modal.")
+		return
 	modal.call("dismiss")
 	await process_frame
 
