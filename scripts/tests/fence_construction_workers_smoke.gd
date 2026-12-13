@@ -682,7 +682,11 @@ func _test_worker_runtime_setup() -> bool:
 	if int(actor.get_meta("worker_animation_catalog_count", 0)) != 20 or not bool(actor.get_meta("worker_native_animation_library_ready", false)):
 		_fail("Each campus worker must receive all 20 native animation clips.")
 	if int(actor.get_meta("worker_root_motion_normalized_clip_count", 0)) != 4 or int(actor.get_meta("worker_root_motion_track_count", 0)) != 4:
-		_fail("All four locomotion clips must be made in-place before worker instances are created.")
+		_fail("All four locomotion clips must be made in-place before worker instances are created (normalized=%d, root_tracks=%d, clips=%s)." % [
+		int(actor.get_meta("worker_root_motion_normalized_clip_count", 0)),
+		int(actor.get_meta("worker_root_motion_track_count", 0)),
+		str(actor.get_meta("worker_root_motion_normalized_clips", ""))
+	])
 		actor.queue_free()
 		loader.queue_free()
 		return false
@@ -732,7 +736,7 @@ func _test_worker_runtime_setup() -> bool:
 			if locomotion_animation.track_get_type(track_index) != Animation.TYPE_POSITION_3D:
 				continue
 			var track_path := str(locomotion_animation.track_get_path(track_index)).to_lower()
-			var track_target := track_path.get_slice(":", 1) if track_path.contains(":") else track_path.get_file()
+			var track_target := track_path.get_slice(":", 0).get_file()
 			if track_target != "root":
 				continue
 			found_root_track = true

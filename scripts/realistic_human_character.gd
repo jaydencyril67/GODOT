@@ -74,8 +74,6 @@ func begin_loading() -> void:
 		)
 		return
 
-	_locomotion_animation_metrics = WorkerAnimationSystemScript.prepare_locomotion_clips(animation_player, _height_normalization_factor)
-
 	if _count_renderable_meshes(worker_scene) == 0:
 		worker_scene.free()
 		load_failed.emit("Worker.glb contains no renderable skinned mesh.")
@@ -91,6 +89,13 @@ func begin_loading() -> void:
 	worker_scene.set_meta("worker_source_height_metres", _source_worker_height_metres)
 	worker_scene.set_meta("worker_normalized_height_metres", TARGET_WORKER_HEIGHT_METRES)
 	worker_scene.set_meta("worker_height_normalization_factor", _height_normalization_factor)
+
+	# Measure the imported stride after applying the same normalization scale
+	# used by the visible character mesh and all of its animation tracks.
+	_locomotion_animation_metrics = WorkerAnimationSystemScript.prepare_locomotion_clips(
+		animation_player,
+		_height_normalization_factor
+	)
 
 	_runtime_lod_surface_count = _generate_runtime_lods(worker_scene)
 	_base_worker_scene = worker_scene

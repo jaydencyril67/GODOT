@@ -102,5 +102,6 @@ static func _short_name(animation_name: StringName) -> String:
 
 static func _is_root_translation_track(track_path: NodePath) -> bool:
 	var value := str(track_path).to_lower()
-	var target := value.get_slice(":", 1) if value.contains(":") else value.get_file()
+	var node_path := value.get_slice(":", 0)
+	var target := node_path.get_file()
 	return target == "root"
