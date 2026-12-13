@@ -412,8 +412,8 @@ func _run_building_worksite_test() -> void:
 		or door_type_button.text != "DOORS\nPUSH/PULL · METAL\n121 DOORS · PUSH/PULL · NO UPGRADE COST\nDESIGN UPGRADE +$0"
 		or building_body_type_button.text != "BODY TYPE\nCONVENTIONAL BODY\n$0"
 		or balcony_button.text != "BALCONY\nDISABLED · $0"
-		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID · $46,080"
-		or paint_button.text != "PAINT\nEXTERIOR + INTERIOR"
+		or floor_design_button.text != "FLOOR DESIGN\nSQUARE GRID · $46,080\nFLOOR COLOR · $15,360"
+		or paint_button.text != "PAINT\nEXTERIOR SOLID · $7,680\nINTERIOR SOLID · $15,360"
 		or roof_access_button.text != "ROOF POLICY\nAUTOMATIC"
 	):
 		_fail("Every component tile must identify its setting, selected value and current calculated price.")
@@ -874,6 +874,12 @@ func _run_building_worksite_test() -> void:
 	if not bool(worksite.get_meta("selected_interior_paint_gradient_enabled", false)) or str(worksite.get_meta("selected_interior_paint_gradient_color", "")) != "#F27861" or int(worksite.get_meta("selected_interior_paint_gradient_direction", -1)) != 3:
 		_fail("Applying Paint must persist the interior gradient toggle, endpoint and radial direction.")
 		return
+	if int(worksite.get_meta("exterior_paint_total_cost", -1)) != 48960 or int(worksite.get_meta("interior_paint_total_cost", -1)) != 73440:
+		_fail("Exterior and interior gradient paint must use their selected per-square-metre rates across all floors.")
+		return
+	if not paint_button.text.contains("EXTERIOR GRADIENT · $48,960") or not paint_button.text.contains("INTERIOR GRADIENT · $73,440"):
+		_fail("The Paint component must display the current solid or gradient cost for both surfaces.")
+		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
 		_fail("Applying Paint must keep the Worksite open until Create Building is pressed.")
 		return
@@ -944,7 +950,7 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · $146,880" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4":
+	if floor_design_button.text != "FLOOR DESIGN\nBRICK BOND · $146,880\nFLOOR COLOR · $48,960" or str(worksite.get_meta("selected_floor_design", "")) != "Brick Bond" or str(worksite.get_meta("selected_floor_color", "")) != "#8FC6A4" or int(worksite.get_meta("floor_color_total_cost", -1)) != 48960:
 		_fail("Applying Floor Design must save the selected pattern and independent floor color into the Building Worksite.")
 		return
 	if factory.find_child("BuildingWorksite", true, false) != worksite:
