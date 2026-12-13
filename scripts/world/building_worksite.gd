@@ -1498,6 +1498,18 @@ func _build_configuration_controls() -> void:
 	component_grid.add_child(roof_access_button)
 	configuration_buttons.append(roof_access_button)
 
+	create_building_button = _button("CREATE BUILDING", true, ACCENT)
+	create_building_button.name = "CreateBuildingButton"
+	create_building_button.tooltip_text = "CREATE BUILDING"
+	create_building_button.custom_minimum_size = Vector2(_scaled(180.0), _scaled(58.0))
+	create_building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create_building_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	create_building_button.set_meta("creates_test_factory_preview", true)
+	create_building_button.set_meta("worksite_action_role", "create_building")
+	create_building_button.pressed.connect(_on_create_building_pressed)
+	component_grid.add_child(create_building_button)
+	configuration_buttons.append(create_building_button)
+
 	set_meta("automatic_roof_access_configuration_available", true)
 	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
 	set_meta("single_floor_vertical_access_policy", "no_stairs_no_elevator")
@@ -1526,15 +1538,6 @@ func _build_configuration_controls() -> void:
 	action_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	actions.add_child(action_spacer)
 
-	create_building_button = _button("CREATE BUILDING", true, ACCENT)
-	create_building_button.name = "CreateBuildingButton"
-	create_building_button.tooltip_text = "CREATE BUILDING"
-	create_building_button.custom_minimum_size = Vector2(_scaled(190.0), _scaled(54.0))
-	create_building_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	create_building_button.set_meta("creates_test_factory_preview", true)
-	create_building_button.set_meta("worksite_action_role", "create_building")
-	create_building_button.pressed.connect(_on_create_building_pressed)
-	actions.add_child(create_building_button)
 
 
 func _apply_shell_layout() -> void:
@@ -1592,8 +1595,6 @@ func _apply_shell_layout() -> void:
 		actions_row.add_theme_constant_override("separation", roundi(_scaled(12.0)))
 	if is_instance_valid(cancel_button):
 		cancel_button.custom_minimum_size = Vector2(54.0, 54.0)
-	if is_instance_valid(create_building_button):
-		create_building_button.custom_minimum_size = Vector2(54.0, 54.0)
 	if is_instance_valid(page_root):
 		page_root.add_theme_constant_override("separation", roundi(_scaled(8.0)))
 

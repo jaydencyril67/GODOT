@@ -323,8 +323,8 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
 		_fail("Building settings must use the Phone Creation-style scrollable configuration stack.")
 		return
-	if component_grid.columns != 2 or component_grid.get_child_count() != 11 or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
-		_fail("All eleven building settings must remain available in the scrollable two-column control grid.")
+	if component_grid.columns != 2 or component_grid.get_child_count() != 12 or component_grid.get_child(component_grid.get_child_count() - 1) != create_button or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
+		_fail("All eleven building settings must be followed by the Create Building action to fill the six-row two-column grid.")
 		return
 	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
@@ -388,8 +388,15 @@ func _run_building_worksite_test() -> void:
 		return
 	for tile in component_grid.get_children():
 		var configuration_tile := tile as Button
-		if configuration_tile == null or configuration_tile.get_parent() != component_grid or not bool(configuration_tile.get_meta("building_configuration_component", false)):
-			_fail("Every Worksite configuration tile must belong to the shared custom component grid.")
+		if configuration_tile == null or configuration_tile.get_parent() != component_grid:
+			_fail("Every Worksite grid item must be a button owned by the shared component grid.")
+			return
+		if configuration_tile == create_button:
+			if configuration_tile.get_index() != component_grid.get_child_count() - 1 or str(configuration_tile.get_meta("worksite_action_role", "")) != "create_building":
+				_fail("Create Building must occupy the final grid slot.")
+				return
+		elif not bool(configuration_tile.get_meta("building_configuration_component", false)):
+			_fail("Every building setting tile must retain its configuration-component role.")
 			return
 	if worksite.find_child("BuildingConfigurationPages", true, false) != null or worksite.find_child("BuildingConfigurationPageNavigation", true, false) != null or worksite.find_child("BuildingConfigurationPagePrevious", true, false) != null or worksite.find_child("BuildingConfigurationPageNext", true, false) != null or worksite.find_child("BuildingConfigurationPageIndicator", true, false) != null:
 		_fail("The Building Worksite must not contain pagination containers, arrows or page indicators.")
@@ -404,9 +411,9 @@ func _run_building_worksite_test() -> void:
 		_fail("The Worksite must not show a duplicate section heading or explanatory paragraph.")
 		return
 	if (
-		create_button.get_parent() != actions_row
+		create_button.get_parent() != component_grid
+		or component_grid.get_child(component_grid.get_child_count() - 1) != create_button
 		or cancel_button.get_parent() != actions_row
-		or create_button.get_index() <= cancel_button.get_index()
 		or create_button.text != "CREATE BUILDING"
 		or cancel_button.text != "BACK"
 		or create_button.tooltip_text != "CREATE BUILDING"
@@ -415,7 +422,7 @@ func _run_building_worksite_test() -> void:
 		or str(create_button.get_meta("worksite_action_role", "")) != "create_building"
 		or not bool(create_button.get_meta("creates_test_factory_preview", false))
 	):
-		_fail("The labeled Back and Create Building actions must remain visible in the footer, with Create Building on the right.")
+		_fail("Create Building must be the final grid tile while Back remains in the footer.")
 		return
 	if worksite.find_child("BuildingConfigurationScrollPanel", true, false) != null or worksite.find_child("BuildingConfigurationCenter", true, false) != null:
 		_fail("The old centered stacked configuration scroll panel must be removed.")

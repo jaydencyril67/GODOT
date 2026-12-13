@@ -44,7 +44,8 @@ func _run_worksite_theme_smoke_test() -> void:
 	var preview_region := worksite.find_child("BuildingPreviewRegion", true, false) as Control
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
-	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or frame_container == null or actions == null or header == null or workspace == null or preview_region == null or preview_viewport == null or configuration_scroll == null:
+	var configuration_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
+	if shell_root == null or backdrop == null or main_content == null or progress_region == null or footer == null or back_control == null or frame_container == null or actions == null or header == null or workspace == null or preview_region == null or preview_viewport == null or configuration_scroll == null or configuration_grid == null:
 		_fail("The Building Worksite must expose the shared root, backdrop, progress context, main content and footer containers.")
 		return
 	if screen.get_parent() != shell_root or backdrop.get_parent() != shell_root:
@@ -57,12 +58,12 @@ func _run_worksite_theme_smoke_test() -> void:
 		_fail("The page must retain the Phone Creation header, split preview/control workspace and scrollable control column.")
 		return
 	if str(back_control.get_meta("worksite_navigation_role", "")) != "back" or actions.get_parent() != footer or frame_container.mouse_filter != Control.MOUSE_FILTER_IGNORE or not bool(frame_container.get_meta("worksite_navigation_passthrough", false)):
-		_fail("The standard Worksite navigation and footer roles must wrap the existing Back, Cancel and Create actions.")
+		_fail("The standard Worksite navigation and footer roles must retain the existing Back and Cancel actions.")
 		return
-	var create_action := footer.find_child("CreateBuildingButton", true, false) as Button
+	var create_action := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var footer_back_action := footer.find_child("BuildingWorksiteCancelButton", true, false) as Button
-	if main_content.find_child("BuildingConfigurationControls", true, false) == null or create_action == null or create_action.text != "CREATE BUILDING" or footer_back_action == null or footer_back_action.text != "BACK" or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
-		_fail("The shared content must retain the building controls, preview model and Create action.")
+	if main_content.find_child("BuildingConfigurationControls", true, false) == null or create_action == null or create_action.text != "CREATE BUILDING" or create_action.get_parent() != configuration_grid or configuration_grid.columns != 2 or configuration_grid.get_child_count() != 12 or configuration_grid.get_child(11) != create_action or footer.find_child("CreateBuildingButton", true, false) != null or footer_back_action == null or footer_back_action.text != "BACK" or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
+		_fail("The eleven building settings and Create action must fill all twelve two-column grid slots; Back remains in the footer.")
 		return
 
 	var custom_theme := screen.theme
