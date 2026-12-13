@@ -323,7 +323,7 @@ func _run_building_worksite_test() -> void:
 	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
 		return
-	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_factory == null or preview_building == null or not bool(worksite.get_meta("building_preview_uses_test_factory_geometry", false)) or not bool(preview_factory.get_meta("building_preview_geometry_ready", false)):
+	if not bool(preview_region.get_meta("live_building_preview", false)) or not bool(preview_region.get_meta("configuration_preview_only", false)) or preview_container.get_child(0) != preview_viewport or preview_factory == null or preview_building == null or preview_factory.find_child("TestBuilding01", true, false) != null or factory.find_child("TestBuilding01", true, false) != original_building or not bool(worksite.get_meta("building_preview_uses_test_factory_geometry", false)) or not bool(preview_factory.get_meta("building_preview_geometry_ready", false)):
 		_fail("The Worksite preview must render the real Test Factory-generated building in its isolated viewport.")
 		return
 	if int(preview_building.get_meta("floor_count", -1)) != 10 or preview_building.get_meta("footprint_metres", Vector2.ZERO) != Vector2(48.0, 32.0) or str(preview_building.get_meta("building_body_type", "")) != "Conventional Body":
