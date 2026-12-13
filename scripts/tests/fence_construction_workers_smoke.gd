@@ -684,6 +684,12 @@ func _test_worker_runtime_setup() -> bool:
 		loader.queue_free()
 		return false
 	var animation_clips: Dictionary = actor.get("_worker_animation_clips")
+	var walk_loop_animation := animation_player.get_animation(str(animation_clips["walk_loop"]))
+	if walk_loop_animation == null or walk_loop_animation.loop_mode != Animation.LOOP_LINEAR:
+		_fail("The native worker walk loop must be configured for seamless continuous locomotion.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
 	var expected_clips := [
 		"consume", "crouch_idle_loop", "death01", "driving_loop", "farm_harvest",
 		"farm_plantseed", "fixing_kneeling", "idle_loop", "idle_talking_loop",
@@ -729,12 +735,78 @@ func _test_worker_runtime_setup() -> bool:
 		return false
 	actor.call("_begin_fence_observation", 0.0)
 	actor.call("_process", 0.25)
-	var expected_idle_clip := str(actor.call("_get_idle_animation_for_worker"))
-	if str(actor.get_meta("worker_active_animation", "")) != expected_idle_clip or animation_player.current_animation != StringName(expected_idle_clip) or not animation_player.is_playing():
-		_fail("Campus workers must automatically switch to their native standing/idle animation at observation points.")
+	var expected_inspection_clip := str(actor.call("_get_inspection_animation_for_worker"))
+	if str(actor.get_meta("worker_active_animation", "")) != expected_inspection_clip or animation_player.current_animation != StringName(expected_inspection_clip) or not animation_player.is_playing():
+		_fail("Campus workers must play a distinct one-shot inspection animation when they stop to inspect.")
 		actor.queue_free()
 		loader.queue_free()
 		return false
+	animation_player.advance(100.0)
+	actor.call("_process", 0.25)
+	var expected_idle_clip := str(actor.call("_get_idle_animation_for_worker"))
+	if str(actor.get_meta("worker_active_animation", "")) != expected_idle_clip or animation_player.current_animation != StringName(expected_idle_clip) or not animation_player.is_playing():
+		_fail("Workers must settle into a stable idle pose after the one-shot inspection animation completes.")
+		actor.queue_free()
+		loader.queue_free()
+		return false
+
+	# Two workers must walk to a shared meeting point, wait for one another,
+	# face each other and use the native talking animation before roaming again.
+	var second_profile: Dictionary = FenceWorkerProfilesScript.get_profile(1)
+	var second_model := loader.call("create_variant", second_profile) as Node3D
+	var second_actor := FenceWorkerActorScript.new() as CharacterBody3D
+	if not is_instance_valid(second_model) or not is_instance_valid(second_actor):
+		_fail("The second human worker required for the social behaviour test could not be created.")
+		if is_instance_valid(second_model):
+			second_model.queue_free()
+		if is_instance_valid(second_actor):
+			second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	second_actor.call("initialize", second_model, second_profile, 1, root)
+	root.add_child(second_actor)
+	second_actor.global_position = Vector3(1.6, 0.0, 0.0)
+	var social_duration := 6.0
+	if not bool(second_actor.call("_begin_worker_discussion", actor, Vector3(1.0, 0.0, 0.78), social_duration)):
+		_fail("A second worker could not accept a discussion invitation.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if not bool(actor.call("_begin_worker_discussion", second_actor, Vector3(0.6, 0.0, -0.78), social_duration)):
+		_fail("A worker could not approach a colleague for a discussion.")
+		second_actor.call("_finish_worker_discussion", false)
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	actor.call("_arrive_for_worker_discussion")
+	second_actor.call("_arrive_for_worker_discussion")
+	actor.call("_process", 0.25)
+	second_actor.call("_process", 0.25)
+	var expected_talking_clip := str(actor.call("_get_talking_animation_for_worker"))
+	var second_animation_player := second_actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if str(actor.get("_social_phase")) != "talking" or str(second_actor.get("_social_phase")) != "talking":
+		_fail("Both workers must synchronize into the discussion state after reaching each other.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	if animation_player.current_animation != StringName(expected_talking_clip) or second_animation_player == null or second_animation_player.current_animation != StringName(str(second_actor.call("_get_talking_animation_for_worker"))):
+		_fail("Workers must use their native talking animation while discussing with one another.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	actor.call("_finish_worker_discussion", true)
+	if not str(actor.get("_social_phase")).is_empty() or not str(second_actor.get("_social_phase")).is_empty():
+		_fail("A completed discussion must release both workers to resume their independent patrols.")
+		second_actor.queue_free()
+		actor.queue_free()
+		loader.queue_free()
+		return false
+	second_actor.queue_free()
 
 	actor.call("_apply_distance_lod", 120.0)
 	if str(actor.get_meta("worker_lod_tier", "")) != "distant" or not is_equal_approx(float(actor.get("_pose_update_interval")), 0.5):
