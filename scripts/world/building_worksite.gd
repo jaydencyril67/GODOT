@@ -2777,7 +2777,6 @@ func _refresh_floor_color_picker_controls() -> void:
 	if is_instance_valid(floor_color_preview_hex):
 		floor_color_preview_hex.text = "#" + selected_color.to_html(false).to_upper()
 	if is_instance_valid(floor_color_status):
-		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
 		floor_color_status.text = "FLOOR COLOR"
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 
@@ -2792,7 +2791,6 @@ func _set_floor_color_draft(color: Color) -> void:
 	if is_instance_valid(floor_color_hex_input):
 		floor_color_hex_input.text = hex_value
 	if is_instance_valid(floor_color_status):
-		var floor_color_cost := BuildingCostEngineScript.get_floor_color_cost(building_width_metres, building_depth_metres, selected_floor_count)
 		floor_color_status.text = "FLOOR COLOR"
 		floor_color_status.add_theme_color_override("font_color", TEXT_MUTED)
 	if is_instance_valid(floor_color_hue_bar):
@@ -3381,20 +3379,17 @@ func _get_selected_door_upgrade_cost() -> int:
 func _format_door_type_picker_value(door_type: String) -> String:
 	var breakdown := _get_door_upgrade_breakdown()
 	var count := int(breakdown["total_configurable_door_count"])
-	var sliding_cost := int(breakdown["sliding_upgrade_cost"])
 	if door_type == "Sliding":
-		return "SELECTED: SLIDING\\n%d DOORS" % count
-	return "SELECTED: HINGED / PUSH-PULL\\n%d DOORS" % count
+		return "SELECTED: SLIDING\n%d DOORS" % count
+	return "SELECTED: HINGED / PUSH-PULL\n%d DOORS" % count
 
 
 func _format_door_design_picker_value(door_design: String) -> String:
 	var breakdown := _get_door_upgrade_breakdown(door_design)
 	var count := int(breakdown["total_configurable_door_count"])
-	var rate := int(breakdown["door_design_upgrade_rate_per_door"])
-	var cost := int(breakdown["door_design_upgrade_cost"])
 	if door_design == DEFAULT_DOOR_DESIGN:
-		return "SELECTED: %s\\n%d DOORS" % [door_design.to_upper(), count]
-	return "SELECTED: %s\\n%d DOORS" % [door_design.to_upper(), count]
+		return "SELECTED: %s\n%d DOORS" % [door_design.to_upper(), count]
+	return "SELECTED: %s\n%d DOORS" % [door_design.to_upper(), count]
 
 
 func _format_building_cost(amount: int) -> String:
@@ -3568,21 +3563,19 @@ func _update_floor_count_display() -> void:
 	set_meta("building_total_cost_breakdown", building_total_cost_breakdown.duplicate(true))
 	set_meta("building_total_cost", building_total_cost)
 	if is_instance_valid(floor_count_button):
-		floor_count_button.text = "NUMBER OF FLOORS\\n%s" % _format_floor_count(selected_floor_count)
+		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
 	if is_instance_valid(rooms_per_floor_button):
-		rooms_per_floor_button.text = "ROOMS PER FLOOR\\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
+		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
 	if is_instance_valid(building_width_button):
-		building_width_button.text = "BUILDING WIDTH\\n%d M" % roundi(building_width_metres)
+		building_width_button.text = "BUILDING WIDTH\n%d M" % roundi(building_width_metres)
 	if is_instance_valid(building_depth_button):
-		building_depth_button.text = "BUILDING DEPTH\\n%d M" % roundi(building_depth_metres)
+		building_depth_button.text = "BUILDING DEPTH\n%d M" % roundi(building_depth_metres)
 	if is_instance_valid(door_type_button):
 		var door_count := int(door_breakdown["total_configurable_door_count"])
-		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
-		var design_cost := int(door_breakdown["door_design_upgrade_cost"])
-		door_type_button.text = "DOORS\\n%s · %s\\n%d DOORS" % [selected_door_type.to_upper(), selected_door_design.to_upper(), door_count]
+		door_type_button.text = "DOORS\n%s · %s\n%d DOORS" % [selected_door_type.to_upper(), selected_door_design.to_upper(), door_count]
 	if is_instance_valid(paint_button):
-		paint_button.text = "PAINT\\nEXTERIOR %s · INTERIOR %s" % ["GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID", "GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID"]
+		paint_button.text = "PAINT\nEXTERIOR %s · INTERIOR %s" % ["GRADIENT" if selected_exterior_paint_gradient_enabled else "SOLID", "GRADIENT" if selected_interior_paint_gradient_enabled else "SOLID"]
 	var body_type_breakdown := _get_building_body_type_cost_breakdown()
 	var balcony_breakdown := BuildingCostEngineScript.get_balcony_breakdown(
 		building_width_metres,
@@ -3591,15 +3584,14 @@ func _update_floor_count_display() -> void:
 		selected_balcony_enabled
 	)
 	if is_instance_valid(building_body_type_button):
-		var body_type_cost := int(body_type_breakdown["total"])
-		building_body_type_button.text = "BODY TYPE\\n%s" % selected_building_body_type.to_upper()
+		building_body_type_button.text = "BODY TYPE\n%s" % selected_building_body_type.to_upper()
 	if is_instance_valid(balcony_button):
-		balcony_button.text = "BALCONY\\n%s" % (("CONTINUOUS · %d FLOORS" % int(balcony_breakdown["balcony_floor_count"])) if selected_balcony_enabled else "DISABLED")
+		balcony_button.text = "BALCONY\n%s" % (("CONTINUOUS · %d FLOORS" % int(balcony_breakdown["balcony_floor_count"])) if selected_balcony_enabled else "DISABLED")
 	if is_instance_valid(floor_design_button):
-		floor_design_button.text = "FLOOR DESIGN\\n%s · FLOOR COLOR" % selected_floor_design.to_upper()
+		floor_design_button.text = "FLOOR DESIGN\n%s · FLOOR COLOR" % selected_floor_design.to_upper()
 	var vertical_access_breakdown := _get_vertical_access_cost_breakdown()
 	if is_instance_valid(vertical_access_button):
-		vertical_access_button.text = "VERTICAL ACCESS\\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count) if selected_elevators_enabled else "OFF", str(selected_staircase_count) if selected_stairs_enabled else "OFF"]
+		vertical_access_button.text = "VERTICAL ACCESS\n%s ELEVATOR · %s STAIR" % [str(selected_elevator_count) if selected_elevators_enabled else "OFF", str(selected_staircase_count) if selected_stairs_enabled else "OFF"]
 		vertical_access_button.disabled = selected_floor_count <= 1
 	set_meta("selected_stairs_enabled", selected_stairs_enabled)
 	set_meta("selected_elevators_enabled", selected_elevators_enabled)
