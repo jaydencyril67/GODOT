@@ -88,6 +88,7 @@ static func get_skyscraper_body_breakdown(floor_count: int, body_type: String) -
 		"floor_count": maxi(0, floor_count),
 		"minimum_floor_count": 10,
 		"eligible": eligible,
+		"selected": selected,
 		"rate_per_floor": SKYSCRAPER_BODY_COST_PER_FLOOR,
 		"total": total_cost,
 	}
