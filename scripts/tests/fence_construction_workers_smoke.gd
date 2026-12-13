@@ -763,9 +763,6 @@ func _test_worker_runtime_setup() -> bool:
 		actor.queue_free()
 		loader.queue_free()
 		return false
-			actor.queue_free()
-			loader.queue_free()
-			return false
 
 	# Exercise the actual automatic patrol state changes: the actor must start
 	# walking when assigned a distant waypoint, then switch to its idle/standing
