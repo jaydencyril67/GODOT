@@ -8,9 +8,12 @@ signal worksite_launch_requested(worksite_id: String)
 signal research_launch_requested(research_id: String)
 signal project_launch_requested
 signal staff_launch_requested(staff_screen_id: String)
+signal building_placement_confirmed(placement: Dictionary)
 
 const JoystickScript = preload("res://scripts/world/campus_joystick.gd")
 const HumanoidStepUpController = preload("res://scripts/world/humanoid_step_up_controller.gd")
+const WorldInteractionManagerScript = preload("res://scripts/world/world_interaction_manager.gd")
+const CampusBuildingPlacementManagerScript = preload("res://scripts/world/campus_building_placement_manager.gd")
 const OSPhoneModelScript = preload("res://scripts/os_worksite_phone_model.gd")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
@@ -40,7 +43,15 @@ const TREE_CHUNK_VISIBILITY_END := 270.0
 const FENCE_CHUNK_VISIBILITY_END := 205.0
 const GRAVITY := 9.8
 const FIRST_PERSON_EYE_HEIGHT := 1.62
-const CAMERA_SENSITIVITY := 0.0055
+const BENT_EYE_HEIGHT := 1.02
+const STANDING_CAPSULE_HEIGHT := 1.84
+const BENT_CAPSULE_HEIGHT := 1.10
+const JUMP_VELOCITY := 4.8
+const CAMERA_SENSITIVITY := 0.004675
+const CAMERA_DRAG_THRESHOLD_PIXELS := 9.0
+const DOOR_INTERACTION_RADIUS := 2.8
+const WORLD_INTERACTION_COLLISION_LAYER := 1 << 3
+const BUILDING_PLOT_EDGE_CLEARANCE_METRES := 2.5
 const PHONE_BUTTON_SIZE := Vector2(54.0, 54.0)
 const PHONE_BODY_ASPECT_RATIO := 1.45 / 2.92
 const PHONE_BODY_HEIGHT_RATIO := 1.0
@@ -117,9 +128,29 @@ var land_parcels: Array[Dictionary] = []
 var active_land_parcel_id := STARTER_LAND_PARCEL_ID
 var player: CharacterBody3D
 var player_camera: Camera3D
+var player_collision_shape: CollisionShape3D
 var movement_joystick: Control
 var sprint_button: Button
+var jump_button: Button
+var bend_button: Button
+var world_interaction_button: Button
+var world_interaction_manager: Node
+var interaction_proximity_sensor: Area3D
 var sprint_requested := false
+var bend_requested := false
+var camera_eye_height := FIRST_PERSON_EYE_HEIGHT
+var camera_touch_index := -1
+var camera_touch_start_position := Vector2.ZERO
+var camera_touch_dragging := false
+var camera_touch_look_enabled := false
+var world_touch_index := -1
+var world_touch_start_position := Vector2.ZERO
+var world_touch_dragging := false
+var mouse_look_start_position := Vector2.ZERO
+var mouse_look_dragging := false
+var building_placement_manager: Node
+var building_placement_hint_label: Label
+var last_campus_building_placement: Dictionary = {}
 var overlay_root: Control
 var phone_button: Button
 var phone_control_buttons: Array[Button] = []
@@ -416,7 +447,7 @@ func _ready() -> void:
 	set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
 	set_meta("movement_model", "continuous_velocity")
-	set_meta("movement_response", "analog_walk_hold_to_sprint_with_acceleration_and_deceleration")
+	set_meta("movement_response", "analog_walk_toggle_run_with_acceleration_and_deceleration")
 	set_meta("movement_walk_speed_curve", [0.0, 1.0, 1.5, 2.0, 2.5])
 	set_meta("movement_sprint_control", "hold_run_button_or_left_shift")
 	set_meta("mobile_render_profile", "performance_first_no_realtime_shadows")
@@ -460,10 +491,12 @@ func set_career_home_overlay_visible(should_show: bool) -> void:
 	career_overlay_requested_visible = should_show
 	if not should_show:
 		_set_sprint_pressed(false)
+		_set_bend_pressed(false)
+		if is_instance_valid(movement_joystick) and movement_joystick.has_method("reset_input"):
+			movement_joystick.call("reset_input")
 	var layer := get_node_or_null("Campus_Controls_Layer") as CanvasLayer
 	if is_instance_valid(layer):
 		layer.visible = should_show
-
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
@@ -562,36 +595,313 @@ func _unhandled_input(event: InputEvent) -> void:
 	var camera_start_x := maxf(220.0, viewport_width * 0.52)
 
 	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x >= camera_start_x:
-			camera_touch_index = event.index
-		elif not event.pressed and event.index == camera_touch_index:
-			camera_touch_index = -1
-	elif event is InputEventScreenDrag and event.index == camera_touch_index:
-		_rotate_camera(event.relative)
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if touch.position.x >= camera_start_x and camera_touch_index == -1:
+				camera_touch_index = touch.index
+				camera_touch_start_position = touch.position
+				camera_touch_dragging = false
+				camera_touch_look_enabled = true
+			elif touch.position.x < camera_start_x and world_touch_index == -1:
+				world_touch_index = touch.index
+				world_touch_start_position = touch.position
+				world_touch_dragging = false
+		elif not touch.pressed:
+			if touch.index == camera_touch_index:
+				camera_touch_index = -1
+				camera_touch_dragging = false
+				camera_touch_look_enabled = false
+			elif touch.index == world_touch_index:
+				world_touch_index = -1
+				world_touch_dragging = false
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == camera_touch_index:
+			var total_motion: Vector2 = drag.position - camera_touch_start_position
+			if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				if not camera_touch_dragging and camera_touch_look_enabled:
+					_rotate_camera(total_motion)
+				elif camera_touch_dragging and camera_touch_look_enabled:
+					_rotate_camera(drag.relative)
+				camera_touch_dragging = true
+		elif drag.index == world_touch_index:
+			if drag.position.distance_to(world_touch_start_position) >= CAMERA_DRAG_THRESHOLD_PIXELS:
+				world_touch_dragging = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		mouse_look_active = event.pressed and event.position.x >= camera_start_x
-	elif event is InputEventMouseMotion and mouse_look_active and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-		_rotate_camera(event.relative)
+		if event.pressed:
+			mouse_look_start_position = event.position
+			mouse_look_dragging = false
+			camera_touch_look_enabled = event.position.x >= camera_start_x
+		else:
+			camera_touch_look_enabled = false
+			mouse_look_dragging = false
+	elif event is InputEventMouseMotion and camera_touch_look_enabled and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		var total_motion: Vector2 = event.position - mouse_look_start_position
+		if total_motion.length() >= CAMERA_DRAG_THRESHOLD_PIXELS:
+			if not mouse_look_dragging:
+				_rotate_camera(total_motion)
+			else:
+				_rotate_camera(event.relative)
+			mouse_look_dragging = true
 
-
-func _rotate_camera(delta_position: Vector2) -> void:
-	camera_yaw += delta_position.x * CAMERA_SENSITIVITY
-	camera_pitch = clampf(camera_pitch + delta_position.y * CAMERA_SENSITIVITY * 0.72, -0.45, 1.25)
-
+func _rotate_camera(relative_motion: Vector2) -> void:
+	camera_yaw += relative_motion.x * CAMERA_SENSITIVITY
+	camera_pitch = clampf(camera_pitch + relative_motion.y * CAMERA_SENSITIVITY * 0.72, -1.42, 1.25)
 
 func _update_camera() -> void:
 	if not is_instance_valid(player_camera) or not is_instance_valid(player):
 		return
-	# Follow the transform that Godot will actually render, not the latest
-	# discrete physics transform. Keep look input responsive every rendered frame.
 	var rendered_player_transform := player.get_global_transform_interpolated()
-	player_camera.global_position = rendered_player_transform.origin + Vector3.UP * FIRST_PERSON_EYE_HEIGHT
+	player_camera.global_position = rendered_player_transform.origin + Vector3.UP * camera_eye_height
 	var look_direction := Vector3(
 		sin(camera_yaw) * cos(camera_pitch),
 		-sin(camera_pitch),
 		-cos(camera_yaw) * cos(camera_pitch)
 	)
 	player_camera.look_at(player_camera.global_position + look_direction, Vector3.UP)
+
+func _build_jump_and_bend_buttons(root: Control) -> void:
+	jump_button = _make_player_action_button("JUMP", "JumpButton", -290.0, "Tap to jump while grounded")
+	jump_button.set_meta("jump_impulse_metres_per_second", JUMP_VELOCITY)
+	jump_button.pressed.connect(_request_jump)
+	root.add_child(jump_button)
+
+	bend_button = _make_player_action_button("BEND", "BendButton", -106.0, "Tap to bend; tap again to stand")
+	bend_button.toggle_mode = true
+	bend_button.set_meta("tap_to_toggle_bend", true)
+	bend_button.toggled.connect(_set_bend_pressed)
+	root.add_child(bend_button)
+
+
+func _build_world_interaction_button(root: Control) -> void:
+	world_interaction_button = Button.new()
+	world_interaction_button.name = "WorldInteractionButton"
+	world_interaction_button.text = ""
+	world_interaction_button.visible = false
+	world_interaction_button.focus_mode = Control.FOCUS_NONE
+	world_interaction_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	world_interaction_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	world_interaction_button.custom_minimum_size = Vector2(82.0, 82.0)
+	world_interaction_button.size = Vector2(82.0, 82.0)
+	world_interaction_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	world_interaction_button.offset_left = 365.0
+	world_interaction_button.offset_top = -198.0
+	world_interaction_button.offset_right = 447.0
+	world_interaction_button.offset_bottom = -116.0
+	world_interaction_button.tooltip_text = "Interact with the object you are looking at"
+	world_interaction_button.set_meta("contextual_interaction_button", true)
+	world_interaction_button.set_meta("control_side", "left")
+	world_interaction_button.set_meta("short_action_labels_only", true)
+	world_interaction_button.set_meta("round_action_button", true)
+	world_interaction_button.set_meta("matches_movement_action_button_size", true)
+	world_interaction_button.set_meta("visible_only_when_near_and_looking", true)
+	_style_player_action_button(world_interaction_button)
+	root.add_child(world_interaction_button)
+
+	world_interaction_manager = WorldInteractionManagerScript.new()
+	world_interaction_manager.name = "WorldInteractionManager"
+	world_interaction_manager.set_meta("single_active_context_action", true)
+	add_child(world_interaction_manager)
+	world_interaction_manager.call(
+		"configure",
+		player_camera,
+		player,
+		world_interaction_button,
+		Callable(self, "_get_campus_world_interaction_action"),
+		Callable(self, "_handle_campus_world_interaction"),
+		DOOR_INTERACTION_RADIUS,
+		WORLD_INTERACTION_COLLISION_LAYER,
+		1
+	)
+
+
+func _build_building_placement_hint(root: Control) -> void:
+	building_placement_hint_label = Label.new()
+	building_placement_hint_label.name = "BuildingPlacementHint"
+	building_placement_hint_label.visible = false
+	building_placement_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	building_placement_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	building_placement_hint_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	building_placement_hint_label.offset_left = 18.0
+	building_placement_hint_label.offset_top = 18.0
+	building_placement_hint_label.offset_right = -18.0
+	building_placement_hint_label.offset_bottom = 52.0
+	building_placement_hint_label.add_theme_font_size_override("font_size", 14)
+	building_placement_hint_label.add_theme_color_override("font_color", Color("#F4E7C6"))
+	building_placement_hint_label.add_theme_color_override("font_shadow_color", Color("#101820"))
+	building_placement_hint_label.add_theme_constant_override("shadow_offset_x", 1)
+	building_placement_hint_label.add_theme_constant_override("shadow_offset_y", 1)
+	building_placement_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	building_placement_hint_label.set_meta("placement_status_hint", true)
+	root.add_child(building_placement_hint_label)
+
+
+func _make_player_action_button(caption: String, node_name: String, top_offset: float, hint: String) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = caption
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	button.offset_left = 270.0
+	button.offset_top = top_offset
+	button.offset_right = 352.0
+	button.offset_bottom = top_offset + 82.0
+	button.custom_minimum_size = Vector2(82.0, 82.0)
+	button.size = Vector2(82.0, 82.0)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.tooltip_text = hint
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.set_meta("round_action_button", true)
+	button.set_meta("control_side", "left")
+	_style_player_action_button(button)
+	return button
+
+
+func _style_player_action_button(button: Button) -> void:
+	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", _make_player_action_style(Color("#173B42")))
+	button.add_theme_stylebox_override("hover", _make_player_action_style(Color("#24515A")))
+	button.add_theme_stylebox_override("pressed", _make_player_action_style(Color("#28745F")))
+
+
+func _make_player_action_style(background_color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background_color
+	style.border_color = Color("#A9C7C7")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(48)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.25)
+	style.shadow_size = 4
+	return style
+
+
+func _get_campus_world_interaction_action(collider: Object, _shape_index: int = -1) -> String:
+	if collider == null or not is_instance_valid(collider) or not (collider is Node):
+		return ""
+	var interaction_node := collider as Node
+	var interaction_type := str(interaction_node.get_meta("interaction_type", ""))
+	if interaction_type == "building_placement_flag" and is_instance_valid(building_placement_manager):
+		return str(building_placement_manager.call("get_anchor_action"))
+	if interaction_node.has_method("get_interaction_action"):
+		return str(interaction_node.call("get_interaction_action", player))
+	return str(interaction_node.get_meta("interaction_action", "")).strip_edges()
+
+
+func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) -> bool:
+	if collider == null or not is_instance_valid(collider) or not (collider is Node):
+		return false
+	var interaction_node := collider as Node
+	if str(interaction_node.get_meta("interaction_type", "")) == "building_placement_flag":
+		if is_instance_valid(building_placement_manager):
+			return bool(building_placement_manager.call("handle_anchor_interaction"))
+		return false
+	if interaction_node.has_method("handle_world_interaction"):
+		return bool(interaction_node.call("handle_world_interaction", player))
+	if interaction_node.has_method("interact"):
+		return bool(interaction_node.call("interact", player))
+	return false
+
+
+func set_building_placement_status(message: String) -> void:
+	if is_instance_valid(building_placement_hint_label):
+		building_placement_hint_label.text = message
+		building_placement_hint_label.visible = not message.is_empty()
+
+
+func clear_building_placement_status() -> void:
+	if is_instance_valid(building_placement_hint_label):
+		building_placement_hint_label.text = ""
+		building_placement_hint_label.visible = false
+
+
+func get_camera_yaw() -> float:
+	return camera_yaw
+
+
+func sample_building_ground_position(reference_position: Vector3) -> Vector3:
+	var ground_position := Vector3(reference_position.x, 0.0, reference_position.z)
+	var world := get_world_3d()
+	if world == null:
+		return ground_position
+	var query := PhysicsRayQueryParameters3D.create(
+		reference_position + Vector3.UP * 8.0,
+		reference_position - Vector3.UP * 30.0
+	)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	if is_instance_valid(player):
+		query.exclude = [player.get_rid()]
+	var hit := world.direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var hit_position: Vector3 = hit.get("position", ground_position)
+		ground_position.y = hit_position.y
+	return ground_position
+
+
+func validate_building_footprint(corners: Array) -> Dictionary:
+	if corners.size() != 4:
+		return {"ok": false, "reason": "A building footprint must have exactly four corners."}
+	var anchor: Vector3 = corners[0]
+	var selected_column := -1
+	var selected_row := -1
+	for row_index in range(SECTION_ROW_CENTERS.size()):
+		for column_index in range(SECTION_COLUMN_CENTERS.size()):
+			var plot_center_x := float(SECTION_COLUMN_CENTERS[column_index])
+			var plot_center_z := float(SECTION_ROW_CENTERS[row_index])
+			if absf(anchor.x - plot_center_x) <= SECTION_HALF_WIDTH and absf(anchor.z - plot_center_z) <= SECTION_HALF_DEPTH:
+				selected_column = column_index
+				selected_row = row_index
+				break
+		if selected_column >= 0:
+			break
+	if selected_column < 0 or selected_row < 0:
+		return {"ok": false, "reason": "The first flag must be placed inside a campus plot."}
+	var parcel_index := selected_row * SECTION_COLUMN_CENTERS.size() + selected_column
+	var parcel_id := "LAND-%02d" % (parcel_index + 1)
+	if not _is_land_parcel_accessible(parcel_id):
+		return {"ok": false, "plot_id": parcel_id, "reason": "%s is locked. Acquire or rent this plot before placing a building." % parcel_id}
+	var center := Vector2(float(SECTION_COLUMN_CENTERS[selected_column]), float(SECTION_ROW_CENTERS[selected_row]))
+	var available_half_width := SECTION_HALF_WIDTH - BUILDING_PLOT_EDGE_CLEARANCE_METRES
+	var available_half_depth := SECTION_HALF_DEPTH - BUILDING_PLOT_EDGE_CLEARANCE_METRES
+	for corner_value in corners:
+		if not (corner_value is Vector3):
+			return {"ok": false, "plot_id": parcel_id, "reason": "The footprint contains an invalid corner."}
+		var corner: Vector3 = corner_value
+		if absf(corner.x - center.x) > available_half_width or absf(corner.z - center.y) > available_half_depth:
+			return {"ok": false, "plot_id": parcel_id, "reason": "The complete building footprint must fit inside %s with a safe boundary clearance." % parcel_id}
+	return {"ok": true, "plot_id": parcel_id, "reason": "The complete footprint fits inside %s." % parcel_id}
+
+
+func begin_building_placement(configuration: Dictionary) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(world_interaction_manager):
+		push_error("[Campus] Cannot begin building placement before the first-person controller is ready.")
+		return
+	if is_instance_valid(building_placement_manager):
+		building_placement_manager.queue_free()
+		building_placement_manager = null
+	var placement_manager := CampusBuildingPlacementManagerScript.new() as Node3D
+	placement_manager.name = "CampusBuildingPlacementManager"
+	building_placement_manager = placement_manager
+	add_child(placement_manager)
+	placement_manager.connect("placement_confirmed", Callable(self, "_on_building_placement_confirmed"))
+	placement_manager.call("begin", self, player, player_camera, world_interaction_manager, configuration.duplicate(true))
+	set_meta("campus_building_creation_status", "placement_in_progress")
+	set_meta("last_building_configuration", configuration.duplicate(true))
+
+
+func _on_building_placement_confirmed(placement: Dictionary) -> void:
+	last_campus_building_placement = placement.duplicate(true)
+	set_meta("last_campus_building_placement", last_campus_building_placement)
+	set_meta("campus_building_creation_status", "placement_confirmed_waiting_for_construction_pipeline")
+	set_building_placement_status("PLACEMENT CONFIRMED — construction has not started.")
+	building_placement_confirmed.emit(last_campus_building_placement.duplicate(true))
 
 
 func _build_environment_batched() -> void:
@@ -2144,48 +2454,60 @@ func _build_player() -> void:
 	player.position = STARTER_PLOT_SPAWN_POSITION
 	player.collision_layer = 1
 	player.collision_mask = 1
+	player.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
+	player.safe_margin = 0.06
+	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	player.set_meta("automatic_step_up_enabled", true)
+	player.set_meta("automatic_step_up_max_height_metres", HumanoidStepUpController.MAX_STEP_HEIGHT_METRES)
+	player.set_meta("automatic_step_up_profile", "grounded_wall_clearance_and_walkable_landing_probe")
 	player.set_meta("motion_model", "continuous_velocity")
 	player.set_meta("motion_animation_drives_translation", false)
 	player.set_meta("walk_speed_max_metres_per_second", WALK_SPEED_MAX)
 	player.set_meta("run_speed_max_metres_per_second", RUN_SPEED_MAX)
-	player.set_meta("sprint_control", "hold_run_button_or_left_shift")
-	player.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	player.floor_snap_length = HumanoidStepUpController.MAX_STEP_HEIGHT_METRES + HumanoidStepUpController.FLOOR_SNAP_PADDING_METRES
-	player.safe_margin = 0.06
-	player.set_meta("automatic_step_up_enabled", true)
-	player.set_meta("automatic_step_up_max_height_metres", HumanoidStepUpController.MAX_STEP_HEIGHT_METRES)
-	player.set_meta("automatic_step_up_profile", "grounded_wall_clearance_and_walkable_landing_probe")
-
-	var collision := CollisionShape3D.new()
-	collision.name = "Humanoid_Collision"
+	player.set_meta("sprint_control", "tap_run_button_to_toggle_or_hold_left_shift")
+	player.set_meta("jump_control", "tap_when_grounded")
+	player.set_meta("bend_control", "tap_to_toggle_lower_stance")
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.29
-	capsule.height = 1.84
-	collision.shape = capsule
-	collision.position.y = 0.92
-	player.add_child(collision)
+	capsule.height = STANDING_CAPSULE_HEIGHT
+	player_collision_shape = CollisionShape3D.new()
+	player_collision_shape.name = "Humanoid_Collision"
+	player_collision_shape.shape = capsule
+	player_collision_shape.position.y = STANDING_CAPSULE_HEIGHT * 0.5
+	player.add_child(player_collision_shape)
 	add_child(player)
-	# Prime interpolation history before the first camera read, then avoid a
-	# spawn-time streak from the uninitialized previous transform.
 	player.get_global_transform_interpolated()
-	player.reset_physics_interpolation()
-
+	player.reset_physics_interpolation
 
 func _build_camera() -> void:
 	player_camera = Camera3D.new()
-	player_camera.name = "PlayerCamera"
+	player_camera.name = "CharacterViewCamera"
 	player_camera.fov = 78.0
 	player_camera.near = 0.08
 	player_camera.far = CAMPUS_CAMERA_FAR
-	# The campus player camera renders only the normal world layer. Compatibility
-	# MultiMeshes retained for construction bookkeeping live on layer 2.
 	player_camera.cull_mask = 1
-	# The camera follows the interpolated target manually in _process so touch
-	# look stays immediate instead of being delayed by physics interpolation.
 	player_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(player_camera)
 	player_camera.make_current()
+	_build_interaction_proximity_sensor()
 
+
+func _build_interaction_proximity_sensor() -> void:
+	interaction_proximity_sensor = Area3D.new()
+	interaction_proximity_sensor.name = "InteractionProximitySensor"
+	interaction_proximity_sensor.collision_layer = 0
+	interaction_proximity_sensor.collision_mask = WORLD_INTERACTION_COLLISION_LAYER
+	interaction_proximity_sensor.monitoring = true
+	interaction_proximity_sensor.monitorable = false
+	interaction_proximity_sensor.set_meta("sensor_profile", "camera_centered_spherical_world_interaction_range")
+	interaction_proximity_sensor.set_meta("interaction_radius_metres", DOOR_INTERACTION_RADIUS)
+	var sensor_shape := CollisionShape3D.new()
+	sensor_shape.name = "InteractionProximityShape"
+	var sensor_sphere := SphereShape3D.new()
+	sensor_sphere.radius = DOOR_INTERACTION_RADIUS
+	sensor_shape.shape = sensor_sphere
+	interaction_proximity_sensor.add_child(sensor_shape)
+	player_camera.add_child(interaction_proximity_sensor)
 
 func _career_company_identity_width(company_name: String) -> float:
 	var font: Font = ThemeDB.fallback_font
@@ -2383,6 +2705,9 @@ func _build_overlay_batched() -> void:
 	movement_joystick.custom_minimum_size = Vector2(235.2, 235.2)
 	root.add_child(movement_joystick)
 	_build_sprint_button(root)
+	_build_jump_and_bend_buttons(root)
+	_build_world_interaction_button(root)
+	_build_building_placement_hint(root)
 	setup_progress.emit("Setting up first-person campus controls", 55.0)
 	await get_tree().process_frame
 
@@ -2396,27 +2721,13 @@ func _build_overlay_batched() -> void:
 
 
 func _build_sprint_button(root: Control) -> void:
-	sprint_button = Button.new()
-	sprint_button.name = "SprintButton"
-	sprint_button.text = "RUN"
-	sprint_button.tooltip_text = "Hold to run"
-	sprint_button.focus_mode = Control.FOCUS_NONE
-	sprint_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	sprint_button.toggle_mode = false
-	sprint_button.custom_minimum_size = Vector2(82.0, 82.0)
-	sprint_button.size = Vector2(82.0, 82.0)
-	sprint_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	sprint_button.offset_left = 270.0
-	sprint_button.offset_top = -198.0
-	sprint_button.offset_right = 352.0
-	sprint_button.offset_bottom = -116.0
-	sprint_button.set_meta("hold_to_sprint", true)
+	sprint_button = _make_player_action_button("RUN", "SprintButton", -198.0, "Tap to toggle running on/off")
+	sprint_button.toggle_mode = true
+	sprint_button.set_meta("tap_to_toggle_sprint", true)
+	sprint_button.set_meta("control_side", "left")
 	sprint_button.set_meta("sprint_speed_max_metres_per_second", RUN_SPEED_MAX)
-	_style_sprint_button(sprint_button)
-	sprint_button.button_down.connect(_set_sprint_pressed.bind(true))
-	sprint_button.button_up.connect(_set_sprint_pressed.bind(false))
+	sprint_button.toggled.connect(_set_sprint_pressed)
 	root.add_child(sprint_button)
-
 
 func _style_sprint_button(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "focus"]:
@@ -2441,7 +2752,27 @@ func _set_sprint_pressed(pressed: bool) -> void:
 	if is_instance_valid(sprint_button):
 		sprint_button.set_meta("sprint_active", pressed)
 		sprint_button.modulate = Color("#B7F3D8") if pressed else Color.WHITE
+		if sprint_button.toggle_mode and sprint_button.button_pressed != pressed:
+			sprint_button.set_pressed_no_signal(pressed)
 
+
+func _set_bend_pressed(pressed: bool) -> void:
+	if not is_instance_valid(player_collision_shape):
+		return
+	var capsule := player_collision_shape.shape as CapsuleShape3D
+	if capsule == null:
+		return
+	bend_requested = pressed
+	capsule.height = BENT_CAPSULE_HEIGHT if pressed else STANDING_CAPSULE_HEIGHT
+	player_collision_shape.position.y = capsule.height * 0.5
+	camera_eye_height = BENT_EYE_HEIGHT if pressed else FIRST_PERSON_EYE_HEIGHT
+	if is_instance_valid(bend_button) and bend_button.toggle_mode and bend_button.button_pressed != pressed:
+		bend_button.set_pressed_no_signal(pressed)
+
+
+func _request_jump() -> void:
+	if is_instance_valid(player) and player.is_on_floor():
+		player.velocity.y = JUMP_VELOCITY
 
 func _build_phone_controls_batched(root: Control) -> void:
 	phone_control_buttons.clear()
