@@ -7928,7 +7928,8 @@ func _get_skyscraper_awning_window_records() -> Array[Dictionary]:
 				)
 				var actual_count := mini(desired_count, valid_column_indices.size())
 				if actual_count < 1:
-					push_error("[TestFactory] Room %s has no complete clear curtain-wall grid module for its required operable window." % room_id)
+					if not bool(get_meta("building_preview_mode", false)):
+						push_error("[TestFactory] Room %s has no complete clear curtain-wall grid module for its required operable window." % room_id)
 					continue
 				for panel_index in range(actual_count):
 					var column_index: int = valid_column_indices[panel_index]
@@ -8184,7 +8185,8 @@ func _build_skyscraper_awning_window_system(building: Node3D, collision_body: St
 	building.set_meta("window_panel_render_batch_count", 1)
 	building.set_meta("window_handle_render_batch_count", 1)
 	if not missing_room_ids.is_empty():
-		push_error("[TestFactory] Every skyscraper room must own one to three operable awning windows. Missing or invalid rooms: %s" % ", ".join(missing_room_ids))
+		if not bool(get_meta("building_preview_mode", false)):
+			push_error("[TestFactory] Every skyscraper room must own one to three operable awning windows. Missing or invalid rooms: %s" % ", ".join(missing_room_ids))
 
 
 func _update_skyscraper_awning_window_collision(window_index: int) -> void:
@@ -9774,7 +9776,10 @@ func _record_build_configuration_failure(stage: String, message: String, request
 		lines.append("Requested %s: %s" % [str(key), str(requested_configuration[key])])
 	set_meta("last_build_configuration_failure", "\n".join(lines))
 	set_meta("last_build_configuration_failure_stage", stage)
-	push_error("[TestFactory] " + stage + ": " + message)
+	if bool(get_meta("building_preview_mode", false)):
+		set_meta("building_preview_failure_is_nonfatal", true)
+	else:
+		push_error("[TestFactory] " + stage + ": " + message)
 	return false
 
 
