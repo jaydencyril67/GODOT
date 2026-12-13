@@ -7,6 +7,7 @@ const DOOR_DESIGN_UPGRADE_COST_PER_DOOR := 300
 const DEFAULT_DOOR_DESIGN := "Metal"
 const ELEVATOR_COST_PER_FLOOR := 3000
 const STAIRCASE_COST_PER_FLOOR := 2000
+const BALCONY_COST_PER_FLOOR := 10000
 
 
 static func get_configurable_door_count(floor_count: int, rooms_per_floor: int) -> int:
@@ -70,6 +71,29 @@ static func get_vertical_access_breakdown(floor_count: int, elevator_count: int,
 		"staircase_cost": staircase_cost,
 		"total": elevator_cost + staircase_cost,
 	}
+
+static func get_balcony_floor_count(floor_count: int, enabled: bool = true) -> int:
+	if not enabled:
+		return 0
+	# The ground floor has no balcony; only upper floors receive balcony levels.
+	return maxi(0, floor_count - 1)
+
+
+static func get_balcony_cost(floor_count: int, enabled: bool = true) -> int:
+	return get_balcony_floor_count(floor_count, enabled) * BALCONY_COST_PER_FLOOR
+
+
+static func get_balcony_breakdown(floor_count: int, enabled: bool = true) -> Dictionary:
+	var balcony_floors := get_balcony_floor_count(floor_count, enabled)
+	var total_cost := balcony_floors * BALCONY_COST_PER_FLOOR
+	return {
+		"enabled": enabled,
+		"layout": "Continuous Perimeter" if enabled else "Disabled",
+		"balcony_floor_count": balcony_floors,
+		"rate_per_balcony_floor": BALCONY_COST_PER_FLOOR,
+		"total": total_cost,
+	}
+
 
 static func get_width_cost(width_metres: float) -> int:
 	return maxi(0, roundi(width_metres)) * WIDTH_COST_PER_METRE
