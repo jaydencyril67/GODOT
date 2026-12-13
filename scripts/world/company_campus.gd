@@ -876,8 +876,8 @@ func _on_building_placement_confirm_button_pressed() -> void:
 	if not is_instance_valid(building_placement_manager):
 		set_building_placement_confirm_visible(false)
 		return
-	if building_placement_manager.has_method("confirm_placement_for_current_target"):
-		var confirmed := bool(building_placement_manager.call("confirm_placement_for_current_target"))
+	if building_placement_manager.has_method("confirm_footprint_for_entrance_selection"):
+		var confirmed := bool(building_placement_manager.call("confirm_footprint_for_entrance_selection"))
 		if confirmed or not bool(building_placement_manager.call("can_confirm_placement")):
 			set_building_placement_confirm_visible(false)
 
