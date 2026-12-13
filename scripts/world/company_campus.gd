@@ -958,8 +958,8 @@ func _get_building_footprint_obstruction_reason(corners: Array) -> String:
 	var right_axis := width_vector.normalized()
 	var forward_axis := depth_vector.normalized()
 	var footprint_shape := BoxShape3D.new()
-	footprint_shape.size = Vector3(width_metres, 3.0, depth_metres)
-	var footprint_centre := (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25 + Vector3.UP * 1.5
+	footprint_shape.size = Vector3(width_metres, 2.8, depth_metres)
+	var footprint_centre: Vector3 = (corners[0] + corners[1] + corners[2] + corners[3]) * 0.25 + Vector3.UP * 1.5
 	var footprint_basis := Basis(right_axis, Vector3.UP, -forward_axis).orthonormalized()
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = footprint_shape
@@ -973,6 +973,9 @@ func _get_building_footprint_obstruction_reason(corners: Array) -> String:
 	for overlap in overlaps:
 		var collider: Object = overlap.get("collider")
 		if collider == null or collider == player or collider is CharacterBody3D:
+			continue
+		# The full-campus ground slab is intentionally beneath the building base.
+		if collider is StaticBody3D and (collider as StaticBody3D).name == "GroundCollider":
 			continue
 		if collider is StaticBody3D or collider is RigidBody3D:
 			var blocker_name := str((collider as Node).name) if collider is Node else "campus object"
