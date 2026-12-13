@@ -139,7 +139,6 @@ var interaction_proximity_sensor: Area3D
 var sprint_requested := false
 var bend_requested := false
 var camera_eye_height := FIRST_PERSON_EYE_HEIGHT
-var camera_touch_index := -1
 var camera_touch_start_position := Vector2.ZERO
 var camera_touch_dragging := false
 var camera_touch_look_enabled := false
