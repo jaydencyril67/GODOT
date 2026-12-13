@@ -172,7 +172,7 @@ func initialize(
 	set_meta("physics_collision_mask", collision_mask)
 	set_meta("worker_walk_animation", _walk_animation_name)
 	set_meta("worker_animation_update_mode", "distance_lod_manual_native_clips")
-	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_1_distant")
+	set_meta("worker_animation_rates_hz", "20_near_10_mid_4_far_2_distant")
 	set_meta("worker_process_throttle_mode", "distance_scaled_elapsed_time_accumulator")
 	set_meta("worker_visibility_cull_distance_metres", WORKER_RENDER_DISTANCE)
 	set_meta("worker_avoidance_refresh_interval_seconds", AVOIDANCE_REFRESH_INTERVAL)
@@ -1686,6 +1686,8 @@ func _get_idle_animation_for_worker() -> String:
 
 
 func _get_walk_animation_for_worker() -> String:
+	if _walk_animation_name.is_empty():
+		return ""
 	if _worker_index % 4 == 0 and _worker_animation_clips.has("walk_formal_loop"):
 		return str(_worker_animation_clips["walk_formal_loop"])
 	return _walk_animation_name
