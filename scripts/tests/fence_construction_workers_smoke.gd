@@ -287,6 +287,18 @@ func _run_test() -> void:
 		_fail("The physics-driven Digital World Worker actor could not be instantiated.")
 		return
 	worker.call("initialize", mock_model, profiles[0], 0, construction_root)
+	var human_motion_layer := worker.get_node_or_null("HumanMotionLayer")
+	if human_motion_layer == null or not bool(worker.get_meta("worker_human_motion_layer_enabled", false)):
+		_fail("Every campus worker must receive the additive human motion layer during initialization.")
+		return
+	if int(human_motion_layer.get_meta("motion_layer_bone_count", 0)) < 4:
+		_fail("The human motion layer did not bind the rig head, neck, torso and arm bones.")
+		return
+	human_motion_layer.set("_action_time", 3.0)
+	human_motion_layer.call("_process", 0.20)
+	if str(human_motion_layer.get("_action_name")) == "none":
+		_fail("The human motion layer did not select an independent idle micro-action.")
+		return
 	construction_root.add_child(worker)
 	if not worker.visible or not mock_model.visible or not mock_renderable.visible or mock_renderable.layers != 1:
 		_fail("The worker actor did not restore visibility on the model and its renderable meshes.")
