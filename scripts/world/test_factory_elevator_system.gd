@@ -2,7 +2,7 @@ extends Node3D
 ## Single, physics-synchronised passenger lift for the Test Factory.
 
 const FLOOR_COUNT := 10
-const FLOOR_HEIGHT := 3.6
+const FLOOR_HEIGHT := 3.8
 const BUILDING_HALF_LENGTH := 24.0
 const MIN_BUILDING_WIDTH_METRES := 10.0
 const SHAFT_OFFSET := 1.65
