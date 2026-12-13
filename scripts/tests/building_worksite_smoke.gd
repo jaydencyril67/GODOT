@@ -300,7 +300,7 @@ func _run_building_worksite_test() -> void:
 	var preview_viewport := worksite.find_child("BuildingPreviewViewport", true, false) as SubViewport
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
 	var preview_factory := worksite.find_child("BuildingPreviewFactory", true, false) as Node3D
-	var preview_building := preview_factory.find_child("TestBuilding01", true, false) as Node3D if preview_factory != null else null
+	var preview_building := preview_factory.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_factory != null else null
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
 	var progress_bar := worksite.find_child("WorksiteProgressBar", true, false) as ProgressBar
 	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
