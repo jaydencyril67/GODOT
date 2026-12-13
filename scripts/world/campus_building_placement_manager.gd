@@ -288,7 +288,7 @@ func _update_confirm_action_visibility() -> void:
 	if can_confirm_placement() and is_instance_valid(_interaction_manager) and _interaction_manager.has_method("get_current_target"):
 		var target: Variant = _interaction_manager.call("get_current_target")
 		for index in range(_flag_bodies.size()):
-			if target == _flag_bodies[index] and not _is_flag_within_pick_range(index):
+			if target == _flag_bodies[index]:
 				should_show = true
 				break
 	_set_confirm_button_visible(should_show)
@@ -321,13 +321,11 @@ func get_flag_action(flag_index: int) -> String:
 		return "Pin" if flag_index == _carried_flag_index else ""
 	if not _anchor_pinned:
 		return ""
-	if _is_flag_within_pick_range(flag_index):
-		return "Pick"
-	return "Confirm" if can_confirm_placement() else ""
+	return "Pick"
 
 
 func get_secondary_flag_action(flag_index: int) -> String:
-	if flag_index < 0 or flag_index >= _flag_bodies.size() or _is_flag_within_pick_range(flag_index):
+	if flag_index < 0 or flag_index >= _flag_bodies.size():
 		return ""
 	return "Confirm" if can_confirm_placement() else ""
 
@@ -343,8 +341,6 @@ func handle_flag_interaction(flag_index: int) -> bool:
 		return flag_index == _carried_flag_index and pin_anchor()
 	if not _anchor_pinned or flag_index < 0 or flag_index >= _flag_bodies.size():
 		return false
-	if not _is_flag_within_pick_range(flag_index) and can_confirm_placement():
-		return confirm_placement(flag_index)
 	return pick_flag(flag_index)
 
 
