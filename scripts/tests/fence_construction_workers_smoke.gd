@@ -545,7 +545,10 @@ func _run_test() -> void:
 		_fail("Patrol workers must transition through real secondary actions instead of repeating one static pose.")
 		return
 	if not worker.is_on_floor() or not second_worker.is_on_floor() or absf(worker.global_position.y) > 0.06 or absf(second_worker.global_position.y) > 0.06:
-		_fail("Patrol workers must remain grounded instead of floating above or sinking into the campus.")
+		_fail("Patrol grounding diagnostic | worker_y=%.4f on_floor=%s velocity=%s | second_y=%.4f on_floor=%s velocity=%s" % [
+			worker.global_position.y, str(worker.is_on_floor()), str(worker.velocity),
+			second_worker.global_position.y, str(second_worker.is_on_floor()), str(second_worker.velocity)
+		])
 		return
 	if str(worker.call("get_action_state")) not in ["walking", "observing_fence"] or str(second_worker.call("get_action_state")) not in ["walking", "observing_fence"]:
 		_fail("Workers may only alternate between walking and observing the fence.")
