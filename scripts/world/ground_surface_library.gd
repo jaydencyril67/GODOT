@@ -14,7 +14,7 @@ const DESIGNS := [
 		"id": "concrete_ground",
 		"name": "Concrete Ground",
 		"descriptor": "FINISHED CONCRETE",
-		"description": "A smooth, durable poured-concrete surface installed progressively across the plot.",
+		"description": "A medium-grey matte poured-concrete finish with subtle cement mottling and fine aggregate texture.",
 		"price": 10000000,
 		"duration_days": 60
 	},
@@ -65,6 +65,9 @@ static func is_valid_ground(ground_id: String) -> bool:
 static func get_uv1_scale(ground_id: String) -> Vector3:
 	if ground_id == "interlock_tiles":
 		return Vector3(INTERLOCK_REPEAT_X, INTERLOCK_REPEAT_Y, 1.0)
+	if ground_id == "concrete_ground":
+		# Repeat a seamless fine-grain cement texture at roughly 5.9 m x 5.75 m.
+		return Vector3(32.0, 24.0, 1.0)
 	return Vector3.ONE
 
 
@@ -75,7 +78,7 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 	var base := Color("#547B3E")
 	match ground_id:
 		"concrete_ground":
-			base = Color("#9A9B98")
+			base = Color("#777B79")
 		"asphalt_ground":
 			base = Color("#34383A")
 		"interlock_tiles":
@@ -86,6 +89,38 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 	var interlock_tile_width := maxi(16, roundi(float(width) / float(INTERLOCK_TILE_COLUMNS)))
 	var interlock_tile_height := maxi(10, roundi(float(height) / float(INTERLOCK_TILE_ROWS)))
 	var joint_colour := Color("#515755")
+
+	# Precompute periodic concrete detail once per texture. Integer wave counts make
+	# opposite edges meet cleanly when the single shared texture repeats on a plot.
+	var concrete_x_mottle_a := PackedFloat32Array()
+	var concrete_x_mottle_b := PackedFloat32Array()
+	var concrete_x_aggregate_a := PackedFloat32Array()
+	var concrete_x_aggregate_b := PackedFloat32Array()
+	var concrete_x_grain := PackedFloat32Array()
+	var concrete_x_micro := PackedFloat32Array()
+	var concrete_y_mottle_a := PackedFloat32Array()
+	var concrete_y_mottle_b := PackedFloat32Array()
+	var concrete_y_aggregate_a := PackedFloat32Array()
+	var concrete_y_aggregate_b := PackedFloat32Array()
+	var concrete_y_grain := PackedFloat32Array()
+	var concrete_y_micro := PackedFloat32Array()
+	if ground_id == "concrete_ground":
+		for x in range(width):
+			var u := float(x) / float(width)
+			concrete_x_mottle_a.append(sin(TAU * (3.0 * u + 0.11)))
+			concrete_x_mottle_b.append(cos(TAU * (5.0 * u + 0.37)))
+			concrete_x_aggregate_a.append(sin(TAU * (17.0 * u + 0.23)))
+			concrete_x_aggregate_b.append(cos(TAU * (29.0 * u + 0.61)))
+			concrete_x_grain.append(sin(TAU * (61.0 * u + 0.43)))
+			concrete_x_micro.append(cos(TAU * (103.0 * u + 0.19)))
+		for y in range(height):
+			var v := float(y) / float(height)
+			concrete_y_mottle_a.append(cos(TAU * (2.0 * v + 0.29)))
+			concrete_y_mottle_b.append(sin(TAU * (4.0 * v + 0.53)))
+			concrete_y_aggregate_a.append(cos(TAU * (13.0 * v + 0.17)))
+			concrete_y_aggregate_b.append(sin(TAU * (23.0 * v + 0.71)))
+			concrete_y_grain.append(cos(TAU * (47.0 * v + 0.31)))
+			concrete_y_micro.append(sin(TAU * (89.0 * v + 0.47)))
 
 	for y in range(height):
 		for x in range(width):
@@ -118,6 +153,26 @@ static func create_ground_image(ground_id: String, image_width: int = 256, image
 					colour = face_colour.darkened(0.10)
 				else:
 					colour = face_colour
+			elif ground_id == "concrete_ground":
+				# Low-contrast cement mottling plus progressively finer aggregate grain.
+				# This stays in one mipmapped image; no paver meshes, decals or runtime work.
+				var broad_mottle := (
+					concrete_x_mottle_a[x] * concrete_y_mottle_a[y] * 0.58
+					+ concrete_x_mottle_b[x] * concrete_y_mottle_b[y] * 0.42
+				)
+				var aggregate := (
+					concrete_x_aggregate_a[x] * concrete_y_aggregate_a[y] * 0.55
+					+ concrete_x_aggregate_b[x] * concrete_y_aggregate_b[y] * 0.45
+				)
+				var grain := concrete_x_grain[x] * concrete_y_grain[y]
+				var micro_grain := concrete_x_micro[x] * concrete_y_micro[y]
+				var variation := broad_mottle * 0.024 + aggregate * 0.012 + grain * 0.005 + micro_grain * 0.003
+				colour = Color(
+					clampf(base.r + variation * 0.99, 0.0, 1.0),
+					clampf(base.g + variation, 0.0, 1.0),
+					clampf(base.b + variation * 1.01, 0.0, 1.0),
+					1.0
+				)
 			else:
 				var variation := float(posmod(x * 37 + y * 19 + x * y * 3, 17) - 8) / 255.0
 				colour = Color(
@@ -148,6 +203,12 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 	match ground_id:
 		"natural_grass":
 			material.roughness = 0.98
+		"concrete_ground":
+			material.roughness = 0.98
+			material.specular = 0.16
+			material.set_meta("ground_surface_style", "matte_cast_concrete_fine_aggregate")
+			material.set_meta("ground_texture_repeat", Vector2(32.0, 24.0))
+			material.set_meta("ground_render_strategy", "single_plane_shared_mipmapped_texture")
 		"interlock_tiles":
 			material.roughness = 0.96
 			material.specular = 0.22
