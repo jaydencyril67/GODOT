@@ -586,8 +586,22 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY\n+$255,000" or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body":
-		_fail("Applying Skyscraper Body must persist the selection in the Worksite.")
+	var skyscraper_body_breakdown: Dictionary = worksite.get_meta("building_body_type_cost_breakdown", {})
+	var skyscraper_body_expected_area := (
+		float(worksite.get_meta("selected_building_width_metres", 0.0))
+		* float(worksite.get_meta("selected_building_depth_metres", 0.0))
+		* float(worksite.get_meta("selected_floor_count", 0))
+	)
+	var skyscraper_body_expected_cost := roundi(skyscraper_body_expected_area * 9.0)
+	if (
+		building_body_type_button.text != "BODY TYPE\nSKYSCRAPER BODY\n$9/M²\n+$117,504"
+		or str(worksite.get_meta("selected_building_body_type", "")) != "Skyscraper Body"
+		or not is_equal_approx(float(worksite.get_meta("building_body_type_cost_rate_per_square_metre", 0.0)), 9.0)
+		or not is_equal_approx(float(skyscraper_body_breakdown.get("total_floor_area_square_metres", -1.0)), skyscraper_body_expected_area)
+		or int(skyscraper_body_breakdown.get("total", -1)) != skyscraper_body_expected_cost
+		or skyscraper_body_expected_cost != 117504
+	):
+		_fail("Skyscraper Body must use the selected footprint area multiplied by all floors at $9/m².")
 		return
 	await process_frame
 	var skyscraper_preview := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D
@@ -979,8 +993,26 @@ func _run_building_worksite_test() -> void:
 		return
 	modal.call("_confirm")
 	await process_frame
-	if balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS\n+$160,000" or not bool(worksite.get_meta("selected_balcony_enabled", false)) or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter" or int(worksite.get_meta("selected_balcony_count", -1)) != 16 or bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", true)) or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16:
-		_fail("Continuous Perimeter must reserve the ground floor for the entrance and generate balconies only on the sixteen upper floors.")
+	var balcony_cost_breakdown: Dictionary = worksite.get_meta("balcony_cost_breakdown", {})
+	var balcony_expected_area := (
+		float(worksite.get_meta("selected_building_width_metres", 0.0))
+		* float(worksite.get_meta("selected_building_depth_metres", 0.0))
+		* float(worksite.get_meta("selected_balcony_guardrail_floor_count", 0))
+	)
+	var balcony_expected_cost := roundi(balcony_expected_area * 3.0)
+	if (
+		balcony_button.text != "BALCONY\nCONTINUOUS · 16 FLOORS · $3/M²\n+$36,864"
+		or not bool(worksite.get_meta("selected_balcony_enabled", false))
+		or str(worksite.get_meta("selected_balcony_layout", "")) != "Continuous Perimeter"
+		or int(worksite.get_meta("selected_balcony_count", -1)) != 16
+		or bool(worksite.get_meta("selected_balcony_ground_floor_open_terrace", true))
+		or int(worksite.get_meta("selected_balcony_guardrail_floor_count", -1)) != 16
+		or not is_equal_approx(float(worksite.get_meta("balcony_cost_rate_per_square_metre", 0.0)), 3.0)
+		or not is_equal_approx(float(balcony_cost_breakdown.get("total_balcony_area_square_metres", -1.0)), balcony_expected_area)
+		or int(balcony_cost_breakdown.get("total", -1)) != balcony_expected_cost
+		or balcony_expected_cost != 36864
+	):
+		_fail("Continuous Perimeter must price its sixteen upper-floor balcony areas at $3/m² while leaving the ground floor without a balcony.")
 		return
 
 	create_button.pressed.emit()
