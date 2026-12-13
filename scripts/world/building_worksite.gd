@@ -1036,6 +1036,7 @@ func _create_building_preview_factory(configuration: Dictionary) -> bool:
 		preview_factory = null
 		set_meta("building_preview_error", "The Test Factory did not produce its building geometry.")
 		return false
+	generated_building.name = "BuildingPreviewGeometry"
 	set_meta("building_preview_uses_test_factory_geometry", true)
 	set_meta("building_preview_generation_source", "TestFactory._build_test_factory_building")
 	set_meta("building_preview_static_no_interaction", true)
@@ -1079,15 +1080,31 @@ func _refresh_building_preview() -> void:
 				preview_caption.text = "BUILDING PREVIEW UNAVAILABLE"
 			return
 	elif configuration != preview_configuration_cache:
+		# The shared factory builder locates its current model by the canonical
+		# TestBuilding01 name. Keep that name scoped to the update call only so
+		# recursive searches in the live factory can never select this miniature.
+		var current_preview_geometry := preview_factory.find_child("BuildingPreviewGeometry", true, false) as Node3D
+		if not is_instance_valid(current_preview_geometry):
+			current_preview_geometry = preview_factory.find_child("BuildingPreviewFailedGeometry", true, false) as Node3D
+		if is_instance_valid(current_preview_geometry):
+			current_preview_geometry.name = "TestBuilding01"
 		var rebuilt := bool(preview_factory.call("apply_building_configuration", configuration))
+		var updated_preview_geometry := preview_factory.find_child("TestBuilding01", true, false) as Node3D
 		if not rebuilt:
+			if is_instance_valid(updated_preview_geometry):
+				updated_preview_geometry.name = "BuildingPreviewFailedGeometry"
+				updated_preview_geometry.visible = false
 			var failure_message := str(preview_factory.get_meta("last_build_configuration_failure", "Unknown Test Factory preview error."))
 			set_meta("building_preview_error", failure_message)
+			set_meta("building_preview_last_update_valid", false)
 			if is_instance_valid(preview_caption):
-				preview_caption.text = "PREVIEW UPDATE FAILED"
+				preview_caption.text = "PREVIEW CONFIGURATION NEEDS ADJUSTMENT"
 			return
+		if is_instance_valid(updated_preview_geometry):
+			updated_preview_geometry.name = "BuildingPreviewGeometry"
 		preview_configuration_cache = configuration.duplicate(true)
 		set_meta("building_preview_error", "")
+		set_meta("building_preview_last_update_valid", true)
 		if is_instance_valid(preview_caption):
 			preview_caption.text = "LIVE TEST FACTORY MODEL"
 
