@@ -3488,6 +3488,7 @@ func _apply_building_depth_selection() -> void:
 
 func _update_floor_count_display() -> void:
 	var maximum_supported_rooms := _get_max_supported_rooms_per_floor()
+	var door_breakdown := _get_door_upgrade_breakdown()
 	if selected_floor_count < MIN_SKYSCRAPER_FLOOR_COUNT:
 		selected_building_body_type = DEFAULT_BUILDING_BODY_TYPE
 		building_body_type_selection_draft = DEFAULT_BUILDING_BODY_TYPE
@@ -3500,7 +3501,6 @@ func _update_floor_count_display() -> void:
 	if is_instance_valid(building_depth_button):
 		building_depth_button.text = "BUILDING DEPTH\n%d M · $%s" % [roundi(building_depth_metres), _format_building_cost(BuildingCostEngineScript.get_depth_cost(building_depth_metres))]
 	if is_instance_valid(door_type_button):
-		var door_breakdown := _get_door_upgrade_breakdown()
 		var door_count := int(door_breakdown["total_configurable_door_count"])
 		var sliding_cost := int(door_breakdown["sliding_upgrade_cost"])
 		var design_cost := int(door_breakdown["door_design_upgrade_cost"])
@@ -3561,7 +3561,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_building_width_metres", building_width_metres)
 	set_meta("selected_building_depth_metres", building_depth_metres)
 	set_meta("selected_maximum_supported_rooms_per_floor", maximum_supported_rooms)
-	var door_breakdown := _get_door_upgrade_breakdown()
 	set_meta("selected_door_type", selected_door_type)
 	set_meta("selected_configurable_door_count", int(door_breakdown["total_configurable_door_count"]))
 	set_meta("selected_room_door_count", int(door_breakdown["room_door_count"]))
