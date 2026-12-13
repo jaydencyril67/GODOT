@@ -25,6 +25,12 @@ const MID_POSE_INTERVAL := 1.0 / 10.0
 const FAR_POSE_INTERVAL := 1.0 / 4.0
 const DISTANT_POSE_INTERVAL := 0.50
 const AVOIDANCE_REFRESH_INTERVAL := 0.12
+const SOCIAL_DISCUSSION_SEARCH_DISTANCE := 22.0
+const SOCIAL_DISCUSSION_APPROACH_TIMEOUT := 14.0
+const SOCIAL_DISCUSSION_MIN_DURATION := 4.5
+const SOCIAL_DISCUSSION_MAX_DURATION := 8.0
+const SOCIAL_DISCUSSION_COOLDOWN_MIN := 12.0
+const SOCIAL_DISCUSSION_COOLDOWN_MAX := 21.0
 
 var _worker_index := 0
 var _profile: Dictionary = {}
@@ -44,6 +50,15 @@ var _patrol_waypoints: Array[Dictionary] = []
 var _patrol_waypoint_index := 0
 var _patrol_state := "waiting"
 var _action_state := "waiting"
+var _patrol_rng := RandomNumberGenerator.new()
+var _patrol_direction := 1
+var _last_patrol_waypoint_index := -1
+var _social_partner_instance_id := 0
+var _social_phase := ""
+var _social_timer := 0.0
+var _social_approach_timeout := 0.0
+var _social_cooldown := 0.0
+var _inspection_animation_started := false
 var _patrol_timer := 0.0
 var _patrol_speed := PATROL_REFERENCE_SPEED
 var _patrol_target_position := Vector3.ZERO
@@ -108,6 +123,8 @@ func initialize(
 	_physics_parent: Node3D
 ) -> void:
 	_worker_index = worker_index
+	_patrol_rng.randomize()
+	_patrol_direction = -1 if _patrol_rng.randf() < 0.5 else 1
 	_profile = profile.duplicate(true)
 	_worker_model = worker_model
 	# Stagger LOD checks and update work so the crew does not spike together.
@@ -193,7 +210,10 @@ func initialize(
 	set_meta("worker_can_use_tools", false)
 	set_meta("worker_locomotion_mode", "native_walk_loop_synced_to_real_ground_displacement")
 	set_meta("worker_patrol_standoff_metres", 1.55)
-	set_meta("worker_patrol_states", "walking_observing_fence_walking")
+	set_meta("worker_patrol_states", "walking_inspecting_meeting_discussing_resuming_walk")
+	set_meta("worker_behavior_profile", "continuous_roaming_with_inspection_and_peer_discussion")
+	set_meta("worker_social_interactions_enabled", true)
+	set_meta("worker_route_teleport_enabled", false)
 	set_meta("worker_physics_mode", "character_body_respects_ground_fence_and_gate_colliders")
 	set_meta("carries_tools_or_materials", false)
 	add_to_group("campus_fence_workers")
@@ -221,6 +241,13 @@ func set_patrol_route(waypoints: Array, start_index: int, initial_delay: float =
 		return
 
 	_patrol_waypoint_index = wrapi(start_index, 0, _patrol_waypoints.size())
+	_last_patrol_waypoint_index = -1
+	_patrol_direction = -1 if _patrol_rng.randf() < 0.5 else 1
+	_social_partner_instance_id = 0
+	_social_phase = ""
+	_social_timer = 0.0
+	_social_approach_timeout = 0.0
+	_inspection_animation_started = false
 	_has_cached_movement_target = false
 	_avoidance_refresh_timer = 0.0
 	_apply_current_waypoint()
@@ -1087,6 +1114,13 @@ func set_work_enabled(enabled: bool) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
 	set_process(enabled)
 	if not enabled:
+		var partner_id := _social_partner_instance_id
+		_social_partner_instance_id = 0
+		_social_phase = ""
+		if partner_id != 0:
+			var partner := instance_from_id(partner_id) as CharacterBody3D
+			if is_instance_valid(partner):
+				partner.call("_finish_worker_discussion", false)
 		set_physics_process(false)
 		_measured_walk_speed = 0.0
 		if is_instance_valid(_animation_player):
@@ -1106,10 +1140,15 @@ func set_work_enabled(enabled: bool) -> void:
 	var needs_physics := gate_is_moving or _patrol_state == "walking" or not is_on_floor()
 	set_physics_process(needs_physics)
 	if not _gate_work_mode:
-		if _patrol_state == "walking":
+		if _social_phase == "approaching":
+			_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+		elif _social_phase in ["waiting", "talking"]:
+			var social_clip := _get_talking_animation_for_worker() if _social_phase == "talking" else _get_idle_animation_for_worker()
+			_play_worker_animation(social_clip, 1.0)
+		elif _patrol_state == "walking":
 			_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
 		elif _patrol_state == "observing_fence":
-			_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
+			_play_worker_animation(_get_inspection_animation_for_worker() if _inspection_animation_started else _get_idle_animation_for_worker(), 1.0)
 
 
 func get_action_state() -> String:
@@ -1150,9 +1189,9 @@ func _apply_current_waypoint() -> void:
 func _get_observation_duration() -> float:
 	if _construction_roam_mode:
 		return _construction_roam_rng.randf_range(1.8, 5.2)
-	# Fence patrols keep their existing independent waypoint timing.
-	var variation := float(posmod(_worker_index * 17 + _patrol_waypoint_index * 11, 23)) / 22.0
-	return 1.45 + variation * 2.05
+	# Every stop has a slightly different inspection dwell, independent of
+	# other workers, so the crew never moves like one synchronized loop.
+	return _patrol_rng.randf_range(3.0, 6.4)
 
 
 func _get_next_construction_roam_target() -> Vector3:
@@ -1180,17 +1219,23 @@ func _begin_fence_observation(extra_delay: float = 0.0) -> void:
 	_action_state = "standing" if _construction_roam_mode else "observing_fence"
 	_at_workstation = true
 	_measured_walk_speed = 0.0
+	_inspection_animation_started = false
 	_patrol_timer = _get_observation_duration() + maxf(extra_delay, 0.0)
 	set_meta("patrol_look_duration_seconds", _patrol_timer)
 	_face_target(_patrol_fence_target, 1.0)
 	if is_instance_valid(_skeleton):
 		_skeleton.reset_bone_poses()
-	var idle_clip := _get_idle_animation_for_worker()
-	if not idle_clip.is_empty():
-		_play_worker_animation(idle_clip, 1.0)
+	var inspection_clip := _get_inspection_animation_for_worker()
+	if not inspection_clip.is_empty():
+		_inspection_animation_started = true
+		_play_worker_animation(inspection_clip, 1.0)
 	else:
-		_active_animation_name = ""
-		_apply_patrol_idle_pose()
+		var idle_clip := _get_idle_animation_for_worker()
+		if not idle_clip.is_empty():
+			_play_worker_animation(idle_clip, 1.0)
+		else:
+			_active_animation_name = ""
+			_apply_patrol_idle_pose()
 	set_physics_process(not is_on_floor())
 
 
@@ -1211,15 +1256,23 @@ func _start_next_patrol_leg() -> void:
 	if _patrol_waypoints.size() < 2:
 		_begin_fence_observation()
 		return
+
+	# Keep travelling along the perimeter, but vary direction and stride.
+	# Workers no longer replay the exact same forward/backward sequence.
+	var previous_index := _patrol_waypoint_index
+	var next_index := previous_index
 	for attempt in range(_patrol_waypoints.size()):
-		_patrol_waypoint_index = wrapi(_patrol_waypoint_index + 1, 0, _patrol_waypoints.size())
-		_apply_current_waypoint()
-		_has_cached_movement_target = false
-		_avoidance_refresh_timer = 0.0
-		var offset := _patrol_target_position - global_position
-		offset.y = 0.0
-		if offset.length() > PATROL_ARRIVAL_DISTANCE * 2.0:
+		if _patrol_rng.randf() < 0.14:
+			_patrol_direction *= -1
+		var stride := 1 if _patrol_rng.randf() < 0.82 else 2
+		next_index = wrapi(previous_index + _patrol_direction * stride, 0, _patrol_waypoints.size())
+		if next_index != previous_index and (_patrol_waypoints.size() <= 2 or next_index != _last_patrol_waypoint_index):
 			break
+	_last_patrol_waypoint_index = previous_index
+	_patrol_waypoint_index = next_index
+	_apply_current_waypoint()
+	_has_cached_movement_target = false
+	_avoidance_refresh_timer = 0.0
 	_patrol_state = "walking"
 	_action_state = "walking"
 	_at_workstation = false
@@ -1301,6 +1354,8 @@ func _get_peer_yield_offset(direction: Vector3) -> float:
 		var separation := peer.global_position - global_position
 		separation.y = 0.0
 		var distance := separation.length()
+		if peer.get_instance_id() == _social_partner_instance_id:
+			continue
 		if distance > WORKER_SEPARATION_RADIUS:
 			continue
 		var along_route := separation.dot(travel_direction)
@@ -1387,7 +1442,10 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor():
 			velocity.y = -0.05
 			move_and_slide()
-		_begin_fence_observation()
+		if _social_phase == "approaching":
+			_arrive_for_worker_discussion()
+		else:
+			_begin_fence_observation()
 		return
 
 	if remaining_distance <= PATROL_ARRIVAL_DISTANCE * 0.75 and _avoidance_active:
@@ -1455,19 +1513,58 @@ func _process(delta: float) -> void:
 	_worker_update_accumulator = 0.0
 	# Keep visible distant workers alive at a lightweight 2 Hz pose budget.
 	var pose_delta := update_delta
+	_social_cooldown = maxf(_social_cooldown - update_delta, 0.0)
 
 	if _gate_work_mode:
 		_process_gate_work_cycle(update_delta, pose_delta)
 		return
 
+	if _social_phase == "approaching":
+		_social_approach_timeout = maxf(_social_approach_timeout - update_delta, 0.0)
+		if _social_approach_timeout <= 0.0:
+			_finish_worker_discussion(true)
+			return
+	elif _social_phase == "waiting":
+		var waiting_partner := instance_from_id(_social_partner_instance_id) as CharacterBody3D
+		if not is_instance_valid(waiting_partner):
+			_finish_worker_discussion(false)
+			return
+		var partner_phase := str(waiting_partner.get("_social_phase"))
+		if partner_phase in ["waiting", "talking"]:
+			_start_worker_discussion()
+		if _social_phase == "waiting" and pose_delta > 0.0:
+			_face_target(waiting_partner.global_position + Vector3.UP * 1.05, clampf(update_delta * 3.0, 0.0, 1.0))
+			if not _advance_worker_animation(_get_idle_animation_for_worker(), pose_delta, 1.0):
+				_apply_patrol_idle_pose()
+		return
+	elif _social_phase == "talking":
+		var talking_partner := instance_from_id(_social_partner_instance_id) as CharacterBody3D
+		if not is_instance_valid(talking_partner):
+			_finish_worker_discussion(false)
+			return
+		_social_timer = maxf(_social_timer - update_delta, 0.0)
+		_face_target(talking_partner.global_position + Vector3.UP * 1.05, clampf(update_delta * 3.0, 0.0, 1.0))
+		if pose_delta > 0.0:
+			_advance_worker_animation(_get_talking_animation_for_worker(), pose_delta, 1.0)
+		if _social_timer <= 0.0:
+			_finish_worker_discussion(true)
+		return
+
 	if _patrol_state == "observing_fence":
 		_patrol_timer = maxf(_patrol_timer - update_delta, 0.0)
 		_face_target(_patrol_fence_target, clampf(update_delta * 3.5, 0.0, 1.0))
-		if pose_delta > 0.0:
+		if _inspection_animation_started:
+			if not is_instance_valid(_animation_player) or not _animation_player.is_playing():
+				_inspection_animation_started = false
+				_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
+			elif pose_delta > 0.0:
+				_advance_worker_animation(_get_inspection_animation_for_worker(), pose_delta, 1.0)
+		elif pose_delta > 0.0:
 			if not _advance_worker_animation(_get_idle_animation_for_worker(), pose_delta, 1.0):
 				_apply_patrol_idle_pose()
 		if _patrol_timer <= 0.0:
-			_start_next_patrol_leg()
+			if not _try_start_worker_discussion():
+				_start_next_patrol_leg()
 		return
 
 	if _patrol_state == "walking":
@@ -1478,6 +1575,129 @@ func _process(delta: float) -> void:
 		else:
 			_stop_walk_animation()
 		return
+
+
+func _try_start_worker_discussion() -> bool:
+	if _social_partner_instance_id != 0 or _social_cooldown > 0.0 or get_tree() == null:
+		return false
+	if _patrol_rng.randf() > 0.28:
+		return false
+
+	var nearest_peer: CharacterBody3D = null
+	var nearest_distance := SOCIAL_DISCUSSION_SEARCH_DISTANCE
+	for peer_value in get_tree().get_nodes_in_group("campus_fence_workers"):
+		if not peer_value is CharacterBody3D:
+			continue
+		var peer := peer_value as CharacterBody3D
+		if not is_instance_valid(peer) or peer == self or not bool(peer.get("_work_enabled")):
+			continue
+		if str(peer.get("_patrol_state")) != "observing_fence" or int(peer.get("_social_partner_instance_id")) != 0:
+			continue
+		if float(peer.get("_social_cooldown")) > 0.0:
+			continue
+		var separation := peer.global_position - global_position
+		separation.y = 0.0
+		var distance := separation.length()
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_peer = peer
+
+	if not is_instance_valid(nearest_peer):
+		return false
+
+	var direction := nearest_peer.global_position - global_position
+	direction.y = 0.0
+	if direction.length_squared() <= 0.001:
+		direction = -global_basis.z
+	direction = direction.normalized()
+	var side := Vector3(-direction.z, 0.0, direction.x)
+	var meeting_center := (global_position + nearest_peer.global_position) * 0.5
+	meeting_center.y = global_position.y
+	var own_meeting_point := meeting_center - side * 0.78
+	var peer_meeting_point := meeting_center + side * 0.78
+	var duration := _patrol_rng.randf_range(SOCIAL_DISCUSSION_MIN_DURATION, SOCIAL_DISCUSSION_MAX_DURATION)
+
+	if not bool(nearest_peer.call("_begin_worker_discussion", self, peer_meeting_point, duration)):
+		return false
+	if not _begin_worker_discussion(nearest_peer, own_meeting_point, duration):
+		nearest_peer.call("_finish_worker_discussion", false)
+		return false
+
+	set_meta("worker_last_social_partner", nearest_peer.name)
+	set_meta("worker_social_state", "walking_to_colleague")
+	return true
+
+
+func _begin_worker_discussion(peer: CharacterBody3D, target_position: Vector3, duration: float) -> bool:
+	if not is_instance_valid(peer) or _social_partner_instance_id != 0 or not _work_enabled:
+		return false
+	_social_partner_instance_id = peer.get_instance_id()
+	_social_phase = "approaching"
+	_social_timer = maxf(duration, 2.0)
+	_social_approach_timeout = SOCIAL_DISCUSSION_APPROACH_TIMEOUT
+	_patrol_target_position = target_position
+	_patrol_fence_target = peer.global_position + Vector3.UP * 1.05
+	_patrol_outward = Vector3.ZERO
+	_has_cached_movement_target = false
+	_avoidance_refresh_timer = 0.0
+	_patrol_state = "walking"
+	_action_state = "walking_to_discussion"
+	_at_workstation = false
+	_measured_walk_speed = 0.0
+	velocity.x = 0.0
+	velocity.z = 0.0
+	set_meta("worker_social_partner_id", _social_partner_instance_id)
+	set_meta("worker_social_state", "walking_to_colleague")
+	set_physics_process(true)
+	_play_worker_animation(_get_walk_animation_for_worker(), 1.0)
+	return true
+
+
+func _arrive_for_worker_discussion() -> void:
+	velocity = Vector3.ZERO
+	_measured_walk_speed = 0.0
+	_social_phase = "waiting"
+	_patrol_state = "socializing"
+	_action_state = "waiting_for_discussion_partner"
+	_at_workstation = true
+	set_meta("worker_social_state", "waiting_for_colleague")
+	_face_target(_patrol_fence_target, 1.0)
+	_play_worker_animation(_get_idle_animation_for_worker(), 1.0)
+	set_physics_process(not is_on_floor())
+
+
+func _start_worker_discussion() -> void:
+	if _social_phase not in ["waiting", "talking"]:
+		return
+	var peer := instance_from_id(_social_partner_instance_id) as CharacterBody3D
+	if not is_instance_valid(peer):
+		_finish_worker_discussion(false)
+		return
+	_social_phase = "talking"
+	_patrol_state = "socializing"
+	_action_state = "discussing"
+	_social_approach_timeout = 0.0
+	set_meta("worker_social_state", "discussing_with_colleague")
+	_face_target(peer.global_position + Vector3.UP * 1.05, 1.0)
+	_play_worker_animation(_get_talking_animation_for_worker(), 1.0)
+	set_physics_process(not is_on_floor())
+
+
+func _finish_worker_discussion(notify_partner: bool = true) -> void:
+	var previous_partner_id := _social_partner_instance_id
+	_social_partner_instance_id = 0
+	_social_phase = ""
+	_social_timer = 0.0
+	_social_approach_timeout = 0.0
+	_social_cooldown = _patrol_rng.randf_range(SOCIAL_DISCUSSION_COOLDOWN_MIN, SOCIAL_DISCUSSION_COOLDOWN_MAX)
+	set_meta("worker_social_partner_id", 0)
+	set_meta("worker_social_state", "cooldown")
+	if notify_partner and previous_partner_id != 0:
+		var previous_partner := instance_from_id(previous_partner_id) as CharacterBody3D
+		if is_instance_valid(previous_partner):
+			previous_partner.call("_finish_worker_discussion", false)
+	if _work_enabled:
+		_begin_fence_observation(_patrol_rng.randf_range(0.35, 1.1))
 
 
 func _stop_walk_animation() -> void:
@@ -1635,7 +1855,10 @@ func _cache_worker_animations() -> void:
 		if animation == null or animation.length <= 0.0:
 			continue
 		_worker_animation_clips[short_name] = str(animation_name)
-		if short_name.ends_with("_loop"):
+		if short_name.ends_with("_loop") or short_name in ["walk", "walk_formal", "walk_carry", "idle"]:
+			# Locomotion must remain a seamless in-place gait. A non-looping
+			# imported "walk" clip restarts at its first frame and looks like
+			# the worker is snapping back on every stride.
 			animation.loop_mode = Animation.LOOP_LINEAR
 
 	_walk_animation_name = str(_worker_animation_clips.get("walk_loop", _worker_animation_clips.get("walk", "")))
@@ -1651,6 +1874,9 @@ func _cache_worker_animations() -> void:
 	set_meta("worker_idle_animation", _idle_animation_name)
 	set_meta("worker_animation_process_mode", "manual_advance")
 	set_meta("worker_walk_clip_required_for_full_body_gait", not _walk_animation_name.is_empty())
+	set_meta("worker_locomotion_clip_looping", true)
+	set_meta("worker_inspection_clip", _get_inspection_animation_for_worker())
+	set_meta("worker_discussion_clip", _get_talking_animation_for_worker())
 
 
 func _refresh_pose_update_budget(delta: float) -> void:
@@ -1702,9 +1928,15 @@ func _apply_distance_lod(distance: float) -> void:
 
 
 func _get_idle_animation_for_worker() -> String:
-	if _worker_index % 3 == 0 and _worker_animation_clips.has("idle_talking_loop"):
-		return str(_worker_animation_clips["idle_talking_loop"])
 	return _idle_animation_name
+
+
+func _get_inspection_animation_for_worker() -> String:
+	return str(_worker_animation_clips.get("interact", _idle_animation_name))
+
+
+func _get_talking_animation_for_worker() -> String:
+	return str(_worker_animation_clips.get("idle_talking_loop", _worker_animation_clips.get("sitting_talking_loop", _idle_animation_name)))
 
 
 func _get_walk_animation_for_worker() -> String:
