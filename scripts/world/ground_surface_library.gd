@@ -40,6 +40,8 @@ const INTERLOCK_TILE_COLUMNS := 8
 const INTERLOCK_TILE_ROWS := 8
 const INTERLOCK_REPEAT_X := 26.0
 const INTERLOCK_REPEAT_Y := 29.0
+const CONCRETE_REPEAT_X := 32.0
+const CONCRETE_REPEAT_Y := 24.0
 
 # One low-resolution material/texture per finish is shared by all campus plots.
 static var _material_cache: Dictionary = {}
@@ -67,7 +69,7 @@ static func get_uv1_scale(ground_id: String) -> Vector3:
 		return Vector3(INTERLOCK_REPEAT_X, INTERLOCK_REPEAT_Y, 1.0)
 	if ground_id == "concrete_ground":
 		# Repeat a seamless fine-grain cement texture at roughly 5.9 m x 5.75 m.
-		return Vector3(32.0, 24.0, 1.0)
+		return Vector3(CONCRETE_REPEAT_X, CONCRETE_REPEAT_Y, 1.0)
 	return Vector3.ONE
 
 
@@ -207,7 +209,7 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 			material.roughness = 0.98
 			material.specular = 0.16
 			material.set_meta("ground_surface_style", "matte_cast_concrete_fine_aggregate")
-			material.set_meta("ground_texture_repeat", Vector2(32.0, 24.0))
+			material.set_meta("ground_texture_repeat", Vector2(CONCRETE_REPEAT_X, CONCRETE_REPEAT_Y))
 			material.set_meta("ground_render_strategy", "single_plane_shared_mipmapped_texture")
 		"interlock_tiles":
 			material.roughness = 0.96
