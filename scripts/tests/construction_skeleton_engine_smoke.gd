@@ -18,14 +18,14 @@ func _run_test() -> void:
 	world.add_child(engine)
 	var worker_ready_signal := Signal(engine, "workers_ready")
 
-	var configured := engine.call("configure_from_snapshot", {
+	var configured: bool = bool(engine.call("configure_from_snapshot", {
 		"width_m": 40.0,
 		"depth_m": 28.0,
 		"floor_count": 3,
 		"floor_height_m": 3.8,
 		"spawn_workers": true
-	})
-	if not bool(configured):
+	}))
+	if not configured:
 		_fail("The standalone skeleton engine rejected a valid Worksite snapshot.")
 		return
 
@@ -53,6 +53,9 @@ func _run_test() -> void:
 		return
 	if bool(initial_snapshot.get("campus_integration_enabled", true)):
 		_fail("Step one must remain independent from campus integration.")
+		return
+	if not bool(initial_snapshot.get("worker_ground_ready", false)):
+		_fail("A local ground collider must be ready for realistic worker actors.")
 		return
 
 	var skeleton_root := engine.get_node_or_null("Temporary_Construction_Skeleton") as Node3D

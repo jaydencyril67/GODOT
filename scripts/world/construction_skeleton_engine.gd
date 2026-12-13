@@ -203,6 +203,7 @@ func get_snapshot() -> Dictionary:
 		"worker_count": _worker_actors.size(),
 		"worker_loading": _worker_loading,
 		"worker_asset_status": _worker_asset_status,
+		"worker_ground_ready": is_instance_valid(_worker_ground),
 		"running": _running,
 		"temporary_geometry_only": true,
 		"original_building_modified": false,
@@ -536,11 +537,11 @@ func _apply_foundation_progress(value: float) -> void:
 					var point: Dictionary = definitions[index]
 					var scale_factor := maxf(footing_progress, 0.001)
 					var full_width := _get_column_width() * 1.55
-					var transform := Transform3D(
+					var footing_transform := Transform3D(
 						Basis.from_scale(Vector3(full_width * scale_factor, FOUNDATION_FOOTING_HEIGHT * footing_progress, full_width * scale_factor)),
 						Vector3(float(point.x), 0.02, float(point.z))
 					)
-					footings.multimesh.set_instance_transform(index, transform)
+					footings.multimesh.set_instance_transform(index, footing_transform)
 		var rebar := _foundation_data.get("rebar") as MultiMeshInstance3D
 		if is_instance_valid(rebar):
 			rebar.visible = footing_progress >= 0.72
