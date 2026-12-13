@@ -129,6 +129,8 @@ jobs:
     name: Building Worksite square-only configuration and UI
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -142,6 +144,8 @@ jobs:
     name: Square facade opening clearance regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -155,6 +159,8 @@ jobs:
     name: Internal elevator, staircase and corridor layout regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -168,6 +174,8 @@ jobs:
     name: Skyscraper blue architectural-glass and graphite structure regression
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -231,6 +239,8 @@ jobs:
     name: Phone, Camera and Processor Research dashboards
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -244,6 +254,8 @@ jobs:
     name: Project app, fence and owned gate catalogues
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -257,6 +269,8 @@ jobs:
     name: Per-plot Ground surfaces and construction configuration
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -270,6 +284,8 @@ jobs:
     name: Owned plot gate catalogue, installation and three-worker crew
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -283,6 +299,8 @@ jobs:
     name: Processor Worksite and 3D chip preview
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -296,6 +314,8 @@ jobs:
     name: Phone Worksite startup visibility isolation
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -309,6 +329,8 @@ jobs:
     name: Camera Creation Worksite full-project smoke test
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -322,6 +344,8 @@ jobs:
     name: Hybrid lock-screen designer
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -335,6 +359,8 @@ jobs:
     name: OS handset geometry and display surface
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -348,6 +374,8 @@ jobs:
     name: XMorph clocks, media player and notifications
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -361,6 +389,8 @@ jobs:
     name: Lock-screen swipe-up PIN entry
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -374,6 +404,8 @@ jobs:
     name: One UI home screen and app drawer
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -387,6 +419,8 @@ jobs:
     name: OS boot and automatic lock-screen handoff
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -400,6 +434,8 @@ jobs:
     name: Standalone online Earth globe
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -413,6 +449,8 @@ jobs:
     name: Company campus career home and phone apps
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -426,6 +464,8 @@ jobs:
     name: Physics-driven 10-worker fence construction crew
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -439,6 +479,8 @@ jobs:
     name: Device login session persistence and expiry
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
@@ -452,6 +494,8 @@ jobs:
     name: Male and female GLB native animation clips
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
       - name: Run reusable Godot smoke test
         uses: ./.github/actions/godot-smoke-test
         with:
