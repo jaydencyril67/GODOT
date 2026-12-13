@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const ArchitecturalGlassLibrary = preload("res://scripts/world/architectural_glass_library.gd")
 const WorkerAnimationSystemScript = preload("res://scripts/world/worker_animation_system.gd")
+const WorkerHumanMotionLayerScript = preload("res://scripts/world/worker_human_motion_layer.gd")
 ## Shared character actor for passive campus fence patrols and construction-site roamers.
 ## Gate crews stand and walk independently around construction sites;
 ## project managers advance construction separately from worker movement.
@@ -165,6 +166,13 @@ func initialize(
 		_apply_mobile_crowd_render_budget(_worker_model)
 		_cache_worker_skeleton()
 		_cache_worker_animations()
+		var human_motion_layer := Node.new()
+		human_motion_layer.name = "HumanMotionLayer"
+		human_motion_layer.set_script(WorkerHumanMotionLayerScript)
+		add_child(human_motion_layer)
+		human_motion_layer.call("bind", _skeleton, _worker_index)
+		set_meta("worker_human_motion_layer_enabled", true)
+		set_meta("worker_human_motion_features", "breathing_weight_shift_head_scans_nods_shoulder_roll_hand_gestures_glove_adjustment_head_scratch_dust_brush_social_gestures")
 		set_meta("worker_animation_catalog_count", _worker_animation_clips.size())
 		set_meta("worker_native_animation_library_ready", _worker_animation_clips.size() >= 20)
 		set_meta("worker_visual_height_metres", float(_worker_model.get_meta("worker_normalized_height_metres", 1.84)) * height_scale)
