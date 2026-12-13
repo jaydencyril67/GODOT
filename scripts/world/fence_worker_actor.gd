@@ -1886,7 +1886,7 @@ func _cache_worker_animations() -> void:
 			# the worker is snapping back on every stride.
 			animation.loop_mode = Animation.LOOP_LINEAR
 
-	_walk_animation_name = str(_worker_animation_clips.get("walk_loop", _worker_animation_clips.get("walk", "")))
+	_walk_animation_name = str(_worker_animation_clips.get("walk_loop", _worker_animation_clips.get("walk_formal_loop", _worker_animation_clips.get("walk", ""))))
 	_idle_animation_name = str(_worker_animation_clips.get("idle_loop", _worker_animation_clips.get("idle", "")))
 	var catalog_names := PackedStringArray()
 	for clip_name in _worker_animation_clips.keys():
