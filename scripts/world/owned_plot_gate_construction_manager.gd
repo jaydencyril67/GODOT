@@ -90,10 +90,6 @@ func set_clock_paused(should_pause: bool) -> void:
 	set_meta("clock_paused", _clock_paused)
 
 
-func _physics_process(_delta: float) -> void:
-	_sync_gate_leaf_collision_transforms()
-
-
 func update_game_date(game_date_unix: float) -> void:
 	_game_date_unix = game_date_unix
 	var progress := _get_progress_ratio()
@@ -263,6 +259,7 @@ func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 		leaf_body.set_meta("gate_leaf_collision", true)
 		leaf_body.set_meta("gate_leaf_plot_id", str(gate_body.get_meta("property_id", "")))
 		leaf_body.set_meta("gate_leaf_pivot", pivot)
+		pivot.set_meta("gate_leaf_collision_body", leaf_body)
 
 		var collision := CollisionShape3D.new()
 		collision.name = "GateLeafCollisionShape"
@@ -286,6 +283,21 @@ func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 
 	gate_body.set_meta("gate_leaf_collision_body_count", leaf_collision_count)
 	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
+
+
+func _set_gate_leaf_collision_rotation(
+	rotation_y: float,
+	pivot: Node3D,
+	leaf_body: AnimatableBody3D
+) -> void:
+	if not is_instance_valid(pivot):
+		return
+	pivot.rotation.y = rotation_y
+	if is_instance_valid(leaf_body):
+		# Update visual and collision transforms from the same tween callback.
+		# AnimatableBody3D then transfers this exact pose to PhysicsServer3D
+		# on the next physics tick via sync_to_physics.
+		leaf_body.global_transform = pivot.global_transform
 
 
 func _sync_gate_leaf_collision_transforms() -> void:
@@ -369,11 +381,27 @@ func _animate_gate(gate_body: StaticBody3D, open: bool) -> bool:
 	gate_body.set_meta("gate_state", "opening" if open else "closing")
 	gate_body.set_meta("gate_passage_clear", false)
 	_set_gate_interaction_action(gate_body, "Close" if open else "Open")
+	var left_leaf_body := left_pivot.get_meta("gate_leaf_collision_body") as AnimatableBody3D
+	var right_leaf_body := right_pivot.get_meta("gate_leaf_collision_body") as AnimatableBody3D
+	if not is_instance_valid(left_leaf_body) or not is_instance_valid(right_leaf_body):
+		push_error("[OwnedPlotGate] A moving gate leaf is missing its independent physics collider.")
+		return false
+
 	var tween := create_tween()
 	_gate_tweens[gate_key] = tween
 	tween.set_parallel(true)
-	tween.tween_property(left_pivot, "rotation:y", left_target, GATE_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(right_pivot, "rotation:y", right_target, GATE_TRANSITION_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(
+		Callable(self, "_set_gate_leaf_collision_rotation").bind(left_pivot, left_leaf_body),
+		left_pivot.rotation.y,
+		left_target,
+		GATE_TRANSITION_SECONDS
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(
+		Callable(self, "_set_gate_leaf_collision_rotation").bind(right_pivot, right_leaf_body),
+		right_pivot.rotation.y,
+		right_target,
+		GATE_TRANSITION_SECONDS
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.finished.connect(_finish_gate_transition.bind(gate_body, open, tween))
 	return true
 
