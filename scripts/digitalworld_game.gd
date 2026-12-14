@@ -385,8 +385,6 @@ func _finish_authenticated_startup() -> void:
 				_ensure_staff_data()
 	if current_screen != "menu":
 		_show_menu()
-	if is_instance_valid(confirm_modal):
-		confirm_modal.dismiss()
 	_resume_pending_authenticated_action()
 
 
@@ -1829,203 +1827,61 @@ func _show_world_globe() -> void:
 
 
 
-func _build_account_detection_ui(root: Control, compact: bool) -> void:
-	account_status_footer_panel = PanelContainer.new()
-	account_status_footer_panel.name = "LandingAccountStatus"
-	account_status_footer_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	account_status_footer_panel.offset_left = 18.0 if compact else 30.0
-	account_status_footer_panel.offset_top = -70.0 if compact else -76.0
-	account_status_footer_panel.offset_right = -18.0 if compact else -30.0
-	account_status_footer_panel.offset_bottom = -12.0 if compact else -16.0
-	account_status_footer_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	var footer_style := StyleBoxFlat.new()
-	footer_style.bg_color = Color(0.012, 0.018, 0.024, 0.82)
-	footer_style.border_color = Color(0.77, 0.55, 0.30, 0.42)
-	footer_style.set_border_width_all(1)
-	footer_style.set_corner_radius_all(12)
-	footer_style.content_margin_left = 11
-	footer_style.content_margin_right = 11
-	footer_style.content_margin_top = 5
-	footer_style.content_margin_bottom = 5
-	account_status_footer_panel.add_theme_stylebox_override("panel", footer_style)
-	root.add_child(account_status_footer_panel)
-
-	var footer_row := HBoxContainer.new()
-	footer_row.name = "AccountStatusRow"
-	footer_row.add_theme_constant_override("separation", 8)
-	footer_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	account_status_footer_panel.add_child(footer_row)
-
-	account_status_dot = Label.new()
-	account_status_dot.text = "●"
-	account_status_dot.add_theme_font_size_override("font_size", 10)
-	account_status_dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	footer_row.add_child(account_status_dot)
-
-	account_status_label = Label.new()
-	account_status_label.name = "AccountStatusText"
-	account_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	account_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	account_status_label.add_theme_font_size_override("font_size", 9 if compact else 10)
-	account_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	footer_row.add_child(account_status_label)
-
-	account_retry_button = Button.new()
-	account_retry_button.name = "AccountStatusRetry"
-	account_retry_button.text = "RETRY"
-	account_retry_button.custom_minimum_size = Vector2(58.0, 30.0)
-	account_retry_button.focus_mode = Control.FOCUS_NONE
-	account_retry_button.add_theme_font_size_override("font_size", 8)
-	var retry_style := StyleBoxFlat.new()
-	retry_style.bg_color = Color(0.30, 0.20, 0.09, 0.92)
-	retry_style.border_color = Color(0.82, 0.59, 0.31, 0.72)
-	retry_style.set_border_width_all(1)
-	retry_style.set_corner_radius_all(8)
-	account_retry_button.add_theme_stylebox_override("normal", retry_style)
-	var retry_hover := retry_style.duplicate()
-	retry_hover.bg_color = Color(0.42, 0.29, 0.13, 0.98)
-	account_retry_button.add_theme_stylebox_override("hover", retry_hover)
-	var retry_pressed := retry_style.duplicate()
-	retry_pressed.bg_color = Color(0.20, 0.14, 0.07, 1.0)
-	account_retry_button.add_theme_stylebox_override("pressed", retry_pressed)
-	account_retry_button.pressed.connect(_on_account_retry_pressed)
-	account_retry_button.visible = false
-	footer_row.add_child(account_retry_button)
-
-	account_detection_overlay = Control.new()
-	account_detection_overlay.name = "AccountDetectionOverlay"
-	account_detection_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	account_detection_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	account_detection_overlay.z_index = 100
-	root.add_child(account_detection_overlay)
-
-	var dimmer := ColorRect.new()
-	dimmer.name = "AccountDetectionDimmer"
-	dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dimmer.color = Color(0.006, 0.010, 0.016, 0.78)
-	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
-	account_detection_overlay.add_child(dimmer)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	account_detection_overlay.add_child(center)
-
-	var detection_panel := PanelContainer.new()
-	detection_panel.name = "AccountDetectionPanel"
-	detection_panel.custom_minimum_size = Vector2(260.0 if compact else 340.0, 0.0)
-	var detection_style := StyleBoxFlat.new()
-	detection_style.bg_color = Color(0.025, 0.034, 0.046, 0.96)
-	detection_style.border_color = Color(0.76, 0.53, 0.27, 0.68)
-	detection_style.set_border_width_all(1)
-	detection_style.border_width_top = 2
-	detection_style.set_corner_radius_all(16)
-	detection_style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	detection_style.shadow_size = 20
-	detection_style.content_margin_left = 20
-	detection_style.content_margin_right = 20
-	detection_style.content_margin_top = 20
-	detection_style.content_margin_bottom = 20
-	detection_panel.add_theme_stylebox_override("panel", detection_style)
-	center.add_child(detection_panel)
-
-	var detection_stack := VBoxContainer.new()
-	detection_stack.add_theme_constant_override("separation", 9)
-	detection_panel.add_child(detection_stack)
-
-	var spinner_row := CenterContainer.new()
-	detection_stack.add_child(spinner_row)
-	account_detection_spinner_label = Label.new()
-	account_detection_spinner_label.text = ACCOUNT_SPINNER_FRAMES[0]
-	account_detection_spinner_label.add_theme_font_size_override("font_size", 34)
-	account_detection_spinner_label.add_theme_color_override("font_color", Color("#D5A15D"))
-	spinner_row.add_child(account_detection_spinner_label)
-
-	account_detection_title_label = _label("CHECKING ACCOUNT", 12, Color("#F0E6D8"), HORIZONTAL_ALIGNMENT_CENTER)
-	detection_stack.add_child(account_detection_title_label)
-	account_detection_message_label = _label("Verifying the online account service.", 10, Color("#D1CBC0"), HORIZONTAL_ALIGNMENT_CENTER)
-	account_detection_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detection_stack.add_child(account_detection_message_label)
-	account_detection_detail_label = _label("Your saved login will be kept safe while we check.", 9, Color("#99958E"), HORIZONTAL_ALIGNMENT_CENTER)
-	account_detection_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detection_stack.add_child(account_detection_detail_label)
-
-	account_detection_overlay.hide()
-	_set_account_detection_state(account_detection_state)
+func _build_account_detection_ui(_root: Control, _compact: bool) -> void:
+	# Account status is presented only through the shared alert modal.
+	# No persistent landing-page footer or separate overlay is created.
+	account_status_footer_panel = null
+	account_status_dot = null
+	account_status_label = null
+	account_retry_button = null
+	account_detection_overlay = null
 
 
 func _set_account_detection_state(state: String) -> void:
 	account_detection_state = state
-	if not is_instance_valid(account_status_label):
+	var modal := _ensure_confirm_modal()
+	if not is_instance_valid(modal):
 		return
-
-	var status_text := ""
-	var status_color := Color("#C9A16D")
-	var retry_visible := false
 	match state:
 		"checking":
-			status_text = "CHECKING ACCOUNT STATUS..."
-			status_color = Color("#D5A15D")
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "CHECKING ACCOUNT"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "Checking your Internet connection and saved account."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = "A saved login is never deleted just because a connection fails."
+			var content := VBoxContainer.new()
+			content.name = "AccountDetectionContent"
+			content.add_theme_constant_override("separation", 10)
+			var spinner := Label.new()
+			spinner.name = "AccountDetectionSpinner"
+			spinner.text = ACCOUNT_SPINNER_FRAMES[account_detection_spinner_frame]
+			spinner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			spinner.add_theme_font_size_override("font_size", 34)
+			spinner.add_theme_color_override("font_color", Color("#D5A15D"))
+			content.add_child(spinner)
+			var detail := Label.new()
+			detail.text = "Checking your Internet connection and saved account."
+			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
+			content.add_child(detail)
+			account_detection_spinner_label = spinner
+			modal.show_custom_prompt("ACCOUNT DETECTION", "Please wait while Digital World checks your account.", content, "PLEASE WAIT", Callable())
 		"authenticated":
-			var current_email := str(api_client.user_email)
-			status_text = "LOGGED IN AS " + current_email
-			status_color = Color("#72D39A")
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "ACCOUNT CONNECTED"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "Your Digital World account has been verified."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = current_email
+			account_detection_spinner_label = null
+			modal.show_notice("ACCOUNT CONNECTED", "Logged in as %s\nYour Digital World account has been verified." % str(api_client.user_email))
 		"no_account":
-			status_text = "NO ACCOUNT FOUND  •  Sign in or create an account to save your company."
-			status_color = Color("#C8C2B9")
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "NO SAVED ACCOUNT"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "No saved account was found on this device."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = "Choose ACCOUNT to sign in or create a new account."
-		"offline":
-			status_text = "CONNECT TO INTERNET  •  Account detection will retry automatically."
-			status_color = Color("#E4B66E")
-			retry_visible = true
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "CONNECTION UNAVAILABLE"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "We cannot reach the account service right now."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = "Connect to the Internet. Your saved login, if any, stays on this device."
-		"offline_authenticated":
-			status_text = "OFFLINE  •  SIGNED IN AS " + str(api_client.user_email) + "  •  Reconnect to sync."
-			status_color = Color("#E4B66E")
-			retry_visible = true
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "INTERNET CONNECTION LOST"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "Your verified account remains signed in on this device."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = "Reconnect to restore online account and cloud services."
+			account_detection_spinner_label = null
+			modal.show_notice("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
+		"offline", "offline_authenticated":
+			account_detection_spinner_label = null
+			var message := "Connect to the Internet. Account detection will retry automatically."
+			if state == "offline_authenticated":
+				message = "Internet connection lost. Logged in as %s. Reconnect to restore cloud services." % str(api_client.user_email)
+			modal.show_notice("CONNECTION UNAVAILABLE", message)
 		"restored":
-			status_text = "INTERNET RESTORED  •  Rechecking your account..."
-			status_color = Color("#72D39A")
-			if is_instance_valid(account_detection_title_label):
-				account_detection_title_label.text = "INTERNET RESTORED"
-			if is_instance_valid(account_detection_message_label):
-				account_detection_message_label.text = "The account service is responding again."
-			if is_instance_valid(account_detection_detail_label):
-				account_detection_detail_label.text = "Your saved login is being checked again."
-		_:
-			status_text = "ACCOUNT STATUS"
-	account_status_label.text = status_text
-	account_status_dot.add_theme_color_override("font_color", status_color)
-	account_status_label.add_theme_color_override("font_color", status_color)
-	account_retry_button.visible = retry_visible
+			var content := VBoxContainer.new()
+			var detail := Label.new()
+			detail.text = "The Internet connection is back. Rechecking your saved account..."
+			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			content.add_child(detail)
+			modal.show_custom_prompt("INTERNET RESTORED", "Your connection is available again.", content, "PLEASE WAIT", Callable())
 
 
 func _run_account_detection() -> void:
@@ -2035,8 +1891,6 @@ func _run_account_detection() -> void:
 	account_state_ready = false
 	_set_account_detection_state("checking")
 	_update_landing_button_states()
-	if is_instance_valid(account_detection_overlay):
-		account_detection_overlay.show()
 
 	var connection: Dictionary = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
 	if not bool(connection.get("ok", false)):
@@ -2057,10 +1911,12 @@ func _run_account_detection() -> void:
 			_set_account_detection_state("no_account")
 
 	account_state_ready = true
-	if is_instance_valid(account_detection_overlay):
-		account_detection_overlay.hide()
 	_update_landing_button_states()
 	account_detection_in_flight = false
+	# Keep the detection result visible briefly, then remove the alert completely.
+	await get_tree().create_timer(2.4).timeout
+	if current_screen == "menu" and is_instance_valid(confirm_modal):
+		confirm_modal.dismiss()
 
 
 func _on_account_retry_pressed() -> void:
@@ -2095,7 +1951,7 @@ func _on_account_connection_timer_timeout() -> void:
 
 
 func _update_account_detection_animation(delta: float) -> void:
-	if not is_instance_valid(account_detection_overlay) or not account_detection_overlay.visible:
+	if not is_instance_valid(account_detection_spinner_label):
 		return
 	account_detection_spinner_elapsed += delta
 	if account_detection_spinner_elapsed < 0.13:
