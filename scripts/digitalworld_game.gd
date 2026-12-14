@@ -7,7 +7,7 @@ signal account_detection_completed
 class AccountDetectionSpinner extends Control:
 	var rotation_angle := -PI * 0.5
 	var animation_start_usec := 0
-	const SPIN_SPEED := 10.0 # radians per real second; about 1.6 revolutions/second
+	const SPIN_SPEED := TAU / 1.25 # one smooth revolution every 1.25 real seconds
 	const RING_RADIUS := 23.0
 	const RING_WIDTH := 5.0
 
@@ -386,9 +386,10 @@ func _apply_android_fullscreen() -> void:
 	if OS.has_feature("android"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
-func _finish_authenticated_startup() -> void:
+func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 	account_connection_online = true
-	_set_account_detection_state("authenticated")
+	if not keep_detection_modal:
+		_set_account_detection_state("authenticated")
 	var response: Dictionary = await api_client.load_career()
 	if not bool(response.get("ok", false)):
 		career = {}
@@ -1906,9 +1907,27 @@ func _set_account_detection_state(state: String) -> void:
 			content.add_child(detail)
 			account_detection_spinner_label = spinner
 			modal.show_status_prompt("ACCOUNT DETECTION", "Please wait while Digital World checks your account.", content)
+		"loading_career":
+			var content := VBoxContainer.new()
+			content.name = "AccountCareerLoadingContent"
+			content.add_theme_constant_override("separation", 10)
+			var spinner_holder := CenterContainer.new()
+			spinner_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var spinner := AccountDetectionSpinner.new()
+			spinner.name = "AccountCareerLoadingSpinner"
+			spinner_holder.add_child(spinner)
+			content.add_child(spinner_holder)
+			var detail := Label.new()
+			detail.text = "Account verified. Loading your saved career and company data..."
+			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
+			content.add_child(detail)
+			account_detection_spinner_label = spinner
+			modal.show_status_prompt("LOADING YOUR CAREER", "Your account is connected. Please wait while your Digital World career is prepared.", content)
 		"authenticated":
 			account_detection_spinner_label = null
-			modal.show_status_prompt("ACCOUNT CONNECTED", "Logged in as %s\nYour Digital World account has been verified." % str(api_client.user_email))
+			modal.show_status_prompt("ACCOUNT CONNECTED", "Logged in as %s\nYour account and saved career are ready." % str(api_client.user_email))
 		"no_account":
 			account_detection_spinner_label = null
 			modal.show_status_prompt("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
@@ -1948,9 +1967,13 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 		account_connection_online = true
 		var session_restored: bool = await api_client.restore_session()
 		if session_restored:
-			_set_account_detection_state("authenticated")
-			# Career data loads independently; it must not keep the account-status modal open.
-			call_deferred("_finish_authenticated_startup")
+			# Keep the same modal active while the authenticated career is fetched
+			# and normalized. Account verification and career initialization are one
+			# visible startup operation; never show a completed state between them.
+			_set_account_detection_state("loading_career")
+			await _finish_authenticated_startup(true)
+			if account_detection_state == "loading_career":
+				_set_account_detection_state("authenticated")
 		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
 			account_connection_online = false
 			_set_account_detection_state("offline")
