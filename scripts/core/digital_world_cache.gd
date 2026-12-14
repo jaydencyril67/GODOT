@@ -171,7 +171,12 @@ func restore_generated_scene_node_references(root: Node) -> int:
 	var restored_count := 0
 	for property_name in captured.keys():
 		var name := str(property_name)
-		if not root.get_property_list().any(func(info: Dictionary) -> bool: return str(info.get("name", "")) == name):
+		var property_exists := false
+		for property_info in root.get_property_list():
+			if str(property_info.get("name", "")) == name:
+				property_exists = true
+				break
+		if not property_exists:
 			continue
 		var decoded: Variant = _decode_generated_scene_node_references(captured[name], root)
 		var existing: Variant = root.get(name)
