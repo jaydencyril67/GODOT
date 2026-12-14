@@ -2129,12 +2129,14 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		_fail("Confirming the footprint and entrance must still stop before starting construction.")
 		return false
 	interaction_manager.call("clear_forced_action")
+	placement_manager.set_process(false)
 	placement_manager.queue_free()
 	campus.set("building_placement_manager", null)
 	campus.call("set_building_placement_confirm_visible", false)
 	campus.call("set_building_placement_cancel_visible", false)
 	campus.call("set_building_placement_rotation_visible", false)
 	campus.call("set_building_entrance_choice_visible", false)
+	await process_frame
 
 	# Start a fresh paid attempt and cancel it at the entrance stage. The campus
 	# must emit the original payment ID once so the game controller can refund it.
