@@ -10181,7 +10181,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	active_elevator_system_index = -1
 	elevator_selection_dismissed = false
 
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not _campus_building_runtime_mode:
 		player.velocity = Vector3.ZERO
 		var current_floor_index := maxi(0, floori(player.global_position.y / FLOOR_TO_FLOOR_HEIGHT))
 		if current_floor_index >= requested_floor_count:
@@ -10219,7 +10219,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 	floor_design = requested_floor_design
 	floor_color = next_floor_color
 	_sync_floor_count_derived_values()
-	if not bool(get_meta("building_preview_mode", false)):
+	if not bool(get_meta("building_preview_mode", false)) and not _campus_building_runtime_mode:
 		var old_ground := find_child("TestFactoryWorksiteFloor", true, false)
 		if is_instance_valid(old_ground):
 			old_ground.free()
@@ -10228,7 +10228,7 @@ func apply_building_configuration(requested_configuration: Dictionary) -> bool:
 			old_ground_collision.free()
 		_build_worksite_floor()
 		_update_entrance_approach_positions()
-	if is_instance_valid(player):
+	if is_instance_valid(player) and not _campus_building_runtime_mode:
 		player.velocity = Vector3.ZERO
 		player.global_position = Vector3(0.0, 0.0, _get_building_front_edge_metres() + 6.0)
 		player.reset_physics_interpolation()
