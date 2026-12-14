@@ -981,78 +981,22 @@ func _apply_worksite_preview_studio_lighting(preview_viewport: SubViewport) -> v
 			studio_sky_material.ground_energy_multiplier = 0.72
 
 func _build_interface_batched() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "PhoneCreationWorksiteInterface"
-	layer.layer = 40
-	# CanvasLayer visibility is independent of the hidden Node3D worksite.
-	# During deferred career startup, keep this interface off-screen until opened.
+	# Fixed interface shell is authored in phone_creation_worksite.tscn.
+	# Only live preview content and data-driven wizard panels are mounted at runtime.
+	var layer := get_node("PhoneCreationWorksiteInterface") as CanvasLayer
+	var root := layer.get_node("WorksiteRoot") as Control
+	var backdrop := root.get_node("WorksiteBackdrop") as ColorRect
+	worksite_body = root.get_node("WorksiteMainContent") as BoxContainer
+	var back_button := root.get_node("WorksiteBackButton") as Button
+	progress_number = root.get_node("WorksiteProgress/ProgressNumber") as Label
+	progress_bar = root.get_node("WorksiteProgress/WizardProgressBar") as ProgressBar
+	preview_region = worksite_body.get_node("PhonePreviewRegion") as Control
 	layer.visible = not defer_initial_setup
-	add_child(layer)
-
-	var root := Control.new()
-	root.name = "WorksiteRoot"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
-	layer.add_child(root)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "WorksiteBackdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = Color("#292B2D")
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(backdrop)
+	back_button.pressed.connect(func(): back_requested.emit())
+	_style_arrow_button(back_button)
 	root.resized.connect(_apply_responsive_layout)
 
-	# The worksite body fills the root directly. Back and progress controls are
-	# independent overlays, matching the OS Creation Worksite structure.
-	worksite_body = BoxContainer.new()
-	worksite_body.name = "WorksiteMainContent"
-	worksite_body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	worksite_body.offset_left = 20.0
-	worksite_body.offset_right = -20.0
-	worksite_body.offset_top = 4.0
-	worksite_body.offset_bottom = -12.0
-	worksite_body.add_theme_constant_override("separation", 0)
-	root.add_child(worksite_body)
-
-	var back_button := Button.new()
-	back_button.name = "WorksiteBackButton"
-	back_button.text = "BACK"
-	back_button.anchor_left = 0.0
-	back_button.anchor_right = 0.0
-	back_button.anchor_top = 0.0
-	back_button.anchor_bottom = 0.0
-	back_button.offset_left = 20.0
-	back_button.offset_top = 12.0
-	back_button.offset_right = 102.0
-	back_button.offset_bottom = 60.0
-	back_button.focus_mode = Control.FOCUS_NONE
-	_style_arrow_button(back_button)
-	back_button.pressed.connect(func(): back_requested.emit())
-	root.add_child(back_button)
-
-	var progress := VBoxContainer.new()
-	progress.name = "WorksiteProgress"
-	progress.anchor_left = 1.0
-	progress.anchor_right = 1.0
-	progress.anchor_top = 0.0
-	progress.anchor_bottom = 0.0
-	progress.offset_left = -170.0
-	progress.offset_top = 12.0
-	progress.offset_right = -20.0
-	progress.offset_bottom = 50.0
-	progress.add_theme_constant_override("separation", 4)
-	root.add_child(progress)
-	progress_number = _label("STEP 1 / 37", 11, Color("#E5E0D6"), HORIZONTAL_ALIGNMENT_CENTER)
-	progress_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	progress.add_child(progress_number)
-	progress_bar = ProgressBar.new()
-	progress_bar.name = "WizardProgressBar"
-	progress_bar.custom_minimum_size = Vector2(0, 7)
-	progress_bar.min_value = 0
-	progress_bar.max_value = 37
-	progress_bar.value = 1
-	progress_bar.show_percentage = false
 	var progress_fill := StyleBoxFlat.new()
 	progress_fill.bg_color = Color("#C58A3A")
 	progress_fill.set_corner_radius_all(4)
@@ -1061,14 +1005,6 @@ func _build_interface_batched() -> void:
 	progress_track.set_corner_radius_all(4)
 	progress_bar.add_theme_stylebox_override("fill", progress_fill)
 	progress_bar.add_theme_stylebox_override("background", progress_track)
-	progress.add_child(progress_bar)
-
-	preview_region = Control.new()
-	preview_region.name = "PhonePreviewRegion"
-	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_stretch_ratio = 1.0
-	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	worksite_body.add_child(preview_region)
 
 	var viewport_container := preview_container
 	if is_instance_valid(viewport_container):
