@@ -823,7 +823,7 @@ func _set_collision_group_progress(segment_index: int, route_progress: float, re
 		var collision := _old_collisions.get_child(child_index) as CollisionShape3D
 		if not is_instance_valid(collision):
 			continue
-		var collision_center: Vector3 = collision.position
+		var collision_center: Vector3 = collision.global_position
 		var along_distance := (collision_center - segment_start).dot(segment_direction)
 		var collision_shape := collision.shape as BoxShape3D
 		var half_span := collision_shape.size.x * 0.5 if is_instance_valid(collision_shape) else 0.0
