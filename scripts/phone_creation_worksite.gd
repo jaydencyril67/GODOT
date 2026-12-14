@@ -3488,21 +3488,19 @@ func _exit_tree() -> void:
 func _build_technology_level_footer() -> void:
 	if not is_instance_valid(right_panel_column):
 		return
-
-	# Reserve the bottom-right navigation button's footprint. The footer must
-	# stop before the arrow instead of extending underneath its hit area.
-	technology_level_footer_margin = MarginContainer.new()
-	technology_level_footer_margin.name = "TechnologyLevelSafeArea"
-	technology_level_footer_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	technology_level_footer_margin.add_theme_constant_override("margin_right", 88)
-	right_panel_column.add_child(technology_level_footer_margin)
-
-	technology_level_panel = PanelContainer.new()
-	technology_level_panel.name = "TechnologyLevelPanel"
-	technology_level_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	technology_level_panel.custom_minimum_size = Vector2(0, 64)
-	technology_level_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
+	technology_level_footer_margin = right_panel_column.get_node("TechnologyLevelSafeArea") as MarginContainer
+	technology_level_panel = technology_level_footer_margin.get_node("TechnologyLevelPanel") as PanelContainer
+	technology_level_value_label = technology_level_panel.get_node("TechnologyLevelRow/TechnologyLevelValue") as Label
+	var row := technology_level_panel.get_node("TechnologyLevelRow") as HBoxContainer
+	var title := row.get_node("TechnologyLevelTitle") as Label
+	_apply_research_typography(title, 14)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_apply_research_typography(technology_level_value_label, 24)
+	technology_level_value_label.add_theme_color_override("font_color", Color("#F2EEE7"))
+	technology_level_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	technology_level_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#202224")
 	panel_style.border_color = Color(0.77, 0.54, 0.25, 0.78)
@@ -3513,27 +3511,6 @@ func _build_technology_level_footer() -> void:
 	panel_style.content_margin_top = 8
 	panel_style.content_margin_bottom = 8
 	technology_level_panel.add_theme_stylebox_override("panel", panel_style)
-	technology_level_footer_margin.add_child(technology_level_panel)
-
-	var row := HBoxContainer.new()
-	row.name = "TechnologyLevelRow"
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	technology_level_panel.add_child(row)
-
-	var title := _make_label("TECHNOLOGY LEVEL", 12, Color("#D3AA6B"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(title)
-
-	technology_level_value_label = _make_label("0.00 TP", 22, Color("#F2EEE7"))
-	technology_level_value_label.name = "TechnologyLevelValue"
-	technology_level_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	technology_level_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	technology_level_value_label.custom_minimum_size = Vector2(88, 0)
-	row.add_child(technology_level_value_label)
 
 
 func _refresh_technology_level_display() -> void:
