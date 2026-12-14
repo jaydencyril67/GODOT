@@ -264,6 +264,9 @@ func _run_test() -> void:
 		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0 or int(crew_visual.get_meta("worker_animation_count", 0)) < 2:
 			_fail("Every construction worker must retain its rendered human mesh and valid walk/idle animation clips.")
 			return
+		if not _worker_renderables_visible(crew_visual):
+			_fail("Every imported worker mesh must remain visible on the campus camera's default render layer.")
+			return
 		if not bool(crew_actor.get_meta("construction_site_bounds_enabled", false)):
 			_fail("Every construction worker must have hard bounds derived from the pinned flag rectangle.")
 			return
@@ -354,6 +357,17 @@ func _run_test() -> void:
 
 	print("CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS")
 	quit()
+
+
+func _worker_renderables_visible(node: Node) -> bool:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		if not geometry.visible or geometry.layers != 1:
+			return false
+	for child in node.get_children():
+		if not _worker_renderables_visible(child):
+			return false
+	return true
 
 
 func _fail(message: String) -> void:
