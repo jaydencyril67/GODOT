@@ -1741,6 +1741,7 @@ func _run_test_body() -> void:
 	await physics_frame
 	await process_frame
 	RenderingServer.force_sync()
+	print("[CampusSmoke] orphan_nodes_after_cached_release=%d" % Node.get_orphan_node_ids().size())
 	cached_campus_scene = null
 	cache.call("remove_generated_scene_snapshot", "company-campus-smoke-snapshot")
 
@@ -1750,6 +1751,8 @@ func _run_test_body() -> void:
 	await physics_frame
 	await process_frame
 	RenderingServer.force_sync()
+	print("[CampusSmoke] orphan_nodes_after_live_release=%d" % Node.get_orphan_node_ids().size())
+	Node.print_orphan_nodes()
 	campus_scene = null
 
 
