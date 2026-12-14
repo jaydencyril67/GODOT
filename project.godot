@@ -21,7 +21,6 @@ boot_splash/image="res://assets/splash/digital_world_mobiles_splash.png"
 
 [autoload]
 SmartCache="*res://scripts/core/digital_world_cache.gd"
-
 [display]
 
 window/size/mode=3
