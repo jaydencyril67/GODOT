@@ -154,7 +154,10 @@ func _capture_generated_scene_node_references(root: Node) -> Dictionary:
 	var captured: Dictionary = {}
 	for property_info in root.get_property_list():
 		var property_name := str(property_info.get("name", ""))
+		var property_type := int(property_info.get("type", TYPE_NIL))
 		if property_name.is_empty() or property_name in ["script", "owner", "multiplayer", "process_thread_group"]:
+			continue
+		if property_type not in [TYPE_OBJECT, TYPE_ARRAY, TYPE_DICTIONARY]:
 			continue
 		var encoded := _encode_generated_scene_node_references(root.get(property_name), root)
 		if bool(encoded["contains_nodes"]):
@@ -165,7 +168,7 @@ func _capture_generated_scene_node_references(root: Node) -> Dictionary:
 func restore_generated_scene_node_references(root: Node) -> int:
 	if not is_instance_valid(root):
 		return 0
-	var captured: Variant = root.get_meta("digital_world_cached_node_references", {})
+	var captured: Variant = root.get_meta("digital_world_cached_node_references") if root.has_meta("digital_world_cached_node_references") else {}
 	if not captured is Dictionary:
 		return 0
 	var restored_count := 0
@@ -203,7 +206,7 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 	if key.is_empty() or not is_instance_valid(root) or cache_version < 1:
 		return false
 
-	var previous_metadata: Variant = root.get_meta("digital_world_cached_node_references", null)
+	var previous_metadata: Variant = root.get_meta("digital_world_cached_node_references") if root.has_meta("digital_world_cached_node_references") else null
 	var captured_node_references := _capture_generated_scene_node_references(root)
 	root.set_meta("digital_world_cached_node_references", captured_node_references)
 
