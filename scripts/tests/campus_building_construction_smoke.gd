@@ -1,0 +1,147 @@
+extends SceneTree
+
+const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
+const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
+
+const START_DATE_UNIX := 1577836800.0
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	if not is_equal_approx(BuildingConstructionScheduleScript.get_duration_days(15000), 30.0):
+		_fail("$15,000 must equal exactly 30 in-game construction days.")
+		return
+	if not is_equal_approx(BuildingConstructionScheduleScript.get_duration_days(30000), 60.0):
+		_fail("$30,000 must equal exactly 60 in-game construction days.")
+		return
+	if not is_equal_approx(BuildingConstructionScheduleScript.get_duration_days(700000), 1400.0):
+		_fail("$700,000 must equal exactly 1,400 in-game construction days.")
+		return
+	if not is_equal_approx(BuildingConstructionScheduleScript.get_duration_days(1000000), 2000.0):
+		_fail("$1,000,000 must equal exactly 2,000 in-game construction days.")
+		return
+	if not is_equal_approx(
+		BuildingConstructionScheduleScript.get_progress(START_DATE_UNIX, 30.0, START_DATE_UNIX + 15.0 * 86400.0),
+		0.5
+	):
+		_fail("The schedule must use elapsed in-game calendar days to calculate construction progress.")
+		return
+
+	var world := Node3D.new()
+	world.name = "CampusBuildingConstructionSmokeWorld"
+	root.add_child(world)
+	var manager = CampusBuildingConstructionManagerScript.new() as Node3D
+	manager.name = "CampusBuildingConstructionManager"
+	world.add_child(manager)
+	manager.call("configure", world)
+
+	var configuration := {
+		"floor_count": 1,
+		"rooms_per_floor": 4,
+		"building_width_metres": 24,
+		"building_depth_metres": 20,
+		"door_type": "Push/Pull",
+		"door_design": "Metal",
+		"building_body_type": "Conventional Body",
+		"balcony_enabled": false,
+		"stairs_enabled": false,
+		"elevators_enabled": false,
+		"staircase_count": 0,
+		"elevator_count": 0,
+		"exterior_paint_color": "#C4C1B8",
+		"interior_paint_color": "#E5E1D8",
+		"exterior_paint_gradient_enabled": false,
+		"exterior_paint_gradient_color": "#536DFE",
+		"exterior_paint_gradient_direction": 0,
+		"interior_paint_gradient_enabled": false,
+		"interior_paint_gradient_color": "#536DFE",
+		"interior_paint_gradient_direction": 0,
+		"floor_design": "Square Grid",
+		"floor_color": "#C9C6BD",
+		"construction_spawn_workers": false
+	}
+	var project := {
+		"building_id": "SMOKE-001",
+		"payment_id": "SMOKE-001",
+		"plot_id": "LAND-01",
+		"configuration": configuration,
+		"total_building_cost": 15000,
+		"duration_days": 30.0,
+		"status": "construction_in_progress",
+		"construction_progress_percent": 0.0,
+		"started_at_game_date_unix": START_DATE_UNIX,
+		"completes_at_game_date_unix": START_DATE_UNIX + 30.0 * 86400.0,
+		"campus_position_x": 17.0,
+		"campus_position_y": 0.0,
+		"campus_position_z": -9.0,
+		"orientation_yaw": 0.65
+	}
+	manager.call("sync_projects", [project], START_DATE_UNIX)
+
+	var skeleton_root := manager.call("get_active_construction_root", "SMOKE-001") as Node3D
+	if not is_instance_valid(skeleton_root):
+		_fail("A confirmed in-progress project must create a campus construction skeleton.")
+		return
+	if skeleton_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(skeleton_root.rotation.y, 0.65):
+		_fail("The skeleton must use the confirmed placement centre and orientation.")
+		return
+	if float(skeleton_root.get_meta("configured_width_metres", 0.0)) != 24.0 or float(skeleton_root.get_meta("configured_depth_metres", 0.0)) != 20.0 or int(skeleton_root.get_meta("configured_floor_count", 0)) != 1:
+		_fail("The skeleton must follow the saved Worksite width, depth and floor count exactly.")
+		return
+	var skeleton_engine := skeleton_root.get_node_or_null("ConstructionSkeletonEngine")
+	if not is_instance_valid(skeleton_engine):
+		_fail("The campus construction root is missing its independent skeleton engine.")
+		return
+	var initial_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	if not bool(initial_snapshot.get("configured", false)) or not bool(initial_snapshot.get("temporary_geometry_only", false)):
+		_fail("The campus skeleton engine did not enter its temporary visual-only state.")
+		return
+	if not is_equal_approx(float(initial_snapshot.get("progress", -1.0)), 0.0):
+		_fail("Construction must begin at zero progress after the final pin confirmation.")
+		return
+	if manager.call("get_completed_building_root", "SMOKE-001") != null:
+		_fail("The finished building must remain hidden while the skeleton is under construction.")
+		return
+
+	manager.call("sync_projects", [project], START_DATE_UNIX + 15.0 * 86400.0)
+	var halfway_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	if not is_equal_approx(float(halfway_snapshot.get("progress", 0.0)), 0.5):
+		_fail("The skeleton progress must follow the elapsed 15 of 30 in-game days.")
+		return
+
+	project["status"] = "completed"
+	project["construction_progress_percent"] = 100.0
+	manager.call("sync_projects", [project], START_DATE_UNIX + 30.0 * 86400.0)
+	await process_frame
+	var completed_root := manager.call("get_completed_building_root", "SMOKE-001") as Node3D
+	if not is_instance_valid(completed_root):
+		_fail("At 100 percent, the existing Building Engine output must replace the temporary skeleton.")
+		return
+	if is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")):
+		_fail("The temporary skeleton must be removed after the finished building is generated.")
+		return
+	var finished_mesh := completed_root.find_child("TestBuilding01", true, false) as Node3D
+	if not is_instance_valid(finished_mesh):
+		_fail("The final campus building must be generated by the existing Test Factory building system.")
+		return
+	if int(completed_root.get_meta("building_engine_floor_count", 0)) != 1:
+		_fail("The finished building must retain the configured floor count.")
+		return
+	if completed_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(completed_root.rotation.y, 0.65):
+		_fail("The finished building must occupy the exact confirmed campus placement.")
+		return
+	if not bool(completed_root.get_meta("finished_building_visible_after_construction", false)):
+		_fail("The completed building must be marked as revealed only after construction.")
+		return
+
+	print("CAMPUS_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS")
+	quit(0)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	print("CAMPUS_BUILDING_CONSTRUCTION_SMOKE_TEST: FAIL — " + message)
+	quit(1)

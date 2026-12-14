@@ -20,6 +20,7 @@ const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
+const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const STARTING_COMPANY_BALANCE := 900000000.0
@@ -91,6 +92,7 @@ var confirm_modal: CanvasLayer
 var game_date_unix := GAME_START_DATE_UNIX
 var game_clock_paused := false
 var research_update_elapsed_seconds := 0.0
+var building_construction_update_elapsed_seconds := 0.0
 var last_saved_game_day := -1
 var last_fence_manager_progress_step := -1
 var last_fence_dashboard_progress_step := -1
@@ -283,6 +285,10 @@ func _process(delta: float) -> void:
 		company_campus.call("update_fence_construction_clock", game_date_unix)
 		company_campus.call("update_owned_plot_gate_clock", game_date_unix)
 		company_campus.call("update_ground_construction_clock", game_date_unix)
+	building_construction_update_elapsed_seconds += delta
+	if building_construction_update_elapsed_seconds >= 0.25:
+		building_construction_update_elapsed_seconds = 0.0
+		_advance_building_construction_schedule()
 	var current_day := floori(game_date_unix / 86400.0)
 	var current_month := _get_game_month_key(game_date_unix)
 	if current_month != previous_month:
@@ -761,6 +767,7 @@ func _show_home_scene() -> void:
 	campus.call("configure_fence_upgrade_state", int(career.get("fence_level", 1)), career.get("pending_fence_upgrade", {}), game_date_unix, int(career.get("fence_section_index", 0)))
 	campus.call("configure_owned_plot_gate_state", career.get("owned_plot_gates", {}), career.get("pending_owned_plot_gate", {}), game_date_unix)
 	campus.call("configure_ground_upgrade_state", career.get("land_parcels", []), career.get("pending_ground_upgrade", {}), game_date_unix)
+	campus.call("configure_building_construction_state", career.get("campus_buildings", []), game_date_unix)
 	campus.connect("setup_progress", Callable(self, "_update_campus_startup_loading"))
 	campus.connect("setup_completed", Callable(self, "_on_company_campus_setup_completed"))
 	campus.connect("building_placement_alert_requested", Callable(self, "_on_building_placement_alert_requested"))
@@ -1639,21 +1646,137 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 	if not (pending_value is Dictionary) or pending_value.is_empty():
 		return
 	var payment_record: Dictionary = pending_value.duplicate(true)
-	if str(payment_record.get("payment_id", "")) != payment_id:
+	if str(payment_record.get("payment_id", "")) != payment_id or str(payment_record.get("status", "")) != "placement_in_progress":
 		return
+
+	var configuration: Dictionary = configuration_value.duplicate(true) if configuration_value is Dictionary else {}
+	if configuration.is_empty():
+		var saved_configuration_value: Variant = payment_record.get("configuration", {})
+		if saved_configuration_value is Dictionary:
+			configuration = saved_configuration_value.duplicate(true)
+	if configuration.is_empty():
+		_show_notice("BUILDING CONFIGURATION MISSING", "The confirmed footprint has no saved Building Worksite configuration. Construction was not started.")
+		return
+	var paid_amount := maxi(0, int(payment_record.get("paid_amount", configuration.get("building_total_cost", 0))))
+	var duration_days := BuildingConstructionScheduleScript.get_duration_days(paid_amount)
+	if paid_amount <= 0 or duration_days <= 0.0:
+		_show_notice("BUILDING CONSTRUCTION UNAVAILABLE", "The confirmed building does not have a valid paid total cost. Construction was not started.")
+		return
+
+	var placement_position := _get_building_placement_centre(placement)
+	var project_record := {
+		"building_id": payment_id,
+		"payment_id": payment_id,
+		"plot_id": str(placement.get("plot_id", "")),
+		"entrance_wall": str(placement.get("entrance_wall", "")),
+		"configuration": configuration.duplicate(true),
+		"total_building_cost": paid_amount,
+		"duration_days": duration_days,
+		"duration_rate_cost_usd": 15000,
+		"duration_rate_days": 30,
+		"status": "construction_in_progress",
+		"construction_progress_percent": 0.0,
+		"construction_days_elapsed": 0.0,
+		"construction_days_remaining": duration_days,
+		"started_at_game_date_unix": game_date_unix,
+		"completes_at_game_date_unix": game_date_unix + duration_days * 86400.0,
+		"placement_confirmed_at": Time.get_datetime_string_from_system(true),
+		"campus_position_x": placement_position.x,
+		"campus_position_y": placement_position.y,
+		"campus_position_z": placement_position.z,
+		"orientation_yaw": float(placement.get("orientation_yaw", 0.0))
+	}
+
+	var previous_projects_value: Variant = career.get("campus_buildings", [])
+	var previous_projects: Array = previous_projects_value.duplicate(true) if previous_projects_value is Array else []
+	var next_projects := previous_projects.duplicate(true)
+	var existing_project_index := -1
+	for index in range(next_projects.size()):
+		var existing_value: Variant = next_projects[index]
+		if existing_value is Dictionary and str(existing_value.get("building_id", "")) == payment_id:
+			existing_project_index = index
+			break
+	if existing_project_index >= 0:
+		next_projects[existing_project_index] = project_record.duplicate(true)
+	else:
+		next_projects.append(project_record.duplicate(true))
+
 	var previous_last_payment: Variant = career.get("last_building_payment", {})
-	payment_record["status"] = "placement_confirmed"
+	payment_record["status"] = "construction_in_progress"
 	payment_record["confirmed_plot_id"] = str(placement.get("plot_id", ""))
 	payment_record["confirmed_entrance_wall"] = str(placement.get("entrance_wall", ""))
-	payment_record["placement_confirmed_at"] = Time.get_datetime_string_from_system(true)
+	payment_record["placement_confirmed_at"] = project_record["placement_confirmed_at"]
+	payment_record["construction_duration_days"] = duration_days
+	payment_record["construction_started_at_game_date_unix"] = game_date_unix
+	payment_record["construction_completes_at_game_date_unix"] = project_record["completes_at_game_date_unix"]
+	payment_record["construction_project_id"] = payment_id
+
+	career["campus_buildings"] = next_projects
 	career["pending_building_payment"] = {}
 	career["last_building_payment"] = payment_record
 	if not _save_career():
+		career["campus_buildings"] = previous_projects
 		career["pending_building_payment"] = pending_value
 		if previous_last_payment is Dictionary:
 			career["last_building_payment"] = previous_last_payment
 		else:
 			career.erase("last_building_payment")
+		_show_notice("CONSTRUCTION NOT SAVED", "The flag placement is confirmed, but the construction schedule could not be saved. Your payment remains recorded; reopen the campus to retry the saved placement.")
+		return
+
+	if is_instance_valid(company_campus):
+		var started := bool(company_campus.call("start_building_construction", project_record))
+		if not started:
+			_show_notice("CONSTRUCTION QUEUED", "Your building schedule was saved, but its temporary construction frame could not be prepared in this session. It will be restored from your saved project when the campus loads again.")
+	_update_home_status_bar()
+
+
+func _get_building_placement_centre(placement: Dictionary) -> Vector3:
+	var corners_value: Variant = placement.get("corners", [])
+	if corners_value is Array:
+		var centre := Vector3.ZERO
+		var corner_count := 0
+		for corner_value in corners_value:
+			if corner_value is Vector3:
+				centre += corner_value
+				corner_count += 1
+		if corner_count >= 4:
+			return centre / float(corner_count)
+	var origin_value: Variant = placement.get("origin", Vector3.ZERO)
+	return origin_value if origin_value is Vector3 else Vector3.ZERO
+
+
+func _advance_building_construction_schedule() -> void:
+	var projects_value: Variant = career.get("campus_buildings", [])
+	if not (projects_value is Array) or projects_value.is_empty():
+		return
+	var projects: Array = []
+	var any_completed := false
+	for project_value in projects_value:
+		if not (project_value is Dictionary):
+			continue
+		var project: Dictionary = project_value.duplicate(true)
+		if str(project.get("status", "")) == "construction_in_progress":
+			var duration_days := maxf(float(project.get("duration_days", 0.0)), 0.0)
+			var started_at := float(project.get("started_at_game_date_unix", game_date_unix))
+			var elapsed_days := maxf((game_date_unix - started_at) / 86400.0, 0.0)
+			var progress := clampf(elapsed_days / maxf(duration_days, 0.0001), 0.0, 1.0)
+			project["construction_progress_percent"] = progress * 100.0
+			project["construction_days_elapsed"] = minf(elapsed_days, duration_days)
+			project["construction_days_remaining"] = maxf(duration_days - elapsed_days, 0.0)
+			if progress >= 1.0:
+				project["status"] = "completed"
+				project["construction_progress_percent"] = 100.0
+				project["construction_days_remaining"] = 0.0
+				project["completed_at_game_date_unix"] = game_date_unix
+				project["construction_completed_at"] = Time.get_datetime_string_from_system(true)
+				any_completed = true
+		projects.append(project)
+	career["campus_buildings"] = projects
+	if is_instance_valid(company_campus):
+		company_campus.call("update_building_construction_state", projects, game_date_unix)
+	if any_completed:
+		_save_career()
 
 
 func _return_from_project_dashboard() -> void:

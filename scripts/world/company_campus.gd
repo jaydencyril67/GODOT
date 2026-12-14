@@ -24,6 +24,7 @@ const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_l
 const FenceGeometryScript = preload("res://scripts/world/fence_geometry.gd")
 const TrackedExcavatorScene: PackedScene = preload("res://assets/machinery/tracked_excavator.glb")
 const TelehandlerScene: PackedScene = preload("res://assets/machinery/telehandler.glb")
+const CampusBuildingConstructionManagerScript = preload("res://scripts/world/campus_building_construction_manager.gd")
 
 const CAMPUS_WIDTH := 800.0
 const CAMPUS_DEPTH := 600.0
@@ -158,6 +159,9 @@ var world_touch_dragging := false
 var mouse_look_start_position := Vector2.ZERO
 var mouse_look_dragging := false
 var building_placement_manager: Node
+var building_construction_manager: Node3D
+var _configured_building_projects: Array = []
+var _configured_building_game_date_unix := 1577836800.0
 var building_placement_hint_label: Label
 var last_campus_building_placement: Dictionary = {}
 var overlay_root: Control
@@ -501,6 +505,8 @@ func _ready() -> void:
 	_synchronize_plot_grass_chunks_with_ground_surfaces()
 	setup_progress.emit("Setting up first-person campus controls", 100.0)
 	set_meta("campus_generation_complete", true)
+	if not _configured_building_projects.is_empty():
+		_ensure_building_construction_manager()
 	setup_completed.emit()
 
 
@@ -1298,6 +1304,66 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 	clear_building_placement_status()
 	building_placement_confirmed.emit(last_campus_building_placement.duplicate(true))
 
+
+func configure_building_construction_state(projects: Array, game_date_unix: float) -> void:
+	_configured_building_projects.clear()
+	for project_value in projects:
+		if project_value is Dictionary:
+			_configured_building_projects.append(project_value.duplicate(true))
+	_configured_building_game_date_unix = game_date_unix
+	if bool(get_meta("campus_generation_complete", false)):
+		_ensure_building_construction_manager()
+
+
+func start_building_construction(project: Dictionary) -> bool:
+	var project_id := str(project.get("building_id", project.get("payment_id", ""))).strip_edges()
+	if project_id.is_empty():
+		return false
+	var replaced := false
+	for index in range(_configured_building_projects.size()):
+		var existing: Dictionary = _configured_building_projects[index]
+		if str(existing.get("building_id", existing.get("payment_id", ""))) == project_id:
+			_configured_building_projects[index] = project.duplicate(true)
+			replaced = true
+			break
+	if not replaced:
+		_configured_building_projects.append(project.duplicate(true))
+	if not bool(get_meta("campus_generation_complete", false)):
+		return true
+	if not _ensure_building_construction_manager():
+		return false
+	building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
+	return (
+		is_instance_valid(building_construction_manager.call("get_active_construction_root", project_id))
+		or is_instance_valid(building_construction_manager.call("get_completed_building_root", project_id))
+	)
+
+
+func update_building_construction_state(projects: Array, game_date_unix: float) -> void:
+	_configured_building_projects.clear()
+	for project_value in projects:
+		if project_value is Dictionary:
+			_configured_building_projects.append(project_value.duplicate(true))
+	_configured_building_game_date_unix = game_date_unix
+	if not _configured_building_projects.is_empty() and bool(get_meta("campus_generation_complete", false)):
+		_ensure_building_construction_manager()
+	elif is_instance_valid(building_construction_manager):
+		building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
+
+
+func _ensure_building_construction_manager() -> bool:
+	if not bool(get_meta("campus_generation_complete", false)):
+		return false
+	if not is_instance_valid(building_construction_manager):
+		building_construction_manager = CampusBuildingConstructionManagerScript.new() as Node3D
+		if not is_instance_valid(building_construction_manager):
+			return false
+		building_construction_manager.name = "CampusBuildingConstructionManager"
+		add_child(building_construction_manager)
+		building_construction_manager.call("configure", self)
+	if not _configured_building_projects.is_empty():
+		building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
+	return true
 
 func _build_environment_batched() -> void:
 	var world_environment := WorldEnvironment.new()

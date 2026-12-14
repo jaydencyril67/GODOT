@@ -1,0 +1,226 @@
+extends Node3D
+## Owns campus construction visuals and the final handoff to the existing
+## Building Engine output. It never modifies an already-finished building.
+
+const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
+const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
+
+const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
+const PROGRESS_UPDATE_EPSILON := 0.0005
+
+var _campus: Node3D
+var _active_construction_roots: Dictionary = {}
+var _completed_building_roots: Dictionary = {}
+var _last_applied_progress: Dictionary = {}
+
+
+func configure(campus: Node3D) -> void:
+	_campus = campus
+	set_meta("campus_building_construction_manager", true)
+	set_meta("finished_building_mutation_enabled", false)
+
+
+func sync_projects(projects: Array, current_game_date_unix: float) -> void:
+	var live_project_ids: Dictionary = {}
+	for project_value in projects:
+		if not (project_value is Dictionary):
+			continue
+		var project: Dictionary = project_value.duplicate(true)
+		var project_id := str(project.get("building_id", project.get("payment_id", ""))).strip_edges()
+		if project_id.is_empty():
+			continue
+		var status := str(project.get("status", ""))
+		if status != "construction_in_progress" and status != "completed":
+			continue
+		live_project_ids[project_id] = true
+		var progress := _get_project_progress(project, current_game_date_unix)
+		if status == "completed" or progress >= 1.0:
+			if _ensure_completed_building(project):
+				_remove_active_construction(project_id)
+		else:
+			if _ensure_active_construction(project):
+				_apply_progress(project_id, progress)
+
+	for project_id_value in _active_construction_roots.keys():
+		var project_id := str(project_id_value)
+		if not live_project_ids.has(project_id):
+			_remove_active_construction(project_id)
+	for project_id_value in _completed_building_roots.keys():
+		var project_id := str(project_id_value)
+		if not live_project_ids.has(project_id):
+			_remove_completed_building(project_id)
+
+	set_meta("active_construction_count", _active_construction_roots.size())
+	set_meta("completed_building_count", _completed_building_roots.size())
+
+
+func get_active_construction_root(project_id: String) -> Node3D:
+	return _active_construction_roots.get(project_id) as Node3D
+
+
+func get_completed_building_root(project_id: String) -> Node3D:
+	return _completed_building_roots.get(project_id) as Node3D
+
+
+func _get_project_progress(project: Dictionary, current_game_date_unix: float) -> float:
+	if str(project.get("status", "")) == "completed":
+		return 1.0
+	var duration_days := maxf(float(project.get("duration_days", 0.0)), 0.0)
+	var started_at := float(project.get("started_at_game_date_unix", current_game_date_unix))
+	if duration_days > 0.0:
+		var elapsed_days := maxf((current_game_date_unix - started_at) / 86400.0, 0.0)
+		return clampf(elapsed_days / duration_days, 0.0, 1.0)
+	return clampf(float(project.get("construction_progress_percent", 0.0)) / 100.0, 0.0, 1.0)
+
+
+func _get_project_suffix(project_id: String) -> String:
+	return project_id.replace("-", "_").replace(":", "_").replace("/", "_")
+
+
+func _get_project_configuration(project: Dictionary) -> Dictionary:
+	var value: Variant = project.get("configuration", {})
+	return value.duplicate(true) if value is Dictionary else {}
+
+
+func _get_project_position(project: Dictionary) -> Vector3:
+	return Vector3(
+		float(project.get("campus_position_x", 0.0)),
+		float(project.get("campus_position_y", 0.0)),
+		float(project.get("campus_position_z", 0.0))
+	)
+
+
+func _get_project_yaw(project: Dictionary) -> float:
+	return float(project.get("orientation_yaw", 0.0))
+
+
+func _ensure_active_construction(project: Dictionary) -> bool:
+	var project_id := str(project.get("building_id", project.get("payment_id", "")))
+	if _active_construction_roots.has(project_id):
+		return is_instance_valid(_active_construction_roots[project_id])
+	if _completed_building_roots.has(project_id):
+		return false
+
+	var configuration := _get_project_configuration(project)
+	if configuration.is_empty():
+		push_error("[CampusConstruction] The saved building configuration is missing for " + project_id)
+		return false
+
+	var width := float(configuration.get("building_width_metres", 10.0))
+	var depth := float(configuration.get("building_depth_metres", 10.0))
+	var floor_count := int(configuration.get("floor_count", 1))
+	if width < 10.0 or depth < 10.0 or floor_count < 1:
+		push_error("[CampusConstruction] Invalid saved building dimensions for " + project_id)
+		return false
+
+	var construction_root := Node3D.new()
+	construction_root.name = "Construction_Skeleton_" + _get_project_suffix(project_id)
+	construction_root.position = _get_project_position(project)
+	construction_root.rotation.y = _get_project_yaw(project)
+	construction_root.set_meta("building_construction_project_id", project_id)
+	construction_root.set_meta("temporary_construction_only", true)
+	construction_root.set_meta("finished_building_mutation_enabled", false)
+	add_child(construction_root)
+
+	var skeleton_engine := ConstructionSkeletonEngineScript.new() as Node3D
+	skeleton_engine.name = "ConstructionSkeletonEngine"
+	construction_root.add_child(skeleton_engine)
+	var configured := bool(skeleton_engine.call("configure_from_snapshot", {
+		"width_m": width,
+		"depth_m": depth,
+		"floor_count": floor_count,
+		"floor_height_m": FLOOR_TO_FLOOR_HEIGHT_METRES,
+		"spawn_workers": bool(configuration.get("construction_spawn_workers", true))
+	}))
+	if not configured:
+		construction_root.free()
+		push_error("[CampusConstruction] The skeleton engine rejected the saved Worksite configuration for " + project_id)
+		return false
+
+	construction_root.set_meta("configured_width_metres", width)
+	construction_root.set_meta("configured_depth_metres", depth)
+	construction_root.set_meta("configured_floor_count", floor_count)
+	construction_root.set_meta("construction_duration_days", float(project.get("duration_days", 0.0)))
+	_active_construction_roots[project_id] = construction_root
+	_last_applied_progress[project_id] = -1.0
+	return true
+
+
+func _apply_progress(project_id: String, progress: float) -> void:
+	var construction_root := _active_construction_roots.get(project_id) as Node3D
+	if not is_instance_valid(construction_root):
+		return
+	var previous_progress := float(_last_applied_progress.get(project_id, -1.0))
+	if previous_progress >= 0.0 and absf(progress - previous_progress) < PROGRESS_UPDATE_EPSILON:
+		return
+	var skeleton_engine := construction_root.get_node_or_null("ConstructionSkeletonEngine")
+	if not is_instance_valid(skeleton_engine):
+		return
+	skeleton_engine.call("set_progress", progress)
+	construction_root.set_meta("construction_progress_percent", progress * 100.0)
+	_last_applied_progress[project_id] = progress
+
+
+func _ensure_completed_building(project: Dictionary) -> bool:
+	var project_id := str(project.get("building_id", project.get("payment_id", "")))
+	if _completed_building_roots.has(project_id):
+		return is_instance_valid(_completed_building_roots[project_id])
+
+	var configuration := _get_project_configuration(project)
+	if configuration.is_empty():
+		push_error("[CampusConstruction] Cannot reveal a finished building without its saved Worksite configuration: " + project_id)
+		return false
+
+	var finished_factory := TestFactoryScene.instantiate() as Node3D
+	if not is_instance_valid(finished_factory):
+		push_error("[CampusConstruction] The existing building generator scene could not be instantiated for " + project_id)
+		return false
+	finished_factory.name = "CampusBuilding_" + _get_project_suffix(project_id)
+	finished_factory.set_meta("building_preview_mode", true)
+	finished_factory.set_meta("campus_completed_building", true)
+	finished_factory.set_meta("building_construction_project_id", project_id)
+	finished_factory.set_meta("finished_building_mesh_mutated_by_construction", false)
+	add_child(finished_factory)
+
+	var building_engine = BuildingEngineScript.new()
+	var apply_result: Dictionary = building_engine.apply_configuration(finished_factory, configuration)
+	if not bool(apply_result.get("ok", false)):
+		var message := str(apply_result.get("error", "The Building Engine rejected the saved configuration."))
+		finished_factory.free()
+		push_error("[CampusConstruction] Finished building generation failed for %s: %s" % [project_id, message])
+		return false
+
+	var finished_mesh := finished_factory.find_child("TestBuilding01", true, false) as Node3D
+	if not is_instance_valid(finished_mesh):
+		finished_factory.free()
+		push_error("[CampusConstruction] The Building Engine did not produce its finished TestBuilding01 mesh for " + project_id)
+		return false
+
+	finished_factory.position = _get_project_position(project)
+	finished_factory.rotation.y = _get_project_yaw(project)
+	finished_factory.set_meta("campus_plot_id", str(project.get("plot_id", "")))
+	finished_factory.set_meta("building_total_cost", int(project.get("total_building_cost", 0)))
+	finished_factory.set_meta("building_duration_days", float(project.get("duration_days", 0.0)))
+	finished_factory.set_meta("finished_building_visible_after_construction", true)
+	finished_factory.set_meta("building_footprint_metres", Vector2(
+		float(configuration.get("building_width_metres", 0.0)),
+		float(configuration.get("building_depth_metres", 0.0))
+	))
+	_completed_building_roots[project_id] = finished_factory
+	return true
+
+
+func _remove_active_construction(project_id: String) -> void:
+	var construction_root := _active_construction_roots.get(project_id) as Node3D
+	if is_instance_valid(construction_root):
+		construction_root.queue_free()
+	_active_construction_roots.erase(project_id)
+	_last_applied_progress.erase(project_id)
+
+
+func _remove_completed_building(project_id: String) -> void:
+	var finished_factory := _completed_building_roots.get(project_id) as Node3D
+	if is_instance_valid(finished_factory):
+		finished_factory.queue_free()
+	_completed_building_roots.erase(project_id)

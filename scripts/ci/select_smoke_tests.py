@@ -35,6 +35,7 @@ ALL_TEST_JOBS = (
     "api-client-session-smoke",
     "human-factory-native-animation-smoke",
     "construction-skeleton-engine-smoke",
+    "building-construction-integration-smoke",
 )
 
 # A single subsystem change can affect more than one regression test.
@@ -235,6 +236,17 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/world/worker_human_motion_layer.gd",
         "assets/characters/realistic/Worker.glb",
     ),
+    "building-construction-integration-smoke": (
+        "scripts/world/building_construction_schedule.gd",
+        "scripts/world/campus_building_construction_manager.gd",
+        "scripts/world/company_campus.gd",
+        "scripts/world/construction_skeleton_engine.gd",
+        "scripts/world/building_engine.gd",
+        "scripts/world/test_factory.gd",
+        "scripts/digitalworld_game.gd",
+        "scenes/test_factory.tscn",
+        "scripts/tests/campus_building_construction_smoke.gd",
+    ),
     "human-factory-native-animation-smoke": (
         "scripts/world/human_factory.gd",
         "scenes/human_factory.tscn",
@@ -428,7 +440,19 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/world/construction_skeleton_engine.gd"],
-            {"construction-skeleton-engine-smoke"},
+            {"construction-skeleton-engine-smoke", "building-construction-integration-smoke"},
+        ),
+        (
+            ["scripts/world/campus_building_construction_manager.gd", "scripts/world/building_construction_schedule.gd", "scripts/tests/campus_building_construction_smoke.gd"],
+            {"building-construction-integration-smoke"},
+        ),
+        (
+            ["scripts/world/company_campus.gd"],
+            {"company-campus-smoke", "building-construction-integration-smoke"},
+        ),
+        (
+            ["scripts/digitalworld_game.gd"],
+            {"building-construction-integration-smoke"},
         ),
         (
             ["scripts/tests/construction_skeleton_engine_smoke.gd"],
