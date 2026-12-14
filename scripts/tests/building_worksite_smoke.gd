@@ -325,7 +325,7 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
 		_fail("Building settings must use the Phone Creation-style scrollable configuration stack.")
 		return
-		if component_grid.columns != 2 or component_grid.get_child_count() != 13 or component_grid.get_child(component_grid.get_child_count() - 1) != create_button or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
+	if component_grid.columns != 2 or component_grid.get_child_count() != 13 or component_grid.get_child(component_grid.get_child_count() - 1) != create_button or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
 		_fail("All twelve building settings must be followed by the Create Building action in the two-column grid.")
 		return
 	var initial_crew_cost := int(worksite.get_meta("building_total_cost", -1))
