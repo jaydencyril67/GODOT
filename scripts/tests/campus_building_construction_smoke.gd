@@ -126,10 +126,17 @@ func _run_test() -> void:
 	var initial_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
 	if bool(initial_snapshot.get("worker_loading", false)):
 		await workers_ready_signal
+	await process_frame
 	var worker_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
 	var expected_project_worker_count := int(skeleton_root.get_meta("configured_worker_count", 0))
 	if int(worker_snapshot.get("worker_count", 0)) != expected_project_worker_count or str(worker_snapshot.get("worker_asset_status", "")) != "ready":
 		_fail("Every confirmed campus building project must spawn its complete realistic construction crew; worker snapshot: %s" % str(worker_snapshot))
+		return
+	if not bool(skeleton_root.get_meta("construction_worker_load_complete", false)) or str(skeleton_root.get_meta("construction_worker_status", "")) != "ready":
+		_fail("The campus manager must receive and publish each project's worker-ready result.")
+		return
+	if int(worker_snapshot.get("worker_visible_count", 0)) != expected_project_worker_count or int(worker_snapshot.get("worker_model_visible_count", 0)) != expected_project_worker_count:
+		_fail("Every campus project's spawned construction crew and imported human models must be visible; worker snapshot: %s" % str(worker_snapshot))
 		return
 	var worker_footprint_audit: Dictionary = skeleton_engine.call("get_footprint_containment_report")
 	if not bool(worker_footprint_audit.get("inside", false)) or int(worker_footprint_audit.get("audited_worker_count", 0)) != expected_project_worker_count:
@@ -168,9 +175,14 @@ func _run_test() -> void:
 	var second_worker_initial_snapshot: Dictionary = second_engine.call("get_snapshot")
 	if bool(second_worker_initial_snapshot.get("worker_loading", false)):
 		await second_workers_ready_signal
+	await process_frame
 	var second_worker_snapshot: Dictionary = second_engine.call("get_snapshot")
-	if int(second_worker_snapshot.get("worker_count", 0)) != int(second_skeleton.get_meta("configured_worker_count", 0)) or str(second_worker_snapshot.get("worker_asset_status", "")) != "ready":
+	var second_expected_worker_count := int(second_skeleton.get_meta("configured_worker_count", 0))
+	if int(second_worker_snapshot.get("worker_count", 0)) != second_expected_worker_count or str(second_worker_snapshot.get("worker_asset_status", "")) != "ready":
 		_fail("Simultaneous campus projects must each spawn a complete independent realistic crew; second crew: %s" % str(second_worker_snapshot))
+		return
+	if not bool(second_skeleton.get_meta("construction_worker_load_complete", false)) or int(second_skeleton.get_meta("construction_worker_visible_count", 0)) != second_expected_worker_count or int(second_skeleton.get_meta("construction_worker_model_visible_count", 0)) != second_expected_worker_count:
+		_fail("Every simultaneous campus project must independently publish a complete, visible worker crew.")
 		return
 	if not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")) or not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-002")) or int(manager.get_meta("active_construction_count", 0)) != 2:
 		_fail("Two separate campus buildings must run their own construction crews at the same time.")
