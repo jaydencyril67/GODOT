@@ -11,20 +11,21 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	await _run_test_body()
-	# Smoke tests create a large number of render and physics instances. Free
-	# both campus roots and wait for their dependent managers to unregister before exit.
+	# Defer destruction so Godot can finish the current frame's render/physics
+	# submissions before the large generated trees release their server RIDs.
+	var cleanup_nodes: Array[Node] = []
 	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke", "SmartCache_Campus_Smoke"]:
 		var leftover := root.get_node_or_null(node_name)
 		if is_instance_valid(leftover):
-			leftover.free()
-		if root.get_node_or_null(node_name) != null:
-			_fail("The campus smoke test left a generated root attached during shutdown: " + node_name)
-	# Flush queued renderer commands after the generated scene trees are freed.
-	RenderingServer.force_sync()
+			cleanup_nodes.append(leftover)
+			leftover.queue_free()
 	await process_frame
 	await physics_frame
 	await process_frame
 	RenderingServer.force_sync()
+	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke", "SmartCache_Campus_Smoke"]:
+		if root.get_node_or_null(node_name) != null:
+			_fail("The campus smoke test left a generated root attached during shutdown: " + node_name)
 	quit(1 if _test_failed else 0)
 
 
