@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const TestFactoryScene = preload("res://scenes/building_runtime.tscn")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
 const CEILING_PLANE_JOIN_TOLERANCE_METRES := 0.003
 
@@ -367,7 +367,7 @@ func _run_test_factory_test() -> void:
 	var game_source := game_file.get_as_text()
 	game_file.close()
 
-	var factory_script_file := FileAccess.open("res://scripts/world/test_factory.gd", FileAccess.READ)
+	var factory_script_file := FileAccess.open("res://scripts/world/building_runtime.gd", FileAccess.READ)
 	if factory_script_file == null:
 		_fail("The Test Factory source could not be inspected for collision regressions.")
 		return
@@ -395,7 +395,7 @@ func _run_test_factory_test() -> void:
 	if factory_source.count("_append_generated_window_frames(window_frame_geometry, unit_box, 1,") != 2:
 		_fail("Both short-elevation window frames must be generated through the shared room-aligned frame system.")
 		return
-	var elevator_script_file := FileAccess.open("res://scripts/world/test_factory_elevator_system.gd", FileAccess.READ)
+	var elevator_script_file := FileAccess.open("res://scripts/world/building_elevator_system.gd", FileAccess.READ)
 	if elevator_script_file == null:
 		_fail("The passenger elevator controller script is missing.")
 		return
@@ -418,22 +418,11 @@ func _run_test_factory_test() -> void:
 		_fail("The continuous building-body and standard curtain-wall collision must remain, together with the original ramp-based stair collision; entrance infills must not use duplicate colliders.")
 		return
 
-	if not game_source.contains("LandingTestFactoryButton") or not game_source.contains('test_factory_button.set_meta("requires_account", false)'):
-		_fail("The landing page must expose Test Factory as an account-free action.")
+	if game_source.contains("LandingTestFactoryButton") or game_source.contains("TEST_FACTORY_SCENE_PATH") or game_source.contains("func _open_test_factory() -> void:"):
+		_fail("The standalone Test Factory destination must be retired; building design must flow into the campus.")
 		return
-	if not game_source.contains("func _open_test_factory() -> void:"):
-		_fail("The landing-page Test Factory button has no open handler.")
-		return
-	var open_start := game_source.find("func _open_test_factory() -> void:")
-	var open_end := game_source.find("\n\nfunc ", open_start + 1)
-	if open_start < 0:
-		_fail("The Test Factory routing function could not be isolated.")
-		return
-	if open_end < 0:
-		open_end = game_source.length()
-	var open_function := game_source.substr(open_start, open_end - open_start)
-	if open_function.contains("login") or open_function.contains("account"):
-		_fail("The Test Factory entrypoint must not request login or account state.")
+	if not game_source.contains("func _open_company_campus() -> void:") and not game_source.contains("COMPANY_CAMPUS_SCENE_PATH"):
+		_fail("The production campus destination must remain available after retiring Test Factory.")
 		return
 	if game_source.contains("building_factory"):
 		_fail("The retired Building Factory must have no remaining main-router references.")
