@@ -98,6 +98,13 @@ func _run_test() -> void:
 	if persisted_scene == null:
 		_fail("The generated scene snapshot did not restore through a fresh cache manager.")
 		return
+	if restarted_cache.needs_runtime_refresh(scope, snapshot):
+		_fail("Unchanged refresh signatures did not survive a fresh cache manager.")
+		return
+	if not restarted_cache.needs_runtime_refresh(scope, {"balance": 1}):
+		_fail("Changed values were not detected after a fresh cache manager.")
+		return
+
 	var restored_root := persisted_scene.instantiate() as Node3D
 	if restored_root == null:
 		_fail("The persisted generated scene could not be instantiated.")
@@ -115,10 +122,23 @@ func _run_test() -> void:
 	if restarted_cache.load_generated_scene_snapshot(generated_key, generated_values, 4) != null:
 		_fail("A mismatched generated-scene cache version incorrectly reused an old snapshot.")
 		return
+
+	# Old releases tied generated-scene signatures to live values. Migrate those
+	# snapshots to the current structural signature without regenerating geometry.
+	var structural_values := {"layout_version": 7, "plot_count": 16}
+	if restarted_cache.load_generated_scene_snapshot(generated_key, structural_values, 3, true) == null:
+		_fail("A same-version legacy snapshot could not migrate to its structural signature.")
+		return
+	if restarted_cache.load_generated_scene_snapshot(generated_key, structural_values, 3) == null:
+		_fail("A migrated structural snapshot did not retain its new signature.")
+		return
+	if restarted_cache.load_generated_scene_snapshot(generated_key, generated_values, 3) != null:
+		_fail("Legacy dynamic values remained valid after structural signature migration.")
+		return
 	restarted_cache.remove_generated_scene_snapshot(generated_key)
 	restarted_cache.queue_free()
 
-	cache.clear_runtime_refresh_signatures()
+	restarted_cache.clear_runtime_refresh_signatures()
 	cache.clear_account_cache(user_key)
 	print("DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS")
 	quit()

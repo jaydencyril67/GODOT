@@ -11,6 +11,8 @@ const MAX_TOTAL_ASSET_BYTES := 96 * 1024 * 1024
 const ASSET_INDEX_PATH := CACHE_ROOT + "/assets/index.json"
 const GENERATED_SCENE_ROOT := CACHE_ROOT + "/generated"
 const GENERATED_SCENE_INDEX_PATH := GENERATED_SCENE_ROOT + "/index.json"
+const REFRESH_SIGNATURES_PATH := CACHE_ROOT + "/refresh_signatures.json"
+const REFRESH_SIGNATURE_SCHEMA := 1
 const MAX_GENERATED_SCENE_CACHE_BYTES := 256 * 1024 * 1024
 
 var _resources: Dictionary = {}
@@ -27,12 +29,13 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	_load_asset_index()
 	_load_generated_scene_index()
+	_load_refresh_signatures()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_asset_index()
-
+		_save_refresh_signatures()
 
 func load_packed_scene(path: String) -> PackedScene:
 	if path.is_empty():
@@ -92,22 +95,22 @@ func _touch_runtime_resource(path: String) -> void:
 func needs_runtime_refresh(scope: String, values: Variant) -> bool:
 	return scope.is_empty() or str(_refresh_signatures.get(scope, "")) != _signature(values)
 
-
 func mark_runtime_refreshed(scope: String, values: Variant) -> void:
-	if not scope.is_empty():
-		_refresh_signatures[scope] = _signature(values)
-
+	if scope.is_empty():
+		return
+	_refresh_signatures[scope] = _signature(values)
+	_save_refresh_signatures()
 
 func invalidate_runtime_refresh(scope: String) -> void:
+	if scope.is_empty():
+		return
 	_refresh_signatures.erase(scope)
-
+	_save_refresh_signatures()
 
 func clear_runtime_refresh_signatures() -> void:
 	_refresh_signatures.clear()
+	_save_refresh_signatures()
 
-
-# Generated scenes are packed once and stored in private device storage. Unlike
-# ResourceLoader's RAM cache, these snapshots survive process death and app relaunch.
 func _encode_generated_scene_node_references(value: Variant, root: Node) -> Dictionary:
 	if value is Node:
 		var target := value as Node
@@ -326,7 +329,12 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 	return true
 
 
-func load_generated_scene_snapshot(key: String, values: Variant, cache_version: int = 1) -> PackedScene:
+func load_generated_scene_snapshot(
+	key: String,
+	values: Variant,
+	cache_version: int = 1,
+	allow_signature_migration: bool = false
+) -> PackedScene:
 	if key.is_empty() or cache_version < 1:
 		return null
 	var index_key := _hash_text(key)
@@ -338,7 +346,15 @@ func load_generated_scene_snapshot(key: String, values: Variant, cache_version: 
 		_generated_scene_index.erase(index_key)
 		_save_generated_scene_index()
 		return null
-	if int(record.get("cache_version", 0)) != cache_version or str(record.get("signature", "")) != _signature(values):
+
+	# Cache versions describe generated structure. A same-version signature
+	# mismatch can be migrated when old releases mixed live career data into
+	# the signature; callers must still refresh those live values separately.
+	if int(record.get("cache_version", 0)) != cache_version:
+		return null
+	var expected_signature := _signature(values)
+	var signature_mismatch := str(record.get("signature", "")) != expected_signature
+	if signature_mismatch and not allow_signature_migration:
 		return null
 
 	var cached := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
@@ -347,12 +363,16 @@ func load_generated_scene_snapshot(key: String, values: Variant, cache_version: 
 		_save_generated_scene_index()
 		push_warning("[DigitalWorld Cache] Generated scene snapshot could not be loaded: " + key)
 		return null
+
+	if signature_mismatch:
+		record["signature"] = expected_signature
+		record["signature_migrated_at"] = int(Time.get_unix_time_from_system())
+		print("[DigitalWorld Cache] Migrated legacy snapshot signature without rebuilding: " + key)
 	record["last_used"] = int(Time.get_unix_time_from_system())
 	_generated_scene_index[index_key] = record
 	_save_generated_scene_index()
 	print("[DigitalWorld Cache] Restored generated scene snapshot: " + key)
 	return cached
-
 
 func remove_generated_scene_snapshot(key: String) -> void:
 	if key.is_empty():
@@ -663,6 +683,22 @@ func _remove_file(path: String) -> void:
 	var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if error != OK:
 		push_warning("[DigitalWorld Cache] Could not remove " + path)
+
+
+func _load_refresh_signatures() -> void:
+	var data := _read_json(REFRESH_SIGNATURES_PATH)
+	if int(data.get("schema", 0)) != REFRESH_SIGNATURE_SCHEMA:
+		return
+	var scopes: Variant = data.get("scopes", {})
+	if scopes is Dictionary:
+		_refresh_signatures = scopes.duplicate(true)
+
+
+func _save_refresh_signatures() -> void:
+	_write_json(REFRESH_SIGNATURES_PATH, {
+		"schema": REFRESH_SIGNATURE_SCHEMA,
+		"scopes": _refresh_signatures
+	})
 
 
 func _load_asset_index() -> void:

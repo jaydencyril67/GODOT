@@ -21,6 +21,7 @@ const MUTED := Color("#AAA49A")
 @export_storage var company_name := "YOUR COMPANY"
 @export_storage var company_balance := 0.0
 @export_storage var content: VBoxContainer
+@export_storage var company_balance_label: Label
 var staff_horizontal_tween: Tween
 @export_storage var department_view := "Marketing"
 @export_storage var staff_horizontal_rows: Array[ScrollContainer] = []
@@ -63,11 +64,110 @@ func open_batched(screen_mode: String, candidate_data: Array, employee_data: Arr
 	startup_progress.emit("Building staff screen layout", 100.0)
 	return true
 
+func refresh_data(
+	screen_mode: String,
+	candidate_data: Array,
+	employee_data: Array,
+	staff_capacity: int,
+	business_name: String,
+	balance: float
+) -> bool:
+	var row_changed := _staff_row_data_changed(screen_mode, candidate_data, employee_data, staff_capacity)
+	var header_changed := company_name != business_name or not is_equal_approx(company_balance, balance)
+	mode = screen_mode
+	candidates = candidate_data.duplicate(true)
+	employees = employee_data.duplicate(true)
+	capacity = staff_capacity
+	company_name = business_name
+	company_balance = balance
+	_refresh_staff_header()
+	if row_changed:
+		_rebuild_department_body()
+	return row_changed or header_changed
+
+
+func refresh_data_batched(
+	screen_mode: String,
+	candidate_data: Array,
+	employee_data: Array,
+	staff_capacity: int,
+	business_name: String,
+	balance: float
+) -> bool:
+	var row_changed := _staff_row_data_changed(screen_mode, candidate_data, employee_data, staff_capacity)
+	var header_changed := company_name != business_name or not is_equal_approx(company_balance, balance)
+	mode = screen_mode
+	candidates = candidate_data.duplicate(true)
+	employees = employee_data.duplicate(true)
+	capacity = staff_capacity
+	company_name = business_name
+	company_balance = balance
+	_refresh_staff_header()
+	if row_changed:
+		_clear_department_body()
+		if mode == "market":
+			await _build_market_batched()
+		else:
+			await _build_management_batched()
+	return row_changed or header_changed
+
+
+func _staff_row_data_changed(
+	screen_mode: String,
+	candidate_data: Array,
+	employee_data: Array,
+	staff_capacity: int
+) -> bool:
+	if screen_mode != mode or staff_capacity != capacity:
+		return true
+	if screen_mode == "market":
+		return candidate_data != candidates or employee_data.size() != employees.size()
+	return employee_data != employees
+
+
+func _refresh_staff_header() -> void:
+	if not is_instance_valid(company_balance_label):
+		company_balance_label = find_child("StaffCompanyBalance", true, false) as Label
+	if is_instance_valid(company_balance_label):
+		company_balance_label.text = company_name.to_upper() + "  /  AVAILABLE BALANCE  " + _money(company_balance)
+	var title := find_child("StaffScreenTitle", true, false) as Label
+	if is_instance_valid(title):
+		title.text = "STAFF MARKET" if mode == "market" else "MY STAFF"
+
+
+func _clear_department_body() -> void:
+	if not is_instance_valid(content):
+		content = find_child("StaffDataContent", true, false) as VBoxContainer
+	if not is_instance_valid(content):
+		return
+	for child in content.get_children():
+		content.remove_child(child)
+		child.queue_free()
+	staff_horizontal_rows.clear()
+	staff_active_horizontal_scroll = null
+	staff_touch_index = -1
+	staff_touch_dragging = false
+	staff_touch_axis = ""
+	staff_touch_velocity = Vector2.ZERO
+
+
+func _rebuild_department_body() -> void:
+	if not is_instance_valid(content):
+		content = find_child("StaffDataContent", true, false) as VBoxContainer
+	if not is_instance_valid(content):
+		_build()
+		return
+	_clear_department_body()
+	if mode == "market":
+		_build_market()
+	else:
+		_build_management()
+
+
 
 func update_balance(amount: float) -> void:
 	company_balance = amount
-	_build()
-
+	_refresh_staff_header()
 
 func _apply_staff_typography(control: Control, font_size: int) -> void:
 	# Use the same STIX variable font and stronger weight as the other updated pages.
@@ -138,9 +238,12 @@ func _build() -> void:
 	hero_row.add_child(heading)
 	var title_text := "STAFF MARKET" if mode == "market" else "MY STAFF"
 	var title := _label(title_text, 27 if compact else 36, WHITE)
+	title.name = "StaffScreenTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
-	heading.add_child(_label(company_name.to_upper() + "  /  AVAILABLE BALANCE  " + _money(company_balance), 11 if compact else 12, Color("#CEC7BB")))
+	company_balance_label = _label(company_name.to_upper() + "  /  AVAILABLE BALANCE  " + _money(company_balance), 11 if compact else 12, Color("#CEC7BB"))
+	company_balance_label.name = "StaffCompanyBalance"
+	heading.add_child(company_balance_label)
 	var back_button := Button.new()
 	back_button.text = "BACK"
 	back_button.custom_minimum_size = Vector2(104 if compact else 120, 46 if compact else 50)
@@ -154,6 +257,7 @@ func _build() -> void:
 	# Department selector switches between single horizontal rows. The page
 	# itself never scrolls vertically.
 	content = VBoxContainer.new()
+	content.name = "StaffDataContent"
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 12)
@@ -367,8 +471,7 @@ func _select_department_view(department: String) -> void:
 	if not DEPARTMENTS.has(department) or department_view == department:
 		return
 	department_view = department
-	_build()
-
+	_rebuild_department_body()
 
 func _build_department_candidate_row(department: String, compact: bool) -> void:
 	var section := VBoxContainer.new()
