@@ -4,3 +4,80 @@
 
 [node name="PhoneCreationWorksite" type="Node3D"]
 script = ExtResource("1_worksite")
+
+[node name="PhoneCreationWorksiteInterface" type="CanvasLayer" parent="."]
+layer = 40
+visible = false
+
+[node name="WorksiteRoot" type="Control" parent="PhoneCreationWorksiteInterface"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="WorksiteBackdrop" type="ColorRect" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.160784, 0.168627, 0.176471, 1)
+
+[node name="WorksiteMainContent" type="HBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 4.0
+offset_right = -20.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="PhonePreviewRegion" type="Control" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="WorksiteBackButton" type="Button" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 102.0
+offset_bottom = 60.0
+focus_mode = 0
+text = "BACK"
+
+[node name="WorksiteProgress" type="VBoxContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 12.0
+offset_right = -20.0
+offset_bottom = 50.0
+grow_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="ProgressNumber" type="Label" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+layout_mode = 2
+text = "STEP 1 / 37"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WizardProgressBar" type="ProgressBar" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteProgress"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+max_value = 37.0
+value = 1.0
+show_percentage = false
