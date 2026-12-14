@@ -520,6 +520,21 @@ jobs:
           script_path: scripts/tests/api_client_session_smoke.gd
           pass_marker: "API_CLIENT_SESSION_SMOKE_TEST: PASS"
           log_name: api-client-session-smoke.log
+  smart-cache-manager-smoke:
+    needs: test-selection
+    if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'smart-cache-manager-smoke') }}
+    name: Persistent career, asset and runtime cache regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Run reusable Godot smoke test
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Persistent career, asset and runtime cache regression
+          script_path: scripts/tests/digital_world_cache_smoke.gd
+          pass_marker: "DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS"
+          log_name: digital-world-cache-smoke.log
   human-factory-native-animation-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'human-factory-native-animation-smoke') }}

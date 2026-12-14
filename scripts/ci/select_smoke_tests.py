@@ -36,6 +36,7 @@ ALL_TEST_JOBS = (
     "human-factory-native-animation-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
+    "smart-cache-manager-smoke",
 )
 
 # A single subsystem change can affect more than one regression test.
@@ -255,6 +256,13 @@ RULES: dict[str, tuple[str, ...]] = {
         "assets/characters/realistic/OfficeWoman.glb",
         "scripts/tests/human_factory_native_animation_smoke.gd",
     ),
+    "smart-cache-manager-smoke": (
+        "scripts/core/digital_world_cache.gd",
+        "scripts/tests/digital_world_cache_smoke.gd",
+        "scripts/network/api_client.gd",
+        "scripts/digitalworld_game.gd",
+        "project.godot",
+    ),
 }
 
 RUNTIME_SUFFIXES = {
@@ -405,7 +413,15 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/network/api_client.gd"],
-            {"api-client-session-smoke"},
+            {"api-client-session-smoke", "smart-cache-manager-smoke"},
+        ),
+        (
+            ["scripts/core/digital_world_cache.gd"],
+            {"smart-cache-manager-smoke"},
+        ),
+        (
+            ["scripts/tests/digital_world_cache_smoke.gd"],
+            {"smart-cache-manager-smoke"},
         ),
         (
             ["scripts/world/human_factory.gd"],
@@ -438,6 +454,10 @@ def run_self_tests() -> None:
         (
             ["scripts/tests/human_factory_native_animation_smoke.gd"],
             {"human-factory-native-animation-smoke"},
+        ),
+        (
+            ["project.godot"],
+            set(ALL_TEST_JOBS),
         ),
         (
             ["scripts/world/construction_skeleton_engine.gd"],

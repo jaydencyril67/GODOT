@@ -1,6 +1,6 @@
 # DigitalWorld — Native Godot Game
 
-DigitalWorld is an online company-building and operations game implemented with **Godot 4.8.0 and GDScript**. Player accounts and career records are stored through API-GODOT and Supabase; the client keeps only the authentication refresh token locally.
+DigitalWorld is an online company-building and operations game implemented with **Godot 4.8.0 and GDScript**. Player accounts and authoritative career records are stored through API-GODOT and Supabase. The client keeps its private authentication session separately and maintains a versioned, account-scoped career recovery cache on-device.
 
 This repository contains the game itself, not a website wrapper. The running game uses native Godot Node3D, MeshInstance3D, Camera3D, WorldEnvironment, Control, and CanvasLayer nodes. It does not embed React, a browser, or Three.js.
 
@@ -62,6 +62,7 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 - **scenes/main.tscn** — Godot startup scene.
 - **scenes/company_campus.tscn** — generated career home world.
 - **scripts/digitalworld_game.gd** — main menu, founder setup, online account flow and cloud career loading/saving, campus generation, phone routing, worksite and staff/research integration.
+- **scripts/core/digital_world_cache.gd** — device-persistent career recovery, durable save outbox, validated CDN asset downloads, shared PackedScene resources, and change-aware refresh signatures.
 - **scripts/world/company_campus.gd** — campus world, first-person controls, career HUD, and in-phone app system.
 - **scripts/world/digitalworld_staff_market.gd** — staff recruitment and management scenes.
 - **scripts/digitalworld_research_manager.gd** — project funding, research staffing, engineering-work progress, and technical validation records.
@@ -70,7 +71,13 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 
 ## Online accounts and career data
 
-Players create an account or sign in using email and password, or use Google sign-in. A signed-in player can also link a Google identity from the account screen. Supabase Auth issues the player session; API-GODOT verifies the session before loading or writing the player's career in Supabase PostgreSQL. Career data is not written to a local career save file. The client stores only the Supabase refresh token and non-game account metadata in its private app data directory so it can restore the session. Device sessions last up to seven days; access tokens are refreshed from the saved device token on launch. Temporary API cold starts, rate limits, and server errors do not erase the saved login or trigger a password prompt. A new sign-in is required only when the seven-day session expires or the refresh token is actually rejected.
+Players create an account or sign in using email and password, or use Google sign-in. A signed-in player can also link a Google identity from the account screen. Supabase Auth issues the player session; API-GODOT verifies the session before loading or writing the player's career in Supabase PostgreSQL. The cloud remains authoritative for career records; the device cache is a recovery/performance layer, not a replacement cloud database. The client keeps the Supabase refresh token and account metadata in its private session file, while a separate versioned career snapshot is stored under the app's private data directory. During a transient service outage, a recent snapshot can be opened in read-only mode. Career writes are committed to a durable local outbox before the network request begins, and the outbox is cleared only after cloud confirmation. On reconnect, queued data is replayed only when the cloud record timestamp proves the queued snapshot is newer; ambiguous ordering remains read-only rather than risking an overwrite. Device sessions last up to seven days; access tokens are refreshed from the saved device token on launch. Temporary API cold starts, rate limits, and server errors do not erase the saved login or trigger a password prompt.
+
+## Smart caching and refresh
+
+Digital World uses three lifetimes. Career snapshots and optional remote downloads persist in private device storage across app closure. Frequently reused scene resources and prepared Phone, Processor, Camera, OS, and Staff workspaces remain cached or suspended during an app session, with career-data signatures refreshing only the affected workspace. The large 3D campus is deliberately released when returning to the landing page to protect low-memory Android devices; it is rebuilt from the saved career when Continue is selected. Runtime refresh signatures are reset on process restart so recreated Node trees always receive their initialization.
+
+Only HTTPS remote assets should use the downloadable asset cache. Downloads are SHA-256 checked, atomically committed and managed under a 96 MiB least-recently-used storage budget, with a 24 MiB per-asset limit. Bundled res:// assets are not duplicated into user:// because they are already packaged in the APK.
 
 ## Build and validation
 
