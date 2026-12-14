@@ -570,6 +570,11 @@ func _exit_tree() -> void:
 				continue
 			var imported_model := machine.get_node_or_null("Imported_Model") as Node3D
 			if is_instance_valid(imported_model):
+				print("[Campus] teardown machine=%s children=%d parent=%s" % [
+					imported_model.name,
+					imported_model.get_child_count(),
+					str(imported_model.get_parent().name) if is_instance_valid(imported_model.get_parent()) else "<detached>"
+				])
 				imported_model.free()
 
 
