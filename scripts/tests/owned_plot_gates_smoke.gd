@@ -89,8 +89,8 @@ func _run_test() -> void:
 	if str(installed_gate.get_meta("entrance_side", "")) != "east" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("The starter property gate must face the road and preserve the open player passage.")
 		return
-	var gate_collision_shapes := installed_gate.find_children("*", "CollisionShape3D", true, false)
-	var leaf_collision_bodies := installed_gate.find_children("*", "AnimatableBody3D", true, false)
+	var gate_collision_shapes := asset_root.find_children("*", "CollisionShape3D", true, false)
+	var leaf_collision_bodies := asset_root.find_children("*", "AnimatableBody3D", true, false)
 	var interaction_targets: Array[Area3D] = []
 	for target_value in installed_gate.find_children("*", "Area3D", true, false):
 		var target := target_value as Area3D
@@ -101,8 +101,15 @@ func _run_test() -> void:
 		return
 	for leaf_body_value in leaf_collision_bodies:
 		var leaf_body := leaf_body_value as AnimatableBody3D
-		if not leaf_body.sync_to_physics or leaf_body.find_children("*", "CollisionShape3D", true, false).size() != 1:
-			_fail("Each visible gate leaf must have one physics-synchronised collider that follows its animated hinge.")
+		var hinge_pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
+		if (
+			not leaf_body.sync_to_physics
+			or leaf_body.get_parent() != asset_root
+			or not bool(leaf_body.get_meta("gate_leaf_collision", false))
+			or not is_instance_valid(hinge_pivot)
+			or leaf_body.find_children("*", "CollisionShape3D", true, false).size() != 1
+		):
+			_fail("Each gate leaf must have an independent physics-synchronised collider outside the visual/static-body hierarchy.")
 			return
 	if interaction_targets.size() != 2:
 		_fail("The installed gate must expose an independent camera-aimed Open/Close target on both sides.")
@@ -136,7 +143,16 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", installed_gate)):
 		_fail("The player interaction controller could not request a gate-close transition.")
 		return
-	await create_timer(0.75).timeout
+	await create_timer(0.30).timeout
+	await physics_frame
+	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
+		_fail("During gate closing, the physics-server colliders must follow the moving hinges instead of remaining at the old open position.")
+		return
+	await create_timer(0.45).timeout
+	await physics_frame
+	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
+		_fail("The closed gate's physics-server colliders do not match the final visual hinge transforms.")
+		return
 	if str(installed_gate.get_meta("gate_state", "")) != "closed" or bool(installed_gate.get_meta("gate_passage_clear", true)):
 		_fail("Closing the campus gate must complete the physical closed state and block the entrance.")
 		return
@@ -149,7 +165,16 @@ func _run_test() -> void:
 	if not bool(manager.call("toggle_gate", installed_gate)):
 		_fail("The player interaction controller could not request a gate-open transition.")
 		return
-	await create_timer(0.75).timeout
+	await create_timer(0.30).timeout
+	await physics_frame
+	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
+		_fail("During gate opening, the physics-server colliders must follow the moving hinges instead of blocking the previous closed position.")
+		return
+	await create_timer(0.45).timeout
+	await physics_frame
+	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
+		_fail("The reopened gate's physics-server colliders do not match the final visual hinge transforms.")
+		return
 	if str(installed_gate.get_meta("gate_state", "")) != "open" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("Opening the campus gate must restore the clear entrance passage.")
 		return
@@ -320,10 +345,32 @@ func _run_test() -> void:
 	if int(manager.get_meta("machinery_count", -1)) != 0:
 		_fail("The gate manager must remain machine-free after installation.")
 
-	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physical_leaf_colliders_follow_hinges=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
+	print("OWNED_PLOT_GATES_SMOKE_TEST: PASS | designs=4 | prices_and_durations=verified | original_3d_models=verified | progressive_assembly=verified | workers=3_independent_stand_walk_and_discussion_states=verified | no_worker_tools_or_material_actions=verified | worker_separation=verified | player_plot_entrance=verified | player_open_close_animation_and_contextual_actions=verified | physics_server_leaf_colliders_track_hinges_during_both_transitions=verified | independent_locked_gates=preserved | machinery=0 | game_clock_progress_independent_of_workers=verified")
 	world.queue_free()
 	await process_frame
 	quit(0)
+
+
+func _gate_leaf_physics_matches_hinges(leaf_collision_bodies: Array) -> bool:
+	for leaf_body_value in leaf_collision_bodies:
+		var leaf_body := leaf_body_value as AnimatableBody3D
+		if not is_instance_valid(leaf_body):
+			return false
+		var hinge_pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
+		if not is_instance_valid(hinge_pivot) or not hinge_pivot.is_inside_tree():
+			return false
+		if not leaf_body.global_transform.is_equal_approx(hinge_pivot.global_transform):
+			return false
+		var physics_transform_value: Variant = PhysicsServer3D.body_get_state(
+			leaf_body.get_rid(),
+			PhysicsServer3D.BODY_STATE_TRANSFORM
+		)
+		if not physics_transform_value is Transform3D:
+			return false
+		var physics_transform: Transform3D = physics_transform_value
+		if not physics_transform.is_equal_approx(hinge_pivot.global_transform):
+			return false
+	return leaf_collision_bodies.size() == 2
 
 
 func _fail(message: String) -> void:
