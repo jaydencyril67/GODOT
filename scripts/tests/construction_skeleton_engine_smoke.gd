@@ -123,8 +123,15 @@ func _run_test() -> void:
 	if str(first_primary_snapshot.get("stage", "")) != "PRIMARY BEAMS · FLOOR 1":
 		_fail("The engine did not keep the primary beam installation stage active.")
 		return
-	if floor_one_physics.get_node_or_null("Primary_Beams_Span_01") == null:
-		_fail("An installed primary beam bay must receive aggregated static collision.")
+	var primary_beam_collider := floor_one_physics.get_node_or_null("Primary_Beams_Span_01") as CollisionShape3D
+	if not is_instance_valid(primary_beam_collider) or primary_beam_collider.shape == null:
+		_fail("An installed primary beam bay must receive a real CollisionShape3D, not visual-only geometry.")
+		return
+	if not (primary_beam_collider.shape is ConcavePolygonShape3D):
+		_fail("The primary beam bay must use the intended aggregated static collision mesh.")
+		return
+	if floor_one_physics.collision_layer == 0 or floor_one_physics.collision_mask == 0:
+		_fail("Structural collision must interact with the default world physics layers.")
 		return
 	if floor_one_physics.get_node_or_null("Cross_Beams_Span_01") != null:
 		_fail("Cross-beams must wait until all primary beams have been installed.")
