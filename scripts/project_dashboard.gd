@@ -818,6 +818,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var action_enabled := false
 		var gate_duration_days := int(selected_design.get("duration_days", 0))
 		var gate_entrance_count := maxi(1, OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(active_plot_id))
+		# Catalogue pricing remains a single plot-level fee; the selected design is applied to every entrance.
 		var gate_total_price := int(selected_design.get("price", 0))
 
 		if is_ground_design:
