@@ -18,11 +18,9 @@ func _run_test() -> void:
 		if is_instance_valid(leftover):
 			leftover.free()
 	# Let deferred renderer/physics teardown complete before SceneTree.quit().
-	RenderingServer.sync()
 	await process_frame
 	await physics_frame
 	await process_frame
-	RenderingServer.sync()
 	quit(1 if _test_failed else 0)
 
 
