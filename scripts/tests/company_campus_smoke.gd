@@ -22,7 +22,6 @@ func _run_test() -> void:
 	await process_frame
 	await physics_frame
 	await process_frame
-	await RenderingServer.frame_post_draw
 	RenderingServer.force_sync()
 	quit(1 if _test_failed else 0)
 
