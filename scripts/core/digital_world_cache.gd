@@ -9,19 +9,24 @@ const MAX_ASSET_BYTES := 24 * 1024 * 1024
 const MAX_RUNTIME_RESOURCES := 12
 const MAX_TOTAL_ASSET_BYTES := 96 * 1024 * 1024
 const ASSET_INDEX_PATH := CACHE_ROOT + "/assets/index.json"
+const GENERATED_SCENE_ROOT := CACHE_ROOT + "/generated"
+const GENERATED_SCENE_INDEX_PATH := GENERATED_SCENE_ROOT + "/index.json"
+const MAX_GENERATED_SCENE_CACHE_BYTES := 256 * 1024 * 1024
 
 var _resources: Dictionary = {}
 var _resource_last_used: Dictionary = {}
 var _resource_use_sequence := 0
 var _refresh_signatures: Dictionary = {}
 var _asset_index: Dictionary = {}
+var _generated_scene_index: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for folder in [CACHE_ROOT, CACHE_ROOT + "/career", CACHE_ROOT + "/outbox", CACHE_ROOT + "/assets"]:
+	for folder in [CACHE_ROOT, CACHE_ROOT + "/career", CACHE_ROOT + "/outbox", CACHE_ROOT + "/assets", GENERATED_SCENE_ROOT]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	_load_asset_index()
+	_load_generated_scene_index()
 
 
 func _notification(what: int) -> void:
@@ -99,6 +104,152 @@ func invalidate_runtime_refresh(scope: String) -> void:
 
 func clear_runtime_refresh_signatures() -> void:
 	_refresh_signatures.clear()
+
+
+# Generated scenes are packed once and stored in private device storage. Unlike
+# ResourceLoader's RAM cache, these snapshots survive process death and app relaunch.
+func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cache_version: int = 1) -> bool:
+	if key.is_empty() or not is_instance_valid(root) or cache_version < 1:
+		return false
+
+	var packed_scene := PackedScene.new()
+	var previous_owners: Dictionary = {}
+	var pending_nodes: Array[Node] = [root]
+	while not pending_nodes.is_empty():
+		var current := pending_nodes.pop_back()
+		previous_owners[current] = current.owner
+		if current != root:
+			current.owner = root
+		for child in current.get_children():
+			pending_nodes.append(child)
+
+	var pack_error := packed_scene.pack(root)
+	for owner_node in previous_owners.keys():
+		var owner_value: Variant = previous_owners[owner_node]
+		(owner_node as Node).owner = owner_value as Node if owner_value is Node else null
+	if pack_error != OK:
+		push_warning("[DigitalWorld Cache] Generated scene pack failed for %s (Godot error %d)." % [key, pack_error])
+		return false
+
+	var index_key := _hash_text(key)
+	var path := GENERATED_SCENE_ROOT + "/" + index_key + ".scn"
+	var temporary := path + ".tmp.scn"
+	var backup := path + ".bak.scn"
+	_remove_file(temporary)
+	_remove_file(backup)
+	var save_error := ResourceSaver.save(packed_scene, temporary, ResourceSaver.FLAG_COMPRESS)
+	if save_error != OK:
+		push_warning("[DigitalWorld Cache] Generated scene save failed for %s (Godot error %d)." % [key, save_error])
+		_remove_file(temporary)
+		return false
+
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var absolute_temporary := ProjectSettings.globalize_path(temporary)
+	var absolute_backup := ProjectSettings.globalize_path(backup)
+	if FileAccess.file_exists(path):
+		if DirAccess.rename_absolute(absolute_path, absolute_backup) != OK:
+			_remove_file(temporary)
+			push_warning("[DigitalWorld Cache] Existing generated scene could not be moved safely for %s." % key)
+			return false
+	var rename_error := DirAccess.rename_absolute(absolute_temporary, absolute_path)
+	if rename_error != OK:
+		if FileAccess.file_exists(backup):
+			DirAccess.rename_absolute(absolute_backup, absolute_path)
+		_remove_file(temporary)
+		push_warning("[DigitalWorld Cache] Generated scene could not be committed for %s (Godot error %d)." % [key, rename_error])
+		return false
+	_remove_file(backup)
+
+	var saved_file := FileAccess.open(path, FileAccess.READ)
+	var file_size := saved_file.get_length() if saved_file != null else 0
+	if saved_file != null:
+		saved_file.close()
+	_generated_scene_index[index_key] = {
+		"path": path,
+		"signature": _signature(values),
+		"cache_version": cache_version,
+		"size": file_size,
+		"last_used": int(Time.get_unix_time_from_system())
+	}
+	_save_generated_scene_index()
+	_prune_generated_scene_snapshots()
+	print("[DigitalWorld Cache] Saved generated scene snapshot: %s (%d bytes)." % [key, file_size])
+	return true
+
+
+func load_generated_scene_snapshot(key: String, values: Variant, cache_version: int = 1) -> PackedScene:
+	if key.is_empty() or cache_version < 1:
+		return null
+	var index_key := _hash_text(key)
+	if not _generated_scene_index.has(index_key):
+		return null
+	var record: Dictionary = _generated_scene_index[index_key]
+	var path := str(record.get("path", ""))
+	if path.is_empty() or not FileAccess.file_exists(path):
+		_generated_scene_index.erase(index_key)
+		_save_generated_scene_index()
+		return null
+	if int(record.get("cache_version", 0)) != cache_version or str(record.get("signature", "")) != _signature(values):
+		return null
+
+	var cached := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	if cached == null:
+		_generated_scene_index.erase(index_key)
+		_save_generated_scene_index()
+		push_warning("[DigitalWorld Cache] Generated scene snapshot could not be loaded: " + key)
+		return null
+	record["last_used"] = int(Time.get_unix_time_from_system())
+	_generated_scene_index[index_key] = record
+	_save_generated_scene_index()
+	print("[DigitalWorld Cache] Restored generated scene snapshot: " + key)
+	return cached
+
+
+func remove_generated_scene_snapshot(key: String) -> void:
+	if key.is_empty():
+		return
+	var index_key := _hash_text(key)
+	if not _generated_scene_index.has(index_key):
+		return
+	var record: Dictionary = _generated_scene_index[index_key]
+	_remove_file(str(record.get("path", "")))
+	_generated_scene_index.erase(index_key)
+	_save_generated_scene_index()
+
+
+func _load_generated_scene_index() -> void:
+	var data := _read_json(GENERATED_SCENE_INDEX_PATH)
+	if int(data.get("schema", 0)) == SCHEMA_VERSION:
+		var values: Variant = data.get("scenes", {})
+		if values is Dictionary:
+			_generated_scene_index = values
+
+
+func _save_generated_scene_index() -> void:
+	_write_json(GENERATED_SCENE_INDEX_PATH, {"schema": SCHEMA_VERSION, "scenes": _generated_scene_index})
+
+
+func _prune_generated_scene_snapshots() -> void:
+	var total_bytes := 0
+	for value in _generated_scene_index.values():
+		if value is Dictionary:
+			total_bytes += int(value.get("size", 0))
+	while total_bytes > MAX_GENERATED_SCENE_CACHE_BYTES and not _generated_scene_index.is_empty():
+		var oldest_key := ""
+		var oldest_time := 9223372036854775807
+		for key in _generated_scene_index.keys():
+			var record: Dictionary = _generated_scene_index[key]
+			var used := int(record.get("last_used", 0))
+			if used < oldest_time:
+				oldest_time = used
+				oldest_key = str(key)
+		if oldest_key.is_empty():
+			break
+		var old_record: Dictionary = _generated_scene_index[oldest_key]
+		_remove_file(str(old_record.get("path", "")))
+		total_bytes -= int(old_record.get("size", 0))
+		_generated_scene_index.erase(oldest_key)
+	_save_generated_scene_index()
 
 
 func store_career_snapshot(user_id: String, career_id: String, snapshot: Dictionary, remote_updated_at: String = "") -> bool:
@@ -292,7 +443,16 @@ func get_cache_diagnostics() -> Dictionary:
 			total_bytes += int(value.get("size", 0))
 	return {"resource_count": _resources.size(), "resource_limit": MAX_RUNTIME_RESOURCES,
 		"refresh_scopes": _refresh_signatures.size(),
-		"downloaded_asset_count": _asset_index.size(), "downloaded_asset_bytes": total_bytes}
+		"downloaded_asset_count": _asset_index.size(), "downloaded_asset_bytes": total_bytes,
+		"generated_scene_count": _generated_scene_index.size(), "generated_scene_bytes": _get_generated_scene_cache_bytes()}
+
+
+func _get_generated_scene_cache_bytes() -> int:
+	var total_bytes := 0
+	for value in _generated_scene_index.values():
+		if value is Dictionary:
+			total_bytes += int(value.get("size", 0))
+	return total_bytes
 
 
 func _career_path(user_id: String) -> String:
