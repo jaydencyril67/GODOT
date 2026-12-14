@@ -1550,10 +1550,12 @@ func _emit_workers_ready(worker_count: int) -> void:
 func _update_worker_visibility() -> void:
 	var should_be_visible := _configured and _progress < 1.0
 	if is_instance_valid(_worker_root):
+		_worker_root.process_mode = Node.PROCESS_MODE_INHERIT
 		_worker_root.visible = should_be_visible
 		_worker_root.set_meta("worker_crew_visible", should_be_visible)
 	for worker in _worker_actors:
 		if is_instance_valid(worker):
+			worker.process_mode = Node.PROCESS_MODE_INHERIT
 			_set_worker_render_visibility(worker, should_be_visible)
 	set_meta("construction_skeleton_worker_visible_count", _get_visible_worker_count())
 	set_meta("construction_skeleton_worker_model_visible_count", _get_visible_worker_model_count())
