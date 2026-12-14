@@ -5,7 +5,7 @@ signal hire_requested(candidate_id: String)
 signal dismiss_requested(employee_id: String)
 signal startup_progress(message: String, progress: float)
 
-var _defer_staff_body_build := false
+@export_storage var _defer_staff_body_build := false
 
 const DEPARTMENTS := ["Development", "Marketing", "Research"]
 const BG := Color("#111315")
@@ -14,23 +14,25 @@ const BORDER := Color(0.58, 0.46, 0.29, 0.72)
 const WHITE := Color("#EEE9DF")
 const MUTED := Color("#AAA49A")
 
-var mode := "office"
-var candidates: Array = []
-var employees: Array = []
-var capacity := 0
-var company_name := "YOUR COMPANY"
-var company_balance := 0.0
-var content: VBoxContainer
+@export_storage var mode := "office"
+@export_storage var candidates: Array = []
+@export_storage var employees: Array = []
+@export_storage var capacity := 0
+@export_storage var company_name := "YOUR COMPANY"
+@export_storage var company_balance := 0.0
+@export_storage var content: VBoxContainer
 var staff_horizontal_tween: Tween
-var department_view := "Marketing"
-var staff_horizontal_rows: Array[ScrollContainer] = []
-var staff_active_horizontal_scroll: ScrollContainer
-var staff_touch_index := -1
-var staff_touch_start := Vector2.ZERO
-var staff_touch_dragging := false
-var staff_touch_axis := ""
-var staff_touch_velocity := Vector2.ZERO
+@export_storage var department_view := "Marketing"
+@export_storage var staff_horizontal_rows: Array[ScrollContainer] = []
+@export_storage var staff_active_horizontal_scroll: ScrollContainer
+@export_storage var staff_touch_index := -1
+@export_storage var staff_touch_start := Vector2.ZERO
+@export_storage var staff_touch_dragging := false
+@export_storage var staff_touch_axis := ""
+@export_storage var staff_touch_velocity := Vector2.ZERO
 
+
+@export_storage var persistent_cache_snapshot := false
 
 func open(screen_mode: String, candidate_data: Array, employee_data: Array, staff_capacity: int, business_name: String, balance: float) -> void:
 	mode = screen_mode
