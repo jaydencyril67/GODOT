@@ -63,73 +63,79 @@ class BootOrderDragHandle extends Control:
 			reorder_requested.emit(int(data["source_index"]), item_index)
 
 
-var boot_display_order: Array[String] = ["logo", "phone_name", "phone_model"]
-var current_step := 0
-var root_control: Control
-var worksite_body: HBoxContainer
-var preview_region: Control
-var controls_scroll: ScrollContainer
-var controls_stack: VBoxContainer
-var heading_label: Label
-var clock_enabled_toggle: Button
-var clock_type_row: HBoxContainer
-var clock_type_value_label: Label
-var clock_type_decrease_button: Button
-var clock_type_increase_button: Button
-var clock_style_row: HBoxContainer
-var clock_style_value_label: Label
-var clock_style_decrease_button: Button
-var clock_style_increase_button: Button
-var clock_position_flex_button: Button
-var clock_position_fixed_button: Button
-var clock_position_description: Label
-var progress_label: Label
-var progress_bar: ProgressBar
-var content_column: VBoxContainer
-var _step_content_host: VBoxContainer
-var _step_content_panels: Dictionary = {}
-var _step_content_panels_built := false
-var selection_status_label: Label
-var phone_frame: SubViewportContainer
-var phone_screen_interface_viewport: SubViewport
-var phone_screen: ColorRect
-var power_button: Button
-var previous_button: Button
-var next_button: Button
-var boot_logo_toggle: Button
-var boot_phone_name_toggle: Button
-var boot_phone_model_toggle: Button
-var show_company_logo_on_boot := true
-var show_phone_name_on_boot := true
-var show_phone_model_on_boot := true
-var selected_asset_path := ""
-var screen_powered := false
-var company_logo_preview: TextureRect
-var company_logo_texture: Texture2D
-var phone_name_label: Label
-var phone_model_label: Label
-var lock_screen_designer: Control
-var home_screen_designer: Control
-var _home_screen_unlocked := false
-var selected_status_bar_style_id := "one_ui_balanced"
-var boot_sequence_complete := false
-var boot_sequence_id := 0
-var _phone_pointer_active := false
-var _phone_pointer_start := Vector2.ZERO
-var _phone_pointer_pin_mode := false
-var _phone_pointer_home_mode := false
-var _phone_pointer_clock_mode := false
-var setup_complete := false
-var preparing_for_first_load := false
-var phone_model: Node3D
-var phone_screen_texture: Texture2D
-var _asset_file_cache: Dictionary = {}
+@export_storage var boot_display_order: Array[String] = ["logo", "phone_name", "phone_model"]
+@export_storage var current_step := 0
+@export_storage var root_control: Control
+@export_storage var worksite_body: HBoxContainer
+@export_storage var preview_region: Control
+@export_storage var controls_scroll: ScrollContainer
+@export_storage var controls_stack: VBoxContainer
+@export_storage var heading_label: Label
+@export_storage var clock_enabled_toggle: Button
+@export_storage var clock_type_row: HBoxContainer
+@export_storage var clock_type_value_label: Label
+@export_storage var clock_type_decrease_button: Button
+@export_storage var clock_type_increase_button: Button
+@export_storage var clock_style_row: HBoxContainer
+@export_storage var clock_style_value_label: Label
+@export_storage var clock_style_decrease_button: Button
+@export_storage var clock_style_increase_button: Button
+@export_storage var clock_position_flex_button: Button
+@export_storage var clock_position_fixed_button: Button
+@export_storage var clock_position_description: Label
+@export_storage var progress_label: Label
+@export_storage var progress_bar: ProgressBar
+@export_storage var content_column: VBoxContainer
+@export_storage var _step_content_host: VBoxContainer
+@export_storage var _step_content_panels: Dictionary = {}
+@export_storage var _step_content_panels_built := false
+@export_storage var selection_status_label: Label
+@export_storage var phone_frame: SubViewportContainer
+@export_storage var phone_screen_interface_viewport: SubViewport
+@export_storage var phone_screen: ColorRect
+@export_storage var power_button: Button
+@export_storage var previous_button: Button
+@export_storage var next_button: Button
+@export_storage var boot_logo_toggle: Button
+@export_storage var boot_phone_name_toggle: Button
+@export_storage var boot_phone_model_toggle: Button
+@export_storage var show_company_logo_on_boot := true
+@export_storage var show_phone_name_on_boot := true
+@export_storage var show_phone_model_on_boot := true
+@export_storage var selected_asset_path := ""
+@export_storage var screen_powered := false
+@export_storage var company_logo_preview: TextureRect
+@export_storage var company_logo_texture: Texture2D
+@export_storage var phone_name_label: Label
+@export_storage var phone_model_label: Label
+@export_storage var lock_screen_designer: Control
+@export_storage var home_screen_designer: Control
+@export_storage var _home_screen_unlocked := false
+@export_storage var selected_status_bar_style_id := "one_ui_balanced"
+@export_storage var boot_sequence_complete := false
+@export_storage var boot_sequence_id := 0
+@export_storage var _phone_pointer_active := false
+@export_storage var _phone_pointer_start := Vector2.ZERO
+@export_storage var _phone_pointer_pin_mode := false
+@export_storage var _phone_pointer_home_mode := false
+@export_storage var _phone_pointer_clock_mode := false
+@export_storage var setup_complete := false
+@export_storage var persistent_cache_snapshot := false
+@export_storage var preparing_for_first_load := false
+@export_storage var phone_model: Node3D
+@export_storage var phone_screen_texture: Texture2D
+@export_storage var _asset_file_cache: Dictionary = {}
 
 func set_preparing_for_first_load(value: bool) -> void:
 	preparing_for_first_load = value
 
 
 func _ready() -> void:
+	if persistent_cache_snapshot:
+		setup_complete = true
+		_emit_setup_progress("Restoring saved OS Creation Worksite", 100.0)
+		setup_completed.emit()
+		return
 	await _initialize_worksite()
 
 
