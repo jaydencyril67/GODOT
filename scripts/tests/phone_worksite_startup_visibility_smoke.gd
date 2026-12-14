@@ -37,6 +37,8 @@ func _run_test() -> void:
 		"WorksiteRoot/WorksiteBackButton",
 		"WorksiteRoot/WorksiteProgress/ProgressNumber",
 		"WorksiteRoot/WorksiteProgress/WizardProgressBar",
+		"WorksiteRoot/WizardBackIconButton",
+		"WorksiteRoot/NextStepIconButton",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutLeftColumn",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutRightColumn",
 		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/WorksiteFeatureBuilderHost",
