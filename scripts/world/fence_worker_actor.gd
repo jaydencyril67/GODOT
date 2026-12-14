@@ -989,8 +989,6 @@ func _gate_work_physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
-	if _construction_roam_mode and _construction_site_bounds_enabled:
-		global_position = clamp_to_construction_site(global_position)
 
 	var current_position := global_position
 	if _has_physics_position:
@@ -1531,6 +1529,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 
 	move_and_slide()
+	if _construction_roam_mode and _construction_site_bounds_enabled:
+		global_position = clamp_to_construction_site(global_position)
 
 	var current_position := global_position
 	if _has_physics_position:
