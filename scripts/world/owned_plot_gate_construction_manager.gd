@@ -369,7 +369,7 @@ func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
 		target.set_meta("gate_entrance_id", str(gate_body.get_meta("gate_id", "")))
 		target.set_meta("gate_entrance_side", str(gate_body.get_meta("entrance_side", "")))
 		var hit_shape := CollisionShape3D.new()
-		hit_shape.name = "GateInteractionHitShape
+		hit_shape.name = "GateInteractionHitShape"
 		var hit_box := BoxShape3D.new()
 		hit_box.size = Vector3(7.05, 2.64, 0.38)
 		hit_shape.shape = hit_box

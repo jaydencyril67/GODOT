@@ -919,8 +919,8 @@ func _open_project_from_campus() -> void:
 
 func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	var entrance_count := OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost := int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
+	var expected_total_cost: int = int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
 	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match the configured per-entrance catalogue price and entrance count for this plot.")
 		return
@@ -966,8 +966,8 @@ func _career_plot_is_accessible(plot_id: String) -> bool:
 
 func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	var entrance_count := OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost := int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
+	var expected_total_cost: int = int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
 	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
 		_show_notice("PAYMENT CANCELLED", "The selected gate, entrance count or combined plot price is no longer valid. No money was deducted.")
 		return
