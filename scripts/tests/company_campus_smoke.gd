@@ -732,7 +732,7 @@ func _run_test_body() -> void:
 		_fail("Demolition must queue hidden transforms for the commissioned plot only; untouched plots must retain their original fence instances.")
 		return
 	if not is_instance_valid(installation_level_two_posts) or not installation_level_two_posts.visible or not is_instance_valid(untouched_level_two_chunk) or untouched_level_two_chunk.visible:
-		_fail("New fence geometry must be visible on the active plot only, not across the other fifteen plots.")
+		_fail("New fence geometry must be visible on the active plot only, not across the other thirty-one plots.")
 		return
 	await physics_frame
 	await process_frame # Flush the verified plot-scoped transforms before continuing.
@@ -884,7 +884,7 @@ func _run_test_body() -> void:
 		_fail("The campus grass terrain did not load.")
 		return
 	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "asphalt_grey_non_plot_with_grass_inside_32_plots":
-		_fail("The campus ground must be black everywhere outside the sixteen plot footprints.")
+		_fail("The campus ground must be black everywhere outside the thirty-two plot footprints.")
 		return
 	var grass := campus.get_node_or_null("Campus_Plot_Grass_Clumps") as MultiMeshInstance3D
 	if grass == null or grass.multimesh == null:
