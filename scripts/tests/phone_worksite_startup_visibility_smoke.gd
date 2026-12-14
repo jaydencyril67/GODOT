@@ -2,6 +2,7 @@ extends SceneTree
 
 const PhoneWorksiteScene: PackedScene = preload("res://scenes/phone_creation_worksite.tscn")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
 
 
 func _initialize() -> void:
@@ -53,6 +54,19 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	feature_panel.free()
+
+	var option_selection_panel := PhoneWorksiteOptionSelectionPanelScene.instantiate() as VBoxContainer
+	if option_selection_panel == null:
+		_fail("Reusable Phone Worksite option-selection scene did not instantiate as a VBoxContainer.")
+		worksite.free()
+		return
+	for template_path in ["Header", "Header/BackButton", "Header/Title", "Options"]:
+		if option_selection_panel.get_node_or_null(template_path) == null:
+			_fail("Reusable Phone Worksite option-selection scene is missing: " + template_path)
+			option_selection_panel.free()
+			worksite.free()
+			return
+	option_selection_panel.free()
 
 	for required_path in [
 		"WorksiteRoot/WorksiteBackdrop",
