@@ -1,6 +1,12 @@
 name: DigitalWorld HQ Android Release APK
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-debug-apk.yml'
+      - '.github/scripts/validate_android_export_log.py'
   workflow_dispatch:
     inputs:
       build_apk:
@@ -17,8 +23,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-export-log-checker:
+    name: Validate Android export log classifier
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Run Android export log regression tests
+        run: python3 .github/scripts/validate_android_export_log.py --self-test
+
   build-android-release:
-    if: inputs.build_apk
+    needs: validate-export-log-checker
+    if: github.event_name == 'workflow_dispatch' && inputs.build_apk
     name: Build Android APK (Godot 4.8.0)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -251,14 +268,10 @@ jobs:
             echo "::error::Godot Android export exited with status $STATUS."
             exit "$STATUS"
           fi
-          if grep -Eiq '(^|[[:space:]])(ERROR:|SCRIPT ERROR:|Parse Error:|BUILD FAILED|Could not resolve|Could not GET)' "$LOG"; then
-            echo "::error::Godot or Gradle reported an export/build error despite returning exit code 0."
-            exit 1
-          fi
-          test -s build/DigitalWorldHQ-debug.apk || {
-            echo "::error::Godot reported success but no APK was produced."
-            exit 1
-          }
+          python3 .github/scripts/validate_android_export_log.py \
+            --log "$LOG" \
+            --apk build/DigitalWorldHQ-debug.apk \
+            --exit-code "$STATUS"
 
       - name: Validate APK integrity, signing, alignment, package and Android compatibility
         shell: bash
