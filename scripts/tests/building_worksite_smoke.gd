@@ -309,12 +309,11 @@ func _run_building_worksite_test() -> void:
 	var preview_glazing := preview_building.find_child("BuildingPreviewGlazing", false, false) as MeshInstance3D if preview_building != null else null
 	var configuration_scroll := worksite.find_child("BuildingConfigurationScroll", true, false) as ScrollContainer
 	var progress_bar := worksite.find_child("WorksiteProgressBar", true, false) as ProgressBar
-	var component_heading := worksite.find_child("BuildingConfigurationHeading", true, false) as Label
 	var actions_row := worksite.find_child("BuildingWorksiteActions", true, false) as BoxContainer
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or component_heading == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if top_bar.get_child_count() != 3 or top_bar.get_child(0) != back_button or top_bar.get_child(2) != worksite.find_child("WorksiteProgress", true, false):
@@ -401,8 +400,8 @@ func _run_building_worksite_test() -> void:
 	if worksite.find_child("BuildingConfigurationPages", true, false) != null or worksite.find_child("BuildingConfigurationPageNavigation", true, false) != null or worksite.find_child("BuildingConfigurationPagePrevious", true, false) != null or worksite.find_child("BuildingConfigurationPageNext", true, false) != null or worksite.find_child("BuildingConfigurationPageIndicator", true, false) != null:
 		_fail("The Building Worksite must not contain pagination containers, arrows or page indicators.")
 		return
-	if component_heading.text != "SELECT COMPONENT":
-		_fail("The Worksite component heading must match the research scene heading.")
+	if worksite.find_child("BuildingConfigurationHeading", true, false) != null:
+		_fail("The Building Worksite must not display the SELECT COMPONENT heading.")
 		return
 	var preview_cost_label := worksite.find_child("BuildingPreviewLiveCost", true, false) as Label
 	var initial_total_cost := int(worksite.get_meta("building_total_cost", -1))
