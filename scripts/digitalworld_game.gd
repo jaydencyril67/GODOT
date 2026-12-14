@@ -396,7 +396,10 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 		pending_authenticated_action = ""
 		if current_screen != "menu":
 			_show_menu()
-		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
+		if keep_detection_modal:
+			_set_account_detection_state("career_unavailable")
+		else:
+			_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
 		return
 	var wrapper: Dictionary = response.get("data", {})
 	var rows: Variant = wrapper.get("data", [])
@@ -1925,6 +1928,9 @@ func _set_account_detection_state(state: String) -> void:
 			content.add_child(detail)
 			account_detection_spinner_label = spinner
 			modal.show_status_prompt("LOADING YOUR CAREER", "Your account is connected. Please wait while your Digital World career is prepared.", content)
+		"career_unavailable":
+			account_detection_spinner_label = null
+			modal.show_status_prompt("CAREER UNAVAILABLE", "Logged in as %s, but your saved career could not be loaded. Check your connection and try again." % str(api_client.user_email))
 		"authenticated":
 			account_detection_spinner_label = null
 			modal.show_status_prompt("ACCOUNT CONNECTED", "Logged in as %s\nYour account and saved career are ready." % str(api_client.user_email))
