@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-ANSI_ESCAPE = re.compile(r"\x1B(?:[@-_]|\[[0-?]*[ -/]*[@-~])")
+ANSI_ESCAPE = re.compile(r"\x1B(?:\[[0-?]*[ -/]*[@-~]|[@-_])")
 BUILD_COMPLETE = re.compile(r"\bBuild complete\.", re.IGNORECASE)
 EXPORT_DONE = re.compile(r"\[\s*DONE\s*\]\s*export\b", re.IGNORECASE)
 KNOWN_SHUTDOWN_DIAGNOSTIC = (
