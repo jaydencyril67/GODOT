@@ -336,6 +336,21 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 	return true
 
 
+func _has_valid_generated_scene_file_header(path: String) -> bool:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return false
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var header := file.get_buffer(4).get_string_from_ascii()
+	var file_size := file.get_length()
+	file.close()
+	# Godot 4 binary resources use RSRC (plain) or RSCC (compressed).
+	# Reject obviously truncated/corrupt cache files before ResourceLoader sees
+	# them, so targeted recovery does not emit a fatal engine load error.
+	return file_size >= 4 and header in ["RSRC", "RSCC"]
+
+
 func load_generated_scene_snapshot(
 	key: String,
 	values: Variant,
@@ -367,10 +382,10 @@ func load_generated_scene_snapshot(
 		return null
 
 	var cached: PackedScene = null
-	if FileAccess.file_exists(path):
+	if _has_valid_generated_scene_file_header(path):
 		cached = ResourceLoader.load(path, "PackedScene", cache_mode) as PackedScene
 	var recovered_from_backup := false
-	if cached == null and FileAccess.file_exists(backup_path):
+	if cached == null and _has_valid_generated_scene_file_header(backup_path):
 		cached = ResourceLoader.load(backup_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 		recovered_from_backup = cached != null
 	if cached == null:
