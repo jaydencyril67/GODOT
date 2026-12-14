@@ -15,9 +15,6 @@ const DEFAULT_INTERIOR_PAINT_COLOR := "#E5E1D8"
 const DEFAULT_PAINT_GRADIENT_COLOR := "#536DFE"
 const PAINT_GRADIENT_DIRECTION_NAMES := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 const DEFAULT_FLOOR_COLOR := "#C9C6BD"
-# These near-black studio colors are isolated to the small preview viewport; dedicated lights keep the building readable.
-const BUILDING_PREVIEW_BACKGROUND_COLOR := Color("#080A0D")
-const BUILDING_PREVIEW_GROUND_COLOR := Color("#111519")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DOOR_DESIGNS := ["Glass", "Metal", "Wood"]
 const DEFAULT_DOOR_DESIGN := "Metal"
@@ -309,9 +306,12 @@ var preview_model_root: Node3D
 var preview_world: Node3D
 var preview_geometry_root: Node3D
 var preview_refresh_pending := false
-var preview_stage: MeshInstance3D
-var preview_stage_mesh: BoxMesh
 var preview_configuration_cache: Dictionary = {}
+var preview_orbit_yaw := deg_to_rad(37.0)
+var preview_orbit_pitch := deg_to_rad(19.0)
+var preview_camera_distance := 50.0
+var preview_camera_target := Vector3.ZERO
+var preview_drag_active := false
 var preview_caption: Label
 var preview_details: Label
 var preview_cost_panel: PanelContainer
@@ -898,13 +898,22 @@ func _build_building_preview() -> void:
 	preview_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preview_container.stretch = true
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview_container.set_meta("preview_role", "lightweight_exterior_only_geometry")
+	preview_container.gui_input.connect(Callable(self, "_on_building_preview_gui_input"))
+	preview_container.set_meta("preview_role", "transparent_rotatable_building_preview")
+	preview_container.set_meta("drag_to_rotate_enabled", true)
+
 	preview_viewport = SubViewport.new()
 	preview_viewport.name = "BuildingPreviewViewport"
-	preview_viewport.size = Vector2i(480, 360)
+	preview_viewport.size = Vector2i(640, 420)
+	preview_viewport.own_world_3d = true
+	preview_viewport.transparent_bg = true
+	preview_viewport.msaa_3d = Viewport.MSAA_DISABLED
+	preview_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	preview_container.add_child(preview_viewport)
 	preview_region.add_child(preview_container)
+	preview_region.set_meta("uses_shared_worksite_backdrop", true)
+	preview_region.set_meta("building_preview_rotatable", true)
 
 	preview_world = Node3D.new()
 	preview_world.name = "BuildingPreviewWorld"
@@ -914,10 +923,10 @@ func _build_building_preview() -> void:
 	environment_node.name = "BuildingPreviewEnvironment"
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = BUILDING_PREVIEW_BACKGROUND_COLOR
+	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#B9B2A7")
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_color = Color("#D5D0C7")
+	environment.ambient_light_energy = 0.82
 	environment_node.environment = environment
 	preview_world.add_child(environment_node)
 
@@ -925,7 +934,7 @@ func _build_building_preview() -> void:
 	key_light.name = "BuildingPreviewKeyLight"
 	key_light.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
 	key_light.light_color = Color("#FFF8EC")
-	key_light.light_energy = 1.1
+	key_light.light_energy = 1.25
 	key_light.shadow_enabled = false
 	preview_world.add_child(key_light)
 
@@ -933,37 +942,25 @@ func _build_building_preview() -> void:
 	fill_light.name = "BuildingPreviewFillLight"
 	fill_light.rotation_degrees = Vector3(-18.0, 145.0, 0.0)
 	fill_light.light_color = Color("#C5D5E0")
-	fill_light.light_energy = 0.42
+	fill_light.light_energy = 0.48
 	fill_light.shadow_enabled = false
 	preview_world.add_child(fill_light)
 
 	preview_camera = Camera3D.new()
 	preview_camera.name = "BuildingPreviewCamera"
-	preview_camera.position = Vector3(4.4, 3.1, 5.8)
-	preview_camera.fov = 42.0
+	preview_camera.fov = 38.0
+	preview_camera.near = 0.1
 	preview_camera.current = true
 	preview_world.add_child(preview_camera)
-	preview_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	_apply_building_preview_camera_orbit()
 
 	preview_model_root = Node3D.new()
 	preview_model_root.name = "BuildingPreviewModel"
 	preview_world.add_child(preview_model_root)
 
-	preview_stage = MeshInstance3D.new()
-	preview_stage.name = "BuildingPreviewGround"
-	preview_stage_mesh = BoxMesh.new()
-	preview_stage_mesh.size = Vector3(64.0, 0.08, 48.0)
-	preview_stage.mesh = preview_stage_mesh
-	preview_stage.position = Vector3(0.0, -0.10, 0.0)
-	var stage_material := StandardMaterial3D.new()
-	stage_material.albedo_color = BUILDING_PREVIEW_GROUND_COLOR
-	stage_material.roughness = 0.92
-	preview_stage.material_override = stage_material
-	preview_world.add_child(preview_stage)
-
 	preview_caption = Label.new()
 	preview_caption.name = "BuildingPreviewCaption"
-	preview_caption.text = "LIGHTWEIGHT EXTERIOR PREVIEW"
+	preview_caption.text = "3D BUILDING PREVIEW  ·  DRAG TO ROTATE"
 	preview_caption.anchor_left = 0.0
 	preview_caption.anchor_top = 0.0
 	preview_caption.anchor_right = 1.0
@@ -971,9 +968,9 @@ func _build_building_preview() -> void:
 	preview_caption.offset_left = 14.0
 	preview_caption.offset_top = 12.0
 	preview_caption.offset_right = -14.0
-	preview_caption.offset_bottom = 34.0
-	preview_caption.add_theme_font_size_override("font_size", _scaled_font(11))
-	preview_caption.add_theme_color_override("font_color", Color("#D8D0C3"))
+	preview_caption.offset_bottom = 36.0
+	preview_caption.add_theme_font_size_override("font_size", _scaled_font(12))
+	preview_caption.add_theme_color_override("font_color", Color("#EEE9DF"))
 	preview_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_region.add_child(preview_caption)
 
@@ -984,12 +981,12 @@ func _build_building_preview() -> void:
 	preview_details.anchor_right = 1.0
 	preview_details.anchor_bottom = 1.0
 	preview_details.offset_left = 14.0
-	preview_details.offset_top = -82.0
+	preview_details.offset_top = -84.0
 	preview_details.offset_right = -14.0
 	preview_details.offset_bottom = -58.0
 	preview_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	preview_details.add_theme_font_size_override("font_size", _scaled_font(10))
-	preview_details.add_theme_color_override("font_color", Color("#D8D0C3"))
+	preview_details.add_theme_font_size_override("font_size", _scaled_font(11))
+	preview_details.add_theme_color_override("font_color", Color("#D8D2C8"))
 	preview_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_region.add_child(preview_details)
 
@@ -1028,6 +1025,56 @@ func _build_building_preview() -> void:
 	preview_cost_panel.add_child(preview_cost_label)
 	preview_region.add_child(preview_cost_panel)
 
+
+func _on_building_preview_gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		preview_drag_active = event.pressed
+		if event.pressed:
+			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		accept_event()
+	elif event is InputEventScreenDrag and preview_drag_active:
+		_rotate_building_preview(event.relative)
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		preview_drag_active = event.pressed
+		if event.pressed:
+			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		accept_event()
+	elif event is InputEventMouseMotion and preview_drag_active:
+		_rotate_building_preview(event.relative)
+		accept_event()
+
+
+func _rotate_building_preview(relative: Vector2) -> void:
+	if not is_instance_valid(preview_camera):
+		return
+	preview_orbit_yaw = wrapf(preview_orbit_yaw - relative.x * 0.009, -TAU, TAU)
+	preview_orbit_pitch = clampf(
+		preview_orbit_pitch + relative.y * 0.006,
+		deg_to_rad(5.0),
+		deg_to_rad(62.0)
+	)
+	_apply_building_preview_camera_orbit()
+	if is_instance_valid(preview_viewport):
+		preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+func _apply_building_preview_camera_orbit() -> void:
+	if not is_instance_valid(preview_camera):
+		return
+	var horizontal_radius := cos(preview_orbit_pitch)
+	var camera_direction := Vector3(
+		sin(preview_orbit_yaw) * horizontal_radius,
+		sin(preview_orbit_pitch),
+		cos(preview_orbit_yaw) * horizontal_radius
+	).normalized()
+	preview_camera.position = preview_camera_target + camera_direction * preview_camera_distance
+	preview_camera.far = maxf(100.0, preview_camera_distance * 3.0)
+	preview_camera.look_at(preview_camera_target, Vector3.UP)
 
 func _get_building_preview_configuration() -> Dictionary:
 	return {
@@ -1416,18 +1463,15 @@ func _fit_building_preview_camera(configuration: Dictionary) -> void:
 	var overall_width := footprint_width + balcony_extension * 2.0
 	var overall_depth := footprint_depth + balcony_extension * 2.0
 	var overall_height := building_height + roof_rise
-	var preview_target := Vector3(0.0, overall_height * 0.48, 0.0)
+	preview_camera_target = Vector3(0.0, overall_height * 0.48, 0.0)
 	var half_extents := Vector3(overall_width * 0.5, overall_height * 0.5, overall_depth * 0.5)
 	var bounding_radius := half_extents.length()
 	var aspect_ratio := float(preview_viewport.size.x) / maxf(1.0, float(preview_viewport.size.y))
 	var vertical_half_fov := deg_to_rad(preview_camera.fov * 0.5)
 	var horizontal_half_fov := atan(tan(vertical_half_fov) * maxf(0.1, aspect_ratio))
 	var limiting_half_fov := minf(vertical_half_fov, horizontal_half_fov)
-	var camera_distance := bounding_radius / maxf(0.1, sin(limiting_half_fov)) * 1.12
-	var camera_direction := Vector3(1.08, 0.52, 1.42).normalized()
-	preview_camera.position = preview_target + camera_direction * camera_distance
-	preview_camera.far = maxf(100.0, camera_distance * 3.0 + overall_height)
-	preview_camera.look_at(preview_target, Vector3.UP)
+	preview_camera_distance = bounding_radius / maxf(0.1, sin(limiting_half_fov)) * 1.08
+	_apply_building_preview_camera_orbit()
 
 
 func _refresh_building_preview() -> void:
@@ -1459,13 +1503,6 @@ func _refresh_building_preview_now() -> void:
 
 	var footprint_width := float(configuration.get("building_width_metres", 48.0))
 	var footprint_depth := float(configuration.get("building_depth_metres", 32.0))
-	var balcony_extension := 1.45 if bool(configuration.get("balcony_enabled", false)) else 0.0
-	if is_instance_valid(preview_stage_mesh):
-		preview_stage_mesh.size = Vector3(
-			footprint_width + balcony_extension * 2.0 + 10.0,
-			0.08,
-			footprint_depth + balcony_extension * 2.0 + 10.0
-		)
 	if is_instance_valid(preview_details):
 		preview_details.text = "%d FLOORS  ·  %d M × %d M  ·  %d ROOMS / FLOOR  ·  %s" % [
 			int(configuration.get("floor_count", 10)),
