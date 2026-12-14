@@ -1500,15 +1500,6 @@ func _build_configuration_controls() -> void:
 	configuration_stack.set_meta("phone_creation_control_stack", true)
 	selection_region.add_child(configuration_stack)
 
-	var heading := Label.new()
-	heading.name = "BuildingConfigurationHeading"
-	heading.text = "SELECT COMPONENT"
-	heading.custom_minimum_size.y = _scaled(48.0)
-	_apply_worksite_typography(heading, 20)
-	heading.add_theme_color_override("font_color", TEXT_MAIN)
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	configuration_stack.add_child(heading)
-
 	component_grid = GridContainer.new()
 	component_grid.name = "BuildingConfigurationGrid"
 	component_grid.columns = 2
