@@ -202,7 +202,7 @@ func _run_test() -> void:
 	for collision_child in building_collision.get_children():
 		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor01") and collision_child.shape is BoxShape3D:
 			var floor_box := collision_child.shape as BoxShape3D
-			var collision_top_y := collision_child.position.y + floor_box.size.y * 0.5
+			var collision_top_y: float = collision_child.position.y + floor_box.size.y * 0.5
 			if not is_equal_approx(collision_top_y, 0.025):
 				_fail("The campus ground-floor walkable collision must align with the raised building tile surface.")
 				return
