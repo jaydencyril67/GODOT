@@ -106,6 +106,7 @@ const ENTRANCE_DOOR_LEAF_HEIGHT_METRES := 2.65
 const ENTRANCE_DOOR_LEAF_CENTER_Y_METRES := ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
 const ENTRANCE_DOOR_PUSH_PULL_OBSTRUCTION_SENSOR_SIZE := Vector3(3.6, 2.95, 2.8)
 const FLOOR_FINISH_SURFACE_OFFSET := 0.003
+const CAMPUS_FLOOR_FINISH_SURFACE_OFFSET := 0.025
 const CORRIDOR_HALF_WIDTH := 1.6
 const FLOOR_TILE_SIZE_METRES := 0.8
 const FLOOR_GROUT_WIDTH_METRES := 0.0094
@@ -813,6 +814,12 @@ func configure_campus_building_runtime(
 	set_meta("campus_player_reused", is_instance_valid(campus_player))
 	set_meta("campus_camera_reused", is_instance_valid(campus_camera))
 	set_meta("campus_interaction_manager_reused", is_instance_valid(campus_interaction_manager))
+
+
+func _get_floor_finish_surface_offset() -> float:
+	# Campus plot grass finishes at Y=0.02 m. Keep building tiles 5 mm above
+	# that visual plane while preserving Test Factory's original 3 mm offset.
+	return CAMPUS_FLOOR_FINISH_SURFACE_OFFSET if _campus_building_runtime_mode else FLOOR_FINISH_SURFACE_OFFSET
 
 
 func _apply_campus_runtime_configuration(configuration: Dictionary) -> void:
@@ -1841,6 +1848,7 @@ func _build_test_factory_building() -> void:
 	building.set_meta("minimum_vertical_access_depth_metres", get_minimum_vertical_access_depth_metres(floor_count))
 	building.set_meta("floor_to_floor_height_metres", FLOOR_TO_FLOOR_HEIGHT)
 	building.set_meta("floor_slab_thickness_metres", FLOOR_SLAB_THICKNESS)
+	building.set_meta("floor_finish_surface_offset_metres", _get_floor_finish_surface_offset())
 	building.set_meta("total_height_metres", building_total_height)
 	building.set_meta("rooms_per_floor", rooms_per_floor)
 	building.set_meta("room_door_type", room_door_type)
@@ -3980,25 +3988,25 @@ func _append_switchback_stair_surface_finishes(
 		var step_top_y := floor_y + float(step_index + 1) * step_rise
 		var step_x := stair_start_x + (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
 		var flight_a_center := Vector3(step_x - STAIR_TREAD_NOSING_DEPTH * 0.5,
-			step_top_y + FLOOR_FINISH_SURFACE_OFFSET, STAIR_LANE_A_Z)
+			step_top_y + _get_floor_finish_surface_offset(), STAIR_LANE_A_Z)
 		tool.append_from(unit_plane, 0, Transform3D(tread_basis, flight_a_center))
 
 		var return_step_top_y := floor_y + half_height + float(step_index + 1) * step_rise
 		var return_step_x := stair_end_x - (float(step_index) + 0.5) * STAIR_TREAD_DEPTH
 		var flight_b_center := Vector3(return_step_x + STAIR_TREAD_NOSING_DEPTH * 0.5,
-			return_step_top_y + FLOOR_FINISH_SURFACE_OFFSET, STAIR_LANE_B_Z)
+			return_step_top_y + _get_floor_finish_surface_offset(), STAIR_LANE_B_Z)
 		tool.append_from(unit_plane, 0, Transform3D(tread_basis, flight_b_center))
 
 	var mid_landing_size := Vector2(STAIR_LANDING_LENGTH - 0.04, stair_landing_width - 0.10)
 	var mid_landing_basis := Basis.IDENTITY.scaled(Vector3(mid_landing_size.x, 1.0, mid_landing_size.y))
 	var mid_landing_center := Vector3(stair_end_x + STAIR_LANDING_LENGTH * 0.5,
-		floor_y + half_height + FLOOR_FINISH_SURFACE_OFFSET, stair_z_center)
+		floor_y + half_height + _get_floor_finish_surface_offset(), stair_z_center)
 	tool.append_from(unit_plane, 0, Transform3D(mid_landing_basis, mid_landing_center))
 
 	var upper_landing_size := Vector2(STAIR_TRANSFER_LANDING_LENGTH - 0.04, stair_landing_width - 0.10)
 	var upper_landing_basis := Basis.IDENTITY.scaled(Vector3(upper_landing_size.x, 1.0, upper_landing_size.y))
 	var upper_landing_center := Vector3(stair_start_x - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
-		floor_y + FLOOR_TO_FLOOR_HEIGHT + FLOOR_FINISH_SURFACE_OFFSET, stair_z_center)
+		floor_y + FLOOR_TO_FLOOR_HEIGHT + _get_floor_finish_surface_offset(), stair_z_center)
 	tool.append_from(unit_plane, 0, Transform3D(upper_landing_basis, upper_landing_center))
 
 
@@ -4014,7 +4022,7 @@ func _append_floor_finish_region(
 	if width <= 0.0 or depth <= 0.0:
 		return
 	var finish_basis := Basis.IDENTITY.scaled(Vector3(width, 1.0, depth))
-	var finish_center := Vector3(center_x, floor_y + FLOOR_FINISH_SURFACE_OFFSET, center_z)
+	var finish_center := Vector3(center_x, floor_y + _get_floor_finish_surface_offset(), center_z)
 	tool.append_from(unit_plane, 0, Transform3D(finish_basis, finish_center))
 
 
@@ -4320,7 +4328,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			if _add_floor_plate_collision_box(
 				collision_body, floor_index, region_index,
 				Vector3(region.position.x + region.size.x * 0.5,
-					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(),
 					region.position.y + region.size.y * 0.5),
 				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
 			):
@@ -4330,7 +4338,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			if _add_floor_plate_collision_box(
 				collision_body, floor_index, region_index,
 				Vector3(region.position.x + region.size.x * 0.5,
-					floor_y - FLOOR_SLAB_THICKNESS * 0.5,
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(),
 					region.position.y + region.size.y * 0.5),
 				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
 			):
@@ -4338,7 +4346,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			region_index += 1
 		if _add_floor_plate_collision_box(
 			collision_body, floor_index, region_index,
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, 0.0),
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(), 0.0),
 			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, CORRIDOR_HALF_WIDTH * 2.0)
 		):
 			collision_count += 1
@@ -4386,7 +4394,7 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 		var lane_z := STAIR_LANE_A_Z if flight_index == 0 else STAIR_LANE_B_Z
 		ramp.position = Vector3(
 			center_x,
-			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle),
+			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle) + _get_floor_finish_surface_offset(),
 			lane_z
 		)
 		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
@@ -4439,7 +4447,7 @@ func _add_stairwell_room_lobby_floor_collision(
 	var box := BoxShape3D.new()
 	box.size = Vector3(STAIR_ROOM_WIDTH_METRES, FLOOR_SLAB_THICKNESS, lobby_depth)
 	collision_shape.shape = box
-	collision_shape.position = Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5, lobby_center_z)
+	collision_shape.position = Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(), lobby_center_z)
 	collision_body.add_child(collision_shape)
 	return true
 
@@ -4470,7 +4478,7 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	mid_landing.shape = mid_shape
 	mid_landing.position = Vector3(
 		stair_end_x + STAIR_LANDING_LENGTH * 0.5,
-		floor_y + half_height - 0.09,
+		floor_y + half_height - 0.09 + _get_floor_finish_surface_offset(),
 		stair_z_center
 	)
 	collision_body.add_child(mid_landing)
@@ -4482,7 +4490,7 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	upper_landing.shape = upper_shape
 	upper_landing.position = Vector3(
 		stair_start_x - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
-		floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09,
+		floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09 + _get_floor_finish_surface_offset(),
 		stair_z_center
 	)
 	collision_body.add_child(upper_landing)
@@ -6880,11 +6888,11 @@ func _get_front_entry_physical_opening_width() -> float:
 
 
 func _get_front_entry_door_leaf_bottom_y() -> float:
-	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES - ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES - ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_floor_finish_surface_offset()
 
 
 func _get_front_entry_door_leaf_top_y() -> float:
-	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES + ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES + ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_floor_finish_surface_offset()
 
 
 func _get_planned_window_opening_count() -> int:
