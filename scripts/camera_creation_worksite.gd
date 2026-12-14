@@ -63,121 +63,122 @@ signal back_requested
 signal research_requested
 signal startup_progress(message: String, progress: float)
 
-var defer_initial_setup := false
-var startup_setup_complete := false
+@export_storage var defer_initial_setup := false
+@export_storage var startup_setup_complete := false
+@export_storage var persistent_cache_snapshot := false
 
-var worksite_root: Control
-var worksite_body: BoxContainer
-var preview_region: Control
-var preview_container: SubViewportContainer
-var preview_viewport: SubViewport
-var preview_world: Node3D
-var preview_camera: Camera3D
-var phone_model: Node3D
-var camera_preview_studio: Node
-var camera_preview_scene_label: Label
-var camera_preview_night_button: Button
-var camera_preview_gallery_button: Button
-var camera_preview_live_button: Button
-var camera_preview_zoom_label: Label
-var camera_preview_control_buttons: Array[Control] = []
-var camera_preview_night_enabled := false
+@export_storage var worksite_root: Control
+@export_storage var worksite_body: BoxContainer
+@export_storage var preview_region: Control
+@export_storage var preview_container: SubViewportContainer
+@export_storage var preview_viewport: SubViewport
+@export_storage var preview_world: Node3D
+@export_storage var preview_camera: Camera3D
+@export_storage var phone_model: Node3D
+@export_storage var camera_preview_studio: Node
+@export_storage var camera_preview_scene_label: Label
+@export_storage var camera_preview_night_button: Button
+@export_storage var camera_preview_gallery_button: Button
+@export_storage var camera_preview_live_button: Button
+@export_storage var camera_preview_zoom_label: Label
+@export_storage var camera_preview_control_buttons: Array[Control] = []
+@export_storage var camera_preview_night_enabled := false
 
-var right_panel_column: VBoxContainer
-var selection_scroll: ScrollContainer
-var selection_stack: VBoxContainer
-var progress_number: Label
-var progress_bar: ProgressBar
-var step_title_label: Label
-var wizard_back_button: Button
-var next_button: Button
+@export_storage var right_panel_column: VBoxContainer
+@export_storage var selection_scroll: ScrollContainer
+@export_storage var selection_stack: VBoxContainer
+@export_storage var progress_number: Label
+@export_storage var progress_bar: ProgressBar
+@export_storage var step_title_label: Label
+@export_storage var wizard_back_button: Button
+@export_storage var next_button: Button
 
-var current_wizard_step := 1
-var preview_mouse_dragging := false
-var preview_touch_points: Dictionary = {}
+@export_storage var current_wizard_step := 1
+@export_storage var preview_mouse_dragging := false
+@export_storage var preview_touch_points: Dictionary = {}
 
-var rear_camera_modules: Array[Dictionary] = []
-var rear_flash_modules: Array[Dictionary] = []
-var rear_camera_count_research_level := 0
-var rear_flash_count_research_level := 0
-var rear_camera_mp_research_level := 0
-var rear_camera_mp_sliders: Array[VSlider] = []
-var rear_camera_mp_value_labels: Array[Label] = []
-var rear_camera_mp_max_labels: Array[Label] = []
-var rear_camera_mp_slider_camera_ids: Array[int] = []
-var rear_camera_mp_step_content: VBoxContainer
+@export_storage var rear_camera_modules: Array[Dictionary] = []
+@export_storage var rear_flash_modules: Array[Dictionary] = []
+@export_storage var rear_camera_count_research_level := 0
+@export_storage var rear_flash_count_research_level := 0
+@export_storage var rear_camera_mp_research_level := 0
+@export_storage var rear_camera_mp_sliders: Array[VSlider] = []
+@export_storage var rear_camera_mp_value_labels: Array[Label] = []
+@export_storage var rear_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_camera_mp_slider_camera_ids: Array[int] = []
+@export_storage var rear_camera_mp_step_content: VBoxContainer
 
-var front_camera_enabled := false
-var front_camera_style := "Bezel Camera"
-var front_camera_research_level := 0
-var front_camera_mp_research_level := 0
-var front_camera_megapixels := 1
-var front_camera_secondary_megapixels := 1
-var front_camera_step_content: VBoxContainer
-var front_camera_mp_step_content: VBoxContainer
-var camera_sensor_step_content: VBoxContainer
-var camera_sensor_camera_switcher: HBoxContainer
-var camera_sensor_rear_camera_button: Button
-var camera_sensor_front_camera_button: Button
-var camera_sensor_enable_row: HBoxContainer
-var camera_sensor_enable_label: Label
-var camera_sensor_enabled_toggle: TextureButton
-var camera_sensor_research_levels: Dictionary = {}
-var technology_level_value_label: Label
-var last_technology_level_text := ""
-var technology_level_refresh_accumulator := 0.0
-var camera_sensor_name_label: Label
-var camera_sensor_previous_button: Button
-var camera_sensor_next_button: Button
-var camera_sensor_selected_camera := "REAR"
-var camera_sensor_selected_index := 0
-var camera_sensor_enabled_states: Dictionary = {"REAR": {}, "FRONT": {}}
-var camera_sensor_checked_texture: Texture2D
-var camera_sensor_unchecked_texture: Texture2D
-var front_camera_enable_button: Button
-var front_camera_style_label: Label
-var front_camera_research_label: Label
-var front_camera_style_previous_button: Button
-var front_camera_style_next_button: Button
-var front_camera_mp_sliders: Array[VSlider] = []
-var front_camera_mp_value_labels: Array[Label] = []
-var front_camera_mp_max_labels: Array[Label] = []
-var rear_hardware_mode := "CAMERA"
-var rear_camera_selected_index := -1
-var rear_flash_selected_index := -1
-var next_rear_camera_id := 1
-var next_rear_flash_id := 1
+@export_storage var front_camera_enabled := false
+@export_storage var front_camera_style := "Bezel Camera"
+@export_storage var front_camera_research_level := 0
+@export_storage var front_camera_mp_research_level := 0
+@export_storage var front_camera_megapixels := 1
+@export_storage var front_camera_secondary_megapixels := 1
+@export_storage var front_camera_step_content: VBoxContainer
+@export_storage var front_camera_mp_step_content: VBoxContainer
+@export_storage var camera_sensor_step_content: VBoxContainer
+@export_storage var camera_sensor_camera_switcher: HBoxContainer
+@export_storage var camera_sensor_rear_camera_button: Button
+@export_storage var camera_sensor_front_camera_button: Button
+@export_storage var camera_sensor_enable_row: HBoxContainer
+@export_storage var camera_sensor_enable_label: Label
+@export_storage var camera_sensor_enabled_toggle: TextureButton
+@export_storage var camera_sensor_research_levels: Dictionary = {}
+@export_storage var technology_level_value_label: Label
+@export_storage var last_technology_level_text := ""
+@export_storage var technology_level_refresh_accumulator := 0.0
+@export_storage var camera_sensor_name_label: Label
+@export_storage var camera_sensor_previous_button: Button
+@export_storage var camera_sensor_next_button: Button
+@export_storage var camera_sensor_selected_camera := "REAR"
+@export_storage var camera_sensor_selected_index := 0
+@export_storage var camera_sensor_enabled_states: Dictionary = {"REAR": {}, "FRONT": {}}
+@export_storage var camera_sensor_checked_texture: Texture2D
+@export_storage var camera_sensor_unchecked_texture: Texture2D
+@export_storage var front_camera_enable_button: Button
+@export_storage var front_camera_style_label: Label
+@export_storage var front_camera_research_label: Label
+@export_storage var front_camera_style_previous_button: Button
+@export_storage var front_camera_style_next_button: Button
+@export_storage var front_camera_mp_sliders: Array[VSlider] = []
+@export_storage var front_camera_mp_value_labels: Array[Label] = []
+@export_storage var front_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_hardware_mode := "CAMERA"
+@export_storage var rear_camera_selected_index := -1
+@export_storage var rear_flash_selected_index := -1
+@export_storage var next_rear_camera_id := 1
+@export_storage var next_rear_flash_id := 1
 
-var rear_hardware_step_content: VBoxContainer
-var rear_hardware_controls_view: VBoxContainer
-var rear_hardware_selection_view: VBoxContainer
-var rear_hardware_mode_switchers: HBoxContainer
-var rear_hardware_camera_mode_button: Button
-var rear_hardware_flash_mode_button: Button
-var rear_hardware_design_mode_button: Button
-var rear_hardware_selection_button: Button
-var rear_hardware_size_label: Label
-var rear_hardware_size_slider: HSlider
-var rear_hardware_add_button: Button
-var rear_hardware_remove_button: Button
-var rear_hardware_move_buttons: Array[Button] = []
-var right_panel_mode := "CAMERA"
+@export_storage var rear_hardware_step_content: VBoxContainer
+@export_storage var rear_hardware_controls_view: VBoxContainer
+@export_storage var rear_hardware_selection_view: VBoxContainer
+@export_storage var rear_hardware_mode_switchers: HBoxContainer
+@export_storage var rear_hardware_camera_mode_button: Button
+@export_storage var rear_hardware_flash_mode_button: Button
+@export_storage var rear_hardware_design_mode_button: Button
+@export_storage var rear_hardware_selection_button: Button
+@export_storage var rear_hardware_size_label: Label
+@export_storage var rear_hardware_size_slider: HSlider
+@export_storage var rear_hardware_add_button: Button
+@export_storage var rear_hardware_remove_button: Button
+@export_storage var rear_hardware_move_buttons: Array[Button] = []
+@export_storage var right_panel_mode := "CAMERA"
 
-var camera_back_design_boxes: Array[Dictionary] = []
-var camera_back_design_research_level := 0
-var camera_back_design_selected_index := -1
-var next_camera_back_design_id := 1
-var camera_back_design_mode := "MOVE"
-var camera_back_design_size_action := "EXPAND"
-var camera_back_design_color := Color("#a5adb6")
-var camera_back_design_view: VBoxContainer
-var camera_back_design_selection_view: VBoxContainer
-var camera_back_design_selection_button: Button
-var camera_back_design_capacity_label: Label
-var camera_back_design_size_label: Label
-var camera_back_design_rounding_label: Label
-var camera_back_design_rounding_slider: HSlider
-var camera_back_design_move_buttons: Array[Button] = []
+@export_storage var camera_back_design_boxes: Array[Dictionary] = []
+@export_storage var camera_back_design_research_level := 0
+@export_storage var camera_back_design_selected_index := -1
+@export_storage var next_camera_back_design_id := 1
+@export_storage var camera_back_design_mode := "MOVE"
+@export_storage var camera_back_design_size_action := "EXPAND"
+@export_storage var camera_back_design_color := Color("#a5adb6")
+@export_storage var camera_back_design_view: VBoxContainer
+@export_storage var camera_back_design_selection_view: VBoxContainer
+@export_storage var camera_back_design_selection_button: Button
+@export_storage var camera_back_design_capacity_label: Label
+@export_storage var camera_back_design_size_label: Label
+@export_storage var camera_back_design_rounding_label: Label
+@export_storage var camera_back_design_rounding_slider: HSlider
+@export_storage var camera_back_design_move_buttons: Array[Button] = []
 
 
 class GlassArrowButton extends Button:
