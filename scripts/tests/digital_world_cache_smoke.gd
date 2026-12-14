@@ -137,7 +137,7 @@ func _run_test() -> void:
 
 	# Old releases tied generated-scene signatures to live values. Migrate those
 	# snapshots to the current structural signature without regenerating geometry.
-	var structural_values := {"layout_version": 7, "plot_count": 16}
+	var structural_values := {"layout_version": 7, "plot_count": 32}
 	if restarted_cache.load_generated_scene_snapshot(generated_key, structural_values, 3, true) == null:
 		_fail("A same-version legacy snapshot could not migrate to its structural signature.")
 		return
