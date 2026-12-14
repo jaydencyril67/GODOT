@@ -871,9 +871,9 @@ func _ready_campus_building_runtime() -> void:
 
 	# apply_configuration rebuilds vertical access when the structure changed.
 	# The default-sized path still needs its configured lift/stair installation.
-	if elevator_systems.is_empty() and floor_count > 1:
+	if floor_count > 1 and elevator_systems.is_empty() and internal_stair_systems.is_empty():
 		_build_elevator_system()
-	if floor_count > 1 and is_instance_valid(_campus_runtime_overlay_root) and not is_instance_valid(elevator_selection_overlay):
+	if floor_count > 1 and elevator_count > 0 and is_instance_valid(_campus_runtime_overlay_root) and not is_instance_valid(elevator_selection_overlay):
 		_build_elevator_selection_overlay(_campus_runtime_overlay_root)
 
 	var building := find_child("TestBuilding01", true, false) as Node3D
