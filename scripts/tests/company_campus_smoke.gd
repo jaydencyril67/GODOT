@@ -27,6 +27,13 @@ func _run_test() -> void:
 
 	for child in root.get_children():
 		_fail("The campus smoke test left a root child attached during shutdown: " + str(child.name))
+	print("[CampusSmoke] teardown object counts: objects=%d nodes=%d resources=%d orphan_nodes=%d" % [
+		int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
+		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	])
+	print_orphan_nodes()
 	quit(1 if _test_failed else 0)
 
 
