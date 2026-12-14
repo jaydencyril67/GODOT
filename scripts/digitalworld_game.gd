@@ -185,6 +185,7 @@ var account_detection_title_label: Label
 var account_detection_message_label: Label
 var account_detection_detail_label: Label
 var account_detection_in_flight := false
+var offline_cache_continue_confirmed := false
 var account_connection_poll_running := false
 var account_connection_online := false
 var account_detection_state := "checking"
@@ -3203,12 +3204,11 @@ func _load_game_pressed() -> void:
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
 		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
 		return
-	if api_client.career_cache_read_only:
-		_show_action_notice(
-			"RECENT CACHED CAREER",
-			"Digital World restored your last verified career from this device. This copy is read-only until cloud services reconnect; local changes cannot overwrite your online career.",
-			"CONTINUE OFFLINE",
-			Callable(self, "_show_city")
+	if api_client.career_cache_read_only and not offline_cache_continue_confirmed:
+		offline_cache_continue_confirmed = true
+		_show_notice(
+			"CACHED CAREER - READ ONLY",
+			"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Tap CONTINUE again after closing this notice to enter."
 		)
 		return
 	_show_city()
