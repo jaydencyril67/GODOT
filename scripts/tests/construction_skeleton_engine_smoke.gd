@@ -66,6 +66,13 @@ func _run_test() -> void:
 	if not bool(initial_snapshot.get("worker_ground_ready", false)):
 		_fail("A local ground collider must be ready for realistic worker actors.")
 		return
+	if not bool(engine.get_meta("strict_footprint_containment", false)):
+		_fail("The skeleton must declare strict containment within the four pinned flags.")
+		return
+	var initial_containment: Dictionary = engine.call("get_footprint_containment_report")
+	if not bool(initial_containment.get("inside", false)):
+		_fail("Generated skeleton geometry must remain inside the pinned rectangle: %s" % str(initial_containment.get("violations", [])))
+		return
 
 	var skeleton_root := engine.get_node_or_null("Temporary_Construction_Skeleton") as Node3D
 	if not is_instance_valid(skeleton_root):
@@ -88,6 +95,14 @@ func _run_test() -> void:
 	var netting_root := skeleton_root.get_node("Safety_Netting") as Node3D
 	if scaffold_root.get_child_count() != 3 or netting_root.get_child_count() != 3:
 		_fail("Scaffolding and safety netting must be generated separately for every configured floor.")
+		return
+	var worker_ground := skeleton_root.get_node("Worker_Crew/Temporary_Worker_Ground_Collision/Worker_Ground_Collision") as CollisionShape3D
+	if worker_ground == null or not (worker_ground.shape is BoxShape3D):
+		_fail("Construction crew ground collision must have a dedicated footprint-sized box.")
+		return
+	var worker_ground_size := (worker_ground.shape as BoxShape3D).size
+	if worker_ground_size.x > 40.0 or worker_ground_size.z > 28.0:
+		_fail("The worker ground collider must never extend beyond the four pinned flags.")
 		return
 
 	engine.call("set_progress", 0.10)
@@ -180,6 +195,10 @@ func _run_test() -> void:
 
 	engine.call("set_progress", 0.55)
 	var mid_build_snapshot: Dictionary = engine.call("get_snapshot")
+	var mid_build_containment: Dictionary = engine.call("get_footprint_containment_report")
+	if not bool(mid_build_containment.get("inside", false)):
+		_fail("Scaffold, netting and structural geometry must remain inside the pinned boundary during staged construction.")
+		return
 	if int(mid_build_snapshot.get("scaffolded_floors", 0)) < 2:
 		_fail("Scaffolding did not rise with the active and completed structural levels.")
 		return
@@ -221,6 +240,20 @@ func _run_test() -> void:
 		if not (crew_node as Node).visible:
 			_fail("Construction workers must be visible immediately when a project starts, including at zero progress.")
 			return
+		var crew_actor := crew_node as CharacterBody3D
+		if not bool(crew_actor.get_meta("construction_site_bounds_enabled", false)):
+			_fail("Every construction worker must have hard bounds derived from the pinned flag rectangle.")
+			return
+		var crew_local := engine.to_local(crew_actor.global_position)
+		if absf(crew_local.x) > 20.0 - 0.85 + 0.001 or absf(crew_local.z) > 14.0 - 0.85 + 0.001:
+			_fail("Construction workers must spawn inside the four pinned flags.")
+			return
+		var forced_outside := engine.to_global(Vector3(100.0, crew_local.y, 100.0))
+		var clamped_position: Vector3 = crew_actor.call("clamp_to_construction_site", forced_outside)
+		var clamped_local := engine.to_local(clamped_position)
+		if absf(clamped_local.x) > 20.0 - 0.85 + 0.001 or absf(clamped_local.z) > 14.0 - 0.85 + 0.001:
+			_fail("The construction-worker movement guard must clamp even extreme outside targets back inside the pinned flags.")
+			return
 	if get_nodes_in_group("campus_fence_workers").size() > 0:
 		_fail("The standalone skeleton crew must not register as campus fence patrol workers.")
 		return
@@ -240,6 +273,10 @@ func _run_test() -> void:
 		"worker_count": 1
 	})
 	var rebuilt_snapshot: Dictionary = engine.call("get_snapshot")
+	var rebuilt_containment: Dictionary = engine.call("get_footprint_containment_report")
+	if not bool(rebuilt_containment.get("inside", false)):
+		_fail("Reconfigured skeleton geometry must remain inside the replacement footprint.")
+		return
 	if not is_equal_approx(float(rebuilt_snapshot.get("width_m", 0.0)), 12.0):
 		_fail("Reconfiguration did not replace the temporary skeleton width.")
 		return
