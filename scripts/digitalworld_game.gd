@@ -62,6 +62,13 @@ const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engi
 const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
+# Bump a scope version whenever its generated scene structure changes.
+const CAMPUS_SNAPSHOT_VERSION := 2
+const PHONE_WORKSITE_SNAPSHOT_VERSION := 1
+const PROCESSOR_WORKSITE_SNAPSHOT_VERSION := 1
+const CAMERA_WORKSITE_SNAPSHOT_VERSION := 1
+const OS_WORKSITE_SNAPSHOT_VERSION := 1
+const STAFF_SCREEN_SNAPSHOT_VERSION := 1
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
 const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 60.0
@@ -199,6 +206,11 @@ var _research_manager_script = null
 var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
+var _phone_worksite_snapshot_hit := false
+var _processor_worksite_snapshot_hit := false
+var _camera_worksite_snapshot_hit := false
+var _staff_market_snapshot_hit := false
+var _staff_management_snapshot_hit := false
 
 func _ready() -> void:
 	print("[DigitalWorld] Main scene _ready reached")
@@ -250,6 +262,122 @@ func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScen
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
 	return scene_resource as PackedScene
+
+
+func _generated_scene_cache_key(scope: String) -> String:
+	var identity := ""
+	if is_instance_valid(api_client):
+		identity = str(api_client.career_id)
+		if identity.is_empty():
+			identity = str(api_client.user_id)
+	if identity.is_empty():
+		identity = str(career.get("career_id", career.get("company_name", "offline-career")))
+	return "career.%s.%s" % [identity, scope]
+
+
+func _load_generated_scene_snapshot(scope: String, values: Dictionary, cache_version: int) -> PackedScene:
+	var cache := _get_smart_cache_node()
+	if cache == null:
+		return null
+	return cache.call(
+		"load_generated_scene_snapshot",
+		_generated_scene_cache_key(scope),
+		values,
+		cache_version
+	) as PackedScene
+
+
+func _save_generated_scene_snapshot(scope: String, generated_root: Node, values: Dictionary, cache_version: int) -> bool:
+	var cache := _get_smart_cache_node()
+	if cache == null or not is_instance_valid(generated_root):
+		return false
+	if generated_root.get("persistent_cache_snapshot") == null:
+		push_warning("[DigitalWorld] %s does not expose a persistent snapshot marker." % scope)
+		return false
+	generated_root.set("persistent_cache_snapshot", true)
+	var saved := bool(cache.call(
+		"save_generated_scene_snapshot",
+		_generated_scene_cache_key(scope),
+		generated_root,
+		values,
+		cache_version
+	))
+	if not saved:
+		generated_root.set("persistent_cache_snapshot", false)
+	return saved
+
+
+func _phone_worksite_snapshot_values() -> Dictionary:
+	return {
+		"schema": PHONE_WORKSITE_SNAPSHOT_VERSION,
+		"company_name": str(career.get("company_name", "")),
+		"logo_id": clampi(int(career.get("logo_id", 1)), 1, 50),
+		"research_component_levels": career.get("research_component_levels", {})
+	}
+
+
+func _processor_worksite_snapshot_values() -> Dictionary:
+	return {
+		"schema": PROCESSOR_WORKSITE_SNAPSHOT_VERSION,
+		"research_component_levels": career.get("research_component_levels", {}),
+		"processor_design": career.get("processor_design", {})
+	}
+
+
+func _camera_worksite_snapshot_values() -> Dictionary:
+	return {
+		"schema": CAMERA_WORKSITE_SNAPSHOT_VERSION,
+		"research_component_levels": career.get("research_component_levels", {}),
+		"phone_model": str(career.get("phone_model", "DW-01"))
+	}
+
+
+func _os_worksite_snapshot_values() -> Dictionary:
+	return {
+		"schema": OS_WORKSITE_SNAPSHOT_VERSION,
+		"company_name": str(career.get("company_name", "")),
+		"logo_id": clampi(int(career.get("logo_id", 1)), 1, 50),
+		"phone_model": str(career.get("phone_model", "DW-01"))
+	}
+
+
+func _staff_screen_snapshot_values() -> Dictionary:
+	return {
+		"schema": STAFF_SCREEN_SNAPSHOT_VERSION,
+		"staff_candidates": career.get("staff_candidates", []),
+		"staff_employees": career.get("staff_employees", []),
+		"company_name": str(career.get("company_name", "YOUR COMPANY")),
+		"balance": float(career.get("balance", 0.0))
+	}
+
+
+func _campus_snapshot_values() -> Dictionary:
+	return {
+		"schema": CAMPUS_SNAPSHOT_VERSION,
+		"career_id": str(api_client.career_id) if is_instance_valid(api_client) else "",
+		"land_parcels": career.get("land_parcels", []),
+		"active_land_parcel_id": str(career.get("active_land_parcel_id", "LAND-01")),
+		"fence_level": int(career.get("fence_level", 1)),
+		"pending_fence_upgrade": career.get("pending_fence_upgrade", {}),
+		"fence_section_index": int(career.get("fence_section_index", 0)),
+		"owned_plot_gates": career.get("owned_plot_gates", {}),
+		"pending_owned_plot_gate": career.get("pending_owned_plot_gate", {}),
+		"pending_ground_upgrade": career.get("pending_ground_upgrade", {}),
+		"campus_buildings": career.get("campus_buildings", [])
+	}
+
+
+func _save_company_campus_snapshot() -> void:
+	if not is_instance_valid(company_campus):
+		return
+	if not bool(company_campus.get_meta("campus_generation_complete", false)):
+		return
+	_save_generated_scene_snapshot(
+		"company-campus",
+		company_campus,
+		_campus_snapshot_values(),
+		CAMPUS_SNAPSHOT_VERSION
+	)
 
 
 func _get_research_manager_script():
@@ -399,6 +527,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if not career.is_empty():
 			_save_career()
+		_save_company_campus_snapshot()
 	# Android can restore system bars after app switching; re-enter immersive mode
 	# when the game resumes instead of allowing a reduced-height window to persist.
 	if what == NOTIFICATION_APPLICATION_RESUMED and OS.has_feature("android"):
@@ -609,9 +738,11 @@ func _clear_world() -> void:
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
-	# The campus is the largest runtime tree. Release it on menu return for
-	# low-memory Android devices; the saved career rebuilds it on Continue.
+	# Persist the fully generated campus before releasing its large runtime tree.
+	# Continue can now restore the packed scene instead of rebuilding 7,600 grass
+	# instances, perimeter trees, plot fences, collisions and construction nodes.
 	if is_instance_valid(company_campus):
+		_save_company_campus_snapshot()
 		company_campus.queue_free()
 	company_campus = null
 	if is_instance_valid(project_dashboard):
@@ -869,7 +1000,10 @@ func _show_home_scene() -> void:
 			os_creation_worksite.set_company_logo_texture(_company_logo_texture(int(os_values["logo_id"])))
 			_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", os_values)
 
-	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
+	var campus_values := _campus_snapshot_values()
+	var campus_scene := _load_generated_scene_snapshot("company-campus", campus_values, CAMPUS_SNAPSHOT_VERSION)
+	if campus_scene == null:
+		campus_scene = _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
 	if campus_scene == null:
 		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be loaded. Please restart the game.")
 		return
@@ -3693,6 +3827,8 @@ func _are_career_startup_scenes_ready() -> bool:
 
 
 func _finish_campus_loading() -> void:
+	if is_instance_valid(os_creation_worksite) and bool(os_creation_worksite.get("setup_complete")):
+		_save_generated_scene_snapshot("os-worksite", os_creation_worksite, _os_worksite_snapshot_values(), OS_WORKSITE_SNAPSHOT_VERSION)
 	if campus_loading_finish_started:
 		return
 	# Do not dismiss preparation until every scene required by the first
@@ -4522,6 +4658,9 @@ func _on_building_placement_alert_requested(title_text: String, message_text: St
 
 
 func _on_company_campus_setup_completed() -> void:
+	# Save a process-independent snapshot immediately after first generation.
+	# Later launches restore it only when the career's geometry inputs still match.
+	_save_company_campus_snapshot()
 	# Home is not revealed until the OS Worksite is also completely prepared.
 	if is_instance_valid(os_creation_worksite):
 		if bool(os_creation_worksite.get("setup_complete")):
