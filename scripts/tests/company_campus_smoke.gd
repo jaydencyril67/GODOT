@@ -654,12 +654,26 @@ func _run_test_body() -> void:
 	if excavator_distance_moved > expected_machine_speed * 1.20 or telehandler_distance_moved > expected_machine_speed * 1.20:
 		_fail("Demolition machinery must not exceed its time-budgeted travel speed.")
 		return
-	var south_collision_start := int(fence_segments[0].get("collision_start", 0))
-	var south_collision_count := int(fence_segments[0].get("collision_count", 0))
-	var first_south_span := fence_collisions.get_child(south_collision_start) as CollisionShape3D
-	var last_south_span := fence_collisions.get_child(south_collision_start + south_collision_count - 1) as CollisionShape3D
-	var south_machine_progress := float(construction_manager.get("_machine_distance")) / float(construction_manager.get_meta("machinery_route_length_metres", 1.0))
-	if south_collision_count < 2 or south_machine_progress <= 0.0 or first_south_span.disabled == last_south_span.disabled:
+	# The 32-plot layout has narrower width edges, so the excavator may
+	# already have entered its second route edge when this progress sample is
+	# taken. Inspect the edge currently under the machine, not a fixed side.
+	var demolition_route: Array = construction_manager.get("_machine_route")
+	var route_distance_remaining := float(construction_manager.get("_machine_distance"))
+	var collision_segment_index := -1
+	for route_value in demolition_route:
+		var route_segment: Dictionary = route_value
+		var route_segment_length := maxf(float(route_segment.get("length", 0.0)), 0.001)
+		collision_segment_index = int(route_segment.get("segment_index", -1))
+		if route_distance_remaining <= route_segment_length:
+			break
+		route_distance_remaining -= route_segment_length
+	var active_collision_segment: Dictionary = fence_segments[collision_segment_index] if collision_segment_index >= 0 and collision_segment_index < fence_segments.size() else {}
+	var active_collision_start := int(active_collision_segment.get("collision_start", 0))
+	var active_collision_count := int(active_collision_segment.get("collision_count", 0))
+	var first_active_span := fence_collisions.get_child(active_collision_start) as CollisionShape3D if active_collision_count > 0 else null
+	var last_active_span := fence_collisions.get_child(active_collision_start + active_collision_count - 1) as CollisionShape3D if active_collision_count > 0 else null
+	var demolition_machine_progress := float(construction_manager.get("_machine_distance")) / float(construction_manager.get_meta("machinery_route_length_metres", 1.0))
+	if active_collision_count < 2 or demolition_machine_progress <= 0.0 or first_active_span == null or last_active_span == null or first_active_span.disabled == last_active_span.disabled:
 		_fail("Demolition collision spans must be controlled by each span's physical fence-line position, leaving spans ahead of the excavator blocked.")
 		return
 	var excavator_players := parked_excavator.find_children("*", "AnimationPlayer", true, false)
