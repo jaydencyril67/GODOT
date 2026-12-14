@@ -3836,7 +3836,20 @@ func _launch_phone_feature_app(app_id: String) -> void:
 
 func _launch_office_shortcut() -> void:
 	_open_phone_app("explore")
-	_transport_to_campus_section(1)
+	# Resolve the corporate-office destination by its stable parcel ID rather
+	# than relying on a positional section number in the expanded 8x4 layout.
+	const office_parcel_id := "LAND-02"
+	var office_section_index := -1
+	for parcel in land_parcels:
+		if str(parcel.get("id", "")) == office_parcel_id:
+			office_section_index = int(parcel.get("section_index", -1))
+			break
+	if office_section_index < 0:
+		set_meta("last_locked_land_request", office_parcel_id)
+		if is_instance_valid(explore_status_label):
+			explore_status_label.text = "ACCESS RESTRICTED: %s is unavailable. Its entrance gate is locked." % office_parcel_id
+		return
+	_transport_to_campus_section(office_section_index)
 
 
 func _launch_explore_app() -> void:
