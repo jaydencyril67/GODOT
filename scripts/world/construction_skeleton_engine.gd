@@ -617,18 +617,20 @@ func _apply_foundation_progress(value: float) -> void:
 		_apply_growing_lines(grade_z, grade_z_defs, beam_progress)
 		_foundation_data["beam_progress"] = beam_progress
 
+	var foundation_complete := value >= 0.999
 	var foundation_transforms: Array[Transform3D] = []
-	for transform_value in _foundation_data.get("footing_transforms", []):
-		foundation_transforms.append(transform_value)
-	for transform_value in _foundation_data.get("grade_x_transforms", []):
-		foundation_transforms.append(transform_value)
-	for transform_value in _foundation_data.get("grade_z_transforms", []):
-		foundation_transforms.append(transform_value)
+	if foundation_complete:
+		for transform_value in _foundation_data.get("footing_transforms", []):
+			foundation_transforms.append(transform_value)
+		for transform_value in _foundation_data.get("grade_x_transforms", []):
+			foundation_transforms.append(transform_value)
+		for transform_value in _foundation_data.get("grade_z_transforms", []):
+			foundation_transforms.append(transform_value)
 	_sync_collision_shape(
 		_foundation_collision_body,
 		"Foundation_Assembly",
 		foundation_transforms,
-		value >= 0.999
+		foundation_complete
 	)
 
 
@@ -734,23 +736,25 @@ func _apply_floor_progress(
 	)
 	if not is_equal_approx(float(record.get("scaffold_progress", -1.0)), scaffold_progress):
 		_apply_scaffold_progress(record, scaffold_progress)
+		var scaffold_complete := scaffold_progress >= 0.999
 		var scaffold_transforms: Array[Transform3D] = []
-		for transform_value in _make_scaffold_pole_transforms(
-			record.get("scaffold_pole_defs", []),
-			base_y,
-			floor_height,
-			1.0
-		):
-			scaffold_transforms.append(transform_value)
-		for transform_value in _make_line_transforms(record.get("scaffold_rail_defs", []), 1.0):
-			scaffold_transforms.append(transform_value)
-		for transform_value in _make_platform_transforms(record.get("scaffold_platform_defs", []), 1.0):
-			scaffold_transforms.append(transform_value)
+		if scaffold_complete:
+			for transform_value in _make_scaffold_pole_transforms(
+				record.get("scaffold_pole_defs", []),
+				base_y,
+				floor_height,
+				1.0
+			):
+				scaffold_transforms.append(transform_value)
+			for transform_value in _make_line_transforms(record.get("scaffold_rail_defs", []), 1.0):
+				scaffold_transforms.append(transform_value)
+			for transform_value in _make_platform_transforms(record.get("scaffold_platform_defs", []), 1.0):
+				scaffold_transforms.append(transform_value)
 		_sync_collision_shape(
 			record.get("scaffold_collision_body") as StaticBody3D,
 			"Scaffold_Assembly",
 			scaffold_transforms,
-			scaffold_progress >= 0.999
+			scaffold_complete
 		)
 		record["scaffold_progress"] = scaffold_progress
 
@@ -774,15 +778,16 @@ func _sync_column_lift_collisions(record: Dictionary, progress: float) -> void:
 		MAX_COLUMN_COLLISION_BANDS
 	)
 	for lift_index in range(MAX_COLUMN_COLLISION_BANDS):
-		var lift_transforms := _make_column_lift_transforms(
-			definitions, base_y, floor_height, column_width, lift_index, MAX_COLUMN_COLLISION_BANDS
-		)
-		_sync_collision_shape(
-			collision_body,
-			"Column_Lift_%02d" % (lift_index + 1),
-			lift_transforms,
-			lift_index < completed_lifts
-		)
+		var shape_name := "Column_Lift_%02d" % (lift_index + 1)
+		var should_exist := lift_index < completed_lifts
+		var existing := collision_body.get_node_or_null(shape_name) as CollisionShape3D
+		if should_exist and not is_instance_valid(existing):
+			var lift_transforms := _make_column_lift_transforms(
+				definitions, base_y, floor_height, column_width, lift_index, MAX_COLUMN_COLLISION_BANDS
+			)
+			_sync_collision_shape(collision_body, shape_name, lift_transforms, true)
+		elif not should_exist and is_instance_valid(existing):
+			_sync_collision_shape(collision_body, shape_name, [], false)
 
 
 func _make_column_lift_transforms(
@@ -972,17 +977,17 @@ func _apply_grid_lines_by_span(
 
 	for span_index in range(span_count):
 		var span_installed := clampf(progress * float(span_count) - float(span_index), 0.0, 1.0) > 0.001
-		var span_transforms: Array[Transform3D] = []
-		for definition_value in definitions:
-			var definition: Dictionary = definition_value
-			if int(definition.get("span_index", 0)) == span_index:
-				span_transforms.append(_make_growing_line_transform(definition, 1.0))
-		_sync_collision_shape(
-			collision_body,
-			"%s_Span_%02d" % [collider_prefix, span_index + 1],
-			span_transforms,
-			span_installed
-		)
+		var shape_name := "%s_Span_%02d" % [collider_prefix, span_index + 1]
+		var existing := collision_body.get_node_or_null(shape_name) as CollisionShape3D
+		if span_installed and not is_instance_valid(existing):
+			var span_transforms: Array[Transform3D] = []
+			for definition_value in definitions:
+				var definition: Dictionary = definition_value
+				if int(definition.get("span_index", 0)) == span_index:
+					span_transforms.append(_make_growing_line_transform(definition, 1.0))
+			_sync_collision_shape(collision_body, shape_name, span_transforms, span_installed)
+		elif not span_installed and is_instance_valid(existing):
+			_sync_collision_shape(collision_body, shape_name, [], false)
 
 
 func _sync_collision_shape(
