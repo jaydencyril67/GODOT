@@ -189,7 +189,6 @@ var account_connection_poll_running := false
 var account_connection_online := false
 var account_detection_state := "checking"
 var account_connection_timer: Timer
-var landing_reveal_finished := false
 var landing_menu_buttons: Array[Button] = []
 var auth_email_input: LineEdit
 var auth_password_input: LineEdit
@@ -599,7 +598,6 @@ func _new_screen() -> Control:
 
 func _show_menu() -> void:
 	current_screen = "menu"
-	landing_reveal_finished = false
 	landing_menu_buttons.clear()
 	_clear_world()
 
@@ -734,6 +732,8 @@ func _show_menu() -> void:
 	menu.add_child(footer)
 
 	_build_account_detection_ui(root, compact)
+	# Menu interaction is independent of the promotional text/cinematic reveal.
+	_update_landing_button_states()
 	landing_world.connect("cinematic_reveal_finished", _animate_landing_menu.bind(root, welcome, command_area, command_panel))
 
 
@@ -2001,7 +2001,7 @@ func _update_landing_button_states() -> void:
 		var requires_account := bool(button.get_meta("requires_account", true))
 		var account_detection_complete := account_detection_state not in ["checking", "restored"]
 		var account_available := account_detection_complete or not requires_account
-		var enabled := landing_reveal_finished and current_screen == "menu" and account_available
+		var enabled := current_screen == "menu" and account_available
 		button.disabled = not enabled
 
 
@@ -2017,10 +2017,6 @@ func _animate_landing_menu(root: Control, welcome: Control, _command_area: Contr
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Caption_Line_One") as Label, 0.88, 2.18, 0.018)
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Caption_Line_Two") as Label, 1.12, 2.82, 0.016)
 	_run_landing_copy_cycle(welcome)
-
-	# Preserve the existing button-readiness gate; only the card animation is removed.
-	landing_reveal_finished = true
-	_update_landing_button_states()
 
 
 func _animate_landing_text_label(label: Label, duration: float, delay: float, character_interval: float) -> void:
