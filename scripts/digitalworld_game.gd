@@ -2,6 +2,37 @@ extends Node3D
 
 signal account_detection_completed
 
+# Smooth, purpose-built loading indicator. A continuous rotating arc replaces
+# the tiny Unicode clock glyphs so the modal reads as a real progress spinner.
+class AccountDetectionSpinner extends Control:
+	var rotation_angle := -PI * 0.5
+	const SPIN_SPEED := 3.8
+	const RING_RADIUS := 23.0
+	const RING_WIDTH := 5.0
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(64.0, 64.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		rotation_angle = fposmod(rotation_angle + SPIN_SPEED * delta, TAU)
+		queue_redraw()
+
+	func _draw() -> void:
+		var center := size * 0.5
+		# Quiet full track gives the moving arc a clear, premium silhouette.
+		draw_arc(center, RING_RADIUS, 0.0, TAU, 72, Color("#35404A"), RING_WIDTH, true)
+		# Long gold sweep: unmistakably a spinner, never a clock hand.
+		var arc_start := rotation_angle
+		var arc_end := rotation_angle + TAU * 0.72
+		draw_arc(center, RING_RADIUS, arc_start, arc_end, 56, Color("#D5A15D"), RING_WIDTH, true)
+		# Cool highlight at the leading edge adds a crisp motion cue.
+		var tip := center + Vector2(cos(arc_end), sin(arc_end)) * RING_RADIUS
+		draw_circle(tip, 2.8, Color("#8FE5E8"))
+		# Subtle inner halo keeps the center intentional without adding clutter.
+		draw_circle(center, 3.0, Color("#D5A15D", 0.22))
+
 const PHONE_CREATION_WORKSITE_SCENE_PATH := "res://scenes/phone_creation_worksite.tscn"
 const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn"
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
@@ -27,7 +58,6 @@ const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
 const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 60.0
-const ACCOUNT_SPINNER_FRAMES: Array[String] = ["◴", "◷", "◶", "◵"]
 const STARTING_COMPANY_BALANCE := 900000000.0
 const FENCE_UPGRADE_FULL_COSTS := {
 	2: 2000000,
@@ -143,12 +173,10 @@ var account_status_dot: Label
 var account_status_label: Label
 var account_retry_button: Button
 var account_detection_overlay: Control
-var account_detection_spinner_label: Label
+var account_detection_spinner_label: Control
 var account_detection_title_label: Label
 var account_detection_message_label: Label
 var account_detection_detail_label: Label
-var account_detection_spinner_elapsed := 0.0
-var account_detection_spinner_frame := 0
 var account_detection_in_flight := false
 var account_connection_poll_running := false
 var account_connection_online := false
@@ -249,7 +277,6 @@ func _on_cloud_save_failed(message: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_account_detection_animation(delta)
 	if career.is_empty() or str(career.get("company_name", "")).is_empty() or game_clock_paused:
 		return
 	# Keep the in-game clock and monthly staff refresh running on all company screens,
@@ -1854,13 +1881,13 @@ func _set_account_detection_state(state: String) -> void:
 			var content := VBoxContainer.new()
 			content.name = "AccountDetectionContent"
 			content.add_theme_constant_override("separation", 10)
-			var spinner := Label.new()
+			var spinner_holder := CenterContainer.new()
+			spinner_holder.name = "AccountDetectionSpinnerHolder"
+			spinner_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var spinner := AccountDetectionSpinner.new()
 			spinner.name = "AccountDetectionSpinner"
-			spinner.text = ACCOUNT_SPINNER_FRAMES[account_detection_spinner_frame]
-			spinner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			spinner.add_theme_font_size_override("font_size", 34)
-			spinner.add_theme_color_override("font_color", Color("#D5A15D"))
-			content.add_child(spinner)
+			spinner_holder.add_child(spinner)
+			content.add_child(spinner_holder)
 			var detail := Label.new()
 			detail.text = "Checking your Internet connection and saved account."
 			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1957,18 +1984,6 @@ func _on_account_connection_timer_timeout() -> void:
 				else:
 					_set_account_detection_state("offline")
 	account_connection_poll_running = false
-
-
-func _update_account_detection_animation(delta: float) -> void:
-	if not is_instance_valid(account_detection_spinner_label):
-		return
-	account_detection_spinner_elapsed += delta
-	if account_detection_spinner_elapsed < 0.13:
-		return
-	account_detection_spinner_elapsed = 0.0
-	account_detection_spinner_frame = (account_detection_spinner_frame + 1) % ACCOUNT_SPINNER_FRAMES.size()
-	if is_instance_valid(account_detection_spinner_label):
-		account_detection_spinner_label.text = ACCOUNT_SPINNER_FRAMES[account_detection_spinner_frame]
 
 
 
