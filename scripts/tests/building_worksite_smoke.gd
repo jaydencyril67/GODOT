@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const TestFactoryScene = preload("res://scenes/building_runtime.tscn")
 const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
 const BuildingInternalLayoutScript = preload("res://scripts/world/building_internal_layout.gd")
 const SkyscraperFacadeBuilderScript = preload("res://scripts/world/skyscraper_facade_builder.gd")
