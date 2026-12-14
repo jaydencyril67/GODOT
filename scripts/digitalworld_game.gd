@@ -5104,20 +5104,29 @@ func _generate_staff_candidate() -> Dictionary:
 
 
 func _refresh_staff_market_on_startup_batched() -> void:
-	# Refresh candidates on every launch while the initialization screen is
-	# active. Generate them in small groups so the loading screen keeps rendering.
+	# The candidate market is a monthly game system, not a per-launch generator.
+	# Offline cached careers remain read-only and must not generate or replace data.
+	if api_client.career_cache_read_only:
+		_update_campus_loading_range("Restoring Staff market", 100.0, 0.0, 2.0)
+		return
+
 	_ensure_staff_data()
+	var current_month := _get_game_month_key(game_date_unix)
+	if bool(career.get("staff_market_initialized", false)) and str(career.get("last_candidate_refresh_month", "")) == current_month:
+		_update_campus_loading_range("Restoring Staff market", 100.0, 0.0, 2.0)
+		return
+
 	var refreshed_market: Array = []
 	for index in range(50):
 		refreshed_market.append(_generate_staff_candidate())
 		if (index + 1) % 5 == 0 or index + 1 == 50:
-			_update_campus_loading_range("Refreshing staff candidates", float(index + 1) * 2.0, 0.0, 2.0)
+			_update_campus_loading_range("Refreshing monthly Staff market", float(index + 1) * 2.0, 0.0, 2.0)
 			await get_tree().process_frame
 	career["staff_candidates"] = refreshed_market
 	career["staff_market_initialized"] = true
-	career["last_candidate_refresh_month"] = _get_game_month_key(game_date_unix)
+	career["last_candidate_refresh_month"] = current_month
 	_save_career()
-	_update_campus_loading_range("Refreshing staff candidates", 100.0, 0.0, 2.0)
+	_update_campus_loading_range("Refreshing monthly Staff market", 100.0, 0.0, 2.0)
 
 
 func _process_staff_market_refresh(current_month: String) -> void:
