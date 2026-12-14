@@ -62,6 +62,7 @@ var _running := false
 var _worker_loading := false
 var _worker_asset_status := "not_requested"
 var _worker_asset_error := ""
+var _worker_load_generation := 0
 var _duration_seconds := 90.0
 var _elapsed_seconds := 0.0
 
@@ -115,7 +116,12 @@ func configure_from_snapshot(snapshot: Dictionary) -> bool:
 	_create_worker_ground()
 	_worker_asset_status = "loading"
 	_worker_loading = true
-	call_deferred("_begin_worker_loading")
+	_worker_load_generation += 1
+	var load_generation := _worker_load_generation
+	if is_instance_valid(_worker_root):
+		_worker_root.visible = true
+		_worker_root.process_mode = Node.PROCESS_MODE_INHERIT
+	call_deferred("_begin_worker_loading", load_generation)
 
 	return true
 
@@ -227,6 +233,9 @@ func get_snapshot() -> Dictionary:
 		"worker_loading": _worker_loading,
 		"worker_asset_status": _worker_asset_status,
 		"worker_asset_error": _worker_asset_error,
+		"worker_root_visible": is_instance_valid(_worker_root) and _worker_root.is_visible_in_tree(),
+		"worker_visible_count": _get_visible_worker_count(),
+		"worker_model_visible_count": _get_visible_worker_model_count(),
 		"worker_ground_ready": is_instance_valid(_worker_ground),
 		"running": _running,
 		"temporary_geometry_only": true,
@@ -314,6 +323,7 @@ func _audit_footprint_aabb(
 
 
 func reset() -> void:
+	_worker_load_generation += 1
 	_running = false
 	_configured = false
 	_progress = 0.0
@@ -371,6 +381,8 @@ func _create_runtime_roots() -> void:
 	_scaffolding_root = _make_root("Scaffolding", _construction_root)
 	_netting_root = _make_root("Safety_Netting", _construction_root)
 	_worker_root = _make_root("Worker_Crew", _construction_root)
+	_worker_root.visible = true
+	_worker_root.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _make_root(root_name: String, parent: Node3D) -> Node3D:
@@ -1356,10 +1368,16 @@ func _create_worker_ground() -> void:
 	_worker_ground = body
 
 
-func _begin_worker_loading() -> void:
+func _begin_worker_loading(load_generation: int) -> void:
+	if load_generation != _worker_load_generation:
+		return
 	_worker_asset_error = ""
 	if not _configured:
 		_worker_loading = false
+		_worker_asset_status = "cancelled"
+		_worker_asset_error = "The construction worker load was cancelled before initialization."
+		set_meta("worker_asset_error", _worker_asset_error)
+		call_deferred("_emit_workers_ready", 0)
 		return
 	if not is_instance_valid(_worker_root):
 		_worker_loading = false
@@ -1380,30 +1398,46 @@ func _begin_worker_loading() -> void:
 	_worker_asset_loader = loader
 	_worker_asset_loader.name = "Construction_Skeleton_Worker_Asset_Loader"
 	_worker_asset_loader.set("start_on_ready", false)
-	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded"), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed"), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
-	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status_changed"))
+	_worker_asset_loader.connect("load_completed", Callable(self, "_on_worker_assets_loaded").bind(load_generation), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	_worker_asset_loader.connect("load_failed", Callable(self, "_on_worker_assets_failed").bind(load_generation), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+	_worker_asset_loader.connect("status_changed", Callable(self, "_on_worker_asset_status_changed").bind(load_generation))
 	_worker_root.add_child(_worker_asset_loader)
 	_worker_asset_loader.call("begin_loading")
 
 
-func _on_worker_asset_status_changed(message: String) -> void:
+func _on_worker_asset_status_changed(message: String, load_generation: int) -> void:
+	if load_generation != _worker_load_generation:
+		return
 	_worker_asset_status = message
+	set_meta("construction_skeleton_worker_asset_status", message)
+	if is_instance_valid(_worker_root):
+		_worker_root.set_meta("worker_asset_status", message)
 
 
-func _on_worker_assets_failed(message: String) -> void:
+func _on_worker_assets_failed(message: String, load_generation: int) -> void:
+	if load_generation != _worker_load_generation:
+		return
 	_worker_loading = false
 	_worker_asset_status = "failed: " + message
 	_worker_asset_error = message
 	set_meta("worker_asset_error", message)
+	set_meta("construction_skeleton_worker_asset_status", _worker_asset_status)
+	if is_instance_valid(_worker_root):
+		_worker_root.set_meta("worker_asset_status", _worker_asset_status)
+		_worker_root.set_meta("worker_asset_error", message)
 	push_warning("[ConstructionSkeleton] Realistic worker assets could not be loaded: " + message)
 	call_deferred("_emit_workers_ready", 0)
 
 
-func _on_worker_assets_loaded() -> void:
+func _on_worker_assets_loaded(load_generation: int) -> void:
+	if load_generation != _worker_load_generation:
+		return
 	if not is_instance_valid(_worker_asset_loader):
 		_worker_loading = false
 		_worker_asset_status = "loader_disappeared"
+		_worker_asset_error = "The realistic worker asset loader disappeared before crew creation."
+		set_meta("worker_asset_error", _worker_asset_error)
+		set_meta("construction_skeleton_worker_asset_status", _worker_asset_status)
 		call_deferred("_emit_workers_ready", 0)
 		return
 
@@ -1419,6 +1453,7 @@ func _on_worker_assets_loaded() -> void:
 		var worker := WorkerActorScript.new() as CharacterBody3D
 		if not is_instance_valid(worker):
 			worker_model.free()
+			failed_worker_profiles.append(str(profile.get("id", worker_index)) + ":actor_creation_failed")
 			continue
 		worker.call("initialize", worker_model, profile, worker_index, self)
 		worker.remove_from_group("campus_fence_workers")
@@ -1427,8 +1462,8 @@ func _on_worker_assets_loaded() -> void:
 		worker.remove_from_group("campus_fence_workers")
 		worker.add_to_group("construction_skeleton_workers")
 		_configure_worker_station(worker, worker_index)
-		worker.visible = _configured and _progress < 1.0
 		_worker_actors.append(worker)
+		_set_worker_render_visibility(worker, _configured and _progress < 1.0)
 
 	_worker_loading = false
 	_worker_asset_status = "ready" if _worker_actors.size() == profiles.size() else "partial"
@@ -1441,6 +1476,17 @@ func _on_worker_assets_loaded() -> void:
 	set_meta("construction_skeleton_requested_worker_count", requested_worker_count)
 	set_meta("construction_skeleton_worker_count", _worker_actors.size())
 	set_meta("construction_skeleton_all_workers_spawned", _worker_actors.size() == profiles.size())
+	set_meta("construction_skeleton_worker_load_generation", load_generation)
+	set_meta("construction_skeleton_worker_visible_count", _get_visible_worker_count())
+	set_meta("construction_skeleton_worker_model_visible_count", _get_visible_worker_model_count())
+	set_meta("construction_skeleton_worker_asset_status", _worker_asset_status)
+	if is_instance_valid(_worker_root):
+		_worker_root.set_meta("worker_requested_count", requested_worker_count)
+		_worker_root.set_meta("worker_spawned_count", _worker_actors.size())
+		_worker_root.set_meta("worker_all_spawned", _worker_actors.size() == profiles.size())
+		_worker_root.set_meta("worker_asset_status", _worker_asset_status)
+		_worker_root.set_meta("worker_asset_error", _worker_asset_error)
+	_update_worker_visibility()
 	set_meta("worker_source", "local_realistic_worker_glb")
 	set_meta("worker_actor_group", "construction_skeleton_workers")
 	workers_ready.emit(_worker_actors.size())
@@ -1503,6 +1549,53 @@ func _emit_workers_ready(worker_count: int) -> void:
 
 func _update_worker_visibility() -> void:
 	var should_be_visible := _configured and _progress < 1.0
+	if is_instance_valid(_worker_root):
+		_worker_root.visible = should_be_visible
+		_worker_root.set_meta("worker_crew_visible", should_be_visible)
 	for worker in _worker_actors:
 		if is_instance_valid(worker):
-			worker.visible = should_be_visible
+			_set_worker_render_visibility(worker, should_be_visible)
+	set_meta("construction_skeleton_worker_visible_count", _get_visible_worker_count())
+	set_meta("construction_skeleton_worker_model_visible_count", _get_visible_worker_model_count())
+
+
+func _set_worker_render_visibility(worker: CharacterBody3D, should_be_visible: bool) -> void:
+	worker.visible = should_be_visible
+	var visual_root := worker.get_node_or_null("VisualRoot") as Node3D
+	if not is_instance_valid(visual_root):
+		return
+	visual_root.visible = should_be_visible
+	var worker_model := visual_root.get_node_or_null("Rigged_Digital_World_Worker") as Node3D
+	if not is_instance_valid(worker_model):
+		return
+	worker_model.visible = should_be_visible
+	_set_worker_geometry_visibility(worker_model, should_be_visible)
+
+
+func _set_worker_geometry_visibility(node: Node, should_be_visible: bool) -> void:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		geometry.visible = should_be_visible
+		geometry.layers = 1
+	for child in node.get_children():
+		_set_worker_geometry_visibility(child, should_be_visible)
+
+
+func _get_visible_worker_count() -> int:
+	var count := 0
+	for worker in _worker_actors:
+		if is_instance_valid(worker) and worker.is_visible_in_tree():
+			count += 1
+	return count
+
+
+func _get_visible_worker_model_count() -> int:
+	var count := 0
+	for worker in _worker_actors:
+		if not is_instance_valid(worker):
+			continue
+		var visual_root := worker.get_node_or_null("VisualRoot") as Node3D
+		var worker_model := visual_root.get_node_or_null("Rigged_Digital_World_Worker") as Node3D if is_instance_valid(visual_root) else null
+		if is_instance_valid(worker_model) and worker_model.is_visible_in_tree():
+			count += 1
+	return count
