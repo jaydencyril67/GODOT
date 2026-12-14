@@ -1033,20 +1033,20 @@ func _on_building_preview_gui_input(event: InputEvent) -> void:
 			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		else:
 			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		accept_event()
+		preview_container.accept_event()
 	elif event is InputEventScreenDrag and preview_drag_active:
 		_rotate_building_preview(event.relative)
-		accept_event()
+		preview_container.accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		preview_drag_active = event.pressed
 		if event.pressed:
 			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		else:
 			preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		accept_event()
+		preview_container.accept_event()
 	elif event is InputEventMouseMotion and preview_drag_active:
 		_rotate_building_preview(event.relative)
-		accept_event()
+		preview_container.accept_event()
 
 
 func _rotate_building_preview(relative: Vector2) -> void:
