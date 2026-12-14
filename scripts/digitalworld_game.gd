@@ -350,14 +350,14 @@ func _staff_screen_snapshot_values() -> Dictionary:
 	}
 
 func _staff_market_refresh_values() -> Dictionary:
+	var employees: Array = career.get("staff_employees", [])
 	return {
 		"candidates": career.get("staff_candidates", []),
-		"employee_count": (career.get("staff_employees", []) as Array).size(),
+		"employee_count": employees.size(),
 		"capacity": -1,
 		"company_name": str(career.get("company_name", "YOUR COMPANY")),
 		"balance": float(career.get("balance", 0.0))
 	}
-
 
 func _staff_management_refresh_values() -> Dictionary:
 	return {

@@ -1,15 +1,32 @@
 extends SceneTree
 
-const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
 const CacheScript: Script = preload("res://scripts/core/digital_world_cache.gd")
+
+var _test_failed := false
 
 func _initialize() -> void:
 	call_deferred("_run_test")
 
 
 func _run_test() -> void:
-	var campus := CompanyCampusScene.instantiate() as Node3D
+	await _run_test_body()
+	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke"]:
+		var leftover := root.get_node_or_null(node_name)
+		if is_instance_valid(leftover):
+			leftover.queue_free()
+	await process_frame
+	ResourceLoader.remove_cached_resources()
+	await process_frame
+	quit(1 if _test_failed else 0)
+
+
+func _run_test_body() -> void:
+	var campus_scene := load("res://scenes/company_campus.tscn") as PackedScene
+	if campus_scene == null:
+		_fail("The Company Campus scene resource could not be loaded.")
+		return
+	var campus := campus_scene.instantiate() as Node3D
 	if campus == null:
 		_fail("The Company Campus scene could not be instantiated.")
 		return
@@ -23,6 +40,7 @@ func _run_test() -> void:
 	)
 	campus.setup_completed.connect(func(): observed_signals["campus_generated"] = true)
 	campus.game_clock_toggle_requested.connect(func(): observed_signals["clock_toggle_requested"] = true)
+	campus.name = "Company_Campus_Smoke"
 	root.add_child(campus)
 	while not bool(observed_signals["campus_generated"]):
 		await process_frame
@@ -1691,7 +1709,6 @@ func _run_test() -> void:
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
 	campus.queue_free()
 	await process_frame
-	quit()
 
 
 func _test_fence_endpoint_cleanup() -> bool:
@@ -1776,11 +1793,9 @@ func _make_fence_probe_multimesh(node_name: String, transform: Transform3D) -> M
 
 
 func _fail(message: String) -> void:
+	_test_failed = true
 	push_error(message)
 	print("COMPANY_CAMPUS_SMOKE_TEST: FAIL: " + message)
-	quit(1)
-
-
 
 func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBody3D) -> bool:
 	var interaction_manager := campus.get("world_interaction_manager") as Node

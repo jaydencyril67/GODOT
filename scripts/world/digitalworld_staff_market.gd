@@ -128,12 +128,17 @@ func _staff_row_data_changed(
 func _refresh_staff_header() -> void:
 	if not is_instance_valid(company_balance_label):
 		company_balance_label = find_child("StaffCompanyBalance", true, false) as Label
+	if not is_instance_valid(company_balance_label):
+		for label_value in find_children("*", "Label", true, false):
+			var candidate := label_value as Label
+			if is_instance_valid(candidate) and candidate.text.contains("AVAILABLE BALANCE"):
+				company_balance_label = candidate
+				break
 	if is_instance_valid(company_balance_label):
 		company_balance_label.text = company_name.to_upper() + "  /  AVAILABLE BALANCE  " + _money(company_balance)
 	var title := find_child("StaffScreenTitle", true, false) as Label
 	if is_instance_valid(title):
 		title.text = "STAFF MARKET" if mode == "market" else "MY STAFF"
-
 
 func _clear_department_body() -> void:
 	if not is_instance_valid(content):
