@@ -2,6 +2,7 @@ extends Node3D
 ## Owns campus construction visuals and installs the reusable production building runtime at completion.
 
 const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
+const ConstructionWorkerProfilesScript = preload("res://scripts/world/construction_skeleton_worker_profiles.gd")
 const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
 
 const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
@@ -141,6 +142,8 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 		push_error("[CampusConstruction] Invalid saved building dimensions for " + project_id)
 		return false
 
+	var project_worker_count := ConstructionWorkerProfilesScript.get_project_worker_count(width, depth, floor_count)
+
 	var construction_root := Node3D.new()
 	construction_root.name = "Construction_Skeleton_" + _get_project_suffix(project_id)
 	construction_root.position = _get_project_position(project)
@@ -158,7 +161,7 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 		"depth_m": depth,
 		"floor_count": floor_count,
 		"floor_height_m": FLOOR_TO_FLOOR_HEIGHT_METRES,
-		"worker_count": clampi(int(configuration.get("construction_worker_count", 4)), 1, 50)
+		"worker_count": project_worker_count
 	}))
 	if not configured:
 		construction_root.free()
@@ -168,7 +171,9 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	construction_root.set_meta("configured_width_metres", width)
 	construction_root.set_meta("configured_depth_metres", depth)
 	construction_root.set_meta("configured_floor_count", floor_count)
-	construction_root.set_meta("configured_worker_count", clampi(int(configuration.get("construction_worker_count", 4)), 1, 50))
+	construction_root.set_meta("configured_worker_count", project_worker_count)
+	construction_root.set_meta("worker_allocation_mode", "automatic_project_scale")
+	construction_root.set_meta("project_total_floor_area_square_metres", width * depth * float(floor_count))
 	construction_root.set_meta("construction_duration_days", float(project.get("duration_days", 0.0)))
 	_active_construction_roots[project_id] = construction_root
 	_last_applied_progress[project_id] = -1.0
