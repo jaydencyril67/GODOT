@@ -2,6 +2,7 @@ extends Node3D
 
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
+const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -3392,7 +3393,7 @@ func _show_phone_type_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "PhoneTypeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -4712,7 +4713,7 @@ func _show_device_color_controls(return_to_back_design: bool = false, for_phone_
 	if panel_host == right_tools_content:
 		for old_child in right_tools_content.get_children():
 			old_child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BoxPackageColorControls" if for_box_package else ("ChargerColorControls" if for_charger else ("PhoneCaseColorControls" if for_phone_case else ("SmartwatchColorControls" if for_smartwatch else ("PowerBankColorControls" if for_power_bank else ("WirelessEarbudsColorControls" if for_earbuds else "DeviceColorControls")))))
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if panel_host != right_tools_content else (Control.SIZE_EXPAND_FILL if return_to_back_design else Control.SIZE_SHRINK_BEGIN)
@@ -5245,7 +5246,7 @@ func _show_gradient_direction_controls() -> void:
 	panel_host.remove_child(active_feature_panel)
 	active_feature_panel.queue_free()
 
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "GradientDirectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -5430,7 +5431,7 @@ func _show_back_design_controls() -> void:
 	var control_height := 40.0 if tight else 44.0
 	var button_font_size := 12 if tight else 13
 
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BackDesignControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -5796,7 +5797,7 @@ func _show_back_design_selection_controls() -> void:
 	if is_instance_valid(active_feature_panel):
 		panel_host.remove_child(active_feature_panel)
 		active_feature_panel.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BackDesignBoxSelection"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -5850,7 +5851,7 @@ func _show_rear_hardware_selection_controls() -> void:
 	if is_instance_valid(active_feature_panel):
 		panel_host.remove_child(active_feature_panel)
 		active_feature_panel.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RearHardwareSelection"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -6147,7 +6148,7 @@ func _show_screen_size_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ScreenSizeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -6265,7 +6266,7 @@ func _show_screen_type_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ScreenTypeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -6523,7 +6524,7 @@ func _show_screen_tech_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ScreenTechControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -8913,7 +8914,7 @@ func _show_front_camera_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "FrontCameraControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -9317,7 +9318,7 @@ func _show_rear_camera_controls() -> void:
 	var control_height := 40.0 if tight else 44.0
 	var button_font_size := 12 if tight else 13
 
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RearCameraFlashControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -9892,7 +9893,7 @@ func _show_border_radius_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BorderRadiusControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -9941,7 +9942,7 @@ func _show_thickness_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ThicknessControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -9990,7 +9991,7 @@ func _show_power_volume_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "PowerVolumeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -10286,7 +10287,7 @@ func _show_home_button_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "HomeButtonControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -10756,7 +10757,7 @@ func _show_side_button_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "SideButtonControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -11447,7 +11448,7 @@ func _show_speaker_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "SpeakerControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -11668,7 +11669,7 @@ func _show_charge_port_controls() -> void:
 	for child in right_tools_content.get_children():
 		child.queue_free()
 
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ChargePortControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13059,7 +13060,7 @@ func _show_memory_clock_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "MemoryClockSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13163,7 +13164,7 @@ func _show_cooling_system_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "CoolingSystemSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13268,7 +13269,7 @@ func _show_refresh_rate_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RefreshRateSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13329,7 +13330,7 @@ func _show_ram_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RAMSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13464,7 +13465,7 @@ func _show_ram_technology_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RAMTechnologySelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13585,7 +13586,7 @@ func _show_rom_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "InternalStorageSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13689,7 +13690,7 @@ func _show_battery_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BatterySelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13777,7 +13778,7 @@ func _show_charging_speed_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "ChargingSpeedControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13863,7 +13864,7 @@ func _show_wireless_charge_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "WirelessChargeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -13975,7 +13976,7 @@ func _show_bluetooth_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BluetoothSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -14102,7 +14103,7 @@ func _show_wifi_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "WiFiSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -14264,7 +14265,7 @@ func _show_mobile_network_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = VBoxContainer.new()
+	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "MobileNetworkSelectionControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
