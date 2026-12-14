@@ -1020,7 +1020,6 @@ func _sync_collision_shape(
 	if not is_instance_valid(concave_shape):
 		push_warning("[ConstructionSkeleton] Could not create physics shape for " + shape_name)
 		return
-	concave_shape.backface_collision_enabled = true
 	var collision := CollisionShape3D.new()
 	collision.name = shape_name
 	collision.shape = concave_shape
