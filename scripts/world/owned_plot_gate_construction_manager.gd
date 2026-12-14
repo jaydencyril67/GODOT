@@ -190,6 +190,7 @@ func get_plot_entrance_transform(plot_id: String) -> Dictionary:
 	return frames[0] if not frames.is_empty() else {}
 
 
+# A plot-level design always resolves to all physical entrances on its internal boundaries.
 func get_plot_gates(plot_id: String) -> Array[StaticBody3D]:
 	var gates: Array[StaticBody3D] = []
 	for frame in get_plot_entrance_transforms(plot_id):
