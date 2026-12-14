@@ -176,11 +176,39 @@ func _run_test() -> void:
 		return
 	var building_collision := finished_mesh.find_child("TestBuildingCollision", true, false) as StaticBody3D
 	var building_collision_shape := building_collision.find_child("TestBuildingCollisionShape", true, false) as CollisionShape3D if building_collision != null else null
+	var floor_visual := finished_mesh.find_child("TestBuildingInteriorFloors", true, false) as MeshInstance3D
 	var entrance_system := finished_mesh.find_child("EntranceDoorSystem", true, false) as Node3D
 	var entrance_left := finished_mesh.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
 	var interior_shell := finished_mesh.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
 	if building_collision == null or building_collision_shape == null or building_collision_shape.shape == null:
 		_fail("The completed campus building must retain the same complete shell and walkable-floor collision as the designed building.")
+		return
+	if floor_visual == null or floor_visual.mesh == null or floor_visual.mesh.get_surface_count() < 4:
+		_fail("The completed campus building must contain its own generated interior room and corridor floor finishes.")
+		return
+	var campus_floor_offset := float(finished_mesh.get_meta("floor_finish_surface_offset_metres", -1.0))
+	if not is_equal_approx(campus_floor_offset, 0.025):
+		_fail("Campus building floor finishes must sit 5 mm above the plot grass plane.")
+		return
+	var campus_room_floor_arrays: Array = floor_visual.mesh.surface_get_arrays(2)
+	var campus_room_floor_vertices: PackedVector3Array = campus_room_floor_arrays[Mesh.ARRAY_VERTEX]
+	var campus_room_floor_min_y := INF
+	for floor_vertex in campus_room_floor_vertices:
+		campus_room_floor_min_y = minf(campus_room_floor_min_y, floor_vertex.y)
+	if campus_room_floor_vertices.is_empty() or not is_equal_approx(campus_room_floor_min_y, 0.025):
+		_fail("The campus building's own patterned ground-floor tiles must render above the raised plot grass surface.")
+		return
+	var ground_floor_collision_found := false
+	for collision_child in building_collision.get_children():
+		if collision_child is CollisionShape3D and collision_child.name.begins_with("FloorPlateCollision_Floor01") and collision_child.shape is BoxShape3D:
+			var floor_box := collision_child.shape as BoxShape3D
+			var collision_top_y := collision_child.position.y + floor_box.size.y * 0.5
+			if not is_equal_approx(collision_top_y, 0.025):
+				_fail("The campus ground-floor walkable collision must align with the raised building tile surface.")
+				return
+			ground_floor_collision_found = true
+	if not ground_floor_collision_found:
+		_fail("The campus building must retain dedicated ground-floor walkable collision aligned to its own tile finish.")
 		return
 	if entrance_system == null or entrance_left == null or not entrance_left.sync_to_physics:
 		_fail("The completed campus building must retain the physical, animated entrance-door system.")
