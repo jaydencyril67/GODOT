@@ -37,6 +37,13 @@ func _run_test() -> void:
 		"WorksiteRoot/WorksiteBackButton",
 		"WorksiteRoot/WorksiteProgress/ProgressNumber",
 		"WorksiteRoot/WorksiteProgress/WizardProgressBar",
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutLeftColumn",
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutRightColumn",
+		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/WorksiteFeatureBuilderHost",
+		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls/DecreasePhoneTypeButton",
+		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls/PhoneTypeValueLabel",
+		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/PhoneTypeSelectionScroll/PhoneTypeSelectionRegion/PhoneTypeSelectionStack/PhoneTypeStepContent/PhoneTypeLevelControlsCenter/PhoneTypeLevelControls/IncreasePhoneTypeButton",
+		"WorksiteRoot/WorksiteMainContent/PhoneCreationRightPanel/TechnologyLevelSafeArea/TechnologyLevelPanel/TechnologyLevelRow/TechnologyLevelValue",
 	]:
 		if interface_layer.get_node_or_null(required_path) == null:
 			_fail("Phone Creation Worksite scene shell is missing: " + required_path)
