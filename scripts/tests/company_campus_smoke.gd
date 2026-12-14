@@ -1978,14 +1978,14 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if visible_count != 1 or str(placement_manager.call("get_flag_action", 2)) != "Pin" or confirm_button.visible:
 		_fail("Picking a pinned flag must return to one carried flag, PIN, and no CONFIRM.")
 		return false
-	test_player.global_position = Vector3(-326.0, 0.0, 225.0)
+	test_player.global_position = Vector3(-340.0, 0.0, 225.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	if not bool(placement_manager.call("pin_anchor")):
 		_fail("The picked flag did not re-pin at its new position.")
 		return false
 	corners = placement_manager.call("get_corner_positions")
 	var recalculated_origin: Vector3 = corners[0]
-	if absf(recalculated_origin.x + 326.0) > 0.1 or absf(recalculated_origin.z - 241.0) > 0.1:
+	if absf(recalculated_origin.x + 340.0) > 0.1 or absf(recalculated_origin.z - 241.0) > 0.1:
 		_fail("Re-pinning a non-origin flag must recalculate all four corners from that flag's corner index.")
 		return false
 	if not bool(placement_manager.call("can_confirm_placement")):
