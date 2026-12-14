@@ -451,9 +451,71 @@ func _refresh_explore_section_buttons() -> void:
 		button.tooltip_text = "%s - %s" % [parcel_id, "Access available" if accessible else "Locked: acquire or rent this land"]
 
 
+func _restore_persistent_node_references() -> void:
+	# PackedScene reliably restores the generated nodes, but live Node object
+	# references held by script fields are not guaranteed to survive packing.
+	# Rebind these fields by their stable in-scene names before the fast path.
+	player = find_child("PlayerCharacter", true, false) as CharacterBody3D
+	player_camera = find_child("PlayerCamera", true, false) as Camera3D
+	player_collision_shape = find_child("Humanoid_Collision", true, false) as CollisionShape3D
+	interaction_proximity_sensor = find_child("InteractionProximitySensor", true, false) as Area3D
+	world_interaction_manager = find_child("WorldInteractionManager", true, false)
+
+	movement_joystick = find_child("MovementJoystick", true, false) as Control
+	sprint_button = find_child("SprintButton", true, false) as Button
+	jump_button = find_child("JumpButton", true, false) as Button
+	bend_button = find_child("BendButton", true, false) as Button
+	world_interaction_button = find_child("WorldInteractionButton", true, false) as Button
+	building_placement_confirm_button = find_child("BuildingPlacementConfirmButton", true, false) as Button
+	building_placement_cancel_button = find_child("BuildingPlacementCancelButton", true, false) as Button
+	building_placement_rotate_left_button = find_child("BuildingPlacementRotateLeftButton", true, false) as Button
+	building_placement_rotate_right_button = find_child("BuildingPlacementRotateRightButton", true, false) as Button
+	building_entrance_pink_button = find_child("BuildingEntrancePinkButton", true, false) as Button
+	building_entrance_yellow_button = find_child("BuildingEntranceYellowButton", true, false) as Button
+	building_entrance_hint_label = find_child("BuildingEntranceChoiceHint", true, false) as Label
+	building_placement_hint_label = find_child("BuildingPlacementHint", true, false) as Label
+
+	overlay_root = find_child("CampusOverlay", true, false) as Control
+	phone_button = find_child("PhoneButton", true, false) as Button
+	phone_device = find_child("PhoneDevice", true, false) as SubViewportContainer
+	phone_viewport = find_child("CampusPhoneModelViewport", true, false) as SubViewport
+	phone_model = find_child("CampusOSWorksiteHandsetModel", true, false) as Node3D
+	phone_screen_ui = find_child("PhoneScreenUI", true, false) as Panel
+	phone_home_view = find_child("PhoneHomeScreen", true, false) as Control
+	explore_app_view = find_child("ExploreAppScreen", true, false) as Control
+	explore_status_label = find_child("ExploreStatusLabel", true, false) as Label
+
+	phone_control_buttons.clear()
+	for button_name in ["PhoneActionButton1", "PhoneActionButton2", "PhoneButton", "PhoneActionButton4"]:
+		var phone_control := find_child(button_name, true, false) as Button
+		if phone_control != null:
+			phone_control_buttons.append(phone_control)
+
+	phone_app_views.clear()
+	if is_instance_valid(phone_screen_ui):
+		for child in phone_screen_ui.get_children():
+			if child is Control and str(child.name).ends_with("AppScreen"):
+				var view_id := str(child.name).trim_suffix("AppScreen").to_lower()
+				phone_app_views[view_id] = child
+	if is_instance_valid(explore_app_view):
+		phone_app_views["explore"] = explore_app_view
+
+	career_company_label = find_child("CampusCompanyName", true, false) as Label
+	career_identity_card = find_child("CampusCompanyIdentityCard", true, false) as PanelContainer
+	career_balance_label = find_child("CampusBalanceValue", true, false) as Label
+	career_date_label = find_child("CampusDateValue", true, false) as Label
+	career_clock_button = find_child("CampusGameClockControl", true, false) as Button
+
+	building_placement_manager = find_child("CampusBuildingPlacementManager", true, false)
+	building_construction_manager = find_child("CampusBuildingConstructionManager", true, false) as Node3D
+	fence_construction_manager = find_child("Fence_Construction_Manager", true, false)
+	owned_plot_gate_construction_manager = find_child("Owned_Plot_Gate_Construction_Manager", true, false)
+	ground_construction_manager = find_child("Ground_Construction_Manager", true, false)
+
+
 func _restore_persistent_generation() -> bool:
-	# All construction-heavy geometry, collisions, render chunks, controls and
-	# their exported-storage references are restored from the generated scene.
+	_restore_persistent_node_references()
+	# Reuse the serialized geometry, controls, collisions and generated managers.
 	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(player_collision_shape):
 		push_warning("[Company Campus] Cached snapshot is missing its player references; rebuilding it.")
 		return false
