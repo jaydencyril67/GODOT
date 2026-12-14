@@ -358,18 +358,15 @@ func _staff_screen_snapshot_values() -> Dictionary:
 
 
 func _campus_snapshot_values() -> Dictionary:
+	# This signature describes generated structure only. Career values such as
+	# land ownership, upgrades, construction schedules and dates are live state:
+	# they must be reconciled onto the cached world, never force the 3D world to
+	# be regenerated merely because those values changed.
 	return {
 		"schema": CAMPUS_SNAPSHOT_VERSION,
-		"career_id": str(api_client.career_id) if is_instance_valid(api_client) else "",
-		"land_parcels": career.get("land_parcels", []),
-		"active_land_parcel_id": str(career.get("active_land_parcel_id", "LAND-01")),
-		"fence_level": int(career.get("fence_level", 1)),
-		"pending_fence_upgrade": career.get("pending_fence_upgrade", {}),
-		"fence_section_index": int(career.get("fence_section_index", 0)),
-		"owned_plot_gates": career.get("owned_plot_gates", {}),
-		"pending_owned_plot_gate": career.get("pending_owned_plot_gate", {}),
-		"pending_ground_upgrade": career.get("pending_ground_upgrade", {}),
-		"campus_buildings": career.get("campus_buildings", [])
+		"layout": "campus-16-parcel-world-v1",
+		"dimensions": Vector2(800.0, 600.0),
+		"land_parcel_count": 16
 	}
 
 
