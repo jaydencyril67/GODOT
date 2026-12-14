@@ -237,25 +237,29 @@ func _on_project_workers_ready(worker_count: int, project_id: String) -> void:
 	var snapshot: Dictionary = skeleton_engine.call("get_snapshot")
 	var requested_count := int(snapshot.get("requested_worker_count", construction_root.get_meta("configured_worker_count", 0)))
 	var worker_status := str(snapshot.get("worker_asset_status", "unknown"))
+	var visible_worker_count := int(snapshot.get("worker_visible_count", 0))
+	var visible_model_count := int(snapshot.get("worker_model_visible_count", 0))
 	construction_root.set_meta("construction_worker_count", worker_count)
 	construction_root.set_meta("construction_worker_requested_count", requested_count)
 	construction_root.set_meta("construction_worker_status", worker_status)
-	construction_root.set_meta("construction_worker_visible_count", int(snapshot.get("worker_visible_count", 0)))
-	construction_root.set_meta("construction_worker_model_visible_count", int(snapshot.get("worker_model_visible_count", 0)))
+	construction_root.set_meta("construction_worker_visible_count", visible_worker_count)
+	construction_root.set_meta("construction_worker_model_visible_count", visible_model_count)
 	construction_root.set_meta("construction_worker_asset_error", str(snapshot.get("worker_asset_error", "")))
 	construction_root.set_meta("construction_worker_load_complete", true)
-	if worker_count != requested_count or worker_status != "ready":
+	if worker_count != requested_count or worker_status != "ready" or visible_worker_count != requested_count or visible_model_count != requested_count:
 		push_warning(
-			"[CampusConstruction] Worker crew incomplete for %s: spawned %d/%d, status=%s, error=%s" % [
+			"[CampusConstruction] Worker crew incomplete for %s: spawned=%d/%d, visible=%d, visible_models=%d, status=%s, error=%s" % [
 				project_id,
 				worker_count,
 				requested_count,
+				visible_worker_count,
+				visible_model_count,
 				worker_status,
 				str(snapshot.get("worker_asset_error", ""))
 			]
 		)
 	else:
-		print("[CampusConstruction] Construction crew ready for %s: %d workers visible inside pinned footprint." % [project_id, worker_count])
+		print("[CampusConstruction] Construction crew ready for %s: %d/%d workers and human models visible inside pinned footprint." % [project_id, visible_worker_count, requested_count])
 
 
 func _apply_progress(project_id: String, progress: float) -> void:
