@@ -388,6 +388,7 @@ def run_self_tests() -> None:
                 "building-worksite-square-only-smoke",
                 "facade-opening-clearance-smoke",
                 "building-internal-layout-smoke",
+                "building-construction-integration-smoke",
             },
         ),
         (
