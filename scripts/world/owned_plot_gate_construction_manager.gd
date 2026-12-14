@@ -326,6 +326,13 @@ func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
 	# transform is valid even while the gate is being assembled off-tree.
 	var pivot_transform_in_gate := model.transform * pivot.transform
 	collision.transform = pivot_transform_in_gate * Transform3D(Basis.IDENTITY, centre_offset)
+	# Push the updated local transform through the CollisionObject shape owner as
+	# well as the node. This keeps every entrance's PhysicsServer shape current.
+	for shape_owner_id in gate_body.get_shape_owners():
+		if gate_body.shape_owner_get_owner(shape_owner_id) != collision:
+			continue
+		gate_body.shape_owner_set_transform(shape_owner_id, collision.transform)
+		break
 
 
 func _set_gate_leaf_collision_rotation(
