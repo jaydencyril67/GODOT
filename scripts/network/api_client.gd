@@ -44,11 +44,11 @@ func has_saved_session() -> bool:
 	return not str(config.get_value("auth", "refresh_token", "")).is_empty()
 
 
-func check_service_connection(timeout_seconds: float = 8.0) -> Dictionary:
-	# The health route is intentionally outside the /api prefix, so this check
-	# can distinguish an unreachable account service from an absent saved login.
+func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
+	# Render may need time to wake a sleeping service. Do not classify a healthy
+	# device connection as offline after the old 8-second startup window.
 	var request := HTTPRequest.new()
-	request.timeout = clampf(timeout_seconds, 1.0, 20.0)
+	request.timeout = clampf(timeout_seconds, 1.0, 75.0)
 	request.body_size_limit = 32 * 1024
 	add_child(request)
 	var request_error := request.request(
@@ -58,23 +58,29 @@ func check_service_connection(timeout_seconds: float = 8.0) -> Dictionary:
 	)
 	if request_error != OK:
 		request.queue_free()
-		return {
+		var start_failure := {
 			"ok": false,
 			"status": 0,
 			"network_result": -1,
-			"error": "The account service health check could not be started."
+			"request_start_error": request_error,
+			"error": "The Digital World server health check could not be started."
 		}
+		push_warning("[DigitalWorld] Health check could not start (Godot error %d)." % request_error)
+		return start_failure
 	var completed: Array = await request.request_completed
 	request.queue_free()
 	var result_code := int(completed[0])
 	var response_code := int(completed[1])
 	if result_code != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
-		return {
+		var failure := {
 			"ok": false,
 			"status": response_code,
 			"network_result": result_code,
-			"error": "The account service is currently unreachable."
+			"error": "The Digital World server did not respond successfully."
 		}
+		push_warning("[DigitalWorld] Health check failed (network result %d, HTTP %d)." % [result_code, response_code])
+		return failure
+	print("[DigitalWorld] Health check succeeded (HTTP %d)." % response_code)
 	return {"ok": true, "status": response_code}
 
 
