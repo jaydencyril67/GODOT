@@ -333,7 +333,8 @@ func load_generated_scene_snapshot(
 	key: String,
 	values: Variant,
 	cache_version: int = 1,
-	allow_signature_migration: bool = false
+	allow_signature_migration: bool = false,
+	cache_mode: int = ResourceLoader.CACHE_MODE_REUSE
 ) -> PackedScene:
 	if key.is_empty() or cache_version < 1:
 		return null
@@ -357,7 +358,7 @@ func load_generated_scene_snapshot(
 	if signature_mismatch and not allow_signature_migration:
 		return null
 
-	var cached := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	var cached := ResourceLoader.load(path, "PackedScene", cache_mode) as PackedScene
 	if cached == null:
 		_generated_scene_index.erase(index_key)
 		_save_generated_scene_index()

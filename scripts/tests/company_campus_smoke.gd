@@ -16,13 +16,12 @@ func _run_test() -> void:
 		if is_instance_valid(leftover):
 			leftover.queue_free()
 	await process_frame
-	ResourceLoader.remove_cached_resources()
 	await process_frame
 	quit(1 if _test_failed else 0)
 
 
 func _run_test_body() -> void:
-	var campus_scene := load("res://scenes/company_campus.tscn") as PackedScene
+	var campus_scene := ResourceLoader.load("res://scenes/company_campus.tscn", "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 	if campus_scene == null:
 		_fail("The Company Campus scene resource could not be loaded.")
 		return
@@ -1662,7 +1661,7 @@ func _run_test_body() -> void:
 	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 2)):
 		_fail("The generated campus could not be packed into a persistent snapshot.")
 		return
-	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 2)
+	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 2, false, ResourceLoader.CACHE_MODE_IGNORE_DEEP)
 	if cached_campus_scene == null:
 		_fail("The generated campus snapshot could not be reloaded.")
 		return
