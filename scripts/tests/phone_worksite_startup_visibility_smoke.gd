@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PhoneWorksiteScene: PackedScene = preload("res://scenes/phone_creation_worksite.tscn")
+const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
 
 
 func _initialize() -> void:
@@ -31,6 +32,28 @@ func _run_test() -> void:
 		_fail("Phone Creation Worksite CanvasLayer leaked through the hidden startup scene.")
 		worksite.free()
 		return
+	var back_arrow := interface_layer.get_node("WorksiteRoot/WizardBackIconButton") as Button
+	var next_arrow := interface_layer.get_node("WorksiteRoot/NextStepIconButton") as Button
+	if back_arrow == null or next_arrow == null:
+		_fail("Phone Creation Worksite wizard navigation arrows are not valid Button nodes.")
+		worksite.free()
+		return
+	if back_arrow.get_script() == null or next_arrow.get_script() == null:
+		_fail("Phone Creation Worksite wizard arrows are missing their reusable draw script.")
+		worksite.free()
+		return
+	if bool(back_arrow.get("points_right")) or not bool(next_arrow.get("points_right")):
+		_fail("Phone Creation Worksite wizard arrow directions are incorrect.")
+		worksite.free()
+		return
+
+	var feature_panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	if feature_panel == null:
+		_fail("Reusable Phone Worksite feature panel scene did not instantiate as a VBoxContainer.")
+		worksite.free()
+		return
+	feature_panel.free()
+
 	for required_path in [
 		"WorksiteRoot/WorksiteBackdrop",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion",
