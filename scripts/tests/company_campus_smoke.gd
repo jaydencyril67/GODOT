@@ -1653,16 +1653,16 @@ func _run_test() -> void:
 		_fail("The cached campus snapshot did not instantiate.")
 		return
 	restored_campus.name = "Cached_Company_Campus_Smoke"
-	var cached_setup_completed := false
+	var cached_setup_state := {"completed": false}
 	var cached_setup_messages: Array[String] = []
 	restored_campus.connect("setup_completed", func() -> void:
-		cached_setup_completed = true
+		cached_setup_state["completed"] = true
 	)
 	restored_campus.connect("setup_progress", func(message: String, _progress: float) -> void:
 		cached_setup_messages.append(message)
 	)
 	root.add_child(restored_campus)
-	if not cached_setup_completed or not bool(restored_campus.get_meta("campus_generation_complete", false)):
+	if not bool(cached_setup_state.get("completed", false)) or not bool(restored_campus.get_meta("campus_generation_complete", false)):
 		_fail("The cached campus did not restore through the no-regeneration startup path.")
 		return
 	if restored_campus.get_node_or_null("PlayerCharacter") == null or restored_campus.get_node_or_null("PlayerCamera") == null or restored_campus.get_node_or_null("Campus_Sections") == null:
