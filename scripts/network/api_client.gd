@@ -255,29 +255,30 @@ func load_career() -> Dictionary:
 		var chosen_snapshot := cloud_snapshot.duplicate(true)
 		var pending: Dictionary = cache.load_pending_career_save(user_id, career_id)
 		if not pending.is_empty():
-			var queued_at := int(pending.get("queued_at", 0))
-			var remote_updated_at := str(row.get("updated_at", cloud_snapshot.get("last_opened_at", "")))
-			var remote_updated_unix := 0
-			# Godot's ISO parser expects a plain date-time, not the trailing Z or
-			# timezone offset commonly returned by hosted database timestamps.
-			if remote_updated_at.length() >= 19:
-				remote_updated_unix = int(Time.get_unix_time_from_datetime_string(remote_updated_at.substr(0, 19)))
-			if remote_updated_unix > 0 and queued_at > 0:
-				if remote_updated_unix >= queued_at:
+			var remote_updated_at := str(row.get("updated_at", ""))
+			var base_updated_at := str(pending.get("base_remote_updated_at", ""))
+			var remote_updated_unix := _parse_cloud_timestamp(remote_updated_at)
+			var base_updated_unix := _parse_cloud_timestamp(base_updated_at)
+			var pending_value: Variant = pending.get("snapshot", {})
+			if remote_updated_unix > 0 and base_updated_unix > 0 and pending_value is Dictionary:
+				if remote_updated_unix > base_updated_unix:
+					# Cloud changed after this local save was queued: cloud wins.
 					cache.clear_pending_career_save(user_id, career_id)
-				else:
-					var pending_value: Variant = pending.get("snapshot", {})
-					if pending_value is Dictionary:
+				elif remote_updated_unix == base_updated_unix:
+					if pending_value == cloud_snapshot:
+						# The cloud already contains this exact snapshot (for example,
+						# the app closed after the server saved but before outbox cleanup).
+						cache.clear_pending_career_save(user_id, career_id)
+					else:
+						# Second-level timestamps cannot prove ordering. Preserve the
+						# outbox and prevent writes rather than risk a stale overwrite.
+						career_cache_read_only = true
 						chosen_snapshot = pending_value.duplicate(true)
-						_pending_career_snapshot = chosen_snapshot.duplicate(true)
-						_save_pending = true
-						if not _save_worker_running:
-							_save_worker_running = true
-							_flush_career_saves()
+				else:
+					career_cache_read_only = true
+					chosen_snapshot = pending_value.duplicate(true)
 			else:
-				# Never replay a queue when cloud ordering cannot be proven.
 				career_cache_read_only = true
-				var pending_value: Variant = pending.get("snapshot", {})
 				if pending_value is Dictionary:
 					chosen_snapshot = pending_value.duplicate(true)
 		cache.store_career_snapshot(user_id, career_id, chosen_snapshot, str(row.get("updated_at", "")))
@@ -309,6 +310,14 @@ func restore_offline_identity() -> bool:
 	offline_session_available = true
 	career_cache_read_only = true
 	return true
+
+
+func _parse_cloud_timestamp(value: String) -> int:
+	# Cloud timestamps are UTC ISO strings (with either Z or +00:00). Parsing
+	# only the date-time portion avoids Godot rejecting the timezone suffix.
+	if value.length() < 19:
+		return 0
+	return int(Time.get_unix_time_from_datetime_string(value.substr(0, 19)))
 
 
 func load_cached_career_snapshot() -> Dictionary:
@@ -355,13 +364,15 @@ func create_career(snapshot: Dictionary) -> Dictionary:
 	if bool(response.get("ok", false)):
 		var wrapper: Dictionary = response.get("data", {})
 		var rows: Variant = wrapper.get("data", [])
+		var remote_updated_at := ""
 		if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
 			career_id = str(rows[0].get("id", ""))
+			remote_updated_at = str(rows[0].get("updated_at", ""))
 		if career_id.is_empty():
 			return {"ok": false, "error": "The server saved no career record. Please try again."}
 		var cache := get_node_or_null("/root/SmartCache")
 		if cache != null:
-			cache.store_career_snapshot(user_id, career_id, snapshot)
+			cache.store_career_snapshot(user_id, career_id, snapshot, remote_updated_at)
 	return response
 
 
@@ -384,12 +395,16 @@ func queue_career_save(snapshot: Dictionary) -> bool:
 	if not is_authenticated() or career_id.is_empty() or career_cache_read_only:
 		return false
 	var cache := get_node_or_null("/root/SmartCache")
-	if cache == null or not bool(cache.store_pending_career_save(user_id, career_id, snapshot)):
+	if cache == null:
+		return false
+	var cached_career: Dictionary = cache.load_career_snapshot(user_id)
+	var base_remote_updated_at := str(cached_career.get("remote_updated_at", ""))
+	if not bool(cache.store_pending_career_save(user_id, career_id, snapshot, base_remote_updated_at)):
 		push_warning("[DigitalWorld] Career save was not queued because the durable local outbox could not be written.")
 		return false
 	_pending_career_snapshot = snapshot.duplicate(true)
 	_save_pending = true
-	cache.store_career_snapshot(user_id, career_id, snapshot)
+	cache.store_career_snapshot(user_id, career_id, snapshot, base_remote_updated_at)
 	if not _save_worker_running:
 		_save_worker_running = true
 		_flush_career_saves()
@@ -441,8 +456,14 @@ func _flush_career_saves() -> void:
 		if saved and not _save_pending:
 			var cache := get_node_or_null("/root/SmartCache")
 			if cache != null:
+				var saved_updated_at := ""
+				var wrapper: Variant = response.get("data", {})
+				if wrapper is Dictionary:
+					var rows: Variant = wrapper.get("data", [])
+					if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
+						saved_updated_at = str(rows[0].get("updated_at", ""))
 				cache.clear_pending_career_save(user_id, career_id)
-				cache.store_career_snapshot(user_id, career_id, snapshot)
+				cache.store_career_snapshot(user_id, career_id, snapshot, saved_updated_at)
 		if saved or superseded or _save_pending:
 			continue
 

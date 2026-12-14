@@ -2,7 +2,7 @@ extends Node
 
 # Device-persistent data and runtime reuse for Digital World.
 # Authentication tokens remain in the API client's private session file.
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const CACHE_ROOT := "user://digitalworld_cache"
 const CAREER_MAX_AGE_SECONDS := 30 * 24 * 60 * 60
 const MAX_ASSET_BYTES := 24 * 1024 * 1024
@@ -72,12 +72,16 @@ func invalidate_runtime_refresh(scope: String) -> void:
 func store_career_snapshot(user_id: String, career_id: String, snapshot: Dictionary, remote_updated_at: String = "") -> bool:
 	if user_id.is_empty() or career_id.is_empty() or snapshot.is_empty():
 		return false
+	var previous := _read_json(_career_path(user_id))
+	var timestamp := remote_updated_at
+	if timestamp.is_empty() and str(previous.get("career_id", "")) == career_id:
+		timestamp = str(previous.get("remote_updated_at", ""))
 	return _write_json(_career_path(user_id), {
 		"schema": SCHEMA_VERSION,
 		"user_key": _hash_text(user_id),
 		"career_id": career_id,
 		"saved_at": int(Time.get_unix_time_from_system()),
-		"remote_updated_at": remote_updated_at,
+		"remote_updated_at": timestamp,
 		"snapshot": snapshot.duplicate(true)
 	})
 
@@ -107,7 +111,7 @@ func clear_career_snapshot(user_id: String) -> void:
 		_remove_file(_career_path(user_id))
 
 
-func store_pending_career_save(user_id: String, career_id: String, snapshot: Dictionary) -> bool:
+func store_pending_career_save(user_id: String, career_id: String, snapshot: Dictionary, base_remote_updated_at: String = "") -> bool:
 	if user_id.is_empty() or career_id.is_empty() or snapshot.is_empty():
 		return false
 	return _write_json(_outbox_path(user_id, career_id), {
@@ -115,6 +119,7 @@ func store_pending_career_save(user_id: String, career_id: String, snapshot: Dic
 		"user_key": _hash_text(user_id),
 		"career_id": career_id,
 		"queued_at": int(Time.get_unix_time_from_system()),
+		"base_remote_updated_at": base_remote_updated_at,
 		"snapshot": snapshot.duplicate(true)
 	})
 
@@ -130,7 +135,11 @@ func load_pending_career_save(user_id: String, career_id: String) -> Dictionary:
 	var snapshot: Variant = data.get("snapshot", {})
 	if not (snapshot is Dictionary) or snapshot.is_empty():
 		return {}
-	return {"queued_at": int(data.get("queued_at", 0)), "snapshot": snapshot.duplicate(true)}
+	return {
+		"queued_at": int(data.get("queued_at", 0)),
+		"base_remote_updated_at": str(data.get("base_remote_updated_at", "")),
+		"snapshot": snapshot.duplicate(true)
+	}
 
 
 func clear_pending_career_save(user_id: String, career_id: String) -> void:
