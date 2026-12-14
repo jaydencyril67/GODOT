@@ -1036,108 +1036,41 @@ func _build_interface_batched() -> void:
 	# Software specifications replace the 3D preview during the final software
 	# steps. One shared, invisible vertical scroll area moves both columns
 	# together; it is hidden and disabled whenever the 3D phone is displayed.
-	specification_readout_scroll = ScrollContainer.new()
-	specification_readout_scroll.name = "SpecificationReadoutScroll"
-	specification_readout_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	specification_readout_scroll.offset_left = 12.0
-	specification_readout_scroll.offset_right = -12.0
-	specification_readout_scroll.offset_top = 12.0
-	specification_readout_scroll.offset_bottom = -12.0
-	specification_readout_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	specification_readout_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	specification_readout_scroll = preview_region.get_node("SpecificationReadoutScroll") as ScrollContainer
+	specification_readout = specification_readout_scroll.get_node("ProgressiveSpecificationReadout") as HBoxContainer
+	specification_readout_left = specification_readout.get_node("SpecificationReadoutLeftColumn") as VBoxContainer
+	specification_readout_right = specification_readout.get_node("SpecificationReadoutRightColumn") as VBoxContainer
 	var specification_scroll_bar := specification_readout_scroll.get_v_scroll_bar()
 	specification_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	specification_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	specification_readout_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-	specification_readout_scroll.visible = false
-	preview_region.add_child(specification_readout_scroll)
 	specification_readout_scroll.resized.connect(_update_specification_readout_alignment)
-
-	# The two columns remain inside one horizontal row, preserving their
-	# independent vertical stacks while the parent scrolls as a single unit.
-	specification_readout = HBoxContainer.new()
-	specification_readout.name = "ProgressiveSpecificationReadout"
-	specification_readout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	specification_readout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	specification_readout.add_theme_constant_override("separation", 16)
-	specification_readout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	specification_readout.visible = false
-
-	specification_readout_left = VBoxContainer.new()
-	specification_readout_left.name = "SpecificationReadoutLeftColumn"
-	specification_readout_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	specification_readout_left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	specification_readout_left.alignment = BoxContainer.ALIGNMENT_CENTER
-	specification_readout_left.add_theme_constant_override("separation", 8)
-	specification_readout_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	specification_readout.add_child(specification_readout_left)
-
-	specification_readout_right = VBoxContainer.new()
-	specification_readout_right.name = "SpecificationReadoutRightColumn"
-	specification_readout_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	specification_readout_right.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	specification_readout_right.alignment = BoxContainer.ALIGNMENT_CENTER
-	specification_readout_right.add_theme_constant_override("separation", 8)
-	specification_readout_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	specification_readout.add_child(specification_readout_right)
-
-	specification_readout_scroll.add_child(specification_readout)
 	startup_progress.emit("Building Phone Creation interface", 42.0)
 	await get_tree().process_frame
 
-	selection_scroll = ScrollContainer.new()
-	selection_scroll.name = "PhoneTypeSelectionScroll"
-	selection_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Let taller control sections remain fully reachable on compact screens
-	# while keeping the scrollbar invisible to preserve the clean UI.
-	selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	right_panel_column = worksite_body.get_node("PhoneCreationRightPanel") as VBoxContainer
+	selection_scroll = right_panel_column.get_node("PhoneTypeSelectionScroll") as ScrollContainer
 	var selection_scroll_bar := selection_scroll.get_v_scroll_bar()
 	selection_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	selection_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_panel_column = VBoxContainer.new()
-	right_panel_column.name = "PhoneCreationRightPanel"
-	right_panel_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel_column.add_theme_constant_override("separation", 8)
-	worksite_body.add_child(right_panel_column)
-	right_panel_column.add_child(selection_scroll)
+	selection_region = selection_scroll.get_node("PhoneTypeSelectionRegion") as MarginContainer
+	selection_stack = selection_region.get_node("PhoneTypeSelectionStack") as VBoxContainer
+	right_tools_content = selection_stack.get_node("WorksiteFeatureBuilderHost") as VBoxContainer
+	type_step_content = selection_stack.get_node("PhoneTypeStepContent") as VBoxContainer
+	var section_title := type_step_content.get_node("PhoneTypeHeroTitle") as Label
+	_apply_research_typography(section_title, 22)
+	section_title.add_theme_color_override("font_color", Color("#EEE9DF"))
+	var type_controls := type_step_content.get_node("PhoneTypeLevelControlsCenter/PhoneTypeLevelControls") as HBoxContainer
+	phone_type_decrease_button = type_controls.get_node("DecreasePhoneTypeButton") as Button
+	phone_type_value_label = type_controls.get_node("PhoneTypeValueLabel") as Label
+	phone_type_increase_button = type_controls.get_node("IncreasePhoneTypeButton") as Button
+	_style_level_selector_button(phone_type_decrease_button)
+	_style_level_selector_button(phone_type_increase_button)
+	_apply_research_typography(phone_type_value_label, 21)
+	phone_type_value_label.add_theme_color_override("font_color", Color.WHITE)
+	phone_type_decrease_button.pressed.connect(_on_phone_type_decrease_pressed)
+	phone_type_increase_button.pressed.connect(_on_phone_type_increase_pressed)
+	_refresh_phone_type_controls()
 
-	selection_region = MarginContainer.new()
-	selection_region.name = "PhoneTypeSelectionRegion"
-	selection_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_region.add_theme_constant_override("margin_left", 22)
-	selection_region.add_theme_constant_override("margin_right", 18)
-	selection_region.add_theme_constant_override("margin_top", 20)
-	selection_region.add_theme_constant_override("margin_bottom", 20)
-	selection_scroll.add_child(selection_region)
-
-	selection_stack = VBoxContainer.new()
-	selection_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_stack.add_theme_constant_override("separation", 16)
-	selection_region.add_child(selection_stack)
-
-	# Staging host used by migrated hardware/software builders. Each generated
-	# panel is transferred into the visible Worksite wizard immediately.
-	right_tools_content = VBoxContainer.new()
-	right_tools_content.name = "WorksiteFeatureBuilderHost"
-	right_tools_content.visible = false
-	right_tools_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	selection_stack.add_child(right_tools_content)
-
-	type_step_content = VBoxContainer.new()
-	type_step_content.name = "PhoneTypeStepContent"
-	type_step_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_stack.add_child(type_step_content)
-	var section_title := _make_label("PHONE TYPE", 20, Color("#EEE9DF"))
-	section_title.name = "PhoneTypeHeroTitle"
-	section_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	section_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	type_step_content.add_child(section_title)
-	_add_phone_type_selector(type_step_content)
 	startup_progress.emit("Building Phone Creation interface", 65.0)
 	await get_tree().process_frame
 
