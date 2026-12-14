@@ -275,6 +275,12 @@ func _generated_scene_cache_key(scope: String) -> String:
 	return "career.%s.%s" % [identity, scope]
 
 
+func _restore_cached_scene_node_references(generated_root: Node) -> void:
+	var cache := _get_smart_cache_node()
+	if cache != null and is_instance_valid(generated_root):
+		cache.call("restore_generated_scene_node_references", generated_root)
+
+
 func _load_generated_scene_snapshot(scope: String, values: Dictionary, cache_version: int) -> PackedScene:
 	var cache := _get_smart_cache_node()
 	if cache == null:
@@ -4695,6 +4701,8 @@ func _prepare_os_creation_worksite() -> void:
 		push_error("OS Creation Worksite scene could not be initialized during company startup.")
 		return
 	os_creation_worksite.name = "OS_Creation_Worksite"
+	if restored_from_cache:
+		_restore_cached_scene_node_references(os_creation_worksite)
 	os_creation_worksite.call("set_preparing_for_first_load", true)
 	var os_logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
 	if restored_from_cache:
@@ -4897,6 +4905,8 @@ func _prepare_camera_creation_worksite() -> void:
 		push_error("Camera Creation Worksite scene could not be initialized.")
 		return
 	camera_creation_worksite.name = "Camera_Creation_Worksite"
+	if _camera_worksite_snapshot_hit:
+		_restore_cached_scene_node_references(camera_creation_worksite)
 	camera_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	camera_creation_worksite.call("set_defer_initial_setup", true)
 	if _camera_worksite_snapshot_hit:
@@ -5002,6 +5012,8 @@ func _prepare_processor_creation_worksite() -> void:
 		push_error("Processor Creation Worksite scene could not be initialized.")
 		return
 	processor_creation_worksite.name = "Processor_Creation_Worksite"
+	if _processor_worksite_snapshot_hit:
+		_restore_cached_scene_node_references(processor_creation_worksite)
 	processor_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	processor_creation_worksite.call("set_defer_initial_setup", true)
 	if _processor_worksite_snapshot_hit:
@@ -5125,6 +5137,8 @@ func _prepare_phone_creation_worksite() -> void:
 		push_error("Phone Creation Worksite scene could not be initialized during company startup.")
 		return
 	phone_creation_worksite.name = "Phone_Creation_Worksite"
+	if _phone_worksite_snapshot_hit:
+		_restore_cached_scene_node_references(phone_creation_worksite)
 	phone_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	phone_creation_worksite.call("set_defer_initial_setup", true)
 	if _phone_worksite_snapshot_hit:
@@ -5421,6 +5435,8 @@ func _prepare_staff_scenes_batched() -> void:
 
 	staff_market_screen = staff_market_scene.instantiate()
 	staff_market_screen.name = "Prepared_Staff_Market"
+	if _staff_market_snapshot_hit:
+		_restore_cached_scene_node_references(staff_market_screen)
 	staff_ui_layer.add_child(staff_market_screen)
 	_connect_staff_screen_signals(staff_market_screen)
 	if _staff_market_snapshot_hit:
@@ -5445,6 +5461,8 @@ func _prepare_staff_scenes_batched() -> void:
 
 	staff_management_screen = staff_management_scene.instantiate()
 	staff_management_screen.name = "Prepared_Staff_Management"
+	if _staff_management_snapshot_hit:
+		_restore_cached_scene_node_references(staff_management_screen)
 	staff_ui_layer.add_child(staff_management_screen)
 	_connect_staff_screen_signals(staff_management_screen)
 	if _staff_management_snapshot_hit:
