@@ -423,7 +423,8 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 				_ensure_staff_data()
 	if current_screen != "menu":
 		_show_menu()
-	_resume_pending_authenticated_action()
+	if not keep_detection_modal:
+		_resume_pending_authenticated_action()
 
 
 func _resume_pending_authenticated_action() -> void:
@@ -1992,6 +1993,8 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	await get_tree().create_timer(0.65).timeout
 	if current_screen == "menu" and is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
+	if account_detection_state == "authenticated":
+		_resume_pending_authenticated_action()
 
 
 func _on_account_retry_pressed() -> void:
