@@ -1,6 +1,876 @@
-func set_defer_initial_setup(value: bool) -> void:
-	defer_initial_setup = value
+extends Node3D
 
+const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
+const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
+const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
+const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone_worksite_level_selector.tscn")
+const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
+const PhoneWorksiteSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_slider_row.tscn")
+const PhoneWorksiteScreenSizeSlidersScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_sliders.tscn")
+const PhoneWorksiteCenteredSliderScene: PackedScene = preload("res://scenes/phone_worksite_centered_slider.tscn")
+const PhoneWorksiteVerticalSliderScene: PackedScene = preload("res://scenes/phone_worksite_vertical_slider.tscn")
+const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_worksite_back_header.tscn")
+const PhoneWorksiteControlPadScene: PackedScene = preload("res://scenes/phone_worksite_control_pad.tscn")
+const PhoneWorksitePowerVolumeLayoutScene: PackedScene = preload("res://scenes/phone_worksite_power_volume_layout.tscn")
+const PhoneWorksiteSideButtonLayoutScene: PackedScene = preload("res://scenes/phone_worksite_side_button_layout.tscn")
+
+@export_storage var charging_speed_step_visited := false
+@export_storage var wireless_charge_step_visited := false
+@export_storage var sensors_step_visited := false
+@export_storage var memory_clock_step_visited := false
+@export_storage var refresh_rate_step_visited := false
+@export_storage var cooling_system_step_visited := false
+
+signal back_requested
+signal research_requested
+signal startup_progress(message: String, progress: float)
+
+@export_storage var defer_initial_setup := false
+@export_storage var startup_setup_complete := false
+@export_storage var persistent_cache_snapshot := false
+
+const PHONE_TYPES := ["Standard", "Flip", "Fold"]
+const CHARGE_PORT_RESEARCH_ORDER := [
+	"DC Barrel Jack",
+	"Mini-USB (Mini-B)",
+	"Micro-USB (Micro-B)",
+	"Apple Lightning",
+	"USB Type-C"
+]
+class GlassButtonReflection extends Control:
+	var accent := Color("#C58A3A")
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		if size.x <= 4.0 or size.y <= 4.0:
+			return
+		# Fine warm-silver specular streak across the upper glass edge.
+		var segments := 48
+		for i in range(segments):
+			var start_x := size.x * float(i) / float(segments)
+			var end_x := size.x * float(i + 1) / float(segments)
+			var midpoint := (float(i) + 0.5) / float(segments)
+			var highlight := exp(-pow((midpoint - 0.34) / 0.29, 2.0))
+			var alpha := 0.09 + 0.30 * highlight
+			draw_line(Vector2(start_x, 1.2), Vector2(end_x, 1.2), Color(0.97, 1.0, 0.98, alpha), 1.2, true)
+		# Restrained edge reflections make the surface feel polished, not neon.
+		var side_color := Color(accent.r, accent.g, accent.b, 0.24)
+		draw_line(Vector2(1.2, 9.0), Vector2(1.2, maxf(9.0, size.y - 9.0)), side_color, 1.0, true)
+		draw_line(Vector2(size.x - 1.2, 9.0), Vector2(size.x - 1.2, maxf(9.0, size.y - 9.0)), side_color, 1.0, true)
+		draw_line(Vector2(12.0, size.y - 2.0), Vector2(size.x - 12.0, size.y - 2.0), Color(0.82, 0.72, 0.55, 0.10), 1.0, true)
+
+
+@export_storage var selected_phone_type := "Standard"
+@export_storage var phone_type_research_level := 0
+@export_storage var phone_type_level := 0
+@export_storage var phone_type_value_label: Label
+@export_storage var phone_type_note_label: Label
+@export_storage var phone_type_decrease_button: Button
+@export_storage var phone_type_increase_button: Button
+@export_storage var type_buttons: Dictionary = {}
+@export_storage var next_button: Button
+@export_storage var wizard_back_button: Button
+@export_storage var progress_bar: ProgressBar
+@export_storage var progress_number: Label
+@export_storage var type_step_content: VBoxContainer
+@export_storage var wizard_step := 0
+@export_storage var thickness_panel: Control
+@export_storage var border_radius_panel: Control
+@export_storage var screen_tech_panel: Control
+@export_storage var screen_size_panel: Control
+@export_storage var screen_type_panel: Control
+@export_storage var power_volume_panel: Control
+@export_storage var speaker_panel: Control
+@export_storage var charge_port_panel: Control
+@export_storage var side_button_panel: Control
+@export_storage var home_button_panel: Control
+@export_storage var device_color_panel: Control
+@export_storage var front_camera_panel: Control
+@export_storage var back_design_panel: Control
+@export_storage var rear_camera_panel: Control
+@export_storage var worksite_body: BoxContainer
+@export_storage var preview_region: Control
+@export_storage var specification_readout_scroll: ScrollContainer
+@export_storage var specification_readout: HBoxContainer
+@export_storage var specification_readout_left: VBoxContainer
+@export_storage var specification_readout_right: VBoxContainer
+@export_storage var specification_readout_entry_count: int = 0
+@export_storage var right_panel_column: VBoxContainer
+@export_storage var selection_scroll: ScrollContainer
+@export_storage var selection_region: MarginContainer
+@export_storage var technology_level_footer_margin: MarginContainer
+@export_storage var technology_level_panel: PanelContainer
+@export_storage var technology_level_value_label: Label
+@export_storage var technology_level_refresh_accumulator := 0.0
+@export_storage var last_technology_level_text := ""
+@export_storage var selection_stack: VBoxContainer
+@export_storage var step_panels: Dictionary = {}
+
+
+
+signal worksite_nested_color_view_opened
+
+const PHONE_SIZE := Vector3(1.45, 2.92, 0.22)
+
+const ROTATION_STEP := deg_to_rad(10.0)
+# Deliberately low so a normal finger movement makes a controlled turn.
+
+const DRAG_SENSITIVITY := 0.0024
+
+class ScreenTechGlassReflection extends Control:
+	var accent := Color("#C58A3A")
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		if size.x <= 4.0 or size.y <= 4.0:
+			return
+		for i in range(32):
+			var x0 := size.x * float(i) / 32.0
+			var x1 := size.x * float(i + 1) / 32.0
+			var mid := (float(i) + 0.5) / 32.0
+			var highlight := exp(-pow((mid - 0.34) / 0.29, 2.0))
+			draw_line(Vector2(x0, 1.2), Vector2(x1, 1.2), Color(0.97, 1.0, 0.98, 0.09 + 0.30 * highlight), 1.2, true)
+		draw_line(Vector2(1.2, 9.0), Vector2(1.2, maxf(9.0, size.y - 9.0)), Color(accent.r, accent.g, accent.b, 0.24), 1.0, true)
+		draw_line(Vector2(size.x - 1.2, 9.0), Vector2(size.x - 1.2, maxf(9.0, size.y - 9.0)), Color(accent.r, accent.g, accent.b, 0.24), 1.0, true)
+		draw_line(Vector2(12.0, size.y - 2.0), Vector2(size.x - 12.0, size.y - 2.0), Color(0.82, 0.72, 0.55, 0.10), 1.0, true)
+
+class DeviceColorSpectrum extends Control:
+	signal color_changed(color: Color)
+	var hue := 0.0
+	var saturation := 1.0
+	var brightness := 1.0
+	var spectrum_texture: ImageTexture
+	var dragging := false
+
+	func _ready() -> void:
+		# Keep the minimum height configured by the color panel; do not overwrite it here.
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func set_color_value(color: Color) -> void:
+		var next_hue := color.h
+		if not is_equal_approx(hue, next_hue):
+			hue = next_hue
+			_rebuild_spectrum()
+		saturation = color.s
+		brightness = color.v
+		queue_redraw()
+
+	func _rebuild_spectrum() -> void:
+		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in range(128):
+			for x in range(128):
+				image.set_pixel(x, y, Color.from_hsv(hue, float(x) / 127.0, 1.0 - float(y) / 127.0))
+		spectrum_texture = ImageTexture.create_from_image(image)
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		if spectrum_texture:
+			draw_texture_rect(spectrum_texture, rect, false)
+		draw_rect(rect, Color("#C58A3A"), false, 1.0)
+		var cursor := Vector2(saturation * size.x, (1.0 - brightness) * size.y)
+		draw_circle(cursor, 7.0, Color("#071522"))
+		draw_arc(cursor, 7.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
+		draw_circle(cursor, 2.0, Color.WHITE)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_from_position(event.position)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_from_position(event.position)
+			accept_event()
+
+	func _update_from_position(point: Vector2) -> void:
+		if size.x <= 0.0 or size.y <= 0.0:
+			return
+		saturation = clampf(point.x / size.x, 0.0, 1.0)
+		brightness = 1.0 - clampf(point.y / size.y, 0.0, 1.0)
+		queue_redraw()
+		color_changed.emit(Color.from_hsv(hue, saturation, brightness))
+
+class DeviceHueBar extends Control:
+	signal hue_changed(hue: float)
+	var hue := 0.0
+	var dragging := false
+
+	func _ready() -> void:
+		# 1.5x the original 22 px hue strip height for a taller, easier target.
+		custom_minimum_size = Vector2(0, 33)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var segments := 72
+		var segment_width := size.x / float(segments)
+		for i in range(segments):
+			var x := float(i) * segment_width
+			draw_rect(Rect2(x, 2.0, segment_width + 1.0, maxf(1.0, size.y - 4.0)), Color.from_hsv(float(i) / float(segments - 1), 1.0, 1.0))
+		var marker_x := hue * size.x
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color("#071522"), 5.0)
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color.WHITE, 2.0)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+
+	func _update_hue(x: float) -> void:
+		if size.x <= 0.0:
+			return
+		hue = clampf(x / size.x, 0.0, 1.0)
+		queue_redraw()
+		hue_changed.emit(hue)
+
+@export_storage var phone_body: MeshInstance3D
+
+@export_storage var phone_screen: MeshInstance3D
+
+
+@export_storage var fold_angle_degrees := 0.0
+
+@export_storage var fold_target_angle_degrees := 0.0
+
+@export_storage var preview_touch_points: Dictionary = {}
+
+@export_storage var fold_pinch_active := false
+
+@export_storage var fold_pinch_start_distance := 0.0
+
+@export_storage var fold_pinch_start_angle := 0.0
+
+const MAX_FOLD_ANGLE_DEGREES := 180.0
+
+const FOLD_PINCH_ANGLE_SENSITIVITY := 115.0
+
+const FOLD_ANGLE_SMOOTHING := 20.0
+
+@export_storage var home_button_type := "Circle Home Button"
+
+@export_storage var home_button_enabled := false
+
+@export_storage var front_camera_enabled := false
+
+@export_storage var front_camera_megapixels := 1
+
+@export_storage var front_camera_secondary_megapixels := 1
+
+@export_storage var front_camera_outer_megapixels := 1
+
+@export_storage var front_camera_outer_secondary_megapixels := 1
+
+const CAMERA_MEGAPIXEL_STEPS := [2, 5, 8, 10, 12, 13, 16, 20, 24, 32, 40, 48, 50, 64, 108, 200]
+
+# Memory Clock speed steps are calculated by DigitalWorldResearchManager from its shared research ladder.
+
+const MAX_REAR_CAMERAS := 5
+
+const MAX_REAR_FLASHES := 5
+
+# Camera and flash centres share one phone-local placement lattice.
+const REAR_HARDWARE_GRID_STEP := 0.04
+const REAR_HARDWARE_SPAWN_GRID_INTERVALS := 3
+
+@export_storage var front_camera_style := "Bezel Camera"
+@export_storage var front_camera_research_level := 0
+@export_storage var front_camera_mp_research_level := 0
+@export_storage var front_camera_mp_sliders: Array[VSlider] = []
+@export_storage var front_camera_mp_value_labels: Array[Label] = []
+@export_storage var front_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_camera_mp_research_level := 0
+@export_storage var rear_camera_mp_sliders: Array[VSlider] = []
+@export_storage var rear_camera_mp_value_labels: Array[Label] = []
+@export_storage var rear_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_camera_mp_slider_camera_ids: Array[int] = []
+@export_storage var front_camera_value_label: Label
+@export_storage var front_camera_decrease_button: Button
+@export_storage var front_camera_increase_button: Button
+
+# Listed from the earliest front-camera design to the newest.
+const FRONT_CAMERA_STYLES := ["Bezel Camera", "Waterdrop Notch", "Punch-Hole", "Side Punch-Hole", "Dual Punch-Hole", "Pop-Up Camera", "Dynamic Island", "Under-Display Camera"]
+
+@export_storage var rear_camera_modules: Array[Dictionary] = []
+@export_storage var rear_camera_count_research_level := 0
+@export_storage var rear_camera_size_research_level := 0
+
+@export_storage var rear_flash_modules: Array[Dictionary] = []
+@export_storage var rear_flash_count_research_level := 0
+@export_storage var rear_flash_size_research_level := 0
+@export_storage var rear_hardware_grid_initialized := false
+
+@export_storage var rear_camera_selected_index := -1
+
+@export_storage var rear_flash_selected_index := -1
+
+@export_storage var rear_hardware_mode := "CAMERA"
+
+@export_storage var next_rear_camera_id := 1
+
+@export_storage var next_rear_flash_id := 1
+
+@export_storage var rear_hardware_item_label: Label
+
+@export_storage var rear_hardware_selection_button: Button
+
+@export_storage var rear_hardware_size_label: Label
+
+@export_storage var rear_hardware_size_slider: HSlider
+
+@export_storage var rear_hardware_add_button: Button
+
+@export_storage var rear_hardware_remove_button: Button
+
+@export_storage var rear_hardware_previous_button: Button
+
+@export_storage var rear_hardware_next_button: Button
+
+const HOME_BUTTON_TYPES := ["Circle Home Button", "Oval Home Button", "Square Home Button", "Recent · Home · Back (Physical)", "On-screen"]
+
+@export_storage var home_button_research_level := 0
+@export_storage var home_button_value_label: Label
+@export_storage var home_button_decrease_button: Button
+@export_storage var home_button_increase_button: Button
+
+@export_storage var screen_enabled := false
+
+@export_storage var screen_protector_enabled := false
+
+@export_storage var screen_protector_research_level := 0
+
+@export_storage var screen_protector_finish := "Normal Glass"
+
+@export_storage var screen_protector_thickness := 0.006
+
+@export_storage var screen_protector_thickness_label: Label
+
+@export_storage var screen_protector_building := false
+
+@export_storage var screen_protector_build_token := 0
+
+var active_screen_protector_build_tweens: Array[Tween] = []
+
+@export_storage var bezel_width := 0.120833
+@export_storage var screen_width_slider: VSlider
+@export_storage var screen_width_research_level := 0
+@export_storage var screen_height_research_level := 0
+
+@export_storage var bezel_height := 0.246833
+
+@export_storage var bezel_width_value_label: Label
+
+@export_storage var bezel_height_value_label: Label
+
+@export_storage var bezel_height_slider: VSlider
+
+@export_storage var screen_shape_mode := "Flat screen"
+@export_storage var curve_screen_unlocked := true
+@export_storage var screen_type_level := 0
+@export_storage var curved_screen_horizontal_research_level := 0
+@export_storage var curved_screen_vertical_research_level := 0
+@export_storage var curved_screen_both_research_level := 0
+@export_storage var screen_type_name_label: Label
+@export_storage var screen_type_decrease_button: Button
+@export_storage var screen_type_increase_button: Button
+
+@export_storage var side_curve_enabled := false
+
+@export_storage var vertical_curve_enabled := false
+
+@export_storage var screen_quality_state: Dictionary = {}
+@export_storage var current_screen_technology := "TFT LCD"
+@export_storage var screen_technology_research_level := 0
+@export_storage var screen_technology_level := 0
+@export_storage var screen_technology_name_label: Label
+@export_storage var screen_technology_value_label: Label
+@export_storage var screen_technology_decrease_button: Button
+@export_storage var screen_technology_increase_button: Button
+
+@export_storage var screen_enable_checkbox: CheckBox
+
+@export_storage var preview_camera: Camera3D
+
+@export_storage var preview_container: SubViewportContainer
+
+@export_storage var phone_case_preview: Node3D
+
+@export_storage var phone_case_shell: CSGPolygon3D
+
+@export_storage var charger_preview: Node3D
+
+@export_storage var smartwatch_preview: Node3D
+
+@export_storage var power_bank_preview: Node3D
+
+@export_storage var wireless_earbuds_preview: Node3D
+
+@export_storage var wireless_earbuds_enabled := false
+
+@export_storage var wireless_earbuds_preview_mode := false
+
+@export_storage var wireless_earbuds_body_color := Color("#e8edf2")
+
+@export_storage var wireless_earbuds_color_mode := false
+
+@export_storage var wireless_earbuds_research_level := 0
+
+@export_storage var power_bank_preview_mode := false
+
+@export_storage var power_bank_enabled := false
+
+@export_storage var researched_power_bank_level := 0
+
+@export_storage var power_bank_capacity_mah := 5000
+
+@export_storage var power_bank_capacity_value_label: Label
+
+@export_storage var power_bank_body_color := Color("#303943")
+
+@export_storage var power_bank_color_name := "Graphite"
+
+@export_storage var smartwatch_enabled := false
+
+@export_storage var smartwatch_body_color := Color("#303943")
+
+@export_storage var smartwatch_color_name := "Graphite"
+
+@export_storage var charger_research_level := 0
+
+@export_storage var charger_enabled := false
+
+@export_storage var charger_wattage := 2
+
+@export_storage var charger_plug_type := "UK"
+
+@export_storage var charger_cable_type := "USB-C to USB-C"
+
+@export_storage var charger_cable_enabled := false
+
+@export_storage var charger_body_color := Color("#e8edf2")
+
+@export_storage var charger_wattage_label: Label
+
+@export_storage var charger_wattage_slider: VSlider
+
+@export_storage var charger_preview_mode := false
+
+@export_storage var charger_controls_page := "HOME"
+
+@export_storage var charger_color_mode := false
+
+@export_storage var power_bank_color_mode := false
+
+@export_storage var smartwatch_color_mode := false
+
+@export_storage var smartwatch_research_level := 0
+
+@export_storage var phone_case_custom_enabled := false
+@export_storage var phone_case_research_level := 0
+
+@export_storage var phone_case_building := false
+
+@export_storage var phone_case_built := false
+
+@export_storage var phone_case_sync_queued := false
+
+@export_storage var phone_case_build_token := 0
+
+@export_storage var phone_case_color_mode := false
+
+@export_storage var phone_case_color := Color("#293744")
+
+@export_storage var phone_case_gradient_color := Color("#3d77a8")
+
+@export_storage var phone_case_gradient_enabled := false
+
+@export_storage var phone_case_gradient_direction := 0
+
+@export_storage var phone_case_gradient_color_edit_mode := false
+
+const PHONE_CASE_DESIGN_NAMES := ["Smooth", "Carbon Weave", "Hex Pattern", "Racing Stripes", "Grip Ridges"]
+
+@export_storage var phone_case_design_style := 0
+
+@export_storage var preview_stack: VBoxContainer
+
+@export_storage var software_summary_panel: PanelContainer
+
+@export_storage var software_value_labels: Dictionary = {}
+@export_storage var hardware_selector_value_labels: Dictionary = {}
+
+
+@export_storage var selected_ram_capacity := "Not set"
+
+@export_storage var selected_refresh_rate := "60 Hz"
+@export_storage var refresh_rate_research_level := 0
+@export_storage var refresh_rate_slider: VSlider
+@export_storage var refresh_rate_value_label: Label
+
+@export_storage var selected_memory_clock := "200 MT/s"
+@export_storage var selected_memory_clock_level := 0
+@export_storage var memory_clock_research_level := 0
+
+@export_storage var memory_clock_slider: VSlider
+@export_storage var memory_clock_value_label: Label
+@export_storage var memory_clock_maximum_label: Label
+@export_storage var memory_clock_minimum_label: Label
+
+@export_storage var selected_cooling_system := "No Dedicated Cooling"
+@export_storage var cooling_system_research_level := 0
+@export_storage var cooling_system_value_label: Label
+@export_storage var cooling_system_decrease_button: Button
+@export_storage var cooling_system_increase_button: Button
+
+const COOLING_SYSTEM_OPTIONS := [
+	"No Dedicated Cooling",
+	"Graphite Sheet",
+	"Graphite + Copper Foil",
+	"Graphene Composite",
+	"Heat Pipe",
+	"Vapor Chamber",
+	"Dual Vapor Chamber",
+	"Vapor Chamber + Graphite Stack",
+	"Internal Cooling Fan",
+	"Advanced Cooling Fan",
+	"Liquid Cooling",
+	"Advanced Liquid Cooling"
+]
+
+const RAM_TECHNOLOGIES := ["LPDDR2", "LPDDR3", "LPDDR4", "LPDDR4X", "LPDDR5", "LPDDR5X", "LPDDR6"]
+const RAM_CAPACITY_RESEARCH_STEPS := ["8 GB", "12 GB", "16 GB", "18 GB", "24 GB", "32 GB", "64 GB"]
+const INTERNAL_STORAGE_CAPACITIES := ["2 GB", "4 GB", "8 GB", "16 GB", "32 GB", "64 GB", "128 GB", "256 GB", "512 GB", "1 TB", "2 TB"]
+@export_storage var selected_ram_technology := "LPDDR2"
+@export_storage var ram_technology_level := 0
+@export_storage var ram_technology_research_level := 0
+@export_storage var ram_capacity_research_level := 0
+@export_storage var ram_capacity_research_label: Label
+@export_storage var ram_capacity_value_label: Label
+@export_storage var ram_capacity_decrease_button: Button
+@export_storage var ram_capacity_increase_button: Button
+@export_storage var ram_technology_value_label: Label
+@export_storage var ram_technology_level_label: Label
+@export_storage var ram_technology_decrease_button: Button
+@export_storage var ram_technology_increase_button: Button
+
+@export_storage var selected_rom_capacity := "2 GB"
+@export_storage var internal_storage_research_level := 0
+@export_storage var internal_storage_research_label: Label
+@export_storage var internal_storage_value_label: Label
+@export_storage var internal_storage_decrease_button: Button
+@export_storage var internal_storage_increase_button: Button
+
+@export_storage var selected_battery_capacity := "Not set"
+
+@export_storage var battery_capacity_slider: VSlider
+
+@export_storage var battery_capacity_value_label: Label
+@export_storage var battery_capacity_max_label: Label
+@export_storage var battery_capacity_range_label: Label
+
+# Number of approved upgrades after the 1,000 mAh starting state (0–20).
+@export_storage var researched_battery_capacity_level := 0
+
+@export_storage var selected_charging_speed := 1
+@export_storage var researched_charging_speed_level := 0
+
+@export_storage var selected_wireless_charge_enabled := false
+
+@export_storage var selected_wireless_charging_speed := 1
+@export_storage var researched_wireless_charging_level := 0
+
+@export_storage var wireless_charging_speed_slider: VSlider
+
+@export_storage var wireless_charging_speed_value_label: Label
+@export_storage var wireless_charging_speed_range_label: Label
+@export_storage var wireless_charging_speed_maximum_label: Label
+
+@export_storage var selected_bluetooth_version := "Bluetooth 1.0b"
+@export_storage var bluetooth_level := 0
+@export_storage var bluetooth_research_level := 0
+@export_storage var bluetooth_generation_label: Label
+@export_storage var bluetooth_research_label: Label
+@export_storage var bluetooth_value_label: Label
+@export_storage var bluetooth_decrease_button: Button
+@export_storage var bluetooth_increase_button: Button
+
+@export_storage var selected_wifi_standard := "Wi-Fi 1 (802.11b)"
+@export_storage var wifi_level := 0
+@export_storage var wifi_research_level := 0
+@export_storage var wifi_generation_label: Label
+@export_storage var wifi_research_label: Label
+@export_storage var wifi_value_label: Label
+@export_storage var wifi_decrease_button: Button
+@export_storage var wifi_increase_button: Button
+
+@export_storage var selected_mobile_network := "1G (AMPS)"
+@export_storage var mobile_network_level := 0
+@export_storage var mobile_network_research_level := 0
+@export_storage var mobile_network_generation_label: Label
+@export_storage var mobile_network_research_label: Label
+@export_storage var mobile_network_value_label: Label
+@export_storage var mobile_network_decrease_button: Button
+@export_storage var mobile_network_increase_button: Button
+
+@export_storage var selected_phone_sensors: Dictionary = {
+	"Fingerprint Sensor": false,
+	"Face Recognition / Face ID": false,
+	"NFC Controller": false,
+	"Accelerometer": false,
+	"Gyroscope": false,
+	"Proximity Sensor": false,
+	"Ambient Light Sensor": false,
+	"Magnetometer / Compass": false,
+	"Barometer": false,
+	"GNSS / GPS Receiver": false
+}
+@export_storage var phone_sensor_research_levels: Dictionary = {}
+@export_storage var selected_phone_sensor_index := 0
+@export_storage var phone_sensor_count_label: Label
+@export_storage var phone_sensor_index_label: Label
+@export_storage var phone_sensor_name_label: Label
+@export_storage var phone_sensor_status_label: Label
+@export_storage var phone_sensor_enable_row: HBoxContainer
+@export_storage var phone_sensor_enabled_toggle: TextureButton
+@export_storage var phone_sensor_previous_button: Button
+@export_storage var phone_sensor_next_button: Button
+
+@export_storage var charging_speed_value_label: Label
+@export_storage var charging_speed_range_label: Label
+@export_storage var charging_speed_minimum_label: Label
+@export_storage var charging_speed_maximum_label: Label
+
+@export_storage var charging_speed_slider: VSlider
+
+
+@export_storage var left_tools_page := 0
+
+@export_storage var left_tools_previous_button: Button
+
+@export_storage var left_tools_next_button: Button
+
+@export_storage var left_tools_scroll: ScrollContainer
+
+@export_storage var preview_mouse_dragging := false
+
+@export_storage var smartwatch_preview_mode := false
+
+@export_storage var border_radius_level := 0
+
+@export_storage var border_radius_research_level := 0
+@export_storage var border_radius_value_label: Label
+@export_storage var border_radius_decrease_button: Button
+@export_storage var border_radius_increase_button: Button
+
+@export_storage var phone_thickness_level := 0
+
+@export_storage var phone_thickness_research_level := 0
+
+@export_storage var phone_thickness_value_label: Label
+@export_storage var phone_thickness_decrease_button: Button
+@export_storage var phone_thickness_increase_button: Button
+
+@export_storage var speaker_count := 1
+
+@export_storage var researched_speaker_count := 1
+
+@export_storage var speaker_count_value_label: Label
+@export_storage var speaker_count_decrease_button: Button
+@export_storage var speaker_count_increase_button: Button
+
+@export_storage var speaker_quality_level := 0
+@export_storage var speaker_quality_research_level := 0
+@export_storage var speaker_quality_value_label: Label
+@export_storage var speaker_quality_description_label: Label
+@export_storage var speaker_quality_decrease_button: Button
+@export_storage var speaker_quality_increase_button: Button
+
+@export_storage var charge_port_type := "DC Barrel Jack"
+
+@export_storage var researched_charge_port_count := 1
+
+@export_storage var charge_port_opening_points := PackedVector2Array()
+
+@export_storage var charge_port_value_label: Label
+@export_storage var charge_port_decrease_button: Button
+@export_storage var charge_port_increase_button: Button
+
+@export_storage var power_button_enabled := false
+
+@export_storage var volume_button_enabled := false
+
+@export_storage var power_button_y := 0.72
+
+@export_storage var volume_button_y := 0.34
+
+@export_storage var power_button_edge := "right"
+
+@export_storage var volume_button_edge := "right"
+
+@export_storage var power_volume_mode := "POWER"
+@export_storage var power_volume_button_research_levels: Dictionary = {}
+@export_storage var power_volume_mode_buttons: Dictionary = {}
+@export_storage var power_volume_enable_toggle: TextureButton
+@export_storage var power_volume_position_value_label: Label
+@export_storage var power_volume_position_previous_button: Button
+@export_storage var power_volume_position_next_button: Button
+@export_storage var power_volume_length_slider: HSlider
+@export_storage var power_volume_length_label: Label
+
+@export_storage var camera_side_button_enabled := false
+
+@export_storage var camera_side_button_y := -0.48
+
+@export_storage var sound_button_enabled := false
+
+# The SIM tray is an optional side feature and starts disabled.
+@export_storage var sim_tray_enabled := false
+
+@export_storage var sim_tray_y := -0.58
+
+@export_storage var style_pen_enabled := false
+
+@export_storage var side_button_research_levels: Dictionary = {}
+@export_storage var selected_side_feature_index := 0
+@export_storage var side_feature_enable_row: HBoxContainer
+@export_storage var side_feature_enabled_toggle: TextureButton
+@export_storage var side_feature_name_label: Label
+@export_storage var side_feature_previous_button: Button
+@export_storage var side_feature_next_button: Button
+@export_storage var side_feature_position_controls: VBoxContainer
+@export_storage var side_feature_position_label: Label
+
+@export_storage var side_button_length_scale := 1.35
+
+@export_storage var power_button_position_label: Label
+
+@export_storage var volume_button_position_label: Label
+
+@export_storage var side_button_length_label: Label
+
+@export_storage var active_feature_panel: Control
+
+@export_storage var right_tools_content: VBoxContainer
+
+@export_storage var device_body_color := Color("#a5adb6")
+
+@export_storage var device_color_research_level := 0
+
+@export_storage var device_gradient_enabled := false
+
+@export_storage var device_gradient_color := Color("#536dfe")
+
+@export_storage var device_gradient_direction := 0 # 0 vertical, 1 horizontal, 2 diagonal, 3 radial
+
+@export_storage var gradient_color_edit_mode := false
+
+@export_storage var back_design_gradient_color_edit_mode := false
+
+@export_storage var gradient_direction_button: Button
+
+@export_storage var device_color_hex_label: Label
+
+@export_storage var back_design_boxes: Array[Dictionary] = []
+
+@export_storage var back_raised_design_research_level := 0
+
+@export_storage var back_design_capacity_label: Label
+
+@export_storage var selected_back_design_box := -1
+
+@export_storage var next_back_design_box_id := 1
+
+@export_storage var back_design_selection_button: Button
+
+@export_storage var back_design_size_label: Label
+
+@export_storage var back_design_border_label: Label
+
+@export_storage var back_design_border_slider: HSlider
+
+@export_storage var back_design_mode := "MOVE"
+
+@export_storage var back_design_size_action := "EXPAND"
+
+@export_storage var back_design_color_mode := false
+
+@export_storage var back_design_gradient_enabled_without_box := false
+
+@export_storage var box_package_preview: Node3D
+
+@export_storage var box_package_research_level := 0
+
+@export_storage var box_package_preview_mode := false
+
+@export_storage var box_package_position_target := "LOGO"
+
+@export_storage var box_package_color_mode := false
+
+@export_storage var box_package_color := Color("#e8edf2")
+
+@export_storage var box_package_gradient_color := Color("#536dfe")
+
+@export_storage var box_package_gradient_enabled := false
+
+@export_storage var box_package_gradient_direction := 0
+
+@export_storage var box_package_gradient_color_edit_mode := false
+
+@export_storage var box_package_logo_scale := 1.0
+
+@export_storage var box_package_name_font_size := 46
+
+@export_storage var box_company_name := "YOUR COMPANY"
+
+@export_storage var box_company_logo_id := 1
+
+@export_storage var box_package_logo_position := Vector2(0.0, 0.66)
+
+@export_storage var box_package_name_position := Vector2(0.0, -0.62)
+
+@export_storage var box_package_logo_sprite: Sprite3D
+
+@export_storage var box_package_name_label: Label3D
 
 func _ready() -> void:
 	if defer_initial_setup:
