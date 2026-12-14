@@ -1880,6 +1880,9 @@ func _build_account_detection_ui(_root: Control, _compact: bool) -> void:
 
 func _set_account_detection_state(state: String) -> void:
 	account_detection_state = state
+	# Apply readiness immediately when the shared account result changes.
+	# Never wait for career loading, alert dismissal, or cinematic/text animation.
+	_update_landing_button_states()
 	var modal := _ensure_confirm_modal()
 	if not is_instance_valid(modal):
 		return
