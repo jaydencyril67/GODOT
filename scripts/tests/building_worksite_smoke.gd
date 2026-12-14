@@ -302,6 +302,7 @@ func _run_building_worksite_test() -> void:
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
 	var preview_world := preview_viewport.get_node_or_null("BuildingPreviewWorld") as Node3D
 	var preview_environment_node := preview_world.get_node_or_null("BuildingPreviewEnvironment") as WorldEnvironment if preview_world != null else null
+	var preview_camera := preview_world.get_node_or_null("BuildingPreviewCamera") as Camera3D if preview_world != null else null
 	var preview_building := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_model != null else null
 	var preview_body := preview_building.find_child("BuildingPreviewBody", false, false) as MeshInstance3D if preview_building != null else null
 	var preview_glazing := preview_building.find_child("BuildingPreviewGlazing", false, false) as MeshInstance3D if preview_building != null else null
@@ -351,6 +352,7 @@ func _run_building_worksite_test() -> void:
 		preview_world == null
 		or preview_environment_node == null
 		or preview_environment_node.environment == null
+		or preview_camera == null
 		or not preview_viewport.own_world_3d
 		or not preview_viewport.transparent_bg
 		or preview_environment_node.environment.background_mode != Environment.BG_COLOR
@@ -364,9 +366,9 @@ func _run_building_worksite_test() -> void:
 		_fail("The 3D building preview must be transparent over the shared Worksite background, without a separate ground panel, and support drag rotation.")
 		return
 
-	var initial_preview_camera_position := worksite.get("preview_camera").position
+	var initial_preview_camera_position := preview_camera.position
 	worksite.call("_rotate_building_preview", Vector2(36.0, 12.0))
-	if (worksite.get("preview_camera").position as Vector3).is_equal_approx(initial_preview_camera_position):
+	if preview_camera.position.is_equal_approx(initial_preview_camera_position):
 		_fail("Dragging the Building Worksite preview must orbit the camera around the actual 3D building.")
 		return
 	worksite.call("_fit_building_preview_camera", worksite.call("_get_building_preview_configuration"))
