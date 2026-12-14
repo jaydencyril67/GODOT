@@ -164,6 +164,172 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	configure_state(installed_level, pending_upgrade, game_date_unix)
 
 
+func restore_persistent_state() -> void:
+	# PackedScene snapshots preserve the visible fence nodes, but manager arrays
+	# such as segment ranges, plot-local transforms and worker references are
+	# runtime data. Rebind those arrays from the already-saved meshes/metadata.
+	if not is_instance_valid(_fence_root):
+		var campus_root := get_parent()
+		_fence_root = campus_root.get_node_or_null("Campus_Wooden_Fences") as Node3D if is_instance_valid(campus_root) else null
+	if not is_instance_valid(_fence_root):
+		push_error("[FenceConstruction] Cannot restore the cached fence manager without its fence root.")
+		return
+
+	_segments = _fence_root.get_meta("construction_segments", [])
+	_active_section_index = clampi(int(_fence_root.get_meta("active_construction_section_index", 0)), 0, 15)
+	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
+	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
+	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
+	_old_post_transforms = _capture_transforms(_old_posts)
+	_old_picket_transforms = _capture_transforms(_old_pickets)
+	_old_post_visual_chunks.clear()
+	_old_picket_visual_chunks.clear()
+	for section_index in range(16):
+		var post_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
+		var picket_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
+		if is_instance_valid(post_chunk):
+			_old_post_visual_chunks[section_index] = post_chunk
+		if is_instance_valid(picket_chunk):
+			_old_picket_visual_chunks[section_index] = picket_chunk
+
+	_gate_visual_roots.clear()
+	var gates_root := _fence_root.get_node_or_null("Property_Gates") as Node3D
+	if is_instance_valid(gates_root):
+		for gate_value in gates_root.get_children():
+			var gate := gate_value as StaticBody3D
+			if not is_instance_valid(gate):
+				continue
+			var gate_styles: Dictionary = {}
+			for level in [2, 3, 4]:
+				var style_root := gate.get_node_or_null("Upgraded_Gate_Level_%02d" % level) as Node3D
+				if is_instance_valid(style_root):
+					gate_styles[level] = style_root
+			_gate_visual_roots[str(gate.name)] = gate_styles
+
+	_level_sets.clear()
+	for level in [2, 3, 4]:
+		var posts_node := _fence_root.get_node_or_null("Fence_Level_%02d_Posts" % level) as MultiMeshInstance3D
+		var panels_node := _fence_root.get_node_or_null("Fence_Level_%02d_Panels" % level) as MultiMeshInstance3D
+		var details_node := _fence_root.get_node_or_null("Fence_Level_%02d_Details" % level) as MultiMeshInstance3D
+		if not is_instance_valid(posts_node) or not is_instance_valid(panels_node) or not is_instance_valid(details_node):
+			continue
+		var visual_chunks := {"posts": {}, "panels": {}, "details": {}}
+		var plot_posts: Array = []
+		var plot_panels: Array = []
+		var plot_details: Array = []
+		for section_index in range(16):
+			var posts_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1]) as MultiMeshInstance3D
+			var panels_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Panels" % [level, section_index + 1]) as MultiMeshInstance3D
+			var details_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Details" % [level, section_index + 1]) as MultiMeshInstance3D
+			visual_chunks["posts"][section_index] = posts_chunk
+			visual_chunks["panels"][section_index] = panels_chunk
+			visual_chunks["details"][section_index] = details_chunk
+			plot_posts.append(_capture_transforms(posts_chunk))
+			plot_panels.append(_capture_transforms(panels_chunk))
+			plot_details.append(_capture_transforms(details_chunk))
+		_level_sets[level] = {
+			"posts_node": posts_node,
+			"panels_node": panels_node,
+			"details_node": details_node,
+			"posts": _capture_transforms(posts_node),
+			"panels": _capture_transforms(panels_node),
+			"details": _capture_transforms(details_node),
+			"ranges": _build_level_set_ranges(level),
+			"plot_posts": plot_posts,
+			"plot_panels": plot_panels,
+			"plot_details": plot_details,
+			"visual_chunks": visual_chunks
+		}
+
+	_status_board = find_child("Fence_Construction_Status", true, false) as Label3D
+	_worker_profiles = FenceWorkerProfilesScript.get_profiles()
+	_workers.clear()
+	for child in get_children():
+		if child is CharacterBody3D:
+			_workers.append(child)
+	_worker_asset_loader = find_child("Shared_Realistic_Worker_Asset_Loader", true, false) as Node3D
+	_worker_assets_loading = false
+	_worker_assets_failed = false
+	if _workers.size() < EXPECTED_WORKER_COUNT and is_instance_valid(_worker_asset_loader):
+		_worker_asset_loader.queue_free()
+		_worker_asset_loader = null
+	if is_instance_valid(_machinery_root):
+		configure_machinery(_machinery_root)
+	else:
+		var campus := get_parent()
+		var machinery := campus.get_node_or_null("Campus_Construction_Machinery") as Node3D if is_instance_valid(campus) else null
+		if is_instance_valid(machinery):
+			configure_machinery(machinery)
+	_build_inspection_route()
+	set_meta("construction_segment_count", _segments.size())
+	set_meta("worker_count", _workers.size())
+	set_meta("worker_asset_status", "ready" if _workers.size() == EXPECTED_WORKER_COUNT else "waiting_for_fence_upgrade")
+
+
+func _build_level_set_ranges(level: int) -> Array[Dictionary]:
+	var ranges: Array[Dictionary] = []
+	var post_cursor := 0
+	var panel_cursor := 0
+	var detail_cursor := 0
+	var plot_post_cursors: Array[int] = []
+	var plot_panel_cursors: Array[int] = []
+	var plot_detail_cursors: Array[int] = []
+	for _section_index in range(16):
+		plot_post_cursors.append(0)
+		plot_panel_cursors.append(0)
+		plot_detail_cursors.append(0)
+
+	for segment_value in _segments:
+		var segment: Dictionary = segment_value
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+		var post_count := 0
+		var panel_count := 0
+		var detail_count := 0
+		var side_ranges: Array[Vector2] = []
+		var length := maxf(float(segment.get("length", 0.0)), 0.0)
+		if bool(segment.get("has_entrance", false)):
+			var gate_width := float(segment.get("gate_width", 8.0))
+			var gate_start := (length - gate_width) * 0.5
+			side_ranges.append(Vector2(0.0, gate_start))
+			side_ranges.append(Vector2(gate_start + gate_width, length))
+		else:
+			side_ranges.append(Vector2(0.0, length))
+		for side_range in side_ranges:
+			var cursor := side_range.x
+			while cursor < side_range.y - 0.1:
+				var panel_span := minf(PANEL_LENGTH, side_range.y - cursor)
+				post_count += 2
+				match level:
+					2:
+						panel_count += 1
+						detail_count += 1
+					3:
+						panel_count += maxi(2, ceili(panel_span / 0.42))
+						detail_count += 2
+					4:
+						panel_count += 1
+						detail_count += 2
+				cursor += panel_span
+		ranges.append({
+			"post_start": post_cursor,
+			"post_count": post_count,
+			"post_plot_start": plot_post_cursors[section_index],
+			"panel_start": panel_cursor,
+			"panel_count": panel_count,
+			"panel_plot_start": plot_panel_cursors[section_index],
+			"detail_start": detail_cursor,
+			"detail_count": detail_count,
+			"detail_plot_start": plot_detail_cursors[section_index]
+		})
+		post_cursor += post_count
+		panel_cursor += panel_count
+		detail_cursor += detail_count
+		plot_post_cursors[section_index] += post_count
+		plot_panel_cursors[section_index] += panel_count
+		plot_detail_cursors[section_index] += detail_count
+	return ranges
+
+
 func configure_state(installed_level: int, pending_upgrade: Dictionary, game_date_unix: float, active_section_index: int = -1) -> void:
 	if not is_instance_valid(_fence_root):
 		return
@@ -205,8 +371,8 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 		if is_instance_valid(_machinery_root):
 			_build_machine_route()
 	_update_construction_visuals()
-	if active_section_changed and not _workers.is_empty():
-		_assign_workers_to_patrol(true)
+	if not _workers.is_empty():
+		_assign_workers_to_patrol(active_section_changed)
 	# Synchronize the machines immediately with the newly calculated phase;
 	# do not leave them parked until a later idle process frame.
 	_update_machinery(0.0)

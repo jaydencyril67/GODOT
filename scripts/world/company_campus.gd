@@ -529,10 +529,14 @@ func _restore_persistent_generation() -> bool:
 		push_warning("[Company Campus] Cached snapshot is missing generated geometry; rebuilding it.")
 		return false
 
-	# The packed scene is immutable generated content. Reapply current cloud/local
-	# career values to its already-created managers and plot presentation.
+	# The packed scene is immutable generated content. Rebind construction-manager
+	# runtime arrays to its existing nodes before applying current career values.
+	if is_instance_valid(fence_construction_manager):
+		fence_construction_manager.call("restore_persistent_state")
 	configure_land_parcels(land_parcels, active_land_parcel_id)
 	configure_fence_upgrade_state(configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix, configured_fence_section_index)
+	if is_instance_valid(fence_construction_manager):
+		fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
 	configure_owned_plot_gate_state(configured_owned_plot_gates, configured_pending_owned_plot_gate, configured_game_date_unix)
 	configure_ground_upgrade_state(land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
 	configure_building_construction_state(_configured_building_projects, _configured_building_game_date_unix)
