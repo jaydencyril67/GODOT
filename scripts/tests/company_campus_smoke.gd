@@ -161,8 +161,8 @@ func _run_test() -> void:
 		var plot_ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D
 		var plot_ground_mesh := plot_ground.mesh as PlaneMesh if plot_ground != null else null
 		var plot_ground_material := plot_ground.material_override as StandardMaterial3D if plot_ground != null else null
-		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(188.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
-			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
+		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(188.0, 138.0) or plot_ground.position.distance_to(Vector3.ZERO) > 0.001:
+			_fail("Campus plot %d is missing its correctly sized grass surface aligned to the shared campus ground datum." % section_index)
 			return
 		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
 			_fail("Campus plot %d does not have its own textured grass ground." % section_index)
