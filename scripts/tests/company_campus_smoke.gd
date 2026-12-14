@@ -2046,7 +2046,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 	if not bool(placement_manager.call("pick_flag", 1)):
 		_fail("The width-end flag could not be picked for the fence-boundary test.")
 		return false
-	test_player.global_position = Vector3(-395.0, 0.0, 205.0)
+	test_player.global_position = Vector3(-300.0, 0.0, 205.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	var boundary_pin_accepted := bool(placement_manager.call("pin_anchor"))
 	if boundary_pin_accepted or not bool(placement_manager.call("is_carrying_flag")) or bool(placement_manager.call("is_layout_visible")) or bool(placement_manager.call("can_confirm_placement")) or confirm_button.visible:
@@ -2073,7 +2073,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	# Recover to a valid rectangle and prove the Confirm button works with
 	# no current look target and no flag selected by the interaction ray.
-	test_player.global_position = Vector3(-350.0, 0.0, 205.0)
+	test_player.global_position = Vector3(-280.0, 0.0, 205.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	if not bool(placement_manager.call("pin_anchor")) or not bool(placement_manager.call("can_confirm_placement")):
 		_fail("A valid re-pin after the rejected fence attempt should be accepted.")
