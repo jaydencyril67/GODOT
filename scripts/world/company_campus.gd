@@ -3844,10 +3844,10 @@ func _launch_office_shortcut() -> void:
 		if str(parcel.get("id", "")) == office_parcel_id:
 			office_section_index = int(parcel.get("section_index", -1))
 			break
-	if office_section_index < 0:
+	if office_section_index < 0 or not _is_land_parcel_accessible(office_parcel_id):
 		set_meta("last_locked_land_request", office_parcel_id)
 		if is_instance_valid(explore_status_label):
-			explore_status_label.text = "ACCESS RESTRICTED: %s is unavailable. Its entrance gate is locked." % office_parcel_id
+			explore_status_label.text = "ACCESS RESTRICTED: %s is not acquired. Its entrance gate is locked." % office_parcel_id
 		return
 	_transport_to_campus_section(office_section_index)
 
