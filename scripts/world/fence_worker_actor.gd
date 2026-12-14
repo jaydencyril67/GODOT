@@ -116,6 +116,10 @@ var _construction_roam_side_axis := Vector3.RIGHT
 var _construction_roam_forward_axis := Vector3.FORWARD
 var _construction_roam_half_width := 0.8
 var _construction_roam_half_depth := 1.0
+var _construction_site_bounds_root: Node3D
+var _construction_site_bounds_local := Rect2()
+var _construction_site_bounds_enabled := false
+var _construction_site_boundary_clamp_count := 0
 
 
 func initialize(
@@ -380,6 +384,36 @@ func set_gate_work_cycle(
 	set_meta("gate_worker_pose", "standing")
 	set_meta("worker_uses_bend_work_pose", false)
 	set_meta("worker_uses_squat_work_pose", false)
+
+
+func set_construction_site_bounds(site_root: Node3D, width_metres: float, depth_metres: float, edge_margin_metres: float = 0.85) -> void:
+	_construction_site_bounds_root = site_root
+	var safe_margin_x := minf(maxf(edge_margin_metres, 0.0), maxf(width_metres * 0.25, 0.0))
+	var safe_margin_z := minf(maxf(edge_margin_metres, 0.0), maxf(depth_metres * 0.25, 0.0))
+	_construction_site_bounds_local = Rect2(
+		Vector2(-width_metres * 0.5 + safe_margin_x, -depth_metres * 0.5 + safe_margin_z),
+		Vector2(maxf(width_metres - safe_margin_x * 2.0, 0.1), maxf(depth_metres - safe_margin_z * 2.0, 0.1))
+	)
+	_construction_site_bounds_enabled = true
+	_construction_site_boundary_clamp_count = 0
+	global_position = clamp_to_construction_site(global_position)
+	set_meta("construction_site_bounds_enabled", true)
+	set_meta("construction_site_bounds_local", _construction_site_bounds_local)
+	set_meta("construction_site_boundary_margin_metres", edge_margin_metres)
+
+
+func clamp_to_construction_site(world_position: Vector3) -> Vector3:
+	if not _construction_roam_mode or not _construction_site_bounds_enabled or not is_instance_valid(_construction_site_bounds_root):
+		return world_position
+	var local_position := _construction_site_bounds_root.to_local(world_position)
+	var safe_x := clampf(local_position.x, _construction_site_bounds_local.position.x, _construction_site_bounds_local.end.x)
+	var safe_z := clampf(local_position.z, _construction_site_bounds_local.position.y, _construction_site_bounds_local.end.y)
+	if not is_equal_approx(safe_x, local_position.x) or not is_equal_approx(safe_z, local_position.z):
+		_construction_site_boundary_clamp_count += 1
+		set_meta("construction_site_boundary_clamp_count", _construction_site_boundary_clamp_count)
+	local_position.x = safe_x
+	local_position.z = safe_z
+	return _construction_site_bounds_root.to_global(local_position)
 
 
 func set_construction_roam_cycle(
@@ -955,6 +989,8 @@ func _gate_work_physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	if _construction_roam_mode and _construction_site_bounds_enabled:
+		global_position = clamp_to_construction_site(global_position)
 
 	var current_position := global_position
 	if _has_physics_position:
@@ -1461,6 +1497,7 @@ func _physics_process(delta: float) -> void:
 	_avoidance_refresh_timer -= delta
 	if not _has_cached_movement_target or _avoidance_refresh_timer <= 0.0:
 		_cached_movement_target = _get_dynamic_avoidance_target(preferred_direction)
+		_cached_movement_target = clamp_to_construction_site(_cached_movement_target)
 		_has_cached_movement_target = true
 		_avoidance_refresh_timer = AVOIDANCE_REFRESH_INTERVAL
 	var movement_target := _cached_movement_target
