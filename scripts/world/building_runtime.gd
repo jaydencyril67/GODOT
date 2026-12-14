@@ -227,7 +227,8 @@ const DEFAULT_EXTERIOR_PAINT_COLOR := Color("#C4C1B8")
 const DEFAULT_INTERIOR_PAINT_COLOR := Color("#E5E1D8")
 const DEFAULT_FLOOR_DESIGN := "Square Grid"
 const DEFAULT_FLOOR_COLOR := Color("#C9C6BD")
-const DEFAULT_CEILING_COLOR := Color("#FFFFFF")
+const DEFAULT_CEILING_COLOR := Color("#EAE9E5")
+const RAISED_CEILING_FEATURE_COLOR := Color("#FAFAF7")
 const DARK_REFLECTIVE_GLASS_COLOR := Color("#193B52")
 const DARK_REFLECTIVE_GLASS_RECESS_COLOR := Color("#0B121A")
 const MIN_SKYSCRAPER_FLOOR_COUNT := 10
@@ -257,6 +258,7 @@ static var _stage_5_4_interior_wall_texture: Texture2D
 static var _stage_5_4_interior_wall_material: StandardMaterial3D
 static var _stage_5_5_interior_ceiling_texture: Texture2D
 static var _stage_5_5_interior_ceiling_material: StandardMaterial3D
+static var _stage_5_5_raised_ceiling_feature_material: StandardMaterial3D
 
 const ROOM_FLOOR_NAMES := [
 	"Ground Floor — Public Reception",
@@ -1466,15 +1468,15 @@ func _create_flat_interior_ceiling_material() -> StandardMaterial3D:
 	if _stage_5_5_interior_ceiling_material != null:
 		return _stage_5_5_interior_ceiling_material
 	if _stage_5_5_interior_ceiling_texture == null:
-		# Use a true white luminance map. The ceiling's visual depth comes from
-		# geometry and lighting, never from an off-white or mottled texture.
+		# A neutral white luminance map keeps the plaster colour consistent;
+		# the natural dark-white tone comes from the material base colour.
 		var ceiling_image := Image.create(INTERIOR_CEILING_TEXTURE_SIZE, INTERIOR_CEILING_TEXTURE_SIZE, false, Image.FORMAT_L8)
 		ceiling_image.fill(Color.WHITE)
 		ceiling_image.generate_mipmaps()
 		_stage_5_5_interior_ceiling_texture = ImageTexture.create_from_image(ceiling_image)
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#FFFFFF")
+	material.albedo_color = DEFAULT_CEILING_COLOR
 	material.albedo_texture = _stage_5_5_interior_ceiling_texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	material.roughness = 0.94
@@ -1485,6 +1487,19 @@ func _create_flat_interior_ceiling_material() -> StandardMaterial3D:
 	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_stage_5_5_interior_ceiling_material = material
 	return _stage_5_5_interior_ceiling_material
+
+
+func _create_raised_ceiling_feature_material() -> StandardMaterial3D:
+	if _stage_5_5_raised_ceiling_feature_material != null:
+		return _stage_5_5_raised_ceiling_feature_material
+	var material := StandardMaterial3D.new()
+	material.albedo_color = RAISED_CEILING_FEATURE_COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.92
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_stage_5_5_raised_ceiling_feature_material = material
+	return _stage_5_5_raised_ceiling_feature_material
 
 func _create_stage_5_4_interior_wall_material() -> StandardMaterial3D:
 	if _stage_5_4_interior_wall_material != null:
@@ -2393,6 +2408,8 @@ func _build_test_factory_building() -> void:
 	window_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var flat_ceiling_geometry := SurfaceTool.new()
 	flat_ceiling_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var raised_ceiling_geometry := SurfaceTool.new()
+	raised_ceiling_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var interior_detail_geometry := SurfaceTool.new()
 	interior_detail_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var window_frame_geometry := SurfaceTool.new()
@@ -2593,7 +2610,7 @@ func _build_test_factory_building() -> void:
 
 		# Create the flat ceiling at the exact structural slab underside.
 		var raised_ceiling_frame_counts: Dictionary = _append_flat_ceiling_geometry(
-			flat_ceiling_geometry, floor_index, unit_box, stair_surface_plane
+			flat_ceiling_geometry, raised_ceiling_geometry, floor_index, unit_box, stair_surface_plane
 		)
 		raised_ceiling_frame_room_count += int(raised_ceiling_frame_counts.get("rooms", 0))
 		raised_ceiling_frame_corridor_module_count += int(raised_ceiling_frame_counts.get("corridors", 0))
@@ -2604,8 +2621,10 @@ func _build_test_factory_building() -> void:
 	building.set_meta("raised_ceiling_frame_corridor_module_count", raised_ceiling_frame_corridor_module_count)
 	building.set_meta("raised_ceiling_frame_tier_count", RAISED_CEILING_FRAME_TIER_COUNT)
 	building.set_meta("raised_ceiling_frame_geometry_in_shared_mesh", true)
-	building.set_meta("ceiling_pure_white", true)
-	building.set_meta("ceiling_material_color", "#FFFFFF")
+	building.set_meta("ceiling_pure_white", false)
+	building.set_meta("ceiling_material_color", "#" + DEFAULT_CEILING_COLOR.to_html(false).to_upper())
+	building.set_meta("raised_ceiling_feature_material_color", "#" + RAISED_CEILING_FEATURE_COLOR.to_html(false).to_upper())
+	building.set_meta("raised_ceiling_feature_material_separate", true)
 	building.set_meta("interior_wall_cladding_panel_count", interior_facade_cladding_panel_count)
 	building.set_meta("interior_perimeter_wall_run_count", floor_count * 4)
 
@@ -2748,6 +2767,14 @@ func _build_test_factory_building() -> void:
 		push_error("[TestFactory] Continuous flat ceiling geometry could not be generated.")
 		return
 	flat_ceiling_mesh = _apply_building_space_planar_uvs(flat_ceiling_mesh)
+
+	raised_ceiling_geometry.generate_normals()
+	raised_ceiling_geometry.index()
+	var raised_ceiling_mesh := raised_ceiling_geometry.commit()
+	if raised_ceiling_mesh == null or raised_ceiling_mesh.get_surface_count() != 1:
+		push_error("[TestFactory] Separate raised ceiling feature geometry could not be generated.")
+		return
+	raised_ceiling_mesh = _apply_building_space_planar_uvs(raised_ceiling_mesh)
 
 	var perimeter_interior_shell_mesh: ArrayMesh
 	if building_body_type == "Conventional Body":
@@ -3097,32 +3124,38 @@ func _build_test_factory_building() -> void:
 	var combined_interior_mesh := ArrayMesh.new()
 	combined_interior_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, interior_wall_mesh.surface_get_arrays(0))
 	combined_interior_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, flat_ceiling_mesh.surface_get_arrays(0))
+	combined_interior_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, raised_ceiling_mesh.surface_get_arrays(0))
 	combined_interior_mesh = _apply_building_space_planar_uvs(combined_interior_mesh)
-	if combined_interior_mesh.get_surface_count() != 2:
-		push_error("[TestFactory] Interior walls and flat ceiling must share one combined mesh.")
+	if combined_interior_mesh.get_surface_count() != 3:
+		push_error("[TestFactory] Painted walls, natural-white ceiling and raised ceiling features must share one three-surface mesh.")
 		return
 	var flat_ceiling_material := _create_flat_interior_ceiling_material()
+	var raised_ceiling_feature_material := _create_raised_ceiling_feature_material()
 	var interior_wall_visual := MeshInstance3D.new()
 	interior_wall_visual.name = "TestBuildingInteriorWalls"
 	interior_wall_visual.mesh = combined_interior_mesh
 	interior_wall_visual.set_surface_override_material(0, interior_wall_material)
 	interior_wall_visual.set_surface_override_material(1, flat_ceiling_material)
+	interior_wall_visual.set_surface_override_material(2, raised_ceiling_feature_material)
 	interior_wall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	interior_wall_visual.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	interior_wall_visual.set_meta("combined_partition_mesh", true)
 	interior_wall_visual.set_meta("wall_ceiling_merged_mesh", true)
 	interior_wall_visual.set_meta("flat_ceiling_integrated", true)
 	interior_wall_visual.set_meta("ceiling_surface_index", 1)
+	interior_wall_visual.set_meta("raised_ceiling_feature_surface_index", 2)
 	interior_wall_visual.set_meta("ceiling_floor_count", floor_count)
 	interior_wall_visual.set_meta("ceiling_texture_count", 1)
 	interior_wall_visual.set_meta("ceiling_finish_stage", "5.5")
-	interior_wall_visual.set_meta("ceiling_finish_profile", "three_tier_raised_rectangular_pure_white_matte")
+	interior_wall_visual.set_meta("ceiling_finish_profile", "natural_dark_white_flat_ceiling_with_separate_near_white_raised_rectangular_matte_features")
 	interior_wall_visual.set_meta("raised_ceiling_frame_tier_count", RAISED_CEILING_FRAME_TIER_COUNT)
 	interior_wall_visual.set_meta("raised_ceiling_frame_room_count", raised_ceiling_frame_room_count)
 	interior_wall_visual.set_meta("raised_ceiling_frame_corridor_module_count", raised_ceiling_frame_corridor_module_count)
 	interior_wall_visual.set_meta("raised_ceiling_frame_geometry_in_shared_mesh", true)
-	interior_wall_visual.set_meta("ceiling_pure_white", true)
-	interior_wall_visual.set_meta("ceiling_material_color", "#FFFFFF")
+	interior_wall_visual.set_meta("ceiling_pure_white", false)
+	interior_wall_visual.set_meta("ceiling_material_color", "#" + DEFAULT_CEILING_COLOR.to_html(false).to_upper())
+	interior_wall_visual.set_meta("raised_ceiling_feature_material_color", "#" + RAISED_CEILING_FEATURE_COLOR.to_html(false).to_upper())
+	interior_wall_visual.set_meta("raised_ceiling_features_near_pure_white", true)
 	interior_wall_visual.set_meta("ceiling_plane_y_metres", FLOOR_WALL_HEIGHT)
 	interior_wall_visual.set_meta("floor_count", floor_count)
 	interior_wall_visual.set_meta("partition_height_metres", PARTITION_HEIGHT)
@@ -3534,6 +3567,7 @@ func _create_ceiling_fixture_material() -> StandardMaterial3D:
 
 func _append_flat_ceiling_geometry(
 	geometry: SurfaceTool,
+	raised_geometry: SurfaceTool,
 	floor_index: int,
 	unit_box: BoxMesh,
 	unit_plane: PlaneMesh
@@ -3581,8 +3615,8 @@ func _append_flat_ceiling_geometry(
 	# The central corridor strip stays clear of the rear stairwell shaft.
 	# Emit its soffit directly so it remains continuous on every floor.
 	_append_flat_ceiling_rect(geometry, corridor_bounds, ceiling_y, unit_plane)
-	# Keep the continuous ceiling plane. Add the raised plaster geometry to
-	# this same batch so no separate POP objects or render calls are created.
+	# Keep the continuous ceiling plane in its own finish surface. Raised POP
+	# details share the same MeshInstance3D but use a separate material surface.
 	var room_frame_count := 0
 	for is_front_row in [true, false]:
 		var row_inner_z := CORRIDOR_HALF_WIDTH if is_front_row else -CORRIDOR_HALF_WIDTH
@@ -3600,7 +3634,7 @@ func _append_flat_ceiling_geometry(
 			var frame_depth := minf(row_max_z - row_min_z, frame_width * 1.22)
 			if frame_width >= 2.45 and frame_depth >= 2.45:
 				if _append_three_tier_raised_ceiling_frame(
-					geometry, unit_box, center_x, center_z, frame_width, frame_depth, ceiling_y
+					raised_geometry, unit_box, center_x, center_z, frame_width, frame_depth, ceiling_y
 				):
 					room_frame_count += 1
 
@@ -3612,7 +3646,7 @@ func _append_flat_ceiling_geometry(
 			float(corridor_index) / 7.0
 		)
 		_append_three_tier_raised_ceiling_frame(
-			geometry, unit_box, corridor_x, 0.0, 4.6,
+			raised_geometry, unit_box, corridor_x, 0.0, 4.6,
 			CORRIDOR_HALF_WIDTH * 2.0 - 0.58, ceiling_y
 		)
 
@@ -9800,9 +9834,12 @@ func _apply_building_paint_visuals(
 		var solid_interior_material := interior_base_material.duplicate() as StandardMaterial3D
 		solid_interior_material.albedo_color = next_interior_color
 		interior_material = solid_interior_material
-	# Keep the gradient on the wall surface only. Surface 1 is the separately
-	# finished matte-white ceiling and must retain its own material.
+	# Interior paint belongs exclusively to surface 0 (walls). Reassert both
+	# ceiling surfaces on every paint-only update so neither can inherit wall paint.
 	interior_visual.set_surface_override_material(0, interior_material)
+	if interior_visual.mesh != null and interior_visual.mesh.get_surface_count() >= 3:
+		interior_visual.set_surface_override_material(1, _create_flat_interior_ceiling_material())
+		interior_visual.set_surface_override_material(2, _create_raised_ceiling_feature_material())
 	# The full stair flight structure is a wall-finish surface, not an exterior
 	# shell surface. Keep it bound to the exact same material instance as the
 	# interior wall batch so both solid paint and gradient changes stay in sync.
