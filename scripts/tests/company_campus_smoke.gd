@@ -2,6 +2,7 @@ extends SceneTree
 
 const CompanyCampusScene: PackedScene = preload("res://scenes/company_campus.tscn")
 const FenceConstructionManagerScript = preload("res://scripts/world/fence_construction_manager.gd")
+const CacheScript: Script = preload("res://scripts/core/digital_world_cache.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
@@ -1632,6 +1633,47 @@ func _run_test() -> void:
 	if phone_screen_ui.get_meta("active_app") != "home" or not phone_home_view.visible:
 		_fail("Launching Project did not leave the phone on its home screen.")
 		return
+
+	var cache := root.get_node_or_null("SmartCache")
+	if cache == null:
+		cache = CacheScript.new()
+		cache.name = "SmartCache_Campus_Smoke"
+		root.add_child(cache)
+	var campus_cache_values := {"test_schema": 2, "land_parcel_count": 16, "fence_level": 1}
+	campus.set("persistent_cache_snapshot", true)
+	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 2)):
+		_fail("The generated campus could not be packed into a persistent snapshot.")
+		return
+	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 2)
+	if cached_campus_scene == null:
+		_fail("The generated campus snapshot could not be reloaded.")
+		return
+	var restored_campus := cached_campus_scene.instantiate() as Node3D
+	if restored_campus == null:
+		_fail("The cached campus snapshot did not instantiate.")
+		return
+	restored_campus.name = "Cached_Company_Campus_Smoke"
+	var cached_setup_completed := false
+	var cached_setup_messages: Array[String] = []
+	restored_campus.connect("setup_completed", func() -> void:
+		cached_setup_completed = true
+	)
+	restored_campus.connect("setup_progress", func(message: String, _progress: float) -> void:
+		cached_setup_messages.append(message)
+	)
+	root.add_child(restored_campus)
+	if not cached_setup_completed or not bool(restored_campus.get_meta("campus_generation_complete", false)):
+		_fail("The cached campus did not restore through the no-regeneration startup path.")
+		return
+	if restored_campus.get_node_or_null("PlayerCharacter") == null or restored_campus.get_node_or_null("PlayerCamera") == null or restored_campus.get_node_or_null("Campus_Sections") == null:
+		_fail("The cached campus did not retain its player, camera, and generated plot geometry.")
+		return
+	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
+		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
+		return
+	restored_campus.queue_free()
+	cache.call("remove_generated_scene_snapshot", "company-campus-smoke-snapshot")
+	await process_frame
 
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
 	campus.queue_free()
