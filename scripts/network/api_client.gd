@@ -258,8 +258,10 @@ func load_career() -> Dictionary:
 			var queued_at := int(pending.get("queued_at", 0))
 			var remote_updated_at := str(row.get("updated_at", cloud_snapshot.get("last_opened_at", "")))
 			var remote_updated_unix := 0
-			if not remote_updated_at.is_empty():
-				remote_updated_unix = int(Time.get_unix_time_from_datetime_string(remote_updated_at))
+			# Godot's ISO parser expects a plain date-time, not the trailing Z or
+			# timezone offset commonly returned by hosted database timestamps.
+			if remote_updated_at.length() >= 19:
+				remote_updated_unix = int(Time.get_unix_time_from_datetime_string(remote_updated_at.substr(0, 19)))
 			if remote_updated_unix > 0 and queued_at > 0:
 				if remote_updated_unix >= queued_at:
 					cache.clear_pending_career_save(user_id, career_id)
