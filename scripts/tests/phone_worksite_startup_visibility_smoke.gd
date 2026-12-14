@@ -31,6 +31,17 @@ func _run_test() -> void:
 		_fail("Phone Creation Worksite CanvasLayer leaked through the hidden startup scene.")
 		worksite.free()
 		return
+	for required_path in [
+		"WorksiteRoot/WorksiteBackdrop",
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion",
+		"WorksiteRoot/WorksiteBackButton",
+		"WorksiteRoot/WorksiteProgress/ProgressNumber",
+		"WorksiteRoot/WorksiteProgress/WizardProgressBar",
+	]:
+		if interface_layer.get_node_or_null(required_path) == null:
+			_fail("Phone Creation Worksite scene shell is missing: " + required_path)
+			worksite.free()
+			return
 
 	worksite.process_mode = Node.PROCESS_MODE_INHERIT
 	worksite.show()
