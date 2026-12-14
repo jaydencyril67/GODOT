@@ -62,8 +62,8 @@ func _run_worksite_theme_smoke_test() -> void:
 		return
 	var create_action := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var footer_back_action := footer.find_child("BuildingWorksiteCancelButton", true, false) as Button
-	if main_content.find_child("BuildingConfigurationControls", true, false) == null or create_action == null or create_action.text != "CREATE BUILDING" or create_action.get_parent() != configuration_grid or configuration_grid.columns != 2 or configuration_grid.get_child_count() != 13 or configuration_grid.get_child(12) != create_action or footer.find_child("CreateBuildingButton", true, false) != null or footer_back_action == null or footer_back_action.text != "BACK" or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
-		_fail("The twelve building settings and Create action must fill all thirteen two-column grid slots; Back remains in the footer.")
+	if main_content.find_child("BuildingConfigurationControls", true, false) == null or create_action == null or create_action.text != "CREATE BUILDING" or create_action.get_parent() != configuration_grid or configuration_grid.columns != 2 or configuration_grid.get_child_count() != 12 or configuration_grid.get_child(11) != create_action or footer.find_child("CreateBuildingButton", true, false) != null or footer_back_action == null or footer_back_action.text != "BACK" or worksite.find_child("BuildingPreviewViewportContainer", true, false) == null or worksite.find_child("BuildingPreviewModel", true, false) == null:
+		_fail("The eleven building settings and Create action must fill all twelve two-column grid slots; Back remains in the footer.")
 		return
 
 	var custom_theme := screen.theme
