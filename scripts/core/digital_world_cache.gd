@@ -116,7 +116,6 @@ func _encode_generated_scene_node_references(value: Variant, root: Node) -> Dict
 			if not relative_path.is_empty():
 				return {"encoded": {"__digital_world_node_path__": relative_path}, "contains_nodes": true}
 		return {"encoded": null, "contains_nodes": true}
-		return {"encoded": null, "contains_nodes": true}
 	if value is Array:
 		var encoded_array: Array = []
 		var contains_array_nodes := false
@@ -203,30 +202,30 @@ func _capture_generated_scene_node_references(scene_root: Node) -> Dictionary:
 func _restore_node_script_references(target: Node, captured: Dictionary, scene_root: Node) -> int:
 	var restored_count := 0
 	for property_name in captured.keys():
-		var name := str(property_name)
+		var captured_property_name := str(property_name)
 		var property_exists := false
 		for property_info in target.get_property_list():
-			if str(property_info.get("name", "")) == name:
+			if str(property_info.get("name", "")) == captured_property_name:
 				property_exists = true
 				break
 		if not property_exists:
 			continue
-		var decoded: Variant = _decode_generated_scene_node_references(captured[name], scene_root)
-		var existing: Variant = target.get(name)
+		var decoded: Variant = _decode_generated_scene_node_references(captured[captured_property_name], scene_root)
+		var existing: Variant = target.get(captured_property_name)
 		if existing is Array and decoded is Array:
 			var existing_array: Array = existing
 			existing_array.clear()
 			for item in decoded:
 				existing_array.append(item)
-			target.set(name, existing_array)
+			target.set(captured_property_name, existing_array)
 		elif existing is Dictionary and decoded is Dictionary:
 			var existing_dictionary: Dictionary = existing
 			existing_dictionary.clear()
 			for key in decoded.keys():
 				existing_dictionary[key] = decoded[key]
-			target.set(name, existing_dictionary)
+			target.set(captured_property_name, existing_dictionary)
 		else:
-			target.set(name, decoded)
+			target.set(captured_property_name, decoded)
 		restored_count += 1
 	return restored_count
 
