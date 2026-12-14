@@ -3,6 +3,7 @@ extends Node3D
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -5797,16 +5798,15 @@ func _show_back_design_selection_controls() -> void:
 	if is_instance_valid(active_feature_panel):
 		panel_host.remove_child(active_feature_panel)
 		active_feature_panel.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteOptionSelectionPanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BackDesignBoxSelection"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	active_feature_panel.add_theme_constant_override("separation", 9)
 	panel_host.add_child(active_feature_panel)
-	var header := HBoxContainer.new()
+	var header := active_feature_panel.get_node("Header") as HBoxContainer
 	header.add_theme_constant_override("separation", 7)
-	active_feature_panel.add_child(header)
-	var back := Button.new()
+	var back := active_feature_panel.get_node("Header/BackButton") as Button
 	back.name = "BackDesignSelectionBackButton"
 	back.text = "‹"
 	back.custom_minimum_size = Vector2(36, 34)
@@ -5814,18 +5814,16 @@ func _show_back_design_selection_controls() -> void:
 	_apply_research_typography(back, 25)
 	_style_back_design_button(back, false)
 	back.pressed.connect(_show_back_design_controls)
-	header.add_child(back)
-	var title := _make_label("SELECT RAISED BOX", 15, Color("#E5E0D6"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(title)
-	var list := GridContainer.new()
+	var title := active_feature_panel.get_node("Header/Title") as Label
+	title.text = "SELECT RAISED BOX"
+	_apply_research_typography(title, 15)
+	title.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var list := active_feature_panel.get_node("Options") as GridContainer
 	list.name = "BackDesignBoxOptions"
 	list.columns = 2
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("h_separation", 7)
 	list.add_theme_constant_override("v_separation", 7)
-	active_feature_panel.add_child(list)
 	for index in range(back_design_boxes.size()):
 		var box: Dictionary = back_design_boxes[index]
 		var option := Button.new()
@@ -5851,16 +5849,15 @@ func _show_rear_hardware_selection_controls() -> void:
 	if is_instance_valid(active_feature_panel):
 		panel_host.remove_child(active_feature_panel)
 		active_feature_panel.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteOptionSelectionPanelScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "RearHardwareSelection"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	active_feature_panel.add_theme_constant_override("separation", 9)
 	panel_host.add_child(active_feature_panel)
-	var header := HBoxContainer.new()
+	var header := active_feature_panel.get_node("Header") as HBoxContainer
 	header.add_theme_constant_override("separation", 7)
-	active_feature_panel.add_child(header)
-	var back := Button.new()
+	var back := active_feature_panel.get_node("Header/BackButton") as Button
 	back.name = "RearHardwareSelectionBackButton"
 	back.text = "‹"
 	back.custom_minimum_size = Vector2(36, 34)
@@ -5868,18 +5865,16 @@ func _show_rear_hardware_selection_controls() -> void:
 	_apply_research_typography(back, 25)
 	_style_back_design_button(back, false)
 	back.pressed.connect(_show_rear_camera_controls)
-	header.add_child(back)
-	var title := _make_label("SELECT " + rear_hardware_mode, 15, Color("#E5E0D6"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(title)
-	var list := GridContainer.new()
+	var title := active_feature_panel.get_node("Header/Title") as Label
+	title.text = "SELECT " + rear_hardware_mode
+	_apply_research_typography(title, 15)
+	title.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var list := active_feature_panel.get_node("Options") as GridContainer
 	list.name = "RearHardwareOptions"
 	list.columns = 2
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("h_separation", 7)
 	list.add_theme_constant_override("v_separation", 7)
-	active_feature_panel.add_child(list)
 	var selected_index := _get_rear_hardware_selected_index()
 	for index in range(modules.size()):
 		var module: Dictionary = modules[index]
