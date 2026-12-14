@@ -6,10 +6,13 @@ const SCHEMA_VERSION := 2
 const CACHE_ROOT := "user://digitalworld_cache"
 const CAREER_MAX_AGE_SECONDS := 30 * 24 * 60 * 60
 const MAX_ASSET_BYTES := 24 * 1024 * 1024
+const MAX_RUNTIME_RESOURCES := 12
 const MAX_TOTAL_ASSET_BYTES := 96 * 1024 * 1024
 const ASSET_INDEX_PATH := CACHE_ROOT + "/assets/index.json"
 
 var _resources: Dictionary = {}
+var _resource_last_used: Dictionary = {}
+var _resource_use_sequence := 0
 var _refresh_signatures: Dictionary = {}
 var _asset_index: Dictionary = {}
 
@@ -31,11 +34,12 @@ func load_packed_scene(path: String) -> PackedScene:
 		return null
 	var cached: Resource = _resources.get(path) as Resource
 	if cached is PackedScene:
+		_touch_runtime_resource(path)
 		return cached as PackedScene
 	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
 	if not (loaded is PackedScene):
 		return null
-	_resources[path] = loaded
+	_remember_runtime_resource(path, loaded)
 	return loaded as PackedScene
 
 
@@ -44,15 +48,39 @@ func load_resource(path: String) -> Resource:
 		return null
 	var cached: Resource = _resources.get(path) as Resource
 	if is_instance_valid(cached):
+		_touch_runtime_resource(path)
 		return cached
 	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
 	if is_instance_valid(loaded):
-		_resources[path] = loaded
+		_remember_runtime_resource(path, loaded)
 	return loaded
 
 
 func release_resource(path: String) -> void:
 	_resources.erase(path)
+	_resource_last_used.erase(path)
+
+
+func _remember_runtime_resource(path: String, resource: Resource) -> void:
+	_resources[path] = resource
+	_touch_runtime_resource(path)
+	while _resources.size() > MAX_RUNTIME_RESOURCES:
+		var oldest_path := ""
+		var oldest_sequence := 9223372036854775807
+		for cached_path in _resource_last_used.keys():
+			var used_sequence := int(_resource_last_used[cached_path])
+			if used_sequence < oldest_sequence:
+				oldest_sequence = used_sequence
+				oldest_path = str(cached_path)
+		if oldest_path.is_empty():
+			break
+		_resources.erase(oldest_path)
+		_resource_last_used.erase(oldest_path)
+
+
+func _touch_runtime_resource(path: String) -> void:
+	_resource_use_sequence += 1
+	_resource_last_used[path] = _resource_use_sequence
 
 
 # Runtime signatures are not persisted. A new Node tree must be initialized.
@@ -258,7 +286,8 @@ func get_cache_diagnostics() -> Dictionary:
 	for value in _asset_index.values():
 		if value is Dictionary:
 			total_bytes += int(value.get("size", 0))
-	return {"resource_count": _resources.size(), "refresh_scopes": _refresh_signatures.size(),
+	return {"resource_count": _resources.size(), "resource_limit": MAX_RUNTIME_RESOURCES,
+		"refresh_scopes": _refresh_signatures.size(),
 		"downloaded_asset_count": _asset_index.size(), "downloaded_asset_bytes": total_bytes}
 
 
