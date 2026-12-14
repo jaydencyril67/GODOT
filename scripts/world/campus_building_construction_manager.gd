@@ -195,6 +195,14 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	var skeleton_engine := ConstructionSkeletonEngineScript.new() as Node3D
 	skeleton_engine.name = "ConstructionSkeletonEngine"
 	construction_root.add_child(skeleton_engine)
+	skeleton_engine.connect(
+		"workers_ready",
+		Callable(self, "_on_project_workers_ready").bind(project_id),
+		CONNECT_ONE_SHOT | CONNECT_DEFERRED
+	)
+	construction_root.set_meta("construction_worker_status", "loading")
+	construction_root.set_meta("construction_worker_requested_count", project_worker_count)
+	construction_root.set_meta("construction_worker_count", 0)
 	var configured := bool(skeleton_engine.call("configure_from_snapshot", {
 		"width_m": width,
 		"depth_m": depth,
@@ -217,6 +225,37 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	_active_construction_roots[project_id] = construction_root
 	_last_applied_progress[project_id] = -1.0
 	return true
+
+
+func _on_project_workers_ready(worker_count: int, project_id: String) -> void:
+	var construction_root := _active_construction_roots.get(project_id) as Node3D
+	if not is_instance_valid(construction_root):
+		return
+	var skeleton_engine := construction_root.get_node_or_null("ConstructionSkeletonEngine")
+	if not is_instance_valid(skeleton_engine):
+		return
+	var snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	var requested_count := int(snapshot.get("requested_worker_count", construction_root.get_meta("configured_worker_count", 0)))
+	var worker_status := str(snapshot.get("worker_asset_status", "unknown"))
+	construction_root.set_meta("construction_worker_count", worker_count)
+	construction_root.set_meta("construction_worker_requested_count", requested_count)
+	construction_root.set_meta("construction_worker_status", worker_status)
+	construction_root.set_meta("construction_worker_visible_count", int(snapshot.get("worker_visible_count", 0)))
+	construction_root.set_meta("construction_worker_model_visible_count", int(snapshot.get("worker_model_visible_count", 0)))
+	construction_root.set_meta("construction_worker_asset_error", str(snapshot.get("worker_asset_error", "")))
+	construction_root.set_meta("construction_worker_load_complete", true)
+	if worker_count != requested_count or worker_status != "ready":
+		push_warning(
+			"[CampusConstruction] Worker crew incomplete for %s: spawned %d/%d, status=%s, error=%s" % [
+				project_id,
+				worker_count,
+				requested_count,
+				worker_status,
+				str(snapshot.get("worker_asset_error", ""))
+			]
+		)
+	else:
+		print("[CampusConstruction] Construction crew ready for %s: %d workers visible inside pinned footprint." % [project_id, worker_count])
 
 
 func _apply_progress(project_id: String, progress: float) -> void:
