@@ -4,7 +4,7 @@ class_name ConstructionSkeletonWorkerProfiles
 
 const MIN_WORKER_COUNT := 1
 const MAX_WORKER_COUNT := 50
-const DEFAULT_WORKER_COUNT := 2
+const DEFAULT_WORKER_COUNT := 4
 const MIN_PROJECT_WORKER_COUNT := 2
 const PROJECT_AREA_PER_ADDITIONAL_WORKER_SQUARE_METRES := 5000.0
 
@@ -21,7 +21,7 @@ static func get_project_worker_count(width_metres: float, depth_metres: float, f
 	var safe_depth := maxf(depth_metres, 0.0)
 	var safe_floor_count := clampi(floor_count, 1, 30)
 	var total_floor_area := safe_width * safe_depth * float(safe_floor_count)
-	var scale_workers := ceili(total_floor_area / PROJECT_AREA_PER_ADDITIONAL_WORKER_SQUARE_METRES)
+	var scale_workers := floori(total_floor_area / PROJECT_AREA_PER_ADDITIONAL_WORKER_SQUARE_METRES)
 	return clampi(MIN_PROJECT_WORKER_COUNT + scale_workers, MIN_PROJECT_WORKER_COUNT, MAX_WORKER_COUNT)
 
 
