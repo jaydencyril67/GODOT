@@ -97,6 +97,10 @@ func invalidate_runtime_refresh(scope: String) -> void:
 	_refresh_signatures.erase(scope)
 
 
+func clear_runtime_refresh_signatures() -> void:
+	_refresh_signatures.clear()
+
+
 func store_career_snapshot(user_id: String, career_id: String, snapshot: Dictionary, remote_updated_at: String = "") -> bool:
 	if user_id.is_empty() or career_id.is_empty() or snapshot.is_empty():
 		return false
