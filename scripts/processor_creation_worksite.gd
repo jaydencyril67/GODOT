@@ -8,8 +8,9 @@ signal research_requested
 signal design_saved(design: Dictionary)
 signal startup_progress(message: String, progress: float)
 
-var defer_initial_setup := false
-var startup_setup_complete := false
+@export_storage var defer_initial_setup := false
+@export_storage var startup_setup_complete := false
+@export_storage var persistent_cache_snapshot := false
 
 const ACCENT := Color("#C58A3A")
 const TEXT := Color("#EEEAE2")
@@ -199,92 +200,92 @@ class DeviceHueBar extends Control:
 		hue_changed.emit(hue)
 
 
-var preview_viewport: SubViewport
-var processor_preview_world: Node3D
-var processor_root: Node3D
-var preview_camera: Camera3D
-var package_size: OptionButton
-var processor_color := Color("#101214")
-var processor_gradient_color := Color("#536DFE")
-var processor_gradient_enabled := false
-var processor_gradient_direction := 0
-var processor_gradient_color_edit_mode := false
-var processor_color_material: Material
-var processor_solid_material: StandardMaterial3D
-var processor_gradient_material: ShaderMaterial
-var status_label: Label
-var worksite_body: BoxContainer
-var preview_region: Control
-var preview_holder: SubViewportContainer
-var right_panel_column: VBoxContainer
-var selection_scroll: ScrollContainer
-var selection_region: MarginContainer
-var selection_stack: VBoxContainer
-var processor_color_step_host: VBoxContainer
-var processor_color_content: VBoxContainer
-var gradient_direction_button: Button
-var worksite_color_gradient_toggle: TextureButton
-var step_pages: Array[Control] = []
-var progress_number: Label
-var progress_bar: ProgressBar
-var wizard_back_button: Button
-var next_button: Button
-var current_wizard_step := 1
-var processor_technology_step_content: VBoxContainer
-var processor_technology_enable_label: Label
-var processor_technology_enabled_toggle: TextureButton
-var processor_technology_name_label: Label
-var processor_technology_previous_button: Button
-var processor_technology_next_button: Button
-var processor_technology_selected_index := 0
-var processor_technology_enabled_states: Dictionary = {}
-var processor_technology_research_levels: Dictionary = {}
-var processor_technology_level_value_label: Label
-var processor_technology_checked_texture: Texture2D
-var processor_technology_unchecked_texture: Texture2D
-var processor_cpu_core_step_content: VBoxContainer
-var processor_cpu_core_slider: HSlider
-var processor_cpu_core_value_label: Label
-var processor_cpu_core_range_label: Label
-var processor_cpu_core_research_level := 0
-var processor_cpu_core_count := 1
-var processor_instruction_scheduler_step_content: VBoxContainer
-var processor_instruction_scheduler_slider: HSlider
-var processor_instruction_scheduler_value_label: Label
-var processor_instruction_scheduler_range_label: Label
-var processor_instruction_scheduler_research_level := 0
-var processor_instruction_scheduler_selected_level := 0
-var processor_l1_cache_step_content: VBoxContainer
-var processor_l1_cache_slider: HSlider
-var processor_l1_cache_value_label: Label
-var processor_l1_cache_range_label: Label
-var processor_l1_cache_research_level := 0
-var processor_l1_cache_selected_level := 0
-var processor_l2_cache_step_content: VBoxContainer
-var processor_l2_cache_slider: HSlider
-var processor_l2_cache_value_label: Label
-var processor_l2_cache_range_label: Label
-var processor_l2_cache_research_level := 0
-var processor_l2_cache_selected_level := 0
-var processor_l3_cache_step_content: VBoxContainer
-var processor_l3_cache_slider: HSlider
-var processor_l3_cache_value_label: Label
-var processor_l3_cache_range_label: Label
-var processor_l3_cache_research_level := 0
-var processor_l3_cache_selected_level := 0
-var package_layers: Array[MeshInstance3D] = []
-var die_surface: MeshInstance3D
-var die_surfaces: Array[MeshInstance3D] = []
-var processor_designs: Array[Dictionary] = []
-var processor_models_data: Array[Dictionary] = []
-var selected_design_index := 0
-var processor_design_research_level := 0
-var design_decrease_button: Button
-var design_increase_button: Button
-var design_value_label: Label
-var design_position_label: Label
-var drag_active := false
-var processor_design := {
+@export_storage var preview_viewport: SubViewport
+@export_storage var processor_preview_world: Node3D
+@export_storage var processor_root: Node3D
+@export_storage var preview_camera: Camera3D
+@export_storage var package_size: OptionButton
+@export_storage var processor_color := Color("#101214")
+@export_storage var processor_gradient_color := Color("#536DFE")
+@export_storage var processor_gradient_enabled := false
+@export_storage var processor_gradient_direction := 0
+@export_storage var processor_gradient_color_edit_mode := false
+@export_storage var processor_color_material: Material
+@export_storage var processor_solid_material: StandardMaterial3D
+@export_storage var processor_gradient_material: ShaderMaterial
+@export_storage var status_label: Label
+@export_storage var worksite_body: BoxContainer
+@export_storage var preview_region: Control
+@export_storage var preview_holder: SubViewportContainer
+@export_storage var right_panel_column: VBoxContainer
+@export_storage var selection_scroll: ScrollContainer
+@export_storage var selection_region: MarginContainer
+@export_storage var selection_stack: VBoxContainer
+@export_storage var processor_color_step_host: VBoxContainer
+@export_storage var processor_color_content: VBoxContainer
+@export_storage var gradient_direction_button: Button
+@export_storage var worksite_color_gradient_toggle: TextureButton
+@export_storage var step_pages: Array[Control] = []
+@export_storage var progress_number: Label
+@export_storage var progress_bar: ProgressBar
+@export_storage var wizard_back_button: Button
+@export_storage var next_button: Button
+@export_storage var current_wizard_step := 1
+@export_storage var processor_technology_step_content: VBoxContainer
+@export_storage var processor_technology_enable_label: Label
+@export_storage var processor_technology_enabled_toggle: TextureButton
+@export_storage var processor_technology_name_label: Label
+@export_storage var processor_technology_previous_button: Button
+@export_storage var processor_technology_next_button: Button
+@export_storage var processor_technology_selected_index := 0
+@export_storage var processor_technology_enabled_states: Dictionary = {}
+@export_storage var processor_technology_research_levels: Dictionary = {}
+@export_storage var processor_technology_level_value_label: Label
+@export_storage var processor_technology_checked_texture: Texture2D
+@export_storage var processor_technology_unchecked_texture: Texture2D
+@export_storage var processor_cpu_core_step_content: VBoxContainer
+@export_storage var processor_cpu_core_slider: HSlider
+@export_storage var processor_cpu_core_value_label: Label
+@export_storage var processor_cpu_core_range_label: Label
+@export_storage var processor_cpu_core_research_level := 0
+@export_storage var processor_cpu_core_count := 1
+@export_storage var processor_instruction_scheduler_step_content: VBoxContainer
+@export_storage var processor_instruction_scheduler_slider: HSlider
+@export_storage var processor_instruction_scheduler_value_label: Label
+@export_storage var processor_instruction_scheduler_range_label: Label
+@export_storage var processor_instruction_scheduler_research_level := 0
+@export_storage var processor_instruction_scheduler_selected_level := 0
+@export_storage var processor_l1_cache_step_content: VBoxContainer
+@export_storage var processor_l1_cache_slider: HSlider
+@export_storage var processor_l1_cache_value_label: Label
+@export_storage var processor_l1_cache_range_label: Label
+@export_storage var processor_l1_cache_research_level := 0
+@export_storage var processor_l1_cache_selected_level := 0
+@export_storage var processor_l2_cache_step_content: VBoxContainer
+@export_storage var processor_l2_cache_slider: HSlider
+@export_storage var processor_l2_cache_value_label: Label
+@export_storage var processor_l2_cache_range_label: Label
+@export_storage var processor_l2_cache_research_level := 0
+@export_storage var processor_l2_cache_selected_level := 0
+@export_storage var processor_l3_cache_step_content: VBoxContainer
+@export_storage var processor_l3_cache_slider: HSlider
+@export_storage var processor_l3_cache_value_label: Label
+@export_storage var processor_l3_cache_range_label: Label
+@export_storage var processor_l3_cache_research_level := 0
+@export_storage var processor_l3_cache_selected_level := 0
+@export_storage var package_layers: Array[MeshInstance3D] = []
+@export_storage var die_surface: MeshInstance3D
+@export_storage var die_surfaces: Array[MeshInstance3D] = []
+@export_storage var processor_designs: Array[Dictionary] = []
+@export_storage var processor_models_data: Array[Dictionary] = []
+@export_storage var selected_design_index := 0
+@export_storage var processor_design_research_level := 0
+@export_storage var design_decrease_button: Button
+@export_storage var design_increase_button: Button
+@export_storage var design_value_label: Label
+@export_storage var design_position_label: Label
+@export_storage var drag_active := false
+@export_storage var processor_design := {
 	"name": "DW SILICON 01",
 	"design_id": "dw_silicon_01",
 	"design_name": "DW SILICON 01",
