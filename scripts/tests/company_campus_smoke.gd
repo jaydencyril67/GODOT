@@ -305,7 +305,7 @@ func _run_test_body() -> void:
 	if construction_segments.size() != 128:
 		_fail("The fence geometry test requires all 64 plot-side construction sections.")
 		return
-	for plot_index in range(32)
+	for plot_index in range(32):
 		var plot_node := sections.get_node("Section_%02d" % (plot_index + 1)) as Node3D
 		var plot_center: Vector3 = plot_node.position
 		var side_names: Dictionary = {}

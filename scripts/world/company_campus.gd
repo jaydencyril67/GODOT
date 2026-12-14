@@ -332,7 +332,7 @@ func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) ->
 
 func _get_plot_display_name(section_index: int, short_name: bool) -> String:
 	var parent_index := clampi(floori(float(section_index) / 2.0), 0, CAMPUS_SECTION_SHORT_NAMES.size() - 1)
-	var parent_name := CAMPUS_SECTION_SHORT_NAMES[parent_index] if short_name else CAMPUS_SECTION_NAMES[parent_index]
+	var parent_name: String = CAMPUS_SECTION_SHORT_NAMES[parent_index] if short_name else CAMPUS_SECTION_NAMES[parent_index]
 	var half_name := "EAST" if section_index % 2 == 0 else "WEST"
 	return "%s · %s" % [parent_name, half_name]
 
