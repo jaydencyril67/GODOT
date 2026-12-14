@@ -1737,6 +1737,7 @@ func _run_test_body() -> void:
 	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
 		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
 		return
+	print("[CampusSmoke] orphan_nodes_before_cached_release=%d" % Node.get_orphan_node_ids().size())
 	# Let the scene tree detach and unregister every render/physics instance
 	# before releasing the PackedScene and deleting its temporary cache files.
 	restored_campus.queue_free()
