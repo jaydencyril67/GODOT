@@ -3,6 +3,7 @@ extends Node
 signal career_save_failed(message: String)
 
 const API_BASE_URL := "https://api-godot.onrender.com/api"
+const API_HEALTH_URL := "https://api-godot.onrender.com/health"
 const AUTH_SESSION_PATH := "user://digitalworld_auth.cfg"
 const REQUEST_TIMEOUT_SECONDS := 25.0
 const SESSION_RESTORE_TIMEOUT_SECONDS := 90.0
@@ -21,6 +22,7 @@ var user_id := ""
 var user_email := ""
 var career_id := ""
 var session_started_at := 0
+var last_restore_transient_failure := false
 
 var _save_worker_running := false
 var _save_pending := false
@@ -42,7 +44,42 @@ func has_saved_session() -> bool:
 	return not str(config.get_value("auth", "refresh_token", "")).is_empty()
 
 
+func check_service_connection(timeout_seconds: float = 8.0) -> Dictionary:
+	# The health route is intentionally outside the /api prefix, so this check
+	# can distinguish an unreachable account service from an absent saved login.
+	var request := HTTPRequest.new()
+	request.timeout = clampf(timeout_seconds, 1.0, 20.0)
+	request.body_size_limit = 32 * 1024
+	add_child(request)
+	var request_error := request.request(
+		API_HEALTH_URL,
+		PackedStringArray(["Accept: application/json"]),
+		HTTPClient.METHOD_GET
+	)
+	if request_error != OK:
+		request.queue_free()
+		return {
+			"ok": false,
+			"status": 0,
+			"network_result": -1,
+			"error": "The account service health check could not be started."
+		}
+	var completed: Array = await request.request_completed
+	request.queue_free()
+	var result_code := int(completed[0])
+	var response_code := int(completed[1])
+	if result_code != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		return {
+			"ok": false,
+			"status": response_code,
+			"network_result": result_code,
+			"error": "The account service is currently unreachable."
+		}
+	return {"ok": true, "status": response_code}
+
+
 func restore_session() -> bool:
+	last_restore_transient_failure = false
 	var config := ConfigFile.new()
 	if config.load(AUTH_SESSION_PATH) != OK:
 		return false
@@ -77,6 +114,8 @@ func restore_session() -> bool:
 			return is_authenticated()
 
 		var status := int(response.get("status", 0))
+		if _is_transient_api_failure(response):
+			last_restore_transient_failure = true
 		if status == 400 or status == 401 or status == 403:
 			_clear_session()
 			return false
