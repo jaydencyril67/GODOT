@@ -9,37 +9,36 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 
+const TEST_ROOT_NODE_NAMES := PackedStringArray([
+	"Company_Campus_Smoke",
+	"Cached_Company_Campus_Smoke",
+	"FenceEndpointCleanupProbe",
+	"SmartCache_Campus_Smoke"
+])
+
 func _run_test() -> void:
 	await _run_test_body()
-	# The isolated SceneTree contains only nodes created by this smoke test.
-	# Release every direct child, including temporary probe managers and caches,
-	# rather than relying on a list that can become stale as the test evolves.
-	for child in root.get_children():
-		if is_instance_valid(child):
-			child.queue_free()
 
-	# Drain deferred frees and let _exit_tree handlers unregister dependent
-	# rendering/physics instances before the SceneTree exits.
-	for frame_index in range(8):
-		await process_frame
-		await physics_frame
-		RenderingServer.force_sync()
+	# Destroy only nodes created by this test. SmartCache is a project autoload
+	# and must not be freed by a smoke test.
+	for node_name in TEST_ROOT_NODE_NAMES:
+		var leftover := root.get_node_or_null(node_name)
+		if is_instance_valid(leftover):
+			leftover.free()
 
-	for child in root.get_children():
-		_fail("The campus smoke test left a root child attached during shutdown: " + str(child.name))
-	print("[CampusSmoke] teardown object counts: objects=%d nodes=%d resources=%d orphan_nodes=%d" % [
-		int(Performance.get_monitor(Performance.OBJECT_COUNT)),
-		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
-		int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
-		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
-	])
-	# Godot exposes orphan diagnostics as a static Node method.
-	Node.print_orphan_nodes()
+	# Flush renderer work after the generated scene trees have been detached.
+	RenderingServer.force_sync()
+	await process_frame
+	await physics_frame
+	RenderingServer.force_sync()
+
+	for node_name in TEST_ROOT_NODE_NAMES:
+		if root.get_node_or_null(node_name) != null:
+			_fail("The campus smoke test left a test-owned root attached during shutdown: " + node_name)
 	quit(1 if _test_failed else 0)
 
-
 func _run_test_body() -> void:
-	var campus_scene := ResourceLoader.load("res://scenes/company_campus.tscn", "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+	var campus_scene := ResourceLoader.load("res://scenes/company_campus.tscn", "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
 	if campus_scene == null:
 		_fail("The Company Campus scene resource could not be loaded.")
 		return
@@ -1694,7 +1693,7 @@ func _run_test_body() -> void:
 	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 3)):
 		_fail("The generated campus could not be packed into a persistent snapshot.")
 		return
-	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 3, false, ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 3, false, ResourceLoader.CACHE_MODE_REUSE)
 	if cached_campus_scene == null:
 		_fail("The generated campus snapshot could not be reloaded.")
 		return
@@ -1757,6 +1756,7 @@ func _test_fence_endpoint_cleanup() -> bool:
 	# A component whose centre lies exactly at the end of its edge must still
 	# disappear when the installed fence reaches 100% completion.
 	var probe_manager := FenceConstructionManagerScript.new() as Node3D
+	probe_manager.name = "FenceEndpointCleanupProbe"
 	root.add_child(probe_manager)
 	var post_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 1.0, 0.0))
 	var picket_transform := Transform3D(Basis.IDENTITY, Vector3(10.0, 0.59, 0.0))
