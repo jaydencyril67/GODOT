@@ -99,6 +99,9 @@ func _run_test() -> void:
 	if not bool(initial_snapshot.get("configured", false)) or not bool(initial_snapshot.get("temporary_geometry_only", false)):
 		_fail("The campus skeleton engine did not enter its temporary support-first physics state.")
 		return
+	if not bool(initial_snapshot.get("physics_enabled", false)):
+		_fail("Campus construction must create real static collision bodies for the temporary skeleton.")
+		return
 	if not is_equal_approx(float(initial_snapshot.get("progress", -1.0)), 0.0):
 		_fail("Construction must begin at zero progress after the final pin confirmation.")
 		return
