@@ -4,7 +4,7 @@ extends Node3D
 
 const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
 const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
-const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
+const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
 
 const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
 const PROGRESS_UPDATE_EPSILON := 0.0005
