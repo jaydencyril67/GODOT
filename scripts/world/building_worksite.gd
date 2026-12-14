@@ -1394,8 +1394,6 @@ func _refresh_building_preview_now() -> void:
 
 
 func _apply_shell_layout() -> void:
-
-func _apply_shell_layout() -> void:
 	var narrow := _is_narrow_layout()
 	if is_instance_valid(frame_container):
 		frame_container.add_theme_constant_override("margin_left", roundi(_scaled(12.0 if narrow else 20.0)))
