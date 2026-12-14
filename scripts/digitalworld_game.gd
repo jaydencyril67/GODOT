@@ -6,17 +6,24 @@ signal account_detection_completed
 # the tiny Unicode clock glyphs so the modal reads as a real progress spinner.
 class AccountDetectionSpinner extends Control:
 	var rotation_angle := -PI * 0.5
-	const SPIN_SPEED := 3.8
+	var animation_start_usec := 0
+	const SPIN_SPEED := 10.0 # radians per real second; about 1.6 revolutions/second
 	const RING_RADIUS := 23.0
 	const RING_WIDTH := 5.0
 
 	func _ready() -> void:
 		custom_minimum_size = Vector2(64.0, 64.0)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		animation_start_usec = Time.get_ticks_usec()
 		set_process(true)
 
-	func _process(delta: float) -> void:
-		rotation_angle = fposmod(rotation_angle + SPIN_SPEED * delta, TAU)
+	func _process(_delta: float) -> void:
+		# Use the monotonic real-time clock, not frame delta. This keeps the
+		# spinner moving at a fixed speed regardless of Engine.time_scale,
+		# pause state, or device animation-duration preferences.
+		var elapsed_seconds := float(Time.get_ticks_usec() - animation_start_usec) / 1000000.0
+		rotation_angle = fposmod(-PI * 0.5 + elapsed_seconds * SPIN_SPEED, TAU)
 		queue_redraw()
 
 	func _draw() -> void:
