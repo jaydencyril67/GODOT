@@ -268,6 +268,12 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 		previous_owners[current] = current.owner
 		if current != root:
 			current.owner = root
+			# Keep imported/instanced PackedScenes as nested scene instances.
+			# Reassigning their internal node owners to the outer campus root
+			# flattens the subscene boundary and leaves its imported nodes
+			# orphaned when the cached campus instance is released.
+			if not current.scene_file_path.is_empty():
+				continue
 		for child in current.get_children():
 			pending_nodes.append(child)
 
