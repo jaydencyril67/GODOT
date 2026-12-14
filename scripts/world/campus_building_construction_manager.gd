@@ -1,9 +1,7 @@
 extends Node3D
-## Owns campus construction visuals and the final handoff to the existing
-## Building Engine output. It never modifies an already-finished building.
+## Owns campus construction visuals and installs the reusable production building runtime at completion.
 
 const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
-const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
 const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
 
 const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
