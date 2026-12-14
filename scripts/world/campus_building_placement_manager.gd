@@ -701,6 +701,7 @@ func choose_entrance_wall(wall_color: String) -> bool:
 		"plot_id": str(_validation_result.get("plot_id", "")),
 		"origin": _origin,
 		"orientation_yaw": _orientation_yaw,
+		"depth_direction_sign": _depth_direction_sign,
 		"building_width_metres": _building_width_metres,
 		"building_depth_metres": _building_depth_metres,
 		"corners": _corners.duplicate(),
