@@ -2096,8 +2096,6 @@ func _open_numeric_picker(
 			building_width_selection_draft = slider_value
 		"BuildingDepth":
 			building_depth_selection_draft = slider_value
-		"BuildingConstructionWorkerCount":
-			construction_worker_selection_draft = slider_value
 
 	var picker_content := VBoxContainer.new()
 	picker_content.name = component_id + "PickerContent"
@@ -2136,9 +2134,6 @@ func _open_numeric_picker(
 		"BuildingRoomsPerFloor":
 			minimum_label.text = "2 ROOMS"
 			maximum_label.text = "%d ROOMS" % slider_maximum
-		"BuildingConstructionWorkerCount":
-			minimum_label.text = "1 WORKER"
-			maximum_label.text = "50 WORKERS"
 		_:
 			minimum_label.text = "%d M" % minimum_value
 			maximum_label.text = "%d M" % slider_maximum
@@ -2230,9 +2225,6 @@ func _on_numeric_slider_changed(
 		"BuildingDepth":
 			building_depth_selection_draft = clampi(selected_value, MIN_BUILDING_DEPTH_METRES, MAX_BUILDING_DEPTH_METRES)
 			current_value.text = "SELECTED: %d M" % building_depth_selection_draft
-		"BuildingConstructionWorkerCount":
-			construction_worker_selection_draft = clampi(selected_value, 1, 50)
-			current_value.text = "SELECTED: %d WORKERS" % construction_worker_selection_draft
 
 	if is_instance_valid(dimension_hint):
 		var preview_width := float(building_width_selection_draft) if component_id == "BuildingWidth" else building_width_metres
