@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const TestFactoryScene = preload("res://scenes/building_runtime.tscn")
 const BUILDING_HALF_LENGTH := 24.0
 const SHORT_FACADE_GRAPHITE_X_CENTER := 24.18
 const SHORT_FACADE_GRAPHITE_X_TOLERANCE := 0.40
