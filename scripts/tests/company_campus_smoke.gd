@@ -1674,6 +1674,13 @@ func _run_test() -> void:
 	if not is_instance_valid(restored_campus.get("movement_joystick")) or not is_instance_valid(restored_campus.get("phone_device")):
 		_fail("The cached campus did not restore its internal joystick and phone controls.")
 		return
+	var restored_interaction_manager: Node = restored_campus.get("world_interaction_manager")
+	if not is_instance_valid(restored_interaction_manager):
+		_fail("The cached campus did not restore its world interaction manager.")
+		return
+	if not is_instance_valid(restored_interaction_manager.get("_camera")) or not is_instance_valid(restored_interaction_manager.get("_player")) or not is_instance_valid(restored_interaction_manager.get("_action_button")):
+		_fail("The cached campus did not restore nested manager references to its camera, player and action button.")
+		return
 	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
 		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
 		return
