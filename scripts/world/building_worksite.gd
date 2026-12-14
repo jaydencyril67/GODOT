@@ -214,7 +214,6 @@ var rooms_per_floor_button: Button
 var building_width_button: Button
 var building_depth_button: Button
 var vertical_access_button: Button
-var construction_worker_count_button: Button
 var door_type_button: Button
 var building_body_type_button: Button
 var floor_design_button: Button
@@ -256,8 +255,6 @@ var paint_picker_status: Label
 var selected_paint_tab := "Exterior"
 var selected_floor_count := 10
 var floor_selection_draft := 10
-var selected_construction_worker_count := 4
-var construction_worker_selection_draft := 4
 var selected_rooms_per_floor := 12
 var rooms_selection_draft := 12
 var building_width_metres := 48.0
@@ -456,6 +453,8 @@ func _ready() -> void:
 	set_meta("floor_color_configuration_available", true)
 	set_meta("footprint_configuration_available", true)
 	set_meta("room_capacity_configuration_available", true)
+	set_meta("worker_allocation_mode", "automatic_project_scale")
+	set_meta("manual_worker_count_selection_enabled", false)
 	ui_scale = _calculate_ui_scale()
 	worksite_theme = _create_worksite_theme()
 	set_meta("worksite_custom_theme_ready", worksite_theme != null)
@@ -1082,7 +1081,6 @@ func _apply_building_preview_camera_orbit() -> void:
 func _get_building_preview_configuration() -> Dictionary:
 	return {
 		"floor_count": selected_floor_count,
-		"construction_worker_count": selected_construction_worker_count,
 		"floor_cost_rate_per_square_metre_per_floor": BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE,
 		"floor_cost_breakdown": BuildingCostEngineScript.get_floor_cost_breakdown(building_width_metres, building_depth_metres, selected_floor_count),
 		"floor_total_cost": BuildingCostEngineScript.get_floor_cost(building_width_metres, building_depth_metres, selected_floor_count),
@@ -1592,10 +1590,6 @@ func _build_configuration_controls() -> void:
 	component_grid.add_child(vertical_access_button)
 	configuration_buttons.append(vertical_access_button)
 
-	construction_worker_count_button = _create_configuration_button("BuildingConstructionWorkerCountButton", _open_construction_worker_count_picker)
-	component_grid.add_child(construction_worker_count_button)
-	configuration_buttons.append(construction_worker_count_button)
-
 	var roof_access_button := _create_configuration_button("BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info)
 	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
 	roof_access_button.set_meta("automatic_system_information_only", true)
@@ -2009,10 +2003,6 @@ func _open_floor_count_picker() -> void:
 		selected_floor_count, 1, 30)
 
 
-func _open_construction_worker_count_picker() -> void:
-	_open_numeric_picker("BuildingConstructionWorkerCount", "CONSTRUCTION CREW SIZE", selected_construction_worker_count, 1, 50)
-
-
 func _open_rooms_per_floor_picker() -> void:
 	_open_numeric_picker("BuildingRoomsPerFloor", "ROOMS PER FLOOR",
 		selected_rooms_per_floor, MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
@@ -2210,8 +2200,6 @@ func _open_numeric_picker(
 			action = Callable(self, "_apply_building_width_selection")
 		"BuildingDepth":
 			action = Callable(self, "_apply_building_depth_selection")
-		"BuildingConstructionWorkerCount":
-			action = Callable(self, "_apply_construction_worker_count_selection")
 	confirm_modal.call("show_fullscreen_custom_prompt", prompt_title,
 		picker_content, "APPLY", action)
 
@@ -3566,12 +3554,6 @@ func _reconcile_room_capacity() -> void:
 	rooms_selection_draft = selected_rooms_per_floor
 
 
-func _apply_construction_worker_count_selection() -> void:
-	selected_construction_worker_count = clampi(construction_worker_selection_draft, 1, 50)
-	construction_worker_selection_draft = selected_construction_worker_count
-	_update_floor_count_display()
-
-
 func _apply_building_width_selection() -> void:
 	var required_width := BuildingInternalLayoutScript.get_required_building_width_metres(
 		selected_elevator_count, selected_staircase_count
@@ -3620,8 +3602,6 @@ func _update_floor_count_display() -> void:
 	set_meta("building_total_cost", building_total_cost)
 	if is_instance_valid(floor_count_button):
 		floor_count_button.text = "NUMBER OF FLOORS\n%s" % _format_floor_count(selected_floor_count)
-	if is_instance_valid(construction_worker_count_button):
-		construction_worker_count_button.text = "SITE CREW\n%d WORKERS" % selected_construction_worker_count
 	var rooms_cost_breakdown := BuildingCostEngineScript.get_rooms_per_floor_breakdown(selected_floor_count, selected_rooms_per_floor)
 	if is_instance_valid(rooms_per_floor_button):
 		rooms_per_floor_button.text = "ROOMS PER FLOOR\n%s" % _format_rooms_per_floor(selected_rooms_per_floor)
@@ -3655,9 +3635,6 @@ func _update_floor_count_display() -> void:
 	set_meta("selected_staircase_count", selected_staircase_count)
 	set_meta("selected_elevator_count", selected_elevator_count)
 	set_meta("selected_floor_count", selected_floor_count)
-	set_meta("selected_construction_worker_count", selected_construction_worker_count)
-	set_meta("construction_worker_count_minimum", 1)
-	set_meta("construction_worker_count_maximum", 50)
 	set_meta("total_floor_area_square_metres", BuildingCostEngineScript.get_total_floor_area(building_width_metres, building_depth_metres, selected_floor_count))
 	set_meta("floor_cost_rate_per_square_metre_per_floor", BuildingCostEngineScript.FLOOR_COST_PER_SQUARE_METRE)
 	set_meta("floor_cost_breakdown", floor_cost_breakdown.duplicate(true))
@@ -3759,7 +3736,6 @@ func _on_create_building_pressed() -> void:
 		"building_total_cost_breakdown": building_total_cost_breakdown,
 		"building_total_cost": building_total_cost,
 		"floor_count": selected_floor_count,
-		"construction_worker_count": selected_construction_worker_count,
 		"rooms_per_floor": selected_rooms_per_floor,
 		"stairs_enabled": selected_stairs_enabled,
 		"elevators_enabled": selected_elevators_enabled,
