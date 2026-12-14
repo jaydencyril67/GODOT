@@ -26,36 +26,6 @@ const CHARGE_PORT_RESEARCH_ORDER := [
 	"Apple Lightning",
 	"USB Type-C"
 ]
-class GlassArrowButton extends Button:
-	var points_right := true
-	func _ready() -> void:
-		focus_mode = Control.FOCUS_NONE
-		custom_minimum_size = Vector2(54, 54)
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		queue_redraw()
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-		button_down.connect(queue_redraw)
-		button_up.connect(queue_redraw)
-	func _draw() -> void:
-		var centre := size * 0.5
-		var radius := minf(size.x, size.y) * 0.5 - 2.0
-		var fill := Color(0.28, 0.20, 0.11, 0.96) if is_hovered() else Color(0.10, 0.11, 0.12, 0.92)
-		if is_pressed():
-			fill = Color(0.16, 0.11, 0.06, 0.98)
-		draw_circle(centre + Vector2(0, 2), radius + 1.0, Color(0, 0, 0, 0.42))
-		draw_circle(centre, radius, fill)
-		draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78), 1.5, true)
-		draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36), 1.0, true)
-		var direction := 1.0 if points_right else -1.0
-		var tip := centre + Vector2(direction * 7.0, 0)
-		var upper := centre + Vector2(-direction * 4.5, -7.0)
-		var lower := centre + Vector2(-direction * 4.5, 7.0)
-		draw_line(upper, tip, Color("#F2EDE4"), 2.8, true)
-		draw_line(tip, lower, Color("#F2EDE4"), 2.8, true)
-		draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), Color("#F2EDE4"), 2.8, true)
-
-
 class GlassButtonReflection extends Control:
 	var accent := Color("#C58A3A")
 
@@ -1074,37 +1044,11 @@ func _build_interface_batched() -> void:
 	startup_progress.emit("Building Phone Creation interface", 65.0)
 	await get_tree().process_frame
 
-	# Bottom arrows are independent root controls, not children of a full-width
-	# bar or a high-priority navigation layer.
-	wizard_back_button = GlassArrowButton.new()
-	wizard_back_button.name = "WizardBackIconButton"
-	wizard_back_button.points_right = false
-	wizard_back_button.anchor_left = 0.0
-	wizard_back_button.anchor_right = 0.0
-	wizard_back_button.anchor_top = 1.0
-	wizard_back_button.anchor_bottom = 1.0
-	wizard_back_button.offset_left = 20.0
-	wizard_back_button.offset_top = -74.0
-	wizard_back_button.offset_right = 74.0
-	wizard_back_button.offset_bottom = -20.0
-	wizard_back_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Navigation arrows are fixed scene nodes; only their signals are bound here.
+	wizard_back_button = root.get_node("WizardBackIconButton") as Button
+	next_button = root.get_node("NextStepIconButton") as Button
 	wizard_back_button.pressed.connect(_on_wizard_back_pressed)
-	root.add_child(wizard_back_button)
-
-	next_button = GlassArrowButton.new()
-	next_button.name = "NextStepIconButton"
-	next_button.points_right = true
-	next_button.anchor_left = 1.0
-	next_button.anchor_right = 1.0
-	next_button.anchor_top = 1.0
-	next_button.anchor_bottom = 1.0
-	next_button.offset_left = -74.0
-	next_button.offset_top = -74.0
-	next_button.offset_right = -20.0
-	next_button.offset_bottom = -20.0
-	next_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	next_button.pressed.connect(_on_next_pressed)
-	root.add_child(next_button)
 
 	_build_technology_level_footer()
 	_apply_responsive_layout()
