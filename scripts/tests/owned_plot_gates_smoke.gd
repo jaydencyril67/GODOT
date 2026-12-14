@@ -89,27 +89,28 @@ func _run_test() -> void:
 	if str(installed_gate.get_meta("entrance_side", "")) != "east" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("The starter property gate must face the road and preserve the open player passage.")
 		return
-	var gate_collision_shapes := asset_root.find_children("*", "CollisionShape3D", true, false)
-	var leaf_collision_bodies := asset_root.find_children("*", "AnimatableBody3D", true, false)
+	var gate_collision_shapes := installed_gate.find_children("*", "CollisionShape3D", true, false)
+	var leaf_collision_shapes: Array[CollisionShape3D] = []
+	for gate_child in installed_gate.get_children():
+		var gate_shape := gate_child as CollisionShape3D
+		if is_instance_valid(gate_shape) and bool(gate_shape.get_meta("gate_leaf_collision", false)):
+			leaf_collision_shapes.append(gate_shape)
 	var interaction_targets: Array[Area3D] = []
 	for target_value in installed_gate.find_children("*", "Area3D", true, false):
 		var target := target_value as Area3D
 		if is_instance_valid(target) and str(target.get_meta("interaction_type", "")) == "owned_plot_gate":
 			interaction_targets.append(target)
-	if gate_collision_shapes.size() != 6 or leaf_collision_bodies.size() != 2:
-		_fail("An installed gate must keep two pillar colliders and two hinge-following physical leaf colliders, plus two interaction hit shapes.")
+	if gate_collision_shapes.size() != 6 or leaf_collision_shapes.size() != 2:
+		_fail("An installed gate must keep two pillar colliders and two hinge-following leaf collision shapes, plus two interaction hit shapes.")
 		return
-	for leaf_body_value in leaf_collision_bodies:
-		var leaf_body := leaf_body_value as AnimatableBody3D
-		var hinge_pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
+	for leaf_collision in leaf_collision_shapes:
+		var hinge_pivot := leaf_collision.get_meta("gate_leaf_pivot") as Node3D
 		if (
-			not leaf_body.sync_to_physics
-			or leaf_body.get_parent() != asset_root
-			or not bool(leaf_body.get_meta("gate_leaf_collision", false))
+			leaf_collision.get_parent() != installed_gate
 			or not is_instance_valid(hinge_pivot)
-			or leaf_body.find_children("*", "CollisionShape3D", true, false).size() != 1
+			or not bool(leaf_collision.get_meta("gate_leaf_collision", false))
 		):
-			_fail("Each gate leaf must have an independent physics-synchronised collider outside the visual/static-body hierarchy.")
+			_fail("Each gate leaf collision shape must be owned directly by the gate's single StaticBody3D and reference its matching hinge.")
 			return
 	if interaction_targets.size() != 2:
 		_fail("The installed gate must expose an independent camera-aimed Open/Close target on both sides.")
@@ -146,14 +147,14 @@ func _run_test() -> void:
 	await create_timer(0.30).timeout
 	await process_frame
 	await physics_frame
-	var closing_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	var closing_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not closing_physics_mismatch.is_empty():
 		_fail("During gate closing, collider mismatch: " + closing_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
 	await process_frame
 	await physics_frame
-	var closed_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	var closed_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not closed_physics_mismatch.is_empty():
 		_fail("At closed gate endpoint, collider mismatch: " + closed_physics_mismatch)
 		return
@@ -172,14 +173,14 @@ func _run_test() -> void:
 	await create_timer(0.30).timeout
 	await process_frame
 	await physics_frame
-	var opening_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	var opening_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not opening_physics_mismatch.is_empty():
 		_fail("During gate opening, collider mismatch: " + opening_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
 	await process_frame
 	await physics_frame
-	var opened_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	var opened_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_shapes)
 	if not opened_physics_mismatch.is_empty():
 		_fail("At open gate endpoint, collider mismatch: " + opened_physics_mismatch)
 		return
@@ -359,34 +360,44 @@ func _run_test() -> void:
 	quit(0)
 
 
-func _get_gate_leaf_physics_mismatch(leaf_collision_bodies: Array) -> String:
-	for leaf_body_value in leaf_collision_bodies:
-		var leaf_body := leaf_body_value as AnimatableBody3D
-		if not is_instance_valid(leaf_body):
-			return "leaf body was freed"
-		var hinge_pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
-		if not is_instance_valid(hinge_pivot) or not hinge_pivot.is_inside_tree():
-			return "%s has no valid hinge pivot" % leaf_body.name
-		if not leaf_body.global_transform.is_equal_approx(hinge_pivot.global_transform):
-			return "%s node transform differs from hinge | body=%s | hinge=%s" % [
-				leaf_body.name,
-				str(leaf_body.global_transform),
-				str(hinge_pivot.global_transform)
+func _get_gate_leaf_physics_mismatch(leaf_collision_shapes: Array) -> String:
+	for collision_value in leaf_collision_shapes:
+		var collision := collision_value as CollisionShape3D
+		if not is_instance_valid(collision):
+			return "leaf collision shape was freed"
+		var gate_body := collision.get_parent() as StaticBody3D
+		var hinge_pivot := collision.get_meta("gate_leaf_pivot") as Node3D
+		if not is_instance_valid(gate_body) or not is_instance_valid(hinge_pivot) or not hinge_pivot.is_inside_tree():
+			return "%s has no valid gate body or hinge pivot" % collision.name
+		var centre_offset: Vector3 = collision.get_meta("gate_leaf_centre_offset", Vector3.ZERO)
+		var expected_global := hinge_pivot.global_transform * Transform3D(Basis.IDENTITY, centre_offset)
+		if not collision.global_transform.is_equal_approx(expected_global):
+			return "%s node transform differs from hinge | shape=%s | expected=%s" % [
+				collision.name,
+				str(collision.global_transform),
+				str(expected_global)
 			]
-		var physics_transform_value: Variant = PhysicsServer3D.body_get_state(
-			leaf_body.get_rid(),
-			PhysicsServer3D.BODY_STATE_TRANSFORM
-		)
-		if typeof(physics_transform_value) != TYPE_TRANSFORM3D:
-			return "%s physics server returned type %s" % [leaf_body.name, type_string(typeof(physics_transform_value))]
-		var physics_transform: Transform3D = physics_transform_value
-		if not physics_transform.is_equal_approx(hinge_pivot.global_transform):
-			return "%s physics-server transform differs from hinge | physics=%s | hinge=%s" % [
-				leaf_body.name,
-				str(physics_transform),
-				str(hinge_pivot.global_transform)
+
+		# Compare the actual shape transforms registered on the gate's
+		# PhysicsServer body, not only the visible CollisionShape3D nodes.
+		var expected_local := gate_body.global_transform.affine_inverse() * expected_global
+		var server_shape_count := PhysicsServer3D.body_get_shape_count(gate_body.get_rid())
+		var matching_server_shape := false
+		for shape_index in range(server_shape_count):
+			var server_shape_transform := PhysicsServer3D.body_get_shape_transform(
+				gate_body.get_rid(),
+				shape_index
+			)
+			if server_shape_transform.is_equal_approx(expected_local):
+				matching_server_shape = true
+				break
+		if not matching_server_shape:
+			return "%s PhysicsServer3D shape transform differs from hinge | expected=%s | registered_shapes=%d" % [
+				collision.name,
+				str(expected_local),
+				server_shape_count
 			]
-	return ""
+	return "" if leaf_collision_shapes.size() == 2 else "expected two leaf collision shapes"
 
 
 func _fail(message: String) -> void:
