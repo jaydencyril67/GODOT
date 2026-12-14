@@ -1725,14 +1725,22 @@ func _run_test_body() -> void:
 	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
 		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
 		return
-	# Release the restored instance and its packed-scene reference before
-	# removing the temporary on-disk snapshot used by this test.
-	restored_campus.free()
+	# Let the scene tree detach and unregister every render/physics instance
+	# before releasing the PackedScene and deleting its temporary cache files.
+	restored_campus.queue_free()
+	await process_frame
+	await physics_frame
+	await process_frame
+	RenderingServer.force_sync()
 	cached_campus_scene = null
 	cache.call("remove_generated_scene_snapshot", "company-campus-smoke-snapshot")
 
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
-	campus.free()
+	campus.queue_free()
+	await process_frame
+	await physics_frame
+	await process_frame
+	RenderingServer.force_sync()
 	campus_scene = null
 
 
