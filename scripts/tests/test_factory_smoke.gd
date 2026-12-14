@@ -381,13 +381,15 @@ func _run_test_factory_test() -> void:
 		or not factory_source.contains("func _append_three_tier_raised_ceiling_frame(")
 		or not factory_source.contains("RAISED_CEILING_FRAME_INNER_DROP_METRES")
 		or not factory_source.contains("var flat_ceiling_geometry := SurfaceTool.new()")
+		or not factory_source.contains("var raised_ceiling_geometry := SurfaceTool.new()")
+		or not factory_source.contains("raised_geometry: SurfaceTool")
 		or not factory_source.contains("const PARTITION_HEIGHT := FLOOR_WALL_HEIGHT + FLOOR_BASE_EMBED_DEPTH")
 		or not factory_source.contains("CEILING_WALL_JOIN_OVERLAP_METRES")
 		or not factory_source.contains("var combined_interior_mesh := ArrayMesh.new()")
 		or not factory_source.contains("wall_ceiling_merged_mesh")
 		or not factory_source.contains("partition_top_joins_flat_ceiling")
 	):
-		_fail("The factory must generate the three-tier raised pure-white ceiling in the shared wall/ceiling mesh, with no POP system.")
+		_fail("The factory must keep the natural dark-white soffit and near-white raised POP features on separate surfaces in one lightweight mesh, with no separate POP node.")
 		return
 	if not factory_source.contains("WINDOW_OPENING_COUNT := 181") or not factory_source.contains("func _get_room_window_centers_for_floor") or not factory_source.contains("var rear_windows: Array = _get_room_window_centers_for_floor(floor_index, false)") or not factory_source.contains("var front_windows: Array = _get_room_window_centers_for_floor(floor_index, true)") or not factory_source.contains("func _get_short_elevation_window_centers_for_floor") or not factory_source.contains("var left_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, -building_size.x * 0.5)") or not factory_source.contains("var right_end_wall_windows := _get_short_elevation_window_centers_for_floor(floor_index, building_size.x * 0.5)") or not factory_source.contains("func _is_window_opening_room_owned") or not factory_source.contains("func _get_short_elevation_window_centers"):
 		_fail("Both short elevations must cut only room-owned openings that have matching window records; obsolete exterior elevator-door cut-outs must stay closed.")
@@ -513,7 +515,7 @@ func _run_test_factory_test() -> void:
 		_fail("The plain white building mesh or its shared static collision is missing.")
 		return
 	var merged_wall_ceiling := building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	if merged_wall_ceiling == null or merged_wall_ceiling.mesh == null or merged_wall_ceiling.mesh.get_surface_count() != 2 or not bool(merged_wall_ceiling.get_meta("wall_ceiling_merged_mesh", false)) or not bool(merged_wall_ceiling.get_meta("partition_top_joins_flat_ceiling", false)):
+	if merged_wall_ceiling == null or merged_wall_ceiling.mesh == null or merged_wall_ceiling.mesh.get_surface_count() != 3 or not bool(merged_wall_ceiling.get_meta("wall_ceiling_merged_mesh", false)) or not bool(merged_wall_ceiling.get_meta("partition_top_joins_flat_ceiling", false)):
 		_fail("The flat ceiling and full-height partitions must share the combined interior mesh.")
 		return
 	var building_size: Vector2 = building.get_meta("footprint_metres")
@@ -641,15 +643,20 @@ func _run_test_factory_test() -> void:
 		_fail("Stage 4.1 must provide a floor mesh and one shared wall/flat-ceiling mesh without a separate ceiling object.")
 		return
 	for surface_mesh in [interior_floors, interior_walls]:
-		var expected_surface_count := 6 if surface_mesh == interior_floors else 2
+		var expected_surface_count := 6 if surface_mesh == interior_floors else 3
 		if surface_mesh.mesh == null or surface_mesh.mesh.get_surface_count() != expected_surface_count:
-			_fail("The floor finish mesh must retain six surfaces and the merged wall/ceiling mesh must have two surfaces.")
+			_fail("The floor finish mesh must retain six surfaces and the merged walls, flat ceiling and raised POP finish must use three surfaces.")
 			return
 		if surface_mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or surface_mesh.gi_mode != GeometryInstance3D.GI_MODE_DISABLED:
 			_fail("Interior wall and ceiling finish meshes must not introduce shadow or GI rendering cost.")
 			return
 	if int(interior_walls.get_meta("texture_count", -1)) != 2 or int(interior_walls.get_meta("ceiling_texture_count", -1)) != 1:
-		_fail("The merged wall and ceiling mesh must retain separate wall and ceiling finish materials.")
+		_fail("The merged interior mesh must retain separate wall and ceiling finish materials.")
+		return
+	var flat_ceiling_material := interior_walls.get_surface_override_material(1) as StandardMaterial3D
+	var raised_ceiling_feature_material := interior_walls.get_surface_override_material(2) as StandardMaterial3D
+	if flat_ceiling_material == null or raised_ceiling_feature_material == null or not flat_ceiling_material.albedo_color.is_equal_approx(Color("#EAE9E5")) or not raised_ceiling_feature_material.albedo_color.is_equal_approx(Color("#FAFAF7")):
+		_fail("The flat ceiling must use natural dark white and raised POP details must use a separate near-pure-white finish.")
 		return
 	if not bool(interior_walls.get_meta("wall_ceiling_merged_mesh", false)) or not bool(interior_walls.get_meta("flat_ceiling_integrated", false)) or not bool(interior_walls.get_meta("partition_top_joins_flat_ceiling", false)) or absf(float(interior_walls.get_meta("partition_top_clearance_to_flat_ceiling_metres", INF))) > 0.0001:
 		_fail("All partitions must reach the flat ceiling plane without a visible head gap.")
@@ -662,13 +669,16 @@ func _run_test_factory_test() -> void:
 		or int(interior_walls.get_meta("raised_ceiling_frame_room_count", -1)) <= 0
 		or int(interior_walls.get_meta("raised_ceiling_frame_corridor_module_count", -1)) != 80
 		or not bool(interior_walls.get_meta("raised_ceiling_frame_geometry_in_shared_mesh", false))
-		or not bool(interior_walls.get_meta("ceiling_pure_white", false))
-		or str(interior_walls.get_meta("ceiling_material_color", "")) != "#FFFFFF"
+		or bool(interior_walls.get_meta("ceiling_pure_white", true))
+		or str(interior_walls.get_meta("ceiling_material_color", "")) != "#EAE9E5"
+		or int(interior_walls.get_meta("raised_ceiling_feature_surface_index", -1)) != 2
+		or str(interior_walls.get_meta("raised_ceiling_feature_material_color", "")) != "#FAFAF7"
+		or not bool(interior_walls.get_meta("raised_ceiling_features_near_pure_white", false))
 		or int(building.get_meta("raised_ceiling_frame_room_count", -1)) <= 0
 		or int(building.get_meta("raised_ceiling_frame_corridor_module_count", -1)) != 80
 		or not bool(building.get_meta("raised_ceiling_frame_geometry_in_shared_mesh", false))
 	):
-		_fail("Every floor must use three raised ceiling tiers in the shared mesh, with room and corridor coverage and a pure-white finish.")
+		_fail("Every floor must use three raised ceiling tiers in the shared mesh, with room and corridor coverage and a separate natural-white/near-white finish.")
 		return
 	if not bool(interior_walls.get_meta("wall_ceiling_merged_mesh", false)) or not bool(interior_walls.get_meta("flat_ceiling_integrated", false)):
 		_fail("Raised ceiling details must not detach the continuous ceiling from the full-height wall mesh.")
@@ -2613,7 +2623,7 @@ func _run_test_factory_test() -> void:
 			_fail("On the minimum 10 × 10 m footprint, every room board must remain on a verified solid wall and clear of every window.")
 			return
 	var compact_single_interior := minimum_single_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	if compact_single_interior == null or compact_single_interior.mesh == null or compact_single_interior.mesh.get_surface_count() != 2 or not bool(compact_single_interior.get_meta("wall_ceiling_merged_mesh", false)):
+	if compact_single_interior == null or compact_single_interior.mesh == null or compact_single_interior.mesh.get_surface_count() != 3 or not bool(compact_single_interior.get_meta("wall_ceiling_merged_mesh", false)):
 		_fail("The minimum 10 × 10 m building must still have one merged wall and flat-ceiling mesh.")
 		return
 	if (
@@ -2695,7 +2705,7 @@ func _run_test_factory_test() -> void:
 		return
 	var compact_stair_void: Rect2 = minimum_multi_building.get_meta("stair_opening_clearance_rect_xz", Rect2())
 	var compact_multi_interior := minimum_multi_building.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
-	if not compact_stair_void.size.is_zero_approx() or compact_multi_interior == null or compact_multi_interior.mesh == null or compact_multi_interior.mesh.get_surface_count() != 2 or not bool(compact_multi_interior.get_meta("wall_ceiling_merged_mesh", false)):
+	if not compact_stair_void.size.is_zero_approx() or compact_multi_interior == null or compact_multi_interior.mesh == null or compact_multi_interior.mesh.get_surface_count() != 3 or not bool(compact_multi_interior.get_meta("wall_ceiling_merged_mesh", false)):
 		_fail("The compact multi-floor building must generate the same shared flat ceiling and full-height wall mesh.")
 		return
 
