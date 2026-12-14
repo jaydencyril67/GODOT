@@ -452,6 +452,9 @@ func _refresh_explore_section_buttons() -> void:
 
 
 func _restore_persistent_node_references() -> void:
+	var cache := get_node_or_null("/root/SmartCache")
+	if cache != null:
+		cache.call("restore_generated_scene_node_references", self)
 	# PackedScene reliably restores the generated nodes, but live Node object
 	# references held by script fields are not guaranteed to survive packing.
 	# Rebind these fields by their stable in-scene names before the fast path.
