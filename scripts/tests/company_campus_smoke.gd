@@ -1510,6 +1510,7 @@ func _run_test_body() -> void:
 		_fail("The Statistics app did not open inside the phone.")
 		return
 	campus.find_child("StatisticsBackToHomeButton", true, false).emit_signal("pressed")
+	# The Office shortcut must target the LAND-02 corporate parcel in the 8x4 layout.
 	office_app_icon.emit_signal("pressed")
 	if player.global_position != starter_player_position or not explore_app_view.visible or not explore_status_label.text.contains("LAND-02"):
 		_fail("The Office shortcut bypassed the locked corporate-office land gate instead of showing the access restriction.")
