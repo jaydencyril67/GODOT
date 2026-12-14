@@ -94,6 +94,15 @@ func _get_project_progress(project: Dictionary, current_game_date_unix: float) -
 	return clampf(float(project.get("construction_progress_percent", 0.0)) / 100.0, 0.0, 1.0)
 
 
+func _get_campus_runtime_reference(property_name: String) -> Variant:
+	if not is_instance_valid(_campus):
+		return null
+	for property_info in _campus.get_property_list():
+		if str(property_info.get("name", "")) == property_name:
+			return _campus.get(property_name)
+	return null
+
+
 func _get_project_suffix(project_id: String) -> String:
 	return project_id.replace("-", "_").replace(":", "_").replace("/", "_")
 
@@ -213,10 +222,10 @@ func _ensure_completed_building(project: Dictionary) -> bool:
 		float(configuration.get("building_depth_metres", 0.0))
 	))
 
-	var campus_player := _campus.get("player") as CharacterBody3D if is_instance_valid(_campus) else null
-	var campus_camera := _campus.get("player_camera") as Camera3D if is_instance_valid(_campus) else null
-	var campus_interaction_manager := _campus.get("world_interaction_manager") as Node if is_instance_valid(_campus) else null
-	var campus_overlay_root := _campus.get("overlay_root") as Control if is_instance_valid(_campus) else null
+	var campus_player := _get_campus_runtime_reference("player") as CharacterBody3D
+	var campus_camera := _get_campus_runtime_reference("player_camera") as Camera3D
+	var campus_interaction_manager := _get_campus_runtime_reference("world_interaction_manager") as Node
+	var campus_overlay_root := _get_campus_runtime_reference("overlay_root") as Control
 	finished_building.call(
 		"configure_campus_building_runtime",
 		configuration,
