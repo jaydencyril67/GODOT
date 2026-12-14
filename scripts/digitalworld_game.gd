@@ -226,7 +226,7 @@ func _ready() -> void:
 	print("[DigitalWorld] Online account startup completed")
 
 func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScene:
-	var scene_resource: Resource = ResourceLoader.load(scene_path)
+	var scene_resource: Resource = SmartCache.load_packed_scene(scene_path)
 	if not (scene_resource is PackedScene):
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
@@ -401,6 +401,27 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 		else:
 			_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
 		return
+	if bool(response.get("from_cache", false)):
+		account_connection_online = false
+		_set_account_detection_state("offline_authenticated")
+	_hydrate_career_from_response(response)
+	if current_screen != "menu":
+		_show_menu()
+	if not keep_detection_modal:
+		_resume_pending_authenticated_action()
+
+
+func _restore_offline_cached_career() -> bool:
+	if not api_client.restore_offline_identity():
+		return false
+	var cached_response: Dictionary = api_client.load_cached_career_snapshot()
+	if not bool(cached_response.get("ok", false)):
+		return false
+	_hydrate_career_from_response(cached_response)
+	return not career.is_empty()
+
+
+func _hydrate_career_from_response(response: Dictionary) -> void:
 	var wrapper: Dictionary = response.get("data", {})
 	var rows: Variant = wrapper.get("data", [])
 	career = {}
@@ -421,10 +442,6 @@ func _finish_authenticated_startup(keep_detection_modal: bool = false) -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-	if current_screen != "menu":
-		_show_menu()
-	if not keep_detection_modal:
-		_resume_pending_authenticated_action()
 
 
 func _resume_pending_authenticated_action() -> void:
@@ -569,18 +586,23 @@ func _clear_world() -> void:
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
+	# The campus is the largest runtime tree. Release it on menu return for
+	# low-memory Android devices; the saved career rebuilds it on Continue.
 	if is_instance_valid(company_campus):
 		company_campus.queue_free()
 	company_campus = null
 	if is_instance_valid(project_dashboard):
 		project_dashboard.queue_free()
 	project_dashboard = null
+	# Keep the prepared Staff workspaces, but suspend their processing off-screen.
 	if is_instance_valid(staff_ui_layer):
-		staff_ui_layer.queue_free()
-	staff_ui_layer = null
+		staff_ui_layer.hide()
+		staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
+		if is_instance_valid(staff_market_screen):
+			staff_market_screen.hide()
+		if is_instance_valid(staff_management_screen):
+			staff_management_screen.hide()
 	staff_screen = null
-	staff_market_screen = null
-	staff_management_screen = null
 
 func _new_screen() -> Control:
 	# Screens are transparent over the active 3D world. Non-3D pages naturally
@@ -809,6 +831,11 @@ func _show_home_scene() -> void:
 	await camera_creation_worksite.call("prepare_for_initial_load")
 
 	await _prepare_staff_scenes_batched()
+	if is_instance_valid(os_creation_worksite):
+		var os_values := {"logo_id": clampi(int(career.get("logo_id", 1)), 1, 50)}
+		if SmartCache.needs_runtime_refresh("career.worksite.os_brand", os_values):
+			os_creation_worksite.set_company_logo_texture(_company_logo_texture(int(os_values["logo_id"])))
+			SmartCache.mark_runtime_refreshed("career.worksite.os_brand", os_values)
 
 	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
 	if campus_scene == null:
@@ -1988,7 +2015,10 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 		connection = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
 	if not bool(connection.get("ok", false)):
 		account_connection_online = false
-		_set_account_detection_state("offline")
+		if _restore_offline_cached_career():
+			_set_account_detection_state("offline_authenticated")
+		else:
+			_set_account_detection_state("offline")
 	else:
 		account_connection_online = true
 		var session_restored: bool = await api_client.restore_session()
@@ -2002,7 +2032,10 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 				_set_account_detection_state("authenticated")
 		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
 			account_connection_online = false
-			_set_account_detection_state("offline")
+			if _restore_offline_cached_career():
+				_set_account_detection_state("offline_authenticated")
+			else:
+				_set_account_detection_state("offline")
 		else:
 			_set_account_detection_state("no_account")
 
@@ -2012,7 +2045,7 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	await get_tree().create_timer(0.65).timeout
 	if current_screen == "menu" and is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
-	if account_detection_state == "authenticated":
+	if account_detection_state in ["authenticated", "offline_authenticated"]:
 		_resume_pending_authenticated_action()
 
 
@@ -2443,6 +2476,8 @@ func _ensure_account_for_landing_action(action: String) -> bool:
 	# independently from the startup/account modal.
 	if account_detection_in_flight:
 		await account_detection_completed
+	if action == "continue" and api_client.career_cache_read_only and not career.is_empty():
+		return true
 	if api_client.is_authenticated():
 		return true
 	if account_detection_state in ["offline", "offline_authenticated", "checking", "restored"] or not account_connection_online:
@@ -3125,7 +3160,8 @@ func _show_city() -> void:
 	campus_loading_progress_value = 0.0
 	_show_campus_loading_screen()
 	await RenderingServer.frame_post_draw
-	_process_pending_monthly_expenses()
+	if not api_client.career_cache_read_only:
+		_process_pending_monthly_expenses()
 	_show_home_scene()
 
 
@@ -3135,6 +3171,14 @@ func _load_game_pressed() -> void:
 		return
 	if career.is_empty() or str(career.get("company_name", "")).is_empty():
 		_show_notice("NO CLOUD COMPANY", "No company career is saved to your account yet. Choose NEW GAME to create one.")
+		return
+	if api_client.career_cache_read_only:
+		_show_action_notice(
+			"RECENT CACHED CAREER",
+			"Digital World restored your last verified career from this device. This copy is read-only until cloud services reconnect; local changes cannot overwrite your online career.",
+			"CONTINUE OFFLINE",
+			Callable(self, "_show_city")
+		)
 		return
 	_show_city()
 
@@ -4473,7 +4517,9 @@ func _prepare_os_creation_worksite() -> void:
 		return
 	os_creation_worksite.name = "OS_Creation_Worksite"
 	os_creation_worksite.call("set_preparing_for_first_load", true)
-	os_creation_worksite.set_company_logo_texture(_company_logo_texture(clampi(int(career.get("logo_id", 1)), 1, 50)))
+	var os_logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
+	os_creation_worksite.set_company_logo_texture(_company_logo_texture(os_logo_id))
+	SmartCache.mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
 	os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	os_creation_worksite.connect("back_requested", Callable(self, "_return_from_os_creation_worksite"))
 	os_creation_worksite.connect("setup_progress", Callable(self, "_update_os_startup_loading"))
@@ -4563,6 +4609,9 @@ func _apply_worksite_settings_batched(
 
 func _apply_phone_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
+	var refresh_values := {"research_component_levels": levels, "company_name": str(career.get("company_name", "")), "logo_id": int(career.get("logo_id", 1))}
+	if is_instance_valid(phone_creation_worksite) and bool(phone_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.phone", refresh_values):
+		return
 	var settings: Array = [
 		["set_screen_technology_research_level", [int(levels.get("Screen Technology", 0))]],
 		["set_screen_width_research_level", [int(levels.get("Screen Width", 0))]],
@@ -4609,10 +4658,14 @@ func _apply_phone_startup_settings_batched() -> void:
 		["set_company_branding", [str(career.get("company_name", "")), int(career.get("logo_id", 1))]]
 	]
 	await _apply_worksite_settings_batched(phone_creation_worksite, settings, "Applying Phone Worksite settings", 2.0, 3.0)
+	SmartCache.mark_runtime_refreshed("career.worksite.phone", refresh_values)
 
 
 func _apply_processor_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
+	var refresh_values := {"research_component_levels": levels, "processor_design": career.get("processor_design", {})}
+	if is_instance_valid(processor_creation_worksite) and bool(processor_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.processor", refresh_values):
+		return
 	var settings: Array = [
 		["configure_design", [career.get("processor_design", {})]],
 		["set_processor_technology_research_levels", [levels]],
@@ -4624,10 +4677,14 @@ func _apply_processor_startup_settings_batched() -> void:
 		["set_processor_design_research_level", [int(levels.get("Processor Design", 0))]]
 	]
 	await _apply_worksite_settings_batched(processor_creation_worksite, settings, "Applying Processor Worksite settings", 10.0, 11.0)
+	SmartCache.mark_runtime_refreshed("career.worksite.processor", refresh_values)
 
 
 func _apply_camera_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
+	var refresh_values := {"research_component_levels": levels, "phone_model": str(career.get("phone_model", "DW-01"))}
+	if is_instance_valid(camera_creation_worksite) and bool(camera_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.camera", refresh_values):
+		return
 	var settings: Array = [
 		["set_back_raised_design_research_level", [int(levels.get("Back Raised Design", 0))]],
 		["set_rear_camera_mp_research_level", [int(levels.get("Rear Camera MP", 0))]],
@@ -4638,6 +4695,7 @@ func _apply_camera_startup_settings_batched() -> void:
 		["set_camera_sensor_research_levels", [levels]]
 	]
 	await _apply_worksite_settings_batched(camera_creation_worksite, settings, "Applying Camera Worksite settings", 20.0, 21.0)
+	SmartCache.mark_runtime_refreshed("career.worksite.camera", refresh_values)
 
 
 func _prepare_camera_creation_worksite() -> void:
@@ -5104,7 +5162,23 @@ func _update_staff_office_balance() -> void:
 
 
 func _prepare_staff_scenes_batched() -> void:
+	var staff_values := {
+		"staff_candidates": career.get("staff_candidates", []),
+		"staff_employees": career.get("staff_employees", []),
+		"company_name": str(career.get("company_name", "YOUR COMPANY")),
+		"balance": float(career.get("balance", 0.0))
+	}
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
+		if SmartCache.needs_runtime_refresh("career.worksite.staff_screens", staff_values):
+			if is_instance_valid(staff_ui_layer):
+				staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
+			await staff_market_screen.call("open_batched", "market", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
+			staff_market_screen.hide()
+			await staff_management_screen.call("open_batched", "management", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
+			staff_management_screen.hide()
+			SmartCache.mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
+			if is_instance_valid(staff_ui_layer):
+				staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
 		_update_campus_loading_range("Preparing Staff screens", 100.0, 30.0, 38.0)
 		return
 
@@ -5159,6 +5233,8 @@ func _prepare_staff_scenes_batched() -> void:
 	staff_management_screen.hide()
 	_update_campus_loading_range("Preparing Staff Management", 100.0, 34.0, 38.0)
 	await get_tree().process_frame
+	SmartCache.mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
+	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _prepare_staff_scenes() -> void:
@@ -5395,6 +5471,7 @@ func _open_staff_screen(screen_mode: String) -> void:
 	if is_instance_valid(ui_layer) and staff_gateway_active:
 		ui_layer.show()
 	if is_instance_valid(staff_ui_layer):
+		staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
 		staff_ui_layer.show()
 	staff_market_screen.hide()
 	staff_management_screen.hide()
