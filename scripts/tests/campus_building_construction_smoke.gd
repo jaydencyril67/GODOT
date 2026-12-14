@@ -63,6 +63,15 @@ func _run_test() -> void:
 		"floor_color": "#C9C6BD",
 		"construction_worker_count": 2
 	}
+	var test_width_axis := Vector3(sin(0.65), 0.0, -cos(0.65))
+	var test_depth_axis := Vector3(-cos(0.65), 0.0, -sin(0.65))
+	var test_footprint_c0 := Vector3(17.0, 0.0, -9.0) - test_width_axis * 12.0 - test_depth_axis * 10.0
+	var pinned_test_corners: Array[Dictionary] = [
+		{"x": test_footprint_c0.x, "y": test_footprint_c0.y, "z": test_footprint_c0.z},
+		{"x": test_footprint_c0.x + test_width_axis.x * 24.0, "y": test_footprint_c0.y, "z": test_footprint_c0.z + test_width_axis.z * 24.0},
+		{"x": test_footprint_c0.x + test_depth_axis.x * 20.0, "y": test_footprint_c0.y, "z": test_footprint_c0.z + test_depth_axis.z * 20.0},
+		{"x": test_footprint_c0.x + test_width_axis.x * 24.0 + test_depth_axis.x * 20.0, "y": test_footprint_c0.y, "z": test_footprint_c0.z + test_width_axis.z * 24.0 + test_depth_axis.z * 20.0}
+	]
 	var project := {
 		"building_id": "SMOKE-001",
 		"payment_id": "SMOKE-001",
@@ -77,7 +86,9 @@ func _run_test() -> void:
 		"campus_position_x": 17.0,
 		"campus_position_y": 0.0,
 		"campus_position_z": -9.0,
-		"orientation_yaw": 0.65
+		"orientation_yaw": 0.65,
+		"depth_direction_sign": -1.0,
+		"pinned_footprint_corners": pinned_test_corners
 	}
 	manager.call("defer_project_start", "SMOKE-001")
 	manager.call("sync_projects", [project], START_DATE_UNIX)
@@ -97,6 +108,9 @@ func _run_test() -> void:
 		return
 	if not bool(skeleton_root.get_meta("pinned_flag_footprint_alignment", false)):
 		_fail("Campus construction must explicitly mark its geometry as aligned to the pinned flag footprint.")
+		return
+	if not is_equal_approx(skeleton_root.scale.z, -1.0):
+		_fail("The construction skeleton must preserve the selected mirrored depth direction from the pinned flags.")
 		return
 	if int(skeleton_root.get_meta("configured_worker_count", 0)) != 2:
 		_fail("The campus building must use the two-person crew selected in its Worksite configuration.")
@@ -172,6 +186,9 @@ func _run_test() -> void:
 		return
 	if not bool(completed_root.get_meta("pinned_flag_footprint_alignment", false)):
 		_fail("The finished building must retain the confirmed four-flag footprint alignment.")
+		return
+	if not is_equal_approx(completed_root.scale.z, -1.0):
+		_fail("The finished building must retain the same mirrored depth orientation as its pinned construction skeleton.")
 		return
 	if not bool(completed_root.get_meta("finished_building_visible_after_construction", false)):
 		_fail("The completed building must be marked as revealed only after construction.")
