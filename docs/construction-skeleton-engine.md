@@ -25,7 +25,20 @@ Cancelling before the final placement keeps the existing 90% refund / 10% proces
 
 ## Construction visual and completion
 
-CampusBuildingConstructionManager owns the temporary skeleton instance. It reads the saved width, depth, floor count and the fixed 3.8 m floor height. The existing ConstructionSkeletonEngine builds its independent foundation, floor-by-floor columns, beams and slabs, scaffolding, safety netting and construction crew.
+CampusBuildingConstructionManager owns the temporary skeleton instance. It reads the saved width, depth, floor count and the fixed 3.8 m floor height. ConstructionSkeletonEngine builds an independent foundation, structural frame, scaffolding, safety netting and local construction crew. The temporary frame uses StaticBody3D collision bodies with aggregated concave collision meshes; it does not rely on visual meshes alone or create one physics node for every individual beam.
+
+Each level is assembled in a strict support-first sequence:
+
+1. Concrete columns rise from the completed level below, in bottom-up lifts.
+2. Column-head connection assemblies are installed at every structural grid node.
+3. Primary beam bays are placed as complete spans between connected vertical supports.
+4. Cross-beam bays are installed only after the primary beam system is complete.
+5. The reinforced-concrete slab is formed after both beam directions are in place.
+6. The next level starts only after the lower level's slab is complete.
+
+Each beam bay becomes visible as a complete supported assembly and receives one aggregated static collision shape at the same time. Column collision is batched by vertical lift. Scaffold standards are raised before ledgers and guardrails; working platforms follow those supports. The completed scaffold also receives aggregated collision. This avoids thousands of per-member physics nodes while keeping installed structural parts solid.
+
+The temporary frame's collision layer and mask use the project's default world physics layer. Safety netting remains visual and is not treated as a rigid walkable surface.
 
 At 100%, the manager creates the finished building through the existing TestFactory static preview path and applies the saved configuration through the existing BuildingEngine. The temporary skeleton is removed only after the finished TestBuilding01 output is successfully generated. The completed model is placed at the confirmed footprint centre and orientation.
 
