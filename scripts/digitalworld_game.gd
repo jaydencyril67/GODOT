@@ -13,7 +13,6 @@ const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_ass
 const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
 const STAFF_MARKET_SCENE_PATH := "res://scenes/staff_market.tscn"
 const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
-const TEST_FACTORY_SCENE_PATH := "res://scenes/test_factory.tscn"
 const HUMAN_FACTORY_SCENE_PATH := "res://scenes/human_factory.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
@@ -60,7 +59,6 @@ var ui_root: Control
 var create_ui_layer: CanvasLayer
 var create_ui_root: Control
 var landing_world: Node3D
-var test_factory: Node3D
 var human_factory: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
@@ -333,7 +331,7 @@ func _finish_authenticated_startup() -> void:
 	if not bool(response.get("ok", false)):
 		career = {}
 		pending_authenticated_action = ""
-		if current_screen not in ["menu", "test_factory"]:
+		if current_screen != "menu":
 			_show_menu()
 		_show_notice("CLOUD CAREER UNAVAILABLE", "Your account is signed in, but its company data could not be loaded. " + str(response.get("error", "")))
 		return
@@ -357,7 +355,7 @@ func _finish_authenticated_startup() -> void:
 			last_saved_game_day = floori(game_date_unix / 86400.0)
 			if not str(career.get("company_name", "")).is_empty():
 				_ensure_staff_data()
-	if current_screen not in ["menu", "test_factory"]:
+	if current_screen != "menu":
 		_show_menu()
 	if is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
@@ -500,9 +498,6 @@ func _clear_world() -> void:
 	if is_instance_valid(landing_world):
 		landing_world.queue_free()
 	landing_world = null
-	if is_instance_valid(test_factory):
-		test_factory.queue_free()
-	test_factory = null
 	if is_instance_valid(human_factory):
 		human_factory.queue_free()
 	human_factory = null
@@ -651,16 +646,13 @@ func _show_menu() -> void:
 
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
-	var test_factory_button := _add_action_button(menu, "TEST FACTORY", false, _open_test_factory)
-	test_factory_button.name = "LandingTestFactoryButton"
-	test_factory_button.set_meta("requires_account", false)
 	var human_factory_button := _add_action_button(menu, "HUMAN FACTORY", false, _open_human_factory)
 	human_factory_button.name = "LandingHumanFactoryButton"
 	human_factory_button.set_meta("requires_account", false)
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
-	landing_menu_buttons = [new_game, continue_game, test_factory_button, human_factory_button, account, settings, exit_game]
+	landing_menu_buttons = [new_game, continue_game, human_factory_button, account, settings, exit_game]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -782,29 +774,6 @@ func _show_home_scene() -> void:
 	campus.visible = false
 	company_campus = campus
 	add_child(company_campus)
-
-
-func _open_test_factory() -> void:
-	current_screen = "test_factory"
-	_clear_world()
-	if is_instance_valid(ui_layer):
-		ui_layer.queue_free()
-	ui_layer = null
-	ui_root = null
-	var factory_scene := _load_feature_scene(TEST_FACTORY_SCENE_PATH, "Test Factory")
-	if factory_scene == null:
-		_show_menu()
-		return
-	var factory := factory_scene.instantiate() as Node3D
-	if not is_instance_valid(factory):
-		push_error("The Test Factory scene could not be instantiated.")
-		_show_notice("TEST FACTORY UNAVAILABLE", "The standalone Test Factory could not be opened.")
-		_show_menu()
-		return
-	factory.name = "DigitalWorld_Test_Factory"
-	factory.connect("back_requested", Callable(self, "_show_menu"))
-	test_factory = factory
-	add_child(test_factory)
 
 
 func _open_human_factory() -> void:
