@@ -1,0 +1,383 @@
+extends Node
+
+# Device-persistent data and runtime reuse for Digital World.
+# Authentication tokens remain in the API client's private session file.
+const SCHEMA_VERSION := 1
+const CACHE_ROOT := "user://digitalworld_cache"
+const CAREER_MAX_AGE_SECONDS := 30 * 24 * 60 * 60
+const MAX_ASSET_BYTES := 24 * 1024 * 1024
+const MAX_TOTAL_ASSET_BYTES := 96 * 1024 * 1024
+const ASSET_INDEX_PATH := CACHE_ROOT + "/assets/index.json"
+
+var _resources: Dictionary = {}
+var _refresh_signatures: Dictionary = {}
+var _asset_index: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for folder in [CACHE_ROOT, CACHE_ROOT + "/career", CACHE_ROOT + "/outbox", CACHE_ROOT + "/assets"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	_load_asset_index()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_asset_index()
+
+
+func load_packed_scene(path: String) -> PackedScene:
+	if path.is_empty():
+		return null
+	var cached: Resource = _resources.get(path) as Resource
+	if cached is PackedScene:
+		return cached as PackedScene
+	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
+	if not (loaded is PackedScene):
+		return null
+	_resources[path] = loaded
+	return loaded as PackedScene
+
+
+func load_resource(path: String) -> Resource:
+	if path.is_empty():
+		return null
+	var cached: Resource = _resources.get(path) as Resource
+	if is_instance_valid(cached):
+		return cached
+	var loaded: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
+	if is_instance_valid(loaded):
+		_resources[path] = loaded
+	return loaded
+
+
+func release_resource(path: String) -> void:
+	_resources.erase(path)
+
+
+# Runtime signatures are not persisted. A new Node tree must be initialized.
+func needs_runtime_refresh(scope: String, values: Variant) -> bool:
+	return scope.is_empty() or str(_refresh_signatures.get(scope, "")) != _signature(values)
+
+
+func mark_runtime_refreshed(scope: String, values: Variant) -> void:
+	if not scope.is_empty():
+		_refresh_signatures[scope] = _signature(values)
+
+
+func invalidate_runtime_refresh(scope: String) -> void:
+	_refresh_signatures.erase(scope)
+
+
+func store_career_snapshot(user_id: String, career_id: String, snapshot: Dictionary, remote_updated_at: String = "") -> bool:
+	if user_id.is_empty() or career_id.is_empty() or snapshot.is_empty():
+		return false
+	return _write_json(_career_path(user_id), {
+		"schema": SCHEMA_VERSION,
+		"user_key": _hash_text(user_id),
+		"career_id": career_id,
+		"saved_at": int(Time.get_unix_time_from_system()),
+		"remote_updated_at": remote_updated_at,
+		"snapshot": snapshot.duplicate(true)
+	})
+
+
+func load_career_snapshot(user_id: String) -> Dictionary:
+	if user_id.is_empty():
+		return {}
+	var data := _read_json(_career_path(user_id))
+	if int(data.get("schema", 0)) != SCHEMA_VERSION or str(data.get("user_key", "")) != _hash_text(user_id):
+		return {}
+	var saved_at := int(data.get("saved_at", 0))
+	if saved_at <= 0 or int(Time.get_unix_time_from_system()) - saved_at > CAREER_MAX_AGE_SECONDS:
+		return {}
+	var snapshot: Variant = data.get("snapshot", {})
+	if not (snapshot is Dictionary) or snapshot.is_empty():
+		return {}
+	return {
+		"career_id": str(data.get("career_id", "")),
+		"saved_at": saved_at,
+		"remote_updated_at": str(data.get("remote_updated_at", "")),
+		"snapshot": snapshot.duplicate(true)
+	}
+
+
+func clear_career_snapshot(user_id: String) -> void:
+	if not user_id.is_empty():
+		_remove_file(_career_path(user_id))
+
+
+func store_pending_career_save(user_id: String, career_id: String, snapshot: Dictionary) -> bool:
+	if user_id.is_empty() or career_id.is_empty() or snapshot.is_empty():
+		return false
+	return _write_json(_outbox_path(user_id, career_id), {
+		"schema": SCHEMA_VERSION,
+		"user_key": _hash_text(user_id),
+		"career_id": career_id,
+		"queued_at": int(Time.get_unix_time_from_system()),
+		"snapshot": snapshot.duplicate(true)
+	})
+
+
+func load_pending_career_save(user_id: String, career_id: String) -> Dictionary:
+	if user_id.is_empty() or career_id.is_empty():
+		return {}
+	var data := _read_json(_outbox_path(user_id, career_id))
+	if int(data.get("schema", 0)) != SCHEMA_VERSION:
+		return {}
+	if str(data.get("user_key", "")) != _hash_text(user_id) or str(data.get("career_id", "")) != career_id:
+		return {}
+	var snapshot: Variant = data.get("snapshot", {})
+	if not (snapshot is Dictionary) or snapshot.is_empty():
+		return {}
+	return {"queued_at": int(data.get("queued_at", 0)), "snapshot": snapshot.duplicate(true)}
+
+
+func clear_pending_career_save(user_id: String, career_id: String) -> void:
+	if not user_id.is_empty() and not career_id.is_empty():
+		_remove_file(_outbox_path(user_id, career_id))
+
+
+func clear_account_cache(user_id: String) -> void:
+	if user_id.is_empty():
+		return
+	clear_career_snapshot(user_id)
+	var directory := DirAccess.open(CACHE_ROOT + "/outbox")
+	if directory == null:
+		return
+	var prefix := _hash_text(user_id) + "_"
+	directory.list_dir_begin()
+	var filename := directory.get_next()
+	while not filename.is_empty():
+		if not directory.current_is_dir() and filename.begins_with(prefix):
+			_remove_file(CACHE_ROOT + "/outbox/" + filename)
+		filename = directory.get_next()
+	directory.list_dir_end()
+
+
+# Downloaded assets use a caller-supplied stable key/version and optional SHA.
+# Bundled res:// resources are already in the APK and are not duplicated here.
+func read_cached_asset(key: String, expected_sha256: String = "") -> Dictionary:
+	if key.is_empty():
+		return {"ok": false, "error": "A cache key is required."}
+	var index_key := _hash_text(key)
+	if not _asset_index.has(index_key):
+		return {"ok": false, "error": "Asset is not cached."}
+	var record: Dictionary = _asset_index[index_key]
+	var path := str(record.get("path", ""))
+	if path.is_empty() or not FileAccess.file_exists(path):
+		_asset_index.erase(index_key)
+		_save_asset_index()
+		return {"ok": false, "error": "Cached asset file is missing."}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {"ok": false, "error": "Cached asset cannot be opened."}
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	var digest := _hash_bytes(bytes)
+	if digest != str(record.get("sha256", "")):
+		remove_cached_asset(key)
+		return {"ok": false, "error": "Cached asset integrity check failed."}
+	if not expected_sha256.is_empty() and digest.to_lower() != expected_sha256.to_lower():
+		return {"ok": false, "error": "Cached asset version does not match."}
+	record["last_used"] = int(Time.get_unix_time_from_system())
+	_asset_index[index_key] = record
+	_save_asset_index()
+	return {"ok": true, "bytes": bytes, "path": path, "sha256": digest, "from_cache": true}
+
+
+func store_downloaded_asset(key: String, bytes: PackedByteArray, expected_sha256: String = "") -> Dictionary:
+	if key.is_empty() or bytes.is_empty():
+		return {"ok": false, "error": "A cache key and non-empty asset are required."}
+	if bytes.size() > MAX_ASSET_BYTES:
+		return {"ok": false, "error": "Asset exceeds the mobile cache size limit."}
+	var digest := _hash_bytes(bytes)
+	if not expected_sha256.is_empty() and digest.to_lower() != expected_sha256.to_lower():
+		return {"ok": false, "error": "Downloaded asset SHA-256 does not match."}
+	var path := CACHE_ROOT + "/assets/" + _hash_text(key) + ".bin"
+	if not _write_bytes(path, bytes):
+		return {"ok": false, "error": "Asset could not be written to device storage."}
+	_asset_index[_hash_text(key)] = {
+		"path": path,
+		"sha256": digest,
+		"size": bytes.size(),
+		"last_used": int(Time.get_unix_time_from_system())
+	}
+	_save_asset_index()
+	_prune_assets()
+	return {"ok": true, "path": path, "sha256": digest, "size": bytes.size(), "from_cache": false}
+
+
+func download_and_cache_asset(key: String, url: String, expected_sha256: String = "", max_bytes: int = MAX_ASSET_BYTES) -> Dictionary:
+	if not url.begins_with("https://"):
+		return {"ok": false, "error": "Only HTTPS downloads are accepted."}
+	var cached := read_cached_asset(key, expected_sha256)
+	if bool(cached.get("ok", false)):
+		return cached
+	var limit := clampi(max_bytes, 1, MAX_ASSET_BYTES)
+	var request := HTTPRequest.new()
+	request.timeout = 75.0
+	request.body_size_limit = limit
+	add_child(request)
+	var start_error := request.request(url, PackedStringArray(["Accept: */*"]))
+	if start_error != OK:
+		request.queue_free()
+		return {"ok": false, "error": "Download could not start (Godot error %d)." % start_error}
+	var result: Array = await request.request_completed
+	request.queue_free()
+	if int(result[0]) != HTTPRequest.RESULT_SUCCESS or int(result[1]) < 200 or int(result[1]) >= 300:
+		return {"ok": false, "status": int(result[1]), "network_result": int(result[0]), "error": "Asset download failed; existing cache was preserved."}
+	var bytes: PackedByteArray = result[3]
+	if bytes.is_empty() or bytes.size() > limit:
+		return {"ok": false, "error": "Asset download was empty or too large."}
+	return store_downloaded_asset(key, bytes, expected_sha256)
+
+
+func remove_cached_asset(key: String) -> void:
+	if key.is_empty():
+		return
+	var index_key := _hash_text(key)
+	if not _asset_index.has(index_key):
+		return
+	_remove_file(str(_asset_index[index_key].get("path", "")))
+	_asset_index.erase(index_key)
+	_save_asset_index()
+
+
+func get_cache_diagnostics() -> Dictionary:
+	var total_bytes := 0
+	for value in _asset_index.values():
+		if value is Dictionary:
+			total_bytes += int(value.get("size", 0))
+	return {"resource_count": _resources.size(), "refresh_scopes": _refresh_signatures.size(),
+		"downloaded_asset_count": _asset_index.size(), "downloaded_asset_bytes": total_bytes}
+
+
+func _career_path(user_id: String) -> String:
+	return CACHE_ROOT + "/career/" + _hash_text(user_id) + ".json"
+
+
+func _outbox_path(user_id: String, career_id: String) -> String:
+	return CACHE_ROOT + "/outbox/" + _hash_text(user_id) + "_" + _hash_text(career_id) + ".json"
+
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var value: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	return value if value is Dictionary else {}
+
+
+func _write_json(path: String, value: Dictionary) -> bool:
+	return _write_bytes(path, JSON.stringify(value).to_utf8_buffer())
+
+
+func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var mkdir_error := DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
+		return false
+	var temporary := path + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(bytes)
+	file.flush()
+	file.close()
+	var absolute_temporary := ProjectSettings.globalize_path(temporary)
+	var backup := path + ".bak"
+	var absolute_backup := ProjectSettings.globalize_path(backup)
+	if FileAccess.file_exists(path):
+		_remove_file(backup)
+		if DirAccess.rename_absolute(absolute_path, absolute_backup) != OK:
+			_remove_file(temporary)
+			return false
+	var rename_error := DirAccess.rename_absolute(absolute_temporary, absolute_path)
+	if rename_error != OK:
+		if FileAccess.file_exists(backup):
+			DirAccess.rename_absolute(absolute_backup, absolute_path)
+		_remove_file(temporary)
+		return false
+	_remove_file(backup)
+	return true
+
+
+func _remove_file(path: String) -> void:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return
+	var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if error != OK:
+		push_warning("[DigitalWorld Cache] Could not remove " + path)
+
+
+func _load_asset_index() -> void:
+	var data := _read_json(ASSET_INDEX_PATH)
+	if int(data.get("schema", 0)) == SCHEMA_VERSION:
+		var values: Variant = data.get("assets", {})
+		if values is Dictionary:
+			_asset_index = values
+
+
+func _save_asset_index() -> void:
+	_write_json(ASSET_INDEX_PATH, {"schema": SCHEMA_VERSION, "assets": _asset_index})
+
+
+func _prune_assets() -> void:
+	var total_bytes := 0
+	for value in _asset_index.values():
+		if value is Dictionary:
+			total_bytes += int(value.get("size", 0))
+	while total_bytes > MAX_TOTAL_ASSET_BYTES and not _asset_index.is_empty():
+		var oldest_key := ""
+		var oldest_time := 9223372036854775807
+		for key in _asset_index.keys():
+			var record: Dictionary = _asset_index[key]
+			var used := int(record.get("last_used", 0))
+			if used < oldest_time:
+				oldest_time = used
+				oldest_key = str(key)
+		if oldest_key.is_empty():
+			break
+		var old_record: Dictionary = _asset_index[oldest_key]
+		_remove_file(str(old_record.get("path", "")))
+		total_bytes -= int(old_record.get("size", 0))
+		_asset_index.erase(oldest_key)
+	_save_asset_index()
+
+
+func _signature(value: Variant) -> String:
+	return _hash_text(JSON.stringify(_canonicalize(value)))
+
+
+func _canonicalize(value: Variant) -> Variant:
+	if value is Dictionary:
+		var keys: Array = value.keys()
+		keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+		var result: Dictionary = {}
+		for key in keys:
+			result[str(key)] = _canonicalize(value[key])
+		return result
+	if value is Array:
+		var result_array: Array = []
+		for item in value:
+			result_array.append(_canonicalize(item))
+		return result_array
+	return value
+
+
+func _hash_text(value: String) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(value.to_utf8_buffer())
+	return context.finish().hex_encode()
+
+
+func _hash_bytes(value: PackedByteArray) -> String:
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	context.update(value)
+	return context.finish().hex_encode()
