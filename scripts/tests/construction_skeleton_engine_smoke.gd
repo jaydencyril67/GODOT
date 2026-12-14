@@ -258,6 +258,14 @@ func _run_test() -> void:
 		_fail("Reconfiguration must remove the old crew and retain only the new project's one worker.")
 		return
 
+	var compact_project_workers := ConstructionSkeletonWorkerProfilesScript.get_project_worker_count(10.0, 10.0, 1)
+	var standard_project_workers := ConstructionSkeletonWorkerProfilesScript.get_project_worker_count(48.0, 32.0, 10)
+	var large_project_workers := ConstructionSkeletonWorkerProfilesScript.get_project_worker_count(100.0, 100.0, 15)
+	var maximum_project_workers := ConstructionSkeletonWorkerProfilesScript.get_project_worker_count(400.0, 400.0, 30)
+	if compact_project_workers != 2 or standard_project_workers <= compact_project_workers or large_project_workers <= standard_project_workers or maximum_project_workers != 50:
+		_fail("Construction staffing must scale with total floor area, start with at least two workers, and respect the 50-worker runtime cap.")
+		return
+
 	var profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles()
 	var one_worker_profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles(1)
 	var two_worker_profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles(2)
