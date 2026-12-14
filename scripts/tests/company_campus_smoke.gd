@@ -35,7 +35,10 @@ func _run_test() -> void:
 	for node_name in TEST_ROOT_NODE_NAMES:
 		if root.get_node_or_null(node_name) != null:
 			_fail("The campus smoke test left a test-owned root attached during shutdown: " + node_name)
-	Node.print_orphan_nodes()
+	var orphan_node_count := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if orphan_node_count > 0:
+		Node.print_orphan_nodes()
+		_fail("The campus smoke test left %d orphan nodes after releasing its generated scenes." % orphan_node_count)
 	quit(1 if _test_failed else 0)
 
 func _run_test_body() -> void:
