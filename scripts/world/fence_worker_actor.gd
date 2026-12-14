@@ -122,6 +122,17 @@ var _construction_site_bounds_enabled := false
 var _construction_site_boundary_clamp_count := 0
 
 
+func _exit_tree() -> void:
+	# Imported GLB rigs are shared-resource duplicates. Release each duplicate
+	# explicitly so its Armature/Skeleton/AnimationPlayer children cannot become
+	# orphaned when a generated campus is destroyed during a scene transition.
+	if is_instance_valid(_worker_model):
+		_worker_model.free()
+		_worker_model = null
+	_skeleton = null
+	_animation_player = null
+
+
 func initialize(
 	worker_model: Node3D,
 	profile: Dictionary,
