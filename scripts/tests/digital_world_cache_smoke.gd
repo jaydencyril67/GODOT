@@ -73,6 +73,51 @@ func _run_test() -> void:
 		_fail("The shared PackedScene cache could not load the campus scene.")
 		return
 
+	# Generated scenes must survive a fresh cache manager, not just the current
+	# process's in-memory ResourceLoader references.
+	var generated_root := Node3D.new()
+	generated_root.name = "GeneratedSnapshotSmoke"
+	var generated_mesh := MeshInstance3D.new()
+	generated_mesh.name = "PersistedGeometry"
+	var generated_box := BoxMesh.new()
+	generated_box.size = Vector3(3.0, 4.0, 5.0)
+	generated_mesh.mesh = generated_box
+	generated_root.add_child(generated_mesh)
+	var generated_values := {"layout_version": 7, "plot_count": 16, "fence_level": 2}
+	var generated_key := "digital-world-cache-smoke-generated-scene"
+	if not cache.save_generated_scene_snapshot(generated_key, generated_root, generated_values, 3):
+		_fail("The generated scene snapshot could not be written to persistent storage.")
+		generated_root.free()
+		return
+	generated_root.free()
+
+	var restarted_cache = CacheScript.new()
+	restarted_cache.name = "SmartCache_Restart_Smoke"
+	root.add_child(restarted_cache)
+	var persisted_scene: PackedScene = restarted_cache.load_generated_scene_snapshot(generated_key, generated_values, 3)
+	if persisted_scene == null:
+		_fail("The generated scene snapshot did not restore through a fresh cache manager.")
+		return
+	var restored_root := persisted_scene.instantiate() as Node3D
+	if restored_root == null:
+		_fail("The persisted generated scene could not be instantiated.")
+		return
+	var restored_mesh := restored_root.get_node_or_null("PersistedGeometry") as MeshInstance3D
+	var restored_box := restored_mesh.mesh as BoxMesh if restored_mesh != null else null
+	if restored_box == null or restored_box.size != Vector3(3.0, 4.0, 5.0):
+		_fail("The persisted generated geometry did not retain its mesh and dimensions.")
+		restored_root.free()
+		return
+	restored_root.free()
+	if restarted_cache.load_generated_scene_snapshot(generated_key, {"layout_version": 8}, 3) != null:
+		_fail("Changed generated-scene inputs incorrectly reused a stale snapshot.")
+		return
+	if restarted_cache.load_generated_scene_snapshot(generated_key, generated_values, 4) != null:
+		_fail("A mismatched generated-scene cache version incorrectly reused an old snapshot.")
+		return
+	restarted_cache.remove_generated_scene_snapshot(generated_key)
+	restarted_cache.queue_free()
+
 	cache.clear_runtime_refresh_signatures()
 	cache.clear_account_cache(user_key)
 	print("DIGITAL_WORLD_CACHE_SMOKE_TEST: PASS")
