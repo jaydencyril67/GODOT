@@ -91,8 +91,12 @@ func _run_test() -> void:
 	if not is_instance_valid(skeleton_root):
 		_fail("A confirmed in-progress project must create a campus construction skeleton.")
 		return
-	if skeleton_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(skeleton_root.rotation.y, 0.65):
-		_fail("The skeleton must use the confirmed placement centre and orientation.")
+	var expected_frame_yaw := PI * 0.5 - 0.65
+	if skeleton_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(skeleton_root.rotation.y, expected_frame_yaw):
+		_fail("The skeleton must map local geometry onto the exact width/depth axes of the four pinned flags.")
+		return
+	if not bool(skeleton_root.get_meta("pinned_flag_footprint_alignment", false)):
+		_fail("Campus construction must explicitly mark its geometry as aligned to the pinned flag footprint.")
 		return
 	if int(skeleton_root.get_meta("configured_worker_count", 0)) != 2:
 		_fail("The campus building must use the two-person crew selected in its Worksite configuration.")
@@ -105,6 +109,10 @@ func _run_test() -> void:
 		_fail("The campus construction root is missing its independent skeleton engine.")
 		return
 	var initial_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	var footprint_audit: Dictionary = skeleton_engine.call("get_footprint_containment_report")
+	if not bool(footprint_audit.get("inside", false)):
+		_fail("Campus construction geometry must remain completely within the four pinned flags.")
+		return
 	if not bool(initial_snapshot.get("configured", false)) or not bool(initial_snapshot.get("temporary_geometry_only", false)):
 		_fail("The campus skeleton engine did not enter its temporary support-first physics state.")
 		return
@@ -159,8 +167,11 @@ func _run_test() -> void:
 	if int(completed_root.get_meta("building_engine_floor_count", 0)) != 1:
 		_fail("The finished building must retain the configured floor count.")
 		return
-	if completed_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(completed_root.rotation.y, 0.65):
-		_fail("The finished building must occupy the exact confirmed campus placement.")
+	if completed_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(completed_root.rotation.y, expected_frame_yaw):
+		_fail("The finished building must keep the same exact pinned-flag alignment as its construction skeleton.")
+		return
+	if not bool(completed_root.get_meta("pinned_flag_footprint_alignment", false)):
+		_fail("The finished building must retain the confirmed four-flag footprint alignment.")
 		return
 	if not bool(completed_root.get_meta("finished_building_visible_after_construction", false)):
 		_fail("The completed building must be marked as revealed only after construction.")
