@@ -242,77 +242,61 @@ func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 			push_error("[OwnedPlotGate] Missing moving gate hinge pivot: " + pivot_name)
 			continue
 
-		# Keep the moving physics bodies separate from both the visual hinge
-		# hierarchy and the gate's StaticBody3D. A physics body nested under a
-		# rotating visual parent can render at the new pose while its physics
-		# server transform remains at the old pose.
-		var leaf_body := AnimatableBody3D.new()
-		leaf_body.name = "GateLeafCollision_%s_%s" % [
-			str(gate_body.get_meta("property_id", "UNKNOWN")),
-			"Left" if is_left_leaf else "Right"
-		]
-		leaf_body.collision_layer = 1
-		leaf_body.collision_mask = 1
-		leaf_body.sync_to_physics = true
-		leaf_body.set_meta("blocks_player", true)
-		leaf_body.set_meta("gate_leaf_index", leaf_index)
-		leaf_body.set_meta("gate_leaf_collision", true)
-		leaf_body.set_meta("gate_leaf_plot_id", str(gate_body.get_meta("property_id", "")))
-		leaf_body.set_meta("gate_leaf_pivot", pivot)
-		pivot.set_meta("gate_leaf_collision_body", leaf_body)
-
+		# Both moving leaves use collision shapes owned by the gate's single
+		# StaticBody3D. No second body can remain behind at an earlier pose.
 		var collision := CollisionShape3D.new()
-		collision.name = "GateLeafCollisionShape"
+		collision.name = "GateLeafCollision_Left" if is_left_leaf else "GateLeafCollision_Right"
 		var shape := BoxShape3D.new()
 		shape.size = Vector3(3.35, 2.10, 0.26)
 		collision.shape = shape
-		collision.position = Vector3(1.675 if is_left_leaf else -1.675, 1.12, 0.0)
-		leaf_body.add_child(collision)
-
-		# The gate body and its moving leaf colliders are siblings under the
-		# campus asset root. Seed the body transform in that shared local space;
-		# _physics_process keeps it aligned with the live hinge transform.
-		leaf_body.transform = gate_body.transform * model.transform * pivot.transform
-		if is_instance_valid(_asset_root):
-			_asset_root.add_child(leaf_body)
-		else:
-			push_error("[OwnedPlotGate] Cannot register a leaf collider without the campus asset root.")
-			leaf_body.free()
-			continue
+		var centre_offset := Vector3(1.675 if is_left_leaf else -1.675, 1.12, 0.0)
+		collision.set_meta("gate_leaf_collision", true)
+		collision.set_meta("gate_leaf_index", leaf_index)
+		collision.set_meta("gate_leaf_pivot", pivot)
+		collision.set_meta("gate_leaf_centre_offset", centre_offset)
+		pivot.set_meta("gate_leaf_collision_shape", collision)
+		gate_body.add_child(collision)
+		_update_gate_leaf_collision_transform(collision)
 		leaf_collision_count += 1
 
-	gate_body.set_meta("gate_leaf_collision_body_count", leaf_collision_count)
+	gate_body.set_meta("gate_leaf_collision_shape_count", leaf_collision_count)
 	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
+
+
+func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
+	if not is_instance_valid(collision):
+		return
+	var gate_body := collision.get_parent() as StaticBody3D
+	var pivot := collision.get_meta("gate_leaf_pivot") as Node3D
+	if not is_instance_valid(gate_body) or not is_instance_valid(pivot):
+		return
+	var centre_offset: Vector3 = collision.get_meta("gate_leaf_centre_offset", Vector3.ZERO)
+	var pivot_transform_in_gate := gate_body.global_transform.affine_inverse() * pivot.global_transform
+	collision.transform = pivot_transform_in_gate * Transform3D(Basis.IDENTITY, centre_offset)
 
 
 func _set_gate_leaf_collision_rotation(
 	rotation_y: float,
 	pivot: Node3D,
-	leaf_body: AnimatableBody3D
+	collision: CollisionShape3D
 ) -> void:
 	if not is_instance_valid(pivot):
 		return
 	pivot.rotation.y = rotation_y
-	if is_instance_valid(leaf_body):
-		# Update visual and collision transforms from the same tween callback.
-		# AnimatableBody3D then transfers this exact pose to PhysicsServer3D
-		# on the next physics tick via sync_to_physics.
-		leaf_body.global_transform = pivot.global_transform
+	_update_gate_leaf_collision_transform(collision)
 
 
 func _sync_gate_leaf_collision_transforms() -> void:
 	if not is_instance_valid(_asset_root):
 		return
-	for child in _asset_root.get_children():
-		var leaf_body := child as AnimatableBody3D
-		if not is_instance_valid(leaf_body) or not bool(leaf_body.get_meta("gate_leaf_collision", false)):
+	for gate_value in _asset_root.get_children():
+		var gate_body := gate_value as StaticBody3D
+		if not is_instance_valid(gate_body):
 			continue
-		var pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
-		if not is_instance_valid(pivot) or not pivot.is_inside_tree():
-			continue
-		var target_transform := pivot.global_transform
-		if not leaf_body.global_transform.is_equal_approx(target_transform):
-			leaf_body.global_transform = target_transform
+		for child in gate_body.get_children():
+			var collision := child as CollisionShape3D
+			if is_instance_valid(collision) and bool(collision.get_meta("gate_leaf_collision", false)):
+				_update_gate_leaf_collision_transform(collision)
 
 
 func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
@@ -381,23 +365,23 @@ func _animate_gate(gate_body: StaticBody3D, open: bool) -> bool:
 	gate_body.set_meta("gate_state", "opening" if open else "closing")
 	gate_body.set_meta("gate_passage_clear", false)
 	_set_gate_interaction_action(gate_body, "Close" if open else "Open")
-	var left_leaf_body := left_pivot.get_meta("gate_leaf_collision_body") as AnimatableBody3D
-	var right_leaf_body := right_pivot.get_meta("gate_leaf_collision_body") as AnimatableBody3D
-	if not is_instance_valid(left_leaf_body) or not is_instance_valid(right_leaf_body):
-		push_error("[OwnedPlotGate] A moving gate leaf is missing its independent physics collider.")
+	var left_collision := left_pivot.get_meta("gate_leaf_collision_shape") as CollisionShape3D
+	var right_collision := right_pivot.get_meta("gate_leaf_collision_shape") as CollisionShape3D
+	if not is_instance_valid(left_collision) or not is_instance_valid(right_collision):
+		push_error("[OwnedPlotGate] A moving gate leaf is missing its collision shape.")
 		return false
 
 	var tween := create_tween()
 	_gate_tweens[gate_key] = tween
 	tween.set_parallel(true)
 	tween.tween_method(
-		Callable(self, "_set_gate_leaf_collision_rotation").bind(left_pivot, left_leaf_body),
+		Callable(self, "_set_gate_leaf_collision_rotation").bind(left_pivot, left_collision),
 		left_pivot.rotation.y,
 		left_target,
 		GATE_TRANSITION_SECONDS
 	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_method(
-		Callable(self, "_set_gate_leaf_collision_rotation").bind(right_pivot, right_leaf_body),
+		Callable(self, "_set_gate_leaf_collision_rotation").bind(right_pivot, right_collision),
 		right_pivot.rotation.y,
 		right_target,
 		GATE_TRANSITION_SECONDS
