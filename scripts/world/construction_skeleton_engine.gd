@@ -246,10 +246,10 @@ func get_footprint_containment_report() -> Dictionary:
 	var engine_inverse := global_transform.affine_inverse()
 
 	if is_instance_valid(_construction_root):
-		for geometry_value in _construction_root.find_children("*", "GeometryInstance3D", true, false):
-			var geometry := geometry_value as GeometryInstance3D
-			if not is_instance_valid(geometry):
+		for geometry_value in _construction_root.find_children("*", "", true, false):
+			if not (geometry_value is GeometryInstance3D):
 				continue
+			var geometry := geometry_value as GeometryInstance3D
 			if is_instance_valid(_worker_root) and _worker_root.is_ancestor_of(geometry):
 				continue
 			var geometry_to_engine := engine_inverse * geometry.global_transform
@@ -280,7 +280,7 @@ func get_footprint_containment_report() -> Dictionary:
 
 	return {
 		"configured": true,
-		"inside": violations.is_empty(),
+		"inside": violations.is_empty() and audited_geometry_count > 0,
 		"strict_boundary": "four_pinned_flags",
 		"audited_geometry_count": audited_geometry_count,
 		"audited_worker_count": audited_worker_count,
