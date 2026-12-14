@@ -271,7 +271,12 @@ func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
 	if not is_instance_valid(gate_body) or not is_instance_valid(pivot):
 		return
 	var centre_offset: Vector3 = collision.get_meta("gate_leaf_centre_offset", Vector3.ZERO)
-	var pivot_transform_in_gate := gate_body.global_transform.affine_inverse() * pivot.global_transform
+	var model := pivot.get_parent() as Node3D
+	if not is_instance_valid(model) or model.get_parent() != gate_body:
+		return
+	# The visual model is a direct child of the gate body, so this local
+	# transform is valid even while the gate is being assembled off-tree.
+	var pivot_transform_in_gate := model.transform * pivot.transform
 	collision.transform = pivot_transform_in_gate * Transform3D(Basis.IDENTITY, centre_offset)
 
 
