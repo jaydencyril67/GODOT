@@ -108,9 +108,99 @@ func clear_runtime_refresh_signatures() -> void:
 
 # Generated scenes are packed once and stored in private device storage. Unlike
 # ResourceLoader's RAM cache, these snapshots survive process death and app relaunch.
+func _encode_generated_scene_node_references(value: Variant, root: Node) -> Dictionary:
+	if value is Node:
+		var target := value as Node
+		if target == root or root.is_ancestor_of(target):
+			return {"encoded": {"__digital_world_node_path__": str(root.get_path_to(target))}, "contains_nodes": true}
+		return {"encoded": null, "contains_nodes": true}
+	if value is Array:
+		var encoded_array: Array = []
+		var contains_array_nodes := false
+		for item in value:
+			var encoded_item := _encode_generated_scene_node_references(item, root)
+			encoded_array.append(encoded_item["encoded"])
+			contains_array_nodes = contains_array_nodes or bool(encoded_item["contains_nodes"])
+		return {"encoded": encoded_array, "contains_nodes": contains_array_nodes}
+	if value is Dictionary:
+		var encoded_dictionary: Dictionary = {}
+		var contains_dictionary_nodes := false
+		for key in value.keys():
+			var encoded_item := _encode_generated_scene_node_references(value[key], root)
+			encoded_dictionary[key] = encoded_item["encoded"]
+			contains_dictionary_nodes = contains_dictionary_nodes or bool(encoded_item["contains_nodes"])
+		return {"encoded": encoded_dictionary, "contains_nodes": contains_dictionary_nodes}
+	return {"encoded": value, "contains_nodes": false}
+
+
+func _decode_generated_scene_node_references(value: Variant, root: Node) -> Variant:
+	if value is Dictionary:
+		if value.size() == 1 and value.has("__digital_world_node_path__"):
+			var path := NodePath(str(value["__digital_world_node_path__"]))
+			return root.get_node_or_null(path)
+		var decoded_dictionary: Dictionary = {}
+		for key in value.keys():
+			decoded_dictionary[key] = _decode_generated_scene_node_references(value[key], root)
+		return decoded_dictionary
+	if value is Array:
+		var decoded_array: Array = []
+		for item in value:
+			decoded_array.append(_decode_generated_scene_node_references(item, root))
+		return decoded_array
+	return value
+
+
+func _capture_generated_scene_node_references(root: Node) -> Dictionary:
+	var captured: Dictionary = {}
+	for property_info in root.get_property_list():
+		var property_name := str(property_info.get("name", ""))
+		if property_name.is_empty() or property_name in ["script", "owner", "multiplayer", "process_thread_group"]:
+			continue
+		var encoded := _encode_generated_scene_node_references(root.get(property_name), root)
+		if bool(encoded["contains_nodes"]):
+			captured[property_name] = encoded["encoded"]
+	return captured
+
+
+func restore_generated_scene_node_references(root: Node) -> int:
+	if not is_instance_valid(root):
+		return 0
+	var captured: Variant = root.get_meta("digital_world_cached_node_references", {})
+	if not captured is Dictionary:
+		return 0
+	var restored_count := 0
+	for property_name in captured.keys():
+		var name := str(property_name)
+		if not root.get_property_list().any(func(info: Dictionary) -> bool: return str(info.get("name", "")) == name):
+			continue
+		var decoded: Variant = _decode_generated_scene_node_references(captured[name], root)
+		var existing: Variant = root.get(name)
+		if existing is Array and decoded is Array:
+			var existing_array: Array = existing
+			existing_array.clear()
+			for item in decoded:
+				existing_array.append(item)
+			root.set(name, existing_array)
+		elif existing is Dictionary and decoded is Dictionary:
+			var existing_dictionary: Dictionary = existing
+			existing_dictionary.clear()
+			for key in decoded.keys():
+				existing_dictionary[key] = decoded[key]
+			root.set(name, existing_dictionary)
+		else:
+			root.set(name, decoded)
+		restored_count += 1
+	print("[DigitalWorld Cache] Restored %d generated-scene node references for %s." % [restored_count, root.name])
+	return restored_count
+
+
 func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cache_version: int = 1) -> bool:
 	if key.is_empty() or not is_instance_valid(root) or cache_version < 1:
 		return false
+
+	var previous_metadata: Variant = root.get_meta("digital_world_cached_node_references", null)
+	var captured_node_references := _capture_generated_scene_node_references(root)
+	root.set_meta("digital_world_cached_node_references", captured_node_references)
 
 	var packed_scene := PackedScene.new()
 	var previous_owners: Dictionary = {}
@@ -124,6 +214,10 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 			pending_nodes.append(child)
 
 	var pack_error := packed_scene.pack(root)
+	if previous_metadata == null:
+		root.remove_meta("digital_world_cached_node_references")
+	else:
+		root.set_meta("digital_world_cached_node_references", previous_metadata)
 	for owner_node in previous_owners.keys():
 		var owner_value: Variant = previous_owners[owner_node]
 		(owner_node as Node).owner = owner_value as Node if owner_value is Node else null
