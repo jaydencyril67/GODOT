@@ -12,6 +12,11 @@ const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_wo
 const PhoneWorksiteControlPadScene: PackedScene = preload("res://scenes/phone_worksite_control_pad.tscn")
 const PhoneWorksitePowerVolumeLayoutScene: PackedScene = preload("res://scenes/phone_worksite_power_volume_layout.tscn")
 const PhoneWorksiteSideButtonLayoutScene: PackedScene = preload("res://scenes/phone_worksite_side_button_layout.tscn")
+const PhoneWorksiteCenteredActionButtonScene: PackedScene = preload("res://scenes/phone_worksite_centered_action_button.tscn")
+const PhoneWorksiteTextureToggleRowScene: PackedScene = preload("res://scenes/phone_worksite_texture_toggle_row.tscn")
+const PhoneWorksiteValueSliderSectionScene: PackedScene = preload("res://scenes/phone_worksite_value_slider_section.tscn")
+const PhoneWorksiteModeSwitcherRowScene: PackedScene = preload("res://scenes/phone_worksite_mode_switcher_row.tscn")
+const PhoneWorksiteSensorLayoutScene: PackedScene = preload("res://scenes/phone_worksite_sensor_layout.tscn")
 
 
 func _initialize() -> void:
@@ -139,6 +144,42 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	side_layout.free()
+
+	var action_button_layout := PhoneWorksiteCenteredActionButtonScene.instantiate() as CenterContainer
+	if action_button_layout == null or action_button_layout.get_node_or_null("ActionButton") == null:
+		_fail("Phone Worksite centered action-button template is incomplete.")
+		worksite.free()
+		return
+	action_button_layout.free()
+
+	var texture_toggle_layout := PhoneWorksiteTextureToggleRowScene.instantiate() as HBoxContainer
+	if texture_toggle_layout == null or texture_toggle_layout.get_node_or_null("Caption") == null or texture_toggle_layout.get_node_or_null("Toggle") == null:
+		_fail("Phone Worksite texture-toggle row template is incomplete.")
+		worksite.free()
+		return
+	texture_toggle_layout.free()
+
+	var value_slider_layout := PhoneWorksiteValueSliderSectionScene.instantiate() as VBoxContainer
+	if value_slider_layout == null or value_slider_layout.get_node_or_null("Header/Heading") == null or value_slider_layout.get_node_or_null("Header/ValueLabel") == null or value_slider_layout.get_node_or_null("Slider") == null:
+		_fail("Phone Worksite value-slider section template is incomplete.")
+		worksite.free()
+		return
+	value_slider_layout.free()
+
+	var mode_switcher_layout := PhoneWorksiteModeSwitcherRowScene.instantiate() as HBoxContainer
+	if mode_switcher_layout == null or mode_switcher_layout.get_node_or_null("CameraButton") == null or mode_switcher_layout.get_node_or_null("FlashButton") == null:
+		_fail("Phone Worksite mode-switcher row template is incomplete.")
+		worksite.free()
+		return
+	mode_switcher_layout.free()
+
+	var sensor_layout := PhoneWorksiteSensorLayoutScene.instantiate() as VBoxContainer
+	if sensor_layout == null or sensor_layout.get_node_or_null("Heading") == null or sensor_layout.get_node_or_null("EnableRow/EnableToggle") == null or sensor_layout.get_node_or_null("NavigationCenter/Navigation/SelectedSensor") == null:
+		_fail("Phone Worksite sensor layout template is incomplete.")
+		worksite.free()
+		return
+	sensor_layout.free()
+
 	for required_path in [
 		"WorksiteRoot/WorksiteBackdrop",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion",

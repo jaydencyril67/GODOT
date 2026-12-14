@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteSensorLayout" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 300)
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 1
+text = "PHONE SENSORS"
+
+[node name="EnableRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(124, 42)
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="EnableLabel" type="Label" parent="EnableRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(72, 0)
+size_flags_horizontal = 4
+text = "ENABLE"
+
+[node name="EnableToggle" type="TextureButton" parent="EnableRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(42, 42)
+focus_mode = 0
+toggle_mode = true
+ignore_texture_size = true
+stretch_mode = 5
+mouse_filter = 0
+
+[node name="NavigationCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Navigation" type="HBoxContainer" parent="NavigationCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 30
+
+[node name="PreviousButton" type="Button" parent="NavigationCenter/Navigation"]
+layout_mode = 2
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+text = "−"
+
+[node name="SelectedSensor" type="Label" parent="NavigationCenter/Navigation"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 56)
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="NextButton" type="Button" parent="NavigationCenter/Navigation"]
+layout_mode = 2
+custom_minimum_size = Vector2(56, 48)
+focus_mode = 0
+text = "+"
