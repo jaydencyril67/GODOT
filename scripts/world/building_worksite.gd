@@ -744,6 +744,8 @@ func _bind_scene_nodes() -> void:
 	cancel_button = actions_row.get_node("BuildingWorksiteCancelButton") as Button
 	back_button.pressed.connect(_on_worksite_back_pressed)
 	cancel_button.pressed.connect(_on_worksite_back_pressed)
+	cancel_button.tooltip_text = "RETURN TO THE PREVIOUS PAGE"
+	cancel_button.set_meta("worksite_navigation_role", "back")
 
 	floor_count_button = component_grid.get_node("BuildingFloorCountButton") as Button
 	building_body_type_button = component_grid.get_node("BuildingBodyTypeButton") as Button
@@ -776,6 +778,7 @@ func _bind_scene_nodes() -> void:
 	vertical_access_button.pressed.connect(_open_vertical_access_picker)
 	roof_access_button.pressed.connect(_show_automatic_roof_access_info)
 	create_building_button.pressed.connect(_on_create_building_pressed)
+	create_building_button.tooltip_text = "CREATE BUILDING"
 
 	preview_caption = preview_region.get_node("BuildingPreviewCaption") as Label
 	preview_details = preview_region.get_node("BuildingPreviewDetails") as Label
