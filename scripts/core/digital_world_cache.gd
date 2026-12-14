@@ -156,14 +156,17 @@ func _decode_generated_scene_node_references(value: Variant, root: Node) -> Vari
 func _generated_scene_relative_node_path(scene_root: Node, target: Node) -> String:
 	if target == scene_root:
 		return "."
-	var segments := PackedStringArray()
+	var relative_path := ""
 	var cursor: Node = target
 	while cursor != null and cursor != scene_root:
-		segments.push_front(str(cursor.name))
+		if relative_path.is_empty():
+			relative_path = str(cursor.name)
+		else:
+			relative_path = str(cursor.name) + "/" + relative_path
 		cursor = cursor.get_parent()
 	if cursor != scene_root:
 		return ""
-	return "/".join(segments)
+	return relative_path
 
 
 func _capture_node_script_references(target: Node, scene_root: Node) -> Dictionary:
