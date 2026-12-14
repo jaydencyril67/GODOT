@@ -123,6 +123,12 @@ func _get_project_yaw(project: Dictionary) -> float:
 	return float(project.get("orientation_yaw", 0.0))
 
 
+func _get_project_frame_yaw(project: Dictionary) -> float:
+	# Placement width is Vector3(sin(yaw), 0, -cos(yaw)); rotate local +X
+	# onto that axis so all local X/Z footprint edges match the four pinned flags.
+	return PI * 0.5 - _get_project_yaw(project)
+
+
 func _ensure_active_construction(project: Dictionary) -> bool:
 	var project_id := str(project.get("building_id", project.get("payment_id", "")))
 	if _active_construction_roots.has(project_id):
@@ -147,7 +153,10 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	var construction_root := Node3D.new()
 	construction_root.name = "Construction_Skeleton_" + _get_project_suffix(project_id)
 	construction_root.position = _get_project_position(project)
-	construction_root.rotation.y = _get_project_yaw(project)
+	construction_root.rotation.y = _get_project_frame_yaw(project)
+	construction_root.set_meta("pinned_flag_footprint_alignment", true)
+	construction_root.set_meta("placement_camera_yaw", _get_project_yaw(project))
+	construction_root.set_meta("frame_orientation_yaw", construction_root.rotation.y)
 	construction_root.set_meta("building_construction_project_id", project_id)
 	construction_root.set_meta("temporary_construction_only", true)
 	construction_root.set_meta("finished_building_mutation_enabled", false)
@@ -212,7 +221,10 @@ func _ensure_completed_building(project: Dictionary) -> bool:
 
 	finished_building.name = "CampusBuilding_" + _get_project_suffix(project_id)
 	finished_building.position = _get_project_position(project)
-	finished_building.rotation.y = _get_project_yaw(project)
+	finished_building.rotation.y = _get_project_frame_yaw(project)
+	finished_building.set_meta("pinned_flag_footprint_alignment", true)
+	finished_building.set_meta("placement_camera_yaw", _get_project_yaw(project))
+	finished_building.set_meta("frame_orientation_yaw", finished_building.rotation.y)
 	finished_building.set_meta("campus_completed_building", true)
 	finished_building.set_meta("building_construction_project_id", project_id)
 	finished_building.set_meta("finished_building_mesh_mutated_by_construction", false)
