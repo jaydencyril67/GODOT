@@ -31,6 +31,14 @@ func _run_test() -> void:
 	if float(stored.get("snapshot", {}).get("balance", 0.0)) != 987654.0:
 		_fail("Career values changed during persistence.")
 		return
+	var original_saved_at := int(stored.get("saved_at", 0))
+	if not cache.store_career_snapshot(user_key, career_key, snapshot, "2026-12-14T00:00:00"):
+		_fail("An unchanged career snapshot could not be reused.")
+		return
+	var unchanged_stored: Dictionary = cache.load_career_snapshot(user_key)
+	if int(unchanged_stored.get("saved_at", -1)) != original_saved_at:
+		_fail("An unchanged career snapshot was unnecessarily rewritten.")
+		return
 
 	if not cache.store_pending_career_save(user_key, career_key, snapshot):
 		_fail("Durable career outbox did not persist.")
@@ -53,6 +61,10 @@ func _run_test() -> void:
 	var asset_restored: Dictionary = cache.read_cached_asset(asset_key, str(asset_saved.get("sha256", "")))
 	if not bool(asset_restored.get("ok", false)) or asset_restored.get("bytes", PackedByteArray()) != asset_bytes:
 		_fail("Downloaded asset failed its restore or integrity check.")
+		return
+	var reused_asset: Dictionary = cache.store_downloaded_asset(asset_key, asset_bytes)
+	if not bool(reused_asset.get("ok", false)) or not bool(reused_asset.get("from_cache", false)):
+		_fail("An unchanged verified asset was rewritten instead of reused.")
 		return
 	cache.remove_cached_asset(asset_key)
 
@@ -83,7 +95,7 @@ func _run_test() -> void:
 	generated_box.size = Vector3(3.0, 4.0, 5.0)
 	generated_mesh.mesh = generated_box
 	generated_root.add_child(generated_mesh)
-	var generated_values := {"layout_version": 7, "plot_count": 16, "fence_level": 2}
+	var generated_values := {"layout_version": 7, "plot_count": 32, "fence_level": 2}
 	var generated_key := "digital-world-cache-smoke-generated-scene"
 	if not cache.save_generated_scene_snapshot(generated_key, generated_root, generated_values, 3):
 		_fail("The generated scene snapshot could not be written to persistent storage.")

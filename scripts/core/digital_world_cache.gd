@@ -427,8 +427,22 @@ func store_career_snapshot(user_id: String, career_id: String, snapshot: Diction
 		return false
 	var previous := _read_json(_career_path(user_id))
 	var timestamp := remote_updated_at
-	if timestamp.is_empty() and str(previous.get("career_id", "")) == career_id:
+	var same_career := str(previous.get("career_id", "")) == career_id
+	if timestamp.is_empty() and same_career:
 		timestamp = str(previous.get("remote_updated_at", ""))
+	var previous_snapshot: Variant = previous.get("snapshot", {})
+	# Do not rewrite the device snapshot when the server version and all career
+	# values are unchanged. This keeps startup/save cycles from causing needless
+	# flash writes while preserving the original saved_at freshness timestamp.
+	if (
+		same_career
+		and int(previous.get("schema", 0)) == SCHEMA_VERSION
+		and str(previous.get("user_key", "")) == _hash_text(user_id)
+		and str(previous.get("remote_updated_at", "")) == timestamp
+		and previous_snapshot is Dictionary
+		and previous_snapshot == snapshot
+	):
+		return true
 	return _write_json(_career_path(user_id), {
 		"schema": SCHEMA_VERSION,
 		"user_key": _hash_text(user_id),
@@ -556,6 +570,12 @@ func store_downloaded_asset(key: String, bytes: PackedByteArray, expected_sha256
 	var digest := _hash_bytes(bytes)
 	if not expected_sha256.is_empty() and digest.to_lower() != expected_sha256.to_lower():
 		return {"ok": false, "error": "Downloaded asset SHA-256 does not match."}
+	# Reuse an already verified byte-identical download instead of rewriting it.
+	# read_cached_asset also verifies the on-disk checksum, so a damaged file is
+	# repaired by the normal write path rather than silently trusted.
+	var existing := read_cached_asset(key, digest)
+	if bool(existing.get("ok", false)):
+		return existing
 	var path := CACHE_ROOT + "/assets/" + _hash_text(key) + ".bin"
 	if not _write_bytes(path, bytes):
 		return {"ok": false, "error": "Asset could not be written to device storage."}
