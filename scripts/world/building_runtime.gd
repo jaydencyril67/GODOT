@@ -822,6 +822,12 @@ func _get_floor_finish_surface_offset() -> float:
 	return CAMPUS_FLOOR_FINISH_SURFACE_OFFSET if _campus_building_runtime_mode else FLOOR_FINISH_SURFACE_OFFSET
 
 
+func _get_campus_vertical_alignment_offset() -> float:
+	# Only campus buildings need the extra lift above the plot grass surface.
+	# Test Factory door and collision elevations remain exactly as authored.
+	return CAMPUS_FLOOR_FINISH_SURFACE_OFFSET if _campus_building_runtime_mode else 0.0
+
+
 func _apply_campus_runtime_configuration(configuration: Dictionary) -> void:
 	floor_count = clampi(int(configuration.get("floor_count", 1)), 1, 30)
 	rooms_per_floor = clampi(int(configuration.get("rooms_per_floor", DEFAULT_ROOMS_PER_FLOOR)), MIN_ROOMS_PER_FLOOR, MAX_ROOMS_PER_FLOOR)
@@ -4328,7 +4334,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			if _add_floor_plate_collision_box(
 				collision_body, floor_index, region_index,
 				Vector3(region.position.x + region.size.x * 0.5,
-					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(),
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_campus_vertical_alignment_offset(),
 					region.position.y + region.size.y * 0.5),
 				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
 			):
@@ -4338,7 +4344,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			if _add_floor_plate_collision_box(
 				collision_body, floor_index, region_index,
 				Vector3(region.position.x + region.size.x * 0.5,
-					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(),
+					floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_campus_vertical_alignment_offset(),
 					region.position.y + region.size.y * 0.5),
 				Vector3(region.size.x, FLOOR_SLAB_THICKNESS, region.size.y)
 			):
@@ -4346,7 +4352,7 @@ func _add_floor_plate_collisions(collision_body: StaticBody3D) -> int:
 			region_index += 1
 		if _add_floor_plate_collision_box(
 			collision_body, floor_index, region_index,
-			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(), 0.0),
+			Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_campus_vertical_alignment_offset(), 0.0),
 			Vector3(building_size.x, FLOOR_SLAB_THICKNESS, CORRIDOR_HALF_WIDTH * 2.0)
 		):
 			collision_count += 1
@@ -4394,7 +4400,7 @@ func _add_stair_ramp_collision(collision_body: StaticBody3D, floor_index: int, f
 		var lane_z := STAIR_LANE_A_Z if flight_index == 0 else STAIR_LANE_B_Z
 		ramp.position = Vector3(
 			center_x,
-			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle) + _get_floor_finish_surface_offset(),
+			base_y + half_height * 0.5 - ramp_thickness * 0.5 * cos(slope_angle) + _get_campus_vertical_alignment_offset(),
 			lane_z
 		)
 		ramp.rotation.z = slope_angle if flight_index == 0 else -slope_angle
@@ -4447,7 +4453,7 @@ func _add_stairwell_room_lobby_floor_collision(
 	var box := BoxShape3D.new()
 	box.size = Vector3(STAIR_ROOM_WIDTH_METRES, FLOOR_SLAB_THICKNESS, lobby_depth)
 	collision_shape.shape = box
-	collision_shape.position = Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_floor_finish_surface_offset(), lobby_center_z)
+	collision_shape.position = Vector3(0.0, floor_y - FLOOR_SLAB_THICKNESS * 0.5 + _get_campus_vertical_alignment_offset(), lobby_center_z)
 	collision_body.add_child(collision_shape)
 	return true
 
@@ -4478,7 +4484,7 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	mid_landing.shape = mid_shape
 	mid_landing.position = Vector3(
 		stair_end_x + STAIR_LANDING_LENGTH * 0.5,
-		floor_y + half_height - 0.09 + _get_floor_finish_surface_offset(),
+		floor_y + half_height - 0.09 + _get_campus_vertical_alignment_offset(),
 		stair_z_center
 	)
 	collision_body.add_child(mid_landing)
@@ -4490,7 +4496,7 @@ func _add_stair_landing_collision(collision_body: StaticBody3D, floor_index: int
 	upper_landing.shape = upper_shape
 	upper_landing.position = Vector3(
 		stair_start_x - STAIR_TRANSFER_LANDING_LENGTH * 0.5,
-		floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09 + _get_floor_finish_surface_offset(),
+		floor_y + FLOOR_TO_FLOOR_HEIGHT - 0.09 + _get_campus_vertical_alignment_offset(),
 		stair_z_center
 	)
 	collision_body.add_child(upper_landing)
@@ -6888,11 +6894,11 @@ func _get_front_entry_physical_opening_width() -> float:
 
 
 func _get_front_entry_door_leaf_bottom_y() -> float:
-	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES - ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_floor_finish_surface_offset()
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES - ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_campus_vertical_alignment_offset()
 
 
 func _get_front_entry_door_leaf_top_y() -> float:
-	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES + ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_floor_finish_surface_offset()
+	return ENTRANCE_DOOR_LEAF_CENTER_Y_METRES + ENTRANCE_DOOR_LEAF_HEIGHT_METRES * 0.5 + _get_campus_vertical_alignment_offset()
 
 
 func _get_planned_window_opening_count() -> int:
