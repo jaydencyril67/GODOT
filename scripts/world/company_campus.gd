@@ -1569,9 +1569,7 @@ func _add_plot_ground_surface(section: Node3D) -> void:
 	var plot_ground := MeshInstance3D.new()
 	plot_ground.name = "Plot_Ground"
 	plot_ground.mesh = _plot_ground_mesh
-	# Keep the campus plot plane on the shared world-ground datum. A raised
-	# plot surface would draw over the building's 3 mm raised ground-floor finish.
-	plot_ground.position = Vector3.ZERO
+	plot_ground.position = Vector3(0.0, 0.02, 0.0)
 	plot_ground.material_override = _plot_grass_material if ground_type == "natural_grass" else GroundSurfaceLibraryScript.create_material(ground_type)
 	plot_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	plot_ground.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
