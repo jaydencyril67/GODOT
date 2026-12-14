@@ -233,8 +233,8 @@ func _run_test() -> void:
 
 	engine.call("set_progress", 0.0)
 	var crew_root := engine.get_node_or_null("Temporary_Construction_Skeleton/Worker_Crew") as Node3D
-	if not is_instance_valid(crew_root) or not crew_root.visible:
-		_fail("The worker crew root must remain visible throughout an active skeleton project.")
+	if not is_instance_valid(crew_root) or not crew_root.visible or crew_root.process_mode != Node.PROCESS_MODE_INHERIT:
+		_fail("The worker crew root must remain visible and process-enabled throughout an active skeleton project.")
 		return
 	# Reconcile the full render hierarchy even if a parent was hidden by a
 	# previous scene-state transition; actor.visible alone is not sufficient.
@@ -258,8 +258,8 @@ func _run_test() -> void:
 		var crew_actor := crew_node as CharacterBody3D
 		var crew_visual_root := crew_actor.get_node_or_null("VisualRoot") as Node3D
 		var crew_visual := crew_actor.get_node_or_null("VisualRoot/Rigged_Digital_World_Worker") as Node3D
-		if not crew_actor.is_visible_in_tree() or not is_instance_valid(crew_visual_root) or not crew_visual_root.visible or not is_instance_valid(crew_visual) or not crew_visual.visible or not crew_visual.is_visible_in_tree():
-			_fail("Every active construction worker must have a visible actor, visual root and imported human model.")
+		if crew_actor.process_mode != Node.PROCESS_MODE_INHERIT or not crew_actor.is_visible_in_tree() or not is_instance_valid(crew_visual_root) or not crew_visual_root.visible or not is_instance_valid(crew_visual) or not crew_visual.visible or not crew_visual.is_visible_in_tree():
+			_fail("Every active construction worker must remain process-enabled and have a visible actor, visual root and imported human model.")
 			return
 		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0 or int(crew_visual.get_meta("worker_animation_count", 0)) < 2:
 			_fail("Every construction worker must retain its rendered human mesh and valid walk/idle animation clips.")
