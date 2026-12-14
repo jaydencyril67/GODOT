@@ -21,6 +21,10 @@ const EXPECTED_WORKER_COUNT := 10
 const EXCAVATOR_FENCE_STANDOFF := 2.0
 const TELEHANDLER_FENCE_STANDOFF := 2.0
 const FENCE_VISUAL_CHUNK_VISIBILITY_END := 205.0
+const CAMPUS_PLOT_COUNT := 32
+const CAMPUS_GRID_COLUMNS := 8
+const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
@@ -129,7 +133,7 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 		push_error("[FenceConstruction] The campus fence root is missing.")
 		return
 	_segments = _fence_root.get_meta("construction_segments", [])
-	_active_section_index = clampi(int(pending_upgrade.get("section_index", active_section_index)), 0, 15)
+	_active_section_index = clampi(int(pending_upgrade.get("section_index", active_section_index)), 0, CAMPUS_PLOT_COUNT - 1)
 	_fence_root.set_meta("active_construction_section_index", _active_section_index)
 	_build_inspection_route()
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
@@ -137,7 +141,7 @@ func initialize(fence_root: Node3D, installed_level: int, pending_upgrade: Dicti
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
 	_old_post_visual_chunks.clear()
 	_old_picket_visual_chunks.clear()
-	for section_index in range(16):
+	for section_index in range(CAMPUS_PLOT_COUNT):
 		var post_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)
 		var picket_chunk_name := "Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)
 		var post_chunk := _fence_root.get_node_or_null(post_chunk_name) as MultiMeshInstance3D
@@ -176,7 +180,7 @@ func restore_persistent_state() -> void:
 		return
 
 	_segments = _fence_root.get_meta("construction_segments", [])
-	_active_section_index = clampi(int(_fence_root.get_meta("active_construction_section_index", 0)), 0, 15)
+	_active_section_index = clampi(int(_fence_root.get_meta("active_construction_section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
 	_old_posts = _fence_root.get_node_or_null("Fence_Posts") as MultiMeshInstance3D
 	_old_pickets = _fence_root.get_node_or_null("Fence_Vertical_Pickets") as MultiMeshInstance3D
 	_old_collisions = _fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
@@ -184,7 +188,7 @@ func restore_persistent_state() -> void:
 	_old_picket_transforms = _capture_transforms(_old_pickets)
 	_old_post_visual_chunks.clear()
 	_old_picket_visual_chunks.clear()
-	for section_index in range(16):
+	for section_index in range(CAMPUS_PLOT_COUNT):
 		var post_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Posts" % (section_index + 1)) as MultiMeshInstance3D
 		var picket_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Plot_%02d_Pickets" % (section_index + 1)) as MultiMeshInstance3D
 		if is_instance_valid(post_chunk):
@@ -217,7 +221,7 @@ func restore_persistent_state() -> void:
 		var plot_posts: Array = []
 		var plot_panels: Array = []
 		var plot_details: Array = []
-		for section_index in range(16):
+		for section_index in range(CAMPUS_PLOT_COUNT):
 			var posts_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1]) as MultiMeshInstance3D
 			var panels_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Panels" % [level, section_index + 1]) as MultiMeshInstance3D
 			var details_chunk := _fence_root.get_node_or_null("Fence_Visual_Chunks/Fence_Level_%02d_Plot_%02d_Details" % [level, section_index + 1]) as MultiMeshInstance3D
@@ -274,14 +278,14 @@ func _build_level_set_ranges(level: int) -> Array[Dictionary]:
 	var plot_post_cursors: Array[int] = []
 	var plot_panel_cursors: Array[int] = []
 	var plot_detail_cursors: Array[int] = []
-	for _section_index in range(16):
+	for _section_index in range(CAMPUS_PLOT_COUNT):
 		plot_post_cursors.append(0)
 		plot_panel_cursors.append(0)
 		plot_detail_cursors.append(0)
 
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
-		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
 		var post_count := 0
 		var panel_count := 0
 		var detail_count := 0
@@ -337,7 +341,7 @@ func configure_state(installed_level: int, pending_upgrade: Dictionary, game_dat
 	var requested_section_index := int(pending_upgrade.get("section_index", active_section_index))
 	if requested_section_index < 0:
 		requested_section_index = _active_section_index
-	var next_section_index := clampi(requested_section_index, 0, 15)
+	var next_section_index := clampi(requested_section_index, 0, CAMPUS_PLOT_COUNT - 1)
 	var active_section_changed := _active_section_index != next_section_index
 	var previous_upgrade_start := float(_pending.get("started_at_game_date_unix", -1.0))
 	var next_upgrade_start := float(pending_upgrade.get("started_at_game_date_unix", -1.0))
@@ -871,7 +875,7 @@ func _ensure_level_set(level: int) -> void:
 	var plot_posts: Array = []
 	var plot_panels: Array = []
 	var plot_details: Array = []
-	for plot_index in range(16):
+	for plot_index in range(CAMPUS_PLOT_COUNT):
 		plot_posts.append([])
 		plot_panels.append([])
 		plot_details.append([])
@@ -905,13 +909,13 @@ func _ensure_level_set(level: int) -> void:
 
 	for segment_value in _segments:
 		var segment: Dictionary = segment_value
-		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
-		var row_index := floori(float(section_index) / 4.0)
-		var column_index := section_index % 4
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
+		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+		var column_index := section_index % CAMPUS_GRID_COLUMNS
 		var plot_center := Vector3(
-			[-300.0, -100.0, 100.0, 300.0][column_index],
+			SECTION_COLUMN_CENTERS[column_index],
 			0.0,
-			[225.0, 75.0, -75.0, -225.0][row_index]
+			SECTION_ROW_CENTERS[row_index]
 		)
 		var post_start := posts.size()
 		var panel_start := panels.size()
@@ -1030,13 +1034,13 @@ func _ensure_level_set(level: int) -> void:
 		visuals_root.name = "Fence_Visual_Chunks"
 		_fence_root.add_child(visuals_root)
 	var visual_chunks := {"posts": {}, "panels": {}, "details": {}}
-	for section_index in range(16):
-		var row_index := floori(float(section_index) / 4.0)
-		var column_index := section_index % 4
+	for section_index in range(CAMPUS_PLOT_COUNT):
+		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+		var column_index := section_index % CAMPUS_GRID_COLUMNS
 		var plot_center := Vector3(
-			[-300.0, -100.0, 100.0, 300.0][column_index],
+			SECTION_COLUMN_CENTERS[column_index],
 			0.0,
-			[225.0, 75.0, -75.0, -225.0][row_index]
+			SECTION_ROW_CENTERS[row_index]
 		)
 		visual_chunks["posts"][section_index] = _create_level_plot_chunk(
 			visuals_root, "Fence_Level_%02d_Plot_%02d_Posts" % [level, section_index + 1],
@@ -1107,7 +1111,7 @@ func _set_level_set_scope(level: int) -> void:
 	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
 	for segment_index in range(mini(_segments.size(), ranges.size())):
 		var segment: Dictionary = _segments[segment_index]
-		var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+		var section_index := clampi(int(segment.get("section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
 		var should_exist := section_index == _active_section_index
 		var range_data: Dictionary = ranges[segment_index]
 		for component in [
@@ -1173,7 +1177,7 @@ func _set_level_group_progress(level: int, segment_index: int, visible_ratio: fl
 	if segment_index < 0 or segment_index >= ranges.size():
 		return
 	var segment: Dictionary = _segments[segment_index]
-	var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+	var section_index := clampi(int(segment.get("section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
 	var range_data: Dictionary = ranges[segment_index]
 	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
 	var posts_chunk := (visual_chunks.get("posts", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
@@ -1200,7 +1204,7 @@ func _set_level_installation_progress(
 		return
 	var range_data: Dictionary = ranges[segment_index]
 	var segment: Dictionary = _segments[segment_index]
-	var section_index := clampi(int(segment.get("section_index", 0)), 0, 15)
+	var section_index := clampi(int(segment.get("section_index", 0)), 0, CAMPUS_PLOT_COUNT - 1)
 	var visual_chunks: Dictionary = level_set.get("visual_chunks", {})
 	var posts_chunk := (visual_chunks.get("posts", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
 	var panels_chunk := (visual_chunks.get("panels", {}) as Dictionary).get(section_index) as MultiMeshInstance3D
@@ -1377,7 +1381,7 @@ func _set_all_collisions(should_be_visible: bool) -> void:
 
 
 func _set_base_wooden_fence_visible(_should_be_visible: bool) -> void:
-	# These MultiMesh nodes contain all 16 plots. Never hide them globally;
+	# These MultiMesh nodes contain all 32 plots. Never hide them globally;
 	# the active plot is demolished by collapsing only its instance ranges.
 	if is_instance_valid(_old_posts):
 		_old_posts.visible = true

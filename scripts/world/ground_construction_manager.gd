@@ -1,4 +1,9 @@
 extends Node3D
+
+const CAMPUS_PLOT_COUNT := 32
+const CAMPUS_GRID_COLUMNS := 8
+const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
+const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
 ## Drives a pair of real campus machines across one plot and paints only their swept area.
 ## The ten-person crew patrols and inspects; it never performs ground work.
 
@@ -230,14 +235,14 @@ func _get_machine_speed(machine_index: int) -> float:
 func _get_plot_number(plot_id: String) -> int:
 	if not plot_id.begins_with("LAND-"):
 		return 1
-	return clampi(int(plot_id.get_slice("-", 1)), 1, 16)
+	return clampi(int(plot_id.get_slice("-", 1)), 1, CAMPUS_PLOT_COUNT)
 
 
 func _get_plot_center(plot_number: int) -> Vector3:
-	var centres_x := [-300.0, -100.0, 100.0, 300.0]
-	var centres_z := [225.0, 75.0, -75.0, -225.0]
-	var index := clampi(plot_number - 1, 0, 15)
-	return Vector3(centres_x[index % 4], 0.0, centres_z[floori(float(index) / 4.0)])
+	var centres_x := SECTION_COLUMN_CENTERS
+	var centres_z := SECTION_ROW_CENTERS
+	var index := clampi(plot_number - 1, 0, CAMPUS_PLOT_COUNT - 1)
+	return Vector3(centres_x[index % CAMPUS_GRID_COLUMNS], 0.0, centres_z[floori(float(index) / float(CAMPUS_GRID_COLUMNS))])
 
 
 func _build_machine_routes() -> void:
@@ -488,13 +493,13 @@ func _stamp_ground_at(machine_index: int, distance_metres: float, image: Image, 
 	var pose := _get_route_pose(machine_index, distance_metres)
 	var world_position: Vector3 = pose.get("position", Vector3.ZERO)
 	var local_position := _active_plot_root.to_local(world_position)
-	var center_x := roundi((local_position.x + 94.0) / 188.0 * float(IMAGE_WIDTH - 1))
+	var center_x := roundi((local_position.x + 47.0) / 94.0 * float(IMAGE_WIDTH - 1))
 	var center_y := roundi((local_position.z + 69.0) / 138.0 * float(IMAGE_HEIGHT - 1))
-	var radius_x := ceili(BRUSH_RADIUS_METRES / 188.0 * float(IMAGE_WIDTH))
+	var radius_x := ceili(BRUSH_RADIUS_METRES / 94.0 * float(IMAGE_WIDTH))
 	var radius_y := ceili(BRUSH_RADIUS_METRES / 138.0 * float(IMAGE_HEIGHT))
 	for y in range(maxi(center_y - radius_y, 0), mini(center_y + radius_y + 1, IMAGE_HEIGHT)):
 		for x in range(maxi(center_x - radius_x, 0), mini(center_x + radius_x + 1, IMAGE_WIDTH)):
-			var world_dx := float(x - center_x) * 188.0 / float(IMAGE_WIDTH)
+			var world_dx := float(x - center_x) * 94.0 / float(IMAGE_WIDTH)
 			var world_dz := float(y - center_y) * 138.0 / float(IMAGE_HEIGHT)
 			if world_dx * world_dx + world_dz * world_dz <= BRUSH_RADIUS_METRES * BRUSH_RADIUS_METRES:
 				image.set_pixel(x, y, target.get_pixel(x, y))
@@ -516,7 +521,7 @@ func _apply_saved_ground_types(parcel_values: Array) -> void:
 			var ground_id := str(parcel.get("ground_type", "natural_grass"))
 			if GroundLibraryScript.is_valid_ground(ground_id):
 				type_by_plot[parcel_id] = ground_id
-	for section_index in range(16):
+	for section_index in range(CAMPUS_PLOT_COUNT):
 		var plot_id := "LAND-%02d" % (section_index + 1)
 		var section := _sections_root.get_node_or_null("Section_%02d" % (section_index + 1)) as Node3D if is_instance_valid(_sections_root) else null
 		var ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D if is_instance_valid(section) else null

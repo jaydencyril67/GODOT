@@ -91,7 +91,7 @@ func _run_test() -> void:
 		return
 	var starter_gates: Array = manager.call("get_plot_gates", "LAND-01")
 	var second_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
-	if starter_gates.size() != 2 or second_gate == null or str(second_gate.get_meta("entrance_side", "")) != "south" or str(second_gate.get_meta("gate_id", "")) != "LAND-01:south" or second_gate.global_position.distance_to(Vector3(-300.0, 0.0, 156.0)) > 0.01:
+	if starter_gates.size() != 2 or second_gate == null or str(second_gate.get_meta("entrance_side", "")) != "south" or str(second_gate.get_meta("gate_id", "")) != "LAND-01:south" or second_gate.global_position.distance_to(Vector3(-253.0, 0.0, 156.0)) > 0.01:
 		_fail("The starter plot must register both its east and south entrances as separately identified physical gates.")
 		return
 	if int(manager.get_meta("installed_entrance_gate_count", 0)) != 2:
@@ -137,7 +137,7 @@ func _run_test() -> void:
 	if int(manager.call("get_expected_worker_count")) != 3:
 		_fail("Gate installation must use exactly three construction workers.")
 		return
-	if GateConstructionManagerScript.get_plot_entrance_count("LAND-01") != 2 or GateConstructionManagerScript.get_plot_entrance_count("LAND-06") != 4:
+	if GateConstructionManagerScript.get_plot_entrance_count("LAND-01") != 2 or GateConstructionManagerScript.get_plot_entrance_count("LAND-14") != 3:
 		_fail("Every plot must expose its complete one-to-four internal entrance count.")
 		return
 	var entrance: Dictionary = manager.call("get_plot_entrance_transform", "LAND-01")

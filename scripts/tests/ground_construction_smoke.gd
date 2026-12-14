@@ -84,7 +84,7 @@ func _run_test() -> void:
 			if asphalt_max_tone - asphalt_min_tone < 0.02 or asphalt_max_tone - asphalt_min_tone > 0.10:
 				_fail("Plot asphalt must keep visible fine aggregate without excessive contrast or bright speckling.")
 				return
-			if not is_equal_approx(material.uv1_scale.x, 188.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
+			if not is_equal_approx(material.uv1_scale.x, 94.0 / 3.0) or not is_equal_approx(material.uv1_scale.y, 138.0 / 3.0):
 				_fail("Asphalt aggregate texture must repeat at a consistent 3 m real-world scale across every plot.")
 				return
 			if float(material.roughness) < 0.98 or float(material.metallic_specular) > 0.15:

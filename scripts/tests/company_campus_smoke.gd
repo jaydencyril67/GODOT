@@ -158,18 +158,18 @@ func _run_test_body() -> void:
 		return
 
 	var sections := campus.get_node_or_null("Campus_Sections") as Node3D
-	if sections == null or int(sections.get_meta("section_count", 0)) != 16:
-		_fail("The campus does not contain all sixteen planned plots.")
+	if sections == null or int(sections.get_meta("section_count", 0)) != 32:
+		_fail("The campus does not contain all thirty-two planned plots.")
 		return
-	if sections.get_meta("layout", "") != "four_columns_four_rows" or int(sections.get_meta("grid_columns", 0)) != 4 or int(sections.get_meta("grid_rows", 0)) != 4:
-		_fail("The campus plot layout is not the planned 4 by 4 arrangement.")
+	if sections.get_meta("layout", "") != "eight_columns_four_rows" or int(sections.get_meta("grid_columns", 0)) != 8 or int(sections.get_meta("grid_rows", 0)) != 4:
+		_fail("The campus plot layout is not the planned 8 by 4 arrangement.")
 		return
-	var expected_columns := [-300.0, -100.0, 100.0, 300.0]
+	var expected_columns := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
 	var expected_rows := [225.0, 75.0, -75.0, -225.0]
-	for section_index in range(1, 17):
+	for section_index in range(1, 33):
 		var zero_based_index := section_index - 1
-		var row_index := floori(float(zero_based_index) / 4.0)
-		var column_index := zero_based_index % 4
+		var row_index := floori(float(zero_based_index) / 8.0)
+		var column_index := zero_based_index % 8
 		var section := sections.get_node_or_null("Section_%02d" % section_index) as Node3D
 		if section == null or str(section.get_meta("section_name", "")).is_empty():
 			_fail("Campus plot %d or its name metadata is missing." % section_index)
@@ -177,16 +177,16 @@ func _run_test_body() -> void:
 		if str(section.get_meta("property_id", "")) != "LAND-%02d" % section_index or not bool(section.get_meta("is_individual_land_parcel", false)):
 			_fail("Campus plot %d is not represented as its own independent parcel." % section_index)
 			return
-		if not is_equal_approx(float(section.get_meta("property_area_square_metres", 0.0)), 25944.0):
+		if not is_equal_approx(float(section.get_meta("property_area_square_metres", 0.0)), 12972.0):
 			_fail("Campus plot %d has an incorrect independently measured area." % section_index)
 			return
 		if section.position.distance_to(Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])) > 0.001:
-			_fail("Campus plot %d is not in its expected 4 by 4 grid position." % section_index)
+			_fail("Campus plot %d is not in its expected 8 by 4 grid position." % section_index)
 			return
 		var plot_ground := section.get_node_or_null("Plot_Ground") as MeshInstance3D
 		var plot_ground_mesh := plot_ground.mesh as PlaneMesh if plot_ground != null else null
 		var plot_ground_material := plot_ground.material_override as StandardMaterial3D if plot_ground != null else null
-		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(188.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
+		if plot_ground_mesh == null or plot_ground_mesh.size != Vector2(94.0, 138.0) or plot_ground.position.distance_to(Vector3(0.0, 0.02, 0.0)) > 0.001:
 			_fail("Campus plot %d is missing its correctly sized, independently placed grass surface." % section_index)
 			return
 		if plot_ground_material == null or plot_ground_material.albedo_texture == null or str(plot_ground.get_meta("ground_type", "")) != "natural_grass":
@@ -203,9 +203,9 @@ func _run_test_body() -> void:
 			_fail("Campus plot %d must not contain an internal plot landmark sign." % section_index)
 			return
 		var expected_sides: Array[String] = []
-		if column_index > 0:
+		if column_index % 2 == 1 and column_index > 1:
 			expected_sides.append("west")
-		if column_index < 3:
+		if column_index % 2 == 0 and column_index < 6:
 			expected_sides.append("east")
 		if row_index > 0:
 			expected_sides.append("north")
@@ -280,12 +280,12 @@ func _run_test_body() -> void:
 	if fence_collisions.get_child_count() < 80 or not bool(fence_collisions.get_meta("blocks_player", false)):
 		_fail("The wooden plot boundaries do not have complete player-blocking collision.")
 		return
-	if int(fences.get_meta("construction_segment_count", 0)) != 64:
-		_fail("The fence perimeter must expose all 64 independently controllable plot-side construction sections.")
+	if int(fences.get_meta("construction_segment_count", 0)) != 128:
+		_fail("The fence perimeter must expose all 128 independently controllable plot-side construction sections.")
 		return
 	var construction_manager := campus.get_node_or_null("Fence_Construction_Manager") as Node
-	if construction_manager == null or int(construction_manager.get_meta("construction_segment_count", 0)) != 64:
-		_fail("The physical fence construction manager or its 64 construction sections are missing.")
+	if construction_manager == null or int(construction_manager.get_meta("construction_segment_count", 0)) != 128:
+		_fail("The physical fence construction manager or its 128 construction sections are missing.")
 		return
 	if int(construction_manager.call("get_active_section_index")) != 0 or int(construction_manager.call("get_active_segment_count")) != 4:
 		_fail("A fence upgrade must target exactly the four perimeter sides of the currently active plot.")
@@ -303,10 +303,10 @@ func _run_test_body() -> void:
 		_fail("The owned-plot gate manager must use the currently selected player parcel.")
 
 	var construction_segments: Array = fences.get_meta("construction_segments", [])
-	if construction_segments.size() != 64:
+	if construction_segments.size() != 128:
 		_fail("The fence geometry test requires all 64 plot-side construction sections.")
 		return
-	for plot_index in range(16):
+	for plot_index in range(32)
 		var plot_node := sections.get_node("Section_%02d" % (plot_index + 1)) as Node3D
 		var plot_center: Vector3 = plot_node.position
 		var side_names: Dictionary = {}
@@ -332,7 +332,7 @@ func _run_test_body() -> void:
 			if edge_basis.z.normalized().dot(outward) < 0.999 or edge_basis.x.normalized().dot(direction) < 0.999 or absf(edge_basis.determinant() - 1.0) > 0.001:
 				_fail("Plot %02d %s fence basis is not a right-handed frame aligned with its canonical edge direction." % [plot_index + 1, side_name])
 				return
-			var expected_length := 188.0 if side_name in ["south", "north"] else 138.0
+			var expected_length := 94.0 if side_name in ["south", "north"] else 138.0
 			if absf(segment_length - expected_length) > 0.001:
 				_fail("Plot %02d %s fence edge is not a complete straight boundary." % [plot_index + 1, side_name])
 				return
@@ -807,20 +807,20 @@ func _run_test_body() -> void:
 		_fail("The plot gates must adopt the selected concrete gate design while preserving their existing access and collision nodes.")
 		return
 
-	if property_gates.get_child_count() != 48 or int(property_gates.get_meta("gate_count", 0)) != 48 or int(property_gates.get_meta("locked_gate_count", 0)) != 46:
-		_fail("The campus must have 48 individual internal-facing plot gates, with only Plot 1's two entrances open.")
+	if property_gates.get_child_count() != 72 or int(property_gates.get_meta("gate_count", 0)) != 72 or int(property_gates.get_meta("locked_gate_count", 0)) != 70:
+		_fail("The campus must have 72 road-facing plot gates, with only Plot 1's two road entrances open.")
 		return
 
 	var expected_gate_total := 0
-	for parcel_number in range(1, 17):
+	for parcel_number in range(1, 33):
 		var zero_based_index := parcel_number - 1
-		var row_index := floori(float(zero_based_index) / 4.0)
-		var column_index := zero_based_index % 4
+		var row_index := floori(float(zero_based_index) / 8.0)
+		var column_index := zero_based_index % 8
 		var center := Vector3(expected_columns[column_index], 0.0, expected_rows[row_index])
 		var expected_sides: Array[String] = []
-		if column_index > 0:
+		if column_index % 2 == 1 and column_index > 1:
 			expected_sides.append("west")
-		if column_index < 3:
+		if column_index % 2 == 0 and column_index < 6:
 			expected_sides.append("east")
 		if row_index > 0:
 			expected_sides.append("north")
@@ -852,15 +852,15 @@ func _run_test_body() -> void:
 					expected_gate_position += Vector3(0.0, 0.0, -69.0)
 					expected_gate_yaw = PI
 				"east":
-					expected_gate_position += Vector3(94.0, 0.0, 0.0)
+					expected_gate_position += Vector3(47.0, 0.0, 0.0)
 					expected_gate_yaw = PI * 0.5
 				"west":
-					expected_gate_position += Vector3(-94.0, 0.0, 0.0)
+					expected_gate_position += Vector3(-47.0, 0.0, 0.0)
 					expected_gate_yaw = -PI * 0.5
 			if property_gate.position.distance_to(expected_gate_position) > 0.001 or not is_equal_approx(property_gate.rotation.y, expected_gate_yaw):
 				_fail("Plot %02d's %s gate is not mounted on its own inward-facing plot boundary." % [parcel_number, side])
 				return
-	if expected_gate_total != 48:
+	if expected_gate_total != 72:
 		_fail("The internal plot gate count does not total 48, or an outer-perimeter gate was added.")
 		return
 
@@ -882,7 +882,7 @@ func _run_test_body() -> void:
 	if terrain == null or terrain.mesh == null:
 		_fail("The campus grass terrain did not load.")
 		return
-	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "asphalt_grey_non_plot_with_grass_inside_16_plots":
+	if terrain.get_meta("grass_layout", "") != "grass_inside_plot_footprints_only" or terrain.get_meta("ground_layout", "") != "asphalt_grey_non_plot_with_grass_inside_32_plots":
 		_fail("The campus ground must be black everywhere outside the sixteen plot footprints.")
 		return
 	var grass := campus.get_node_or_null("Campus_Plot_Grass_Clumps") as MultiMeshInstance3D
@@ -905,8 +905,8 @@ func _run_test_body() -> void:
 		_fail("The mobile grass mesh must use the optimized six-blade clump geometry.")
 		return
 	var grass_chunks_root := campus.get_node_or_null("Campus_Plot_Grass_Chunks") as Node3D
-	if grass_chunks_root == null or grass_chunks_root.get_child_count() != 16 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 16:
-		_fail("Grass must be rendered as sixteen independently culled plot chunks, not one campus-wide visible MultiMesh.")
+	if grass_chunks_root == null or grass_chunks_root.get_child_count() != 32 or int(grass_chunks_root.get_meta("chunk_count", 0)) != 32:
+		_fail("Grass must be rendered as thirty-two independently culled plot chunks, not one campus-wide visible MultiMesh.")
 		return
 	var grass_chunk_total := 0
 	for chunk_value in grass_chunks_root.get_children():
@@ -916,7 +916,7 @@ func _run_test_body() -> void:
 			return
 		grass_chunk_total += grass_chunk.multimesh.instance_count
 	if grass_chunk_total != 7600:
-		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the sixteen plot chunks.")
+		_fail("Spatial grass culling must preserve all 7,600 grass clumps across the thirty-two plot chunks.")
 		return
 	var tree_chunks_root := campus.get_node_or_null("Campus_Tree_Visual_Chunks") as Node3D
 	if tree_chunks_root == null or tree_chunks_root.get_child_count() != 8 or int(tree_chunks_root.get_meta("chunk_count", 0)) != 4:
@@ -936,13 +936,13 @@ func _run_test_body() -> void:
 	var old_picket_chunks: Dictionary = construction_manager.get("_old_picket_visual_chunks")
 	var first_post_chunk := old_post_chunks.get(0) as MultiMeshInstance3D
 	var fence_visual_chunks := first_post_chunk.get_parent() as Node3D if is_instance_valid(first_post_chunk) else null
-	if old_post_chunks.size() != 16 or old_picket_chunks.size() != 16 or fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 16:
-		_fail("The wooden fence render must be split into independent post and picket chunks for all sixteen plots.")
+	if old_post_chunks.size() != 32 or old_picket_chunks.size() != 32 or fence_visual_chunks == null or int(fence_visual_chunks.get_meta("chunk_count", 0)) != 32:
+		_fail("The wooden fence render must be split into independent post and picket chunks for all thirty-two plots.")
 		return
 	var chunked_post_count := 0
 	var chunked_picket_count := 0
 	var wooden_chunk_count := 0
-	for plot_index in range(16):
+	for plot_index in range(32)
 		var post_chunk := old_post_chunks.get(plot_index) as MultiMeshInstance3D
 		var picket_chunk := old_picket_chunks.get(plot_index) as MultiMeshInstance3D
 		if not is_instance_valid(post_chunk) or not is_instance_valid(picket_chunk):
@@ -955,8 +955,8 @@ func _run_test_body() -> void:
 				return
 		chunked_post_count += post_chunk.multimesh.instance_count
 		chunked_picket_count += picket_chunk.multimesh.instance_count
-	if wooden_chunk_count != 32:
-		_fail("The wooden fence system must keep exactly two base render chunks for each of the sixteen plots.")
+	if wooden_chunk_count != 64:
+		_fail("The wooden fence system must keep exactly two base render chunks for each of the thirty-two plots.")
 		return
 	if chunked_post_count != int(fences.get_meta("post_count", -1)) or chunked_picket_count != int(fences.get_meta("picket_count", -1)):
 		_fail("Plot-local fence chunks must preserve every wooden post and picket in the aggregate construction buffers.")
@@ -1416,10 +1416,10 @@ func _run_test_body() -> void:
 	if phone_home_view.visible or not explore_app_view.visible or phone_screen_ui.get_meta("active_app") != "Explore":
 		_fail("Tapping the Explore icon did not launch the app inside the phone.")
 		return
-	if campus.find_children("ExploreSectionButton_*", "Button", true, false).size() != 16:
-		_fail("The Explore app must list all sixteen campus plots.")
+	if campus.find_children("ExploreSectionButton_*", "Button", true, false).size() != 32:
+		_fail("The Explore app must list all thirty-two campus plots.")
 		return
-	for section_index in range(16):
+	for section_index in range(32)
 		var section_button := campus.find_child("ExploreSectionButton_%02d" % (section_index + 1), true, false) as Button
 		if section_button == null or int(section_button.get_meta("campus_section_index", -1)) != section_index:
 			_fail("The Explore destination list is missing or has an incorrect section index.")
@@ -1500,7 +1500,7 @@ func _run_test_body() -> void:
 		_fail("The Office shortcut bypassed the locked corporate-office land gate instead of showing the access restriction.")
 		return
 
-	var seventh_gate := property_gates.get_node_or_null("PropertyGate_07_North") as StaticBody3D
+	var seventh_gate := property_gates.get_node_or_null("PropertyGate_07_South") as StaticBody3D
 	var seventh_gate_collision := seventh_gate.get_node_or_null("GateCollision") as CollisionShape3D if is_instance_valid(seventh_gate) else null
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", true, "rented")):
 		_fail("The parcel access API rejected a valid rental access update.")
@@ -1514,10 +1514,10 @@ func _run_test_body() -> void:
 			opened_seventh_gate_count += 1
 			var collision := gate.get_node_or_null("GateCollision") as CollisionShape3D
 			if gate.visible or collision == null or not collision.disabled:
-				_fail("Granting Plot 7 access did not open and disable all of its individual gates.")
+				_fail("Granting Plot 7 access did not open and disable its road-facing gate.")
 				return
-	if opened_seventh_gate_count != 4 or seventh_gate.visible or not seventh_gate_collision.disabled or not bool(seventh_section.get_meta("access_granted", false)) or not seventh_explore_button.text.contains("OPEN"):
-		_fail("Granting Plot 7 access did not open its four gates, disable their colliders, and refresh Explore.")
+	if opened_seventh_gate_count != 1 or seventh_gate.visible or not seventh_gate_collision.disabled or not bool(seventh_section.get_meta("access_granted", false)) or not seventh_explore_button.text.contains("OPEN"):
+		_fail("Granting Plot 7 access did not open its gate, disable its collider, and refresh Explore.")
 		return
 	if not bool(campus.call("set_land_parcel_access", "LAND-07", false, "not_acquired")):
 		_fail("The parcel access API could not re-lock an inactive parcel.")
@@ -1529,10 +1529,10 @@ func _run_test_body() -> void:
 			relocked_seventh_gate_count += 1
 			var collision := gate.get_node_or_null("GateCollision") as CollisionShape3D
 			if not gate.visible or collision == null or collision.disabled:
-				_fail("Re-locking Plot 7 did not restore all four visible blocking gates.")
+				_fail("Re-locking Plot 7 did not restore its visible blocking gate.")
 				return
-	if relocked_seventh_gate_count != 4 or not seventh_gate.visible or seventh_gate_collision.disabled or bool(seventh_section.get_meta("access_granted", true)) or not seventh_explore_button.text.contains("LOCKED"):
-		_fail("Re-locking Plot 7 did not restore its four gates and locked Explore status.")
+	if relocked_seventh_gate_count != 1 or not seventh_gate.visible or seventh_gate_collision.disabled or bool(seventh_section.get_meta("access_granted", true)) or not seventh_explore_button.text.contains("LOCKED"):
+		_fail("Re-locking Plot 7 did not restore its gate and locked Explore status.")
 		return
 	if bool(campus.call("set_land_parcel_access", "LAND-01", false, "not_acquired")):
 		_fail("The campus access API allowed the currently active starter plot to be locked.")
@@ -1603,7 +1603,7 @@ func _run_test_body() -> void:
 		_fail("A rejected pin must not fall back to the campus top-of-screen notification.")
 		return
 
-	player.global_position = Vector3(-300.0, 0.0, 225.0)
+	player.global_position = Vector3(-253.0, 0.0, 225.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	placement_manager.call("_update_carried_flag")
 	if not bool(placement_manager.call("pin_anchor")):
@@ -1614,14 +1614,14 @@ func _run_test_body() -> void:
 		_fail("Pinning the anchor did not calculate all four corners.")
 		return
 	var expected_corner_one: Vector3 = footprint_corners[1]
-	if expected_corner_one.distance_to(Vector3(-310.0, 0.0, 225.0)) > 0.02:
+	if expected_corner_one.distance_to(Vector3(-263.0, 0.0, 225.0)) > 0.02:
 		_fail("The generated footprint does not respect the configured width and camera orientation.")
 		return
-	player.global_position = Vector3(-300.0, 0.0, 223.0)
+	player.global_position = Vector3(-253.0, 0.0, 223.0)
 	if placement_manager.call("get_secondary_flag_action", 0) != "Confirm":
 		_fail("A valid pinned footprint must expose CONFIRM as the secondary flag action.")
 		return
-	player.global_position = Vector3(-300.0, 0.0, 225.0)
+	player.global_position = Vector3(-253.0, 0.0, 225.0)
 	if placement_manager.call("get_anchor_action") != "Pick":
 		_fail("A pinned flag viewed at close range must expose PICK.")
 		return
@@ -1632,7 +1632,7 @@ func _run_test_body() -> void:
 	if not bool(placement_manager.call("pin_anchor")):
 		_fail("The player could not pin the repositioned first flag.")
 		return
-	player.global_position = Vector3(-300.0, 0.0, 223.0)
+	player.global_position = Vector3(-253.0, 0.0, 223.0)
 	if not bool(placement_manager.call("confirm_placement", 0)):
 		_fail("A valid footprint could not be confirmed from a distance.")
 		return
@@ -1663,12 +1663,12 @@ func _run_test_body() -> void:
 		cache = CacheScript.new()
 		cache.name = "SmartCache_Campus_Smoke"
 		root.add_child(cache)
-	var campus_cache_values := {"test_schema": 2, "land_parcel_count": 16, "fence_level": 1}
+	var campus_cache_values := {"test_schema": 3, "land_parcel_count": 32, "fence_level": 1}
 	campus.set("persistent_cache_snapshot", true)
-	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 2)):
+	if not bool(cache.call("save_generated_scene_snapshot", "company-campus-smoke-snapshot", campus, campus_cache_values, 3)):
 		_fail("The generated campus could not be packed into a persistent snapshot.")
 		return
-	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 2, false, ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	var cached_campus_scene: PackedScene = cache.call("load_generated_scene_snapshot", "company-campus-smoke-snapshot", campus_cache_values, 3, false, ResourceLoader.CACHE_MODE_IGNORE_DEEP)
 	if cached_campus_scene == null:
 		_fail("The generated campus snapshot could not be reloaded.")
 		return
@@ -1834,7 +1834,7 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		return false
 	var saved_position := test_player.global_position
 	var saved_yaw := float(campus.get("camera_yaw"))
-	test_player.global_position = Vector3(-300.0, 0.0, 225.0)
+	test_player.global_position = Vector3(-253.0, 0.0, 225.0)
 	campus.set("camera_yaw", -PI * 0.5)
 	campus.call("begin_building_placement", {"building_width_metres": 20.0, "building_depth_metres": 16.0})
 	await process_frame

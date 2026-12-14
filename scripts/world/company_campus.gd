@@ -102,9 +102,11 @@ const CAMPUS_SECTION_SHORT_NAMES := [
 	"Global Business Hub",
 	"Special Projects"
 ]
-const SECTION_COLUMN_CENTERS := [-300.0, -100.0, 100.0, 300.0]
+const CAMPUS_GRID_COLUMNS := 8
+const CAMPUS_GRID_ROWS := 4
+const SECTION_COLUMN_CENTERS := [-253.0, -347.0, -53.0, -147.0, 147.0, 53.0, 347.0, 253.0]
 const SECTION_ROW_CENTERS := [225.0, 75.0, -75.0, -225.0]
-const SECTION_HALF_WIDTH := 94.0
+const SECTION_HALF_WIDTH := 47.0
 const SECTION_HALF_DEPTH := 69.0
 const SECTION_GATE_WIDTH := 8.0
 const INTERNAL_ROAD_WIDTH := 12.0
@@ -125,7 +127,7 @@ const FENCE_UPGRADE_TIER_NAMES := {
 	4: "Premium Architectural Security Fence"
 }
 const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
-const LAND_PARCEL_COUNT := 16
+const LAND_PARCEL_COUNT := 32
 const FENCE_COLLISION_PICKETS_PER_SPAN := 10
 
 @export_storage var land_parcels: Array[Dictionary] = []
@@ -328,6 +330,12 @@ func configure_land_parcels(parcel_values: Array, selected_parcel_id: String) ->
 		ground_construction_manager.call("configure_state", land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
 
 
+func _get_plot_display_name(section_index: int, short_name: bool) -> String:
+	var parent_index := clampi(floori(float(section_index) / 2.0), 0, CAMPUS_SECTION_SHORT_NAMES.size() - 1)
+	var parent_name := CAMPUS_SECTION_SHORT_NAMES[parent_index] if short_name else CAMPUS_SECTION_NAMES[parent_index]
+	var half_name := "EAST" if section_index % 2 == 0 else "WEST"
+	return "%s · %s" % [parent_name, half_name]
+
 func _ensure_default_land_parcels() -> void:
 	var existing_by_id: Dictionary = {}
 	for existing_value in land_parcels:
@@ -379,13 +387,13 @@ func _is_section_accessible(section_index: int) -> bool:
 
 func _get_internal_plot_sides(row_index: int, column_index: int) -> Array[String]:
 	var sides: Array[String] = []
-	if column_index > 0:
+	if column_index % 2 == 1 and column_index > 1:
 		sides.append("west")
-	if column_index < 3:
+	if column_index % 2 == 0 and column_index < CAMPUS_GRID_COLUMNS - 2:
 		sides.append("east")
 	if row_index > 0:
 		sides.append("north")
-	if row_index < 3:
+	if row_index < CAMPUS_GRID_ROWS - 1:
 		sides.append("south")
 	return sides
 
@@ -430,8 +438,8 @@ func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_stat
 				gate_collision.disabled = access_granted
 
 		if matching_gate_count == 0:
-			var row_index := floori(float(section_index) / 4.0)
-			var column_index := section_index % 4
+			var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+			var column_index := section_index % CAMPUS_GRID_COLUMNS
 			var section_center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
 			_create_property_gates_for_parcel(gates_root, section_center, section_index, access_granted)
 		_refresh_property_gate_counts(gates_root)
@@ -447,7 +455,7 @@ func _refresh_explore_section_buttons() -> void:
 		var parcel_id := "LAND-%02d" % (section_index + 1)
 		button.set_meta("property_access", "accessible" if accessible else "locked")
 		button.set_meta("property_id", parcel_id)
-		button.text = "%02d   %s   %s" % [section_index + 1, CAMPUS_SECTION_SHORT_NAMES[section_index], "OPEN" if accessible else "LOCKED"]
+		button.text = "%02d   %s   %s" % [section_index + 1, _get_plot_display_name(section_index, true), "OPEN" if accessible else "LOCKED"]
 		button.tooltip_text = "%s - %s" % [parcel_id, "Access available" if accessible else "Locked: acquire or rent this land"]
 
 
@@ -1549,7 +1557,7 @@ func _build_environment_batched() -> void:
 func _build_terrain_batched() -> void:
 	var terrain := MeshInstance3D.new()
 	terrain.name = "Terrain"
-	terrain.set_meta("ground_layout", "asphalt_grey_non_plot_with_grass_inside_16_plots")
+	terrain.set_meta("ground_layout", "asphalt_grey_non_plot_with_grass_inside_32_plots")
 	terrain.set_meta("grass_layout", "grass_inside_plot_footprints_only")
 	var terrain_mesh := PlaneMesh.new()
 	terrain_mesh.size = Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH)
@@ -1688,11 +1696,11 @@ func _add_plot_ground_surface(section: Node3D) -> void:
 func _build_campus_sections_batched(progress_start: float, progress_end: float) -> void:
 	var section_root := Node3D.new()
 	section_root.name = "Campus_Sections"
-	section_root.set_meta("section_count", CAMPUS_SECTION_NAMES.size())
-	section_root.set_meta("layout", "four_columns_four_rows")
-	section_root.set_meta("grid_columns", 4)
-	section_root.set_meta("grid_rows", 4)
-	section_root.set_meta("property_model", "sixteen_independent_land_parcels")
+	section_root.set_meta("section_count", LAND_PARCEL_COUNT)
+	section_root.set_meta("layout", "eight_columns_four_rows")
+	section_root.set_meta("grid_columns", CAMPUS_GRID_COLUMNS)
+	section_root.set_meta("grid_rows", CAMPUS_GRID_ROWS)
+	section_root.set_meta("property_model", "thirty_two_independent_land_parcels")
 	section_root.set_meta("plot_size_metres", Vector2(SECTION_HALF_WIDTH * 2.0, SECTION_HALF_DEPTH * 2.0))
 	add_child(section_root)
 
@@ -1746,9 +1754,9 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 	var locked_gate_count := 0
 	var segment_index := 0
-	for section_index in range(CAMPUS_SECTION_NAMES.size()):
-		var row_index := floori(float(section_index) / 4.0)
-		var column_index := section_index % 4
+	for section_index in range(LAND_PARCEL_COUNT):
+		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+		var column_index := section_index % CAMPUS_GRID_COLUMNS
 		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
 		var section := Node3D.new()
 		section.name = "Section_%02d" % (section_index + 1)
@@ -1762,7 +1770,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 				break
 		var internal_sides := _get_internal_plot_sides(row_index, column_index)
 		section.set_meta("section_number", section_index + 1)
-		section.set_meta("section_name", CAMPUS_SECTION_NAMES[section_index])
+		section.set_meta("section_name", _get_plot_display_name(section_index, false))
 		section.set_meta("property_id", parcel_id)
 		section.set_meta("is_individual_land_parcel", true)
 		section.set_meta("property_area_square_metres", SECTION_HALF_WIDTH * 2.0 * SECTION_HALF_DEPTH * 2.0)
@@ -1799,7 +1807,7 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 			side_direction = edge_frame["direction"]
 			var edge_basis: Basis = edge_frame["basis"]
 			var outward_normal: Vector3 = edge_frame["outward_normal"]
-			var side_progress_span := (progress_end - progress_start) * 0.55 / float(CAMPUS_SECTION_NAMES.size() * 4)
+			var side_progress_span := (progress_end - progress_start) * 0.55 / float(LAND_PARCEL_COUNT * 4)
 			var side_progress_base := progress_start + float(segment_index) * side_progress_span
 			await _append_fence_side_batched(
 				post_transforms,
@@ -1864,9 +1872,9 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.add_child(fence_visual_chunks)
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var plot_center := Vector3(
-			SECTION_COLUMN_CENTERS[plot_index % 4],
+			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
 			0.0,
-			SECTION_ROW_CENTERS[floori(float(plot_index) / 4.0)]
+			SECTION_ROW_CENTERS[floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))]
 		)
 		_add_fence_plot_visual_chunk(
 			fence_visual_chunks,
@@ -1985,8 +1993,8 @@ func _build_idle_construction_machinery() -> void:
 func _get_machine_parking_positions_by_section() -> Dictionary:
 	var positions_by_section: Dictionary = {}
 	for section_index in range(LAND_PARCEL_COUNT):
-		var column_index := section_index % 4
-		var row_index := floori(float(section_index) / 4.0)
+		var column_index := section_index % CAMPUS_GRID_COLUMNS
+		var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
 		var center := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
 		var east_road_edge := center.x + SECTION_HALF_WIDTH + INTERNAL_ROAD_WIDTH * 0.5
 		var west_road_edge := center.x - SECTION_HALF_WIDTH - INTERNAL_ROAD_WIDTH * 0.5
@@ -2513,8 +2521,8 @@ func _append_gate_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3,
 
 
 func _create_property_gates_for_parcel(gates_root: Node3D, section_center: Vector3, section_index: int, parcel_accessible: bool) -> int:
-	var row_index := floori(float(section_index) / 4.0)
-	var column_index := section_index % 4
+	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+	var column_index := section_index % CAMPUS_GRID_COLUMNS
 	var sides := _get_internal_plot_sides(row_index, column_index)
 	for side in sides:
 		_build_locked_property_gate(gates_root, section_center, section_index, side, parcel_accessible)
@@ -2696,8 +2704,8 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 	for index in range(GRASS_INSTANCE_COUNT):
 		var is_maintained := index < maintained_count
 		var plot_index := rng.randi_range(0, LAND_PARCEL_COUNT - 1)
-		var row_index := floori(float(plot_index) / 4.0)
-		var column_index := plot_index % 4
+		var row_index := floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))
+		var column_index := plot_index % CAMPUS_GRID_COLUMNS
 		var x: float = float(SECTION_COLUMN_CENTERS[column_index]) + rng.randf_range(-SECTION_HALF_WIDTH + 2.0, SECTION_HALF_WIDTH - 2.0)
 		var z: float = float(SECTION_ROW_CENTERS[row_index]) + rng.randf_range(-SECTION_HALF_DEPTH + 2.0, SECTION_HALF_DEPTH - 2.0)
 		plot_safe_instance_count += 1
@@ -2749,9 +2757,9 @@ func _add_grass_instances_batched(progress_start: float, progress_end: float) ->
 
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var center := Vector3(
-			SECTION_COLUMN_CENTERS[plot_index % 4],
+			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
 			0.0,
-			SECTION_ROW_CENTERS[floori(float(plot_index) / 4.0)]
+			SECTION_ROW_CENTERS[floori(float(plot_index) / float(CAMPUS_GRID_COLUMNS))]
 		)
 		var transforms: Array = plot_transforms[plot_index]
 		var colors: Array = plot_colors[plot_index]
@@ -3576,22 +3584,22 @@ func _build_phone_screen_ui_batched(root: Control) -> void:
 	phone_app_views["explore"] = explore_app_view
 	var explore_list: VBoxContainer = explore_page["list"]
 	explore_section_buttons.clear()
-	for section_index in range(CAMPUS_SECTION_NAMES.size()):
+	for section_index in range(LAND_PARCEL_COUNT):
 		var section_button := _create_phone_destination_button(
 			explore_list,
 			"ExploreSectionButton_%02d" % (section_index + 1),
-			"%02d   %s" % [section_index + 1, CAMPUS_SECTION_SHORT_NAMES[section_index]],
+			"%02d   %s" % [section_index + 1, _get_plot_display_name(section_index, true)],
 			"",
 			Callable(self, "_transport_to_campus_section").bind(section_index)
 		)
-		section_button.tooltip_text = CAMPUS_SECTION_NAMES[section_index]
+		section_button.tooltip_text = _get_plot_display_name(section_index, false)
 		section_button.custom_minimum_size.y = 34.0
 		section_button.set_meta("campus_section_index", section_index)
 		section_button.set_meta("property_id", "LAND-%02d" % (section_index + 1))
 		explore_section_buttons.append(section_button)
 		_refresh_explore_section_buttons()
-		if (section_index + 1) % 2 == 0 or section_index + 1 == CAMPUS_SECTION_NAMES.size():
-			setup_progress.emit("Setting up first-person campus controls", 72.0 + 4.0 * float(section_index + 1) / float(CAMPUS_SECTION_NAMES.size()))
+		if (section_index + 1) % 2 == 0 or section_index + 1 == LAND_PARCEL_COUNT:
+			setup_progress.emit("Setting up first-person campus controls", 72.0 + 4.0 * float(section_index + 1) / float(LAND_PARCEL_COUNT))
 			await get_tree().process_frame
 
 	explore_status_label = Label.new()
@@ -3828,14 +3836,14 @@ func _launch_phone_feature_app(app_id: String) -> void:
 
 func _launch_office_shortcut() -> void:
 	_open_phone_app("explore")
-	_transport_to_campus_section(1)
+	_transport_to_campus_section(2)
 
 
 func _launch_explore_app() -> void:
 	_open_phone_app("explore")
 	_refresh_explore_section_buttons()
 	if is_instance_valid(explore_status_label):
-		explore_status_label.text = "LAND-01 is your starter compound. Seven other parcels remain visible and gated."
+		explore_status_label.text = "LAND-01 is your starter compound. 31 other plots remain visible and gated."
 
 
 func _launch_worksite_app() -> void:
@@ -3900,7 +3908,7 @@ func _request_staff_launch(staff_screen_id: String) -> void:
 
 
 func _transport_to_campus_section(section_index: int) -> void:
-	if not is_instance_valid(player) or section_index < 0 or section_index >= CAMPUS_SECTION_NAMES.size():
+	if not is_instance_valid(player) or section_index < 0 or section_index >= LAND_PARCEL_COUNT:
 		return
 	if not _is_section_accessible(section_index):
 		var locked_parcel_id := "LAND-%02d" % (section_index + 1)
@@ -3908,8 +3916,8 @@ func _transport_to_campus_section(section_index: int) -> void:
 		if is_instance_valid(explore_status_label):
 			explore_status_label.text = "ACCESS RESTRICTED: %s is not acquired. Its entrance gate is locked." % locked_parcel_id
 		return
-	var row_index := floori(float(section_index) / 4.0)
-	var column_index := section_index % 4
+	var row_index := floori(float(section_index) / float(CAMPUS_GRID_COLUMNS))
+	var column_index := section_index % CAMPUS_GRID_COLUMNS
 	player.velocity = Vector3.ZERO
 	player.global_position = Vector3(
 		SECTION_COLUMN_CENTERS[column_index],
@@ -3921,7 +3929,7 @@ func _transport_to_campus_section(section_index: int) -> void:
 	set_meta("last_explore_section", section_index + 1)
 	_update_camera()
 	if is_instance_valid(explore_status_label):
-		explore_status_label.text = "Arrived: " + CAMPUS_SECTION_SHORT_NAMES[section_index]
+		explore_status_label.text = "Arrived: " + _get_plot_display_name(section_index, true)
 
 
 func _build_phone_button_icon(button: Button) -> void:

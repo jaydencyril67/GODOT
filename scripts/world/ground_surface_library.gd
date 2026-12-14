@@ -72,7 +72,7 @@ static func is_valid_ground(ground_id: String) -> bool:
 static func get_uv1_scale(ground_id: String) -> Vector3:
 	if ground_id == "asphalt_ground":
 		# Repeat the shared fine-aggregate asphalt tile at a consistent real-world scale.
-		return Vector3(188.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES, 1.0)
+		return Vector3(94.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES, 1.0)
 	if ground_id == "interlock_tiles":
 		return Vector3(INTERLOCK_REPEAT_X, INTERLOCK_REPEAT_Y, 1.0)
 	if ground_id == "concrete_ground":
@@ -301,7 +301,7 @@ static func create_material(ground_id: String) -> StandardMaterial3D:
 			material.roughness = 0.99
 			material.metallic_specular = 0.10
 			material.set_meta("ground_surface_style", ASPHALT_SURFACE_STYLE)
-			material.set_meta("ground_texture_repeat", Vector2(188.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES))
+			material.set_meta("ground_texture_repeat", Vector2(94.0 / ASPHALT_REPEAT_METRES, 138.0 / ASPHALT_REPEAT_METRES))
 			material.set_meta("ground_render_strategy", "single_plane_tileable_256px_mipmapped_texture")
 		"concrete_ground":
 			material.roughness = 0.98

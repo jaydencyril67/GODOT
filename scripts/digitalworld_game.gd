@@ -63,7 +63,7 @@ const BuildingConstructionScheduleScript = preload("res://scripts/world/building
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 # Bump a scope version whenever its generated scene structure changes.
-const CAMPUS_SNAPSHOT_VERSION := 4
+const CAMPUS_SNAPSHOT_VERSION := 5
 const PHONE_WORKSITE_SNAPSHOT_VERSION := 3
 const PROCESSOR_WORKSITE_SNAPSHOT_VERSION := 3
 const CAMERA_WORKSITE_SNAPSHOT_VERSION := 3
@@ -374,9 +374,9 @@ func _campus_snapshot_values() -> Dictionary:
 	# be regenerated merely because those values changed.
 	return {
 		"schema": CAMPUS_SNAPSHOT_VERSION,
-		"layout": "campus-16-parcel-world-v1",
+		"layout": "campus-32-parcel-world-v2",
 		"dimensions": Vector2(800.0, 600.0),
-		"land_parcel_count": 16
+		"land_parcel_count": 32
 	}
 
 
@@ -627,28 +627,89 @@ func _cancel_pending_authenticated_action() -> void:
 
 func _normalize_land_parcel_state() -> void:
 	var saved_parcels: Variant = career.get("land_parcels", [])
-	var parcels_by_id: Dictionary = {}
+	var saved_by_id: Dictionary = {}
 	if saved_parcels is Array:
 		for saved_value in saved_parcels:
-			if not (saved_value is Dictionary):
-				continue
-			var saved_parcel: Dictionary = saved_value
-			var saved_id := str(saved_parcel.get("id", ""))
-			if saved_id.begins_with("LAND-"):
-				parcels_by_id[saved_id] = saved_parcel.duplicate(true)
+			if saved_value is Dictionary:
+				var saved_parcel: Dictionary = saved_value
+				var saved_id := str(saved_parcel.get("id", ""))
+				if saved_id.begins_with("LAND-"):
+					saved_by_id[saved_id] = saved_parcel.duplicate(true)
+
+	var has_32_plot_schema := false
+	for saved_id in saved_by_id.keys():
+		if int(str(saved_id).get_slice("-", 1)) > 16:
+			has_32_plot_schema = true
+			break
+
+	var parcels_by_id: Dictionary = {}
+	if has_32_plot_schema:
+		parcels_by_id = saved_by_id.duplicate(true)
+	else:
+		for old_number in range(1, 17):
+			var old_value: Variant = saved_by_id.get("LAND-%02d" % old_number, {})
+			var old_parcel: Dictionary = old_value.duplicate(true) if old_value is Dictionary else {}
+			for child_number in [old_number * 2 - 1, old_number * 2]:
+				var child_id := "LAND-%02d" % child_number
+				var child_parcel: Dictionary = old_parcel.duplicate(true)
+				child_parcel["id"] = child_id
+				child_parcel["section_index"] = child_number - 1
+				parcels_by_id[child_id] = child_parcel
+
+		var old_active_id := str(career.get("active_land_parcel_id", "LAND-01"))
+		var old_active_number := clampi(int(old_active_id.get_slice("-", 1)), 1, 16)
+		career["active_land_parcel_id"] = "LAND-%02d" % (old_active_number * 2 - 1)
+
+		var old_fence_index := int(career.get("fence_section_index", 0))
+		career["fence_section_index"] = clampi(old_fence_index * 2, 0, 31)
+		var pending_fence_value: Variant = career.get("pending_fence_upgrade", {})
+		if pending_fence_value is Dictionary and not pending_fence_value.is_empty():
+			var pending_fence: Dictionary = pending_fence_value.duplicate(true)
+			pending_fence["section_index"] = clampi(int(pending_fence.get("section_index", old_fence_index)) * 2, 0, 31)
+			career["pending_fence_upgrade"] = pending_fence
+
+		var old_gate_value: Variant = career.get("owned_plot_gates", {})
+		if old_gate_value is Dictionary:
+			var old_gate_map: Dictionary = old_gate_value
+			var migrated_gate_map: Dictionary = {}
+			for old_key in old_gate_map.keys():
+				var old_number := clampi(int(str(old_key).get_slice("-", 1)), 1, 16)
+				migrated_gate_map["LAND-%02d" % (old_number * 2 - 1)] = old_gate_map[old_key]
+				migrated_gate_map["LAND-%02d" % (old_number * 2)] = old_gate_map[old_key]
+			career["owned_plot_gates"] = migrated_gate_map
+
+		var pending_owned_value: Variant = career.get("pending_owned_plot_gate", {})
+		if pending_owned_value is Dictionary and not pending_owned_value.is_empty():
+			var pending_owned: Dictionary = pending_owned_value.duplicate(true)
+			var old_plot_id := str(pending_owned.get("plot_id", "LAND-01"))
+			var old_number := clampi(int(old_plot_id.get_slice("-", 1)), 1, 16)
+			var migrated_plot_id := "LAND-%02d" % (old_number * 2 - 1)
+			pending_owned["plot_id"] = migrated_plot_id
+			pending_owned["entrance_count"] = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(migrated_plot_id)
+			career["pending_owned_plot_gate"] = pending_owned
+
+		var pending_ground_value: Variant = career.get("pending_ground_upgrade", {})
+		if pending_ground_value is Dictionary and not pending_ground_value.is_empty():
+			var pending_ground: Dictionary = pending_ground_value.duplicate(true)
+			var old_ground_id := str(pending_ground.get("plot_id", ""))
+			if old_ground_id.begins_with("LAND-"):
+				var old_ground_number := clampi(int(old_ground_id.get_slice("-", 1)), 1, 16)
+				pending_ground["plot_id"] = "LAND-%02d" % (old_ground_number * 2 - 1)
+				career["pending_ground_upgrade"] = pending_ground
 
 	var normalized_parcels: Array[Dictionary] = []
-	for section_index in range(16):
+	for section_index in range(32):
 		var parcel_id := "LAND-%02d" % (section_index + 1)
 		var parcel_value: Variant = parcels_by_id.get(parcel_id, {})
 		var parcel: Dictionary = parcel_value.duplicate(true) if parcel_value is Dictionary else {}
-		var default_tenure := "starter_access" if section_index == 0 else "not_acquired"
+		var is_starter := section_index == 0
+		var default_tenure := "starter_access" if is_starter else "not_acquired"
 		var tenure_status := str(parcel.get("tenure_status", default_tenure))
-		var access_granted := bool(parcel.get("access_granted", section_index == 0))
+		var access_granted := bool(parcel.get("access_granted", is_starter))
 		if tenure_status in ["starter_access", "owned", "rented"]:
 			access_granted = true
 		if not parcels_by_id.has(parcel_id):
-			access_granted = section_index == 0
+			access_granted = is_starter
 			tenure_status = default_tenure
 		var ground_type := str(parcel.get("ground_type", "natural_grass"))
 		if not _get_ground_surface_library_script().is_valid_ground(ground_type):
@@ -684,7 +745,6 @@ func _normalize_land_parcel_state() -> void:
 		career["pending_ground_upgrade"] = {}
 	career.erase("owned_security_buildings")
 	career.erase("pending_security_building")
-
 
 func set_land_parcel_access(parcel_id: String, access_granted: bool, tenure_status: String = "owned") -> bool:
 	# Central write path for future purchase/rental systems. Save the updated
@@ -1692,7 +1752,7 @@ func _advance_fence_upgrade_schedule() -> void:
 	var previous_section_index := int(career.get("fence_section_index", 0))
 	var previous_pending_value: Variant = career.get("pending_fence_upgrade", {})
 	var previous_pending: Dictionary = previous_pending_value.duplicate(true) if previous_pending_value is Dictionary else {}
-	var completed_section_index := clampi(int(previous_pending.get("section_index", previous_section_index)), 0, 15)
+	var completed_section_index := clampi(int(previous_pending.get("section_index", previous_section_index)), 0, 31)
 	career["fence_level"] = target_level
 	career["fence_section_index"] = completed_section_index
 	career["pending_fence_upgrade"] = {}
