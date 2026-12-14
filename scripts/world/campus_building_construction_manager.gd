@@ -124,9 +124,37 @@ func _get_project_yaw(project: Dictionary) -> float:
 
 
 func _get_project_frame_yaw(project: Dictionary) -> float:
-	# Placement width is Vector3(sin(yaw), 0, -cos(yaw)); rotate local +X
-	# onto that axis so all local X/Z footprint edges match the four pinned flags.
+	var corners_value: Variant = project.get("pinned_footprint_corners", [])
+	if corners_value is Array and corners_value.size() >= 2:
+		var first_value: Variant = corners_value[0]
+		var second_value: Variant = corners_value[1]
+		if first_value is Dictionary and second_value is Dictionary:
+			var width_axis := Vector3(
+				float(second_value.get("x", 0.0)) - float(first_value.get("x", 0.0)),
+				0.0,
+				float(second_value.get("z", 0.0)) - float(first_value.get("z", 0.0))
+			)
+			if width_axis.length_squared() > 0.001:
+				return atan2(-width_axis.z, width_axis.x)
+	# Legacy projects did not persist the individual corners.
 	return PI * 0.5 - _get_project_yaw(project)
+
+
+func _get_project_depth_scale(project: Dictionary) -> float:
+	var corners_value: Variant = project.get("pinned_footprint_corners", [])
+	if corners_value is Array and corners_value.size() >= 3:
+		var first_value: Variant = corners_value[0]
+		var depth_value: Variant = corners_value[2]
+		if first_value is Dictionary and depth_value is Dictionary:
+			var depth_axis := Vector3(
+				float(depth_value.get("x", 0.0)) - float(first_value.get("x", 0.0)),
+				0.0,
+				float(depth_value.get("z", 0.0)) - float(first_value.get("z", 0.0))
+			)
+			if depth_axis.length_squared() > 0.001:
+				var expected_local_depth := Vector3(sin(_get_project_frame_yaw(project)), 0.0, cos(_get_project_frame_yaw(project)))
+				return -1.0 if expected_local_depth.dot(depth_axis) < 0.0 else 1.0
+	return -1.0 if float(project.get("depth_direction_sign", 1.0)) < 0.0 else 1.0
 
 
 func _ensure_active_construction(project: Dictionary) -> bool:
@@ -154,7 +182,9 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	construction_root.name = "Construction_Skeleton_" + _get_project_suffix(project_id)
 	construction_root.position = _get_project_position(project)
 	construction_root.rotation.y = _get_project_frame_yaw(project)
+	construction_root.scale.z = _get_project_depth_scale(project)
 	construction_root.set_meta("pinned_flag_footprint_alignment", true)
+	construction_root.set_meta("pinned_depth_direction_scale", construction_root.scale.z)
 	construction_root.set_meta("placement_camera_yaw", _get_project_yaw(project))
 	construction_root.set_meta("frame_orientation_yaw", construction_root.rotation.y)
 	construction_root.set_meta("building_construction_project_id", project_id)
@@ -222,7 +252,9 @@ func _ensure_completed_building(project: Dictionary) -> bool:
 	finished_building.name = "CampusBuilding_" + _get_project_suffix(project_id)
 	finished_building.position = _get_project_position(project)
 	finished_building.rotation.y = _get_project_frame_yaw(project)
+	finished_building.scale.z = _get_project_depth_scale(project)
 	finished_building.set_meta("pinned_flag_footprint_alignment", true)
+	finished_building.set_meta("pinned_depth_direction_scale", finished_building.scale.z)
 	finished_building.set_meta("placement_camera_yaw", _get_project_yaw(project))
 	finished_building.set_meta("frame_orientation_yaw", finished_building.rotation.y)
 	finished_building.set_meta("campus_completed_building", true)
