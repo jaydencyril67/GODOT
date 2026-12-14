@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _run_test() -> void:
 	await _run_test_body()
 	# Smoke tests create a large number of render and physics instances. Free
-	# the test roots synchronously so their children unregister before exit.
+	# both campus roots and wait for their dependent managers to unregister before exit.
 	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke", "SmartCache_Campus_Smoke"]:
 		var leftover := root.get_node_or_null(node_name)
 		if is_instance_valid(leftover):
