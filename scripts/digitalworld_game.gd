@@ -24,7 +24,7 @@ const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owne
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
-const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 8.0
+const ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS := 60.0
 const ACCOUNT_SPINNER_FRAMES: Array[String] = ["◴", "◷", "◶", "◵"]
 const STARTING_COMPANY_BALANCE := 900000000.0
 const FENCE_UPGRADE_FULL_COSTS := {
@@ -1870,10 +1870,10 @@ func _set_account_detection_state(state: String) -> void:
 			modal.show_notice("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
 		"offline", "offline_authenticated":
 			account_detection_spinner_label = null
-			var message := "Connect to the Internet. Account detection will retry automatically."
+			var message := "Digital World could not reach its online service. Your device may still have Internet access. The game will retry automatically."
 			if state == "offline_authenticated":
-				message = "Internet connection lost. Logged in as %s. Reconnect to restore cloud services." % str(api_client.user_email)
-			modal.show_notice("CONNECTION UNAVAILABLE", message)
+				message = "Digital World cloud services are temporarily unreachable. Logged in as %s. Your saved session remains on this device." % str(api_client.user_email)
+			modal.show_notice("SERVER UNAVAILABLE", message)
 		"restored":
 			var content := VBoxContainer.new()
 			var detail := Label.new()
