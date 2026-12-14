@@ -194,6 +194,7 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/tests/world_globe_smoke.gd",
     ),
     "company-campus-smoke": (
+        "scripts/core/digital_world_cache.gd",
         "scripts/world/company_campus.gd",
         "scripts/world/campus_building_placement_manager.gd",
         "scripts/world/campus_joystick.gd",
@@ -418,7 +419,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/core/digital_world_cache.gd"],
-            {"smart-cache-manager-smoke"},
+            {"smart-cache-manager-smoke", "company-campus-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
