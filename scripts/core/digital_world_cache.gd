@@ -112,7 +112,10 @@ func _encode_generated_scene_node_references(value: Variant, root: Node) -> Dict
 	if value is Node:
 		var target := value as Node
 		if target == root or root.is_ancestor_of(target):
-			return {"encoded": {"__digital_world_node_path__": str(root.get_path_to(target))}, "contains_nodes": true}
+			var relative_path := _generated_scene_relative_node_path(root, target)
+			if not relative_path.is_empty():
+				return {"encoded": {"__digital_world_node_path__": relative_path}, "contains_nodes": true}
+		return {"encoded": null, "contains_nodes": true}
 		return {"encoded": null, "contains_nodes": true}
 	if value is Array:
 		var encoded_array: Array = []
