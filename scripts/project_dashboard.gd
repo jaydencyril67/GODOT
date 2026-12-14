@@ -9,6 +9,7 @@ signal ground_upgrade_requested(ground_id: String, cost: int, duration_days: int
 signal building_creation_requested(configuration: Dictionary)
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
+const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const GroundSurfaceLibraryScript = preload("res://scripts/world/ground_surface_library.gd")
 const BuildingWorksiteScene = preload("res://scenes/building_worksite.tscn")
 const ConfirmModalScript = preload("res://scripts/ui/digitalworld_confirm_modal.gd")
@@ -816,6 +817,8 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var action_text := ""
 		var action_enabled := false
 		var gate_duration_days := int(selected_design.get("duration_days", 0))
+		var gate_entrance_count := maxi(1, OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(active_plot_id))
+		var gate_total_price := int(selected_design.get("price", 0)) * gate_entrance_count
 
 		if is_ground_design:
 			var ground_price := int(selected_design.get("price", 0))
@@ -847,7 +850,6 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				action_text = "UPGRADE GROUND"
 				action_enabled = ground_price > 0 and ground_duration_days > 0
 		elif is_gate_design:
-			var gate_price := int(selected_design.get("price", 0))
 			var installed_gate_id := str(owned_plot_gates.get(active_plot_id, ""))
 			var pending_plot_id := str(pending_owned_plot_gate.get("plot_id", ""))
 			if not pending_owned_plot_gate.is_empty():
@@ -856,21 +858,22 @@ func _show_catalogue_worksite(category_id: String) -> void:
 					var progress_percent := clampi(int(pending_owned_plot_gate.get("construction_progress_percent", 0)), 0, 100)
 					var days_remaining := maxf(float(pending_owned_plot_gate.get("construction_days_remaining", gate_duration_days)), 0.0)
 					var display_days_remaining := floorf(days_remaining * 10.0 + 0.5) / 10.0
-					cost_text = "%s INSTALLATION · %d%% · %.1f DAYS LEFT" % [pending_design_name, progress_percent, display_days_remaining]
+					var pending_entrance_count := maxi(1, int(pending_owned_plot_gate.get("entrance_count", gate_entrance_count)))
+					cost_text = "%s · %d ENTRANCES · %d%% · %.1f DAYS LEFT" % [pending_design_name, pending_entrance_count, progress_percent, display_days_remaining]
 					action_text = "GATE INSTALLATION IN PROGRESS"
 				elif installed_gate_id == design_id:
-					cost_text = "INSTALLED ON THIS PLOT"
-					action_text = "CURRENT PLOT GATE"
+					cost_text = "INSTALLED AT ALL %d ENTRANCES" % gate_entrance_count
+					action_text = "CURRENT PLOT GATES"
 				else:
 					cost_text = "ANOTHER PLOT GATE INSTALLATION IS IN PROGRESS"
 					action_text = "ANOTHER INSTALLATION IS PENDING"
 			elif installed_gate_id == design_id:
-				cost_text = "INSTALLED ON THIS PLOT"
-				action_text = "CURRENT PLOT GATE"
+				cost_text = "INSTALLED AT ALL %d ENTRANCES" % gate_entrance_count
+				action_text = "CURRENT PLOT GATES"
 			else:
-				cost_text = "PURCHASE PRICE  " + _format_upgrade_cost(gate_price) + "  ·  INSTALLATION " + str(gate_duration_days) + " DAYS"
-				action_text = "PURCHASE GATE"
-				action_enabled = gate_price > 0 and gate_duration_days > 0
+				cost_text = "TOTAL PLOT COST  " + _format_upgrade_cost(gate_total_price) + "  ·  " + str(gate_entrance_count) + " GATES  ·  " + _format_upgrade_cost(int(selected_design.get("price", 0))) + " EACH  ·  " + str(gate_duration_days) + " DAYS"
+				action_text = "UPGRADE ALL GATES"
+				action_enabled = gate_total_price > 0 and gate_duration_days > 0
 		else:
 			upgrade_cost = int(selected_design.get("upgrade_cost", 0))
 			cost_text = "CURRENTLY INSTALLED" if design_number == current_fence_level else "FULL UPGRADE COST  " + _format_upgrade_cost(upgrade_cost)
@@ -927,7 +930,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 			if is_ground_design:
 				upgrade_button.pressed.connect(_emit_ground_upgrade_request.bind(design_id, int(selected_design.get("price", 0)), int(selected_design.get("duration_days", 0)), active_plot_id))
 			elif is_gate_design:
-				upgrade_button.pressed.connect(_emit_gate_purchase_request.bind(design_id, int(selected_design.get("price", 0)), gate_duration_days, active_plot_id))
+				upgrade_button.pressed.connect(_emit_gate_purchase_request.bind(design_id, gate_total_price, gate_duration_days, active_plot_id))
 			else:
 				upgrade_button.pressed.connect(_emit_fence_upgrade_request.bind(design_number, upgrade_cost))
 		details.add_child(upgrade_button)

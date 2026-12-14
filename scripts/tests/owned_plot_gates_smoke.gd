@@ -89,6 +89,14 @@ func _run_test() -> void:
 	if str(installed_gate.get_meta("entrance_side", "")) != "east" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("The starter property gate must face the road and preserve the open player passage.")
 		return
+	var starter_gates: Array = manager.call("get_plot_gates", "LAND-01")
+	var second_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
+	if starter_gates.size() != 2 or second_gate == null or str(second_gate.get_meta("entrance_side", "")) != "south" or str(second_gate.get_meta("gate_id", "")) != "LAND-01:south" or second_gate.global_position.distance_to(Vector3(-300.0, 0.0, 156.0)) > 0.01:
+		_fail("The starter plot must register both its east and south entrances as separately identified physical gates.")
+		return
+	if int(manager.get_meta("installed_entrance_gate_count", 0)) != 2:
+		_fail("Installed entrance gate totals must count physical gates, not only plot records.")
+		return
 	var gate_collision_shapes := installed_gate.find_children("*", "CollisionShape3D", true, false)
 	var leaf_collision_shapes: Array[CollisionShape3D] = []
 	for gate_child in installed_gate.get_children():
@@ -129,6 +137,9 @@ func _run_test() -> void:
 	if int(manager.call("get_expected_worker_count")) != 3:
 		_fail("Gate installation must use exactly three construction workers.")
 		return
+	if GateConstructionManagerScript.get_plot_entrance_count("LAND-01") != 2 or GateConstructionManagerScript.get_plot_entrance_count("LAND-06") != 4:
+		_fail("Every plot must expose its complete one-to-four internal entrance count.")
+		return
 	var entrance: Dictionary = manager.call("get_plot_entrance_transform", "LAND-01")
 	var entrance_position: Vector3 = entrance.get("position", Vector3.ZERO)
 	if str(entrance.get("side", "")) != "east" or entrance_position.distance_to(Vector3(-206.0, 0.0, 225.0)) > 0.01:
@@ -160,6 +171,9 @@ func _run_test() -> void:
 		return
 	if str(installed_gate.get_meta("gate_state", "")) != "closed" or bool(installed_gate.get_meta("gate_passage_clear", true)):
 		_fail("Closing the campus gate must complete the physical closed state and block the entrance.")
+		return
+	if str(second_gate.get_meta("gate_state", "")) != "open" or not bool(second_gate.get_meta("gate_passage_clear", false)):
+		_fail("Closing one entrance must never close or block another entrance on the same plot.")
 		return
 	if left_gate_pivot == null or right_gate_pivot == null or not is_zero_approx(left_gate_pivot.rotation.y) or not is_zero_approx(right_gate_pivot.rotation.y):
 		_fail("Both gate leaves must rotate smoothly back onto their closed hinge alignment.")
@@ -193,6 +207,40 @@ func _run_test() -> void:
 	if str(front_gate_target.get_meta("interaction_action", "")) != "Close":
 		_fail("An open gate must restore Close as the next contextual player action.")
 		return
+	var second_gate_collisions: Array = []
+	for second_collision in second_gate.get_children():
+		var second_shape := second_collision as CollisionShape3D
+		if is_instance_valid(second_shape) and bool(second_shape.get_meta("gate_leaf_collision", false)):
+			second_gate_collisions.append(second_shape)
+	if second_gate_collisions.size() != 2 or str(manager.call("get_gate_interaction_action", second_gate)) != "Close":
+		_fail("The second entrance must have its own leaf physics and contextual Open/Close state.")
+		return
+	if not bool(manager.call("toggle_gate", second_gate)):
+		_fail("The second entrance could not be operated independently.")
+		return
+	await create_timer(0.75).timeout
+	await process_frame
+	await physics_frame
+	if str(second_gate.get_meta("gate_state", "")) != "closed" or str(installed_gate.get_meta("gate_state", "")) != "open":
+		_fail("Operating the second entrance must not alter the first entrance's open state.")
+		return
+	var second_closed_mismatch := _get_gate_leaf_physics_mismatch(second_gate_collisions)
+	if not second_closed_mismatch.is_empty():
+		_fail("The second entrance leaf colliders did not follow its hinge transition: " + second_closed_mismatch)
+		return
+	if not bool(manager.call("toggle_gate", second_gate)):
+		_fail("The second entrance could not be reopened independently.")
+		return
+	await create_timer(0.75).timeout
+	await process_frame
+	await physics_frame
+	if str(second_gate.get_meta("gate_state", "")) != "open" or str(installed_gate.get_meta("gate_state", "")) != "open":
+		_fail("Both entrances must remain independently operable after their separate transitions.")
+		return
+	var second_open_mismatch := _get_gate_leaf_physics_mismatch(second_gate_collisions)
+	if not second_open_mismatch.is_empty():
+		_fail("The second entrance leaf colliders did not follow its opening transition: " + second_open_mismatch)
+		return
 
 	manager.set("_pending", {
 		"plot_id":"LAND-01",
@@ -205,8 +253,10 @@ func _run_test() -> void:
 	var staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
 	var staged_model := staged_gate.get_node_or_null("GateModel_standard") as Node3D if staged_gate != null else null
 	var staged_foundation := staged_model.find_child("LeftFoundation", true, false) as MeshInstance3D if staged_model != null else null
-	if staged_model == null or staged_foundation == null or staged_foundation.visible:
-		_fail("A new gate must begin as an empty site instead of appearing as a completed model.")
+	var second_staged_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
+	var second_staged_model := second_staged_gate.get_node_or_null("GateModel_standard") as Node3D if second_staged_gate != null else null
+	if staged_model == null or staged_foundation == null or staged_foundation.visible or second_staged_model == null or int(second_staged_gate.get_meta("gate_assembly_stage", -1)) != int(staged_gate.get_meta("gate_assembly_stage", -2)):
+		_fail("Every entrance must begin and advance through the same progressive construction stages.")
 		return
 	var profiles: Array[Dictionary] = FenceWorkerProfilesScript.get_profiles()
 	for worker_index in range(3):
@@ -218,8 +268,8 @@ func _run_test() -> void:
 		manager.call("_create_worker_actor", mock_human, profile, worker_index)
 	manager.call("_assign_workers_to_gate")
 	manager.call("_sync_worker_presence")
-	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 3:
-		_fail("Gate construction must retain its three separate construction-site set-dressing stations.")
+	if not bool(manager.get_meta("gate_worksite_enabled", false)) or int(manager.get_meta("gate_worksite_station_count", 0)) != 6 or int(manager.get_meta("gate_worksite_entrance_count", 0)) != 2:
+		_fail("Every entrance must receive its own construction site and supply stations.")
 		return
 	await physics_frame
 	await process_frame
@@ -344,8 +394,9 @@ func _run_test() -> void:
 	manager.call("configure_state", {"LAND-01":"premium"}, {}, 1577836800.0 + 15.0 * 86400.0)
 	await process_frame
 	var updated_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01") as StaticBody3D
-	if updated_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium":
-		_fail("Completed gate replacement did not install the selected 3D design on the owned plot.")
+	var updated_second_gate := asset_root.get_node_or_null("OwnedPlotGate_LAND-01_South") as StaticBody3D
+	if updated_gate == null or updated_second_gate == null or str(updated_gate.get_meta("gate_design_id", "")) != "premium" or str(updated_second_gate.get_meta("gate_design_id", "")) != "premium":
+		_fail("Completed gate replacement did not install the selected 3D design at every entrance on the owned plot.")
 		return
 	var completed_snapshot: Dictionary = manager.call("get_construction_snapshot")
 	if int(completed_snapshot.get("worker_count", -1)) != 0:

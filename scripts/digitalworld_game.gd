@@ -20,6 +20,7 @@ const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.
 const APIClientScript = preload("res://scripts/network/api_client.gd")
 const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engine.gd")
 const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
+const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
@@ -918,8 +919,10 @@ func _open_project_from_campus() -> void:
 
 func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match a configured Utilities catalogue item.")
+	var entrance_count := OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
+	var expected_total_cost := int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match the configured per-entrance catalogue price and entrance count for this plot.")
 		return
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
@@ -935,14 +938,16 @@ func _on_gate_purchase_requested(design_id: String, requested_cost: int, request
 	var remaining_balance := balance - float(requested_cost)
 	_show_confirmation(
 		"CONFIRM ENTRANCE GATE PAYMENT",
-		"Commission %s for %s?\n\nFull one-time gate cost: %s\nInstallation duration: %d in-game days\nAvailable balance: %s\nBalance after payment: %s\n\nConfirming records the payment and starts construction at %s. Three construction workers will be present during installation. No construction machines are used for gate installation." % [
+		"Commission %s for all %d entrances on %s?\n\nPrice per entrance gate: %s\nTotal plot gate cost: %s\nInstallation duration: %d in-game days for all entrances together\nAvailable balance: %s\nBalance after payment: %s\n\nAll %d gates will be upgraded together. Three construction workers will be distributed across the entrances during installation. No construction machines are used for gate installation." % [
 			str(design.get("name", "Selected Gate")),
+			entrance_count,
 			plot_id,
+			_format_balance(float(design.get("price", 0))),
 			_format_balance(float(requested_cost)),
 			requested_duration_days,
 			_format_balance(balance),
 			_format_balance(remaining_balance),
-			plot_id
+			entrance_count
 		],
 		"CONFIRM PAYMENT",
 		Callable(self, "_complete_gate_purchase_payment").bind(design_id, requested_cost, requested_duration_days, plot_id)
@@ -961,8 +966,10 @@ func _career_plot_is_accessible(plot_id: String) -> bool:
 
 func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
-	if design.is_empty() or int(design.get("price", -1)) != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("PAYMENT CANCELLED", "The selected gate is no longer valid. No money was deducted.")
+	var entrance_count := OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
+	var expected_total_cost := int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
+		_show_notice("PAYMENT CANCELLED", "The selected gate, entrance count or combined plot price is no longer valid. No money was deducted.")
 		return
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
@@ -987,6 +994,8 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 		"design_id": design_id,
 		"design_name": str(design.get("name", "Selected Gate")),
 		"cost": requested_cost,
+		"cost_per_gate": int(design.get("price", 0)),
+		"entrance_count": entrance_count,
 		"duration_days": requested_duration_days,
 		"status": "installation_in_progress",
 		"construction_phase": "installation",
@@ -1010,9 +1019,10 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 	_refresh_owned_gate_installation_state()
 	_show_notice(
 		"GATE PAYMENT CONFIRMED",
-		"%s has been paid in full for %s. Installation has started and will take %d in-game days. Three workers will be present at the entrance; no machines are used." % [
+		"%s has been paid in full for %d entrance gates on %s. All entrances will be installed together over %d in-game days. Three workers will be distributed across the gate sites; no machines are used." % [
 			_format_balance(float(requested_cost)),
-			str(design.get("name", "the selected gate")),
+			entrance_count,
+			plot_id,
 			requested_duration_days
 		]
 	)
@@ -1078,8 +1088,9 @@ func _advance_owned_plot_gate_schedule() -> void:
 	_refresh_owned_gate_installation_state()
 	_show_notice(
 		"ENTRANCE GATE COMPLETED",
-		"%s is now installed at %s. The three-person installation crew has left the campus." % [
+		"%s is now installed across all %d entrances on %s. The three-person installation crew has left the campus." % [
 			str(pending.get("design_name", "Your new gate")),
+			maxi(1, int(pending.get("entrance_count", OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(str(pending.get("plot_id", "LAND-01")))))),
 			str(pending.get("plot_id", "your plot"))
 		]
 	)

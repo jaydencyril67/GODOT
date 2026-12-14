@@ -27,6 +27,9 @@ var _workers_loading := false
 var _workers_failed := false
 var _active_plot_id := ""
 var _gate_roots: Dictionary = {}
+var _construction_gate_bodies: Dictionary = {}
+var _construction_gate_models: Dictionary = {}
+var _gate_worksite_roots: Dictionary = {}
 var _construction_gate_body: StaticBody3D
 var _construction_gate_model: Node3D
 var _gate_worksite_root: Node3D
@@ -112,6 +115,8 @@ func get_construction_snapshot() -> Dictionary:
 		"workers_loading": _workers_loading,
 		"workers_failed": _workers_failed,
 		"machinery_count": 0,
+		"entrance_count": get_plot_entrance_count(str(_pending.get("plot_id", ""))) if not _pending.is_empty() else 0,
+		"gate_count": _construction_gate_bodies.size(),
 		"assembly_stage": GateAssetsScript.get_assembly_stage(_get_progress_ratio())
 	}
 
@@ -120,46 +125,78 @@ func get_expected_worker_count() -> int:
 	return EXPECTED_WORKER_COUNT
 
 
-func get_plot_entrance_transform(plot_id: String) -> Dictionary:
+static func get_plot_entrance_sides(plot_id: String) -> Array[String]:
+	var section_number := int(plot_id.get_slice("-", 1)) if plot_id.begins_with("LAND-") else 1
+	var section_index := clampi(section_number - 1, 0, 15)
+	var column_index := section_index % 4
+	var row_index := floori(float(section_index) / 4.0)
+	var sides: Array[String] = []
+	# Preserve the former primary entrance first, then include every internal side.
+	var primary_side := "east" if column_index < 3 else ("west" if column_index > 0 else ("south" if row_index < 3 else "north"))
+	for side in ["west", "east", "north", "south"]:
+		var internal_side := (side == "west" and column_index > 0) or (side == "east" and column_index < 3) or (side == "north" and row_index > 0) or (side == "south" and row_index < 3)
+		if internal_side:
+			sides.append(side)
+	if sides.has(primary_side):
+		sides.erase(primary_side)
+		sides.push_front(primary_side)
+	return sides
+
+
+static func get_plot_entrance_count(plot_id: String) -> int:
+	return get_plot_entrance_sides(plot_id).size()
+
+
+func get_plot_entrance_transforms(plot_id: String) -> Array[Dictionary]:
 	var section_number := int(plot_id.get_slice("-", 1)) if plot_id.begins_with("LAND-") else 1
 	var section_index := clampi(section_number - 1, 0, 15)
 	var column_index := section_index % 4
 	var row_index := floori(float(section_index) / 4.0)
 	var centre := Vector3(SECTION_COLUMN_CENTERS[column_index], 0.0, SECTION_ROW_CENTERS[row_index])
-	var side := "east" if column_index < 3 else ("west" if column_index > 0 else ("south" if row_index < 3 else "north"))
-	var offset := Vector3.ZERO
-	var yaw := 0.0
-	var outward := Vector3.ZERO
-	var tangent := Vector3.ZERO
-	match side:
-		"east":
-			offset = Vector3(SECTION_HALF_WIDTH, 0.0, 0.0)
-			yaw = PI * 0.5
-			outward = Vector3.RIGHT
-			tangent = Vector3.BACK
-		"west":
-			offset = Vector3(-SECTION_HALF_WIDTH, 0.0, 0.0)
-			yaw = -PI * 0.5
-			outward = Vector3.LEFT
-			tangent = Vector3.FORWARD
-		"south":
-			offset = Vector3(0.0, 0.0, -SECTION_HALF_DEPTH)
-			yaw = PI
-			outward = Vector3.BACK
-			tangent = Vector3.RIGHT
-		"north":
-			offset = Vector3(0.0, 0.0, SECTION_HALF_DEPTH)
-			yaw = 0.0
-			outward = Vector3.FORWARD
-			tangent = Vector3.RIGHT
-	return {
-		"position": centre + offset,
-		"rotation_y": yaw,
-		"side": side,
-		"outward": outward,
-		"tangent": tangent,
-		"section_index": section_index
-	}
+	var frames: Array[Dictionary] = []
+	for side in get_plot_entrance_sides(plot_id):
+		var offset := Vector3.ZERO
+		var yaw := 0.0
+		var outward := Vector3.ZERO
+		var tangent := Vector3.ZERO
+		match side:
+			"east":
+				offset = Vector3(SECTION_HALF_WIDTH, 0.0, 0.0)
+				yaw = PI * 0.5
+				outward = Vector3.RIGHT
+				tangent = Vector3.BACK
+			"west":
+				offset = Vector3(-SECTION_HALF_WIDTH, 0.0, 0.0)
+				yaw = -PI * 0.5
+				outward = Vector3.LEFT
+				tangent = Vector3.FORWARD
+			"south":
+				offset = Vector3(0.0, 0.0, -SECTION_HALF_DEPTH)
+				yaw = PI
+				outward = Vector3.BACK
+				tangent = Vector3.RIGHT
+			"north":
+				offset = Vector3(0.0, 0.0, SECTION_HALF_DEPTH)
+				yaw = 0.0
+				outward = Vector3.FORWARD
+				tangent = Vector3.RIGHT
+		frames.append({"position": centre + offset, "rotation_y": yaw, "side": side, "outward": outward, "tangent": tangent, "section_index": section_index, "gate_id": "%s:%s" % [plot_id, side], "entrance_index": frames.size()})
+	return frames
+
+
+func get_plot_entrance_transform(plot_id: String) -> Dictionary:
+	var frames := get_plot_entrance_transforms(plot_id)
+	return frames[0] if not frames.is_empty() else {}
+
+
+func get_plot_gates(plot_id: String) -> Array[StaticBody3D]:
+	var gates: Array[StaticBody3D] = []
+	for frame in get_plot_entrance_transforms(plot_id):
+		var gate_id := str(frame.get("gate_id", ""))
+		var gate := _gate_roots.get(gate_id) as StaticBody3D
+		if is_instance_valid(gate):
+			gates.append(gate)
+	return gates
 
 
 func _sync_installed_gate_models() -> void:
@@ -174,42 +211,56 @@ func _sync_installed_gate_models() -> void:
 		_asset_root.remove_child(child)
 		child.queue_free()
 	_gate_roots.clear()
+	_construction_gate_bodies.clear()
+	_construction_gate_models.clear()
+	_gate_worksite_roots.clear()
 	_construction_gate_body = null
 	_construction_gate_model = null
 	_gate_worksite_root = null
 	_last_assembly_stage = -1
 	var pending_plot_id := str(_pending.get("plot_id", ""))
-
+	var installed_plot_count := 0
 	for plot_id_value in _installed_gates.keys():
 		var plot_id := str(plot_id_value)
 		if not pending_plot_id.is_empty() and plot_id == pending_plot_id:
-			# The old version is replaced visually by the in-progress assembly.
+			# Replace all entrances on the pending plot as one project.
 			continue
 		var design_id := str(_installed_gates[plot_id_value])
 		if GateAssetsScript.get_design(design_id).is_empty():
 			push_warning("[OwnedPlotGate] Ignoring unknown installed gate '%s' for %s." % [design_id, plot_id])
 			continue
-		var gate_body := _create_gate_body(plot_id, design_id, false)
-		_asset_root.add_child(gate_body)
-		_gate_roots[plot_id] = gate_body
-
+		var frames := get_plot_entrance_transforms(plot_id)
+		for entrance_index in range(frames.size()):
+			var frame: Dictionary = frames[entrance_index]
+			var gate_body := _create_gate_body(plot_id, frame, design_id, false, entrance_index == 0)
+			_asset_root.add_child(gate_body)
+			_gate_roots[str(frame["gate_id"])] = gate_body
+		if not frames.is_empty():
+			installed_plot_count += 1
 	if not _pending.is_empty():
 		_sync_construction_gate_model()
 	_sync_gate_leaf_collision_transforms()
-	set_meta("installed_plot_gate_count", _gate_roots.size())
+	set_meta("installed_plot_gate_count", installed_plot_count)
+	set_meta("installed_entrance_gate_count", _gate_roots.size())
+	set_meta("registered_gate_count", _gate_roots.size())
 
 
-func _create_gate_body(plot_id: String, design_id: String, under_construction: bool) -> StaticBody3D:
-	var frame: Dictionary = get_plot_entrance_transform(plot_id)
+func _create_gate_body(plot_id: String, frame: Dictionary, design_id: String, under_construction: bool, primary_entrance: bool = false) -> StaticBody3D:
 	var gate_body := StaticBody3D.new()
-	gate_body.name = "OwnedPlotGate_" + plot_id
+	var entrance_side := str(frame.get("side", ""))
+	var gate_id := str(frame.get("gate_id", "%s:%s" % [plot_id, entrance_side]))
+	gate_body.name = "OwnedPlotGate_" + plot_id if primary_entrance else "OwnedPlotGate_%s_%s" % [plot_id, entrance_side.capitalize()]
 	gate_body.position = frame["position"]
 	gate_body.rotation.y = float(frame["rotation_y"])
 	gate_body.collision_layer = 1
 	gate_body.collision_mask = 1
+	gate_body.set_meta("gate_id", gate_id)
+	gate_body.set_meta("entrance_id", gate_id)
+	gate_body.set_meta("entrance_index", int(frame.get("entrance_index", 0)))
+	gate_body.set_meta("is_primary_entrance", primary_entrance)
 	gate_body.set_meta("gate_design_id", design_id)
 	gate_body.set_meta("property_id", plot_id)
-	gate_body.set_meta("entrance_side", str(frame["side"]))
+	gate_body.set_meta("entrance_side", entrance_side)
 	gate_body.set_meta("gate_front_faces_internal_road", true)
 	gate_body.set_meta("gate_state", "under_construction" if under_construction else "open")
 	gate_body.set_meta("gate_target_open", true)
@@ -220,17 +271,13 @@ func _create_gate_body(plot_id: String, design_id: String, under_construction: b
 	var model := GateAssetsScript.create_gate_model(design_id, true)
 	if is_instance_valid(model):
 		gate_body.add_child(model)
-		if under_construction:
-			_gate_roots[plot_id] = gate_body
-			_construction_gate_model = model
-		else:
+		if not under_construction:
 			GateAssetsScript.apply_assembly_stage(model, 6)
 	if not under_construction:
 		_add_gate_pillar_collisions(gate_body)
 		_add_gate_leaf_collisions(gate_body, model)
 		_add_gate_interaction_targets(gate_body)
 	return gate_body
-
 
 func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 	var leaf_collision_count := 0
@@ -319,8 +366,10 @@ func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
 		target.set_meta("interaction_action", "Close")
 		target.set_meta("interaction_target_profile", "two_sided_camera_aimed_gate_aperture")
 		target.set_meta("gate_plot_id", str(gate_body.get_meta("property_id", "")))
+		target.set_meta("gate_entrance_id", str(gate_body.get_meta("gate_id", "")))
+		target.set_meta("gate_entrance_side", str(gate_body.get_meta("entrance_side", "")))
 		var hit_shape := CollisionShape3D.new()
-		hit_shape.name = "GateInteractionHitShape"
+		hit_shape.name = "GateInteractionHitShape
 		var hit_box := BoxShape3D.new()
 		hit_box.size = Vector3(7.05, 2.64, 0.38)
 		hit_shape.shape = hit_box
@@ -341,8 +390,8 @@ func get_gate_interaction_action(gate_body: StaticBody3D) -> String:
 func toggle_gate(gate_body: StaticBody3D) -> bool:
 	if not is_instance_valid(gate_body) or not gate_body.is_inside_tree():
 		return false
-	var plot_id := str(gate_body.get_meta("property_id", ""))
-	if plot_id.is_empty() or _gate_roots.get(plot_id) != gate_body:
+	var gate_id := str(gate_body.get_meta("gate_id", ""))
+	if gate_id.is_empty() or _gate_roots.get(gate_id) != gate_body:
 		return false
 	if str(gate_body.get_meta("gate_state", "")) == "under_construction":
 		return false
@@ -427,111 +476,163 @@ func _add_gate_pillar_collisions(gate_body: StaticBody3D) -> void:
 
 func _sync_construction_gate_model() -> void:
 	if _pending.is_empty() or not is_instance_valid(_asset_root):
+		_clear_gate_worksite()
 		return
 	var plot_id := str(_pending.get("plot_id", _active_plot_id))
 	var design_id := str(_pending.get("design_id", ""))
 	if GateAssetsScript.get_design(design_id).is_empty():
 		return
-	if (
-		not is_instance_valid(_construction_gate_body)
-		or str(_construction_gate_body.get_meta("property_id", "")) != plot_id
-		or str(_construction_gate_body.get_meta("gate_design_id", "")) != design_id
-	):
-		if is_instance_valid(_construction_gate_body):
-			_asset_root.remove_child(_construction_gate_body)
-			_construction_gate_body.queue_free()
-		_gate_roots.erase(plot_id)
-		_construction_gate_body = _create_gate_body(plot_id, design_id, true)
-		_construction_gate_body.name = "OwnedPlotGate_" + plot_id
-		_asset_root.add_child(_construction_gate_body)
-		_gate_roots[plot_id] = _construction_gate_body
-		_construction_gate_model = _construction_gate_body.get_node_or_null("GateModel_" + design_id)
+	var frames := get_plot_entrance_transforms(plot_id)
+	if frames.is_empty():
+		push_warning("[OwnedPlotGate] No internal entrances were found for %s." % plot_id)
+		return
+	var desired_gate_ids: Dictionary = {}
+	var rebuilt_gate := false
+	for entrance_index in range(frames.size()):
+		var frame: Dictionary = frames[entrance_index]
+		var gate_id := str(frame.get("gate_id", ""))
+		desired_gate_ids[gate_id] = true
+		var gate_body := _construction_gate_bodies.get(gate_id) as StaticBody3D
+		var gate_model := _construction_gate_models.get(gate_id) as Node3D
+		if not is_instance_valid(gate_body) or str(gate_body.get_meta("gate_design_id", "")) != design_id:
+			if is_instance_valid(gate_body):
+				_gate_roots.erase(gate_id)
+				if gate_body.get_parent() == _asset_root:
+					_asset_root.remove_child(gate_body)
+				gate_body.queue_free()
+			gate_body = _create_gate_body(plot_id, frame, design_id, true, entrance_index == 0)
+			_asset_root.add_child(gate_body)
+			gate_model = gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+			_construction_gate_bodies[gate_id] = gate_body
+			_construction_gate_models[gate_id] = gate_model
+			_gate_roots[gate_id] = gate_body
+			rebuilt_gate = true
+		elif not is_instance_valid(gate_model):
+			gate_model = gate_body.get_node_or_null("GateModel_" + design_id) as Node3D
+			_construction_gate_models[gate_id] = gate_model
+	for existing_gate_id_value in _construction_gate_bodies.keys():
+		var existing_gate_id := str(existing_gate_id_value)
+		if desired_gate_ids.has(existing_gate_id):
+			continue
+		var obsolete_gate := _construction_gate_bodies[existing_gate_id] as StaticBody3D
+		_gate_roots.erase(existing_gate_id)
+		if is_instance_valid(obsolete_gate):
+			if obsolete_gate.get_parent() == _asset_root:
+				_asset_root.remove_child(obsolete_gate)
+			obsolete_gate.queue_free()
+		_construction_gate_bodies.erase(existing_gate_id)
+		_construction_gate_models.erase(existing_gate_id)
+		rebuilt_gate = true
+	var primary_gate_id := str(frames[0].get("gate_id", ""))
+	_construction_gate_body = _construction_gate_bodies.get(primary_gate_id) as StaticBody3D
+	_construction_gate_model = _construction_gate_models.get(primary_gate_id) as Node3D
+	if rebuilt_gate:
 		_last_assembly_stage = -1
-
 	var progress := _get_progress_ratio()
 	var assembly_stage := GateAssetsScript.get_assembly_stage(progress)
 	_ensure_gate_worksite()
 	if assembly_stage == _last_assembly_stage:
 		return
 	_last_assembly_stage = assembly_stage
-	if is_instance_valid(_construction_gate_model):
-		GateAssetsScript.apply_assembly_stage(_construction_gate_model, assembly_stage)
-
-	# Pillar collision only comes online with the physical support piers. The
-	# entrance stays clear while foundations and the upper assembly are absent.
-	for child in _construction_gate_body.get_children():
-		if child is CollisionShape3D and child.name == "GatePillarCollision":
-			_construction_gate_body.remove_child(child)
-			child.queue_free()
-	if assembly_stage >= 2:
-		_add_gate_pillar_collisions(_construction_gate_body)
-	_construction_gate_body.set_meta("gate_assembly_stage", assembly_stage)
-	_construction_gate_body.set_meta("gate_assembly_progress", progress)
-	_construction_gate_body.set_meta("gate_assembly_state", [
-		"site_preparation",
-		"foundations",
-		"support_piers",
-		"caps_and_header",
-		"leaf_frames",
-		"gate_infill",
-		"final_hardware"
-	][assembly_stage])
+	var assembly_state := ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware"][assembly_stage]
+	for frame in frames:
+		var gate_id := str(frame.get("gate_id", ""))
+		var gate_body := _construction_gate_bodies.get(gate_id) as StaticBody3D
+		var gate_model := _construction_gate_models.get(gate_id) as Node3D
+		if not is_instance_valid(gate_body):
+			continue
+		if is_instance_valid(gate_model):
+			GateAssetsScript.apply_assembly_stage(gate_model, assembly_stage)
+		for child in gate_body.get_children():
+			if child is CollisionShape3D and child.name == "GatePillarCollision":
+				gate_body.remove_child(child)
+				child.queue_free()
+		if assembly_stage >= 2:
+			_add_gate_pillar_collisions(gate_body)
+		gate_body.set_meta("gate_assembly_stage", assembly_stage)
+		gate_body.set_meta("gate_assembly_progress", progress)
+		gate_body.set_meta("gate_assembly_state", assembly_state)
 	set_meta("gate_assembly_stage", assembly_stage)
-	set_meta("gate_assembly_state", str(_construction_gate_body.get_meta("gate_assembly_state", "")))
+	set_meta("gate_assembly_state", assembly_state)
+	set_meta("active_plot_entrance_count", frames.size())
+	set_meta("active_plot_gate_count", frames.size())
+	set_meta("construction_gate_count", _construction_gate_bodies.size())
 
 
 func _ensure_gate_worksite() -> void:
 	if _pending.is_empty() or not is_instance_valid(_asset_root):
 		_clear_gate_worksite()
 		return
-	if is_instance_valid(_gate_worksite_root):
-		return
-
-	var frame := get_plot_entrance_transform(_active_plot_id)
-	var gate_position: Vector3 = frame["position"]
-	var outward: Vector3 = frame["outward"]
-	var tangent: Vector3 = frame["tangent"]
-	_gate_worksite_root = Node3D.new()
-	_gate_worksite_root.name = "Gate_Installation_Worksite"
-	_gate_worksite_root.set_meta("worksite_for_plot", _active_plot_id)
-	_gate_worksite_root.set_meta("worker_supply_stations", EXPECTED_WORKER_COUNT)
-	_asset_root.add_child(_gate_worksite_root)
-
+	var frames := get_plot_entrance_transforms(_active_plot_id)
+	var desired_gate_ids: Dictionary = {}
 	var steel := _gate_worksite_material(Color("#66757B"), 0.46, 0.72)
 	var timber := _gate_worksite_material(Color("#91633D"), 0.88, 0.0)
 	var safety := _gate_worksite_material(Color("#D58A26"), 0.78, 0.02)
 	var lane_offsets := [-2.7, 0.0, 2.7]
 	var worker_roles := ["RAIL & FRAME HANDLING", "HINGE & FASTENER INSTALLATION", "HARDWARE & FINISHING"]
-	for worker_index in range(EXPECTED_WORKER_COUNT):
-		var lane := float(lane_offsets[worker_index])
-		var station := Node3D.new()
-		station.name = "GateSupplyStation_%02d" % (worker_index + 1)
-		_gate_worksite_root.add_child(station)
-		station.global_position = gate_position + outward * 4.65 + tangent * lane
-		station.set_meta("worker_supply_station", true)
-		station.set_meta("assigned_worker_index", worker_index)
-		station.set_meta("supply_role", worker_roles[worker_index])
-
-		_gate_worksite_box(station, "GateMaterialPallet", Vector3(1.25, 0.13, 0.92), Vector3(0.0, 0.10, 0.0), timber)
-		for runner_x in [-0.44, 0.0, 0.44]:
-			_gate_worksite_box(station, "PalletRunner", Vector3(0.12, 0.18, 0.84), Vector3(runner_x, 0.02, 0.0), timber)
-		_gate_worksite_box(station, "ToolCase", Vector3(0.52, 0.28, 0.34), Vector3(0.0, 0.31, -0.10), steel)
-		_gate_worksite_box(station, "SafetyMarker", Vector3(0.16, 0.44, 0.16), Vector3(0.56, 0.22, 0.48), safety)
-
-	_gate_worksite_root.set_meta("supply_station_count", _gate_worksite_root.get_child_count())
-	set_meta("gate_worksite_enabled", true)
-	set_meta("gate_worksite_station_count", _gate_worksite_root.get_child_count())
+	var total_station_count := 0
+	for entrance_index in range(frames.size()):
+		var frame: Dictionary = frames[entrance_index]
+		var gate_id := str(frame.get("gate_id", ""))
+		desired_gate_ids[gate_id] = true
+		var worksite := _gate_worksite_roots.get(gate_id) as Node3D
+		if not is_instance_valid(worksite):
+			worksite = Node3D.new()
+			worksite.name = "Gate_Installation_Worksite" if entrance_index == 0 else "Gate_Installation_Worksite_" + str(frame.get("side", "")).capitalize()
+			worksite.set_meta("worksite_for_plot", _active_plot_id)
+			worksite.set_meta("worksite_for_entrance", gate_id)
+			worksite.set_meta("entrance_side", str(frame.get("side", "")))
+			worksite.set_meta("worker_supply_stations", EXPECTED_WORKER_COUNT)
+			_asset_root.add_child(worksite)
+			_gate_worksite_roots[gate_id] = worksite
+			var gate_position: Vector3 = frame["position"]
+			var outward: Vector3 = frame["outward"]
+			var tangent: Vector3 = frame["tangent"]
+			for worker_index in range(EXPECTED_WORKER_COUNT):
+				var lane := float(lane_offsets[worker_index])
+				var station := Node3D.new()
+				station.name = "GateSupplyStation_%02d" % (worker_index + 1)
+				worksite.add_child(station)
+				station.global_position = gate_position + outward * 4.65 + tangent * lane
+				station.set_meta("worker_supply_station", true)
+				station.set_meta("assigned_worker_index", worker_index)
+				station.set_meta("supply_role", worker_roles[worker_index])
+				_gate_worksite_box(station, "GateMaterialPallet", Vector3(1.25, 0.13, 0.92), Vector3(0.0, 0.10, 0.0), timber)
+				for runner_x in [-0.44, 0.0, 0.44]:
+					_gate_worksite_box(station, "PalletRunner", Vector3(0.12, 0.18, 0.84), Vector3(runner_x, 0.02, 0.0), timber)
+				_gate_worksite_box(station, "ToolCase", Vector3(0.52, 0.28, 0.34), Vector3(0.0, 0.31, -0.10), steel)
+				_gate_worksite_box(station, "SafetyMarker", Vector3(0.16, 0.44, 0.16), Vector3(0.56, 0.22, 0.48), safety)
+		total_station_count += worksite.get_child_count()
+	for existing_gate_id_value in _gate_worksite_roots.keys():
+		var existing_gate_id := str(existing_gate_id_value)
+		if desired_gate_ids.has(existing_gate_id):
+			continue
+		var obsolete_worksite := _gate_worksite_roots[existing_gate_id] as Node3D
+		if is_instance_valid(obsolete_worksite):
+			if obsolete_worksite.get_parent() == _asset_root:
+				_asset_root.remove_child(obsolete_worksite)
+			obsolete_worksite.queue_free()
+		_gate_worksite_roots.erase(existing_gate_id)
+	var primary_gate_id := str(frames[0].get("gate_id", "")) if not frames.is_empty() else ""
+	_gate_worksite_root = _gate_worksite_roots.get(primary_gate_id) as Node3D
+	set_meta("gate_worksite_enabled", not _gate_worksite_roots.is_empty())
+	set_meta("gate_worksite_entrance_count", _gate_worksite_roots.size())
+	set_meta("gate_worksite_station_count", total_station_count)
 
 
 func _clear_gate_worksite() -> void:
-	if is_instance_valid(_gate_worksite_root):
-		if is_instance_valid(_asset_root) and _gate_worksite_root.get_parent() == _asset_root:
-			_asset_root.remove_child(_gate_worksite_root)
-		_gate_worksite_root.queue_free()
+	for worksite_value in _gate_worksite_roots.values():
+		var worksite := worksite_value as Node3D
+		if not is_instance_valid(worksite):
+			continue
+		if is_instance_valid(_asset_root) and worksite.get_parent() == _asset_root:
+			_asset_root.remove_child(worksite)
+		worksite.queue_free()
+	_gate_worksite_roots.clear()
 	_gate_worksite_root = null
 	set_meta("gate_worksite_enabled", false)
+	set_meta("gate_worksite_entrance_count", 0)
 	set_meta("gate_worksite_station_count", 0)
-
 
 func _gate_worksite_box(parent: Node3D, node_name: String, size: Vector3, local_position: Vector3, material: Material) -> void:
 	var visual := MeshInstance3D.new()
@@ -648,40 +749,42 @@ func _assign_workers_to_gate() -> void:
 	if _workers.is_empty() or _pending.is_empty():
 		return
 	_ensure_gate_worksite()
-	var frame: Dictionary = get_plot_entrance_transform(_active_plot_id)
-	var gate_position: Vector3 = frame["position"]
-	var outward: Vector3 = frame["outward"]
-	var tangent: Vector3 = frame["tangent"]
+	var frames := get_plot_entrance_transforms(_active_plot_id)
+	if frames.is_empty():
+		return
 	var lane_offsets := [-2.7, 0.0, 2.7]
 	var worker_roles := ["GATE INSTALLER", "GATE TECHNICIAN", "SITE OBSERVER"]
+	var workers_per_entrance: Dictionary = {}
 	for worker_index in range(_workers.size()):
 		var worker := _workers[worker_index]
 		if not is_instance_valid(worker):
 			continue
-		var along := float(lane_offsets[worker_index])
+		var entrance_index := worker_index % frames.size()
+		var frame: Dictionary = frames[entrance_index]
+		var gate_id := str(frame.get("gate_id", ""))
+		var local_worker_index := int(workers_per_entrance.get(gate_id, 0))
+		workers_per_entrance[gate_id] = local_worker_index + 1
+		var lane_index := mini(local_worker_index, lane_offsets.size() - 1)
+		var along := float(lane_offsets[lane_index])
+		var gate_position: Vector3 = frame["position"]
+		var outward: Vector3 = frame["outward"]
+		var tangent: Vector3 = frame["tangent"]
+		var worksite := _gate_worksite_roots.get(gate_id) as Node3D
 		var supply_station: Node3D = null
-		if is_instance_valid(_gate_worksite_root):
-			supply_station = _gate_worksite_root.get_node_or_null("GateSupplyStation_%02d" % (worker_index + 1)) as Node3D
+		if is_instance_valid(worksite):
+			supply_station = worksite.get_node_or_null("GateSupplyStation_%02d" % (local_worker_index + 1)) as Node3D
+		var construction_model := _construction_gate_models.get(gate_id) as Node3D
 		var standby_position: Vector3 = gate_position + outward * 3.55 + tangent * along
 		var work_position: Vector3 = gate_position + outward * 1.05 + tangent * along
 		var component_target: Vector3 = gate_position + tangent * along + Vector3.UP * 1.12
+		worker.set_meta("assigned_gate_entrance_id", gate_id)
+		worker.set_meta("assigned_gate_entrance_side", str(frame.get("side", "")))
 		worker.global_position = standby_position
 		worker.reset_physics_interpolation()
-		worker.call(
-			"set_gate_work_cycle",
-			work_position,
-			standby_position,
-			component_target,
-			0.45 + float(worker_index) * 0.38,
-			supply_station,
-			_construction_gate_model,
-			component_target,
-			"gate",
-			worker_roles[worker_index],
-			worker_index
-		)
+		worker.call("set_gate_work_cycle", work_position, standby_position, component_target, 0.45 + float(worker_index) * 0.38, supply_station, construction_model, component_target, "gate", worker_roles[worker_index % worker_roles.size()], worker_index)
 		worker.call("set_work_enabled", not _clock_paused)
-	set_meta("worker_patrol_mode", "three_independent_gate_lanes_with_random_walk_and_stand_intervals")
+	set_meta("worker_patrol_mode", "shared_three_person_crew_distributed_across_plot_entrances")
+	set_meta("worker_distribution_mode", "entrance_round_robin")
 	set_meta("worker_work_standoff_metres", 1.05)
 	set_meta("worker_lane_separation_metres", 2.7)
 	set_meta("worker_mutual_collision_enabled", true)
