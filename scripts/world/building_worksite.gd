@@ -1499,7 +1499,7 @@ func _refresh_building_preview_now() -> void:
 		preview_configuration_cache = exterior_configuration.duplicate(true)
 		set_meta("building_preview_last_update_valid", true)
 		if is_instance_valid(preview_caption):
-			preview_caption.text = "LIGHTWEIGHT EXTERIOR PREVIEW"
+			preview_caption.text = "3D BUILDING PREVIEW  ·  DRAG TO ROTATE"
 
 	var footprint_width := float(configuration.get("building_width_metres", 48.0))
 	var footprint_depth := float(configuration.get("building_depth_metres", 32.0))
