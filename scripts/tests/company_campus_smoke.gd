@@ -303,7 +303,7 @@ func _run_test_body() -> void:
 
 	var construction_segments: Array = fences.get_meta("construction_segments", [])
 	if construction_segments.size() != 128:
-		_fail("The fence geometry test requires all 64 plot-side construction sections.")
+		_fail("The fence geometry test requires all 128 plot-side construction sections.")
 		return
 	for plot_index in range(32):
 		var plot_node := sections.get_node("Section_%02d" % (plot_index + 1)) as Node3D
@@ -941,7 +941,7 @@ func _run_test_body() -> void:
 	var chunked_post_count := 0
 	var chunked_picket_count := 0
 	var wooden_chunk_count := 0
-	for plot_index in range(32)
+	for plot_index in range(32):
 		var post_chunk := old_post_chunks.get(plot_index) as MultiMeshInstance3D
 		var picket_chunk := old_picket_chunks.get(plot_index) as MultiMeshInstance3D
 		if not is_instance_valid(post_chunk) or not is_instance_valid(picket_chunk):
@@ -1418,7 +1418,7 @@ func _run_test_body() -> void:
 	if campus.find_children("ExploreSectionButton_*", "Button", true, false).size() != 32:
 		_fail("The Explore app must list all thirty-two campus plots.")
 		return
-	for section_index in range(32)
+	for section_index in range(32):
 		var section_button := campus.find_child("ExploreSectionButton_%02d" % (section_index + 1), true, false) as Button
 		if section_button == null or int(section_button.get_meta("campus_section_index", -1)) != section_index:
 			_fail("The Explore destination list is missing or has an incorrect section index.")
