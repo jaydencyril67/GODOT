@@ -1146,7 +1146,7 @@ func _run_test_body() -> void:
 	if fence_hit.is_empty() or fence_hit.get("collider") != fence_collisions:
 		_fail("A physics ray passed through a solid wooden fence section.")
 		return
-	var gate_ray := PhysicsRayQueryParameters3D.create(Vector3(-100.0, 1.0, 150.0), Vector3(-100.0, 1.0, 162.0))
+	var gate_ray := PhysicsRayQueryParameters3D.create(Vector3(-347.0, 1.0, 150.0), Vector3(-347.0, 1.0, 162.0))
 	gate_ray.collision_mask = 1
 	gate_ray.collide_with_bodies = true
 	gate_ray.collide_with_areas = false
