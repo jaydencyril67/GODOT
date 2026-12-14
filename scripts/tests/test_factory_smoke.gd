@@ -912,8 +912,8 @@ func _run_test_factory_test() -> void:
 	if cladding_panel_count != 586 or perimeter_wall_run_count != 40:
 		_fail("Warm plaster cladding coverage mismatch: expected 586 panels over 40 runs, got %d panels over %d runs (factory floors=%d)." % [cladding_panel_count, perimeter_wall_run_count, int(factory.get("floor_count"))])
 		return
-	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#FFFFFF") or not is_equal_approx(interior_ceiling_material.roughness, 0.94):
-		_fail("Stage 5.5 ceilings must use the shared premium matte mineral finish.")
+	if interior_ceiling_material.albedo_texture == null or interior_ceiling_material.albedo_color != Color("#EAE9E5") or not is_equal_approx(interior_ceiling_material.roughness, 0.94):
+		_fail("Stage 5.5 flat ceilings must use the shared natural dark-white premium matte mineral finish.")
 		return
 	if interior_ceiling_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		_fail("Ceiling finish planes must remain visible from below.")
