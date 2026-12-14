@@ -17,6 +17,8 @@ func _run_test() -> void:
 		var leftover := root.get_node_or_null(node_name)
 		if is_instance_valid(leftover):
 			leftover.free()
+		if root.get_node_or_null(node_name) != null:
+			_fail("The campus smoke test left a generated root attached during shutdown: " + node_name)
 	# Flush queued renderer commands after the generated scene trees are freed.
 	RenderingServer.force_sync()
 	await process_frame
