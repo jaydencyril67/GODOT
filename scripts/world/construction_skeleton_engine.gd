@@ -29,9 +29,10 @@ const FOUNDATION_TOP_Y := 0.28
 const FOUNDATION_FOOTING_HEIGHT := 0.56
 const FOUNDATION_BEAM_HEIGHT := 0.34
 const SLAB_THICKNESS := 0.18
-const SCAFFOLD_OFFSET := 1.45
-const NETTING_OFFSET := 2.10
-const WORKER_STANDOFF := 5.20
+const STRUCTURAL_EDGE_INSET := 0.75
+const SCAFFOLD_INSET := 0.55
+const NETTING_INSET := 0.18
+const WORKER_EDGE_INSET := 0.85
 
 var _configuration: Dictionary = {}
 var _construction_root: Node3D
@@ -90,8 +91,8 @@ func configure_from_snapshot(snapshot: Dictionary) -> bool:
 	_configuration = _normalize_configuration(snapshot)
 	_create_runtime_roots()
 	_create_materials()
-	_x_grid_points = _build_axis_points(float(_configuration.width_m))
-	_z_grid_points = _build_axis_points(float(_configuration.depth_m))
+	_x_grid_points = _build_axis_points(float(_configuration.width_m), STRUCTURAL_EDGE_INSET)
+	_z_grid_points = _build_axis_points(float(_configuration.depth_m), STRUCTURAL_EDGE_INSET)
 	_build_foundation()
 	_build_floor_structures()
 	_configured = true
@@ -100,6 +101,12 @@ func configure_from_snapshot(snapshot: Dictionary) -> bool:
 	set_meta("configured_floor_count", int(_configuration.floor_count))
 	set_meta("configured_floor_height_m", float(_configuration.floor_height_m))
 	set_meta("total_height_m", float(_configuration.floor_count) * float(_configuration.floor_height_m))
+	set_meta("strict_footprint_containment", true)
+	set_meta("construction_footprint_source", "four_pinned_flags")
+	set_meta("construction_footprint_local_bounds", Rect2(
+		Vector2(-float(_configuration.width_m) * 0.5, -float(_configuration.depth_m) * 0.5),
+		Vector2(float(_configuration.width_m), float(_configuration.depth_m))
+	))
 	set_meta("temporary_geometry_only", true)
 	set_meta("original_building_modified", false)
 	set_progress(0.0)
@@ -229,6 +236,81 @@ func get_snapshot() -> Dictionary:
 	}
 
 
+func get_footprint_containment_report() -> Dictionary:
+	if not _configured:
+		return {"configured": false, "inside": false, "violations": ["skeleton_not_configured"]}
+	var half_width := float(_configuration.width_m) * 0.5
+	var half_depth := float(_configuration.depth_m) * 0.5
+	var violations: Array[String] = []
+	var audited_geometry_count := 0
+	var engine_inverse := global_transform.affine_inverse()
+
+	if is_instance_valid(_construction_root):
+		for geometry_value in _construction_root.find_children("*", "GeometryInstance3D", true, false):
+			var geometry := geometry_value as GeometryInstance3D
+			if not is_instance_valid(geometry):
+				continue
+			if is_instance_valid(_worker_root) and _worker_root.is_ancestor_of(geometry):
+				continue
+			var geometry_to_engine := engine_inverse * geometry.global_transform
+			if geometry is MultiMeshInstance3D:
+				var multi_instance := geometry as MultiMeshInstance3D
+				if multi_instance.multimesh == null or multi_instance.multimesh.mesh == null:
+					continue
+				var local_aabb := multi_instance.multimesh.mesh.get_aabb()
+				for instance_index in range(multi_instance.multimesh.instance_count):
+					var instance_transform := geometry_to_engine * multi_instance.multimesh.get_instance_transform(instance_index)
+					_audit_footprint_aabb(str(geometry.name), instance_index, local_aabb, instance_transform, half_width, half_depth, violations)
+					audited_geometry_count += 1
+			elif geometry is MeshInstance3D:
+				var mesh_instance := geometry as MeshInstance3D
+				if mesh_instance.mesh == null:
+					continue
+				_audit_footprint_aabb(str(geometry.name), -1, mesh_instance.mesh.get_aabb(), geometry_to_engine, half_width, half_depth, violations)
+				audited_geometry_count += 1
+
+	var audited_worker_count := 0
+	for worker in _worker_actors:
+		if not is_instance_valid(worker):
+			continue
+		audited_worker_count += 1
+		var worker_local := to_local(worker.global_position)
+		if absf(worker_local.x) > half_width - WORKER_EDGE_INSET + 0.001 or absf(worker_local.z) > half_depth - WORKER_EDGE_INSET + 0.001:
+			violations.append("worker_outside_safe_footprint:" + worker.name)
+
+	return {
+		"configured": true,
+		"inside": violations.is_empty(),
+		"strict_boundary": "four_pinned_flags",
+		"audited_geometry_count": audited_geometry_count,
+		"audited_worker_count": audited_worker_count,
+		"violations": violations,
+		"footprint_width_m": half_width * 2.0,
+		"footprint_depth_m": half_depth * 2.0
+	}
+
+
+func _audit_footprint_aabb(
+	geometry_name: String,
+	instance_index: int,
+	local_aabb: AABB,
+	geometry_transform: Transform3D,
+	half_width: float,
+	half_depth: float,
+	violations: Array[String]
+) -> void:
+	for corner_index in range(8):
+		var corner := Vector3(
+			local_aabb.position.x + (local_aabb.size.x if (corner_index & 1) != 0 else 0.0),
+			local_aabb.position.y + (local_aabb.size.y if (corner_index & 2) != 0 else 0.0),
+			local_aabb.position.z + (local_aabb.size.z if (corner_index & 4) != 0 else 0.0)
+		)
+		var point := geometry_transform * corner
+		if absf(point.x) > half_width + 0.01 or absf(point.z) > half_depth + 0.01:
+			violations.append("%s[%d]" % [geometry_name, instance_index])
+			return
+
+
 func reset() -> void:
 	_running = false
 	_configured = false
@@ -336,11 +418,14 @@ void fragment() {
 	_netting_material.shader = net_shader
 
 
-func _build_axis_points(dimension: float) -> Array[float]:
-	var span_count := clampi(int(ceil(dimension / TARGET_GRID_SPACING_METRES)), 1, MAX_GRID_LINES - 1)
+func _build_axis_points(dimension: float, requested_inset: float = 0.0) -> Array[float]:
+	var safe_inset := minf(maxf(requested_inset, 0.0), dimension * 0.25)
+	var half_span := maxf(dimension * 0.5 - safe_inset, 0.05)
+	var usable_span := half_span * 2.0
+	var span_count := clampi(int(ceil(usable_span / TARGET_GRID_SPACING_METRES)), 1, MAX_GRID_LINES - 1)
 	var points: Array[float] = []
 	for point_index in range(span_count + 1):
-		points.append(lerpf(-dimension * 0.5, dimension * 0.5, float(point_index) / float(span_count)))
+		points.append(lerpf(-half_span, half_span, float(point_index) / float(span_count)))
 	return points
 
 
@@ -500,8 +585,8 @@ func _build_floor_structures() -> void:
 		slab.set_meta("level_number", floor_number)
 		slab.set_meta("acts_as_roof_when_final_level", floor_index == floor_count - 1)
 
-		var scaffold_width := float(_configuration.width_m) * 0.5 + SCAFFOLD_OFFSET
-		var scaffold_depth := float(_configuration.depth_m) * 0.5 + SCAFFOLD_OFFSET
+		var scaffold_width := maxf(float(_configuration.width_m) * 0.5 - SCAFFOLD_INSET, 0.05)
+		var scaffold_depth := maxf(float(_configuration.depth_m) * 0.5 - SCAFFOLD_INSET, 0.05)
 		var scaffold_pole_definitions := _make_perimeter_pole_definitions(scaffold_width, scaffold_depth)
 		var scaffold_poles := _make_box_multimesh(
 			"Scaffold_Standards",
@@ -530,8 +615,8 @@ func _build_floor_structures() -> void:
 
 		var net_panels := _create_netting_panels(
 			net_floor_root,
-			float(_configuration.width_m) + NETTING_OFFSET * 2.0,
-			float(_configuration.depth_m) + NETTING_OFFSET * 2.0,
+			maxf(float(_configuration.width_m) - NETTING_INSET * 2.0, 0.1),
+			maxf(float(_configuration.depth_m) - NETTING_INSET * 2.0, 0.1),
 			floor_base_y,
 			floor_height
 		)
@@ -1224,8 +1309,8 @@ func _create_netting_panels(
 	floor_height: float
 ) -> Array[MeshInstance3D]:
 	var panels: Array[MeshInstance3D] = []
-	var half_width := float(_configuration.width_m) * 0.5 + NETTING_OFFSET
-	var half_depth := float(_configuration.depth_m) * 0.5 + NETTING_OFFSET
+	var half_width := panel_width * 0.5
+	var half_depth := panel_depth * 0.5
 	var panel_specs := [
 		{"name": "North_Netting", "size": Vector2(panel_width, floor_height), "position": Vector3(0.0, base_y + floor_height * 0.5, -half_depth), "rotation_y": 0.0},
 		{"name": "South_Netting", "size": Vector2(panel_width, floor_height), "position": Vector3(0.0, base_y + floor_height * 0.5, half_depth), "rotation_y": PI},
@@ -1257,9 +1342,9 @@ func _create_worker_ground() -> void:
 	collision.name = "Worker_Ground_Collision"
 	var ground_shape := BoxShape3D.new()
 	ground_shape.size = Vector3(
-		float(_configuration.width_m) + 28.0,
+		maxf(float(_configuration.width_m) - WORKER_EDGE_INSET * 2.0, 0.1),
 		0.20,
-		float(_configuration.depth_m) + 28.0
+		maxf(float(_configuration.depth_m) - WORKER_EDGE_INSET * 2.0, 0.1)
 	)
 	collision.shape = ground_shape
 	body.position.y = -0.10
@@ -1349,39 +1434,28 @@ func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> vo
 	var width := float(_configuration.width_m)
 	var depth := float(_configuration.depth_m)
 	var requested_worker_count := clampi(int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT)), MIN_WORKER_COUNT, MAX_WORKER_COUNT)
-	var side_index := posmod(worker_index, 4)
-	var station_index := floori(float(worker_index) / 4.0)
-	var side_length := width if side_index < 2 else depth
-	var slots_per_lane := maxi(1, floori(side_length / 1.6))
-	var lane_index := floori(float(station_index) / float(slots_per_lane))
-	var lane_slot := posmod(station_index, slots_per_lane)
-	var lane_fraction := float(lane_slot + 1) / float(slots_per_lane + 1)
-	var lateral_offset := lerpf(-side_length * 0.43, side_length * 0.43, lane_fraction)
-	var outward_offset := WORKER_STANDOFF + float(lane_index) * 1.55
-	var center := Vector3.ZERO
-	var side_axis := Vector3.RIGHT
-	var forward_axis := Vector3.BACK
-	match side_index:
-		0:
-			center = Vector3(lateral_offset, 0.0, -(depth * 0.5 + outward_offset))
-			side_axis = Vector3.RIGHT
-			forward_axis = Vector3.BACK
-		1:
-			center = Vector3(-lateral_offset, 0.0, depth * 0.5 + outward_offset)
-			side_axis = Vector3.LEFT
-			forward_axis = Vector3.FORWARD
-		2:
-			center = Vector3(width * 0.5 + outward_offset, 0.0, lateral_offset)
-			side_axis = Vector3.BACK
-			forward_axis = Vector3.LEFT
-		3:
-			center = Vector3(-(width * 0.5 + outward_offset), 0.0, -lateral_offset)
-			side_axis = Vector3.FORWARD
-			forward_axis = Vector3.RIGHT
 
+	# Place the crew in an interior work grid. No worker is stationed outside a
+	# pinned edge, and each roaming cell is sized to remain within that edge.
+	var aspect_ratio := width / maxf(depth, 0.1)
+	var column_count := clampi(ceili(sqrt(float(requested_worker_count) * aspect_ratio)), 1, requested_worker_count)
+	var row_count := maxi(1, ceili(float(requested_worker_count) / float(column_count)))
+	var usable_width := maxf(width - WORKER_EDGE_INSET * 2.0, 0.1)
+	var usable_depth := maxf(depth - WORKER_EDGE_INSET * 2.0, 0.1)
+	var cell_width := usable_width / float(column_count)
+	var cell_depth := usable_depth / float(row_count)
+	var column_index := posmod(worker_index, column_count)
+	var row_index := floori(float(worker_index) / float(column_count))
+	var center := Vector3(
+		-width * 0.5 + WORKER_EDGE_INSET + (float(column_index) + 0.5) * cell_width,
+		0.0,
+		-depth * 0.5 + WORKER_EDGE_INSET + (float(row_index) + 0.5) * cell_depth
+	)
+	var roam_half_width := clampf((cell_width - 0.70) * 0.5, 0.35, 0.95)
+	var roam_half_depth := clampf((cell_depth - 0.90) * 0.5, 0.45, 1.20)
 	var world_center := to_global(center)
-	var world_side_axis := (global_transform.basis * side_axis).normalized()
-	var world_forward_axis := (global_transform.basis * forward_axis).normalized()
+	var world_side_axis := (global_transform.basis * Vector3.RIGHT).normalized()
+	var world_forward_axis := (global_transform.basis * Vector3.BACK).normalized()
 	var look_target := to_global(Vector3(0.0, 1.6, 0.0))
 	var profile: Dictionary = WorkerProfilesScript.get_profile(worker_index, requested_worker_count)
 	worker.call(
@@ -1389,13 +1463,14 @@ func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> vo
 		world_center,
 		world_side_axis,
 		world_forward_axis,
-		1.10,
-		1.35,
+		roam_half_width,
+		roam_half_depth,
 		float(worker_index) * 0.36,
 		look_target,
 		str(profile.get("label", "CONSTRUCTION CREW")),
 		"structural_frame"
 	)
+	worker.call("set_construction_site_bounds", self, width, depth, WORKER_EDGE_INSET)
 	worker.set_meta("worker_active_project_site", true)
 	worker.set_meta("worker_site_task_sequence", "walk_to_structure_inspect_signal_peer_discussion_return")
 	worker.set_meta("worker_project_crew_index", worker_index + 1)
