@@ -458,8 +458,9 @@ func _ready() -> void:
 	ui_scale = _calculate_ui_scale()
 	worksite_theme = _create_worksite_theme()
 	set_meta("worksite_custom_theme_ready", worksite_theme != null)
-	_build_shell()
-	_build_configuration_controls()
+	_bind_scene_nodes()
+	_apply_worksite_theme(screen_root)
+	_build_building_preview()
 	_apply_shell_layout()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_update_floor_count_display()
@@ -719,179 +720,94 @@ func _get_floor_availability_hint(requested_floor_count: int) -> String:
 	]
 
 
-func _build_shell() -> void:
-	# Use the same full-screen composition as Phone Creation: independent
-	# top navigation, a split preview/configuration workspace and bottom
-	# circular navigation controls.
-	var worksite_root := Control.new()
-	worksite_root.name = "WorksiteRoot"
-	worksite_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	worksite_root.mouse_filter = Control.MOUSE_FILTER_STOP
+func _bind_scene_nodes() -> void:
+	var worksite_root := get_node("WorksiteRoot") as Control
+	var backdrop := worksite_root.get_node("WorksiteBackdrop") as ColorRect
+	screen_root = worksite_root.get_node("BuildingWorksiteScreen") as Control
+	top_bar = screen_root.get_node("WorksiteHeader") as HBoxContainer
+	back_button = top_bar.get_node("BuildingWorksiteBackButton") as Button
+	worksite_status_caption = top_bar.get_node("WorksiteProgress/BuildingWorksiteStatusCaption") as Label
+	worksite_status_value = top_bar.get_node("WorksiteProgress/BuildingWorksiteStatusValue") as Label
+	worksite_progress_bar = top_bar.get_node("WorksiteProgress/WorksiteProgressBar") as ProgressBar
+	frame_container = screen_root.get_node("BuildingWorksiteFrame") as MarginContainer
+	page_root = frame_container.get_node("WorksiteMainContent") as VBoxContainer
+	main_content = page_root
+	workspace = page_root.get_node("BuildingWorksiteWorkspace") as Control
+	preview_region = workspace.get_node("BuildingPreviewRegion") as Control
+	right_panel_column = workspace.get_node("BuildingConfigurationPanel") as VBoxContainer
+	selection_scroll = right_panel_column.get_node("BuildingConfigurationScroll") as ScrollContainer
+	selection_region = selection_scroll.get_node("BuildingConfigurationRegion") as MarginContainer
+	configuration_stack = selection_region.get_node("BuildingConfigurationControls") as VBoxContainer
+	component_grid = configuration_stack.get_node("BuildingConfigurationGrid") as GridContainer
+	worksite_footer = screen_root.get_node("WorksiteFooter") as VBoxContainer
+	actions_row = worksite_footer.get_node("BuildingWorksiteActions") as BoxContainer
+	cancel_button = actions_row.get_node("BuildingWorksiteCancelButton") as Button
+	back_button.pressed.connect(_on_worksite_back_pressed)
+	cancel_button.pressed.connect(_on_worksite_back_pressed)
+
+	floor_count_button = component_grid.get_node("BuildingFloorCountButton") as Button
+	building_body_type_button = component_grid.get_node("BuildingBodyTypeButton") as Button
+	rooms_per_floor_button = component_grid.get_node("BuildingRoomsPerFloorButton") as Button
+	building_width_button = component_grid.get_node("BuildingWidthButton") as Button
+	building_depth_button = component_grid.get_node("BuildingDepthButton") as Button
+	door_type_button = component_grid.get_node("BuildingDoorTypeButton") as Button
+	balcony_button = component_grid.get_node("BuildingBalconyButton") as Button
+	floor_design_button = component_grid.get_node("BuildingFloorDesignButton") as Button
+	paint_button = component_grid.get_node("BuildingPaintButton") as Button
+	vertical_access_button = component_grid.get_node("BuildingVerticalAccessButton") as Button
+	var roof_access_button := component_grid.get_node("BuildingAutomaticRoofAccessButton") as Button
+	create_building_button = component_grid.get_node("CreateBuildingButton") as Button
+
+	configuration_buttons = [
+		floor_count_button, building_body_type_button, rooms_per_floor_button,
+		building_width_button, building_depth_button, door_type_button,
+		balcony_button, floor_design_button, paint_button, vertical_access_button,
+		roof_access_button, create_building_button
+	]
+	floor_count_button.pressed.connect(_open_floor_count_picker)
+	building_body_type_button.pressed.connect(_open_building_body_type_picker)
+	rooms_per_floor_button.pressed.connect(_open_rooms_per_floor_picker)
+	building_width_button.pressed.connect(_open_building_width_picker)
+	building_depth_button.pressed.connect(_open_building_depth_picker)
+	door_type_button.pressed.connect(_open_door_type_picker)
+	balcony_button.pressed.connect(_open_balcony_picker)
+	floor_design_button.pressed.connect(_open_floor_design_picker)
+	paint_button.pressed.connect(_open_paint_picker)
+	vertical_access_button.pressed.connect(_open_vertical_access_picker)
+	roof_access_button.pressed.connect(_show_automatic_roof_access_info)
+	create_building_button.pressed.connect(_on_create_building_pressed)
+
+	preview_caption = preview_region.get_node("BuildingPreviewCaption") as Label
+	preview_details = preview_region.get_node("BuildingPreviewDetails") as Label
+	preview_cost_panel = preview_region.get_node("BuildingPreviewLiveCostPanel") as PanelContainer
+	preview_cost_label = preview_cost_panel.get_node("BuildingPreviewLiveCost") as Label
+
 	worksite_root.set_meta("standard_worksite_shell", true)
 	worksite_root.set_meta("worksite_domain", "building")
 	worksite_root.set_meta("worksite_layout", "phone_creation_split_preview_controls")
-	add_child(worksite_root)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "WorksiteBackdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = Color("#292B2D")
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	worksite_root.add_child(backdrop)
-
-	# Keep the established themed screen node so existing diagnostics,
-	# pickers and scene-level integrations remain compatible.
-	screen_root = Control.new()
-	screen_root.name = "BuildingWorksiteScreen"
-	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	screen_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	screen_root.set_meta("standard_worksite_content_root", true)
-	_apply_worksite_theme(screen_root)
-	worksite_root.add_child(screen_root)
-
-	top_bar = HBoxContainer.new()
-	top_bar.name = "WorksiteHeader"
-	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 20.0
-	top_bar.offset_top = 12.0
-	top_bar.offset_right = -20.0
-	top_bar.offset_bottom = 60.0
-	top_bar.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	screen_root.add_child(top_bar)
-
-	back_button = _button("BACK", false, TEXT_MUTED)
-	back_button.name = "BuildingWorksiteBackButton"
 	back_button.set_meta("worksite_navigation_role", "back")
-	back_button.custom_minimum_size = Vector2(82.0, 48.0)
-	back_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back_button.pressed.connect(_on_worksite_back_pressed)
-	top_bar.add_child(back_button)
-
-	var header_spacer := Control.new()
-	header_spacer.name = "WorksiteHeaderSpacer"
-	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(header_spacer)
-
-	var progress_container := VBoxContainer.new()
-	progress_container.name = "WorksiteProgress"
-	progress_container.custom_minimum_size = Vector2(_scaled(160.0), 0.0)
-	progress_container.size_flags_horizontal = Control.SIZE_SHRINK_END
-	progress_container.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	progress_container.alignment = BoxContainer.ALIGNMENT_CENTER
-	progress_container.add_theme_constant_override("separation", 3)
-	progress_container.set_meta("worksite_mode", "single_stage_configuration")
-	progress_container.set_meta("single_stage_progress", 1.0)
-	top_bar.add_child(progress_container)
-
-	worksite_status_caption = Label.new()
-	worksite_status_caption.name = "BuildingWorksiteStatusCaption"
-	worksite_status_caption.text = "BUILDING WORKSITE"
-	worksite_status_caption.add_theme_font_size_override("font_size", _scaled_font(10))
-	worksite_status_caption.add_theme_color_override("font_color", TEXT_MUTED)
-	worksite_status_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	worksite_status_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	progress_container.add_child(worksite_status_caption)
-
-	worksite_status_value = Label.new()
-	worksite_status_value.name = "BuildingWorksiteStatusValue"
-	worksite_status_value.text = "CONFIGURATION"
-	worksite_status_value.add_theme_font_size_override("font_size", _scaled_font(13))
-	worksite_status_value.add_theme_color_override("font_color", ACCENT)
-	worksite_status_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	worksite_status_value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	progress_container.add_child(worksite_status_value)
-
-	worksite_progress_bar = ProgressBar.new()
-	worksite_progress_bar.name = "WorksiteProgressBar"
-	worksite_progress_bar.custom_minimum_size = Vector2(0.0, 7.0)
-	worksite_progress_bar.min_value = 0.0
-	worksite_progress_bar.max_value = 1.0
-	worksite_progress_bar.value = 1.0
-	worksite_progress_bar.show_percentage = false
-	var progress_fill := StyleBoxFlat.new()
-	progress_fill.bg_color = ACCENT
-	progress_fill.set_corner_radius_all(4)
-	var progress_track := StyleBoxFlat.new()
-	progress_track.bg_color = Color("#414345")
-	progress_track.set_corner_radius_all(4)
-	worksite_progress_bar.add_theme_stylebox_override("fill", progress_fill)
-	worksite_progress_bar.add_theme_stylebox_override("background", progress_track)
-	progress_container.add_child(worksite_progress_bar)
-
-	frame_container = MarginContainer.new()
-	frame_container.name = "BuildingWorksiteFrame"
-	frame_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# This full-screen margin container must not sit on top of the header's
-	# Back button. Its child controls keep receiving input normally.
-	frame_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	worksite_progress_bar.set_meta("worksite_mode", "single_stage_configuration")
+	worksite_progress_bar.set_meta("single_stage_progress", 1.0)
+	worksite_footer.set_meta("worksite_role", "configuration_actions")
 	frame_container.set_meta("worksite_navigation_passthrough", true)
-	screen_root.add_child(frame_container)
-
-	page_root = VBoxContainer.new()
-	page_root.name = "WorksiteMainContent"
-	page_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_root.add_theme_constant_override("separation", roundi(_scaled(8.0)))
 	page_root.set_meta("building_configuration_content", true)
-	frame_container.add_child(page_root)
-	main_content = page_root
-
-	workspace = BoxContainer.new()
-	workspace.name = "BuildingWorksiteWorkspace"
-	workspace.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	workspace.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	workspace.set_meta("phone_creation_workspace_structure", true)
-	page_root.add_child(workspace)
-
-	preview_region = Control.new()
-	preview_region.name = "BuildingPreviewRegion"
-	preview_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview_region.size_flags_stretch_ratio = 1.12
+	component_grid.set_meta("two_column_worksite_controls", true)
+	configuration_stack.set_meta("configuration_controls_added", true)
+	configuration_stack.set_meta("vertical_scroll_when_needed", true)
+	configuration_stack.set_meta("phone_creation_control_stack", true)
 	preview_region.set_meta("live_building_preview", true)
 	preview_region.set_meta("configuration_preview_only", true)
-	workspace.add_child(preview_region)
-	_build_building_preview()
-
-	right_panel_column = VBoxContainer.new()
-	right_panel_column.name = "BuildingConfigurationPanel"
-	right_panel_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel_column.size_flags_stretch_ratio = 0.88
-	right_panel_column.add_theme_constant_override("separation", roundi(_scaled(8.0)))
-	workspace.add_child(right_panel_column)
-
-	selection_scroll = ScrollContainer.new()
-	selection_scroll.name = "BuildingConfigurationScroll"
-	selection_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	selection_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	var selection_scroll_bar := selection_scroll.get_v_scroll_bar()
-	selection_scroll_bar.modulate = Color(1.0, 1.0, 1.0, 0.0)
-	selection_scroll_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	selection_region = MarginContainer.new()
-	selection_region.name = "BuildingConfigurationRegion"
-	selection_region.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selection_region.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	selection_region.add_theme_constant_override("margin_left", 24)
-	selection_region.add_theme_constant_override("margin_right", 24)
-	selection_region.add_theme_constant_override("margin_top", 20)
-	selection_region.add_theme_constant_override("margin_bottom", 20)
-	selection_scroll.add_child(selection_region)
-	right_panel_column.add_child(selection_scroll)
-
-	worksite_footer = VBoxContainer.new()
-	worksite_footer.name = "WorksiteFooter"
-	worksite_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	worksite_footer.offset_left = 20.0
-	worksite_footer.offset_top = -74.0
-	worksite_footer.offset_right = -20.0
-	worksite_footer.offset_bottom = -20.0
-	worksite_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	worksite_footer.set_meta("worksite_role", "configuration_actions")
-	screen_root.add_child(worksite_footer)
+	set_meta("automatic_roof_access_configuration_available", true)
+	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
+	set_meta("single_floor_vertical_access_policy", "no_stairs_no_elevator")
+	create_building_button.set_meta("creates_test_factory_preview", true)
+	create_building_button.set_meta("worksite_action_role", "create_building")
+	roof_access_button.set_meta("automatic_system_information_only", true)
+	for button in configuration_buttons:
+		button.set_meta("building_configuration_component", true)
 
 
 func _build_building_preview() -> void:
@@ -914,8 +830,26 @@ func _build_building_preview() -> void:
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	preview_container.add_child(preview_viewport)
 	preview_region.add_child(preview_container)
+	preview_region.move_child(preview_container, 0)
 	preview_region.set_meta("uses_shared_worksite_backdrop", true)
 	preview_region.set_meta("building_preview_rotatable", true)
+
+	var live_cost_style := StyleBoxFlat.new()
+	live_cost_style.bg_color = Color(0.035, 0.045, 0.055, 0.96)
+	live_cost_style.border_color = Color("#80663F")
+	live_cost_style.set_border_width_all(1)
+	live_cost_style.border_width_top = 2
+	live_cost_style.set_corner_radius_all(9)
+	live_cost_style.content_margin_left = _scaled(10.0)
+	live_cost_style.content_margin_right = _scaled(10.0)
+	live_cost_style.content_margin_top = _scaled(6.0)
+	live_cost_style.content_margin_bottom = _scaled(6.0)
+	preview_cost_panel.add_theme_stylebox_override("panel", live_cost_style)
+	preview_cost_panel.custom_minimum_size.y = _scaled(42.0)
+	preview_cost_panel.set_meta("live_configuration_cost_display", true)
+	preview_cost_label.text = "TOTAL BUILDING COST · $0"
+	preview_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 	preview_world = Node3D.new()
 	preview_world.name = "BuildingPreviewWorld"
@@ -959,73 +893,6 @@ func _build_building_preview() -> void:
 	preview_model_root = Node3D.new()
 	preview_model_root.name = "BuildingPreviewModel"
 	preview_world.add_child(preview_model_root)
-
-	preview_caption = Label.new()
-	preview_caption.name = "BuildingPreviewCaption"
-	preview_caption.text = "3D BUILDING PREVIEW  ·  DRAG TO ROTATE"
-	preview_caption.anchor_left = 0.0
-	preview_caption.anchor_top = 0.0
-	preview_caption.anchor_right = 1.0
-	preview_caption.anchor_bottom = 0.0
-	preview_caption.offset_left = 14.0
-	preview_caption.offset_top = 12.0
-	preview_caption.offset_right = -14.0
-	preview_caption.offset_bottom = 36.0
-	preview_caption.add_theme_font_size_override("font_size", _scaled_font(12))
-	preview_caption.add_theme_color_override("font_color", Color("#EEE9DF"))
-	preview_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_region.add_child(preview_caption)
-
-	preview_details = Label.new()
-	preview_details.name = "BuildingPreviewDetails"
-	preview_details.anchor_left = 0.0
-	preview_details.anchor_top = 1.0
-	preview_details.anchor_right = 1.0
-	preview_details.anchor_bottom = 1.0
-	preview_details.offset_left = 14.0
-	preview_details.offset_top = -84.0
-	preview_details.offset_right = -14.0
-	preview_details.offset_bottom = -58.0
-	preview_details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	preview_details.add_theme_font_size_override("font_size", _scaled_font(11))
-	preview_details.add_theme_color_override("font_color", Color("#D8D2C8"))
-	preview_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_region.add_child(preview_details)
-
-	preview_cost_panel = PanelContainer.new()
-	preview_cost_panel.name = "BuildingPreviewLiveCostPanel"
-	preview_cost_panel.anchor_left = 0.0
-	preview_cost_panel.anchor_top = 1.0
-	preview_cost_panel.anchor_right = 1.0
-	preview_cost_panel.anchor_bottom = 1.0
-	preview_cost_panel.offset_left = 14.0
-	preview_cost_panel.offset_top = -52.0
-	preview_cost_panel.offset_right = -14.0
-	preview_cost_panel.offset_bottom = -10.0
-	preview_cost_panel.custom_minimum_size.y = _scaled(42.0)
-	preview_cost_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_cost_panel.set_meta("live_configuration_cost_display", true)
-	var live_cost_style := StyleBoxFlat.new()
-	live_cost_style.bg_color = Color(0.035, 0.045, 0.055, 0.96)
-	live_cost_style.border_color = Color("#80663F")
-	live_cost_style.set_border_width_all(1)
-	live_cost_style.border_width_top = 2
-	live_cost_style.set_corner_radius_all(9)
-	live_cost_style.content_margin_left = _scaled(10.0)
-	live_cost_style.content_margin_right = _scaled(10.0)
-	live_cost_style.content_margin_top = _scaled(6.0)
-	live_cost_style.content_margin_bottom = _scaled(6.0)
-	preview_cost_panel.add_theme_stylebox_override("panel", live_cost_style)
-	preview_cost_label = Label.new()
-	preview_cost_label.name = "BuildingPreviewLiveCost"
-	preview_cost_label.text = "TOTAL BUILDING COST · $0"
-	preview_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	preview_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	preview_cost_label.add_theme_font_size_override("font_size", _scaled_font(14))
-	preview_cost_label.add_theme_color_override("font_color", Color("#F0C98F"))
-	preview_cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview_cost_panel.add_child(preview_cost_label)
-	preview_region.add_child(preview_cost_panel)
 
 
 func _on_building_preview_gui_input(event: InputEvent) -> void:
@@ -1526,117 +1393,7 @@ func _refresh_building_preview_now() -> void:
 		preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-func _build_configuration_controls() -> void:
-	if not is_instance_valid(selection_scroll):
-		return
-	configuration_stack = VBoxContainer.new()
-	configuration_stack.name = "BuildingConfigurationControls"
-	configuration_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	configuration_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	configuration_stack.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	configuration_stack.set_meta("configuration_controls_added", true)
-	configuration_stack.set_meta("vertical_scroll_when_needed", true)
-	configuration_stack.set_meta("phone_creation_control_stack", true)
-	selection_region.add_child(configuration_stack)
-
-	component_grid = GridContainer.new()
-	component_grid.name = "BuildingConfigurationGrid"
-	component_grid.columns = 2
-	component_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	component_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	component_grid.add_theme_constant_override("h_separation", roundi(_scaled(8.0)))
-	component_grid.add_theme_constant_override("v_separation", roundi(_scaled(8.0)))
-	component_grid.set_meta("two_column_worksite_controls", true)
-	configuration_stack.add_child(component_grid)
-	configuration_buttons.clear()
-
-	floor_count_button = _create_configuration_button("BuildingFloorCountButton", _open_floor_count_picker)
-	component_grid.add_child(floor_count_button)
-	configuration_buttons.append(floor_count_button)
-
-	building_body_type_button = _create_configuration_button("BuildingBodyTypeButton", _open_building_body_type_picker)
-	component_grid.add_child(building_body_type_button)
-	configuration_buttons.append(building_body_type_button)
-
-	rooms_per_floor_button = _create_configuration_button("BuildingRoomsPerFloorButton", _open_rooms_per_floor_picker)
-	component_grid.add_child(rooms_per_floor_button)
-	configuration_buttons.append(rooms_per_floor_button)
-
-	building_width_button = _create_configuration_button("BuildingWidthButton", _open_building_width_picker)
-	component_grid.add_child(building_width_button)
-	configuration_buttons.append(building_width_button)
-
-	building_depth_button = _create_configuration_button("BuildingDepthButton", _open_building_depth_picker)
-	component_grid.add_child(building_depth_button)
-	configuration_buttons.append(building_depth_button)
-
-	door_type_button = _create_configuration_button("BuildingDoorTypeButton", _open_door_type_picker)
-	component_grid.add_child(door_type_button)
-	configuration_buttons.append(door_type_button)
-
-	balcony_button = _create_configuration_button("BuildingBalconyButton", _open_balcony_picker)
-	component_grid.add_child(balcony_button)
-	configuration_buttons.append(balcony_button)
-
-	floor_design_button = _create_configuration_button("BuildingFloorDesignButton", _open_floor_design_picker)
-	component_grid.add_child(floor_design_button)
-	configuration_buttons.append(floor_design_button)
-
-	paint_button = _create_configuration_button("BuildingPaintButton", _open_paint_picker)
-	component_grid.add_child(paint_button)
-	configuration_buttons.append(paint_button)
-
-	vertical_access_button = _create_configuration_button("BuildingVerticalAccessButton", _open_vertical_access_picker)
-	component_grid.add_child(vertical_access_button)
-	configuration_buttons.append(vertical_access_button)
-
-	var roof_access_button := _create_configuration_button("BuildingAutomaticRoofAccessButton", _show_automatic_roof_access_info)
-	roof_access_button.text = "ROOF POLICY\nAUTOMATIC"
-	roof_access_button.set_meta("automatic_system_information_only", true)
-	component_grid.add_child(roof_access_button)
-	configuration_buttons.append(roof_access_button)
-
-	create_building_button = _button("CREATE BUILDING", true, ACCENT)
-	create_building_button.name = "CreateBuildingButton"
-	create_building_button.tooltip_text = "CREATE BUILDING"
-	create_building_button.custom_minimum_size = Vector2(_scaled(180.0), _scaled(58.0))
-	create_building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	create_building_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	create_building_button.set_meta("creates_test_factory_preview", true)
-	create_building_button.set_meta("worksite_action_role", "create_building")
-	create_building_button.pressed.connect(_on_create_building_pressed)
-	component_grid.add_child(create_building_button)
-	configuration_buttons.append(create_building_button)
-
-	set_meta("automatic_roof_access_configuration_available", true)
-	set_meta("automatic_roof_policy", "hip_roof_1_to_4_floors_roofless_5_plus")
-	set_meta("single_floor_vertical_access_policy", "no_stairs_no_elevator")
-	_update_floor_count_display()
-
-	var actions := HBoxContainer.new()
-	actions.name = "BuildingWorksiteActions"
-	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	actions.add_theme_constant_override("separation", roundi(_scaled(12.0)))
-	worksite_footer.add_child(actions)
-	actions_row = actions
-
-	cancel_button = _button("BACK", false, TEXT_MUTED)
-	cancel_button.name = "BuildingWorksiteCancelButton"
-	cancel_button.tooltip_text = "RETURN TO THE PREVIOUS PAGE"
-	cancel_button.custom_minimum_size = Vector2(_scaled(104.0), _scaled(54.0))
-	cancel_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	cancel_button.set_meta("worksite_navigation_role", "back")
-	cancel_button.pressed.connect(_on_worksite_back_pressed)
-	actions.add_child(cancel_button)
-
-	var action_spacer := Control.new()
-	action_spacer.name = "BuildingWorksiteActionSpacer"
-	action_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	action_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	actions.add_child(action_spacer)
-
-
+func _apply_shell_layout() -> void:
 
 func _apply_shell_layout() -> void:
 	var narrow := _is_narrow_layout()
