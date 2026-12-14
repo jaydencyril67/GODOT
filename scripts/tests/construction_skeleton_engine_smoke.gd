@@ -70,8 +70,8 @@ func _run_test() -> void:
 		_fail("The skeleton must declare strict containment within the four pinned flags.")
 		return
 	var initial_containment: Dictionary = engine.call("get_footprint_containment_report")
-	if not bool(initial_containment.get("inside", false)):
-		_fail("Generated skeleton geometry must remain inside the pinned rectangle: %s" % str(initial_containment.get("violations", [])))
+	if not bool(initial_containment.get("inside", false)) or int(initial_containment.get("audited_geometry_count", 0)) <= 0:
+		_fail("Generated skeleton geometry must be audited and remain inside the pinned rectangle: %s" % str(initial_containment.get("violations", [])))
 		return
 
 	var skeleton_root := engine.get_node_or_null("Temporary_Construction_Skeleton") as Node3D
