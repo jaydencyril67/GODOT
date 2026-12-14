@@ -3836,7 +3836,7 @@ func _launch_phone_feature_app(app_id: String) -> void:
 
 func _launch_office_shortcut() -> void:
 	_open_phone_app("explore")
-	_transport_to_campus_section(2)
+	_transport_to_campus_section(1)
 
 
 func _launch_explore_app() -> void:
