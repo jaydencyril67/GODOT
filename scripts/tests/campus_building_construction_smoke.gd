@@ -122,7 +122,19 @@ func _run_test() -> void:
 	if not is_instance_valid(skeleton_engine):
 		_fail("The campus construction root is missing its independent skeleton engine.")
 		return
+	var workers_ready_signal := Signal(skeleton_engine, "workers_ready")
 	var initial_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	if bool(initial_snapshot.get("worker_loading", false)):
+		await workers_ready_signal
+	var worker_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
+	var expected_project_worker_count := int(skeleton_root.get_meta("configured_worker_count", 0))
+	if int(worker_snapshot.get("worker_count", 0)) != expected_project_worker_count or str(worker_snapshot.get("worker_asset_status", "")) != "ready":
+		_fail("Every confirmed campus building project must spawn its complete realistic construction crew; worker snapshot: %s" % str(worker_snapshot))
+		return
+	var worker_footprint_audit: Dictionary = skeleton_engine.call("get_footprint_containment_report")
+	if not bool(worker_footprint_audit.get("inside", false)) or int(worker_footprint_audit.get("audited_worker_count", 0)) != expected_project_worker_count:
+		_fail("Every campus construction worker must remain inside the four pinned plot flags.")
+		return
 	var footprint_audit: Dictionary = skeleton_engine.call("get_footprint_containment_report")
 	if not bool(footprint_audit.get("inside", false)):
 		_fail("Campus construction geometry must remain completely within the four pinned flags.")
@@ -147,6 +159,19 @@ func _run_test() -> void:
 	second_configuration["construction_worker_count"] = 1
 	second_project["configuration"] = second_configuration
 	manager.call("sync_projects", [project, second_project], START_DATE_UNIX)
+	var second_skeleton := manager.call("get_active_construction_root", "SMOKE-002") as Node3D
+	var second_engine := second_skeleton.get_node_or_null("ConstructionSkeletonEngine") if is_instance_valid(second_skeleton) else null
+	if not is_instance_valid(second_engine):
+		_fail("A second active campus project must own its independent construction engine and crew.")
+		return
+	var second_workers_ready_signal := Signal(second_engine, "workers_ready")
+	var second_worker_initial_snapshot: Dictionary = second_engine.call("get_snapshot")
+	if bool(second_worker_initial_snapshot.get("worker_loading", false)):
+		await second_workers_ready_signal
+	var second_worker_snapshot: Dictionary = second_engine.call("get_snapshot")
+	if int(second_worker_snapshot.get("worker_count", 0)) != int(second_skeleton.get_meta("configured_worker_count", 0)) or str(second_worker_snapshot.get("worker_asset_status", "")) != "ready":
+		_fail("Simultaneous campus projects must each spawn a complete independent realistic crew; second crew: %s" % str(second_worker_snapshot))
+		return
 	if not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")) or not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-002")) or int(manager.get_meta("active_construction_count", 0)) != 2:
 		_fail("Two separate campus buildings must run their own construction crews at the same time.")
 		return

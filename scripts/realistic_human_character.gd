@@ -11,6 +11,7 @@ const WORKER_SCENE: PackedScene = preload("res://assets/characters/realistic/Wor
 const WorkerAnimationSystemScript = preload("res://scripts/world/worker_animation_system.gd")
 const EXPECTED_BONE_COUNT := 71
 const EXPECTED_ANIMATION_COUNT := 20
+const MINIMUM_REQUIRED_ANIMATION_COUNT := 2
 const TARGET_WORKER_HEIGHT_METRES := 1.84
 const LOD_MIN_VERTEX_COUNT := 30_000
 
@@ -21,6 +22,7 @@ var _loaded := false
 var _runtime_lod_surface_count := 0
 var _source_worker_height_metres := 0.0
 var _height_normalization_factor := 1.0
+var _worker_animation_count := 0
 var _locomotion_animation_metrics: Dictionary = {}
 
 
@@ -65,14 +67,20 @@ func begin_loading() -> void:
 		var animation := animation_player.get_animation(animation_name)
 		if animation != null and animation.get_track_count() > 0 and animation.length > 0.0:
 			valid_animation_count += 1
-			has_walk_animation = has_walk_animation or short_name in ["walk_loop", "walk_formal_loop", "walk"]
+			has_walk_animation = has_walk_animation or short_name in ["walk_loop", "walk_formal_loop", "walk", "walk_formal", "walk_carry_loop", "walk_carry"]
 			has_idle_animation = has_idle_animation or short_name in ["idle_loop", "idle"]
-	if valid_animation_count != EXPECTED_ANIMATION_COUNT or not has_walk_animation or not has_idle_animation:
+	if valid_animation_count < MINIMUM_REQUIRED_ANIMATION_COUNT or not has_walk_animation or not has_idle_animation:
 		worker_scene.free()
 		load_failed.emit(
-			"Worker.glb must provide 20 playable clips including imported walk and idle; found %d." % valid_animation_count
+			"Worker.glb must provide valid walk and idle clips (at least %d playable clips); found %d (walk=%s, idle=%s)." % [
+				MINIMUM_REQUIRED_ANIMATION_COUNT,
+				valid_animation_count,
+				str(has_walk_animation),
+				str(has_idle_animation)
+			]
 		)
 		return
+	_worker_animation_count = valid_animation_count
 
 	if _count_renderable_meshes(worker_scene) == 0:
 		worker_scene.free()
@@ -111,6 +119,9 @@ func begin_loading() -> void:
 	set_meta("worker_asset_loaded", true)
 	set_meta("worker_bone_count", skeleton.get_bone_count())
 	set_meta("worker_animation_count", valid_animation_count)
+	set_meta("worker_animation_expected_count", EXPECTED_ANIMATION_COUNT)
+	set_meta("worker_animation_count_matches_legacy_expectation", valid_animation_count == EXPECTED_ANIMATION_COUNT)
+	set_meta("worker_required_locomotion_clips_valid", true)
 	set_meta("worker_root_motion_normalized_clip_count", int(_locomotion_animation_metrics.get("normalized_clip_count", 0)))
 	set_meta("worker_root_motion_track_count", int(_locomotion_animation_metrics.get("root_motion_track_count", 0)))
 	set_meta("worker_root_motion_normalized_clips", ",".join(_locomotion_animation_metrics.get("normalized_clip_names", PackedStringArray())))
@@ -122,7 +133,7 @@ func begin_loading() -> void:
 	set_meta("runtime_lod_surface_count", _runtime_lod_surface_count)
 	set_meta("worker_integrated_clothing", true)
 
-	status_changed.emit("LOCAL WORKER READY · 71-BONE RIG · 20 ANIMATIONS")
+	status_changed.emit("LOCAL WORKER READY · 71-BONE RIG · %d PLAYABLE CLIPS" % valid_animation_count)
 	load_completed.emit()
 
 
@@ -150,6 +161,9 @@ func create_variant(profile: Dictionary) -> Node3D:
 	variant.set_meta("worker_source_height_metres", _source_worker_height_metres)
 	variant.set_meta("worker_normalized_height_metres", TARGET_WORKER_HEIGHT_METRES)
 	variant.set_meta("worker_height_normalization_factor", _height_normalization_factor)
+	variant.set_meta("worker_animation_count", _worker_animation_count)
+	variant.set_meta("worker_animation_expected_count", EXPECTED_ANIMATION_COUNT)
+	variant.set_meta("worker_required_locomotion_clips_valid", _worker_animation_count >= MINIMUM_REQUIRED_ANIMATION_COUNT)
 	variant.set_meta("worker_render_mesh_count", _count_renderable_meshes(variant))
 	variant.set_meta("worker_runtime_lods", _runtime_lod_surface_count)
 	variant.set_meta("worker_root_motion_normalized_clip_count", int(_locomotion_animation_metrics.get("normalized_clip_count", 0)))

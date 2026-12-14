@@ -61,6 +61,7 @@ var _active_floor := -1
 var _running := false
 var _worker_loading := false
 var _worker_asset_status := "not_requested"
+var _worker_asset_error := ""
 var _duration_seconds := 90.0
 var _elapsed_seconds := 0.0
 
@@ -225,6 +226,7 @@ func get_snapshot() -> Dictionary:
 		"requested_worker_count": int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT)),
 		"worker_loading": _worker_loading,
 		"worker_asset_status": _worker_asset_status,
+		"worker_asset_error": _worker_asset_error,
 		"worker_ground_ready": is_instance_valid(_worker_ground),
 		"running": _running,
 		"temporary_geometry_only": true,
@@ -320,6 +322,7 @@ func reset() -> void:
 	_elapsed_seconds = 0.0
 	_worker_loading = false
 	_worker_asset_status = "not_requested"
+	_worker_asset_error = ""
 	_worker_actors.clear()
 	_foundation_collision_body = null
 	_floor_records.clear()
@@ -1354,12 +1357,15 @@ func _create_worker_ground() -> void:
 
 
 func _begin_worker_loading() -> void:
+	_worker_asset_error = ""
 	if not _configured:
 		_worker_loading = false
 		return
 	if not is_instance_valid(_worker_root):
 		_worker_loading = false
 		_worker_asset_status = "worker_root_unavailable"
+		_worker_asset_error = "The construction worker root was not created."
+		set_meta("worker_asset_error", _worker_asset_error)
 		call_deferred("_emit_workers_ready", 0)
 		return
 
@@ -1367,6 +1373,8 @@ func _begin_worker_loading() -> void:
 	if not is_instance_valid(loader):
 		_worker_loading = false
 		_worker_asset_status = "loader_unavailable"
+		_worker_asset_error = "The realistic worker asset loader scene could not be instantiated."
+		set_meta("worker_asset_error", _worker_asset_error)
 		call_deferred("_emit_workers_ready", 0)
 		return
 	_worker_asset_loader = loader
@@ -1386,6 +1394,8 @@ func _on_worker_asset_status_changed(message: String) -> void:
 func _on_worker_assets_failed(message: String) -> void:
 	_worker_loading = false
 	_worker_asset_status = "failed: " + message
+	_worker_asset_error = message
+	set_meta("worker_asset_error", message)
 	push_warning("[ConstructionSkeleton] Realistic worker assets could not be loaded: " + message)
 	call_deferred("_emit_workers_ready", 0)
 
@@ -1399,10 +1409,12 @@ func _on_worker_assets_loaded() -> void:
 
 	var requested_worker_count := int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT))
 	var profiles: Array[Dictionary] = WorkerProfilesScript.get_profiles(requested_worker_count)
+	var failed_worker_profiles: Array[String] = []
 	for worker_index in range(profiles.size()):
 		var profile: Dictionary = profiles[worker_index]
 		var worker_model := _worker_asset_loader.call("create_variant", profile) as Node3D
 		if not is_instance_valid(worker_model):
+			failed_worker_profiles.append(str(profile.get("id", worker_index)))
 			continue
 		var worker := WorkerActorScript.new() as CharacterBody3D
 		if not is_instance_valid(worker):
@@ -1420,8 +1432,15 @@ func _on_worker_assets_loaded() -> void:
 
 	_worker_loading = false
 	_worker_asset_status = "ready" if _worker_actors.size() == profiles.size() else "partial"
+	if _worker_actors.size() != profiles.size():
+		_worker_asset_error = "Created %d of %d requested construction workers; failed profiles: %s" % [
+			_worker_actors.size(), profiles.size(), ", ".join(failed_worker_profiles)
+		]
+		set_meta("worker_asset_error", _worker_asset_error)
+		push_warning("[ConstructionSkeleton] " + _worker_asset_error)
 	set_meta("construction_skeleton_requested_worker_count", requested_worker_count)
 	set_meta("construction_skeleton_worker_count", _worker_actors.size())
+	set_meta("construction_skeleton_all_workers_spawned", _worker_actors.size() == profiles.size())
 	set_meta("worker_source", "local_realistic_worker_glb")
 	set_meta("worker_actor_group", "construction_skeleton_workers")
 	workers_ready.emit(_worker_actors.size())

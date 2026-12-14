@@ -225,10 +225,10 @@ func _run_test() -> void:
 		await worker_ready_signal
 	var loaded_snapshot: Dictionary = engine.call("get_snapshot")
 	if int(loaded_snapshot.get("worker_count", 0)) != 4:
-		_fail("The construction skeleton must create four local realistic worker actors.")
+		_fail("The construction skeleton must create four local realistic worker actors; worker snapshot: %s" % str(loaded_snapshot))
 		return
 	if str(loaded_snapshot.get("worker_asset_status", "")) != "ready":
-		_fail("The realistic construction-worker asset loader did not reach its ready state.")
+		_fail("The realistic construction-worker asset loader did not reach its ready state; worker snapshot: %s" % str(loaded_snapshot))
 		return
 
 	engine.call("set_progress", 0.0)
@@ -241,6 +241,13 @@ func _run_test() -> void:
 			_fail("Construction workers must be visible immediately when a project starts, including at zero progress.")
 			return
 		var crew_actor := crew_node as CharacterBody3D
+		var crew_visual := crew_actor.get_node_or_null("VisualRoot/Rigged_Digital_World_Worker") as Node3D
+		if not crew_actor.visible or not is_instance_valid(crew_visual) or not crew_visual.visible:
+			_fail("Every active construction worker must have a visible imported human model, not an empty actor node.")
+			return
+		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0 or int(crew_visual.get_meta("worker_animation_count", 0)) < 2:
+			_fail("Every construction worker must retain its rendered human mesh and valid walk/idle animation clips.")
+			return
 		if not bool(crew_actor.get_meta("construction_site_bounds_enabled", false)):
 			_fail("Every construction worker must have hard bounds derived from the pinned flag rectangle.")
 			return
