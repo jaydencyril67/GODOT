@@ -15,24 +15,9 @@ This repository contains the game itself, not a website wrapper. The running gam
 
 ## Company campus
 
-The career home is an **800 m × 600 m** walkable campus covering **480,000 m² (48 hectares)**. Its sixteen independent plots are arranged as four columns by four rows, with each plot measuring approximately **188 m × 138 m**. The original campus footprint is unchanged.
+The career home is an **800 m × 600 m** walkable campus covering **480,000 m² (48 hectares)**. Its thirty-two independent plots are arranged as eight columns by four rows, with each plot measuring **94 m × 138 m**. The original campus footprint is unchanged.
 
-1. Main Entrance & Reception
-2. Administration & Corporate Offices
-3. Staff Facilities, Cafeteria & Recreation
-4. Parking, Roads & Transport
-5. Research & Technology
-6. Production & Operations
-7. Logistics, Warehouses & Loading
-8. Landscaping, Green Spaces & Utilities
-9. Expansion Zone A
-10. Expansion Zone B
-11. Innovation Hub
-12. Future Projects
-13. R&D Extension
-14. Manufacturing Expansion
-15. Global Business Hub
-16. Special Projects
+The original sixteen campus sections are each divided into an east and west parcel. Each pair retains its original section identity, with individual parcel IDs LAND-01 through LAND-32.
 
 Each former 188 × 138 m parcel is split along its longer 188 m side into two 94 × 138 m plots. The campus remains 800 × 600 m, with the existing twelve-metre road corridors between the original parcel footprints. A shared merged asphalt surface carries lightweight instanced lane markings; plot ground remains grass. Plots have individual gates on road-facing internal boundaries, while the two halves of each former parcel share a fenced divider without a gate. Gate fronts face the roads, and the outer campus perimeter has no plot gates. LAND-01 starts accessible with its two road-facing entrances open; the other thirty-one plots start locked.
 
