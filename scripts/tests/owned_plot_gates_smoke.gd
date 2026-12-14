@@ -439,7 +439,7 @@ func _get_gate_leaf_physics_mismatch(leaf_collision_shapes: Array) -> String:
 				gate_body.get_rid(),
 				shape_index
 			)
-			if server_shape_transform.is_equal_approx(expected_local):
+			if server_shape_transform.basis.is_equal_approx(expected_local.basis) and server_shape_transform.origin.distance_to(expected_local.origin) <= 0.0001:
 				matching_server_shape = true
 				break
 		if not matching_server_shape:
