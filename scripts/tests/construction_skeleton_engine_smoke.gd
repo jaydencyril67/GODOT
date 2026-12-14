@@ -232,6 +232,21 @@ func _run_test() -> void:
 		return
 
 	engine.call("set_progress", 0.0)
+	var crew_root := engine.get_node_or_null("Temporary_Construction_Skeleton/Worker_Crew") as Node3D
+	if not is_instance_valid(crew_root) or not crew_root.visible:
+		_fail("The worker crew root must remain visible throughout an active skeleton project.")
+		return
+	# Reconcile the full render hierarchy even if a parent was hidden by a
+	# previous scene-state transition; actor.visible alone is not sufficient.
+	crew_root.visible = false
+	engine.call("set_progress", 0.0)
+	if not crew_root.visible or not crew_root.is_visible_in_tree():
+		_fail("Refreshing construction progress must restore visibility on the Worker_Crew parent.")
+		return
+	var visibility_snapshot: Dictionary = engine.call("get_snapshot")
+	if int(visibility_snapshot.get("worker_visible_count", 0)) != 4 or int(visibility_snapshot.get("worker_model_visible_count", 0)) != 4:
+		_fail("The engine must report every spawned worker and imported model as visible in the active project: %s" % str(visibility_snapshot))
+		return
 	var crew_nodes: Array = get_nodes_in_group("construction_skeleton_workers")
 	if crew_nodes.size() != 4:
 		_fail("All four realistic workers must belong to the dedicated skeleton crew group.")
@@ -241,9 +256,10 @@ func _run_test() -> void:
 			_fail("Construction workers must be visible immediately when a project starts, including at zero progress.")
 			return
 		var crew_actor := crew_node as CharacterBody3D
+		var crew_visual_root := crew_actor.get_node_or_null("VisualRoot") as Node3D
 		var crew_visual := crew_actor.get_node_or_null("VisualRoot/Rigged_Digital_World_Worker") as Node3D
-		if not crew_actor.visible or not is_instance_valid(crew_visual) or not crew_visual.visible:
-			_fail("Every active construction worker must have a visible imported human model, not an empty actor node.")
+		if not crew_actor.is_visible_in_tree() or not is_instance_valid(crew_visual_root) or not crew_visual_root.visible or not is_instance_valid(crew_visual) or not crew_visual.visible or not crew_visual.is_visible_in_tree():
+			_fail("Every active construction worker must have a visible actor, visual root and imported human model.")
 			return
 		if int(crew_visual.get_meta("worker_render_mesh_count", 0)) <= 0 or int(crew_visual.get_meta("worker_animation_count", 0)) < 2:
 			_fail("Every construction worker must retain its rendered human mesh and valid walk/idle animation clips.")
@@ -266,6 +282,9 @@ func _run_test() -> void:
 		return
 
 	engine.call("set_progress", 1.0)
+	if crew_root.visible or int(engine.call("get_snapshot").get("worker_visible_count", -1)) != 0:
+		_fail("The complete worker crew must be hidden when the temporary skeleton reaches 100 percent.")
+		return
 	for crew_node in crew_nodes:
 		if (crew_node as Node).visible:
 			_fail("Workers must clear from the finished temporary skeleton at 100 percent.")
