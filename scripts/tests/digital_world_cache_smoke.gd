@@ -32,6 +32,7 @@ func _run_test() -> void:
 		_fail("Career values changed during persistence.")
 		return
 	var original_saved_at := int(stored.get("saved_at", 0))
+	await create_timer(1.1).timeout
 	if not cache.store_career_snapshot(user_key, career_key, snapshot, "2026-12-14T00:00:00"):
 		_fail("An unchanged career snapshot could not be reused.")
 		return
