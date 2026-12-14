@@ -976,6 +976,8 @@ func _show_home_scene() -> void:
 		phone_creation_worksite.connect("startup_progress", phone_progress_callback)
 	if not bool(phone_creation_worksite.get("startup_setup_complete")):
 		await phone_creation_worksite.call("prepare_for_initial_load")
+	if not _phone_worksite_snapshot_hit:
+		_save_generated_scene_snapshot("phone-worksite", phone_creation_worksite, _phone_worksite_snapshot_values(), PHONE_WORKSITE_SNAPSHOT_VERSION)
 
 	_prepare_processor_creation_worksite()
 	await _apply_processor_startup_settings_batched()
@@ -984,6 +986,8 @@ func _show_home_scene() -> void:
 		processor_creation_worksite.connect("startup_progress", processor_progress_callback)
 	if not bool(processor_creation_worksite.get("startup_setup_complete")):
 		await processor_creation_worksite.call("prepare_for_initial_load")
+	if not _processor_worksite_snapshot_hit:
+		_save_generated_scene_snapshot("processor-worksite", processor_creation_worksite, _processor_worksite_snapshot_values(), PROCESSOR_WORKSITE_SNAPSHOT_VERSION)
 
 	_prepare_camera_creation_worksite()
 	await _apply_camera_startup_settings_batched()
@@ -992,6 +996,8 @@ func _show_home_scene() -> void:
 		camera_creation_worksite.connect("startup_progress", camera_progress_callback)
 	if not bool(camera_creation_worksite.get("startup_setup_complete")):
 		await camera_creation_worksite.call("prepare_for_initial_load")
+	if not _camera_worksite_snapshot_hit:
+		_save_generated_scene_snapshot("camera-worksite", camera_creation_worksite, _camera_worksite_snapshot_values(), CAMERA_WORKSITE_SNAPSHOT_VERSION)
 
 	await _prepare_staff_scenes_batched()
 	if is_instance_valid(os_creation_worksite):
@@ -4678,7 +4684,10 @@ func _on_os_worksite_setup_failed(message: String) -> void:
 func _prepare_os_creation_worksite() -> void:
 	if is_instance_valid(os_creation_worksite):
 		return
-	var worksite_scene := _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
+	var os_values := _os_worksite_snapshot_values()
+	var cached_scene := _load_generated_scene_snapshot("os-worksite", os_values, OS_WORKSITE_SNAPSHOT_VERSION)
+	var restored_from_cache := cached_scene != null
+	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH, "OS Creation Worksite")
 	if worksite_scene == null:
 		return
 	os_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -4688,8 +4697,11 @@ func _prepare_os_creation_worksite() -> void:
 	os_creation_worksite.name = "OS_Creation_Worksite"
 	os_creation_worksite.call("set_preparing_for_first_load", true)
 	var os_logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
-	os_creation_worksite.set_company_logo_texture(_company_logo_texture(os_logo_id))
-	_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
+	if restored_from_cache:
+		_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
+	else:
+		os_creation_worksite.set_company_logo_texture(_company_logo_texture(os_logo_id))
+		_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
 	os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	os_creation_worksite.connect("back_requested", Callable(self, "_return_from_os_creation_worksite"))
 	os_creation_worksite.connect("setup_progress", Callable(self, "_update_os_startup_loading"))
@@ -4874,7 +4886,10 @@ func _apply_camera_startup_settings_batched() -> void:
 func _prepare_camera_creation_worksite() -> void:
 	if is_instance_valid(camera_creation_worksite):
 		return
-	var worksite_scene := _load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH, "Camera Creation Worksite")
+	var snapshot_values := _camera_worksite_snapshot_values()
+	var cached_scene := _load_generated_scene_snapshot("camera-worksite", snapshot_values, CAMERA_WORKSITE_SNAPSHOT_VERSION)
+	_camera_worksite_snapshot_hit = cached_scene != null
+	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH, "Camera Creation Worksite")
 	if worksite_scene == null:
 		return
 	camera_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -4884,6 +4899,11 @@ func _prepare_camera_creation_worksite() -> void:
 	camera_creation_worksite.name = "Camera_Creation_Worksite"
 	camera_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	camera_creation_worksite.call("set_defer_initial_setup", true)
+	if _camera_worksite_snapshot_hit:
+		_smart_cache_mark_runtime_refreshed("career.worksite.camera", {
+			"research_component_levels": career.get("research_component_levels", {}),
+			"phone_model": str(career.get("phone_model", "DW-01"))
+		})
 	camera_creation_worksite.connect("back_requested", Callable(self, "_return_from_camera_creation_worksite"))
 	camera_creation_worksite.connect("research_requested", Callable(self, "_open_research_from_camera_creation_worksite"))
 	add_child(camera_creation_worksite)
@@ -4971,7 +4991,10 @@ func _return_from_camera_creation_worksite() -> void:
 func _prepare_processor_creation_worksite() -> void:
 	if is_instance_valid(processor_creation_worksite):
 		return
-	var worksite_scene := _load_feature_scene(PROCESSOR_CREATION_WORKSITE_SCENE_PATH, "Processor Creation Worksite")
+	var snapshot_values := _processor_worksite_snapshot_values()
+	var cached_scene := _load_generated_scene_snapshot("processor-worksite", snapshot_values, PROCESSOR_WORKSITE_SNAPSHOT_VERSION)
+	_processor_worksite_snapshot_hit = cached_scene != null
+	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(PROCESSOR_CREATION_WORKSITE_SCENE_PATH, "Processor Creation Worksite")
 	if worksite_scene == null:
 		return
 	processor_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -4981,6 +5004,11 @@ func _prepare_processor_creation_worksite() -> void:
 	processor_creation_worksite.name = "Processor_Creation_Worksite"
 	processor_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	processor_creation_worksite.call("set_defer_initial_setup", true)
+	if _processor_worksite_snapshot_hit:
+		_smart_cache_mark_runtime_refreshed("career.worksite.processor", {
+			"research_component_levels": career.get("research_component_levels", {}),
+			"processor_design": career.get("processor_design", {})
+		})
 	processor_creation_worksite.connect("back_requested", Callable(self, "_return_from_processor_creation_worksite"))
 	processor_creation_worksite.connect("design_saved", Callable(self, "_on_processor_design_saved"))
 	processor_creation_worksite.connect("research_requested", Callable(self, "_open_research_from_processor_creation_worksite"))
@@ -5086,7 +5114,10 @@ func _dispose_phone_creation_worksite() -> void:
 func _prepare_phone_creation_worksite() -> void:
 	if is_instance_valid(phone_creation_worksite):
 		return
-	var worksite_scene := _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
+	var snapshot_values := _phone_worksite_snapshot_values()
+	var cached_scene := _load_generated_scene_snapshot("phone-worksite", snapshot_values, PHONE_WORKSITE_SNAPSHOT_VERSION)
+	_phone_worksite_snapshot_hit = cached_scene != null
+	var worksite_scene := cached_scene if cached_scene != null else _load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH, "Phone Creation Worksite")
 	if worksite_scene == null:
 		return
 	phone_creation_worksite = worksite_scene.instantiate() as Node3D
@@ -5096,6 +5127,12 @@ func _prepare_phone_creation_worksite() -> void:
 	phone_creation_worksite.name = "Phone_Creation_Worksite"
 	phone_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	phone_creation_worksite.call("set_defer_initial_setup", true)
+	if _phone_worksite_snapshot_hit:
+		_smart_cache_mark_runtime_refreshed("career.worksite.phone", {
+			"research_component_levels": career.get("research_component_levels", {}),
+			"company_name": str(career.get("company_name", "")),
+			"logo_id": int(career.get("logo_id", 1))
+		})
 	phone_creation_worksite.connect("back_requested", Callable(self, "_return_from_phone_creation_worksite"))
 	phone_creation_worksite.connect("research_requested", Callable(self, "_open_research_from_phone_creation_worksite"))
 	add_child(phone_creation_worksite)
@@ -5344,12 +5381,7 @@ func _update_staff_office_balance() -> void:
 
 
 func _prepare_staff_scenes_batched() -> void:
-	var staff_values := {
-		"staff_candidates": career.get("staff_candidates", []),
-		"staff_employees": career.get("staff_employees", []),
-		"company_name": str(career.get("company_name", "YOUR COMPANY")),
-		"balance": float(career.get("balance", 0.0))
-	}
+	var staff_values := _staff_screen_snapshot_values()
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
 		if _smart_cache_needs_runtime_refresh("career.worksite.staff_screens", staff_values):
 			if is_instance_valid(staff_ui_layer):
@@ -5358,15 +5390,28 @@ func _prepare_staff_scenes_batched() -> void:
 			staff_market_screen.hide()
 			await staff_management_screen.call("open_batched", "management", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
 			staff_management_screen.hide()
+			_save_generated_scene_snapshot("staff-market", staff_market_screen, staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
+			_save_generated_scene_snapshot("staff-management", staff_management_screen, staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
 			_smart_cache_mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
 			if is_instance_valid(staff_ui_layer):
 				staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
-		_update_campus_loading_range("Preparing Staff screens", 100.0, 30.0, 38.0)
+		_update_campus_loading_range("Restoring Staff screens", 100.0, 30.0, 38.0)
 		return
 
-	var staff_market_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
-	if staff_market_scene == null:
-		return
+	var cached_market_scene := _load_generated_scene_snapshot("staff-market", staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
+	var cached_management_scene := _load_generated_scene_snapshot("staff-management", staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
+	_staff_market_snapshot_hit = cached_market_scene != null
+	_staff_management_snapshot_hit = cached_management_scene != null
+	var staff_market_scene: PackedScene = cached_market_scene
+	var staff_management_scene: PackedScene = cached_management_scene
+	if staff_market_scene == null or staff_management_scene == null:
+		var base_staff_scene := _load_feature_scene(STAFF_MARKET_SCENE_PATH, "Staff Market")
+		if base_staff_scene == null:
+			return
+		if staff_market_scene == null:
+			staff_market_scene = base_staff_scene
+		if staff_management_scene == null:
+			staff_management_scene = base_staff_scene
 
 	staff_ui_layer = CanvasLayer.new()
 	staff_ui_layer.name = "DigitalWorld_Prepared_Staff_Layer"
@@ -5374,50 +5419,56 @@ func _prepare_staff_scenes_batched() -> void:
 	add_child(staff_ui_layer)
 	staff_ui_layer.hide()
 
-	_update_campus_loading_range("Preparing Staff Market", 0.0, 30.0, 34.0)
 	staff_market_screen = staff_market_scene.instantiate()
 	staff_market_screen.name = "Prepared_Staff_Market"
 	staff_ui_layer.add_child(staff_market_screen)
 	_connect_staff_screen_signals(staff_market_screen)
-	_update_campus_loading_range("Preparing Staff Market", 20.0, 30.0, 34.0)
-	await get_tree().process_frame
-	staff_market_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(30.0, 34.0))
-	await staff_market_screen.call(
-		"open_batched",
-		"market",
-		career.get("staff_candidates", []),
-		career.get("staff_employees", []),
-		-1,
-		str(career.get("company_name", "YOUR COMPANY")),
-		float(career.get("balance", 0.0))
-	)
-	staff_market_screen.hide()
-	_update_campus_loading_range("Preparing Staff Market", 100.0, 30.0, 34.0)
-	await get_tree().process_frame
+	if _staff_market_snapshot_hit:
+		staff_market_screen.hide()
+	else:
+		_update_campus_loading_range("Preparing Staff Market", 0.0, 30.0, 34.0)
+		await get_tree().process_frame
+		staff_market_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(30.0, 34.0))
+		await staff_market_screen.call(
+			"open_batched",
+			"market",
+			career.get("staff_candidates", []),
+			career.get("staff_employees", []),
+			-1,
+			str(career.get("company_name", "YOUR COMPANY")),
+			float(career.get("balance", 0.0))
+		)
+		staff_market_screen.hide()
+		_update_campus_loading_range("Preparing Staff Market", 100.0, 30.0, 34.0)
+		await get_tree().process_frame
+		_save_generated_scene_snapshot("staff-market", staff_market_screen, staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
 
-	_update_campus_loading_range("Preparing Staff Management", 0.0, 34.0, 38.0)
-	staff_management_screen = staff_market_scene.instantiate()
+	staff_management_screen = staff_management_scene.instantiate()
 	staff_management_screen.name = "Prepared_Staff_Management"
 	staff_ui_layer.add_child(staff_management_screen)
 	_connect_staff_screen_signals(staff_management_screen)
-	_update_campus_loading_range("Preparing Staff Management", 20.0, 34.0, 38.0)
-	await get_tree().process_frame
-	staff_management_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(34.0, 38.0))
-	await staff_management_screen.call(
-		"open_batched",
-		"management",
-		career.get("staff_candidates", []),
-		career.get("staff_employees", []),
-		-1,
-		str(career.get("company_name", "YOUR COMPANY")),
-		float(career.get("balance", 0.0))
-	)
-	staff_management_screen.hide()
-	_update_campus_loading_range("Preparing Staff Management", 100.0, 34.0, 38.0)
-	await get_tree().process_frame
+	if _staff_management_snapshot_hit:
+		staff_management_screen.hide()
+	else:
+		_update_campus_loading_range("Preparing Staff Management", 0.0, 34.0, 38.0)
+		await get_tree().process_frame
+		staff_management_screen.connect("startup_progress", Callable(self, "_update_campus_loading_range").bind(34.0, 38.0))
+		await staff_management_screen.call(
+			"open_batched",
+			"management",
+			career.get("staff_candidates", []),
+			career.get("staff_employees", []),
+			-1,
+			str(career.get("company_name", "YOUR COMPANY")),
+			float(career.get("balance", 0.0))
+		)
+		staff_management_screen.hide()
+		_update_campus_loading_range("Preparing Staff Management", 100.0, 34.0, 38.0)
+		await get_tree().process_frame
+		_save_generated_scene_snapshot("staff-management", staff_management_screen, staff_values, STAFF_SCREEN_SNAPSHOT_VERSION)
+
 	_smart_cache_mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
 	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
-
 
 func _prepare_staff_scenes() -> void:
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
