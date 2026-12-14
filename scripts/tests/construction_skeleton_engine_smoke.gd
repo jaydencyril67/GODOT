@@ -51,6 +51,12 @@ func _run_test() -> void:
 	if not bool(initial_snapshot.get("temporary_geometry_only", false)) or bool(initial_snapshot.get("original_building_modified", true)):
 		_fail("The engine must declare and preserve its temporary-geometry-only boundary.")
 		return
+	if not bool(initial_snapshot.get("physics_enabled", false)):
+		_fail("The construction skeleton must enable real physics collision bodies.")
+		return
+	if int(initial_snapshot.get("structural_collision_shape_count", -1)) != 0:
+		_fail("Structural collision must only activate as physical assemblies are installed.")
+		return
 	if bool(initial_snapshot.get("campus_integration_enabled", true)):
 		_fail("Step one must remain independent from campus integration.")
 		return
@@ -71,6 +77,10 @@ func _run_test() -> void:
 	if frame_root.get_child_count() != 3:
 		_fail("A three-floor configuration must generate exactly three independent frame levels.")
 		return
+	var floor_one_physics := frame_root.get_node("Floor_01/Structural_Physics") as StaticBody3D
+	if not is_instance_valid(floor_one_physics) or floor_one_physics.collision_layer == 0:
+		_fail("Every structural floor must own an active StaticBody3D collision body.")
+		return
 	var scaffold_root := skeleton_root.get_node("Scaffolding") as Node3D
 	var netting_root := skeleton_root.get_node("Safety_Netting") as Node3D
 	if scaffold_root.get_child_count() != 3 or netting_root.get_child_count() != 3:
@@ -86,27 +96,73 @@ func _run_test() -> void:
 		_fail("The engine did not transition from foundation to first-floor columns in order.")
 		return
 
+	if int(engine.call("get_snapshot").get("structural_collision_shape_count", 0)) < 3:
+		_fail("Completed foundation and lower column lifts must have physical collision geometry.")
+		return
+
+	engine.call("set_progress", 0.14)
+	var first_connections_snapshot: Dictionary = engine.call("get_snapshot")
+	if str(first_connections_snapshot.get("stage", "")) != "COLUMN CONNECTIONS · FLOOR 1":
+		_fail("Column-head connection assemblies must follow the vertical columns.")
+		return
+
+	engine.call("set_progress", 0.1875)
+	var first_primary_stage_snapshot: Dictionary = engine.call("get_snapshot")
+	if str(first_primary_stage_snapshot.get("stage", "")) != "PRIMARY BEAMS · FLOOR 1":
+		_fail("Primary beams must not begin until the vertical columns and their head connections are complete.")
+		return
+	if floor_one_physics.get_node_or_null("Column_Head_Connections") == null:
+		_fail("The vertical column-head connection plates must be physically installed before beams.")
+		return
+	if floor_one_physics.get_node_or_null("Primary_Beams_Span_01") != null:
+		_fail("A horizontal beam span appeared before its vertical support connections.")
+		return
+
 	engine.call("set_progress", 0.20)
-	var first_columns_snapshot: Dictionary = engine.call("get_snapshot")
-	if str(first_columns_snapshot.get("stage", "")) != "BEAMS · FLOOR 1":
-		_fail("First-floor beams must follow the completed first-floor columns.")
+	var first_primary_snapshot: Dictionary = engine.call("get_snapshot")
+	if str(first_primary_snapshot.get("stage", "")) != "PRIMARY BEAMS · FLOOR 1":
+		_fail("The engine did not keep the primary beam installation stage active.")
+		return
+	if floor_one_physics.get_node_or_null("Primary_Beams_Span_01") == null:
+		_fail("An installed primary beam bay must receive aggregated static collision.")
+		return
+	if floor_one_physics.get_node_or_null("Cross_Beams_Span_01") != null:
+		_fail("Cross-beams must wait until all primary beams have been installed.")
 		return
 
 	engine.call("set_progress", 0.25)
-	var first_beams_snapshot: Dictionary = engine.call("get_snapshot")
-	if str(first_beams_snapshot.get("stage", "")) != "BEAMS · FLOOR 1":
-		_fail("The first-floor beams must remain the active stage until their spans are complete.")
+	var first_cross_stage_snapshot: Dictionary = engine.call("get_snapshot")
+	if str(first_cross_stage_snapshot.get("stage", "")) != "CROSS BEAMS · FLOOR 1":
+		_fail("Cross-beams must follow completion of the primary beam system.")
 		return
+	if floor_one_physics.get_node_or_null("Primary_Beams_Span_07") == null:
+		_fail("All primary beam bays must be physically complete before cross-beam installation.")
+		return
+	if floor_one_physics.get_node_or_null("Cross_Beams_Span_01") != null:
+		_fail("Cross-beam collision appeared before the cross-beam construction stage.")
+		return
+
 	engine.call("set_progress", 0.30)
+	var first_cross_snapshot: Dictionary = engine.call("get_snapshot")
+	if str(first_cross_snapshot.get("stage", "")) != "CROSS BEAMS · FLOOR 1":
+		_fail("The cross-beam stage was not maintained while its spans were installed.")
+		return
+	if floor_one_physics.get_node_or_null("Cross_Beams_Span_01") == null:
+		_fail("Installed cross-beam bays must receive real collision geometry.")
+		return
+
+	engine.call("set_progress", 0.3125)
 	var first_slab_snapshot: Dictionary = engine.call("get_snapshot")
 	if str(first_slab_snapshot.get("stage", "")) != "FLOOR SLAB · LEVEL 1":
-		_fail("The first-floor slab must follow the completed structural beams.")
+		_fail("The first-floor slab must follow completed primary and cross-beam systems.")
 		return
 
 	engine.call("set_progress", 0.40)
 	var first_floor_snapshot: Dictionary = engine.call("get_snapshot")
 	if int(first_floor_snapshot.get("completed_floors", 0)) != 1:
 		_fail("The first completed slab must be counted before upper-floor construction.")
+	if floor_one_physics.get_node_or_null("Reinforced_Concrete_Slab") == null:
+		_fail("A completed floor slab must have solid collision geometry.")
 		return
 	if int(first_floor_snapshot.get("active_floor", -1)) != 1:
 		_fail("The engine did not progress to the second floor after completing floor one.")
@@ -119,6 +175,10 @@ func _run_test() -> void:
 		return
 	if int(mid_build_snapshot.get("netted_floors", 0)) < 1:
 		_fail("Safety netting did not appear around the growing temporary frame.")
+		return
+	var scaffold_physics := scaffold_root.get_node("Floor_02/Scaffold_Physics") as StaticBody3D
+	if not is_instance_valid(scaffold_physics) or scaffold_physics.get_node_or_null("Scaffold_Assembly") == null:
+		_fail("The completed support-first scaffold assembly must also have physical collision.")
 		return
 
 	engine.call("set_progress", 1.0)
