@@ -128,88 +128,90 @@ const STARTER_PLOT_SPAWN_POSITION := Vector3(-202.0, 0.0, 225.0)
 const LAND_PARCEL_COUNT := 16
 const FENCE_COLLISION_PICKETS_PER_SPAN := 10
 
-var land_parcels: Array[Dictionary] = []
-var active_land_parcel_id := STARTER_LAND_PARCEL_ID
-var player: CharacterBody3D
-var player_camera: Camera3D
-var player_collision_shape: CollisionShape3D
-var movement_joystick: Control
-var sprint_button: Button
-var jump_button: Button
-var bend_button: Button
-var world_interaction_button: Button
-var building_placement_confirm_button: Button
-var building_placement_cancel_button: Button
-var building_placement_rotate_left_button: Button
-var building_placement_rotate_right_button: Button
-var building_entrance_pink_button: Button
-var building_entrance_yellow_button: Button
-var building_entrance_hint_label: Label
-var world_interaction_manager: Node
-var interaction_proximity_sensor: Area3D
-var sprint_requested := false
-var bend_requested := false
-var camera_eye_height := FIRST_PERSON_EYE_HEIGHT
-var camera_touch_start_position := Vector2.ZERO
-var camera_touch_dragging := false
-var camera_touch_look_enabled := false
-var world_touch_index := -1
-var world_touch_start_position := Vector2.ZERO
-var world_touch_dragging := false
-var mouse_look_start_position := Vector2.ZERO
-var mouse_look_dragging := false
-var building_placement_manager: Node
-var building_construction_manager: Node3D
-var _configured_building_projects: Array = []
-var _deferred_building_construction_ids: Dictionary = {}
-var _configured_building_game_date_unix := 1577836800.0
-var building_placement_hint_label: Label
-var last_campus_building_placement: Dictionary = {}
-var overlay_root: Control
-var phone_button: Button
-var phone_control_buttons: Array[Button] = []
-var phone_device: SubViewportContainer
-var phone_viewport: SubViewport
-var phone_model: Node3D
-var phone_screen_ui: Panel
-var phone_home_view: Control
-var explore_app_view: Control
-var explore_status_label: Label
-var explore_section_buttons: Array[Button] = []
-var phone_app_views: Dictionary = {}
-var career_company_name := "YOUR COMPANY"
-var career_insignia_texture: Texture2D
-var career_balance_text := "$10,000,000"
-var career_date_text := "1st Jan 2020"
-var career_clock_paused := false
-var career_overlay_requested_visible := false
-var career_company_label: Label
-var career_identity_card: PanelContainer
-var career_balance_label: Label
-var career_date_label: Label
-var career_clock_button: Button
-var _property_gate_mesh: Mesh
-var _property_gate_material: StandardMaterial3D
-var _plot_grass_material: StandardMaterial3D
-var _plot_ground_mesh: PlaneMesh
-var _asphalt_texture: Texture2D
-var fence_construction_manager: Node
-var owned_plot_gate_construction_manager: Node
-var ground_construction_manager: Node
-var configured_pending_ground_upgrade: Dictionary = {}
-var configured_owned_plot_gates: Dictionary = {}
-var configured_pending_owned_plot_gate: Dictionary = {}
-var configured_fence_level := 1
-var configured_pending_fence_upgrade: Dictionary = {}
-var configured_fence_section_index := 0
-var configured_game_date_unix := 1577836800.0
-var configured_game_clock_paused := false
+@export_storage var land_parcels: Array[Dictionary] = []
+@export_storage var active_land_parcel_id := STARTER_LAND_PARCEL_ID
+@export_storage var player: CharacterBody3D
+@export_storage var player_camera: Camera3D
+@export_storage var player_collision_shape: CollisionShape3D
+@export_storage var movement_joystick: Control
+@export_storage var sprint_button: Button
+@export_storage var jump_button: Button
+@export_storage var bend_button: Button
+@export_storage var world_interaction_button: Button
+@export_storage var building_placement_confirm_button: Button
+@export_storage var building_placement_cancel_button: Button
+@export_storage var building_placement_rotate_left_button: Button
+@export_storage var building_placement_rotate_right_button: Button
+@export_storage var building_entrance_pink_button: Button
+@export_storage var building_entrance_yellow_button: Button
+@export_storage var building_entrance_hint_label: Label
+@export_storage var world_interaction_manager: Node
+@export_storage var interaction_proximity_sensor: Area3D
+@export_storage var sprint_requested := false
+@export_storage var bend_requested := false
+@export_storage var camera_eye_height := FIRST_PERSON_EYE_HEIGHT
+@export_storage var camera_touch_start_position := Vector2.ZERO
+@export_storage var camera_touch_dragging := false
+@export_storage var camera_touch_look_enabled := false
+@export_storage var world_touch_index := -1
+@export_storage var world_touch_start_position := Vector2.ZERO
+@export_storage var world_touch_dragging := false
+@export_storage var mouse_look_start_position := Vector2.ZERO
+@export_storage var mouse_look_dragging := false
+@export_storage var building_placement_manager: Node
+@export_storage var building_construction_manager: Node3D
+@export_storage var _configured_building_projects: Array = []
+@export_storage var _deferred_building_construction_ids: Dictionary = {}
+@export_storage var _configured_building_game_date_unix := 1577836800.0
+@export_storage var building_placement_hint_label: Label
+@export_storage var last_campus_building_placement: Dictionary = {}
+@export_storage var overlay_root: Control
+@export_storage var phone_button: Button
+@export_storage var phone_control_buttons: Array[Button] = []
+@export_storage var phone_device: SubViewportContainer
+@export_storage var phone_viewport: SubViewport
+@export_storage var phone_model: Node3D
+@export_storage var phone_screen_ui: Panel
+@export_storage var phone_home_view: Control
+@export_storage var explore_app_view: Control
+@export_storage var explore_status_label: Label
+@export_storage var explore_section_buttons: Array[Button] = []
+@export_storage var phone_app_views: Dictionary = {}
+@export_storage var career_company_name := "YOUR COMPANY"
+@export_storage var career_insignia_texture: Texture2D
+@export_storage var career_balance_text := "$10,000,000"
+@export_storage var career_date_text := "1st Jan 2020"
+@export_storage var career_clock_paused := false
+@export_storage var career_overlay_requested_visible := false
+@export_storage var career_company_label: Label
+@export_storage var career_identity_card: PanelContainer
+@export_storage var career_balance_label: Label
+@export_storage var career_date_label: Label
+@export_storage var career_clock_button: Button
+@export_storage var _property_gate_mesh: Mesh
+@export_storage var _property_gate_material: StandardMaterial3D
+@export_storage var _plot_grass_material: StandardMaterial3D
+@export_storage var _plot_ground_mesh: PlaneMesh
+@export_storage var _asphalt_texture: Texture2D
+@export_storage var fence_construction_manager: Node
+@export_storage var owned_plot_gate_construction_manager: Node
+@export_storage var ground_construction_manager: Node
+@export_storage var configured_pending_ground_upgrade: Dictionary = {}
+@export_storage var configured_owned_plot_gates: Dictionary = {}
+@export_storage var configured_pending_owned_plot_gate: Dictionary = {}
+@export_storage var configured_fence_level := 1
+@export_storage var configured_pending_fence_upgrade: Dictionary = {}
+@export_storage var configured_fence_section_index := 0
+@export_storage var configured_game_date_unix := 1577836800.0
+@export_storage var configured_game_clock_paused := false
 
-var camera_yaw := -PI * 0.5
-var camera_pitch := 0.0
-var camera_touch_index := -1
-var mouse_look_active := false
+@export_storage var camera_yaw := -PI * 0.5
+@export_storage var camera_pitch := 0.0
+@export_storage var camera_touch_index := -1
+@export_storage var mouse_look_active := false
 
+
+@export_storage var persistent_cache_snapshot := false
 
 func configure_career_hud(
 	company_name: String,
@@ -449,7 +451,33 @@ func _refresh_explore_section_buttons() -> void:
 		button.tooltip_text = "%s - %s" % [parcel_id, "Access available" if accessible else "Locked: acquire or rent this land"]
 
 
+func _restore_persistent_generation() -> bool:
+	# All construction-heavy geometry, collisions, render chunks, controls and
+	# their exported-storage references are restored from the generated scene.
+	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(player_collision_shape):
+		push_warning("[Company Campus] Cached snapshot is missing its player references; rebuilding it.")
+		return false
+	if not is_instance_valid(overlay_root) or not is_instance_valid(movement_joystick) or not is_instance_valid(phone_device):
+		push_warning("[Company Campus] Cached snapshot is missing its control references; rebuilding it.")
+		return false
+	if get_node_or_null("Campus_Sections") == null or get_node_or_null("Campus_Tree_Visual_Chunks") == null:
+		push_warning("[Company Campus] Cached snapshot is missing generated geometry; rebuilding it.")
+		return false
+	set_meta("campus_generation_complete", true)
+	player_camera.make_current()
+	_synchronize_plot_grass_chunks_with_ground_surfaces()
+	if not _configured_building_projects.is_empty():
+		_ensure_building_construction_manager()
+	setup_progress.emit("Restoring saved campus", 100.0)
+	setup_completed.emit()
+	print("[Company Campus] Restored generated campus from persistent cache.")
+	return true
+
+
 func _ready() -> void:
+	if persistent_cache_snapshot and _restore_persistent_generation():
+		return
+	persistent_cache_snapshot = false
 	_ensure_default_land_parcels()
 	set_meta("career_home_scene", true)
 	set_meta("map_dimensions", Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH))
