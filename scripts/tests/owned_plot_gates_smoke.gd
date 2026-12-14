@@ -144,12 +144,14 @@ func _run_test() -> void:
 		_fail("The player interaction controller could not request a gate-close transition.")
 		return
 	await create_timer(0.30).timeout
+	await process_frame
 	await physics_frame
 	var closing_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
 	if not closing_physics_mismatch.is_empty():
 		_fail("During gate closing, collider mismatch: " + closing_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
+	await process_frame
 	await physics_frame
 	var closed_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
 	if not closed_physics_mismatch.is_empty():
@@ -168,12 +170,14 @@ func _run_test() -> void:
 		_fail("The player interaction controller could not request a gate-open transition.")
 		return
 	await create_timer(0.30).timeout
+	await process_frame
 	await physics_frame
 	var opening_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
 	if not opening_physics_mismatch.is_empty():
 		_fail("During gate opening, collider mismatch: " + opening_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
+	await process_frame
 	await physics_frame
 	var opened_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
 	if not opened_physics_mismatch.is_empty():
