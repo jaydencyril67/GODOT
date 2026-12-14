@@ -560,24 +560,6 @@ func _restore_persistent_generation() -> bool:
 	return true
 
 
-func _exit_tree() -> void:
-	# Imported machine GLBs own sizeable render hierarchies. Release each model
-	# before its generated campus root disappears so no mesh nodes are orphaned.
-	var machinery_root := get_node_or_null("Campus_Construction_Machinery") as Node3D
-	if is_instance_valid(machinery_root):
-		for machine in machinery_root.get_children():
-			if not is_instance_valid(machine):
-				continue
-			var imported_model := machine.get_node_or_null("Imported_Model") as Node3D
-			if is_instance_valid(imported_model):
-				print("[Campus] teardown machine=%s children=%d parent=%s" % [
-					imported_model.name,
-					imported_model.get_child_count(),
-					str(imported_model.get_parent().name) if is_instance_valid(imported_model.get_parent()) else "<detached>"
-				])
-				imported_model.free()
-
-
 func _ready() -> void:
 	if persistent_cache_snapshot and _restore_persistent_generation():
 		return
