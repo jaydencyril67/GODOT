@@ -23,6 +23,8 @@ var user_email := ""
 var career_id := ""
 var session_started_at := 0
 var last_restore_transient_failure := false
+var career_cache_read_only := false
+var offline_session_available := false
 
 var _save_worker_running := false
 var _save_pending := false
@@ -86,6 +88,8 @@ func check_service_connection(timeout_seconds: float = 60.0) -> Dictionary:
 
 func restore_session() -> bool:
 	last_restore_transient_failure = false
+	offline_session_available = false
+	career_cache_read_only = false
 	var config := ConfigFile.new()
 	if config.load(AUTH_SESSION_PATH) != OK:
 		return false
@@ -223,37 +227,127 @@ func google_authenticate(link_existing_account: bool = false) -> Dictionary:
 func load_career() -> Dictionary:
 	if not is_authenticated():
 		return {"ok": false, "error": "Sign in before loading a career."}
-	var response: Dictionary = await _request_json(
-		"/careers/me",
-		HTTPClient.METHOD_GET,
-		{},
-		true
-	)
-	if bool(response.get("ok", false)):
-		var wrapper: Dictionary = response.get("data", {})
-		var rows: Variant = wrapper.get("data", [])
-		if rows is Array and not rows.is_empty() and rows[0] is Dictionary:
-			career_id = str(rows[0].get("id", ""))
-		else:
-			career_id = ""
+	career_cache_read_only = false
+	var cache := get_node_or_null("/root/SmartCache")
+	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_GET, {}, true)
+	if not bool(response.get("ok", false)):
+		if cache != null and _is_transient_api_failure(response):
+			var cached_response := load_cached_career_snapshot()
+			if bool(cached_response.get("ok", false)):
+				return cached_response
+		return response
+	var wrapper: Dictionary = response.get("data", {})
+	var rows: Variant = wrapper.get("data", [])
+	if not (rows is Array) or rows.is_empty() or not (rows[0] is Dictionary):
+		career_id = ""
+		if cache != null:
+			cache.clear_account_cache(user_id)
+		return response
+	var row: Dictionary = rows[0]
+	career_id = str(row.get("id", ""))
+	var remote_value: Variant = row.get("career_data", {})
+	if cache != null and remote_value is Dictionary and not career_id.is_empty():
+		var cloud_snapshot: Dictionary = remote_value.duplicate(true)
+		cloud_snapshot["full_name"] = str(row.get("founder_name", cloud_snapshot.get("full_name", "")))
+		cloud_snapshot["company_name"] = str(row.get("company_name", cloud_snapshot.get("company_name", "")))
+		cloud_snapshot["logo_id"] = int(row.get("insignia_id", cloud_snapshot.get("logo_id", 1)))
+		cloud_snapshot["career_id"] = career_id
+		var chosen_snapshot := cloud_snapshot.duplicate(true)
+		var pending: Dictionary = cache.load_pending_career_save(user_id, career_id)
+		if not pending.is_empty():
+			var queued_at := int(pending.get("queued_at", 0))
+			var remote_updated_at := str(row.get("updated_at", cloud_snapshot.get("last_opened_at", "")))
+			var remote_updated_unix := 0
+			if not remote_updated_at.is_empty():
+				remote_updated_unix = int(Time.get_unix_time_from_datetime_string(remote_updated_at))
+			if remote_updated_unix > 0 and queued_at > 0:
+				if remote_updated_unix >= queued_at:
+					cache.clear_pending_career_save(user_id, career_id)
+				else:
+					var pending_value: Variant = pending.get("snapshot", {})
+					if pending_value is Dictionary:
+						chosen_snapshot = pending_value.duplicate(true)
+						_pending_career_snapshot = chosen_snapshot.duplicate(true)
+						_save_pending = true
+						if not _save_worker_running:
+							_save_worker_running = true
+							_flush_career_saves()
+			else:
+				# Never replay a queue when cloud ordering cannot be proven.
+				career_cache_read_only = true
+				var pending_value: Variant = pending.get("snapshot", {})
+				if pending_value is Dictionary:
+					chosen_snapshot = pending_value.duplicate(true)
+		cache.store_career_snapshot(user_id, career_id, chosen_snapshot, str(row.get("updated_at", "")))
+		row["career_data"] = chosen_snapshot.duplicate(true)
+		rows[0] = row
+		wrapper["data"] = rows
+		response["data"] = wrapper
 	return response
+
+
+func restore_offline_identity() -> bool:
+	# Restore local identity metadata only; never fabricate an access token.
+	var config := ConfigFile.new()
+	if config.load(AUTH_SESSION_PATH) != OK:
+		return false
+	var saved_refresh_token := str(config.get_value("auth", "refresh_token", ""))
+	var saved_user_id := str(config.get_value("auth", "user_id", ""))
+	if saved_refresh_token.is_empty() or saved_user_id.is_empty():
+		return false
+	var saved_started_at := int(config.get_value("auth", "session_started_at", 0))
+	if saved_started_at <= 0 or int(Time.get_unix_time_from_system()) - saved_started_at >= SESSION_MAX_AGE_SECONDS:
+		_clear_session()
+		return false
+	access_token = ""
+	refresh_token = saved_refresh_token
+	user_id = saved_user_id
+	user_email = str(config.get_value("auth", "email", ""))
+	session_started_at = saved_started_at
+	offline_session_available = true
+	career_cache_read_only = true
+	return true
+
+
+func load_cached_career_snapshot() -> Dictionary:
+	var cache := get_node_or_null("/root/SmartCache")
+	if cache == null or user_id.is_empty():
+		return {"ok": false, "error": "No local career cache is available."}
+	var cached: Dictionary = cache.load_career_snapshot(user_id)
+	var cached_id := str(cached.get("career_id", ""))
+	var snapshot_value: Variant = cached.get("snapshot", {})
+	if cached_id.is_empty() or not (snapshot_value is Dictionary):
+		return {"ok": false, "error": "No recent verified career snapshot is available."}
+	var pending: Dictionary = cache.load_pending_career_save(user_id, cached_id)
+	if not pending.is_empty() and pending.get("snapshot", {}) is Dictionary:
+		snapshot_value = pending["snapshot"]
+	career_id = cached_id
+	career_cache_read_only = true
+	return {
+		"ok": true,
+		"from_cache": true,
+		"warning": "Recent verified career recovered read-only until cloud synchronization returns.",
+		"data": {"data": [{
+			"id": cached_id,
+			"founder_name": str(snapshot_value.get("full_name", "")),
+			"company_name": str(snapshot_value.get("company_name", "")),
+			"insignia_id": int(snapshot_value.get("logo_id", 1)),
+			"career_data": snapshot_value.duplicate(true)
+		}]}
+	}
 
 
 func create_career(snapshot: Dictionary) -> Dictionary:
 	if not is_authenticated():
 		return {"ok": false, "error": "Sign in before creating a career."}
+	career_cache_read_only = false
 	var founder_name := str(snapshot.get("full_name", "")).strip_edges()
 	var company_name := str(snapshot.get("company_name", "")).strip_edges()
 	var insignia_id := int(snapshot.get("logo_id", 1))
 	var response: Dictionary = await _request_json(
 		"/careers",
 		HTTPClient.METHOD_POST,
-		{
-			"founder_name": founder_name,
-			"company_name": company_name,
-			"insignia_id": insignia_id,
-			"career_data": snapshot
-		},
+		{"founder_name": founder_name, "company_name": company_name, "insignia_id": insignia_id, "career_data": snapshot},
 		true
 	)
 	if bool(response.get("ok", false)):
@@ -263,28 +357,37 @@ func create_career(snapshot: Dictionary) -> Dictionary:
 			career_id = str(rows[0].get("id", ""))
 		if career_id.is_empty():
 			return {"ok": false, "error": "The server saved no career record. Please try again."}
+		var cache := get_node_or_null("/root/SmartCache")
+		if cache != null:
+			cache.store_career_snapshot(user_id, career_id, snapshot)
 	return response
 
 
 func delete_career() -> Dictionary:
 	if not is_authenticated():
 		return {"ok": false, "error": "Sign in before deleting a career."}
-	var response: Dictionary = await _request_json(
-		"/careers/me",
-		HTTPClient.METHOD_DELETE,
-		{},
-		true
-	)
+	var response: Dictionary = await _request_json("/careers/me", HTTPClient.METHOD_DELETE, {}, true)
 	if bool(response.get("ok", false)):
+		var cache := get_node_or_null("/root/SmartCache")
+		if cache != null:
+			cache.clear_account_cache(user_id)
 		career_id = ""
+		career_cache_read_only = false
+		_pending_career_snapshot.clear()
+		_save_pending = false
 	return response
 
 
 func queue_career_save(snapshot: Dictionary) -> bool:
-	if not is_authenticated() or career_id.is_empty():
+	if not is_authenticated() or career_id.is_empty() or career_cache_read_only:
+		return false
+	var cache := get_node_or_null("/root/SmartCache")
+	if cache == null or not bool(cache.store_pending_career_save(user_id, career_id, snapshot)):
+		push_warning("[DigitalWorld] Career save was not queued because the durable local outbox could not be written.")
 		return false
 	_pending_career_snapshot = snapshot.duplicate(true)
 	_save_pending = true
+	cache.store_career_snapshot(user_id, career_id, snapshot)
 	if not _save_worker_running:
 		_save_worker_running = true
 		_flush_career_saves()
@@ -333,6 +436,11 @@ func _flush_career_saves() -> void:
 					superseded = true
 					break
 
+		if saved and not _save_pending:
+			var cache := get_node_or_null("/root/SmartCache")
+			if cache != null:
+				cache.clear_pending_career_save(user_id, career_id)
+				cache.store_career_snapshot(user_id, career_id, snapshot)
 		if saved or superseded or _save_pending:
 			continue
 
@@ -365,6 +473,8 @@ func _store_session(payload_value: Variant) -> void:
 	var payload: Dictionary = payload_value
 	access_token = str(payload.get("access_token", access_token))
 	refresh_token = str(payload.get("refresh_token", refresh_token))
+	offline_session_available = false
+	career_cache_read_only = false
 	var user_value: Variant = payload.get("user", {})
 	if user_value is Dictionary:
 		user_id = str(user_value.get("id", user_id))
@@ -386,6 +496,8 @@ func _store_session(payload_value: Variant) -> void:
 func _clear_session() -> void:
 	access_token = ""
 	refresh_token = ""
+	offline_session_available = false
+	career_cache_read_only = false
 	user_id = ""
 	user_email = ""
 	career_id = ""
