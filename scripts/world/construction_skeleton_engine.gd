@@ -1,9 +1,8 @@
 extends Node3D
 class_name ConstructionSkeletonEngine
-## Standalone, visual-only construction frame generator.
+## Temporary construction frame generator with batched static physics.
 ## It owns only temporary construction geometry and never modifies or replaces
-## a finished building. It has no dependency on the Building Engine, Worksite,
-## campus placement manager, payments, or plot pinning.
+## a finished building. It has no dependency on payments or plot pinning.
 
 signal progress_changed(progress: float, stage: String)
 signal construction_completed
@@ -21,6 +20,7 @@ const MIN_DIMENSION_METRES := 2.0
 const MAX_DIMENSION_METRES := 400.0
 const MAX_FLOOR_COUNT := 30
 const MAX_GRID_LINES := 16
+const MAX_COLUMN_COLLISION_BANDS := 4
 const TARGET_GRID_SPACING_METRES := 6.0
 const FOUNDATION_TOP_Y := 0.28
 const FOUNDATION_FOOTING_HEIGHT := 0.56
@@ -38,6 +38,7 @@ var _scaffolding_root: Node3D
 var _netting_root: Node3D
 var _worker_root: Node3D
 var _worker_ground: StaticBody3D
+var _foundation_collision_body: StaticBody3D
 var _worker_asset_loader: Node3D
 var _worker_actors: Array[CharacterBody3D] = []
 var _floor_records: Array[Dictionary] = []
@@ -62,9 +63,11 @@ var _elapsed_seconds := 0.0
 
 func _ready() -> void:
 	set_process(true)
-	set_meta("construction_skeleton_system", "standalone_visual_engine_v1")
+	set_meta("construction_skeleton_system", "support_first_physics_engine_v2")
 	set_meta("finished_building_mutation_enabled", false)
 	set_meta("campus_integration_enabled", false)
+	set_meta("physics_collision_enabled", true)
+	set_meta("collision_strategy", "batched_static_trimesh_per_assembly")
 
 
 func _process(delta: float) -> void:
@@ -120,7 +123,7 @@ func set_progress(value: float) -> void:
 	var previous_progress := _progress
 	_progress = clampf(value, 0.0, 1.0)
 	var floor_count := int(_configuration.floor_count)
-	var stage_count := 1 + floor_count * 3
+	var stage_count := 1 + floor_count * 5
 	var stage_cursor := _progress * float(stage_count)
 
 	var foundation_progress := clampf(stage_cursor, 0.0, 1.0)
@@ -129,18 +132,31 @@ func set_progress(value: float) -> void:
 	_active_floor = -1
 	_stage = "COMPLETE" if _progress >= 1.0 else "FOUNDATION"
 	for floor_index in range(_floor_records.size()):
-		var floor_stage_start := 1.0 + float(floor_index * 3)
+		var floor_stage_start := 1.0 + float(floor_index * 5)
 		var columns_progress := clampf(stage_cursor - floor_stage_start, 0.0, 1.0)
-		var beams_progress := clampf(stage_cursor - (floor_stage_start + 1.0), 0.0, 1.0)
-		var slab_progress := clampf(stage_cursor - (floor_stage_start + 2.0), 0.0, 1.0)
-		_apply_floor_progress(floor_index, columns_progress, beams_progress, slab_progress)
+		var connections_progress := clampf(stage_cursor - (floor_stage_start + 1.0), 0.0, 1.0)
+		var primary_beams_progress := clampf(stage_cursor - (floor_stage_start + 2.0), 0.0, 1.0)
+		var cross_beams_progress := clampf(stage_cursor - (floor_stage_start + 3.0), 0.0, 1.0)
+		var slab_progress := clampf(stage_cursor - (floor_stage_start + 4.0), 0.0, 1.0)
+		_apply_floor_progress(
+			floor_index,
+			columns_progress,
+			connections_progress,
+			primary_beams_progress,
+			cross_beams_progress,
+			slab_progress
+		)
 
 		if _active_floor < 0 and slab_progress < 1.0:
 			_active_floor = floor_index
 			if columns_progress < 1.0:
 				_stage = "COLUMNS · FLOOR %d" % (floor_index + 1)
-			elif beams_progress < 1.0:
-				_stage = "BEAMS · FLOOR %d" % (floor_index + 1)
+			elif connections_progress < 1.0:
+				_stage = "COLUMN CONNECTIONS · FLOOR %d" % (floor_index + 1)
+			elif primary_beams_progress < 1.0:
+				_stage = "PRIMARY BEAMS · FLOOR %d" % (floor_index + 1)
+			elif cross_beams_progress < 1.0:
+				_stage = "CROSS BEAMS · FLOOR %d" % (floor_index + 1)
 			else:
 				_stage = "FLOOR SLAB · LEVEL %d" % (floor_index + 1)
 
@@ -207,7 +223,10 @@ func get_snapshot() -> Dictionary:
 		"running": _running,
 		"temporary_geometry_only": true,
 		"original_building_modified": false,
-		"campus_integration_enabled": false
+		"campus_integration_enabled": false,
+		"physics_enabled": is_instance_valid(_foundation_collision_body),
+		"structural_collision_shape_count": _count_structural_collision_shapes(),
+		"collision_strategy": "batched_static_trimesh_per_assembly"
 	}
 
 
@@ -221,6 +240,7 @@ func reset() -> void:
 	_worker_loading = false
 	_worker_asset_status = "not_requested"
 	_worker_actors.clear()
+	_foundation_collision_body = null
 	_floor_records.clear()
 	_x_grid_points.clear()
 	_z_grid_points.clear()
@@ -262,6 +282,7 @@ func _create_runtime_roots() -> void:
 	add_child(_construction_root)
 
 	_foundation_root = _make_root("Foundation", _construction_root)
+	_foundation_collision_body = _create_static_body("Foundation_Physics", _foundation_root)
 	_frame_root = _make_root("Structural_Frame", _construction_root)
 	_scaffolding_root = _make_root("Scaffolding", _construction_root)
 	_netting_root = _make_root("Safety_Netting", _construction_root)
@@ -273,6 +294,17 @@ func _make_root(root_name: String, parent: Node3D) -> Node3D:
 	result.name = root_name
 	parent.add_child(result)
 	return result
+
+
+func _create_static_body(body_name: String, parent: Node3D) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.input_ray_pickable = false
+	body.add_to_group("construction_skeleton_physics")
+	parent.add_child(body)
+	return body
 
 
 func _create_materials() -> void:
@@ -342,16 +374,18 @@ func _build_foundation() -> void:
 		"z", _x_grid_points, _z_grid_points, FOUNDATION_TOP_Y - grade_beam_height * 0.5,
 		grade_beam_width, grade_beam_height
 	)
+	var grade_x_transforms := _make_line_transforms(grade_x_definitions, 1.0)
+	var grade_z_transforms := _make_line_transforms(grade_z_definitions, 1.0)
 	var grade_x_instance := _make_box_multimesh(
 		"Ground_Beams_X",
 		_foundation_root,
-		_make_line_transforms(grade_x_definitions, 1.0),
+		grade_x_transforms,
 		_concrete_material
 	)
 	var grade_z_instance := _make_box_multimesh(
 		"Ground_Beams_Z",
 		_foundation_root,
-		_make_line_transforms(grade_z_definitions, 1.0),
+		grade_z_transforms,
 		_concrete_material
 	)
 
@@ -382,10 +416,13 @@ func _build_foundation() -> void:
 	_foundation_root.set_meta("foundation_type", "isolated_pad_footings_with_ground_beams_and_column_starters")
 	_foundation_data = {
 		"footings": footing_instance,
+		"footing_transforms": footing_transforms,
 		"grade_x": grade_x_instance,
 		"grade_x_defs": grade_x_definitions,
+		"grade_x_transforms": grade_x_transforms,
 		"grade_z": grade_z_instance,
 		"grade_z_defs": grade_z_definitions,
+		"grade_z_transforms": grade_z_transforms,
 		"rebar": rebar_instance,
 		"footing_progress": -1.0,
 		"beam_progress": -1.0
@@ -401,7 +438,9 @@ func _build_floor_structures() -> void:
 	for floor_index in range(floor_count):
 		var floor_number := floor_index + 1
 		var floor_root := _make_root("Floor_%02d" % floor_number, _frame_root)
+		var collision_body := _create_static_body("Structural_Physics", floor_root)
 		var scaffold_floor_root := _make_root("Floor_%02d" % floor_number, _scaffolding_root)
+		var scaffold_collision_body := _create_static_body("Scaffold_Physics", scaffold_floor_root)
 		var net_floor_root := _make_root("Floor_%02d" % floor_number, _netting_root)
 		var floor_base_y := base_y + float(floor_index) * floor_height
 		var beam_height := clampf(floor_height * 0.115, 0.34, 0.56)
@@ -437,6 +476,18 @@ func _build_floor_structures() -> void:
 			floor_root,
 			_make_line_transforms(beam_z_definitions, 1.0),
 			_concrete_material
+		)
+
+		var joint_width := clampf(column_width * 1.65, 0.42, 1.25)
+		var joint_height := beam_height * 1.15
+		var joint_transforms := _make_joint_transforms(
+			column_definitions, beam_y, joint_width, joint_height, 1.0
+		)
+		var column_connections := _make_box_multimesh(
+			"Column_Head_Connections",
+			floor_root,
+			joint_transforms,
+			_steel_material
 		)
 
 		var slab := _make_box_mesh_instance(
@@ -489,10 +540,18 @@ func _build_floor_structures() -> void:
 		_floor_records.append({
 			"floor_index": floor_index,
 			"floor_root": floor_root,
+			"collision_body": collision_body,
 			"scaffold_root": scaffold_floor_root,
+			"scaffold_collision_body": scaffold_collision_body,
 			"net_root": net_floor_root,
 			"columns": column_instance,
 			"column_defs": column_definitions,
+			"column_connections": column_connections,
+			"joint_defs": column_definitions,
+			"joint_transforms": joint_transforms,
+			"joint_y": beam_y,
+			"joint_width": joint_width,
+			"joint_height": joint_height,
 			"beam_x": beam_x_instance,
 			"beam_x_defs": beam_x_definitions,
 			"beam_z": beam_z_instance,
@@ -511,7 +570,9 @@ func _build_floor_structures() -> void:
 			"beam_height": beam_height,
 			"beam_width": beam_width,
 			"columns_progress": -1.0,
-			"beams_progress": -1.0,
+			"connections_progress": -1.0,
+			"primary_beams_progress": -1.0,
+			"cross_beams_progress": -1.0,
 			"slab_progress": -1.0,
 			"scaffold_progress": -1.0,
 			"netting_progress": -1.0
@@ -556,11 +617,27 @@ func _apply_foundation_progress(value: float) -> void:
 		_apply_growing_lines(grade_z, grade_z_defs, beam_progress)
 		_foundation_data["beam_progress"] = beam_progress
 
+	var foundation_transforms: Array[Transform3D] = []
+	for transform_value in _foundation_data.get("footing_transforms", []):
+		foundation_transforms.append(transform_value)
+	for transform_value in _foundation_data.get("grade_x_transforms", []):
+		foundation_transforms.append(transform_value)
+	for transform_value in _foundation_data.get("grade_z_transforms", []):
+		foundation_transforms.append(transform_value)
+	_sync_collision_shape(
+		_foundation_collision_body,
+		"Foundation_Assembly",
+		foundation_transforms,
+		value >= 0.999
+	)
+
 
 func _apply_floor_progress(
 	floor_index: int,
 	columns_progress: float,
-	beams_progress: float,
+	connections_progress: float,
+	primary_beams_progress: float,
+	cross_beams_progress: float,
 	slab_progress: float
 ) -> void:
 	if floor_index < 0 or floor_index >= _floor_records.size():
@@ -571,6 +648,7 @@ func _apply_floor_progress(
 	var column_width := float(record.get("column_width", 0.4))
 	var width := float(_configuration.width_m)
 	var depth := float(_configuration.depth_m)
+	var collision_body := record.get("collision_body") as StaticBody3D
 
 	if not is_equal_approx(float(record.get("columns_progress", -1.0)), columns_progress):
 		var columns := record.get("columns") as MultiMeshInstance3D
@@ -588,28 +666,95 @@ func _apply_floor_progress(
 							Vector3(float(point.x), base_y + current_height * 0.5, float(point.z))
 						)
 					)
+		_sync_column_lift_collisions(record, columns_progress)
 		record["columns_progress"] = columns_progress
 
-	if not is_equal_approx(float(record.get("beams_progress", -1.0)), beams_progress):
-		var beam_x := record.get("beam_x") as MultiMeshInstance3D
-		_apply_growing_lines(beam_x, record.get("beam_x_defs", []), beams_progress)
-		var beam_z := record.get("beam_z") as MultiMeshInstance3D
-		_apply_growing_lines(beam_z, record.get("beam_z_defs", []), beams_progress)
-		record["beams_progress"] = beams_progress
+	if not is_equal_approx(float(record.get("connections_progress", -1.0)), connections_progress):
+		var connections := record.get("column_connections") as MultiMeshInstance3D
+		var joint_defs: Array = record.get("joint_defs", [])
+		var joint_y := float(record.get("joint_y", base_y + floor_height))
+		var joint_width := float(record.get("joint_width", 0.5))
+		var joint_height := float(record.get("joint_height", 0.4))
+		if is_instance_valid(connections) and connections.multimesh != null:
+			connections.visible = connections_progress > 0.001
+			if connections.visible:
+				var joint_transforms := _make_joint_transforms(
+					joint_defs, joint_y, joint_width, joint_height, connections_progress
+				)
+				for index in range(joint_transforms.size()):
+					connections.multimesh.set_instance_transform(index, joint_transforms[index])
+		_sync_collision_shape(
+			collision_body,
+			"Column_Head_Connections",
+			record.get("joint_transforms", []),
+			connections_progress >= 0.999
+		)
+		record["connections_progress"] = connections_progress
+
+	if not is_equal_approx(float(record.get("primary_beams_progress", -1.0)), primary_beams_progress):
+		_apply_grid_lines_by_span(
+			record.get("beam_x") as MultiMeshInstance3D,
+			record.get("beam_x_defs", []),
+			primary_beams_progress,
+			collision_body,
+			"Primary_Beams"
+		)
+		record["primary_beams_progress"] = primary_beams_progress
+
+	if not is_equal_approx(float(record.get("cross_beams_progress", -1.0)), cross_beams_progress):
+		_apply_grid_lines_by_span(
+			record.get("beam_z") as MultiMeshInstance3D,
+			record.get("beam_z_defs", []),
+			cross_beams_progress,
+			collision_body,
+			"Cross_Beams"
+		)
+		record["cross_beams_progress"] = cross_beams_progress
 
 	if not is_equal_approx(float(record.get("slab_progress", -1.0)), slab_progress):
 		var slab := record.get("slab") as MeshInstance3D
 		if is_instance_valid(slab):
 			slab.visible = slab_progress > 0.001
 			slab.scale = Vector3(width * maxf(slab_progress, 0.001), SLAB_THICKNESS, depth * maxf(slab_progress, 0.001))
+		var slab_transform := Transform3D(
+			Basis.from_scale(Vector3(width, SLAB_THICKNESS, depth)),
+			Vector3(0.0, base_y + floor_height - SLAB_THICKNESS * 0.5, 0.0)
+		)
+		_sync_collision_shape(
+			collision_body,
+			"Reinforced_Concrete_Slab",
+			[slab_transform],
+			slab_progress >= 0.999
+		)
 		record["slab_progress"] = slab_progress
 
-	var scaffold_progress := maxf(columns_progress, maxf(beams_progress, slab_progress))
+	var scaffold_progress := maxf(
+		columns_progress,
+		maxf(connections_progress, maxf(primary_beams_progress, maxf(cross_beams_progress, slab_progress)))
+	)
 	if not is_equal_approx(float(record.get("scaffold_progress", -1.0)), scaffold_progress):
 		_apply_scaffold_progress(record, scaffold_progress)
+		var scaffold_transforms: Array[Transform3D] = []
+		for transform_value in _make_scaffold_pole_transforms(
+			record.get("scaffold_pole_defs", []),
+			base_y,
+			floor_height,
+			1.0
+		):
+			scaffold_transforms.append(transform_value)
+		for transform_value in _make_line_transforms(record.get("scaffold_rail_defs", []), 1.0):
+			scaffold_transforms.append(transform_value)
+		for transform_value in _make_platform_transforms(record.get("scaffold_platform_defs", []), 1.0):
+			scaffold_transforms.append(transform_value)
+		_sync_collision_shape(
+			record.get("scaffold_collision_body") as StaticBody3D,
+			"Scaffold_Assembly",
+			scaffold_transforms,
+			scaffold_progress >= 0.999
+		)
 		record["scaffold_progress"] = scaffold_progress
 
-	var netting_progress := maxf(beams_progress, slab_progress)
+	var netting_progress := clampf((scaffold_progress - 0.35) / 0.45, 0.0, 1.0)
 	if not is_equal_approx(float(record.get("netting_progress", -1.0)), netting_progress):
 		_apply_netting_progress(record, netting_progress)
 		record["netting_progress"] = netting_progress
@@ -617,17 +762,82 @@ func _apply_floor_progress(
 	_floor_records[floor_index] = record
 
 
+func _sync_column_lift_collisions(record: Dictionary, progress: float) -> void:
+	var collision_body := record.get("collision_body") as StaticBody3D
+	var definitions: Array = record.get("column_defs", [])
+	var base_y := float(record.get("base_y", FOUNDATION_TOP_Y))
+	var floor_height := float(record.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES))
+	var column_width := float(record.get("column_width", 0.4))
+	var completed_lifts := clampi(
+		int(floorf(progress * float(MAX_COLUMN_COLLISION_BANDS) + 0.0001)),
+		0,
+		MAX_COLUMN_COLLISION_BANDS
+	)
+	for lift_index in range(MAX_COLUMN_COLLISION_BANDS):
+		var lift_transforms := _make_column_lift_transforms(
+			definitions, base_y, floor_height, column_width, lift_index, MAX_COLUMN_COLLISION_BANDS
+		)
+		_sync_collision_shape(
+			collision_body,
+			"Column_Lift_%02d" % (lift_index + 1),
+			lift_transforms,
+			lift_index < completed_lifts
+		)
+
+
+func _make_column_lift_transforms(
+	definitions: Array,
+	base_y: float,
+	floor_height: float,
+	column_width: float,
+	lift_index: int,
+	lift_count: int
+) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	var band_height := floor_height / float(maxi(lift_count, 1))
+	var center_y := base_y + (float(lift_index) + 0.5) * band_height
+	for definition_value in definitions:
+		var definition: Dictionary = definition_value
+		transforms.append(
+			Transform3D(
+				Basis.from_scale(Vector3(column_width, band_height, column_width)),
+				Vector3(float(definition.x), center_y, float(definition.z))
+			)
+		)
+	return transforms
+
+
+func _count_structural_collision_shapes() -> int:
+	var count := _count_collision_shapes_in(_foundation_collision_body)
+	for record_value in _floor_records:
+		var record: Dictionary = record_value
+		count += _count_collision_shapes_in(record.get("collision_body") as Node)
+		count += _count_collision_shapes_in(record.get("scaffold_collision_body") as Node)
+	return count
+
+
+func _count_collision_shapes_in(parent: Node) -> int:
+	if not is_instance_valid(parent):
+		return 0
+	var count := 1 if parent is CollisionShape3D else 0
+	for child in parent.get_children():
+		count += _count_collision_shapes_in(child)
+	return count
+
 func _apply_scaffold_progress(record: Dictionary, value: float) -> void:
+	var standards_progress := clampf(value / 0.35, 0.0, 1.0)
+	var ledgers_progress := clampf((value - 0.35) / 0.30, 0.0, 1.0)
+	var platforms_progress := clampf((value - 0.65) / 0.35, 0.0, 1.0)
 	var poles := record.get("scaffold_poles") as MultiMeshInstance3D
 	var pole_defs: Array = record.get("scaffold_pole_defs", [])
 	if is_instance_valid(poles) and poles.multimesh != null:
-		poles.visible = value > 0.001
+		poles.visible = standards_progress > 0.001
 		if poles.visible:
 			var floor_height := float(record.get("floor_height", DEFAULT_FLOOR_HEIGHT_METRES))
 			var base_y := float(record.get("base_y", FOUNDATION_TOP_Y))
 			for index in range(pole_defs.size()):
 				var point: Dictionary = pole_defs[index]
-				var current_height := maxf(floor_height * value, 0.025)
+				var current_height := maxf(floor_height * standards_progress, 0.025)
 				poles.multimesh.set_instance_transform(
 					index,
 					Transform3D(
@@ -637,9 +847,9 @@ func _apply_scaffold_progress(record: Dictionary, value: float) -> void:
 				)
 
 	var rails := record.get("scaffold_rails") as MultiMeshInstance3D
-	_apply_growing_lines(rails, record.get("scaffold_rail_defs", []), value)
+	_apply_growing_lines(rails, record.get("scaffold_rail_defs", []), ledgers_progress)
 	var platforms := record.get("scaffold_platforms") as MultiMeshInstance3D
-	_apply_growing_lines(platforms, record.get("scaffold_platform_defs", []), value)
+	_apply_growing_lines(platforms, record.get("scaffold_platform_defs", []), platforms_progress)
 
 
 func _apply_netting_progress(record: Dictionary, value: float) -> void:
@@ -672,6 +882,7 @@ func _make_grid_line_definitions(
 				var span_length := x_points[span_index + 1] - start_x
 				definitions.append({
 					"axis": "x",
+					"span_index": span_index,
 					"start": Vector3(start_x, y, z_value),
 					"length": span_length,
 					"width": line_width,
@@ -684,6 +895,7 @@ func _make_grid_line_definitions(
 				var span_length := z_points[span_index + 1] - start_z
 				definitions.append({
 					"axis": "z",
+					"span_index": span_index,
 					"start": Vector3(x_value, y, start_z),
 					"length": span_length,
 					"width": line_width,
@@ -726,6 +938,108 @@ func _apply_growing_lines(instance: MultiMeshInstance3D, definitions: Array, pro
 			index,
 			_make_growing_line_transform(definition, progress)
 		)
+
+
+## Each beam bay is installed as a complete supported span. A single batched
+## collision mesh is added for that bay at the same moment; no beam is left
+## physically or visually hanging from one unsupported end.
+func _apply_grid_lines_by_span(
+	instance: MultiMeshInstance3D,
+	definitions: Array,
+	progress: float,
+	collision_body: StaticBody3D,
+	collider_prefix: String
+) -> void:
+	if not is_instance_valid(instance) or instance.multimesh == null:
+		return
+	var span_count := 0
+	for definition_value in definitions:
+		var definition: Dictionary = definition_value
+		span_count = maxi(span_count, int(definition.get("span_index", 0)) + 1)
+	if span_count <= 0:
+		instance.visible = false
+		return
+
+	instance.visible = progress > 0.001
+	for index in range(definitions.size()):
+		var definition: Dictionary = definitions[index]
+		var span_index := int(definition.get("span_index", 0))
+		var installed := clampf(progress * float(span_count) - float(span_index), 0.0, 1.0) > 0.001
+		instance.multimesh.set_instance_transform(
+			index,
+			_make_growing_line_transform(definition, 1.0 if installed else 0.001)
+		)
+
+	for span_index in range(span_count):
+		var span_installed := clampf(progress * float(span_count) - float(span_index), 0.0, 1.0) > 0.001
+		var span_transforms: Array[Transform3D] = []
+		for definition_value in definitions:
+			var definition: Dictionary = definition_value
+			if int(definition.get("span_index", 0)) == span_index:
+				span_transforms.append(_make_growing_line_transform(definition, 1.0))
+		_sync_collision_shape(
+			collision_body,
+			"%s_Span_%02d" % [collider_prefix, span_index + 1],
+			span_transforms,
+			span_installed
+		)
+
+
+func _sync_collision_shape(
+	body: StaticBody3D,
+	shape_name: String,
+	transforms: Array,
+	should_exist: bool
+) -> void:
+	if not is_instance_valid(body):
+		return
+	var existing := body.get_node_or_null(shape_name) as CollisionShape3D
+	if not should_exist:
+		if is_instance_valid(existing):
+			existing.free()
+		return
+	if is_instance_valid(existing) or transforms.is_empty():
+		return
+
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3.ONE
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for transform_value in transforms:
+		surface_tool.append_from(box_mesh, 0, transform_value)
+	var aggregate_mesh := surface_tool.commit()
+	if not is_instance_valid(aggregate_mesh) or aggregate_mesh.get_surface_count() == 0:
+		push_warning("[ConstructionSkeleton] Could not build collision mesh for " + shape_name)
+		return
+	var concave_shape := aggregate_mesh.create_trimesh_shape()
+	if not is_instance_valid(concave_shape):
+		push_warning("[ConstructionSkeleton] Could not create physics shape for " + shape_name)
+		return
+	concave_shape.backface_collision_enabled = true
+	var collision := CollisionShape3D.new()
+	collision.name = shape_name
+	collision.shape = concave_shape
+	body.add_child(collision)
+
+
+func _make_joint_transforms(
+	definitions: Array,
+	joint_y: float,
+	joint_width: float,
+	joint_height: float,
+	progress: float
+) -> Array[Transform3D]:
+	var transforms: Array[Transform3D] = []
+	var scale_factor := maxf(progress, 0.001)
+	for definition_value in definitions:
+		var definition: Dictionary = definition_value
+		transforms.append(
+			Transform3D(
+				Basis.from_scale(Vector3(joint_width * scale_factor, joint_height * scale_factor, joint_width * scale_factor)),
+				Vector3(float(definition.x), joint_y, float(definition.z))
+			)
+		)
+	return transforms
 
 
 func _make_column_transforms(
