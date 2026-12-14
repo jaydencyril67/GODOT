@@ -1091,7 +1091,16 @@ func _make_player_action_style(background_color: Color) -> StyleBoxFlat:
 	return style
 
 
-func _get_campus_world_interaction_action(collider: Object, _shape_index: int = -1) -> String:
+func _get_campus_building_runtime_for_target(target: Node) -> Node:
+	var current: Node = target
+	while is_instance_valid(current):
+		if bool(current.get_meta("campus_building_runtime", false)):
+			return current
+		current = current.get_parent()
+	return null
+
+
+func _get_campus_world_interaction_action(collider: Object, shape_index: int = -1) -> String:
 	if collider == null or not is_instance_valid(collider) or not (collider is Node):
 		return ""
 	var interaction_node := collider as Node
@@ -1104,12 +1113,15 @@ func _get_campus_world_interaction_action(collider: Object, _shape_index: int = 
 		if is_instance_valid(owned_plot_gate_construction_manager) and is_instance_valid(gate_body):
 			return str(owned_plot_gate_construction_manager.call("get_gate_interaction_action", gate_body))
 		return ""
+	var building_runtime := _get_campus_building_runtime_for_target(interaction_node)
+	if is_instance_valid(building_runtime):
+		return str(building_runtime.call("get_interaction_action", interaction_node, shape_index))
 	if interaction_node.has_method("get_interaction_action"):
 		return str(interaction_node.call("get_interaction_action", player))
 	return str(interaction_node.get_meta("interaction_action", "")).strip_edges()
 
 
-func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) -> bool:
+func _handle_campus_world_interaction(collider: Object, shape_index: int = -1) -> bool:
 	if collider == null or not is_instance_valid(collider) or not (collider is Node):
 		return false
 	var interaction_node := collider as Node
@@ -1124,6 +1136,9 @@ func _handle_campus_world_interaction(collider: Object, _shape_index: int = -1) 
 		if is_instance_valid(owned_plot_gate_construction_manager) and is_instance_valid(gate_body):
 			return bool(owned_plot_gate_construction_manager.call("toggle_gate", gate_body))
 		return false
+	var building_runtime := _get_campus_building_runtime_for_target(interaction_node)
+	if is_instance_valid(building_runtime):
+		return bool(building_runtime.call("handle_world_interaction", interaction_node, shape_index))
 	if interaction_node.has_method("handle_world_interaction"):
 		return bool(interaction_node.call("handle_world_interaction", player))
 	if interaction_node.has_method("interact"):
