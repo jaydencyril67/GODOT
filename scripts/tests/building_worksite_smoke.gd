@@ -302,8 +302,6 @@ func _run_building_worksite_test() -> void:
 	var preview_model := worksite.find_child("BuildingPreviewModel", true, false) as Node3D
 	var preview_world := preview_viewport.get_node_or_null("BuildingPreviewWorld") as Node3D
 	var preview_environment_node := preview_world.get_node_or_null("BuildingPreviewEnvironment") as WorldEnvironment if preview_world != null else null
-	var preview_ground := preview_world.get_node_or_null("BuildingPreviewGround") as MeshInstance3D if preview_world != null else null
-	var preview_ground_material := preview_ground.material_override as StandardMaterial3D if preview_ground != null else null
 	var preview_building := preview_model.find_child("BuildingPreviewGeometry", true, false) as Node3D if preview_model != null else null
 	var preview_body := preview_building.find_child("BuildingPreviewBody", false, false) as MeshInstance3D if preview_building != null else null
 	var preview_glazing := preview_building.find_child("BuildingPreviewGlazing", false, false) as MeshInstance3D if preview_building != null else null
@@ -353,13 +351,26 @@ func _run_building_worksite_test() -> void:
 		preview_world == null
 		or preview_environment_node == null
 		or preview_environment_node.environment == null
+		or not preview_viewport.own_world_3d
+		or not preview_viewport.transparent_bg
 		or preview_environment_node.environment.background_mode != Environment.BG_COLOR
-		or preview_environment_node.environment.background_color != Color("#080A0D")
-		or preview_ground_material == null
-		or preview_ground_material.albedo_color != Color("#111519")
+		or preview_environment_node.environment.background_color.a > 0.001
+		or worksite.find_child("BuildingPreviewGround", true, false) != null
+		or not bool(preview_region.get_meta("uses_shared_worksite_backdrop", false))
+		or not bool(preview_region.get_meta("building_preview_rotatable", false))
+		or not bool(preview_container.get_meta("drag_to_rotate_enabled", false))
+		or not preview_container.gui_input.is_connected(Callable(worksite, "_on_building_preview_gui_input"))
 	):
-		_fail("The compact Building Worksite preview must use an almost-black background and dark ground while preserving its separate building lights.")
+		_fail("The 3D building preview must be transparent over the shared Worksite background, without a separate ground panel, and support drag rotation.")
 		return
+
+	var initial_preview_camera_position := worksite.get("preview_camera").position
+	worksite.call("_rotate_building_preview", Vector2(36.0, 12.0))
+	if (worksite.get("preview_camera").position as Vector3).is_equal_approx(initial_preview_camera_position):
+		_fail("Dragging the Building Worksite preview must orbit the camera around the actual 3D building.")
+		return
+	worksite.call("_fit_building_preview_camera", worksite.call("_get_building_preview_configuration"))
+	preview_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 	if (
 		int(preview_building.get_meta("floor_count", -1)) != 10
@@ -406,8 +417,9 @@ func _run_building_worksite_test() -> void:
 	var preview_cost_label := worksite.find_child("BuildingPreviewLiveCost", true, false) as Label
 	var initial_total_cost := int(worksite.get_meta("building_total_cost", -1))
 	var expected_preview_cost_text := "TOTAL BUILDING COST · $%s" % str(worksite.call("_format_building_cost", initial_total_cost))
-	if preview_cost_label == null or initial_total_cost < 0 or preview_cost_label.text != expected_preview_cost_text:
-		_fail("The 3D preview must contain the single total-building-cost display and keep it synchronized with the Worksite total.")
+	var preview_cost_panel := worksite.find_child("BuildingPreviewLiveCostPanel", true, false) as PanelContainer
+	if preview_cost_label == null or preview_cost_panel == null or initial_total_cost < 0 or preview_cost_label.text != expected_preview_cost_text or preview_cost_panel.anchor_bottom != 1.0:
+		_fail("The transparent, rotatable 3D preview must retain its single live total-cost panel fixed at the bottom.")
 		return
 	var nodes_to_inspect: Array[Node] = [worksite]
 	while not nodes_to_inspect.is_empty():
