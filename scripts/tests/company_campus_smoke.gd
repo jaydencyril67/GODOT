@@ -1668,6 +1668,12 @@ func _run_test() -> void:
 	if restored_campus.get_node_or_null("PlayerCharacter") == null or restored_campus.get_node_or_null("PlayerCamera") == null or restored_campus.get_node_or_null("Campus_Sections") == null:
 		_fail("The cached campus did not retain its player, camera, and generated plot geometry.")
 		return
+	if not is_instance_valid(restored_campus.get("player")) or not is_instance_valid(restored_campus.get("player_camera")) or not is_instance_valid(restored_campus.get("player_collision_shape")):
+		_fail("The cached campus did not restore its internal player, camera, and collision references.")
+		return
+	if not is_instance_valid(restored_campus.get("movement_joystick")) or not is_instance_valid(restored_campus.get("phone_device")):
+		_fail("The cached campus did not restore its internal joystick and phone controls.")
+		return
 	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
 		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
 		return
