@@ -1949,7 +1949,8 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 		var session_restored: bool = await api_client.restore_session()
 		if session_restored:
 			_set_account_detection_state("authenticated")
-			await _finish_authenticated_startup()
+			# Career data loads independently; it must not keep the account-status modal open.
+			call_deferred("_finish_authenticated_startup")
 		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
 			account_connection_online = false
 			_set_account_detection_state("offline")
@@ -1959,7 +1960,7 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 	_update_landing_button_states()
 	account_detection_in_flight = false
 	account_detection_completed.emit()
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(0.65).timeout
 	if current_screen == "menu" and is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
 
