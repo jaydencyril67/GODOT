@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteControlPad" type="HBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PadCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PadShell" type="PanelContainer" parent="PadCenter"]
+layout_mode = 2
+
+[node name="PadGrid" type="GridContainer" parent="PadCenter/PadShell"]
+layout_mode = 2

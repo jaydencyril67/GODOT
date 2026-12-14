@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteSliderRow" type="HBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="MinimumLabel" type="Label" parent="."]
+layout_mode = 2
+vertical_alignment = 1
+
+[node name="Slider" type="VSlider" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(64, 320)
+size_flags_vertical = 3
+size_flags_horizontal = 4
+focus_mode = 0
+
+[node name="MaximumLabel" type="Label" parent="."]
+layout_mode = 2
+vertical_alignment = 1

@@ -3,6 +3,15 @@ extends SceneTree
 const PhoneWorksiteScene: PackedScene = preload("res://scenes/phone_creation_worksite.tscn")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
 const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
+const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone_worksite_level_selector.tscn")
+const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
+const PhoneWorksiteSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_slider_row.tscn")
+const PhoneWorksiteScreenSizeSlidersScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_sliders.tscn")
+const PhoneWorksiteCenteredSliderScene: PackedScene = preload("res://scenes/phone_worksite_centered_slider.tscn")
+const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_worksite_back_header.tscn")
+const PhoneWorksiteControlPadScene: PackedScene = preload("res://scenes/phone_worksite_control_pad.tscn")
+const PhoneWorksitePowerVolumeLayoutScene: PackedScene = preload("res://scenes/phone_worksite_power_volume_layout.tscn")
+const PhoneWorksiteSideButtonLayoutScene: PackedScene = preload("res://scenes/phone_worksite_side_button_layout.tscn")
 
 
 func _initialize() -> void:
@@ -64,6 +73,69 @@ func _run_test() -> void:
 		if option_selection_panel.get_node_or_null(template_path) == null:
 			_fail("Reusable Phone Worksite option-selection scene is missing: " + template_path)
 			option_selection_panel.free()
+
+	var level_selector := PhoneWorksiteLevelSelectorScene.instantiate() as CenterContainer
+	if level_selector == null or level_selector.get_node_or_null("Controls/DecreaseButton") == null or level_selector.get_node_or_null("Controls/ValueLabel") == null or level_selector.get_node_or_null("Controls/IncreaseButton") == null:
+		_fail("Phone Worksite level-selector template is incomplete.")
+		worksite.free()
+		return
+	level_selector.free()
+
+	var enablement_row := PhoneWorksiteEnablementRowScene.instantiate() as CenterContainer
+	if enablement_row == null or enablement_row.get_node_or_null("Row/Caption") == null or enablement_row.get_node_or_null("Row/Toggle") == null:
+		_fail("Phone Worksite enablement-row template is incomplete.")
+		worksite.free()
+		return
+	enablement_row.free()
+
+	var slider_row := PhoneWorksiteSliderRowScene.instantiate() as HBoxContainer
+	if slider_row == null or slider_row.get_node_or_null("MinimumLabel") == null or slider_row.get_node_or_null("Slider") == null or slider_row.get_node_or_null("MaximumLabel") == null:
+		_fail("Phone Worksite slider-row template is incomplete.")
+		worksite.free()
+		return
+	slider_row.free()
+
+	var screen_size_layout := PhoneWorksiteScreenSizeSlidersScene.instantiate() as HBoxContainer
+	if screen_size_layout == null or screen_size_layout.get_node_or_null("WidthColumn/Slider") == null or screen_size_layout.get_node_or_null("HeightColumn/Slider") == null:
+		_fail("Phone Worksite screen-size template is incomplete.")
+		worksite.free()
+		return
+	screen_size_layout.free()
+
+	var centered_slider := PhoneWorksiteCenteredSliderScene.instantiate() as CenterContainer
+	if centered_slider == null or centered_slider.get_node_or_null("Slider") == null:
+		_fail("Phone Worksite centered-slider template is incomplete.")
+		worksite.free()
+		return
+	centered_slider.free()
+
+	var back_header := PhoneWorksiteBackHeaderScene.instantiate() as HBoxContainer
+	if back_header == null or back_header.get_node_or_null("BackButton") == null or back_header.get_node_or_null("Title") == null:
+		_fail("Phone Worksite back-header template is incomplete.")
+		worksite.free()
+		return
+	back_header.free()
+
+	var direction_pad := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
+	if direction_pad == null or direction_pad.get_node_or_null("PadCenter/PadShell/PadGrid") == null:
+		_fail("Phone Worksite direction-pad template is incomplete.")
+		worksite.free()
+		return
+	direction_pad.free()
+
+	var power_layout := PhoneWorksitePowerVolumeLayoutScene.instantiate() as VBoxContainer
+	if power_layout == null or power_layout.get_node_or_null("ModeSwitchers/PowerButton") == null or power_layout.get_node_or_null("EnableRow/EnableToggle") == null or power_layout.get_node_or_null("PositionRow/PreviousButton") == null or power_layout.get_node_or_null("FinePositionRow/IncreasePositionButton") == null or power_layout.get_node_or_null("LengthSlider") == null:
+		_fail("Phone Worksite power/volume template is incomplete.")
+		worksite.free()
+		return
+	power_layout.free()
+
+	var side_layout := PhoneWorksiteSideButtonLayoutScene.instantiate() as VBoxContainer
+	if side_layout == null or side_layout.get_node_or_null("EnableRow/EnableToggle") == null or side_layout.get_node_or_null("NavigationCenter/Navigation/SelectedFeature") == null or side_layout.get_node_or_null("PositionControls/PositionRow/IncreasePositionButton") == null:
+		_fail("Phone Worksite side-button template is incomplete.")
+		worksite.free()
+		return
+	side_layout.free()
 			worksite.free()
 			return
 	option_selection_panel.free()

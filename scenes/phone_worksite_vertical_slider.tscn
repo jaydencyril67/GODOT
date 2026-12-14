@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteVerticalSlider" type="VSlider"]
+custom_minimum_size = Vector2(64, 320)
+size_flags_vertical = 3
+size_flags_horizontal = 4
+focus_mode = 0

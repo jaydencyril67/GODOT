@@ -4,6 +4,16 @@ const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.g
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
 const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
+const PhoneWorksiteLevelSelectorScene: PackedScene = preload("res://scenes/phone_worksite_level_selector.tscn")
+const PhoneWorksiteEnablementRowScene: PackedScene = preload("res://scenes/phone_worksite_enablement_row.tscn")
+const PhoneWorksiteSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_slider_row.tscn")
+const PhoneWorksiteScreenSizeSlidersScene: PackedScene = preload("res://scenes/phone_worksite_screen_size_sliders.tscn")
+const PhoneWorksiteCenteredSliderScene: PackedScene = preload("res://scenes/phone_worksite_centered_slider.tscn")
+const PhoneWorksiteVerticalSliderScene: PackedScene = preload("res://scenes/phone_worksite_vertical_slider.tscn")
+const PhoneWorksiteBackHeaderScene: PackedScene = preload("res://scenes/phone_worksite_back_header.tscn")
+const PhoneWorksiteControlPadScene: PackedScene = preload("res://scenes/phone_worksite_control_pad.tscn")
+const PhoneWorksitePowerVolumeLayoutScene: PackedScene = preload("res://scenes/phone_worksite_power_volume_layout.tscn")
+const PhoneWorksiteSideButtonLayoutScene: PackedScene = preload("res://scenes/phone_worksite_side_button_layout.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -3352,43 +3362,82 @@ func _label(value: String, size: int, color: Color, alignment: HorizontalAlignme
 	_apply_bold_font(label)
 	return label
 
-func _add_phone_type_selector(parent: Control) -> void:
-	var controls_center := CenterContainer.new()
-	controls_center.name = "PhoneTypeLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Match the other hero-based selectors: reserve a 360 px control zone
-	# below the heading and description so +/- never sits tight against them.
-	controls_center.custom_minimum_size = Vector2(0, 360)
-	parent.add_child(controls_center)
-	var controls := HBoxContainer.new()
+func _create_phone_worksite_level_selector(parent: Control, center_name: String, row_name: String, separation: int = 30) -> Dictionary:
+	var center := PhoneWorksiteLevelSelectorScene.instantiate() as CenterContainer
+	center.name = center_name
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(center)
+	var controls := center.get_node("Controls") as HBoxContainer
+	controls.name = row_name
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 14)
-	controls_center.add_child(controls)
+	controls.add_theme_constant_override("separation", separation)
+	var value_label := controls.get_node("ValueLabel") as Label
+	value_label.text = ""
+	_apply_research_typography(value_label, 20)
+	value_label.add_theme_color_override("font_color", Color.WHITE)
+	return {"center": center, "controls": controls, "decrease": controls.get_node("DecreaseButton") as Button, "value": value_label, "increase": controls.get_node("IncreaseButton") as Button}
 
-	phone_type_decrease_button = Button.new()
+
+func _create_phone_worksite_enablement_row(parent: Control, row_name: String, toggle_name: String, label_text: String, enabled: bool, callback: Callable) -> Dictionary:
+	var center := PhoneWorksiteEnablementRowScene.instantiate() as CenterContainer
+	center.name = row_name + "Center"
+	parent.add_child(center)
+	var row := center.get_node("Row") as HBoxContainer
+	row.name = row_name
+	var label := row.get_node("Caption") as Label
+	label.text = label_text
+	label.custom_minimum_size = Vector2(176, 36)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_apply_research_typography(label, 14)
+	label.add_theme_color_override("font_color", Color.WHITE)
+	var toggle := row.get_node("Toggle") as Button
+	toggle.name = toggle_name
+	toggle.button_pressed = enabled
+	toggle.text = "✓" if enabled else ""
+	toggle.custom_minimum_size = Vector2(36, 36)
+	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_apply_research_typography(toggle, 17)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#805821") if state != "hover" else Color("#805A2A")
+		if state == "pressed" or state == "focus":
+			style.bg_color = Color("#966A2F")
+		style.border_color = Color("#C58A3A")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(5)
+		toggle.add_theme_stylebox_override(state, style)
+	toggle.add_theme_color_override("font_color", Color.WHITE)
+	toggle.toggled.connect(callback)
+	return {"center": center, "row": row, "label": label, "toggle": toggle}
+
+
+func _add_phone_type_selector(parent: Control) -> void:
+	var selector := _create_phone_worksite_level_selector(parent, "PhoneTypeLevelControlsCenter", "PhoneTypeLevelControls", 14)
+	var controls_center := selector["center"] as CenterContainer
+	controls_center.custom_minimum_size = Vector2(0, 360)
+	phone_type_decrease_button = selector["decrease"] as Button
 	phone_type_decrease_button.name = "DecreasePhoneTypeButton"
-	phone_type_decrease_button.text = "−"
 	_style_level_selector_button(phone_type_decrease_button)
 	phone_type_decrease_button.pressed.connect(_on_phone_type_decrease_pressed)
-	controls.add_child(phone_type_decrease_button)
-
-	phone_type_value_label = _make_label(selected_phone_type.to_upper(), 19, Color.WHITE)
+	phone_type_value_label = selector["value"] as Label
 	phone_type_value_label.name = "PhoneTypeValueLabel"
+	phone_type_value_label.text = selected_phone_type.to_upper()
 	phone_type_value_label.custom_minimum_size.x = 190
 	phone_type_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phone_type_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.add_child(phone_type_value_label)
-
-	phone_type_increase_button = Button.new()
+	_apply_research_typography(phone_type_value_label, 19)
+	phone_type_value_label.add_theme_color_override("font_color", Color.WHITE)
+	phone_type_increase_button = selector["increase"] as Button
 	phone_type_increase_button.name = "IncreasePhoneTypeButton"
-	phone_type_increase_button.text = "+"
 	_style_level_selector_button(phone_type_increase_button)
 	phone_type_increase_button.pressed.connect(_on_phone_type_increase_pressed)
-	controls.add_child(phone_type_increase_button)
 	_refresh_phone_type_controls()
-
-
 func _show_phone_type_controls() -> void:
 	if not is_instance_valid(right_tools_content):
 		return
@@ -4724,10 +4773,11 @@ func _show_device_color_controls(return_to_back_design: bool = false, for_phone_
 	panel_host.add_child(active_feature_panel)
 
 	if return_to_back_design or for_phone_case or for_charger or for_smartwatch or for_power_bank or for_earbuds or for_box_package:
-		var color_header := HBoxContainer.new()
+		var color_header := PhoneWorksiteBackHeaderScene.instantiate() as HBoxContainer
+		color_header.name = "DeviceColorBackHeader"
 		color_header.add_theme_constant_override("separation", 6)
 		active_feature_panel.add_child(color_header)
-		var back_button := Button.new()
+		var back_button := color_header.get_node("BackButton") as Button
 		back_button.text = "‹"
 		back_button.custom_minimum_size = Vector2(34, 32)
 		back_button.focus_mode = Control.FOCUS_NONE
@@ -4737,12 +4787,11 @@ func _show_device_color_controls(return_to_back_design: bool = false, for_phone_
 		else:
 			_style_staff_button(back_button, false)
 		back_button.pressed.connect(_show_worksite_box_package_controls if for_box_package else (_show_worksite_charger_controls if for_charger else (_show_worksite_phone_case_controls if for_phone_case else (_show_worksite_smartwatch_controls if for_smartwatch else (_show_worksite_power_bank_controls if for_power_bank else (_show_worksite_earbuds_controls if for_earbuds else _show_back_design_controls))))))
-		color_header.add_child(back_button)
 		var color_heading := "BOX PACKAGE COLOR" if for_box_package else ("CHARGER COLOR" if for_charger else ("CASE COLOR" if for_phone_case else ("SMART WATCH COLOR" if for_smartwatch else ("POWER BANK COLOR" if for_power_bank else ("WIRELESS EARBUDS COLOR" if for_earbuds else "BACK DESIGN COLOR")))))
-		var color_title := _make_label(color_heading, 16, Color("#D3AA6B"))
-		color_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		color_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		color_header.add_child(color_title)
+		var color_title := color_header.get_node("Title") as Label
+		color_title.text = color_heading
+		_apply_research_typography(color_title, 16)
+		color_title.add_theme_color_override("font_color", Color("#D3AA6B"))
 	else:
 		var title := _make_label("DEVICE COLOR", 18, Color("#D3AA6B"))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -5254,11 +5303,16 @@ func _show_gradient_direction_controls() -> void:
 	active_feature_panel.add_theme_constant_override("separation", 10)
 	panel_host.add_child(active_feature_panel)
 
-	var header := HBoxContainer.new()
+	active_feature_panel = PhoneWorksiteOptionSelectionPanelScene.instantiate() as VBoxContainer
+	active_feature_panel.name = "GradientDirectionControls"
+	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	active_feature_panel.add_theme_constant_override("separation", 10)
+	panel_host.add_child(active_feature_panel)
+	var header := active_feature_panel.get_node("Header") as HBoxContainer
 	header.name = "GradientDirectionHeader"
 	header.add_theme_constant_override("separation", 7)
-	active_feature_panel.add_child(header)
-	var back_button := Button.new()
+	var back_button := active_feature_panel.get_node("Header/BackButton") as Button
 	back_button.name = "GradientDirectionBackButton"
 	back_button.text = "‹"
 	back_button.custom_minimum_size = Vector2(34, 32)
@@ -5266,19 +5320,16 @@ func _show_gradient_direction_controls() -> void:
 	_apply_research_typography(back_button, 25)
 	_style_back_design_button(back_button, false)
 	back_button.pressed.connect(_return_to_gradient_color_controls)
-	header.add_child(back_button)
-	var title := _make_label("GRADIENT DIRECTION", 16, Color("#D3AA6B"))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(title)
-
-	var options := GridContainer.new()
+	var title := active_feature_panel.get_node("Header/Title") as Label
+	title.text = "GRADIENT DIRECTION"
+	_apply_research_typography(title, 16)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var options := active_feature_panel.get_node("Options") as GridContainer
 	options.name = "GradientDirectionOptions"
 	options.columns = 2
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	options.add_theme_constant_override("h_separation", 8)
 	options.add_theme_constant_override("v_separation", 8)
-	active_feature_panel.add_child(options)
 	var names := ["VERTICAL", "HORIZONTAL", "DIAGONAL", "RADIAL"]
 	for index in range(names.size()):
 		var option := Button.new()
@@ -5564,21 +5615,18 @@ func _show_back_design_controls() -> void:
 	back_design_size_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	active_feature_panel.add_child(back_design_size_label)
 
-	var pad_control_row := HBoxContainer.new()
+	var pad_control_row := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
 	pad_control_row.name = "BackDesignPadWithManagement"
 	pad_control_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_control_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_theme_constant_override("separation", 10 if tight else 14)
+	pad_control_row.add_theme_constant_override("separation", 10 if not tight else 14)
 	active_feature_panel.add_child(pad_control_row)
-
 	_make_editor_icon_button(pad_control_row, "BackDesignAddButton", "+", "Add raised box", Callable(self, "_add_back_design_box"), 64.0 if not tight else 56.0, true)
-
-	var pad_center := CenterContainer.new()
+		var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "BackDesignDirectionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_child(pad_center)
-	var pad_shell := PanelContainer.new()
+	var pad_shell := pad_center.get_node("PadShell") as PanelContainer
 	pad_shell.name = "BackDesignDirectionController"
 	pad_shell.custom_minimum_size = Vector2(204, 204) if not tight else Vector2(184, 184)
 	var pad_shell_style := StyleBoxFlat.new()
@@ -5591,16 +5639,13 @@ func _show_back_design_controls() -> void:
 	pad_shell_style.content_margin_top = 8
 	pad_shell_style.content_margin_bottom = 8
 	pad_shell.add_theme_stylebox_override("panel", pad_shell_style)
-	pad_center.add_child(pad_shell)
-
-	var pad := GridContainer.new()
+	var pad := pad_shell.get_node("PadGrid") as GridContainer
 	pad.name = "BackDesignDirectionPad"
 	pad.columns = 3
 	pad.add_theme_constant_override("h_separation", 18 if not tight else 16)
 	pad.add_theme_constant_override("v_separation", 6)
 	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pad_shell.add_child(pad)
 	_add_back_design_pad_spacer(pad)
 	var shrinking := back_design_mode == "SIZE" and back_design_size_action == "SHRINK"
 	_add_back_design_pad_button(pad, "↑" if not shrinking else "↓", Vector2i(0, 1))
@@ -6159,31 +6204,17 @@ func _show_screen_size_controls() -> void:
 	explanation.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(explanation)
 
-	var sliders_row := HBoxContainer.new()
+	var sliders_row := PhoneWorksiteScreenSizeSlidersScene.instantiate() as HBoxContainer
 	sliders_row.name = "ScreenSizeSliders"
-	sliders_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sliders_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sliders_row.add_theme_constant_override("separation", 8)
 	active_feature_panel.add_child(sliders_row)
-
-	var width_column := VBoxContainer.new()
-	width_column.name = "ScreenWidthColumn"
-	width_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	width_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	width_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	width_column.add_theme_constant_override("separation", 6)
-	sliders_row.add_child(width_column)
-
-	var width_heading := _make_label("WIDTH", 13, Color.WHITE)
-	width_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	width_column.add_child(width_heading)
-
-	bezel_width_value_label = _make_label("", 11, Color("#D3AA6B"))
-	bezel_width_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	width_column.add_child(bezel_width_value_label)
-
-	bezel_width = clampf(bezel_width, 0.17 - _get_screen_width_slider_max(), 0.120833)
-	var width_slider := VSlider.new()
+	var width_column := sliders_row.get_node("WidthColumn") as VBoxContainer
+	var width_heading := width_column.get_node("Heading") as Label
+	_apply_research_typography(width_heading, 13)
+	width_heading.add_theme_color_override("font_color", Color.WHITE)
+	bezel_width_value_label = width_column.get_node("ValueLabel") as Label
+	_apply_research_typography(bezel_width_value_label, 11)
+	bezel_width_value_label.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var width_slider := width_column.get_node("Slider") as VSlider
 	screen_width_slider = width_slider
 	width_slider.name = "ScreenWidthSlider"
 	width_slider.min_value = 0.049167
@@ -6191,30 +6222,16 @@ func _show_screen_size_controls() -> void:
 	width_slider.step = 0.001
 	width_slider.value = clampf(0.17 - bezel_width, width_slider.min_value, width_slider.max_value)
 	width_slider.tick_count = 14
-	width_slider.custom_minimum_size = Vector2(64, 320)
-	width_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	width_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	width_slider.value_changed.connect(_on_bezel_width_changed)
 	_style_custom_slider(width_slider)
-	width_column.add_child(width_slider)
-
-	var height_column := VBoxContainer.new()
-	height_column.name = "ScreenHeightColumn"
-	height_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	height_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	height_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	height_column.add_theme_constant_override("separation", 6)
-	sliders_row.add_child(height_column)
-
-	var height_heading := _make_label("HEIGHT", 13, Color.WHITE)
-	height_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	height_column.add_child(height_heading)
-
-	bezel_height_value_label = _make_label("", 11, Color("#D3AA6B"))
-	bezel_height_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	height_column.add_child(bezel_height_value_label)
-
-	bezel_height_slider = VSlider.new()
+	var height_column := sliders_row.get_node("HeightColumn") as VBoxContainer
+	var height_heading := height_column.get_node("Heading") as Label
+	_apply_research_typography(height_heading, 13)
+	height_heading.add_theme_color_override("font_color", Color.WHITE)
+	bezel_height_value_label = height_column.get_node("ValueLabel") as Label
+	_apply_research_typography(bezel_height_value_label, 11)
+	bezel_height_value_label.add_theme_color_override("font_color", Color("#D3AA6B"))
+	bezel_height_slider = height_column.get_node("Slider") as VSlider
 	bezel_height_slider.name = "ScreenHeightSlider"
 	bezel_height_slider.min_value = 0.098167
 	bezel_height_slider.max_value = minf(0.345 - _minimum_screen_height_bezel(), _get_screen_height_slider_max())
@@ -6222,12 +6239,8 @@ func _show_screen_size_controls() -> void:
 	bezel_height = clampf(bezel_height, 0.345 - bezel_height_slider.max_value, 0.246833)
 	bezel_height_slider.value = clampf(0.345 - bezel_height, bezel_height_slider.min_value, bezel_height_slider.max_value)
 	bezel_height_slider.tick_count = 14
-	bezel_height_slider.custom_minimum_size = Vector2(64, 320)
-	bezel_height_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bezel_height_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bezel_height_slider.value_changed.connect(_on_bezel_height_changed)
 	_style_custom_slider(bezel_height_slider)
-	height_column.add_child(bezel_height_slider)
 
 	bezel_width = 0.17 - width_slider.value
 	_update_bezel_value_labels()
@@ -6278,18 +6291,10 @@ func _show_screen_type_controls() -> void:
 
 
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "ScreenTypeLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "ScreenTypeLevelControlsCenter", "ScreenTypeLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 	controls_center.custom_minimum_size = Vector2(0, 360)
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "ScreenTypeLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
 
 	screen_type_decrease_button = Button.new()
 	screen_type_decrease_button.name = "DecreaseScreenTypeButton"
@@ -6298,11 +6303,13 @@ func _show_screen_type_controls() -> void:
 	screen_type_decrease_button.pressed.connect(_on_screen_type_decrease_pressed)
 	controls.add_child(screen_type_decrease_button)
 
-	screen_type_name_label = _make_label(_get_screen_type_name(screen_type_level), 16, Color("#EEE9DF"))
+	screen_type_name_label = controls.get_node("ValueLabel") as Label
+	screen_type_name_label.text = _get_screen_type_name(screen_type_level)
+	_apply_research_typography(screen_type_name_label, 16)
+	screen_type_name_label.add_theme_color_override("font_color", Color("#EEE9DF"))
 	screen_type_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen_type_name_label.custom_minimum_size = Vector2(230, 48)
 	screen_type_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	controls.add_child(screen_type_name_label)
 
 	screen_type_increase_button = Button.new()
 	screen_type_increase_button.name = "IncreaseScreenTypeButton"
@@ -6456,51 +6463,7 @@ func _refresh_screen_type_controls() -> void:
 			screen_type_increase_button.disabled = _find_available_screen_type_level(1) == screen_type_level
 
 func _add_screen_enablement_row(parent: Control, row_name: String, toggle_name: String, label_text: String, enabled: bool, callback: Callable) -> void:
-	var row_center := CenterContainer.new()
-	row_center.name = row_name + "Center"
-	row_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(row_center)
-
-	var row := HBoxContainer.new()
-	row.name = row_name
-	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.custom_minimum_size = Vector2(230, 40)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	row_center.add_child(row)
-
-	var label := _make_label(label_text, 14, Color.WHITE)
-	label.custom_minimum_size = Vector2(176, 36)
-	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	row.add_child(label)
-
-	var toggle := Button.new()
-	toggle.name = toggle_name
-	toggle.toggle_mode = true
-	toggle.button_pressed = enabled
-	toggle.text = "✓" if enabled else ""
-	toggle.custom_minimum_size = Vector2(36, 36)
-	toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
-	toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	toggle.focus_mode = Control.FOCUS_NONE
-	_apply_research_typography(toggle, 17)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("#805821") if state != "hover" else Color("#805A2A")
-		if state == "pressed" or state == "focus":
-			style.bg_color = Color("#966A2F")
-		style.border_color = Color("#C58A3A")
-		style.set_border_width_all(2)
-		style.set_corner_radius_all(5)
-		toggle.add_theme_stylebox_override(state, style)
-	toggle.add_theme_color_override("font_color", Color.WHITE)
-	toggle.toggled.connect(callback)
-	row.add_child(toggle)
-
+	_create_phone_worksite_enablement_row(parent, row_name, toggle_name, label_text, enabled, callback)
 func _create_component_test_button(button_name: String, button_text: String, callback: Callable) -> Button:
 	var test_button := Button.new()
 	test_button.name = button_name
@@ -6545,20 +6508,10 @@ func _show_screen_tech_controls() -> void:
 	separator.color = Color(0.78, 0.62, 0.38, 0.30)
 	active_feature_panel.add_child(separator)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "ScreenTechnologyLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Match the Home Button control zone: keep level buttons vertically
-	# centered in the available worksite area, away from the hero labels.
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "ScreenTechnologyLevelControlsCenter", "ScreenTechnologyLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 	controls_center.custom_minimum_size = Vector2(0, 360)
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "ScreenTechnologyLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
 
 	screen_technology_decrease_button = Button.new()
 	screen_technology_decrease_button.name = "DecreaseScreenTechnologyButton"
@@ -8921,58 +8874,24 @@ func _show_front_camera_controls() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(title)
 
-	var enable_row_center := CenterContainer.new()
-	enable_row_center.name = "FrontCameraEnablementCenter"
-	enable_row_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(enable_row_center)
-
-	var enable_row := HBoxContainer.new()
-	enable_row.name = "FrontCameraEnablementRow"
-	enable_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	enable_row.add_theme_constant_override("separation", 9)
-	enable_row_center.add_child(enable_row)
-
-	var enable_toggle := Button.new()
-	enable_toggle.name = "FrontCameraEnablement"
-	enable_toggle.toggle_mode = true
-	enable_toggle.button_pressed = front_camera_enabled
-	enable_toggle.disabled = false
-	enable_toggle.text = "✓" if front_camera_enabled else ""
+	var enablement := _create_phone_worksite_enablement_row(active_feature_panel, "FrontCameraEnablementRow", "FrontCameraEnablement", "Front Camera Enablement", front_camera_enabled, Callable(self, "_on_front_camera_enablement_toggled"))
+	var enable_row := enablement["row"] as HBoxContainer
+	var enable_toggle := enablement["toggle"] as Button
+	enable_row.move_child(enable_toggle, 0)
 	enable_toggle.custom_minimum_size = Vector2(30, 30)
-	enable_toggle.focus_mode = Control.FOCUS_NONE
+	enable_toggle.disabled = false
 	_apply_research_typography(enable_toggle, 17)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var toggle_style := StyleBoxFlat.new()
-		toggle_style.bg_color = Color("#805821") if state != "hover" else Color("#805A2A")
-		if state == "pressed" or state == "focus":
-			toggle_style.bg_color = Color("#966A2F")
-		toggle_style.border_color = Color("#C58A3A")
-		toggle_style.set_border_width_all(2)
-		toggle_style.set_corner_radius_all(7)
-		enable_toggle.add_theme_stylebox_override(state, toggle_style)
-	enable_toggle.add_theme_color_override("font_color", Color.WHITE)
-	enable_toggle.toggled.connect(_on_front_camera_enablement_toggled)
-	enable_row.add_child(enable_toggle)
-
-	var enable_label := _make_label("Front Camera Enablement", 14, Color.WHITE)
+	var enable_label := enablement["label"] as Label
+	enable_label.text = "Front Camera Enablement"
 	enable_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	enable_row.add_child(enable_label)
 
 	front_camera_value_label = _make_label("", 16, Color("#C58A3A"))
 	front_camera_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(front_camera_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "FrontCameraLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "FrontCameraLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "FrontCameraLevelControlsCenter", "FrontCameraLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	front_camera_decrease_button = Button.new()
 	front_camera_decrease_button.name = "DecreaseFrontCameraButton"
@@ -9392,21 +9311,18 @@ func _show_rear_camera_controls() -> void:
 
 	# Keep the movement pad close to the size control and flank it with
 	# the add/remove controls, vertically centred against the pad.
-	var pad_control_row := HBoxContainer.new()
+	var pad_control_row := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
 	pad_control_row.name = "RearHardwarePadWithManagement"
 	pad_control_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_control_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	pad_control_row.add_theme_constant_override("separation", 10 if tight else 14)
 	active_feature_panel.add_child(pad_control_row)
-
 	rear_hardware_add_button = _make_editor_icon_button(pad_control_row, "RearHardwareAddButton", "+", "Add camera or flash", Callable(self, "_add_rear_hardware_module"), 64.0 if not tight else 56.0, true)
-
-	var pad_center := CenterContainer.new()
+		var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "RearHardwareDirectionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	pad_control_row.add_child(pad_center)
-	var pad_shell := PanelContainer.new()
+	var pad_shell := pad_center.get_node("PadShell") as PanelContainer
 	pad_shell.name = "RearHardwareDirectionController"
 	pad_shell.custom_minimum_size = Vector2(204, 204) if not tight else Vector2(184, 184)
 	var pad_shell_style := StyleBoxFlat.new()
@@ -9419,16 +9335,13 @@ func _show_rear_camera_controls() -> void:
 	pad_shell_style.content_margin_top = 8
 	pad_shell_style.content_margin_bottom = 8
 	pad_shell.add_theme_stylebox_override("panel", pad_shell_style)
-	pad_center.add_child(pad_shell)
-
-	var pad := GridContainer.new()
+	var pad := pad_shell.get_node("PadGrid") as GridContainer
 	pad.name = "RearHardwareDirectionPad"
 	pad.columns = 3
 	pad.add_theme_constant_override("h_separation", 18 if not tight else 16)
 	pad.add_theme_constant_override("v_separation", 6)
 	pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pad_shell.add_child(pad)
 	_add_back_design_pad_spacer(pad)
 	_add_rear_hardware_pad_button(pad, "↑", Vector2i(0, 1), tight)
 	_add_back_design_pad_spacer(pad)
@@ -9904,17 +9817,9 @@ func _show_border_radius_controls() -> void:
 	border_radius_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(border_radius_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "BorderRadiusLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "BorderRadiusLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "BorderRadiusLevelControlsCenter", "BorderRadiusLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	border_radius_decrease_button = Button.new()
 	border_radius_decrease_button.name = "DecreaseBorderRadiusButton"
@@ -9953,17 +9858,9 @@ func _show_thickness_controls() -> void:
 	phone_thickness_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(phone_thickness_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "PhoneThicknessLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "PhoneThicknessLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "PhoneThicknessLevelControlsCenter", "PhoneThicknessLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	phone_thickness_decrease_button = Button.new()
 	phone_thickness_decrease_button.name = "DecreasePhoneThicknessButton"
@@ -9993,154 +9890,81 @@ func _show_power_volume_controls() -> void:
 	active_feature_panel.add_theme_constant_override("separation", 12)
 	right_tools_content.add_child(active_feature_panel)
 
-	var title := _make_label("POWER & VOLUME BUTTONS", 20, Color("#D3AA6B"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(title)
-
-	# One shared editor; the switch changes which button's enablement and
-	# placement controls are active, just like the Rear Camera / Flash editor.
-	var mode_switchers := HBoxContainer.new()
+	var power_layout := PhoneWorksitePowerVolumeLayoutScene.instantiate() as VBoxContainer
+	power_layout.name = "PowerVolumeLayout"
+	power_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	power_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	active_feature_panel.add_child(power_layout)
+	var title := power_layout.get_node("Title") as Label
+	_apply_research_typography(title, 20)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var mode_switchers := power_layout.get_node("ModeSwitchers") as HBoxContainer
 	mode_switchers.name = "PowerVolumeModeSwitchers"
-	mode_switchers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mode_switchers.add_theme_constant_override("separation", 6)
-	active_feature_panel.add_child(mode_switchers)
 	power_volume_mode_buttons.clear()
 	for mode in ["POWER", "VOLUME"]:
-		var mode_button := Button.new()
+		var mode_button := mode_switchers.get_node(mode.capitalize() + "Button") as Button
 		mode_button.name = "PowerVolumeMode" + mode.capitalize()
-		mode_button.text = mode
-		mode_button.custom_minimum_size = Vector2(0, 40)
-		mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mode_button.focus_mode = Control.FOCUS_NONE
 		_apply_research_typography(mode_button, 13)
 		_style_button(mode_button, power_volume_mode == mode)
 		mode_button.pressed.connect(_set_power_volume_mode.bind(mode))
-		mode_switchers.add_child(mode_button)
 		power_volume_mode_buttons[mode] = mode_button
-
-	var enable_row := HBoxContainer.new()
-	enable_row.name = "PowerVolumeEnableRow"
-	enable_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	enable_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	enable_row.custom_minimum_size = Vector2(124, 42)
-	enable_row.add_theme_constant_override("separation", 8)
-	active_feature_panel.add_child(enable_row)
-
-	var enable_label := _make_label("ENABLE", 14, Color("#EEE9DF"))
-	enable_label.custom_minimum_size = Vector2(72, 0)
-	enable_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	enable_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	enable_label.clip_text = true
-	enable_row.add_child(enable_label)
-
-	power_volume_enable_toggle = TextureButton.new()
+	var enable_row := power_layout.get_node("EnableRow") as HBoxContainer
+	var enable_label := enable_row.get_node("EnableLabel") as Label
+	_apply_research_typography(enable_label, 14)
+	enable_label.add_theme_color_override("font_color", Color("#EEE9DF"))
+	power_volume_enable_toggle = enable_row.get_node("EnableToggle") as TextureButton
 	power_volume_enable_toggle.name = "PowerVolumeEnableToggle"
-	power_volume_enable_toggle.custom_minimum_size = Vector2(42, 42)
-	power_volume_enable_toggle.ignore_texture_size = true
-	power_volume_enable_toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	power_volume_enable_toggle.toggle_mode = true
-	power_volume_enable_toggle.focus_mode = Control.FOCUS_NONE
-	power_volume_enable_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	power_volume_enable_toggle.toggled.connect(_on_power_volume_enable_toggled)
-	enable_row.add_child(power_volume_enable_toggle)
-
-	var position_caption := _make_label("POSITION", 12, Color("#D3AA6B"))
-	position_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(position_caption)
-
-	var position_row := HBoxContainer.new()
-	position_row.name = "PowerVolumePositionSelector"
-	position_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	position_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	position_row.add_theme_constant_override("separation", 14)
-	active_feature_panel.add_child(position_row)
-
-	power_volume_position_previous_button = Button.new()
+	var position_caption := power_layout.get_node("PositionCaption") as Label
+	_apply_research_typography(position_caption, 12)
+	position_caption.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var position_row := power_layout.get_node("PositionRow") as HBoxContainer
+	power_volume_position_previous_button = position_row.get_node("PreviousButton") as Button
 	power_volume_position_previous_button.name = "PreviousPowerVolumePosition"
-	power_volume_position_previous_button.text = "<"
-	power_volume_position_previous_button.custom_minimum_size = Vector2(56, 48)
-	power_volume_position_previous_button.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(power_volume_position_previous_button, 22)
 	_style_button(power_volume_position_previous_button, false)
 	power_volume_position_previous_button.pressed.connect(_on_power_volume_position_cycle.bind(-1))
-	position_row.add_child(power_volume_position_previous_button)
-
-	power_volume_position_value_label = _make_label("RIGHT", 16, Color("#C58A3A"))
+	power_volume_position_value_label = position_row.get_node("PositionValue") as Label
 	power_volume_position_value_label.name = "PowerVolumePositionValue"
-	power_volume_position_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	power_volume_position_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	power_volume_position_value_label.custom_minimum_size = Vector2(112, 48)
-	position_row.add_child(power_volume_position_value_label)
-
-	power_volume_position_next_button = Button.new()
+	_apply_research_typography(power_volume_position_value_label, 16)
+	power_volume_position_value_label.add_theme_color_override("font_color", Color("#C58A3A"))
+	power_volume_position_next_button = position_row.get_node("NextButton") as Button
 	power_volume_position_next_button.name = "NextPowerVolumePosition"
-	power_volume_position_next_button.text = ">"
-	power_volume_position_next_button.custom_minimum_size = Vector2(56, 48)
-	power_volume_position_next_button.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(power_volume_position_next_button, 22)
 	_style_button(power_volume_position_next_button, false)
 	power_volume_position_next_button.pressed.connect(_on_power_volume_position_cycle.bind(1))
-	position_row.add_child(power_volume_position_next_button)
-
-	# Fine-position controls move the selected button along its chosen phone-body edge.
-	var fine_position_caption := _make_label("MOVE ALONG SELECTED EDGE", 12, Color("#D3AA6B"))
-	fine_position_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(fine_position_caption)
-
-	var fine_position_row := HBoxContainer.new()
-	fine_position_row.name = "PowerVolumeFinePositionControls"
-	fine_position_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	fine_position_row.add_theme_constant_override("separation", 12)
-	active_feature_panel.add_child(fine_position_row)
-
-	var position_down := Button.new()
+	var fine_position_caption := power_layout.get_node("FinePositionCaption") as Label
+	_apply_research_typography(fine_position_caption, 12)
+	fine_position_caption.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var fine_position_row := power_layout.get_node("FinePositionRow") as HBoxContainer
+	var position_down := fine_position_row.get_node("DecreasePositionButton") as Button
 	position_down.name = "DecreasePowerVolumePosition"
-	position_down.text = "−"
-	position_down.custom_minimum_size = Vector2(56, 48)
-	position_down.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(position_down, 24)
 	_style_button(position_down, false)
 	position_down.tooltip_text = "Move the selected button backward along this edge"
 	position_down.pressed.connect(_on_power_volume_position_step.bind(-1))
-	fine_position_row.add_child(position_down)
-
-	var position_up := Button.new()
+	var position_up := fine_position_row.get_node("IncreasePositionButton") as Button
 	position_up.name = "IncreasePowerVolumePosition"
-	position_up.text = "+"
-	position_up.custom_minimum_size = Vector2(56, 48)
-	position_up.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(position_up, 24)
 	_style_button(position_up, false)
 	position_up.tooltip_text = "Move the selected button forward along this edge"
 	position_up.pressed.connect(_on_power_volume_position_step.bind(1))
-	fine_position_row.add_child(position_up)
-
-	var length_divider := ColorRect.new()
+	var length_divider := power_layout.get_node("LengthDivider") as ColorRect
 	length_divider.name = "PowerVolumeLengthDivider"
-	length_divider.custom_minimum_size = Vector2(0, 1)
-	length_divider.color = Color(0.78, 0.62, 0.38, 0.30)
-	active_feature_panel.add_child(length_divider)
-
-	var length_title := _make_label("SHARED BUTTON LENGTH", 14, Color("#D3AA6B"))
-	length_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(length_title)
-
-	power_volume_length_label = _make_label("", 15, Color("#C58A3A"))
-	power_volume_length_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(power_volume_length_label)
-
-	power_volume_length_slider = HSlider.new()
+	var length_title := power_layout.get_node("LengthTitle") as Label
+	_apply_research_typography(length_title, 14)
+	length_title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	power_volume_length_label = power_layout.get_node("LengthValue") as Label
+	_apply_research_typography(power_volume_length_label, 15)
+	power_volume_length_label.add_theme_color_override("font_color", Color("#C58A3A"))
+	power_volume_length_slider = power_layout.get_node("LengthSlider") as HSlider
 	power_volume_length_slider.name = "SharedPowerVolumeButtonLengthSlider"
 	power_volume_length_slider.min_value = _get_power_volume_button_minimum_length()
 	power_volume_length_slider.max_value = 1.35
 	power_volume_length_slider.step = 0.05
 	power_volume_length_slider.value = side_button_length_scale
-	power_volume_length_slider.custom_minimum_size = Vector2(0, 36)
-	power_volume_length_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	power_volume_length_slider.focus_mode = Control.FOCUS_NONE
 	power_volume_length_slider.value_changed.connect(_on_side_button_length_changed)
 	_style_custom_slider(power_volume_length_slider)
-	active_feature_panel.add_child(power_volume_length_slider)
 
 	_refresh_power_volume_controls()
 
@@ -10307,20 +10131,10 @@ func _show_home_button_controls() -> void:
 	home_button_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(home_button_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "HomeButtonLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Reserve a generous responsive control zone below the labels so the
-	# buttons sit in the middle of the available worksite area.
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "HomeButtonLevelControlsCenter", "HomeButtonLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 	controls_center.custom_minimum_size = Vector2(0, 360)
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "HomeButtonLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
 
 	home_button_decrease_button = Button.new()
 	home_button_decrease_button.name = "DecreaseHomeButtonButton"
@@ -10760,117 +10574,58 @@ func _show_side_button_controls() -> void:
 	active_feature_panel.add_theme_constant_override("separation", 14)
 	right_tools_content.add_child(active_feature_panel)
 
-	var title := _label("SIDE BUTTONS", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(title)
-
-	# Match Phone Sensors: one ENABLE row followed by a compact, centred
-	# previous / selected feature / next selector.
-	side_feature_enable_row = HBoxContainer.new()
-	side_feature_enable_row.name = "SideFeatureEnableRow"
-	side_feature_enable_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	side_feature_enable_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side_feature_enable_row.custom_minimum_size = Vector2(124, 42)
-	side_feature_enable_row.add_theme_constant_override("separation", 8)
-	active_feature_panel.add_child(side_feature_enable_row)
-
-	var enable_label := _label("ENABLE", 14, Color("#EEE9DF"))
-	enable_label.custom_minimum_size = Vector2(72, 0)
-	enable_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	enable_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	enable_label.clip_text = true
-	side_feature_enable_row.add_child(enable_label)
-
-	side_feature_enabled_toggle = TextureButton.new()
+	var side_layout := PhoneWorksiteSideButtonLayoutScene.instantiate() as VBoxContainer
+	side_layout.name = "SideButtonLayout"
+	side_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_layout.custom_minimum_size = Vector2(0, 300)
+	active_feature_panel.add_child(side_layout)
+	var title := side_layout.get_node("Title") as Label
+	title.text = "SIDE BUTTONS"
+	_apply_research_typography(title, 20)
+	title.add_theme_color_override("font_color", Color("#D3AA6B"))
+	side_feature_enable_row = side_layout.get_node("EnableRow") as HBoxContainer
+	var enable_label := side_feature_enable_row.get_node("EnableLabel") as Label
+	_apply_research_typography(enable_label, 14)
+	enable_label.add_theme_color_override("font_color", Color("#EEE9DF"))
+	side_feature_enabled_toggle = side_feature_enable_row.get_node("EnableToggle") as TextureButton
 	side_feature_enabled_toggle.name = "SideFeatureEnabledToggle"
-	side_feature_enabled_toggle.custom_minimum_size = Vector2(42, 42)
-	side_feature_enabled_toggle.ignore_texture_size = true
-	side_feature_enabled_toggle.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	side_feature_enabled_toggle.toggle_mode = true
-	side_feature_enabled_toggle.focus_mode = Control.FOCUS_NONE
-	side_feature_enabled_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	side_feature_enabled_toggle.toggled.connect(_on_side_feature_toggled)
-	side_feature_enable_row.add_child(side_feature_enabled_toggle)
-
-	var navigation_center := CenterContainer.new()
-	navigation_center.name = "SideFeatureNavigationCenter"
-	navigation_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	navigation_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(navigation_center)
-
-	var navigation := HBoxContainer.new()
-	navigation.name = "SideFeatureNavigation"
-	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
-	navigation.add_theme_constant_override("separation", 30)
-	navigation_center.add_child(navigation)
-
-	side_feature_previous_button = Button.new()
+	var navigation := side_layout.get_node("NavigationCenter/Navigation") as HBoxContainer
+	side_feature_previous_button = navigation.get_node("PreviousButton") as Button
 	side_feature_previous_button.name = "PreviousSideFeatureButton"
-	side_feature_previous_button.text = "−"
 	_style_level_selector_button(side_feature_previous_button)
 	side_feature_previous_button.custom_minimum_size = Vector2(56, 48)
-	side_feature_previous_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	side_feature_previous_button.pressed.connect(_on_side_feature_previous_pressed)
-	navigation.add_child(side_feature_previous_button)
-
-	side_feature_name_label = _label("SIM TRAY", 19, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_CENTER)
+	side_feature_name_label = navigation.get_node("SelectedFeature") as Label
 	side_feature_name_label.name = "SelectedSideFeature"
-	side_feature_name_label.custom_minimum_size = Vector2(150, 56)
-	side_feature_name_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	side_feature_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_apply_research_typography(side_feature_name_label, 19)
+	side_feature_name_label.add_theme_color_override("font_color", Color("#EEE9DF"))
 	side_feature_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	navigation.add_child(side_feature_name_label)
-
-	side_feature_next_button = Button.new()
+	side_feature_next_button = navigation.get_node("NextButton") as Button
 	side_feature_next_button.name = "NextSideFeatureButton"
-	side_feature_next_button.text = "+"
 	_style_level_selector_button(side_feature_next_button)
 	side_feature_next_button.custom_minimum_size = Vector2(56, 48)
-	side_feature_next_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	side_feature_next_button.pressed.connect(_on_side_feature_next_pressed)
-	navigation.add_child(side_feature_next_button)
-
-	# Camera side button and SIM tray retain their individual vertical placement
-	# controls; the other two features do not need a position adjustment.
-	side_feature_position_controls = VBoxContainer.new()
-	side_feature_position_controls.name = "SideFeaturePositionControls"
-	side_feature_position_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side_feature_position_controls.add_theme_constant_override("separation", 6)
-	active_feature_panel.add_child(side_feature_position_controls)
-
-	var position_caption := _label("POSITION ON PHONE SIDE", 12, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
-	position_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side_feature_position_controls.add_child(position_caption)
-
-	var position_row := HBoxContainer.new()
-	position_row.name = "SideFeaturePositionRow"
-	position_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	position_row.add_theme_constant_override("separation", 12)
-	side_feature_position_controls.add_child(position_row)
-
-	var position_down := Button.new()
+	side_feature_position_controls = side_layout.get_node("PositionControls") as VBoxContainer
+	var position_caption := side_feature_position_controls.get_node("PositionCaption") as Label
+	_apply_research_typography(position_caption, 12)
+	position_caption.add_theme_color_override("font_color", Color("#D3AA6B"))
+	var position_row := side_feature_position_controls.get_node("PositionRow") as HBoxContainer
+	var position_down := position_row.get_node("DecreasePositionButton") as Button
 	position_down.name = "DecreaseSideFeaturePositionButton"
-	position_down.text = "−"
-	position_down.custom_minimum_size = Vector2(56, 48)
 	_apply_research_typography(position_down, 24)
 	_style_power_volume_position_button(position_down)
 	position_down.pressed.connect(_on_side_feature_position_step.bind(-1))
-	position_row.add_child(position_down)
-
-	side_feature_position_label = _label("-48%", 15, Color("#C58A3A"), HORIZONTAL_ALIGNMENT_CENTER)
+	side_feature_position_label = position_row.get_node("PositionValue") as Label
 	side_feature_position_label.name = "SideFeaturePositionValue"
-	side_feature_position_label.custom_minimum_size.x = 100
-	side_feature_position_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	position_row.add_child(side_feature_position_label)
-
-	var position_up := Button.new()
+	_apply_research_typography(side_feature_position_label, 15)
+	side_feature_position_label.add_theme_color_override("font_color", Color("#C58A3A"))
+	var position_up := position_row.get_node("IncreasePositionButton") as Button
 	position_up.name = "IncreaseSideFeaturePositionButton"
-	position_up.text = "+"
-	position_up.custom_minimum_size = Vector2(56, 48)
 	_apply_research_typography(position_up, 24)
 	_style_power_volume_position_button(position_up)
 	position_up.pressed.connect(_on_side_feature_position_step.bind(1))
-	position_row.add_child(position_up)
 
 	_refresh_side_button_controls()
 
@@ -11474,17 +11229,9 @@ func _show_speaker_controls() -> void:
 	speaker_count_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(speaker_count_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "SpeakerCountControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	content.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "SpeakerCountLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(content, "SpeakerCountControlsCenter", "SpeakerCountLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	speaker_count_decrease_button = Button.new()
 	speaker_count_decrease_button.name = "DecreaseSpeakerCountButton"
@@ -11516,31 +11263,25 @@ func _show_speaker_controls() -> void:
 	speaker_quality_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(speaker_quality_value_label)
 
-	var quality_controls_center := CenterContainer.new()
-	quality_controls_center.name = "SpeakerQualityControlsCenter"
-	quality_controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var quality_selector := _create_phone_worksite_level_selector(content, "SpeakerQualityControlsCenter", "SpeakerQualityLevelControls", 18)
+	var quality_controls_center := quality_selector["center"] as CenterContainer
 	quality_controls_center.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	content.add_child(quality_controls_center)
+	var quality_controls := quality_selector["controls"] as HBoxContainer
+	(quality_selector["value"] as Label).visible = false
 
-	var quality_controls := HBoxContainer.new()
-	quality_controls.name = "SpeakerQualityLevelControls"
-	quality_controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	quality_controls.add_theme_constant_override("separation", 18)
-	quality_controls_center.add_child(quality_controls)
-
-	speaker_quality_decrease_button = Button.new()
+	speaker_quality_decrease_button = quality_controls.get_node("DecreaseButton") as Button
 	speaker_quality_decrease_button.name = "DecreaseSpeakerQualityButton"
 	speaker_quality_decrease_button.text = "−"
 	_style_level_selector_button(speaker_quality_decrease_button)
 	speaker_quality_decrease_button.pressed.connect(_on_speaker_quality_decrease_pressed)
-	quality_controls.add_child(speaker_quality_decrease_button)
 
-	speaker_quality_increase_button = Button.new()
+
+	speaker_quality_increase_button = quality_controls.get_node("IncreaseButton") as Button
 	speaker_quality_increase_button.name = "IncreaseSpeakerQualityButton"
 	speaker_quality_increase_button.text = "+"
 	_style_level_selector_button(speaker_quality_increase_button)
 	speaker_quality_increase_button.pressed.connect(_on_speaker_quality_increase_pressed)
-	quality_controls.add_child(speaker_quality_increase_button)
+
 
 	speaker_quality_description_label = _make_label("", 12, Color("#E5E0D6"))
 	speaker_quality_description_label.name = "SpeakerQualityDescriptionLabel"
@@ -11680,17 +11421,9 @@ func _show_charge_port_controls() -> void:
 	charge_port_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(charge_port_value_label)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "ChargePortLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "ChargePortLevelControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "ChargePortLevelControlsCenter", "ChargePortLevelControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	charge_port_decrease_button = Button.new()
 	charge_port_decrease_button.name = "DecreaseChargePortButton"
@@ -12240,16 +11973,16 @@ func set_border_radius_research_level(level: int) -> void:
 
 
 func _add_hardware_selector_value_label(parent: HBoxContainer, key: String) -> void:
-	var value_label := _make_label("", 20, Color.WHITE)
+	var value_label := parent.get_node("ValueLabel") as Label
 	value_label.name = key + "SelectorValueLabel"
+	value_label.text = ""
+	_apply_research_typography(value_label, 20)
+	value_label.add_theme_color_override("font_color", Color.WHITE)
 	value_label.custom_minimum_size.x = 150
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	parent.add_child(value_label)
 	hardware_selector_value_labels[key] = value_label
 	_refresh_hardware_selector_value_labels()
-
-
 func _refresh_hardware_selector_value_labels() -> void:
 	for key in hardware_selector_value_labels:
 		var value_label: Label = hardware_selector_value_labels[key]
@@ -13075,24 +12808,20 @@ func _show_memory_clock_controls() -> void:
 	memory_clock_maximum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(memory_clock_maximum_label)
 
-	var slider_center := CenterContainer.new()
+	var slider_center := PhoneWorksiteCenteredSliderScene.instantiate() as CenterContainer
 	slider_center.name = "MemoryClockSliderCenter"
 	slider_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	active_feature_panel.add_child(slider_center)
-
-	memory_clock_slider = VSlider.new()
+	memory_clock_slider = slider_center.get_node("Slider") as VSlider
 	memory_clock_slider.name = "MemoryClockSlider"
 	memory_clock_slider.min_value = 0
 	memory_clock_slider.max_value = 0
 	memory_clock_slider.step = 1
 	memory_clock_slider.tick_count = 11
 	memory_clock_slider.custom_minimum_size = Vector2(76, 330)
-	memory_clock_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	memory_clock_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	memory_clock_slider.value_changed.connect(_on_memory_clock_slider_changed)
 	_style_custom_slider(memory_clock_slider)
-	slider_center.add_child(memory_clock_slider)
 
 	memory_clock_minimum_label = _make_label("200 MT/s", 13, Color("#C58A3A"))
 	memory_clock_minimum_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -13173,17 +12902,9 @@ func _show_cooling_system_controls() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(heading)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "CoolingSystemControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "CoolingSystemControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "CoolingSystemControlsCenter", "CoolingSystemControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	cooling_system_decrease_button = Button.new()
 	cooling_system_decrease_button.name = "DecreaseCoolingSystemButton"
@@ -13192,13 +12913,15 @@ func _show_cooling_system_controls() -> void:
 	cooling_system_decrease_button.pressed.connect(_on_cooling_system_decrease_pressed)
 	controls.add_child(cooling_system_decrease_button)
 
-	cooling_system_value_label = _make_label(selected_cooling_system, 19, Color.WHITE)
+	cooling_system_value_label = controls.get_node("ValueLabel") as Label
+	cooling_system_value_label.text = selected_cooling_system
+	_apply_research_typography(cooling_system_value_label, 19)
+	cooling_system_value_label.add_theme_color_override("font_color", Color.WHITE)
 	cooling_system_value_label.name = "CoolingSystemValueLabel"
 	cooling_system_value_label.custom_minimum_size.x = 230
 	cooling_system_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cooling_system_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cooling_system_value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	controls.add_child(cooling_system_value_label)
 
 	cooling_system_increase_button = Button.new()
 	cooling_system_increase_button.name = "IncreaseCoolingSystemButton"
@@ -13280,7 +13003,7 @@ func _show_refresh_rate_controls() -> void:
 	refresh_rate_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(refresh_rate_value_label)
 
-	refresh_rate_slider = VSlider.new()
+	refresh_rate_slider = PhoneWorksiteVerticalSliderScene.instantiate() as VSlider
 	refresh_rate_slider.name = "RefreshRateSlider"
 	refresh_rate_slider.min_value = 60
 	refresh_rate_slider.max_value = _get_refresh_rate_slider_max()
@@ -13337,17 +13060,9 @@ func _show_ram_controls() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(heading)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "RAMCapacityControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "RAMCapacityControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "RAMCapacityControlsCenter", "RAMCapacityControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	ram_capacity_decrease_button = Button.new()
 	ram_capacity_decrease_button.name = "DecreaseRAMCapacityButton"
@@ -13356,11 +13071,13 @@ func _show_ram_controls() -> void:
 	ram_capacity_decrease_button.pressed.connect(_on_ram_capacity_decrease_pressed)
 	controls.add_child(ram_capacity_decrease_button)
 
-	ram_capacity_value_label = _make_label("Not set", 20, Color.WHITE)
+	ram_capacity_value_label = controls.get_node("ValueLabel") as Label
+	ram_capacity_value_label.text = "Not set"
+	_apply_research_typography(ram_capacity_value_label, 20)
+	ram_capacity_value_label.add_theme_color_override("font_color", Color.WHITE)
 	ram_capacity_value_label.name = "RAMCapacityValueLabel"
 	ram_capacity_value_label.custom_minimum_size.x = 150
 	ram_capacity_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.add_child(ram_capacity_value_label)
 
 	ram_capacity_increase_button = Button.new()
 	ram_capacity_increase_button.name = "IncreaseRAMCapacityButton"
@@ -13473,17 +13190,9 @@ func _show_ram_technology_controls() -> void:
 	active_feature_panel.add_child(heading)
 
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "RAMTechnologyLevelControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "RAMTechnologyControlRow"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "RAMTechnologyLevelControlsCenter", "RAMTechnologyControlRow", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	ram_technology_decrease_button = Button.new()
 	ram_technology_decrease_button.name = "DecreaseRAMTechnologyButton"
@@ -13492,11 +13201,13 @@ func _show_ram_technology_controls() -> void:
 	ram_technology_decrease_button.pressed.connect(_on_ram_technology_decrease_pressed)
 	controls.add_child(ram_technology_decrease_button)
 
-	ram_technology_value_label = _make_label(selected_ram_technology, 20, Color.WHITE)
+	ram_technology_value_label = controls.get_node("ValueLabel") as Label
+	ram_technology_value_label.text = selected_ram_technology
+	_apply_research_typography(ram_technology_value_label, 20)
+	ram_technology_value_label.add_theme_color_override("font_color", Color.WHITE)
 	ram_technology_value_label.name = "RAMTechnologyValueLabel"
 	ram_technology_value_label.custom_minimum_size.x = 150
 	ram_technology_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.add_child(ram_technology_value_label)
 
 	ram_technology_increase_button = Button.new()
 	ram_technology_increase_button.name = "IncreaseRAMTechnologyButton"
@@ -13598,17 +13309,9 @@ func _show_rom_controls() -> void:
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "InternalStorageCapacityControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "InternalStorageCapacityControls"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "InternalStorageCapacityControlsCenter", "InternalStorageCapacityControls", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	internal_storage_decrease_button = Button.new()
 	internal_storage_decrease_button.name = "DecreaseInternalStorageButton"
@@ -13617,11 +13320,13 @@ func _show_rom_controls() -> void:
 	internal_storage_decrease_button.pressed.connect(_on_internal_storage_decrease_pressed)
 	controls.add_child(internal_storage_decrease_button)
 
-	internal_storage_value_label = _make_label("2 GB", 20, Color.WHITE)
+	internal_storage_value_label = controls.get_node("ValueLabel") as Label
+	internal_storage_value_label.text = "2 GB"
+	_apply_research_typography(internal_storage_value_label, 20)
+	internal_storage_value_label.add_theme_color_override("font_color", Color.WHITE)
 	internal_storage_value_label.name = "InternalStorageCapacityValueLabel"
 	internal_storage_value_label.custom_minimum_size.x = 150
 	internal_storage_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.add_child(internal_storage_value_label)
 
 	internal_storage_increase_button = Button.new()
 	internal_storage_increase_button.name = "IncreaseInternalStorageButton"
@@ -13714,36 +13419,30 @@ func _show_battery_controls() -> void:
 	battery_capacity_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(battery_capacity_range_label)
 
-	var slider_row := HBoxContainer.new()
+	var slider_row := PhoneWorksiteSliderRowScene.instantiate() as HBoxContainer
 	slider_row.name = "BatteryCapacitySliderRow"
 	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slider_row.add_theme_constant_override("separation", 12)
 	active_feature_panel.add_child(slider_row)
-
-	var minimum_label := _make_label("1,000", 11, Color("#B8AFA2"))
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-
-	battery_capacity_slider = VSlider.new()
+	var minimum_label := slider_row.get_node("MinimumLabel") as Label
+	minimum_label.text = "1,000"
+	_apply_research_typography(minimum_label, 11)
+	minimum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var maximum_label := slider_row.get_node("MaximumLabel") as Label
+	maximum_label.text = _format_integer_with_commas(available_max)
+	_apply_research_typography(maximum_label, 11)
+	maximum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	battery_capacity_slider = slider_row.get_node("Slider") as VSlider
 	battery_capacity_slider.name = "BatteryCapacityVerticalSlider"
 	battery_capacity_slider.min_value = 1000
 	battery_capacity_slider.max_value = available_max
 	battery_capacity_slider.step = 1
 	battery_capacity_slider.value = initial_capacity
 	battery_capacity_slider.custom_minimum_size = Vector2(52, 320)
-	battery_capacity_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	battery_capacity_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	battery_capacity_slider.focus_mode = Control.FOCUS_NONE
 	battery_capacity_slider.tick_count = 0
 	battery_capacity_slider.value_changed.connect(_on_battery_capacity_slider_changed)
 	_style_custom_slider(battery_capacity_slider)
-	slider_row.add_child(battery_capacity_slider)
-
-	battery_capacity_max_label = _make_label(_format_integer_with_commas(available_max), 11, Color("#B8AFA2"))
-	battery_capacity_max_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(battery_capacity_max_label)
+	battery_capacity_max_label = maximum_label
 
 func _on_battery_capacity_slider_changed(value: float) -> void:
 	var capacity := clampi(roundi(value), 1000, _get_battery_capacity_maximum())
@@ -13794,36 +13493,30 @@ func _show_charging_speed_controls() -> void:
 	charging_speed_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(charging_speed_range_label)
 
-	var slider_row := HBoxContainer.new()
+	var slider_row := PhoneWorksiteSliderRowScene.instantiate() as HBoxContainer
 	slider_row.name = "ChargingSpeedSliderRow"
 	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	slider_row.add_theme_constant_override("separation", 12)
 	active_feature_panel.add_child(slider_row)
-
-	charging_speed_minimum_label = _make_label("1W", 11, Color("#B8AFA2"))
-	charging_speed_minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(charging_speed_minimum_label)
-
-	charging_speed_slider = VSlider.new()
+	var minimum_label := slider_row.get_node("MinimumLabel") as Label
+	minimum_label.text = "1W"
+	_apply_research_typography(minimum_label, 11)
+	minimum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var maximum_label := slider_row.get_node("MaximumLabel") as Label
+	maximum_label.text = str(available_maximum) + "W"
+	_apply_research_typography(maximum_label, 11)
+	maximum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	charging_speed_slider = slider_row.get_node("Slider") as VSlider
 	charging_speed_slider.name = "ChargingSpeedVerticalSlider"
 	charging_speed_slider.min_value = 1
 	charging_speed_slider.max_value = available_maximum
 	charging_speed_slider.step = 1
 	charging_speed_slider.value = selected_charging_speed
 	charging_speed_slider.custom_minimum_size = Vector2(64, 320)
-	charging_speed_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	charging_speed_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	charging_speed_slider.focus_mode = Control.FOCUS_NONE
 	charging_speed_slider.tick_count = 14
 	charging_speed_slider.value_changed.connect(_on_charging_speed_changed)
 	_style_custom_slider(charging_speed_slider)
-	slider_row.add_child(charging_speed_slider)
-
-	charging_speed_maximum_label = _make_label("%dW" % available_maximum, 11, Color("#B8AFA2"))
-	charging_speed_maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(charging_speed_maximum_label)
+	charging_speed_maximum_label = maximum_label
 
 	_update_charging_speed_controls()
 
@@ -13903,36 +13596,30 @@ func _show_wireless_charge_controls() -> void:
 	wireless_charging_speed_range_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(wireless_charging_speed_range_label)
 
-	var slider_row := HBoxContainer.new()
+	var slider_row := PhoneWorksiteSliderRowScene.instantiate() as HBoxContainer
 	slider_row.name = "WirelessChargingSliderRow"
 	slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	active_feature_panel.add_child(slider_row)
-
-	var minimum_label := _make_label("1W", 11, Color("#B8AFA2"))
-	minimum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(minimum_label)
-
-	wireless_charging_speed_slider = VSlider.new()
+	var minimum_label := slider_row.get_node("MinimumLabel") as Label
+	minimum_label.text = "1W"
+	_apply_research_typography(minimum_label, 11)
+	minimum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	var maximum_label := slider_row.get_node("MaximumLabel") as Label
+	maximum_label.text = str(maxi(1, _get_wireless_charging_maximum())) + "W"
+	_apply_research_typography(maximum_label, 11)
+	maximum_label.add_theme_color_override("font_color", Color("#B8AFA2"))
+	wireless_charging_speed_slider = slider_row.get_node("Slider") as VSlider
 	wireless_charging_speed_slider.name = "WirelessChargingVerticalSlider"
 	wireless_charging_speed_slider.min_value = 1
 	wireless_charging_speed_slider.max_value = maxi(1, _get_wireless_charging_maximum())
 	wireless_charging_speed_slider.step = 1
 	wireless_charging_speed_slider.value = selected_wireless_charging_speed
-	wireless_charging_speed_slider.editable = researched_wireless_charging_level > 0
 	wireless_charging_speed_slider.custom_minimum_size = Vector2(64, 320)
-	wireless_charging_speed_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	wireless_charging_speed_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	wireless_charging_speed_slider.focus_mode = Control.FOCUS_NONE
 	wireless_charging_speed_slider.tick_count = 14
 	wireless_charging_speed_slider.value_changed.connect(_on_wireless_charging_speed_changed)
 	_style_custom_slider(wireless_charging_speed_slider)
-	slider_row.add_child(wireless_charging_speed_slider)
-
-	wireless_charging_speed_maximum_label = _make_label("1W", 11, Color("#B8AFA2"))
-	wireless_charging_speed_maximum_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	slider_row.add_child(wireless_charging_speed_maximum_label)
+	wireless_charging_speed_maximum_label = maximum_label
 
 	_update_wireless_charge_controls()
 
@@ -13993,17 +13680,9 @@ func _show_bluetooth_controls() -> void:
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "BluetoothControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "BluetoothControlRow"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "BluetoothControlsCenter", "BluetoothControlRow", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	bluetooth_decrease_button = Button.new()
 	bluetooth_decrease_button.name = "DecreaseBluetoothButton"
@@ -14012,12 +13691,14 @@ func _show_bluetooth_controls() -> void:
 	bluetooth_decrease_button.pressed.connect(_on_bluetooth_decrease_pressed)
 	controls.add_child(bluetooth_decrease_button)
 
-	bluetooth_value_label = _make_label("", 20, Color.WHITE)
+	bluetooth_value_label = controls.get_node("ValueLabel") as Label
+	bluetooth_value_label.text = ""
+	_apply_research_typography(bluetooth_value_label, 20)
+	bluetooth_value_label.add_theme_color_override("font_color", Color.WHITE)
 	bluetooth_value_label.name = "BluetoothTechnologyValueLabel"
 	bluetooth_value_label.custom_minimum_size.x = 150
 	bluetooth_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bluetooth_value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	controls.add_child(bluetooth_value_label)
 
 	bluetooth_increase_button = Button.new()
 	bluetooth_increase_button.name = "IncreaseBluetoothButton"
@@ -14120,17 +13801,9 @@ func _show_wifi_controls() -> void:
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "WiFiControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "WiFiControlRow"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "WiFiControlsCenter", "WiFiControlRow", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	wifi_decrease_button = Button.new()
 	wifi_decrease_button.name = "DecreaseWiFiButton"
@@ -14139,12 +13812,14 @@ func _show_wifi_controls() -> void:
 	wifi_decrease_button.pressed.connect(_on_wifi_decrease_pressed)
 	controls.add_child(wifi_decrease_button)
 
-	wifi_value_label = _make_label("", 20, Color.WHITE)
+	wifi_value_label = controls.get_node("ValueLabel") as Label
+	wifi_value_label.text = ""
+	_apply_research_typography(wifi_value_label, 20)
+	wifi_value_label.add_theme_color_override("font_color", Color.WHITE)
 	wifi_value_label.name = "WiFiTechnologyValueLabel"
 	wifi_value_label.custom_minimum_size.x = 150
 	wifi_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	wifi_value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	controls.add_child(wifi_value_label)
 
 	wifi_increase_button = Button.new()
 	wifi_increase_button.name = "IncreaseWiFiButton"
@@ -14282,17 +13957,9 @@ func _show_mobile_network_controls() -> void:
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
-	var controls_center := CenterContainer.new()
-	controls_center.name = "MobileNetworkControlsCenter"
-	controls_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(controls_center)
-
-	var controls := HBoxContainer.new()
-	controls.name = "MobileNetworkControlRow"
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 30)
-	controls_center.add_child(controls)
+	var selector := _create_phone_worksite_level_selector(active_feature_panel, "MobileNetworkControlsCenter", "MobileNetworkControlRow", 30)
+	var controls_center := selector["center"] as CenterContainer
+	var controls := selector["controls"] as HBoxContainer
 
 	mobile_network_decrease_button = Button.new()
 	mobile_network_decrease_button.name = "DecreaseMobileNetworkButton"
@@ -14301,12 +13968,14 @@ func _show_mobile_network_controls() -> void:
 	mobile_network_decrease_button.pressed.connect(_on_mobile_network_decrease_pressed)
 	controls.add_child(mobile_network_decrease_button)
 
-	mobile_network_value_label = _make_label("", 20, Color.WHITE)
+	mobile_network_value_label = controls.get_node("ValueLabel") as Label
+	mobile_network_value_label.text = ""
+	_apply_research_typography(mobile_network_value_label, 20)
+	mobile_network_value_label.add_theme_color_override("font_color", Color.WHITE)
 	mobile_network_value_label.name = "MobileNetworkTechnologyValueLabel"
 	mobile_network_value_label.custom_minimum_size.x = 150
 	mobile_network_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mobile_network_value_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	controls.add_child(mobile_network_value_label)
 
 	mobile_network_increase_button = Button.new()
 	mobile_network_increase_button.name = "IncreaseMobileNetworkButton"
