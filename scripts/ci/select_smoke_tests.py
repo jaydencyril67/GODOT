@@ -453,7 +453,7 @@ def run_self_tests() -> None:
         ),
         (
             ["scripts/digitalworld_game.gd"],
-            {"building-construction-integration-smoke"},
+            set(ALL_TEST_JOBS),
         ),
         (
             ["scripts/tests/construction_skeleton_engine_smoke.gd"],
