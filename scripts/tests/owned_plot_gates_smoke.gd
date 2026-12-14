@@ -365,7 +365,7 @@ func _gate_leaf_physics_matches_hinges(leaf_collision_bodies: Array) -> bool:
 			leaf_body.get_rid(),
 			PhysicsServer3D.BODY_STATE_TRANSFORM
 		)
-		if not physics_transform_value is Transform3D:
+		if typeof(physics_transform_value) != TYPE_TRANSFORM3D:
 			return false
 		var physics_transform: Transform3D = physics_transform_value
 		if not physics_transform.is_equal_approx(hinge_pivot.global_transform):
