@@ -789,7 +789,9 @@ func _bind_scene_nodes() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screen_root.set_meta("standard_worksite_content_root", true)
 	back_button.set_meta("worksite_navigation_role", "back")
-	worksite_progress_bar.set_meta("worksite_mode", "single_stage_configuration")
+	var progress_container := top_bar.get_node("WorksiteProgress") as VBoxContainer
+	progress_container.set_meta("worksite_mode", "single_stage_configuration")
+	progress_container.set_meta("single_stage_progress", 1.0)
 	worksite_progress_bar.set_meta("single_stage_progress", 1.0)
 	worksite_footer.set_meta("worksite_role", "configuration_actions")
 	frame_container.set_meta("worksite_navigation_passthrough", true)
