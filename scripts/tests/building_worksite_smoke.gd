@@ -1877,9 +1877,21 @@ func _run_building_worksite_test() -> void:
 	var paint_only_frame_color := paint_only_exterior_material.albedo_color if paint_only_exterior_material != null else Color.TRANSPARENT
 	var paint_only_wall_color := paint_only_interior_material.albedo_color if paint_only_interior_material != null else Color.TRANSPARENT
 	var paint_only_glass_shader_code := paint_only_glass_material.shader.code if paint_only_glass_material != null and paint_only_glass_material.shader != null else ""
-	if paint_only_exterior_material == null or paint_only_glass_material == null or paint_only_interior_material == null or paint_only_flat_ceiling_material == null or paint_only_raised_ceiling_material == null or paint_only_glass_material.shader == null or not paint_only_glass_shader_code.contains("ALPHA =") or paint_only_glass_tint != Color("#193B52", 0.24) or not is_equal_approx(paint_only_glass_tint.a, 0.24) or not paint_only_frame_color.is_equal_approx(Color("#000000")) or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5"))
+	if (
+		paint_only_exterior_material == null
+		or paint_only_glass_material == null
+		or paint_only_interior_material == null
+		or paint_only_flat_ceiling_material == null
+		or paint_only_raised_ceiling_material == null
+		or paint_only_glass_material.shader == null
+		or not paint_only_glass_shader_code.contains("ALPHA =")
+		or paint_only_glass_tint != Color("#193B52", 0.24)
+		or not is_equal_approx(paint_only_glass_tint.a, 0.24)
+		or not paint_only_frame_color.is_equal_approx(Color("#000000"))
+		or not paint_only_wall_color.is_equal_approx(Color("#B8C6A5"))
 		or not paint_only_flat_ceiling_material.albedo_color.is_equal_approx(Color("#EAE9E5"))
-		or not paint_only_raised_ceiling_material.albedo_color.is_equal_approx(Color("#FAFAF7")):
+		or not paint_only_raised_ceiling_material.albedo_color.is_equal_approx(Color("#FAFAF7"))
+	):
 		_fail("A paint-only edit must preserve the Skyscraper Body curtain wall and black frame while recoloring only the interior walls; the natural-white ceiling and near-white POP finish must remain unchanged. body=%s glass_node=%s glass_material=%s glass_shader_depth=%s glass_tint=%s frame_material=%s frame_color=%s interior_material=%s interior_color=%s interior_override=%s interior_active=%s interior_surfaces=%s building_gradient=%s factory_gradient=%s" % [str(paint_only_building.get_meta("building_body_type", "missing")) if paint_only_building != null else "missing_building", str(paint_only_curtainwall != null), str(paint_only_glass_material != null), str(paint_only_glass_shader_code.contains("ALPHA =")), str(paint_only_glass_tint), str(paint_only_exterior_material != null), str(paint_only_frame_color), str(paint_only_interior_material != null), str(paint_only_wall_color), str(paint_only_interior.get_surface_override_material(0)) if paint_only_interior != null else "missing_interior_node", str(paint_only_interior.get_active_material(0)) if paint_only_interior != null and paint_only_interior.mesh != null and paint_only_interior.mesh.get_surface_count() > 0 else "missing_active_material", str(paint_only_interior.mesh.get_surface_count()) if paint_only_interior != null and paint_only_interior.mesh != null else "missing_mesh", str(paint_only_building.get_meta("interior_paint_gradient_enabled", "missing")) if paint_only_building != null else "missing_building_meta", str(factory.get("interior_paint_gradient_enabled"))])
 		return
 	if str(paint_only_building.get_meta("exterior_paint_color", "")) != "#B77C52" or str(paint_only_building.get_meta("interior_paint_color", "")) != "#B8C6A5":
