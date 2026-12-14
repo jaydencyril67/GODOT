@@ -35,6 +35,7 @@ func _run_test() -> void:
 	for node_name in TEST_ROOT_NODE_NAMES:
 		if root.get_node_or_null(node_name) != null:
 			_fail("The campus smoke test left a test-owned root attached during shutdown: " + node_name)
+	Node.print_orphan_nodes()
 	quit(1 if _test_failed else 0)
 
 func _run_test_body() -> void:
