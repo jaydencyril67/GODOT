@@ -429,29 +429,28 @@ func _get_gate_leaf_physics_mismatch(leaf_collision_shapes: Array) -> String:
 				str(expected_global)
 			]
 
-		# Compare the actual shape transforms registered on the gate's
-		# PhysicsServer body, not only the visible CollisionShape3D nodes.
-		var expected_local := gate_body.global_transform.affine_inverse() * expected_global
+		# Resolve this exact CollisionShape3D to its PhysicsServer shape index.
+		# Comparing every server shape could accidentally match the opposite leaf.
 		var server_shape_count := PhysicsServer3D.body_get_shape_count(gate_body.get_rid())
-		var matching_server_shape := false
-		for shape_index in range(server_shape_count):
-			var server_shape_transform := PhysicsServer3D.body_get_shape_transform(
-				gate_body.get_rid(),
-				shape_index
-			)
-			if server_shape_transform.basis.is_equal_approx(expected_local.basis) and server_shape_transform.origin.distance_to(expected_local.origin) <= 0.0001:
-				matching_server_shape = true
-				break
-		if not matching_server_shape:
-			var registered_transforms: Array[String] = []
-			for debug_shape_index in range(server_shape_count):
-				registered_transforms.append(str(PhysicsServer3D.body_get_shape_transform(gate_body.get_rid(), debug_shape_index)))
-			return "%s PhysicsServer3D shape transform differs from hinge | expected=%s | registered_shapes=%d | actual=%s | owner_synced=%s" % [
+		var server_shape_index := int(collision.get_meta("physics_server_shape_index", -1))
+		if server_shape_index < 0 or server_shape_index >= server_shape_count:
+			return "%s has no valid PhysicsServer shape index | index=%d | registered_shapes=%d | owner_synced=%s" % [
+				collision.name,
+				server_shape_index,
+				server_shape_count,
+				str(collision.get_meta("physics_shape_owner_synced", false))
+			]
+		var expected_local := gate_body.global_transform.affine_inverse() * expected_global
+		var server_shape_transform := PhysicsServer3D.body_get_shape_transform(gate_body.get_rid(), server_shape_index)
+		var basis_matches := server_shape_transform.basis.is_equal_approx(expected_local.basis)
+		var position_error := server_shape_transform.origin.distance_to(expected_local.origin)
+		if not basis_matches or position_error > 0.0001:
+			return "%s PhysicsServer3D shape transform differs from hinge | expected=%s | actual=%s | index=%d | position_error=%f m" % [
 				collision.name,
 				str(expected_local),
-				server_shape_count,
-				str(registered_transforms),
-				str(collision.get_meta("physics_shape_owner_synced", false))
+				str(server_shape_transform),
+				server_shape_index,
+				position_error
 			]
 	return "" if leaf_collision_shapes.size() == 2 else "expected two leaf collision shapes"
 

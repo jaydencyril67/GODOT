@@ -336,9 +336,11 @@ func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
 			if gate_body.is_inside_tree():
 				PhysicsServer3D.body_set_shape_transform(gate_body.get_rid(), physics_shape_index, collision.transform)
 			collision.set_meta("physics_shape_owner_synced", true)
+			collision.set_meta("physics_server_shape_index", physics_shape_index)
 			return
 		physics_shape_index += owner_shape_count
 	collision.set_meta("physics_shape_owner_synced", false)
+	collision.set_meta("physics_server_shape_index", -1)
 
 
 func _set_gate_leaf_collision_rotation(
