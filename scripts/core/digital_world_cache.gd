@@ -310,17 +310,24 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 		_remove_file(temporary)
 		push_warning("[DigitalWorld Cache] Generated scene could not be committed for %s (Godot error %d)." % [key, rename_error])
 		return false
-	_remove_file(backup)
 
+	# Retain one last-known-good copy per generated scene. If the active file is
+	# damaged on device storage, only this scene is restored from its own backup.
 	var saved_file := FileAccess.open(path, FileAccess.READ)
 	var file_size := saved_file.get_length() if saved_file != null else 0
 	if saved_file != null:
 		saved_file.close()
+	var backup_file := FileAccess.open(backup, FileAccess.READ)
+	var backup_size := backup_file.get_length() if backup_file != null else 0
+	if backup_file != null:
+		backup_file.close()
 	_generated_scene_index[index_key] = {
 		"path": path,
+		"backup_path": backup if backup_size > 0 else "",
 		"signature": _signature(values),
 		"cache_version": cache_version,
 		"size": file_size,
+		"backup_size": backup_size,
 		"last_used": int(Time.get_unix_time_from_system())
 	}
 	_save_generated_scene_index()
@@ -343,7 +350,8 @@ func load_generated_scene_snapshot(
 		return null
 	var record: Dictionary = _generated_scene_index[index_key]
 	var path := str(record.get("path", ""))
-	if path.is_empty() or not FileAccess.file_exists(path):
+	var backup_path := str(record.get("backup_path", path + ".bak.scn"))
+	if path.is_empty() or (not FileAccess.file_exists(path) and not FileAccess.file_exists(backup_path)):
 		_generated_scene_index.erase(index_key)
 		_save_generated_scene_index()
 		return null
@@ -358,12 +366,30 @@ func load_generated_scene_snapshot(
 	if signature_mismatch and not allow_signature_migration:
 		return null
 
-	var cached := ResourceLoader.load(path, "PackedScene", cache_mode) as PackedScene
+	var cached: PackedScene = null
+	if FileAccess.file_exists(path):
+		cached = ResourceLoader.load(path, "PackedScene", cache_mode) as PackedScene
+	var recovered_from_backup := false
+	if cached == null and FileAccess.file_exists(backup_path):
+		cached = ResourceLoader.load(backup_path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+		recovered_from_backup = cached != null
 	if cached == null:
 		_generated_scene_index.erase(index_key)
+		_remove_file(path)
+		_remove_file(backup_path)
 		_save_generated_scene_index()
-		push_warning("[DigitalWorld Cache] Generated scene snapshot could not be loaded: " + key)
+		push_warning("[DigitalWorld Cache] Generated scene snapshot and its local recovery copy could not be loaded: " + key)
 		return null
+	if recovered_from_backup:
+		var repair_error := DirAccess.copy_absolute(
+			ProjectSettings.globalize_path(backup_path),
+			ProjectSettings.globalize_path(path)
+		)
+		if repair_error == OK:
+			record["size"] = int(record.get("backup_size", 0))
+			print("[DigitalWorld Cache] Recovered only the damaged generated scene from its last-known-good copy: " + key)
+		else:
+			push_warning("[DigitalWorld Cache] Recovered scene is usable, but the damaged primary cache file could not be rewritten: " + key)
 
 	if signature_mismatch:
 		record["signature"] = expected_signature
@@ -383,6 +409,7 @@ func remove_generated_scene_snapshot(key: String) -> void:
 		return
 	var record: Dictionary = _generated_scene_index[index_key]
 	_remove_file(str(record.get("path", "")))
+	_remove_file(str(record.get("backup_path", str(record.get("path", "")) + ".bak.scn")))
 	_generated_scene_index.erase(index_key)
 	_save_generated_scene_index()
 
@@ -403,7 +430,7 @@ func _prune_generated_scene_snapshots() -> void:
 	var total_bytes := 0
 	for value in _generated_scene_index.values():
 		if value is Dictionary:
-			total_bytes += int(value.get("size", 0))
+			total_bytes += int(value.get("size", 0)) + int(value.get("backup_size", 0))
 	while total_bytes > MAX_GENERATED_SCENE_CACHE_BYTES and not _generated_scene_index.is_empty():
 		var oldest_key := ""
 		var oldest_time := 9223372036854775807
@@ -417,7 +444,8 @@ func _prune_generated_scene_snapshots() -> void:
 			break
 		var old_record: Dictionary = _generated_scene_index[oldest_key]
 		_remove_file(str(old_record.get("path", "")))
-		total_bytes -= int(old_record.get("size", 0))
+		_remove_file(str(old_record.get("backup_path", str(old_record.get("path", "")) + ".bak.scn")))
+		total_bytes -= int(old_record.get("size", 0)) + int(old_record.get("backup_size", 0))
 		_generated_scene_index.erase(oldest_key)
 	_save_generated_scene_index()
 
@@ -641,7 +669,7 @@ func _get_generated_scene_cache_bytes() -> int:
 	var total_bytes := 0
 	for value in _generated_scene_index.values():
 		if value is Dictionary:
-			total_bytes += int(value.get("size", 0))
+			total_bytes += int(value.get("size", 0)) + int(value.get("backup_size", 0))
 	return total_bytes
 
 

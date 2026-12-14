@@ -148,6 +148,63 @@ func _run_test() -> void:
 		_fail("Legacy dynamic values remained valid after structural signature migration.")
 		return
 	restarted_cache.remove_generated_scene_snapshot(generated_key)
+
+	# A damaged generated-scene file must recover from its own backup instead of
+	# invalidating the whole cache or forcing the entire world to regenerate.
+	var recovery_key := "digital-world-cache-smoke-scene-recovery"
+	var recovery_values := {"layout_version": 1, "scope": "isolated-recovery"}
+	var first_root := Node3D.new()
+	first_root.name = "RecoverySnapshotV1"
+	var first_mesh := MeshInstance3D.new()
+	first_mesh.name = "RecoveryGeometry"
+	var first_box := BoxMesh.new()
+	first_box.size = Vector3.ONE
+	first_mesh.mesh = first_box
+	first_root.add_child(first_mesh)
+	if not restarted_cache.save_generated_scene_snapshot(recovery_key, first_root, recovery_values, 1):
+		_fail("The first recovery snapshot could not be saved.")
+		first_root.free()
+		return
+	first_root.free()
+	var second_root := Node3D.new()
+	second_root.name = "RecoverySnapshotV2"
+	var second_mesh := MeshInstance3D.new()
+	second_mesh.name = "RecoveryGeometry"
+	var second_box := BoxMesh.new()
+	second_box.size = Vector3.ONE * 2.0
+	second_mesh.mesh = second_box
+	second_root.add_child(second_mesh)
+	if not restarted_cache.save_generated_scene_snapshot(recovery_key, second_root, recovery_values, 1):
+		_fail("The replacement recovery snapshot could not be saved.")
+		second_root.free()
+		return
+	second_root.free()
+	var recovery_index: Dictionary = restarted_cache.get("_generated_scene_index")
+	var recovery_record: Dictionary = recovery_index.get(restarted_cache.call("_hash_text", recovery_key), {})
+	var recovery_path := str(recovery_record.get("path", ""))
+	if recovery_path.is_empty():
+		_fail("The recovery snapshot path was not indexed.")
+		return
+	var damaged_file := FileAccess.open(recovery_path, FileAccess.WRITE)
+	if damaged_file == null:
+		_fail("The active recovery snapshot could not be opened for corruption testing.")
+		return
+	damaged_file.store_string("deliberately damaged generated scene")
+	damaged_file.close()
+	var recovered_scene: PackedScene = restarted_cache.load_generated_scene_snapshot(recovery_key, recovery_values, 1)
+	if recovered_scene == null:
+		_fail("A damaged generated scene did not recover from its own backup.")
+		return
+	var recovered_root := recovered_scene.instantiate() as Node3D
+	var recovered_mesh := recovered_root.get_node_or_null("RecoveryGeometry") as MeshInstance3D if recovered_root != null else null
+	var recovered_box := recovered_mesh.mesh as BoxMesh if recovered_mesh != null else null
+	if recovered_box == null or recovered_box.size != Vector3.ONE:
+		_fail("Targeted recovery did not restore the last-known-good scene snapshot.")
+		if recovered_root != null:
+			recovered_root.free()
+		return
+	recovered_root.free()
+	restarted_cache.remove_generated_scene_snapshot(recovery_key)
 	restarted_cache.queue_free()
 
 	restarted_cache.clear_runtime_refresh_signatures()
