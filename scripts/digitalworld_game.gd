@@ -1716,7 +1716,9 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 		"campus_position_x": placement_position.x,
 		"campus_position_y": placement_position.y,
 		"campus_position_z": placement_position.z,
-		"orientation_yaw": float(placement.get("orientation_yaw", 0.0))
+		"orientation_yaw": float(placement.get("orientation_yaw", 0.0)),
+		"depth_direction_sign": float(placement.get("depth_direction_sign", 1.0)),
+		"pinned_footprint_corners": _serialize_building_placement_corners(placement)
 	}
 
 	var previous_projects_value: Variant = career.get("campus_buildings", [])
@@ -1791,6 +1793,23 @@ func _start_building_construction_after_notice(payment_id: String) -> void:
 		_show_notice("CONSTRUCTION QUEUED", "Your building schedule is saved, but its site crew could not be prepared in this session. It will be restored from the saved project when the campus loads again.")
 		return
 	_update_home_status_bar()
+
+
+func _serialize_building_placement_corners(placement: Dictionary) -> Array[Dictionary]:
+	var serialized_corners: Array[Dictionary] = []
+	var corners_value: Variant = placement.get("corners", [])
+	if not (corners_value is Array):
+		return serialized_corners
+	for corner_value in corners_value:
+		if not (corner_value is Vector3):
+			continue
+		var corner: Vector3 = corner_value
+		serialized_corners.append({
+			"x": corner.x,
+			"y": corner.y,
+			"z": corner.z
+		})
+	return serialized_corners
 
 
 func _get_building_placement_centre(placement: Dictionary) -> Vector3:
