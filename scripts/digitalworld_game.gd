@@ -253,19 +253,22 @@ func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScen
 
 func _get_research_manager_script():
 	if _research_manager_script == null:
-		_research_manager_script = ResourceLoader.load(RESEARCH_MANAGER_SCRIPT_PATH)
+		var cache := _get_smart_cache_node()
+		_research_manager_script = cache.call("load_resource", RESEARCH_MANAGER_SCRIPT_PATH) if cache != null else ResourceLoader.load(RESEARCH_MANAGER_SCRIPT_PATH)
 	return _research_manager_script
 
 
 func _get_gate_asset_library_script():
 	if _gate_asset_library_script == null:
-		_gate_asset_library_script = ResourceLoader.load(GATE_ASSET_LIBRARY_SCRIPT_PATH)
+		var cache := _get_smart_cache_node()
+		_gate_asset_library_script = cache.call("load_resource", GATE_ASSET_LIBRARY_SCRIPT_PATH) if cache != null else ResourceLoader.load(GATE_ASSET_LIBRARY_SCRIPT_PATH)
 	return _gate_asset_library_script
 
 
 func _get_ground_surface_library_script():
 	if _ground_surface_library_script == null:
-		_ground_surface_library_script = ResourceLoader.load(GROUND_SURFACE_LIBRARY_SCRIPT_PATH)
+		var cache := _get_smart_cache_node()
+		_ground_surface_library_script = cache.call("load_resource", GROUND_SURFACE_LIBRARY_SCRIPT_PATH) if cache != null else ResourceLoader.load(GROUND_SURFACE_LIBRARY_SCRIPT_PATH)
 	return _ground_surface_library_script
 
 
@@ -273,7 +276,8 @@ func _ensure_confirm_modal() -> CanvasLayer:
 	if is_instance_valid(confirm_modal):
 		return confirm_modal
 	if _confirm_modal_script == null:
-		_confirm_modal_script = ResourceLoader.load(CONFIRM_MODAL_SCRIPT_PATH) as Script
+		var cache := _get_smart_cache_node()
+		_confirm_modal_script = (cache.call("load_resource", CONFIRM_MODAL_SCRIPT_PATH) if cache != null else ResourceLoader.load(CONFIRM_MODAL_SCRIPT_PATH)) as Script
 	if _confirm_modal_script == null:
 		push_error("[DigitalWorld] The shared confirmation modal script could not be loaded.")
 		return null
@@ -835,18 +839,27 @@ func _show_home_scene() -> void:
 	# batches. The same instances are reused after the loading screen closes.
 	_prepare_phone_creation_worksite()
 	await _apply_phone_startup_settings_batched()
-	phone_creation_worksite.connect("startup_progress", Callable(self, "_update_phone_startup_loading"))
-	await phone_creation_worksite.call("prepare_for_initial_load")
+	var phone_progress_callback := Callable(self, "_update_phone_startup_loading")
+	if not phone_creation_worksite.is_connected("startup_progress", phone_progress_callback):
+		phone_creation_worksite.connect("startup_progress", phone_progress_callback)
+	if not bool(phone_creation_worksite.get("startup_setup_complete")):
+		await phone_creation_worksite.call("prepare_for_initial_load")
 
 	_prepare_processor_creation_worksite()
 	await _apply_processor_startup_settings_batched()
-	processor_creation_worksite.connect("startup_progress", Callable(self, "_update_processor_startup_loading"))
-	await processor_creation_worksite.call("prepare_for_initial_load")
+	var processor_progress_callback := Callable(self, "_update_processor_startup_loading")
+	if not processor_creation_worksite.is_connected("startup_progress", processor_progress_callback):
+		processor_creation_worksite.connect("startup_progress", processor_progress_callback)
+	if not bool(processor_creation_worksite.get("startup_setup_complete")):
+		await processor_creation_worksite.call("prepare_for_initial_load")
 
 	_prepare_camera_creation_worksite()
 	await _apply_camera_startup_settings_batched()
-	camera_creation_worksite.connect("startup_progress", Callable(self, "_update_camera_startup_loading"))
-	await camera_creation_worksite.call("prepare_for_initial_load")
+	var camera_progress_callback := Callable(self, "_update_camera_startup_loading")
+	if not camera_creation_worksite.is_connected("startup_progress", camera_progress_callback):
+		camera_creation_worksite.connect("startup_progress", camera_progress_callback)
+	if not bool(camera_creation_worksite.get("startup_setup_complete")):
+		await camera_creation_worksite.call("prepare_for_initial_load")
 
 	await _prepare_staff_scenes_batched()
 	if is_instance_valid(os_creation_worksite):
@@ -4629,6 +4642,7 @@ func _apply_phone_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "company_name": str(career.get("company_name", "")), "logo_id": int(career.get("logo_id", 1))}
 	if is_instance_valid(phone_creation_worksite) and bool(phone_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.phone", refresh_values):
+		_update_campus_loading_range("Reusing Phone Worksite", 100.0, 2.0, 3.0)
 		return
 	var settings: Array = [
 		["set_screen_technology_research_level", [int(levels.get("Screen Technology", 0))]],
@@ -4683,6 +4697,7 @@ func _apply_processor_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "processor_design": career.get("processor_design", {})}
 	if is_instance_valid(processor_creation_worksite) and bool(processor_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.processor", refresh_values):
+		_update_campus_loading_range("Reusing Processor Worksite", 100.0, 10.0, 11.0)
 		return
 	var settings: Array = [
 		["configure_design", [career.get("processor_design", {})]],
@@ -4702,6 +4717,7 @@ func _apply_camera_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "phone_model": str(career.get("phone_model", "DW-01"))}
 	if is_instance_valid(camera_creation_worksite) and bool(camera_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.camera", refresh_values):
+		_update_campus_loading_range("Reusing Camera Worksite", 100.0, 20.0, 21.0)
 		return
 	var settings: Array = [
 		["set_back_raised_design_research_level", [int(levels.get("Back Raised Design", 0))]],
