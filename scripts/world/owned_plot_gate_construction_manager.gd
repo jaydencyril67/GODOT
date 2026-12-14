@@ -133,8 +133,9 @@ static func get_plot_entrance_sides(plot_id: String) -> Array[String]:
 	var sides: Array[String] = []
 	# Preserve the former primary entrance first, then include every internal side.
 	var primary_side := "east" if column_index < 3 else ("west" if column_index > 0 else ("south" if row_index < 3 else "north"))
-	for side in ["west", "east", "north", "south"]:
-		var internal_side := (side == "west" and column_index > 0) or (side == "east" and column_index < 3) or (side == "north" and row_index > 0) or (side == "south" and row_index < 3)
+	for side_value in ["west", "east", "north", "south"]:
+		var side: String = str(side_value)
+		var internal_side: bool = (side == "west" and column_index > 0) or (side == "east" and column_index < 3) or (side == "north" and row_index > 0) or (side == "south" and row_index < 3)
 		if internal_side:
 			sides.append(side)
 	if sides.has(primary_side):
@@ -534,7 +535,8 @@ func _sync_construction_gate_model() -> void:
 	if assembly_stage == _last_assembly_stage:
 		return
 	_last_assembly_stage = assembly_stage
-	var assembly_state := ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware"][assembly_stage]
+	var assembly_states: Array[String] = ["site_preparation", "foundations", "support_piers", "caps_and_header", "leaf_frames", "gate_infill", "final_hardware"]
+	var assembly_state: String = assembly_states[assembly_stage]
 	for frame in frames:
 		var gate_id := str(frame.get("gate_id", ""))
 		var gate_body := _construction_gate_bodies.get(gate_id) as StaticBody3D
