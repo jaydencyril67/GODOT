@@ -225,8 +225,26 @@ func _ready() -> void:
 	await _run_account_detection()
 	print("[DigitalWorld] Online account startup completed")
 
+func _get_smart_cache_node() -> Node:
+	return get_node_or_null("/root/SmartCache")
+
+
+func _smart_cache_needs_runtime_refresh(scope: String, values: Variant) -> bool:
+	var cache := _get_smart_cache_node()
+	if cache == null:
+		return true
+	return bool(cache.call("needs_runtime_refresh", scope, values))
+
+
+func _smart_cache_mark_runtime_refreshed(scope: String, values: Variant) -> void:
+	var cache := _get_smart_cache_node()
+	if cache != null:
+		cache.call("mark_runtime_refreshed", scope, values)
+
+
 func _load_feature_scene(scene_path: String, feature_name: String) -> PackedScene:
-	var scene_resource: Resource = SmartCache.load_packed_scene(scene_path)
+	var cache := _get_smart_cache_node()
+	var scene_resource: Resource = cache.call("load_packed_scene", scene_path) if cache != null else ResourceLoader.load(scene_path)
 	if not (scene_resource is PackedScene):
 		push_error("[DigitalWorld] Failed to load %s from %s." % [feature_name, scene_path])
 		return null
@@ -833,9 +851,9 @@ func _show_home_scene() -> void:
 	await _prepare_staff_scenes_batched()
 	if is_instance_valid(os_creation_worksite):
 		var os_values := {"logo_id": clampi(int(career.get("logo_id", 1)), 1, 50)}
-		if SmartCache.needs_runtime_refresh("career.worksite.os_brand", os_values):
+		if _smart_cache_needs_runtime_refresh("career.worksite.os_brand", os_values):
 			os_creation_worksite.set_company_logo_texture(_company_logo_texture(int(os_values["logo_id"])))
-			SmartCache.mark_runtime_refreshed("career.worksite.os_brand", os_values)
+			_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", os_values)
 
 	var campus_scene := _load_feature_scene(COMPANY_CAMPUS_SCENE_PATH, "Company Campus")
 	if campus_scene == null:
@@ -4519,7 +4537,7 @@ func _prepare_os_creation_worksite() -> void:
 	os_creation_worksite.call("set_preparing_for_first_load", true)
 	var os_logo_id := clampi(int(career.get("logo_id", 1)), 1, 50)
 	os_creation_worksite.set_company_logo_texture(_company_logo_texture(os_logo_id))
-	SmartCache.mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
+	_smart_cache_mark_runtime_refreshed("career.worksite.os_brand", {"logo_id": os_logo_id})
 	os_creation_worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	os_creation_worksite.connect("back_requested", Callable(self, "_return_from_os_creation_worksite"))
 	os_creation_worksite.connect("setup_progress", Callable(self, "_update_os_startup_loading"))
@@ -4610,7 +4628,7 @@ func _apply_worksite_settings_batched(
 func _apply_phone_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "company_name": str(career.get("company_name", "")), "logo_id": int(career.get("logo_id", 1))}
-	if is_instance_valid(phone_creation_worksite) and bool(phone_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.phone", refresh_values):
+	if is_instance_valid(phone_creation_worksite) and bool(phone_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.phone", refresh_values):
 		return
 	var settings: Array = [
 		["set_screen_technology_research_level", [int(levels.get("Screen Technology", 0))]],
@@ -4658,13 +4676,13 @@ func _apply_phone_startup_settings_batched() -> void:
 		["set_company_branding", [str(career.get("company_name", "")), int(career.get("logo_id", 1))]]
 	]
 	await _apply_worksite_settings_batched(phone_creation_worksite, settings, "Applying Phone Worksite settings", 2.0, 3.0)
-	SmartCache.mark_runtime_refreshed("career.worksite.phone", refresh_values)
+	_smart_cache_mark_runtime_refreshed("career.worksite.phone", refresh_values)
 
 
 func _apply_processor_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "processor_design": career.get("processor_design", {})}
-	if is_instance_valid(processor_creation_worksite) and bool(processor_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.processor", refresh_values):
+	if is_instance_valid(processor_creation_worksite) and bool(processor_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.processor", refresh_values):
 		return
 	var settings: Array = [
 		["configure_design", [career.get("processor_design", {})]],
@@ -4677,13 +4695,13 @@ func _apply_processor_startup_settings_batched() -> void:
 		["set_processor_design_research_level", [int(levels.get("Processor Design", 0))]]
 	]
 	await _apply_worksite_settings_batched(processor_creation_worksite, settings, "Applying Processor Worksite settings", 10.0, 11.0)
-	SmartCache.mark_runtime_refreshed("career.worksite.processor", refresh_values)
+	_smart_cache_mark_runtime_refreshed("career.worksite.processor", refresh_values)
 
 
 func _apply_camera_startup_settings_batched() -> void:
 	var levels: Dictionary = career.get("research_component_levels", {})
 	var refresh_values := {"research_component_levels": levels, "phone_model": str(career.get("phone_model", "DW-01"))}
-	if is_instance_valid(camera_creation_worksite) and bool(camera_creation_worksite.get("startup_setup_complete")) and not SmartCache.needs_runtime_refresh("career.worksite.camera", refresh_values):
+	if is_instance_valid(camera_creation_worksite) and bool(camera_creation_worksite.get("startup_setup_complete")) and not _smart_cache_needs_runtime_refresh("career.worksite.camera", refresh_values):
 		return
 	var settings: Array = [
 		["set_back_raised_design_research_level", [int(levels.get("Back Raised Design", 0))]],
@@ -4695,7 +4713,7 @@ func _apply_camera_startup_settings_batched() -> void:
 		["set_camera_sensor_research_levels", [levels]]
 	]
 	await _apply_worksite_settings_batched(camera_creation_worksite, settings, "Applying Camera Worksite settings", 20.0, 21.0)
-	SmartCache.mark_runtime_refreshed("career.worksite.camera", refresh_values)
+	_smart_cache_mark_runtime_refreshed("career.worksite.camera", refresh_values)
 
 
 func _prepare_camera_creation_worksite() -> void:
@@ -5178,14 +5196,14 @@ func _prepare_staff_scenes_batched() -> void:
 		"balance": float(career.get("balance", 0.0))
 	}
 	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
-		if SmartCache.needs_runtime_refresh("career.worksite.staff_screens", staff_values):
+		if _smart_cache_needs_runtime_refresh("career.worksite.staff_screens", staff_values):
 			if is_instance_valid(staff_ui_layer):
 				staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
 			await staff_market_screen.call("open_batched", "market", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
 			staff_market_screen.hide()
 			await staff_management_screen.call("open_batched", "management", career.get("staff_candidates", []), career.get("staff_employees", []), -1, str(career.get("company_name", "YOUR COMPANY")), float(career.get("balance", 0.0)))
 			staff_management_screen.hide()
-			SmartCache.mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
+			_smart_cache_mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
 			if is_instance_valid(staff_ui_layer):
 				staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
 		_update_campus_loading_range("Preparing Staff screens", 100.0, 30.0, 38.0)
@@ -5242,7 +5260,7 @@ func _prepare_staff_scenes_batched() -> void:
 	staff_management_screen.hide()
 	_update_campus_loading_range("Preparing Staff Management", 100.0, 34.0, 38.0)
 	await get_tree().process_frame
-	SmartCache.mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
+	_smart_cache_mark_runtime_refreshed("career.worksite.staff_screens", staff_values)
 	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
 
 
