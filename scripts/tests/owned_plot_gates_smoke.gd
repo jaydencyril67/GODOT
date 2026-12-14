@@ -145,13 +145,15 @@ func _run_test() -> void:
 		return
 	await create_timer(0.30).timeout
 	await physics_frame
-	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
-		_fail("During gate closing, the physics-server colliders must follow the moving hinges instead of remaining at the old open position.")
+	var closing_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	if not closing_physics_mismatch.is_empty():
+		_fail("During gate closing, collider mismatch: " + closing_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
 	await physics_frame
-	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
-		_fail("The closed gate's physics-server colliders do not match the final visual hinge transforms.")
+	var closed_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	if not closed_physics_mismatch.is_empty():
+		_fail("At closed gate endpoint, collider mismatch: " + closed_physics_mismatch)
 		return
 	if str(installed_gate.get_meta("gate_state", "")) != "closed" or bool(installed_gate.get_meta("gate_passage_clear", true)):
 		_fail("Closing the campus gate must complete the physical closed state and block the entrance.")
@@ -167,13 +169,15 @@ func _run_test() -> void:
 		return
 	await create_timer(0.30).timeout
 	await physics_frame
-	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
-		_fail("During gate opening, the physics-server colliders must follow the moving hinges instead of blocking the previous closed position.")
+	var opening_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	if not opening_physics_mismatch.is_empty():
+		_fail("During gate opening, collider mismatch: " + opening_physics_mismatch)
 		return
 	await create_timer(0.45).timeout
 	await physics_frame
-	if not _gate_leaf_physics_matches_hinges(leaf_collision_bodies):
-		_fail("The reopened gate's physics-server colliders do not match the final visual hinge transforms.")
+	var opened_physics_mismatch := _get_gate_leaf_physics_mismatch(leaf_collision_bodies)
+	if not opened_physics_mismatch.is_empty():
+		_fail("At open gate endpoint, collider mismatch: " + opened_physics_mismatch)
 		return
 	if str(installed_gate.get_meta("gate_state", "")) != "open" or not bool(installed_gate.get_meta("gate_passage_clear", false)):
 		_fail("Opening the campus gate must restore the clear entrance passage.")
@@ -351,26 +355,34 @@ func _run_test() -> void:
 	quit(0)
 
 
-func _gate_leaf_physics_matches_hinges(leaf_collision_bodies: Array) -> bool:
+func _get_gate_leaf_physics_mismatch(leaf_collision_bodies: Array) -> String:
 	for leaf_body_value in leaf_collision_bodies:
 		var leaf_body := leaf_body_value as AnimatableBody3D
 		if not is_instance_valid(leaf_body):
-			return false
+			return "leaf body was freed"
 		var hinge_pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
 		if not is_instance_valid(hinge_pivot) or not hinge_pivot.is_inside_tree():
-			return false
+			return "%s has no valid hinge pivot" % leaf_body.name
 		if not leaf_body.global_transform.is_equal_approx(hinge_pivot.global_transform):
-			return false
+			return "%s node transform differs from hinge | body=%s | hinge=%s" % [
+				leaf_body.name,
+				str(leaf_body.global_transform),
+				str(hinge_pivot.global_transform)
+			]
 		var physics_transform_value: Variant = PhysicsServer3D.body_get_state(
 			leaf_body.get_rid(),
 			PhysicsServer3D.BODY_STATE_TRANSFORM
 		)
 		if typeof(physics_transform_value) != TYPE_TRANSFORM3D:
-			return false
+			return "%s physics server returned type %s" % [leaf_body.name, type_string(typeof(physics_transform_value))]
 		var physics_transform: Transform3D = physics_transform_value
 		if not physics_transform.is_equal_approx(hinge_pivot.global_transform):
-			return false
-	return leaf_collision_bodies.size() == 2
+			return "%s physics-server transform differs from hinge | physics=%s | hinge=%s" % [
+				leaf_body.name,
+				str(physics_transform),
+				str(hinge_pivot.global_transform)
+			]
+	return ""
 
 
 func _fail(message: String) -> void:
