@@ -5622,7 +5622,7 @@ func _show_back_design_controls() -> void:
 	pad_control_row.add_theme_constant_override("separation", 10 if not tight else 14)
 	active_feature_panel.add_child(pad_control_row)
 	_make_editor_icon_button(pad_control_row, "BackDesignAddButton", "+", "Add raised box", Callable(self, "_add_back_design_box"), 64.0 if not tight else 56.0, true)
-		var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
+	var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "BackDesignDirectionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -9318,7 +9318,7 @@ func _show_rear_camera_controls() -> void:
 	pad_control_row.add_theme_constant_override("separation", 10 if tight else 14)
 	active_feature_panel.add_child(pad_control_row)
 	rear_hardware_add_button = _make_editor_icon_button(pad_control_row, "RearHardwareAddButton", "+", "Add camera or flash", Callable(self, "_add_rear_hardware_module"), 64.0 if not tight else 56.0, true)
-		var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
+	var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "RearHardwareDirectionControllerCenter"
 	pad_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad_center.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

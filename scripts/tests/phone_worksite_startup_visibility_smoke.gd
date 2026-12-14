@@ -73,6 +73,9 @@ func _run_test() -> void:
 		if option_selection_panel.get_node_or_null(template_path) == null:
 			_fail("Reusable Phone Worksite option-selection scene is missing: " + template_path)
 			option_selection_panel.free()
+			worksite.free()
+			return
+	option_selection_panel.free()
 
 	var level_selector := PhoneWorksiteLevelSelectorScene.instantiate() as CenterContainer
 	if level_selector == null or level_selector.get_node_or_null("Controls/DecreaseButton") == null or level_selector.get_node_or_null("Controls/ValueLabel") == null or level_selector.get_node_or_null("Controls/IncreaseButton") == null:
@@ -136,10 +139,6 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	side_layout.free()
-			worksite.free()
-			return
-	option_selection_panel.free()
-
 	for required_path in [
 		"WorksiteRoot/WorksiteBackdrop",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion",
