@@ -120,6 +120,7 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "phone-worksite-startup-visibility-smoke": (
         "scripts/phone_creation_worksite.gd",
+        "scenes/phone_creation_worksite.tscn",
         "scripts/os_creation_worksite.gd",
         "scripts/tests/phone_worksite_startup_visibility_smoke.gd",
     ),
