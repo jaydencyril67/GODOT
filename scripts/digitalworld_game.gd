@@ -1905,19 +1905,19 @@ func _set_account_detection_state(state: String) -> void:
 			detail.add_theme_color_override("font_color", Color("#D6D0C5"))
 			content.add_child(detail)
 			account_detection_spinner_label = spinner
-			modal.show_custom_prompt("ACCOUNT DETECTION", "Please wait while Digital World checks your account.", content, "PLEASE WAIT", Callable())
+			modal.show_status_prompt("ACCOUNT DETECTION", "Please wait while Digital World checks your account.", content)
 		"authenticated":
 			account_detection_spinner_label = null
-			modal.show_notice("ACCOUNT CONNECTED", "Logged in as %s\nYour Digital World account has been verified." % str(api_client.user_email))
+			modal.show_status_prompt("ACCOUNT CONNECTED", "Logged in as %s\nYour Digital World account has been verified." % str(api_client.user_email))
 		"no_account":
 			account_detection_spinner_label = null
-			modal.show_notice("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
+			modal.show_status_prompt("NO SAVED ACCOUNT", "No saved account was found on this device. Choose ACCOUNT to sign in or create an account.")
 		"offline", "offline_authenticated":
 			account_detection_spinner_label = null
 			var message := "Digital World could not reach its online service. Your device may still have Internet access. The game will retry automatically."
 			if state == "offline_authenticated":
 				message = "Digital World cloud services are temporarily unreachable. Logged in as %s. Your saved session remains on this device." % str(api_client.user_email)
-			modal.show_notice("SERVER UNAVAILABLE", message)
+			modal.show_status_prompt("SERVER UNAVAILABLE", message)
 		"restored":
 			var content := VBoxContainer.new()
 			var detail := Label.new()
@@ -1925,7 +1925,7 @@ func _set_account_detection_state(state: String) -> void:
 			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			content.add_child(detail)
-			modal.show_custom_prompt("INTERNET RESTORED", "Your connection is available again.", content, "PLEASE WAIT", Callable())
+			modal.show_status_prompt("INTERNET RESTORED", "Your connection is available again.", content)
 
 
 func _run_account_detection(known_connection: Dictionary = {}) -> void:
