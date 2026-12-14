@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TestFactoryScene = preload("res://scenes/test_factory.tscn")
+const TestFactoryScene = preload("res://scenes/building_runtime.tscn")
 const LONG_PIER_WIDTH := 0.64
 const SHORT_PIER_WIDTH := 0.64
 const LONG_PIER_DEPTH := 0.58
