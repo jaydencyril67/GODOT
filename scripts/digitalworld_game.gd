@@ -138,7 +138,6 @@ var auth_email_draft := ""
 var auth_password_draft := ""
 var auth_confirm_password_draft := ""
 var pending_authenticated_action := ""
-var account_state_ready := false
 var account_status_footer_panel: PanelContainer
 var account_status_dot: Label
 var account_status_label: Label
@@ -1899,7 +1898,6 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 		await account_detection_completed
 		return
 	account_detection_in_flight = true
-	account_state_ready = false
 	_set_account_detection_state("checking")
 	_update_landing_button_states()
 
@@ -1921,7 +1919,6 @@ func _run_account_detection(known_connection: Dictionary = {}) -> void:
 		else:
 			_set_account_detection_state("no_account")
 
-	account_state_ready = true
 	_update_landing_button_states()
 	account_detection_in_flight = false
 	account_detection_completed.emit()
@@ -1947,7 +1944,6 @@ func _on_account_connection_timer_timeout() -> void:
 			account_connection_online = true
 			if not was_online:
 				_set_account_detection_state("restored")
-				account_state_ready = false
 				_update_landing_button_states()
 				await get_tree().create_timer(1.25).timeout
 				account_connection_poll_running = false
@@ -1981,7 +1977,8 @@ func _update_landing_button_states() -> void:
 		if not is_instance_valid(button):
 			continue
 		var requires_account := bool(button.get_meta("requires_account", true))
-		var account_available := account_state_ready or not requires_account
+		var account_detection_complete := account_detection_state not in ["checking", "restored"]
+		var account_available := account_detection_complete or not requires_account
 		var enabled := landing_reveal_finished and current_screen == "menu" and account_available
 		button.disabled = not enabled
 
@@ -2365,7 +2362,6 @@ func _sign_out_account() -> void:
 	if current_screen != "menu":
 		_show_menu()
 	_set_account_detection_state("no_account")
-	account_state_ready = true
 	_update_landing_button_states()
 
 
