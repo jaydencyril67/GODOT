@@ -165,6 +165,35 @@ func _run_test() -> void:
 	if not bool(completed_root.get_meta("finished_building_visible_after_construction", false)):
 		_fail("The completed building must be marked as revealed only after construction.")
 		return
+	if not bool(completed_root.call("is_building_runtime_ready")) or not bool(completed_root.get_meta("building_runtime_collision_enabled", false)):
+		_fail("Campus completion must install the production building runtime with physical collision enabled.")
+		return
+	if not bool(completed_root.get_meta("environment_generation_disabled", false)) or not bool(completed_root.get_meta("separate_player_generation_disabled", false)) or not bool(completed_root.get_meta("separate_camera_generation_disabled", false)):
+		_fail("A completed campus building must reuse the campus environment, player and camera instead of generating a second world.")
+		return
+	if completed_root.find_child("PlayerCharacter", true, false) != null or completed_root.find_child("CharacterViewCamera", true, false) != null or completed_root.find_child("TestFactoryWorksiteFloor", true, false) != null or completed_root.find_child("TestFactoryGroundCollider", true, false) != null:
+		_fail("The campus building runtime must not create its own test environment, player, camera or ground plane.")
+		return
+	var building_collision := finished_mesh.find_child("TestBuildingCollision", true, false) as StaticBody3D
+	var building_collision_shape := building_collision.find_child("TestBuildingCollisionShape", true, false) as CollisionShape3D if building_collision != null else null
+	var entrance_system := finished_mesh.find_child("EntranceDoorSystem", true, false) as Node3D
+	var entrance_left := finished_mesh.find_child("EntranceDoorLeafLeft", true, false) as AnimatableBody3D
+	var interior_shell := finished_mesh.find_child("TestBuildingInteriorWalls", true, false) as MeshInstance3D
+	if building_collision == null or building_collision_shape == null or building_collision_shape.shape == null:
+		_fail("The completed campus building must retain the same complete shell and walkable-floor collision as the designed building.")
+		return
+	if entrance_system == null or entrance_left == null or not entrance_left.sync_to_physics:
+		_fail("The completed campus building must retain the physical, animated entrance-door system.")
+		return
+	if interior_shell == null or not bool(interior_shell.get_meta("wall_ceiling_merged_mesh", false)):
+		_fail("The campus building must retain the designed merged interior wall and ceiling geometry.")
+		return
+	if not bool(finished_mesh.get_meta("roof_generated", false)):
+		_fail("The campus building must retain the Test Factory roof policy and generated roof design.")
+		return
+	if int(completed_root.get_meta("building_total_cost", 0)) != 15000 or not is_equal_approx(float(completed_root.get_meta("building_duration_days", 0.0)), 30.0):
+		_fail("Campus completion must preserve the project cost and construction duration.")
+		return
 
 	print("CAMPUS_BUILDING_CONSTRUCTION_SMOKE_TEST: PASS")
 	quit(0)
