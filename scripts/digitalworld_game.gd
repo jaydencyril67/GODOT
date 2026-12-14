@@ -1623,7 +1623,6 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 		"configuration": configuration.duplicate(true),
 		"total_building_cost": paid_amount,
 		"duration_days": duration_days,
-		"construction_worker_count": clampi(int(configuration.get("construction_worker_count", 4)), 1, 50),
 		"duration_rate_cost_usd": 15000,
 		"duration_rate_days": 30,
 		"status": "construction_in_progress",
