@@ -629,7 +629,8 @@ func _show_menu() -> void:
 
 	var command_area := CenterContainer.new()
 	command_area.name = "Landing_Command_Area"
-	command_area.modulate.a = 0.0
+	# The menu card is static UI, not part of the landing cinematic.
+	command_area.modulate.a = 1.0
 	command_area.size_flags_horizontal = Control.SIZE_SHRINK_END
 	command_area.custom_minimum_size.x = 292.0 if compact else 370.0
 	command_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -656,7 +657,7 @@ func _show_menu() -> void:
 	panel_style.content_margin_bottom = 20 if compact else 25
 	command_panel.add_theme_stylebox_override("panel", panel_style)
 	command_area.add_child(command_panel)
-	command_panel.scale = Vector2(0.90, 0.90)
+	command_panel.scale = Vector2.ONE
 
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 11 if compact else 14)
@@ -1973,12 +1974,12 @@ func _update_landing_button_states() -> void:
 		button.disabled = not enabled
 
 
-func _animate_landing_menu(root: Control, welcome: Control, command_area: Control, command_panel: Control) -> void:
-	if not is_instance_valid(root) or not is_instance_valid(welcome) or not is_instance_valid(command_panel):
+func _animate_landing_menu(root: Control, welcome: Control, _command_area: Control, _command_panel: Control) -> void:
+	if not is_instance_valid(root) or not is_instance_valid(welcome):
 		return
 
-	# Copy uses a dedicated writing/reveal sequence; the right-hand command
-	# panel keeps its existing scale entrance and button timing unchanged.
+	# Only the promotional copy participates in the cinematic reveal.
+	# The menu card is already fully visible at its final size from creation.
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Eyebrow") as Label, 0.62, 0.0, 0.12)
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Hero_Line_One") as Label, 0.78, 0.42, 0.04)
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Hero_Line_Two") as Label, 1.05, 1.08, 0.035)
@@ -1986,15 +1987,9 @@ func _animate_landing_menu(root: Control, welcome: Control, command_area: Contro
 	_animate_landing_text_label(welcome.get_node_or_null("Landing_Caption_Line_Two") as Label, 1.12, 2.82, 0.016)
 	_run_landing_copy_cycle(welcome)
 
-	command_panel.pivot_offset = command_panel.size * 0.5
-	# The landing actions become active only after both the cinematic and
-	# the initial online-session check have completed.
+	# Preserve the existing button-readiness gate; only the card animation is removed.
 	landing_reveal_finished = true
 	_update_landing_button_states()
-
-	var intro := create_tween().set_parallel(true)
-	intro.tween_property(command_area, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	intro.tween_property(command_panel, "scale", Vector2.ONE, 0.95).set_delay(0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _animate_landing_text_label(label: Label, duration: float, delay: float, character_interval: float) -> void:
