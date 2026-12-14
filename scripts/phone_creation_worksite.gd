@@ -8890,7 +8890,6 @@ func _show_front_camera_controls() -> void:
 	active_feature_panel.add_child(front_camera_value_label)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "FrontCameraLevelControlsCenter", "FrontCameraLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	front_camera_decrease_button = Button.new()
@@ -9818,7 +9817,6 @@ func _show_border_radius_controls() -> void:
 	active_feature_panel.add_child(border_radius_value_label)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "BorderRadiusLevelControlsCenter", "BorderRadiusLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	border_radius_decrease_button = Button.new()
@@ -9859,7 +9857,6 @@ func _show_thickness_controls() -> void:
 	active_feature_panel.add_child(phone_thickness_value_label)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "PhoneThicknessLevelControlsCenter", "PhoneThicknessLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	phone_thickness_decrease_button = Button.new()
@@ -11230,7 +11227,6 @@ func _show_speaker_controls() -> void:
 	content.add_child(speaker_count_value_label)
 
 	var selector := _create_phone_worksite_level_selector(content, "SpeakerCountControlsCenter", "SpeakerCountLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	speaker_count_decrease_button = Button.new()
@@ -11422,7 +11418,6 @@ func _show_charge_port_controls() -> void:
 	active_feature_panel.add_child(charge_port_value_label)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "ChargePortLevelControlsCenter", "ChargePortLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	charge_port_decrease_button = Button.new()
@@ -12903,7 +12898,6 @@ func _show_cooling_system_controls() -> void:
 	active_feature_panel.add_child(heading)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "CoolingSystemControlsCenter", "CoolingSystemControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	cooling_system_decrease_button = Button.new()
@@ -13061,7 +13055,6 @@ func _show_ram_controls() -> void:
 	active_feature_panel.add_child(heading)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "RAMCapacityControlsCenter", "RAMCapacityControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	ram_capacity_decrease_button = Button.new()
@@ -13191,7 +13184,6 @@ func _show_ram_technology_controls() -> void:
 
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "RAMTechnologyLevelControlsCenter", "RAMTechnologyControlRow", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	ram_technology_decrease_button = Button.new()
@@ -13310,7 +13302,6 @@ func _show_rom_controls() -> void:
 	active_feature_panel.add_child(selector_spacing)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "InternalStorageCapacityControlsCenter", "InternalStorageCapacityControls", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	internal_storage_decrease_button = Button.new()
@@ -13681,7 +13672,6 @@ func _show_bluetooth_controls() -> void:
 	active_feature_panel.add_child(selector_spacing)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "BluetoothControlsCenter", "BluetoothControlRow", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	bluetooth_decrease_button = Button.new()
@@ -13802,7 +13792,6 @@ func _show_wifi_controls() -> void:
 	active_feature_panel.add_child(selector_spacing)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "WiFiControlsCenter", "WiFiControlRow", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	wifi_decrease_button = Button.new()
@@ -13958,7 +13947,6 @@ func _show_mobile_network_controls() -> void:
 	active_feature_panel.add_child(selector_spacing)
 
 	var selector := _create_phone_worksite_level_selector(active_feature_panel, "MobileNetworkControlsCenter", "MobileNetworkControlRow", 30)
-	var controls_center := selector["center"] as CenterContainer
 	var controls := selector["controls"] as HBoxContainer
 
 	mobile_network_decrease_button = Button.new()
