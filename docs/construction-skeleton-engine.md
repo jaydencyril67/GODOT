@@ -18,14 +18,15 @@ Payment confirmation and flag pinning remain separate stages:
 1. Create Building opens the existing reusable payment confirmation.
 2. Confirming payment deducts the exact Worksite total and displays payment success.
 3. The player completes the four-corner pinning and footprint confirmation.
-4. The player selects the entrance wall. Only this final placement event starts construction.
-5. The final placement, read-only Worksite configuration, paid total and schedule are saved to the career before the skeleton is spawned.
+4. The player selects the entrance wall and confirms the final footprint.
+5. The final placement, read-only Worksite configuration, paid total and schedule are saved to the career.
+6. A reusable BUILDING COMMENCED alert displays the start date, completion date and total paid cost. The site crew and skeleton are deployed only after the player closes the alert.
 
 Cancelling before the final placement keeps the existing 90% refund / 10% processing-fee behaviour. Once final placement is confirmed and construction is saved, the payment is committed to the building project.
 
 ## Construction visual and completion
 
-CampusBuildingConstructionManager owns the temporary skeleton instance. It reads the saved width, depth, floor count and the fixed 3.8 m floor height. ConstructionSkeletonEngine builds an independent foundation, structural frame, scaffolding, safety netting and local construction crew. The temporary frame uses StaticBody3D collision bodies with aggregated concave collision meshes; it does not rely on visual meshes alone or create one physics node for every individual beam.
+CampusBuildingConstructionManager owns the temporary skeleton instance. It reads the saved width, depth, floor count and the fixed 3.8 m floor height. ConstructionSkeletonEngine builds an independent foundation, structural frame, scaffolding, safety netting and local construction crew. The temporary frame uses StaticBody3D collision bodies with aggregated concave collision meshes; it does not rely on visual meshes alone or create one physics node for every individual beam. Each building receives its own configurable 1–50-person site crew (four by default), generated from the shared local Worker.glb asset and distributed around the structure in staggered perimeter lanes.
 
 Each level is assembled in a strict support-first sequence:
 
@@ -38,7 +39,7 @@ Each level is assembled in a strict support-first sequence:
 
 Each beam bay becomes visible as a complete supported assembly and receives one aggregated static collision shape at the same time. Column collision is batched by vertical lift. Scaffold standards are raised before ledgers and guardrails; working platforms follow those supports. The completed scaffold also receives aggregated collision. This avoids thousands of per-member physics nodes while keeping installed structural parts solid.
 
-The temporary frame's collision layer and mask use the project's default world physics layer. Safety netting remains visual and is not treated as a rigid walkable surface.
+Each active building ID owns a separate construction skeleton and worker crew; multiple different campus projects can proceed concurrently without drawing from one shared worker pool. The temporary frame's collision layer and mask use the project's default world physics layer. Safety netting remains visual and is not treated as a rigid walkable surface.
 
 At 100%, the manager creates the finished building through the existing TestFactory static preview path and applies the saved configuration through the existing BuildingEngine. The temporary skeleton is removed only after the finished TestBuilding01 output is successfully generated. The completed model is placed at the confirmed footprint centre and orientation.
 

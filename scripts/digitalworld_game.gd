@@ -927,9 +927,6 @@ func _on_gate_purchase_requested(design_id: String, requested_cost: int, request
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the active Ground or fence project before commissioning an entrance gate. The shared crew and two machines can serve one project at a time.")
-		return
 	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
 	if pending_value is Dictionary and not pending_value.is_empty():
 		_show_notice("GATE INSTALLATION ALREADY PENDING", "A company gate installation is already in progress. Complete it before commissioning another entrance gate.")
@@ -972,9 +969,6 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 		return
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
-		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty():
-		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
 		return
 	var pending_value: Variant = career.get("pending_owned_plot_gate", {})
 	if pending_value is Dictionary and not pending_value.is_empty():
@@ -1097,9 +1091,6 @@ func _advance_owned_plot_gate_schedule() -> void:
 func _on_fence_upgrade_requested(level: int, requested_cost: int) -> void:
 	var installed_level := clampi(int(career.get("fence_level", 1)), 1, 4)
 	var pending_value: Variant = career.get("pending_fence_upgrade", {})
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the current Ground or entrance-gate project before starting another construction job. The two campus machines and ten-person crew are reserved for one project at a time.")
-		return
 	if pending_value is Dictionary and not pending_value.is_empty():
 		_show_notice("UPGRADE ALREADY PENDING", "A fence upgrade payment has already been recorded. Complete that construction project before commissioning another fence level.")
 		return
@@ -1131,9 +1122,6 @@ func _complete_fence_upgrade_payment(level: int, requested_cost: int) -> void:
 		_show_notice("PAYMENT CANCELLED", "The fence upgrade selection is no longer valid. No money was deducted.")
 		return
 	var pending_value: Variant = career.get("pending_fence_upgrade", {})
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
-		return
 	if pending_value is Dictionary and not pending_value.is_empty():
 		_show_notice("PAYMENT CANCELLED", "Another fence upgrade is already awaiting construction. No money was deducted.")
 		return
@@ -1194,9 +1182,6 @@ func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, reques
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before changing its ground.")
 		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("ANOTHER CONSTRUCTION PROJECT IS ACTIVE", "Complete the active Ground, fence, or entrance-gate project before commissioning another. The two campus machines and ten-person construction crew are reserved for one project at a time.")
-		return
 	var current_ground := "natural_grass"
 	for parcel_value in career.get("land_parcels", []):
 		if parcel_value is Dictionary and str(parcel_value.get("id", "")) == plot_id:
@@ -1212,7 +1197,7 @@ func _on_ground_upgrade_requested(ground_id: String, requested_cost: int, reques
 	var design_name := str(design.get("name", "Selected Ground"))
 	var remaining_balance := balance - float(requested_cost)
 	var confirmation_title := "CONFIRM NATURAL GRASS RESTORATION" if requested_duration_days == 0 else "CONFIRM GROUND CONSTRUCTION PAYMENT"
-	var crew_note := "This change is instant and does not deploy workers or machinery." if requested_duration_days == 0 else "Ten workers will patrol and inspect the plot without performing ground work. Two machines will drive separate interior lanes; the finish will appear progressively along their travelled paths."
+	var crew_note := "This change is instant and does not deploy workers or machinery." if requested_duration_days == 0 else "A dedicated ground crew and two machines will work on this plot while other campus projects continue independently."
 	_show_confirmation(
 		confirmation_title,
 		"Change %s to %s?\n\nFull one-time cost: %s\nConstruction duration: %s\nAvailable balance: %s\nBalance after payment: %s\n\n%s" % [
@@ -1236,9 +1221,6 @@ func _complete_ground_upgrade_payment(ground_id: String, requested_cost: int, re
 		return
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
-		return
-	if not career.get("pending_ground_upgrade", {}).is_empty() or not career.get("pending_fence_upgrade", {}).is_empty() or not career.get("pending_owned_plot_gate", {}).is_empty():
-		_show_notice("PAYMENT CANCELLED", "Another construction project became active before confirmation. No money was deducted.")
 		return
 	var previous_balance := float(career.get("balance", STARTING_COMPANY_BALANCE))
 	if previous_balance < float(requested_cost):
@@ -1672,6 +1654,7 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 		"configuration": configuration.duplicate(true),
 		"total_building_cost": paid_amount,
 		"duration_days": duration_days,
+		"construction_worker_count": clampi(int(configuration.get("construction_worker_count", 4)), 1, 50),
 		"duration_rate_cost_usd": 15000,
 		"duration_rate_days": 30,
 		"status": "construction_in_progress",
@@ -1725,9 +1708,39 @@ func _on_building_placement_confirmed(placement: Dictionary) -> void:
 		return
 
 	if is_instance_valid(company_campus):
-		var started := bool(company_campus.call("start_building_construction", project_record))
-		if not started:
-			_show_notice("CONSTRUCTION QUEUED", "Your building schedule was saved, but its temporary construction frame could not be prepared in this session. It will be restored from your saved project when the campus loads again.")
+		company_campus.call("defer_building_construction_start", payment_id)
+	_update_home_status_bar()
+	var commencement_message := "Your building project has been commissioned successfully.\n\nStart date: %s\nCompletion date: %s\nTotal building cost: %s\n\nClose this notice to send the construction crew onto the site." % [
+		_format_game_date(float(project_record["started_at_game_date_unix"])),
+		_format_game_date(float(project_record["completes_at_game_date_unix"])),
+		_format_balance(float(paid_amount))
+	]
+	_show_action_notice(
+		"BUILDING COMMENCED",
+		commencement_message,
+		"CLOSE",
+		Callable(self, "_start_building_construction_after_notice").bind(payment_id)
+	)
+
+
+func _start_building_construction_after_notice(payment_id: String) -> void:
+	var project_record: Dictionary = {}
+	var projects_value: Variant = career.get("campus_buildings", [])
+	if projects_value is Array:
+		for project_value in projects_value:
+			if project_value is Dictionary and str(project_value.get("building_id", "")) == payment_id:
+				project_record = project_value.duplicate(true)
+				break
+	if project_record.is_empty():
+		_show_notice("CONSTRUCTION RECORD NOT FOUND", "The saved building project could not be located. Reopen the campus to restore its construction record.")
+		return
+	if not is_instance_valid(company_campus):
+		_show_notice("CONSTRUCTION QUEUED", "The building schedule is saved. Its workers will enter the site when the campus is opened again.")
+		return
+	var started := bool(company_campus.call("start_building_construction", project_record))
+	if not started:
+		_show_notice("CONSTRUCTION QUEUED", "Your building schedule is saved, but its site crew could not be prepared in this session. It will be restored from the saved project when the campus loads again.")
+		return
 	_update_home_status_bar()
 
 

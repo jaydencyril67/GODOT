@@ -161,6 +161,7 @@ var mouse_look_dragging := false
 var building_placement_manager: Node
 var building_construction_manager: Node3D
 var _configured_building_projects: Array = []
+var _deferred_building_construction_ids: Dictionary = {}
 var _configured_building_game_date_unix := 1577836800.0
 var building_placement_hint_label: Label
 var last_campus_building_placement: Dictionary = {}
@@ -1315,10 +1316,20 @@ func configure_building_construction_state(projects: Array, game_date_unix: floa
 		_ensure_building_construction_manager()
 
 
+func defer_building_construction_start(project_id: String) -> void:
+	var safe_id := project_id.strip_edges()
+	if safe_id.is_empty():
+		return
+	_deferred_building_construction_ids[safe_id] = true
+	if _ensure_building_construction_manager():
+		building_construction_manager.call("defer_project_start", safe_id)
+
+
 func start_building_construction(project: Dictionary) -> bool:
 	var project_id := str(project.get("building_id", project.get("payment_id", ""))).strip_edges()
 	if project_id.is_empty():
 		return false
+	_deferred_building_construction_ids.erase(project_id)
 	var replaced := false
 	for index in range(_configured_building_projects.size()):
 		var existing: Dictionary = _configured_building_projects[index]
@@ -1332,6 +1343,7 @@ func start_building_construction(project: Dictionary) -> bool:
 		return true
 	if not _ensure_building_construction_manager():
 		return false
+	building_construction_manager.call("release_project_start", project_id)
 	building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
 	return (
 		is_instance_valid(building_construction_manager.call("get_active_construction_root", project_id))
@@ -1361,6 +1373,8 @@ func _ensure_building_construction_manager() -> bool:
 		building_construction_manager.name = "CampusBuildingConstructionManager"
 		add_child(building_construction_manager)
 		building_construction_manager.call("configure", self)
+	for deferred_id_value in _deferred_building_construction_ids.keys():
+		building_construction_manager.call("defer_project_start", str(deferred_id_value))
 	if not _configured_building_projects.is_empty():
 		building_construction_manager.call("sync_projects", _configured_building_projects, _configured_building_game_date_unix)
 	return true

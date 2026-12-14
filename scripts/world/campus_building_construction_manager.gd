@@ -13,6 +13,7 @@ var _campus: Node3D
 var _active_construction_roots: Dictionary = {}
 var _completed_building_roots: Dictionary = {}
 var _last_applied_progress: Dictionary = {}
+var _deferred_project_ids: Dictionary = {}
 
 
 func configure(campus: Node3D) -> void:
@@ -34,6 +35,8 @@ func sync_projects(projects: Array, current_game_date_unix: float) -> void:
 		if status != "construction_in_progress" and status != "completed":
 			continue
 		live_project_ids[project_id] = true
+		if _deferred_project_ids.has(project_id) and status != "completed":
+			continue
 		var progress := _get_project_progress(project, current_game_date_unix)
 		if status == "completed" or progress >= 1.0:
 			if _ensure_completed_building(project):
@@ -50,9 +53,26 @@ func sync_projects(projects: Array, current_game_date_unix: float) -> void:
 		var project_id := str(project_id_value)
 		if not live_project_ids.has(project_id):
 			_remove_completed_building(project_id)
+	for deferred_id_value in _deferred_project_ids.keys():
+		var deferred_id := str(deferred_id_value)
+		if not live_project_ids.has(deferred_id):
+			_deferred_project_ids.erase(deferred_id)
 
 	set_meta("active_construction_count", _active_construction_roots.size())
+	set_meta("deferred_construction_count", _deferred_project_ids.size())
 	set_meta("completed_building_count", _completed_building_roots.size())
+
+
+func defer_project_start(project_id: String) -> void:
+	var safe_id := project_id.strip_edges()
+	if not safe_id.is_empty():
+		_deferred_project_ids[safe_id] = true
+	set_meta("deferred_construction_count", _deferred_project_ids.size())
+
+
+func release_project_start(project_id: String) -> void:
+	_deferred_project_ids.erase(project_id.strip_edges())
+	set_meta("deferred_construction_count", _deferred_project_ids.size())
 
 
 func get_active_construction_root(project_id: String) -> Node3D:
@@ -131,7 +151,7 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 		"depth_m": depth,
 		"floor_count": floor_count,
 		"floor_height_m": FLOOR_TO_FLOOR_HEIGHT_METRES,
-		"spawn_workers": bool(configuration.get("construction_spawn_workers", true))
+		"worker_count": clampi(int(configuration.get("construction_worker_count", 4)), 1, 50)
 	}))
 	if not configured:
 		construction_root.free()
@@ -141,6 +161,7 @@ func _ensure_active_construction(project: Dictionary) -> bool:
 	construction_root.set_meta("configured_width_metres", width)
 	construction_root.set_meta("configured_depth_metres", depth)
 	construction_root.set_meta("configured_floor_count", floor_count)
+	construction_root.set_meta("configured_worker_count", clampi(int(configuration.get("construction_worker_count", 4)), 1, 50))
 	construction_root.set_meta("construction_duration_days", float(project.get("duration_days", 0.0)))
 	_active_construction_roots[project_id] = construction_root
 	_last_applied_progress[project_id] = -1.0

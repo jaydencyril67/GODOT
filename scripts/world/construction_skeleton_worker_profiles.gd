@@ -1,52 +1,41 @@
 extends RefCounted
 class_name ConstructionSkeletonWorkerProfiles
-## Four role variants for the standalone construction-skeleton crew.
-## Appearance, clothing and animation remain sourced from the shared local Worker.glb.
+## Four reusable role templates create an independently named construction crew.
+
+const MIN_WORKER_COUNT := 1
+const MAX_WORKER_COUNT := 50
+const DEFAULT_WORKER_COUNT := 4
 
 const CREW_PROFILES: Array[Dictionary] = [
-	{
-		"id": "skeleton_crew_01",
-		"node_name": "Skeleton_Site_Supervisor",
-		"label": "SITE SUPERVISOR",
-		"height_scale": 1.03,
-		"width_scale": 1.18,
-		"is_construction_worker": true
-	},
-	{
-		"id": "skeleton_crew_02",
-		"node_name": "Skeleton_Steel_Fixer",
-		"label": "REINFORCEMENT FIXER",
-		"height_scale": 0.99,
-		"width_scale": 1.22,
-		"is_construction_worker": true
-	},
-	{
-		"id": "skeleton_crew_03",
-		"node_name": "Skeleton_Formwork_Carpenter",
-		"label": "FORMWORK CARPENTER",
-		"height_scale": 1.01,
-		"width_scale": 1.20,
-		"is_construction_worker": true
-	},
-	{
-		"id": "skeleton_crew_04",
-		"node_name": "Skeleton_Concrete_Crew",
-		"label": "CONCRETE CREW",
-		"height_scale": 1.04,
-		"width_scale": 1.19,
-		"is_construction_worker": true
-	}
+	{"id": "skeleton_crew_01", "node_name": "Skeleton_Site_Supervisor", "label": "SITE SUPERVISOR", "height_scale": 1.03, "width_scale": 1.18, "is_construction_worker": true},
+	{"id": "skeleton_crew_02", "node_name": "Skeleton_Steel_Fixer", "label": "REINFORCEMENT FIXER", "height_scale": 0.99, "width_scale": 1.22, "is_construction_worker": true},
+	{"id": "skeleton_crew_03", "node_name": "Skeleton_Formwork_Carpenter", "label": "FORMWORK CARPENTER", "height_scale": 1.01, "width_scale": 1.20, "is_construction_worker": true},
+	{"id": "skeleton_crew_04", "node_name": "Skeleton_Concrete_Crew", "label": "CONCRETE CREW", "height_scale": 1.04, "width_scale": 1.19, "is_construction_worker": true}
 ]
 
 
-static func get_profiles() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for profile in CREW_PROFILES:
-		result.append(profile.duplicate(true))
-	return result
+static func get_profiles(worker_count: int = DEFAULT_WORKER_COUNT) -> Array[Dictionary]:
+	var profiles: Array[Dictionary] = []
+	var safe_count := clampi(worker_count, MIN_WORKER_COUNT, MAX_WORKER_COUNT)
+	for worker_index in range(safe_count):
+		profiles.append(get_profile(worker_index, safe_count))
+	return profiles
 
 
-static func get_profile(index: int) -> Dictionary:
-	if index < 0 or index >= CREW_PROFILES.size():
+static func get_profile(worker_index: int, worker_count: int = DEFAULT_WORKER_COUNT) -> Dictionary:
+	var safe_count := clampi(worker_count, MIN_WORKER_COUNT, MAX_WORKER_COUNT)
+	if worker_index < 0 or worker_index >= safe_count or CREW_PROFILES.is_empty():
 		return {}
-	return CREW_PROFILES[index].duplicate(true)
+	var profile: Dictionary = CREW_PROFILES[posmod(worker_index, CREW_PROFILES.size())].duplicate(true)
+	var ordinal := worker_index + 1
+	var scale_variation := float(posmod(worker_index * 7, 5) - 2) * 0.008
+	profile["id"] = "skeleton_crew_%02d" % ordinal
+	profile["node_name"] = "Construction_Worker_%02d" % ordinal
+	profile["role_label"] = str(profile.get("label", "CONSTRUCTION CREW"))
+	profile["label"] = "%s · %02d" % [str(profile["role_label"]), ordinal]
+	profile["height_scale"] = clampf(float(profile.get("height_scale", 1.0)) + scale_variation, 0.96, 1.08)
+	profile["width_scale"] = clampf(float(profile.get("width_scale", 1.0)) - scale_variation * 0.5, 1.14, 1.26)
+	profile["crew_index"] = worker_index
+	profile["crew_size"] = safe_count
+	profile["is_construction_worker"] = true
+	return profile

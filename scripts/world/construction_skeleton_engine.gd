@@ -19,6 +19,9 @@ const DEFAULT_FLOOR_HEIGHT_METRES := 3.8
 const MIN_DIMENSION_METRES := 2.0
 const MAX_DIMENSION_METRES := 400.0
 const MAX_FLOOR_COUNT := 30
+const MIN_WORKER_COUNT := 1
+const MAX_WORKER_COUNT := 50
+const DEFAULT_WORKER_COUNT := 4
 const MAX_GRID_LINES := 16
 const MAX_COLUMN_COLLISION_BANDS := 4
 const TARGET_GRID_SPACING_METRES := 6.0
@@ -101,15 +104,10 @@ func configure_from_snapshot(snapshot: Dictionary) -> bool:
 	set_meta("original_building_modified", false)
 	set_progress(0.0)
 
-	if bool(_configuration.spawn_workers):
-		_create_worker_ground()
-		_worker_asset_status = "loading"
-		_worker_loading = true
-		call_deferred("_begin_worker_loading")
-	else:
-		_worker_asset_status = "disabled"
-		_worker_loading = false
-		call_deferred("_emit_workers_ready", 0)
+	_create_worker_ground()
+	_worker_asset_status = "loading"
+	_worker_loading = true
+	call_deferred("_begin_worker_loading")
 
 	return true
 
@@ -217,6 +215,7 @@ func get_snapshot() -> Dictionary:
 		"scaffolded_floors": scaffolded_floor_count,
 		"netted_floors": netted_floor_count,
 		"worker_count": _worker_actors.size(),
+		"requested_worker_count": int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT)),
 		"worker_loading": _worker_loading,
 		"worker_asset_status": _worker_asset_status,
 		"worker_ground_ready": is_instance_valid(_worker_ground),
@@ -272,7 +271,7 @@ func _normalize_configuration(snapshot: Dictionary) -> Dictionary:
 		"depth_m": clampf(depth_value, MIN_DIMENSION_METRES, MAX_DIMENSION_METRES),
 		"floor_count": clampi(floor_count_value, 1, MAX_FLOOR_COUNT),
 		"floor_height_m": clampf(floor_height_value, 2.0, 8.0),
-		"spawn_workers": bool(snapshot.get("spawn_workers", true))
+		"worker_count": clampi(int(snapshot.get("worker_count", DEFAULT_WORKER_COUNT)), MIN_WORKER_COUNT, MAX_WORKER_COUNT)
 	}
 
 
@@ -1270,7 +1269,7 @@ func _create_worker_ground() -> void:
 
 
 func _begin_worker_loading() -> void:
-	if not _configured or not bool(_configuration.get("spawn_workers", true)):
+	if not _configured:
 		_worker_loading = false
 		return
 	if not is_instance_valid(_worker_root):
@@ -1313,7 +1312,8 @@ func _on_worker_assets_loaded() -> void:
 		call_deferred("_emit_workers_ready", 0)
 		return
 
-	var profiles: Array[Dictionary] = WorkerProfilesScript.get_profiles()
+	var requested_worker_count := int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT))
+	var profiles: Array[Dictionary] = WorkerProfilesScript.get_profiles(requested_worker_count)
 	for worker_index in range(profiles.size()):
 		var profile: Dictionary = profiles[worker_index]
 		var worker_model := _worker_asset_loader.call("create_variant", profile) as Node3D
@@ -1330,11 +1330,12 @@ func _on_worker_assets_loaded() -> void:
 		worker.remove_from_group("campus_fence_workers")
 		worker.add_to_group("construction_skeleton_workers")
 		_configure_worker_station(worker, worker_index)
-		worker.visible = _progress > 0.001 and _progress < 1.0
+		worker.visible = _configured and _progress < 1.0
 		_worker_actors.append(worker)
 
 	_worker_loading = false
 	_worker_asset_status = "ready" if _worker_actors.size() == profiles.size() else "partial"
+	set_meta("construction_skeleton_requested_worker_count", requested_worker_count)
 	set_meta("construction_skeleton_worker_count", _worker_actors.size())
 	set_meta("worker_source", "local_realistic_worker_glb")
 	set_meta("worker_actor_group", "construction_skeleton_workers")
@@ -1347,24 +1348,34 @@ func _on_worker_assets_loaded() -> void:
 func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> void:
 	var width := float(_configuration.width_m)
 	var depth := float(_configuration.depth_m)
+	var requested_worker_count := clampi(int(_configuration.get("worker_count", DEFAULT_WORKER_COUNT)), MIN_WORKER_COUNT, MAX_WORKER_COUNT)
+	var side_index := posmod(worker_index, 4)
+	var station_index := floori(float(worker_index) / 4.0)
+	var side_length := width if side_index < 2 else depth
+	var slots_per_lane := maxi(1, floori(side_length / 1.6))
+	var lane_index := floori(float(station_index) / float(slots_per_lane))
+	var lane_slot := posmod(station_index, slots_per_lane)
+	var lane_fraction := float(lane_slot + 1) / float(slots_per_lane + 1)
+	var lateral_offset := lerpf(-side_length * 0.43, side_length * 0.43, lane_fraction)
+	var outward_offset := WORKER_STANDOFF + float(lane_index) * 1.55
 	var center := Vector3.ZERO
 	var side_axis := Vector3.RIGHT
 	var forward_axis := Vector3.BACK
-	match worker_index % 4:
+	match side_index:
 		0:
-			center = Vector3(0.0, 0.0, -(depth * 0.5 + WORKER_STANDOFF))
+			center = Vector3(lateral_offset, 0.0, -(depth * 0.5 + outward_offset))
 			side_axis = Vector3.RIGHT
 			forward_axis = Vector3.BACK
 		1:
-			center = Vector3(0.0, 0.0, depth * 0.5 + WORKER_STANDOFF)
+			center = Vector3(-lateral_offset, 0.0, depth * 0.5 + outward_offset)
 			side_axis = Vector3.LEFT
 			forward_axis = Vector3.FORWARD
 		2:
-			center = Vector3(width * 0.5 + WORKER_STANDOFF, 0.0, 0.0)
+			center = Vector3(width * 0.5 + outward_offset, 0.0, lateral_offset)
 			side_axis = Vector3.BACK
 			forward_axis = Vector3.LEFT
 		3:
-			center = Vector3(-(width * 0.5 + WORKER_STANDOFF), 0.0, 0.0)
+			center = Vector3(-(width * 0.5 + outward_offset), 0.0, -lateral_offset)
 			side_axis = Vector3.FORWARD
 			forward_axis = Vector3.RIGHT
 
@@ -1372,19 +1383,23 @@ func _configure_worker_station(worker: CharacterBody3D, worker_index: int) -> vo
 	var world_side_axis := (global_transform.basis * side_axis).normalized()
 	var world_forward_axis := (global_transform.basis * forward_axis).normalized()
 	var look_target := to_global(Vector3(0.0, 1.6, 0.0))
-	var profile: Dictionary = WorkerProfilesScript.get_profile(worker_index)
+	var profile: Dictionary = WorkerProfilesScript.get_profile(worker_index, requested_worker_count)
 	worker.call(
 		"set_construction_roam_cycle",
 		world_center,
 		world_side_axis,
 		world_forward_axis,
-		2.25,
-		2.65,
+		1.10,
+		1.35,
 		float(worker_index) * 0.36,
 		look_target,
 		str(profile.get("label", "CONSTRUCTION CREW")),
 		"structural_frame"
 	)
+	worker.set_meta("worker_active_project_site", true)
+	worker.set_meta("worker_site_task_sequence", "walk_to_structure_inspect_signal_peer_discussion_return")
+	worker.set_meta("worker_project_crew_index", worker_index + 1)
+	worker.set_meta("worker_project_crew_size", requested_worker_count)
 	worker.call("set_work_enabled", true)
 
 
@@ -1393,7 +1408,7 @@ func _emit_workers_ready(worker_count: int) -> void:
 
 
 func _update_worker_visibility() -> void:
-	var should_be_visible := _progress > 0.001 and _progress < 1.0
+	var should_be_visible := _configured and _progress < 1.0
 	for worker in _worker_actors:
 		if is_instance_valid(worker):
 			worker.visible = should_be_visible

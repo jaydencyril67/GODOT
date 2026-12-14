@@ -291,6 +291,10 @@ func _run_building_worksite_test() -> void:
 	var create_button := worksite.find_child("CreateBuildingButton", true, false) as Button
 	var back_button := worksite.find_child("BuildingWorksiteBackButton", true, false) as Button
 	var vertical_access_button := worksite.find_child("BuildingVerticalAccessButton", true, false) as Button
+	var construction_worker_count_button := worksite.find_child("BuildingConstructionWorkerCountButton", true, false) as Button
+	var modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
+	if modal == null:
+		modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
 	var top_bar := worksite.find_child("WorksiteHeader", true, false) as HBoxContainer
 	var configuration_root := worksite.find_child("BuildingConfigurationControls", true, false) as VBoxContainer
 	var component_grid := worksite.find_child("BuildingConfigurationGrid", true, false) as GridContainer
@@ -312,7 +316,7 @@ func _run_building_worksite_test() -> void:
 	var cancel_button := worksite.find_child("BuildingWorksiteCancelButton", true, false) as Button
 	var status_caption := worksite.find_child("BuildingWorksiteStatusCaption", true, false) as Label
 	var status_value := worksite.find_child("BuildingWorksiteStatusValue", true, false) as Label
-	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
+	if configuration_root == null or floor_button == null or rooms_button == null or building_width_button == null or building_depth_button == null or door_type_button == null or building_body_type_button == null or balcony_button == null or floor_design_button == null or paint_button == null or vertical_access_button == null or construction_worker_count_button == null or roof_access_button == null or create_button == null or back_button == null or top_bar == null or component_grid == null or actions_row == null or cancel_button == null or status_caption == null or status_value == null or worksite_workspace == null or preview_region == null or preview_container == null or preview_viewport == null or preview_model == null or configuration_scroll == null or progress_bar == null:
 		_fail("The Worksite must expose every configuration tile in one responsive grid with a framed header and bottom actions.")
 		return
 	if top_bar.get_child_count() != 3 or top_bar.get_child(0) != back_button or top_bar.get_child(2) != worksite.find_child("WorksiteProgress", true, false):
@@ -321,9 +325,49 @@ func _run_building_worksite_test() -> void:
 	if not bool(configuration_root.get_meta("phone_creation_control_stack", false)) or not bool(configuration_root.get_meta("vertical_scroll_when_needed", false)):
 		_fail("Building settings must use the Phone Creation-style scrollable configuration stack.")
 		return
-	if component_grid.columns != 2 or component_grid.get_child_count() != 12 or component_grid.get_child(component_grid.get_child_count() - 1) != create_button or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
-		_fail("All eleven building settings must be followed by the Create Building action to fill the six-row two-column grid.")
+		if component_grid.columns != 2 or component_grid.get_child_count() != 13 or component_grid.get_child(component_grid.get_child_count() - 1) != create_button or not bool(component_grid.get_meta("two_column_worksite_controls", false)):
+		_fail("All twelve building settings must be followed by the Create Building action in the two-column grid.")
 		return
+	var initial_crew_cost := int(worksite.get_meta("building_total_cost", -1))
+	if modal == null or int(worksite.get_meta("selected_construction_worker_count", 0)) != 4:
+		_fail("The Worksite must initialize an independent four-person site crew and reusable modal.")
+		return
+	construction_worker_count_button.pressed.emit()
+	await process_frame
+	var crew_slider := modal.find_child("BuildingConstructionWorkerCountSlider", true, false) as HSlider
+	if crew_slider == null or not is_equal_approx(crew_slider.min_value, 1.0) or not is_equal_approx(crew_slider.max_value, 50.0):
+		_fail("The construction crew picker must allow one through fifty workers.")
+		return
+	crew_slider.value = 2.0
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("selected_construction_worker_count", 0)) != 2 or int(worksite.get_meta("building_total_cost", -1)) != initial_crew_cost:
+		_fail("Selecting two workers must update the building crew without changing the building price.")
+		return
+	construction_worker_count_button.pressed.emit()
+	await process_frame
+	crew_slider = modal.find_child("BuildingConstructionWorkerCountSlider", true, false) as HSlider
+	if crew_slider == null:
+		_fail("The crew picker must reopen after a selection is applied.")
+		return
+	crew_slider.value = 50.0
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
+	if int(worksite.get_meta("selected_construction_worker_count", 0)) != 50:
+		_fail("The Worksite must support the full fifty-worker project crew.")
+		return
+	construction_worker_count_button.pressed.emit()
+	await process_frame
+	crew_slider = modal.find_child("BuildingConstructionWorkerCountSlider", true, false) as HSlider
+	if crew_slider == null:
+		_fail("The crew picker must remain available after choosing fifty workers.")
+		return
+	crew_slider.value = 4.0
+	await process_frame
+	modal.call("_confirm")
+	await process_frame
 	if worksite_workspace.get_child_count() != 2 or worksite_workspace.get_child(0) != preview_region or worksite_workspace.get_child(1) != worksite.find_child("BuildingConfigurationPanel", true, false) or worksite.find_child("BuildingConfigurationRegion", true, false) == null:
 		_fail("The Building Worksite must use the Phone Creation split preview-and-controls workspace.")
 		return
@@ -521,9 +565,6 @@ func _run_building_worksite_test() -> void:
 
 	floor_button.pressed.emit()
 	await process_frame
-	var modal := factory.find_child("TestFactory_Confirm_Modal", true, false) as CanvasLayer
-	if modal == null:
-		modal = root.find_child("DigitalWorld_Confirm_Modal", true, false) as CanvasLayer
 	if modal == null or not modal.visible:
 		_fail("Selecting Number of Floors must display the reusable alert modal.")
 		return

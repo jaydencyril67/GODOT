@@ -23,7 +23,7 @@ func _run_test() -> void:
 		"depth_m": 28.0,
 		"floor_count": 3,
 		"floor_height_m": 3.8,
-		"spawn_workers": true
+		"worker_count": 4
 	}))
 	if not configured:
 		_fail("The standalone skeleton engine rejected a valid Worksite snapshot.")
@@ -38,6 +38,9 @@ func _run_test() -> void:
 		return
 	if not is_equal_approx(float(initial_snapshot.get("depth_m", 0.0)), 28.0):
 		_fail("The skeleton depth does not match its configuration snapshot.")
+		return
+	if int(initial_snapshot.get("requested_worker_count", 0)) != 4:
+		_fail("The skeleton must retain its configured project crew size.")
 		return
 	if int(initial_snapshot.get("floor_count", 0)) != 3:
 		_fail("The skeleton floor count does not match its configuration snapshot.")
@@ -209,14 +212,14 @@ func _run_test() -> void:
 		_fail("The realistic construction-worker asset loader did not reach its ready state.")
 		return
 
-	engine.call("set_progress", 0.55)
+	engine.call("set_progress", 0.0)
 	var crew_nodes: Array = get_nodes_in_group("construction_skeleton_workers")
 	if crew_nodes.size() != 4:
 		_fail("All four realistic workers must belong to the dedicated skeleton crew group.")
 		return
 	for crew_node in crew_nodes:
 		if not (crew_node as Node).visible:
-			_fail("Construction workers must be visible while the temporary frame is under construction.")
+			_fail("Construction workers must be visible immediately when a project starts, including at zero progress.")
 			return
 	if get_nodes_in_group("campus_fence_workers").size() > 0:
 		_fail("The standalone skeleton crew must not register as campus fence patrol workers.")
@@ -234,7 +237,7 @@ func _run_test() -> void:
 		"depth_m": 8.0,
 		"floor_count": 1,
 		"floor_height_m": 3.8,
-		"spawn_workers": false
+		"worker_count": 1
 	})
 	var rebuilt_snapshot: Dictionary = engine.call("get_snapshot")
 	if not is_equal_approx(float(rebuilt_snapshot.get("width_m", 0.0)), 12.0):
@@ -246,16 +249,21 @@ func _run_test() -> void:
 	if engine.get_node("Temporary_Construction_Skeleton/Structural_Frame").get_child_count() != 1:
 		_fail("Reconfiguration retained stale floor geometry from the previous preview.")
 		return
-	if int(engine.call("get_snapshot").get("worker_count", 0)) != 0:
-		_fail("The worker-disabled configuration unexpectedly retained worker actors.")
+	if bool(engine.call("get_snapshot").get("worker_loading", false)):
+		await worker_ready_signal
+	if int(engine.call("get_snapshot").get("worker_count", 0)) != 1:
+		_fail("A reconfigured small project must be able to deploy exactly one construction worker.")
 		return
-	if get_nodes_in_group("construction_skeleton_workers").size() != 0:
-		_fail("Worker actors from a reset skeleton remained active after its temporary root was removed.")
+	if get_nodes_in_group("construction_skeleton_workers").size() != 1:
+		_fail("Reconfiguration must remove the old crew and retain only the new project's one worker.")
 		return
 
 	var profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles()
-	if profiles.size() != 4:
-		_fail("The engine must define four distinct construction crew roles.")
+	var one_worker_profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles(1)
+	var two_worker_profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles(2)
+	var fifty_worker_profiles: Array[Dictionary] = ConstructionSkeletonWorkerProfilesScript.get_profiles(50)
+	if profiles.size() != 4 or one_worker_profiles.size() != 1 or two_worker_profiles.size() != 2 or fifty_worker_profiles.size() != 50:
+		_fail("The crew profile system must create any configured crew size from one through fifty workers.")
 		return
 	var profile_ids: Dictionary = {}
 	for profile in profiles:
@@ -265,6 +273,12 @@ func _run_test() -> void:
 			return
 	if profile_ids.size() != 4:
 		_fail("Construction skeleton worker profile identifiers are not unique.")
+		return
+	var maximum_profile_ids: Dictionary = {}
+	for profile in fifty_worker_profiles:
+		maximum_profile_ids[str(profile.get("id", ""))] = true
+	if maximum_profile_ids.size() != 50 or not two_worker_profiles[0].has("role_label"):
+		_fail("Each generated worker must have a unique profile ID and a stable construction role.")
 		return
 
 	print("CONSTRUCTION_SKELETON_ENGINE_SMOKE_TEST: PASS")

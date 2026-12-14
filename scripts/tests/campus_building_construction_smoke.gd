@@ -61,7 +61,7 @@ func _run_test() -> void:
 		"interior_paint_gradient_direction": 0,
 		"floor_design": "Square Grid",
 		"floor_color": "#C9C6BD",
-		"construction_spawn_workers": false
+		"construction_worker_count": 2
 	}
 	var project := {
 		"building_id": "SMOKE-001",
@@ -79,6 +79,12 @@ func _run_test() -> void:
 		"campus_position_z": -9.0,
 		"orientation_yaw": 0.65
 	}
+	manager.call("defer_project_start", "SMOKE-001")
+	manager.call("sync_projects", [project], START_DATE_UNIX)
+	if is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")):
+		_fail("A building must wait for the commencement alert to close before its crew is deployed.")
+		return
+	manager.call("release_project_start", "SMOKE-001")
 	manager.call("sync_projects", [project], START_DATE_UNIX)
 
 	var skeleton_root := manager.call("get_active_construction_root", "SMOKE-001") as Node3D
@@ -87,6 +93,9 @@ func _run_test() -> void:
 		return
 	if skeleton_root.position.distance_to(Vector3(17.0, 0.0, -9.0)) > 0.001 or not is_equal_approx(skeleton_root.rotation.y, 0.65):
 		_fail("The skeleton must use the confirmed placement centre and orientation.")
+		return
+	if int(skeleton_root.get_meta("configured_worker_count", 0)) != 2:
+		_fail("The campus building must use the two-person crew selected in its Worksite configuration.")
 		return
 	if float(skeleton_root.get_meta("configured_width_metres", 0.0)) != 24.0 or float(skeleton_root.get_meta("configured_depth_metres", 0.0)) != 20.0 or int(skeleton_root.get_meta("configured_floor_count", 0)) != 1:
 		_fail("The skeleton must follow the saved Worksite width, depth and floor count exactly.")
@@ -105,11 +114,25 @@ func _run_test() -> void:
 	if not is_equal_approx(float(initial_snapshot.get("progress", -1.0)), 0.0):
 		_fail("Construction must begin at zero progress after the final pin confirmation.")
 		return
+	var second_project: Dictionary = project.duplicate(true)
+	second_project["building_id"] = "SMOKE-002"
+	second_project["payment_id"] = "SMOKE-002"
+	second_project["duration_days"] = 60.0
+	second_project["completes_at_game_date_unix"] = START_DATE_UNIX + 60.0 * 86400.0
+	second_project["campus_position_x"] = -17.0
+	second_project["campus_position_z"] = 9.0
+	var second_configuration: Dictionary = configuration.duplicate(true)
+	second_configuration["construction_worker_count"] = 1
+	second_project["configuration"] = second_configuration
+	manager.call("sync_projects", [project, second_project], START_DATE_UNIX)
+	if not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")) or not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-002")) or int(manager.get_meta("active_construction_count", 0)) != 2:
+		_fail("Two separate campus buildings must run their own construction crews at the same time.")
+		return
 	if manager.call("get_completed_building_root", "SMOKE-001") != null:
 		_fail("The finished building must remain hidden while the skeleton is under construction.")
 		return
 
-	manager.call("sync_projects", [project], START_DATE_UNIX + 15.0 * 86400.0)
+	manager.call("sync_projects", [project, second_project], START_DATE_UNIX + 15.0 * 86400.0)
 	var halfway_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
 	if not is_equal_approx(float(halfway_snapshot.get("progress", 0.0)), 0.5):
 		_fail("The skeleton progress must follow the elapsed 15 of 30 in-game days.")
@@ -117,7 +140,7 @@ func _run_test() -> void:
 
 	project["status"] = "completed"
 	project["construction_progress_percent"] = 100.0
-	manager.call("sync_projects", [project], START_DATE_UNIX + 30.0 * 86400.0)
+	manager.call("sync_projects", [project, second_project], START_DATE_UNIX + 30.0 * 86400.0)
 	await process_frame
 	var completed_root := manager.call("get_completed_building_root", "SMOKE-001") as Node3D
 	if not is_instance_valid(completed_root):
@@ -125,6 +148,9 @@ func _run_test() -> void:
 		return
 	if is_instance_valid(manager.call("get_active_construction_root", "SMOKE-001")):
 		_fail("The temporary skeleton must be removed after the finished building is generated.")
+		return
+	if not is_instance_valid(manager.call("get_active_construction_root", "SMOKE-002")):
+		_fail("Finishing one building must not remove or pause the other project's independent skeleton.")
 		return
 	var finished_mesh := completed_root.find_child("TestBuilding01", true, false) as Node3D
 	if not is_instance_valid(finished_mesh):
