@@ -33,7 +33,6 @@ func _run_test() -> void:
 		int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
 		int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	])
-	print_orphan_nodes()
 	quit(1 if _test_failed else 0)
 
 
