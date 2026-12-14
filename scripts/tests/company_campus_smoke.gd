@@ -2143,6 +2143,10 @@ func _verify_campus_building_placement(campus: Node3D, test_player: CharacterBod
 		cancelled_payment_ids.append(payment_id)
 	)
 	var cancellation_payment_id := "TEST-BUILDING-PAYMENT-001"
+	# Reposition to the centre of the narrower starter parcel before testing
+	# the fresh paid placement lifecycle.
+	test_player.global_position = Vector3(-340.0, 0.0, 225.0)
+	campus.set("camera_yaw", -PI * 0.5)
 	campus.call("begin_building_placement", {
 		"building_payment_id": cancellation_payment_id,
 		"building_width_metres": 20.0,
