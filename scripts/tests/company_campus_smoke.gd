@@ -17,10 +17,13 @@ func _run_test() -> void:
 		var leftover := root.get_node_or_null(node_name)
 		if is_instance_valid(leftover):
 			leftover.free()
-	# Let deferred renderer/physics teardown complete before SceneTree.quit().
+	# Flush queued renderer commands after the generated scene trees are freed.
+	RenderingServer.force_sync()
 	await process_frame
 	await physics_frame
 	await process_frame
+	await RenderingServer.frame_post_draw
+	RenderingServer.force_sync()
 	quit(1 if _test_failed else 0)
 
 
