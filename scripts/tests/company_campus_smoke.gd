@@ -9,12 +9,12 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 
-const TEST_ROOT_NODE_NAMES := PackedStringArray([
+const TEST_ROOT_NODE_NAMES := [
 	"Company_Campus_Smoke",
 	"Cached_Company_Campus_Smoke",
 	"FenceEndpointCleanupProbe",
 	"SmartCache_Campus_Smoke"
-])
+]
 
 func _run_test() -> void:
 	await _run_test_body()
