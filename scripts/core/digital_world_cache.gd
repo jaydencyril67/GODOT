@@ -116,7 +116,7 @@ func save_generated_scene_snapshot(key: String, root: Node, values: Variant, cac
 	var previous_owners: Dictionary = {}
 	var pending_nodes: Array[Node] = [root]
 	while not pending_nodes.is_empty():
-		var current := pending_nodes.pop_back()
+		var current: Node = pending_nodes.pop_back() as Node
 		previous_owners[current] = current.owner
 		if current != root:
 			current.owner = root
