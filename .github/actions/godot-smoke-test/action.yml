@@ -86,8 +86,15 @@ runs:
         adb start-server >/dev/null
         adb devices >/dev/null
         LOG="$RUNNER_TEMP/$TEST_LOG"
+        # Verbose shutdown diagnostics are enabled for the campus regression
+        # because Godot reports orphaned render resources only with --verbose.
+        GODOT_TEST_ARGS=(--headless)
+        if [ "$TEST_SCRIPT" = "scripts/tests/company_campus_smoke.gd" ]; then
+          GODOT_TEST_ARGS+=(--verbose)
+        fi
+
         set +e
-        timeout --signal=TERM --kill-after=3s 180s godot --headless --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG"
+        timeout --signal=TERM --kill-after=3s 180s godot "${GODOT_TEST_ARGS[@]}" --path . --script "$TEST_SCRIPT" 2>&1 | tee "$LOG"
         test_status=${PIPESTATUS[0]}
         set -e
 
