@@ -2512,6 +2512,12 @@ func _sign_out_account() -> void:
 func _ensure_account_for_landing_action(action: String) -> bool:
 	if api_client.is_authenticated():
 		return true
+	if not account_connection_online:
+		_show_notice(
+			"CONNECT TO INTERNET",
+			"The account service is not reachable. Connect to the Internet and try again; any saved login is being preserved and will be checked automatically when the service returns."
+		)
+		return false
 
 	# A previous startup may have timed out while Render was waking up. Retry the
 	# saved device session before ever asking the player to enter credentials again.
