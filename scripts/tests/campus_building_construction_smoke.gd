@@ -97,7 +97,7 @@ func _run_test() -> void:
 		return
 	var initial_snapshot: Dictionary = skeleton_engine.call("get_snapshot")
 	if not bool(initial_snapshot.get("configured", false)) or not bool(initial_snapshot.get("temporary_geometry_only", false)):
-		_fail("The campus skeleton engine did not enter its temporary visual-only state.")
+		_fail("The campus skeleton engine did not enter its temporary support-first physics state.")
 		return
 	if not is_equal_approx(float(initial_snapshot.get("progress", -1.0)), 0.0):
 		_fail("Construction must begin at zero progress after the final pin confirmation.")
