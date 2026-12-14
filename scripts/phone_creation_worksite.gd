@@ -3,19 +3,20 @@ extends Node3D
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 
-var charging_speed_step_visited := false
-var wireless_charge_step_visited := false
-var sensors_step_visited := false
-var memory_clock_step_visited := false
-var refresh_rate_step_visited := false
-var cooling_system_step_visited := false
+@export_storage var charging_speed_step_visited := false
+@export_storage var wireless_charge_step_visited := false
+@export_storage var sensors_step_visited := false
+@export_storage var memory_clock_step_visited := false
+@export_storage var refresh_rate_step_visited := false
+@export_storage var cooling_system_step_visited := false
 
 signal back_requested
 signal research_requested
 signal startup_progress(message: String, progress: float)
 
-var defer_initial_setup := false
-var startup_setup_complete := false
+@export_storage var defer_initial_setup := false
+@export_storage var startup_setup_complete := false
+@export_storage var persistent_cache_snapshot := false
 
 const PHONE_TYPES := ["Standard", "Flip", "Fold"]
 const CHARGE_PORT_RESEARCH_ORDER := [
@@ -82,51 +83,51 @@ class GlassButtonReflection extends Control:
 		draw_line(Vector2(12.0, size.y - 2.0), Vector2(size.x - 12.0, size.y - 2.0), Color(0.82, 0.72, 0.55, 0.10), 1.0, true)
 
 
-var selected_phone_type := "Standard"
-var phone_type_research_level := 0
-var phone_type_level := 0
-var phone_type_value_label: Label
-var phone_type_note_label: Label
-var phone_type_decrease_button: Button
-var phone_type_increase_button: Button
-var type_buttons: Dictionary = {}
-var next_button: Button
-var wizard_back_button: Button
-var progress_bar: ProgressBar
-var progress_number: Label
-var type_step_content: VBoxContainer
-var wizard_step := 0
-var thickness_panel: Control
-var border_radius_panel: Control
-var screen_tech_panel: Control
-var screen_size_panel: Control
-var screen_type_panel: Control
-var power_volume_panel: Control
-var speaker_panel: Control
-var charge_port_panel: Control
-var side_button_panel: Control
-var home_button_panel: Control
-var device_color_panel: Control
-var front_camera_panel: Control
-var back_design_panel: Control
-var rear_camera_panel: Control
-var worksite_body: BoxContainer
-var preview_region: Control
-var specification_readout_scroll: ScrollContainer
-var specification_readout: HBoxContainer
-var specification_readout_left: VBoxContainer
-var specification_readout_right: VBoxContainer
-var specification_readout_entry_count: int = 0
-var right_panel_column: VBoxContainer
-var selection_scroll: ScrollContainer
-var selection_region: MarginContainer
-var technology_level_footer_margin: MarginContainer
-var technology_level_panel: PanelContainer
-var technology_level_value_label: Label
-var technology_level_refresh_accumulator := 0.0
-var last_technology_level_text := ""
-var selection_stack: VBoxContainer
-var step_panels: Dictionary = {}
+@export_storage var selected_phone_type := "Standard"
+@export_storage var phone_type_research_level := 0
+@export_storage var phone_type_level := 0
+@export_storage var phone_type_value_label: Label
+@export_storage var phone_type_note_label: Label
+@export_storage var phone_type_decrease_button: Button
+@export_storage var phone_type_increase_button: Button
+@export_storage var type_buttons: Dictionary = {}
+@export_storage var next_button: Button
+@export_storage var wizard_back_button: Button
+@export_storage var progress_bar: ProgressBar
+@export_storage var progress_number: Label
+@export_storage var type_step_content: VBoxContainer
+@export_storage var wizard_step := 0
+@export_storage var thickness_panel: Control
+@export_storage var border_radius_panel: Control
+@export_storage var screen_tech_panel: Control
+@export_storage var screen_size_panel: Control
+@export_storage var screen_type_panel: Control
+@export_storage var power_volume_panel: Control
+@export_storage var speaker_panel: Control
+@export_storage var charge_port_panel: Control
+@export_storage var side_button_panel: Control
+@export_storage var home_button_panel: Control
+@export_storage var device_color_panel: Control
+@export_storage var front_camera_panel: Control
+@export_storage var back_design_panel: Control
+@export_storage var rear_camera_panel: Control
+@export_storage var worksite_body: BoxContainer
+@export_storage var preview_region: Control
+@export_storage var specification_readout_scroll: ScrollContainer
+@export_storage var specification_readout: HBoxContainer
+@export_storage var specification_readout_left: VBoxContainer
+@export_storage var specification_readout_right: VBoxContainer
+@export_storage var specification_readout_entry_count: int = 0
+@export_storage var right_panel_column: VBoxContainer
+@export_storage var selection_scroll: ScrollContainer
+@export_storage var selection_region: MarginContainer
+@export_storage var technology_level_footer_margin: MarginContainer
+@export_storage var technology_level_panel: PanelContainer
+@export_storage var technology_level_value_label: Label
+@export_storage var technology_level_refresh_accumulator := 0.0
+@export_storage var last_technology_level_text := ""
+@export_storage var selection_stack: VBoxContainer
+@export_storage var step_panels: Dictionary = {}
 
 
 
@@ -281,22 +282,22 @@ class DeviceHueBar extends Control:
 		queue_redraw()
 		hue_changed.emit(hue)
 
-var phone_body: MeshInstance3D
+@export_storage var phone_body: MeshInstance3D
 
-var phone_screen: MeshInstance3D
+@export_storage var phone_screen: MeshInstance3D
 
 
-var fold_angle_degrees := 0.0
+@export_storage var fold_angle_degrees := 0.0
 
-var fold_target_angle_degrees := 0.0
+@export_storage var fold_target_angle_degrees := 0.0
 
-var preview_touch_points: Dictionary = {}
+@export_storage var preview_touch_points: Dictionary = {}
 
-var fold_pinch_active := false
+@export_storage var fold_pinch_active := false
 
-var fold_pinch_start_distance := 0.0
+@export_storage var fold_pinch_start_distance := 0.0
 
-var fold_pinch_start_angle := 0.0
+@export_storage var fold_pinch_start_angle := 0.0
 
 const MAX_FOLD_ANGLE_DEGREES := 180.0
 
@@ -304,19 +305,19 @@ const FOLD_PINCH_ANGLE_SENSITIVITY := 115.0
 
 const FOLD_ANGLE_SMOOTHING := 20.0
 
-var home_button_type := "Circle Home Button"
+@export_storage var home_button_type := "Circle Home Button"
 
-var home_button_enabled := false
+@export_storage var home_button_enabled := false
 
-var front_camera_enabled := false
+@export_storage var front_camera_enabled := false
 
-var front_camera_megapixels := 1
+@export_storage var front_camera_megapixels := 1
 
-var front_camera_secondary_megapixels := 1
+@export_storage var front_camera_secondary_megapixels := 1
 
-var front_camera_outer_megapixels := 1
+@export_storage var front_camera_outer_megapixels := 1
 
-var front_camera_outer_secondary_megapixels := 1
+@export_storage var front_camera_outer_secondary_megapixels := 1
 
 const CAMERA_MEGAPIXEL_STEPS := [2, 5, 8, 10, 12, 13, 16, 20, 24, 32, 40, 48, 50, 64, 108, 200]
 
@@ -330,254 +331,254 @@ const MAX_REAR_FLASHES := 5
 const REAR_HARDWARE_GRID_STEP := 0.04
 const REAR_HARDWARE_SPAWN_GRID_INTERVALS := 3
 
-var front_camera_style := "Bezel Camera"
-var front_camera_research_level := 0
-var front_camera_mp_research_level := 0
-var front_camera_mp_sliders: Array[VSlider] = []
-var front_camera_mp_value_labels: Array[Label] = []
-var front_camera_mp_max_labels: Array[Label] = []
-var rear_camera_mp_research_level := 0
-var rear_camera_mp_sliders: Array[VSlider] = []
-var rear_camera_mp_value_labels: Array[Label] = []
-var rear_camera_mp_max_labels: Array[Label] = []
-var rear_camera_mp_slider_camera_ids: Array[int] = []
-var front_camera_value_label: Label
-var front_camera_decrease_button: Button
-var front_camera_increase_button: Button
+@export_storage var front_camera_style := "Bezel Camera"
+@export_storage var front_camera_research_level := 0
+@export_storage var front_camera_mp_research_level := 0
+@export_storage var front_camera_mp_sliders: Array[VSlider] = []
+@export_storage var front_camera_mp_value_labels: Array[Label] = []
+@export_storage var front_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_camera_mp_research_level := 0
+@export_storage var rear_camera_mp_sliders: Array[VSlider] = []
+@export_storage var rear_camera_mp_value_labels: Array[Label] = []
+@export_storage var rear_camera_mp_max_labels: Array[Label] = []
+@export_storage var rear_camera_mp_slider_camera_ids: Array[int] = []
+@export_storage var front_camera_value_label: Label
+@export_storage var front_camera_decrease_button: Button
+@export_storage var front_camera_increase_button: Button
 
 # Listed from the earliest front-camera design to the newest.
 const FRONT_CAMERA_STYLES := ["Bezel Camera", "Waterdrop Notch", "Punch-Hole", "Side Punch-Hole", "Dual Punch-Hole", "Pop-Up Camera", "Dynamic Island", "Under-Display Camera"]
 
-var rear_camera_modules: Array[Dictionary] = []
-var rear_camera_count_research_level := 0
-var rear_camera_size_research_level := 0
+@export_storage var rear_camera_modules: Array[Dictionary] = []
+@export_storage var rear_camera_count_research_level := 0
+@export_storage var rear_camera_size_research_level := 0
 
-var rear_flash_modules: Array[Dictionary] = []
-var rear_flash_count_research_level := 0
-var rear_flash_size_research_level := 0
-var rear_hardware_grid_initialized := false
+@export_storage var rear_flash_modules: Array[Dictionary] = []
+@export_storage var rear_flash_count_research_level := 0
+@export_storage var rear_flash_size_research_level := 0
+@export_storage var rear_hardware_grid_initialized := false
 
-var rear_camera_selected_index := -1
+@export_storage var rear_camera_selected_index := -1
 
-var rear_flash_selected_index := -1
+@export_storage var rear_flash_selected_index := -1
 
-var rear_hardware_mode := "CAMERA"
+@export_storage var rear_hardware_mode := "CAMERA"
 
-var next_rear_camera_id := 1
+@export_storage var next_rear_camera_id := 1
 
-var next_rear_flash_id := 1
+@export_storage var next_rear_flash_id := 1
 
-var rear_hardware_item_label: Label
+@export_storage var rear_hardware_item_label: Label
 
-var rear_hardware_selection_button: Button
+@export_storage var rear_hardware_selection_button: Button
 
-var rear_hardware_size_label: Label
+@export_storage var rear_hardware_size_label: Label
 
-var rear_hardware_size_slider: HSlider
+@export_storage var rear_hardware_size_slider: HSlider
 
-var rear_hardware_add_button: Button
+@export_storage var rear_hardware_add_button: Button
 
-var rear_hardware_remove_button: Button
+@export_storage var rear_hardware_remove_button: Button
 
-var rear_hardware_previous_button: Button
+@export_storage var rear_hardware_previous_button: Button
 
-var rear_hardware_next_button: Button
+@export_storage var rear_hardware_next_button: Button
 
 const HOME_BUTTON_TYPES := ["Circle Home Button", "Oval Home Button", "Square Home Button", "Recent · Home · Back (Physical)", "On-screen"]
 
-var home_button_research_level := 0
-var home_button_value_label: Label
-var home_button_decrease_button: Button
-var home_button_increase_button: Button
+@export_storage var home_button_research_level := 0
+@export_storage var home_button_value_label: Label
+@export_storage var home_button_decrease_button: Button
+@export_storage var home_button_increase_button: Button
 
-var screen_enabled := false
+@export_storage var screen_enabled := false
 
-var screen_protector_enabled := false
+@export_storage var screen_protector_enabled := false
 
-var screen_protector_research_level := 0
+@export_storage var screen_protector_research_level := 0
 
-var screen_protector_finish := "Normal Glass"
+@export_storage var screen_protector_finish := "Normal Glass"
 
-var screen_protector_thickness := 0.006
+@export_storage var screen_protector_thickness := 0.006
 
-var screen_protector_thickness_label: Label
+@export_storage var screen_protector_thickness_label: Label
 
-var screen_protector_building := false
+@export_storage var screen_protector_building := false
 
-var screen_protector_build_token := 0
+@export_storage var screen_protector_build_token := 0
 
 var active_screen_protector_build_tweens: Array[Tween] = []
 
-var bezel_width := 0.120833
-var screen_width_slider: VSlider
-var screen_width_research_level := 0
-var screen_height_research_level := 0
+@export_storage var bezel_width := 0.120833
+@export_storage var screen_width_slider: VSlider
+@export_storage var screen_width_research_level := 0
+@export_storage var screen_height_research_level := 0
 
-var bezel_height := 0.246833
+@export_storage var bezel_height := 0.246833
 
-var bezel_width_value_label: Label
+@export_storage var bezel_width_value_label: Label
 
-var bezel_height_value_label: Label
+@export_storage var bezel_height_value_label: Label
 
-var bezel_height_slider: VSlider
+@export_storage var bezel_height_slider: VSlider
 
-var screen_shape_mode := "Flat screen"
-var curve_screen_unlocked := true
-var screen_type_level := 0
-var curved_screen_horizontal_research_level := 0
-var curved_screen_vertical_research_level := 0
-var curved_screen_both_research_level := 0
-var screen_type_name_label: Label
-var screen_type_decrease_button: Button
-var screen_type_increase_button: Button
+@export_storage var screen_shape_mode := "Flat screen"
+@export_storage var curve_screen_unlocked := true
+@export_storage var screen_type_level := 0
+@export_storage var curved_screen_horizontal_research_level := 0
+@export_storage var curved_screen_vertical_research_level := 0
+@export_storage var curved_screen_both_research_level := 0
+@export_storage var screen_type_name_label: Label
+@export_storage var screen_type_decrease_button: Button
+@export_storage var screen_type_increase_button: Button
 
-var side_curve_enabled := false
+@export_storage var side_curve_enabled := false
 
-var vertical_curve_enabled := false
+@export_storage var vertical_curve_enabled := false
 
-var screen_quality_state: Dictionary = {}
-var current_screen_technology := "TFT LCD"
-var screen_technology_research_level := 0
-var screen_technology_level := 0
-var screen_technology_name_label: Label
-var screen_technology_value_label: Label
-var screen_technology_decrease_button: Button
-var screen_technology_increase_button: Button
+@export_storage var screen_quality_state: Dictionary = {}
+@export_storage var current_screen_technology := "TFT LCD"
+@export_storage var screen_technology_research_level := 0
+@export_storage var screen_technology_level := 0
+@export_storage var screen_technology_name_label: Label
+@export_storage var screen_technology_value_label: Label
+@export_storage var screen_technology_decrease_button: Button
+@export_storage var screen_technology_increase_button: Button
 
-var screen_enable_checkbox: CheckBox
+@export_storage var screen_enable_checkbox: CheckBox
 
-var preview_camera: Camera3D
+@export_storage var preview_camera: Camera3D
 
-var preview_container: SubViewportContainer
+@export_storage var preview_container: SubViewportContainer
 
-var phone_case_preview: Node3D
+@export_storage var phone_case_preview: Node3D
 
-var phone_case_shell: CSGPolygon3D
+@export_storage var phone_case_shell: CSGPolygon3D
 
-var charger_preview: Node3D
+@export_storage var charger_preview: Node3D
 
-var smartwatch_preview: Node3D
+@export_storage var smartwatch_preview: Node3D
 
-var power_bank_preview: Node3D
+@export_storage var power_bank_preview: Node3D
 
-var wireless_earbuds_preview: Node3D
+@export_storage var wireless_earbuds_preview: Node3D
 
-var wireless_earbuds_enabled := false
+@export_storage var wireless_earbuds_enabled := false
 
-var wireless_earbuds_preview_mode := false
+@export_storage var wireless_earbuds_preview_mode := false
 
-var wireless_earbuds_body_color := Color("#e8edf2")
+@export_storage var wireless_earbuds_body_color := Color("#e8edf2")
 
-var wireless_earbuds_color_mode := false
+@export_storage var wireless_earbuds_color_mode := false
 
-var wireless_earbuds_research_level := 0
+@export_storage var wireless_earbuds_research_level := 0
 
-var power_bank_preview_mode := false
+@export_storage var power_bank_preview_mode := false
 
-var power_bank_enabled := false
+@export_storage var power_bank_enabled := false
 
-var researched_power_bank_level := 0
+@export_storage var researched_power_bank_level := 0
 
-var power_bank_capacity_mah := 5000
+@export_storage var power_bank_capacity_mah := 5000
 
-var power_bank_capacity_value_label: Label
+@export_storage var power_bank_capacity_value_label: Label
 
-var power_bank_body_color := Color("#303943")
+@export_storage var power_bank_body_color := Color("#303943")
 
-var power_bank_color_name := "Graphite"
+@export_storage var power_bank_color_name := "Graphite"
 
-var smartwatch_enabled := false
+@export_storage var smartwatch_enabled := false
 
-var smartwatch_body_color := Color("#303943")
+@export_storage var smartwatch_body_color := Color("#303943")
 
-var smartwatch_color_name := "Graphite"
+@export_storage var smartwatch_color_name := "Graphite"
 
-var charger_research_level := 0
+@export_storage var charger_research_level := 0
 
-var charger_enabled := false
+@export_storage var charger_enabled := false
 
-var charger_wattage := 2
+@export_storage var charger_wattage := 2
 
-var charger_plug_type := "UK"
+@export_storage var charger_plug_type := "UK"
 
-var charger_cable_type := "USB-C to USB-C"
+@export_storage var charger_cable_type := "USB-C to USB-C"
 
-var charger_cable_enabled := false
+@export_storage var charger_cable_enabled := false
 
-var charger_body_color := Color("#e8edf2")
+@export_storage var charger_body_color := Color("#e8edf2")
 
-var charger_wattage_label: Label
+@export_storage var charger_wattage_label: Label
 
-var charger_wattage_slider: VSlider
+@export_storage var charger_wattage_slider: VSlider
 
-var charger_preview_mode := false
+@export_storage var charger_preview_mode := false
 
-var charger_controls_page := "HOME"
+@export_storage var charger_controls_page := "HOME"
 
-var charger_color_mode := false
+@export_storage var charger_color_mode := false
 
-var power_bank_color_mode := false
+@export_storage var power_bank_color_mode := false
 
-var smartwatch_color_mode := false
+@export_storage var smartwatch_color_mode := false
 
-var smartwatch_research_level := 0
+@export_storage var smartwatch_research_level := 0
 
-var phone_case_custom_enabled := false
-var phone_case_research_level := 0
+@export_storage var phone_case_custom_enabled := false
+@export_storage var phone_case_research_level := 0
 
-var phone_case_building := false
+@export_storage var phone_case_building := false
 
-var phone_case_built := false
+@export_storage var phone_case_built := false
 
-var phone_case_sync_queued := false
+@export_storage var phone_case_sync_queued := false
 
-var phone_case_build_token := 0
+@export_storage var phone_case_build_token := 0
 
-var phone_case_color_mode := false
+@export_storage var phone_case_color_mode := false
 
-var phone_case_color := Color("#293744")
+@export_storage var phone_case_color := Color("#293744")
 
-var phone_case_gradient_color := Color("#3d77a8")
+@export_storage var phone_case_gradient_color := Color("#3d77a8")
 
-var phone_case_gradient_enabled := false
+@export_storage var phone_case_gradient_enabled := false
 
-var phone_case_gradient_direction := 0
+@export_storage var phone_case_gradient_direction := 0
 
-var phone_case_gradient_color_edit_mode := false
+@export_storage var phone_case_gradient_color_edit_mode := false
 
 const PHONE_CASE_DESIGN_NAMES := ["Smooth", "Carbon Weave", "Hex Pattern", "Racing Stripes", "Grip Ridges"]
 
-var phone_case_design_style := 0
+@export_storage var phone_case_design_style := 0
 
-var preview_stack: VBoxContainer
+@export_storage var preview_stack: VBoxContainer
 
-var software_summary_panel: PanelContainer
+@export_storage var software_summary_panel: PanelContainer
 
-var software_value_labels: Dictionary = {}
-var hardware_selector_value_labels: Dictionary = {}
+@export_storage var software_value_labels: Dictionary = {}
+@export_storage var hardware_selector_value_labels: Dictionary = {}
 
 
-var selected_ram_capacity := "Not set"
+@export_storage var selected_ram_capacity := "Not set"
 
-var selected_refresh_rate := "60 Hz"
-var refresh_rate_research_level := 0
-var refresh_rate_slider: VSlider
-var refresh_rate_value_label: Label
+@export_storage var selected_refresh_rate := "60 Hz"
+@export_storage var refresh_rate_research_level := 0
+@export_storage var refresh_rate_slider: VSlider
+@export_storage var refresh_rate_value_label: Label
 
-var selected_memory_clock := "200 MT/s"
-var selected_memory_clock_level := 0
-var memory_clock_research_level := 0
+@export_storage var selected_memory_clock := "200 MT/s"
+@export_storage var selected_memory_clock_level := 0
+@export_storage var memory_clock_research_level := 0
 
-var memory_clock_slider: VSlider
-var memory_clock_value_label: Label
-var memory_clock_maximum_label: Label
-var memory_clock_minimum_label: Label
+@export_storage var memory_clock_slider: VSlider
+@export_storage var memory_clock_value_label: Label
+@export_storage var memory_clock_maximum_label: Label
+@export_storage var memory_clock_minimum_label: Label
 
-var selected_cooling_system := "No Dedicated Cooling"
-var cooling_system_research_level := 0
-var cooling_system_value_label: Label
-var cooling_system_decrease_button: Button
-var cooling_system_increase_button: Button
+@export_storage var selected_cooling_system := "No Dedicated Cooling"
+@export_storage var cooling_system_research_level := 0
+@export_storage var cooling_system_value_label: Label
+@export_storage var cooling_system_decrease_button: Button
+@export_storage var cooling_system_increase_button: Button
 
 const COOLING_SYSTEM_OPTIONS := [
 	"No Dedicated Cooling",
@@ -597,79 +598,79 @@ const COOLING_SYSTEM_OPTIONS := [
 const RAM_TECHNOLOGIES := ["LPDDR2", "LPDDR3", "LPDDR4", "LPDDR4X", "LPDDR5", "LPDDR5X", "LPDDR6"]
 const RAM_CAPACITY_RESEARCH_STEPS := ["8 GB", "12 GB", "16 GB", "18 GB", "24 GB", "32 GB", "64 GB"]
 const INTERNAL_STORAGE_CAPACITIES := ["2 GB", "4 GB", "8 GB", "16 GB", "32 GB", "64 GB", "128 GB", "256 GB", "512 GB", "1 TB", "2 TB"]
-var selected_ram_technology := "LPDDR2"
-var ram_technology_level := 0
-var ram_technology_research_level := 0
-var ram_capacity_research_level := 0
-var ram_capacity_research_label: Label
-var ram_capacity_value_label: Label
-var ram_capacity_decrease_button: Button
-var ram_capacity_increase_button: Button
-var ram_technology_value_label: Label
-var ram_technology_level_label: Label
-var ram_technology_decrease_button: Button
-var ram_technology_increase_button: Button
+@export_storage var selected_ram_technology := "LPDDR2"
+@export_storage var ram_technology_level := 0
+@export_storage var ram_technology_research_level := 0
+@export_storage var ram_capacity_research_level := 0
+@export_storage var ram_capacity_research_label: Label
+@export_storage var ram_capacity_value_label: Label
+@export_storage var ram_capacity_decrease_button: Button
+@export_storage var ram_capacity_increase_button: Button
+@export_storage var ram_technology_value_label: Label
+@export_storage var ram_technology_level_label: Label
+@export_storage var ram_technology_decrease_button: Button
+@export_storage var ram_technology_increase_button: Button
 
-var selected_rom_capacity := "2 GB"
-var internal_storage_research_level := 0
-var internal_storage_research_label: Label
-var internal_storage_value_label: Label
-var internal_storage_decrease_button: Button
-var internal_storage_increase_button: Button
+@export_storage var selected_rom_capacity := "2 GB"
+@export_storage var internal_storage_research_level := 0
+@export_storage var internal_storage_research_label: Label
+@export_storage var internal_storage_value_label: Label
+@export_storage var internal_storage_decrease_button: Button
+@export_storage var internal_storage_increase_button: Button
 
-var selected_battery_capacity := "Not set"
+@export_storage var selected_battery_capacity := "Not set"
 
-var battery_capacity_slider: VSlider
+@export_storage var battery_capacity_slider: VSlider
 
-var battery_capacity_value_label: Label
-var battery_capacity_max_label: Label
-var battery_capacity_range_label: Label
+@export_storage var battery_capacity_value_label: Label
+@export_storage var battery_capacity_max_label: Label
+@export_storage var battery_capacity_range_label: Label
 
 # Number of approved upgrades after the 1,000 mAh starting state (0–20).
-var researched_battery_capacity_level := 0
+@export_storage var researched_battery_capacity_level := 0
 
-var selected_charging_speed := 1
-var researched_charging_speed_level := 0
+@export_storage var selected_charging_speed := 1
+@export_storage var researched_charging_speed_level := 0
 
-var selected_wireless_charge_enabled := false
+@export_storage var selected_wireless_charge_enabled := false
 
-var selected_wireless_charging_speed := 1
-var researched_wireless_charging_level := 0
+@export_storage var selected_wireless_charging_speed := 1
+@export_storage var researched_wireless_charging_level := 0
 
-var wireless_charging_speed_slider: VSlider
+@export_storage var wireless_charging_speed_slider: VSlider
 
-var wireless_charging_speed_value_label: Label
-var wireless_charging_speed_range_label: Label
-var wireless_charging_speed_maximum_label: Label
+@export_storage var wireless_charging_speed_value_label: Label
+@export_storage var wireless_charging_speed_range_label: Label
+@export_storage var wireless_charging_speed_maximum_label: Label
 
-var selected_bluetooth_version := "Bluetooth 1.0b"
-var bluetooth_level := 0
-var bluetooth_research_level := 0
-var bluetooth_generation_label: Label
-var bluetooth_research_label: Label
-var bluetooth_value_label: Label
-var bluetooth_decrease_button: Button
-var bluetooth_increase_button: Button
+@export_storage var selected_bluetooth_version := "Bluetooth 1.0b"
+@export_storage var bluetooth_level := 0
+@export_storage var bluetooth_research_level := 0
+@export_storage var bluetooth_generation_label: Label
+@export_storage var bluetooth_research_label: Label
+@export_storage var bluetooth_value_label: Label
+@export_storage var bluetooth_decrease_button: Button
+@export_storage var bluetooth_increase_button: Button
 
-var selected_wifi_standard := "Wi-Fi 1 (802.11b)"
-var wifi_level := 0
-var wifi_research_level := 0
-var wifi_generation_label: Label
-var wifi_research_label: Label
-var wifi_value_label: Label
-var wifi_decrease_button: Button
-var wifi_increase_button: Button
+@export_storage var selected_wifi_standard := "Wi-Fi 1 (802.11b)"
+@export_storage var wifi_level := 0
+@export_storage var wifi_research_level := 0
+@export_storage var wifi_generation_label: Label
+@export_storage var wifi_research_label: Label
+@export_storage var wifi_value_label: Label
+@export_storage var wifi_decrease_button: Button
+@export_storage var wifi_increase_button: Button
 
-var selected_mobile_network := "1G (AMPS)"
-var mobile_network_level := 0
-var mobile_network_research_level := 0
-var mobile_network_generation_label: Label
-var mobile_network_research_label: Label
-var mobile_network_value_label: Label
-var mobile_network_decrease_button: Button
-var mobile_network_increase_button: Button
+@export_storage var selected_mobile_network := "1G (AMPS)"
+@export_storage var mobile_network_level := 0
+@export_storage var mobile_network_research_level := 0
+@export_storage var mobile_network_generation_label: Label
+@export_storage var mobile_network_research_label: Label
+@export_storage var mobile_network_value_label: Label
+@export_storage var mobile_network_decrease_button: Button
+@export_storage var mobile_network_increase_button: Button
 
-var selected_phone_sensors: Dictionary = {
+@export_storage var selected_phone_sensors: Dictionary = {
 	"Fingerprint Sensor": false,
 	"Face Recognition / Face ID": false,
 	"NFC Controller": false,
@@ -681,213 +682,213 @@ var selected_phone_sensors: Dictionary = {
 	"Barometer": false,
 	"GNSS / GPS Receiver": false
 }
-var phone_sensor_research_levels: Dictionary = {}
-var selected_phone_sensor_index := 0
-var phone_sensor_count_label: Label
-var phone_sensor_index_label: Label
-var phone_sensor_name_label: Label
-var phone_sensor_status_label: Label
-var phone_sensor_enable_row: HBoxContainer
-var phone_sensor_enabled_toggle: TextureButton
-var phone_sensor_previous_button: Button
-var phone_sensor_next_button: Button
+@export_storage var phone_sensor_research_levels: Dictionary = {}
+@export_storage var selected_phone_sensor_index := 0
+@export_storage var phone_sensor_count_label: Label
+@export_storage var phone_sensor_index_label: Label
+@export_storage var phone_sensor_name_label: Label
+@export_storage var phone_sensor_status_label: Label
+@export_storage var phone_sensor_enable_row: HBoxContainer
+@export_storage var phone_sensor_enabled_toggle: TextureButton
+@export_storage var phone_sensor_previous_button: Button
+@export_storage var phone_sensor_next_button: Button
 
-var charging_speed_value_label: Label
-var charging_speed_range_label: Label
-var charging_speed_minimum_label: Label
-var charging_speed_maximum_label: Label
+@export_storage var charging_speed_value_label: Label
+@export_storage var charging_speed_range_label: Label
+@export_storage var charging_speed_minimum_label: Label
+@export_storage var charging_speed_maximum_label: Label
 
-var charging_speed_slider: VSlider
+@export_storage var charging_speed_slider: VSlider
 
 
-var left_tools_page := 0
+@export_storage var left_tools_page := 0
 
-var left_tools_previous_button: Button
+@export_storage var left_tools_previous_button: Button
 
-var left_tools_next_button: Button
+@export_storage var left_tools_next_button: Button
 
-var left_tools_scroll: ScrollContainer
+@export_storage var left_tools_scroll: ScrollContainer
 
-var preview_mouse_dragging := false
+@export_storage var preview_mouse_dragging := false
 
-var smartwatch_preview_mode := false
+@export_storage var smartwatch_preview_mode := false
 
-var border_radius_level := 0
+@export_storage var border_radius_level := 0
 
-var border_radius_research_level := 0
-var border_radius_value_label: Label
-var border_radius_decrease_button: Button
-var border_radius_increase_button: Button
+@export_storage var border_radius_research_level := 0
+@export_storage var border_radius_value_label: Label
+@export_storage var border_radius_decrease_button: Button
+@export_storage var border_radius_increase_button: Button
 
-var phone_thickness_level := 0
+@export_storage var phone_thickness_level := 0
 
-var phone_thickness_research_level := 0
+@export_storage var phone_thickness_research_level := 0
 
-var phone_thickness_value_label: Label
-var phone_thickness_decrease_button: Button
-var phone_thickness_increase_button: Button
+@export_storage var phone_thickness_value_label: Label
+@export_storage var phone_thickness_decrease_button: Button
+@export_storage var phone_thickness_increase_button: Button
 
-var speaker_count := 1
+@export_storage var speaker_count := 1
 
-var researched_speaker_count := 1
+@export_storage var researched_speaker_count := 1
 
-var speaker_count_value_label: Label
-var speaker_count_decrease_button: Button
-var speaker_count_increase_button: Button
+@export_storage var speaker_count_value_label: Label
+@export_storage var speaker_count_decrease_button: Button
+@export_storage var speaker_count_increase_button: Button
 
-var speaker_quality_level := 0
-var speaker_quality_research_level := 0
-var speaker_quality_value_label: Label
-var speaker_quality_description_label: Label
-var speaker_quality_decrease_button: Button
-var speaker_quality_increase_button: Button
+@export_storage var speaker_quality_level := 0
+@export_storage var speaker_quality_research_level := 0
+@export_storage var speaker_quality_value_label: Label
+@export_storage var speaker_quality_description_label: Label
+@export_storage var speaker_quality_decrease_button: Button
+@export_storage var speaker_quality_increase_button: Button
 
-var charge_port_type := "DC Barrel Jack"
+@export_storage var charge_port_type := "DC Barrel Jack"
 
-var researched_charge_port_count := 1
+@export_storage var researched_charge_port_count := 1
 
-var charge_port_opening_points := PackedVector2Array()
+@export_storage var charge_port_opening_points := PackedVector2Array()
 
-var charge_port_value_label: Label
-var charge_port_decrease_button: Button
-var charge_port_increase_button: Button
+@export_storage var charge_port_value_label: Label
+@export_storage var charge_port_decrease_button: Button
+@export_storage var charge_port_increase_button: Button
 
-var power_button_enabled := false
+@export_storage var power_button_enabled := false
 
-var volume_button_enabled := false
+@export_storage var volume_button_enabled := false
 
-var power_button_y := 0.72
+@export_storage var power_button_y := 0.72
 
-var volume_button_y := 0.34
+@export_storage var volume_button_y := 0.34
 
-var power_button_edge := "right"
+@export_storage var power_button_edge := "right"
 
-var volume_button_edge := "right"
+@export_storage var volume_button_edge := "right"
 
-var power_volume_mode := "POWER"
-var power_volume_button_research_levels: Dictionary = {}
-var power_volume_mode_buttons: Dictionary = {}
-var power_volume_enable_toggle: TextureButton
-var power_volume_position_value_label: Label
-var power_volume_position_previous_button: Button
-var power_volume_position_next_button: Button
-var power_volume_length_slider: HSlider
-var power_volume_length_label: Label
+@export_storage var power_volume_mode := "POWER"
+@export_storage var power_volume_button_research_levels: Dictionary = {}
+@export_storage var power_volume_mode_buttons: Dictionary = {}
+@export_storage var power_volume_enable_toggle: TextureButton
+@export_storage var power_volume_position_value_label: Label
+@export_storage var power_volume_position_previous_button: Button
+@export_storage var power_volume_position_next_button: Button
+@export_storage var power_volume_length_slider: HSlider
+@export_storage var power_volume_length_label: Label
 
-var camera_side_button_enabled := false
+@export_storage var camera_side_button_enabled := false
 
-var camera_side_button_y := -0.48
+@export_storage var camera_side_button_y := -0.48
 
-var sound_button_enabled := false
+@export_storage var sound_button_enabled := false
 
 # The SIM tray is an optional side feature and starts disabled.
-var sim_tray_enabled := false
+@export_storage var sim_tray_enabled := false
 
-var sim_tray_y := -0.58
+@export_storage var sim_tray_y := -0.58
 
-var style_pen_enabled := false
+@export_storage var style_pen_enabled := false
 
-var side_button_research_levels: Dictionary = {}
-var selected_side_feature_index := 0
-var side_feature_enable_row: HBoxContainer
-var side_feature_enabled_toggle: TextureButton
-var side_feature_name_label: Label
-var side_feature_previous_button: Button
-var side_feature_next_button: Button
-var side_feature_position_controls: VBoxContainer
-var side_feature_position_label: Label
+@export_storage var side_button_research_levels: Dictionary = {}
+@export_storage var selected_side_feature_index := 0
+@export_storage var side_feature_enable_row: HBoxContainer
+@export_storage var side_feature_enabled_toggle: TextureButton
+@export_storage var side_feature_name_label: Label
+@export_storage var side_feature_previous_button: Button
+@export_storage var side_feature_next_button: Button
+@export_storage var side_feature_position_controls: VBoxContainer
+@export_storage var side_feature_position_label: Label
 
-var side_button_length_scale := 1.35
+@export_storage var side_button_length_scale := 1.35
 
-var power_button_position_label: Label
+@export_storage var power_button_position_label: Label
 
-var volume_button_position_label: Label
+@export_storage var volume_button_position_label: Label
 
-var side_button_length_label: Label
+@export_storage var side_button_length_label: Label
 
-var active_feature_panel: Control
+@export_storage var active_feature_panel: Control
 
-var right_tools_content: VBoxContainer
+@export_storage var right_tools_content: VBoxContainer
 
-var device_body_color := Color("#a5adb6")
+@export_storage var device_body_color := Color("#a5adb6")
 
-var device_color_research_level := 0
+@export_storage var device_color_research_level := 0
 
-var device_gradient_enabled := false
+@export_storage var device_gradient_enabled := false
 
-var device_gradient_color := Color("#536dfe")
+@export_storage var device_gradient_color := Color("#536dfe")
 
-var device_gradient_direction := 0 # 0 vertical, 1 horizontal, 2 diagonal, 3 radial
+@export_storage var device_gradient_direction := 0 # 0 vertical, 1 horizontal, 2 diagonal, 3 radial
 
-var gradient_color_edit_mode := false
+@export_storage var gradient_color_edit_mode := false
 
-var back_design_gradient_color_edit_mode := false
+@export_storage var back_design_gradient_color_edit_mode := false
 
-var gradient_direction_button: Button
+@export_storage var gradient_direction_button: Button
 
-var device_color_hex_label: Label
+@export_storage var device_color_hex_label: Label
 
-var back_design_boxes: Array[Dictionary] = []
+@export_storage var back_design_boxes: Array[Dictionary] = []
 
-var back_raised_design_research_level := 0
+@export_storage var back_raised_design_research_level := 0
 
-var back_design_capacity_label: Label
+@export_storage var back_design_capacity_label: Label
 
-var selected_back_design_box := -1
+@export_storage var selected_back_design_box := -1
 
-var next_back_design_box_id := 1
+@export_storage var next_back_design_box_id := 1
 
-var back_design_selection_button: Button
+@export_storage var back_design_selection_button: Button
 
-var back_design_size_label: Label
+@export_storage var back_design_size_label: Label
 
-var back_design_border_label: Label
+@export_storage var back_design_border_label: Label
 
-var back_design_border_slider: HSlider
+@export_storage var back_design_border_slider: HSlider
 
-var back_design_mode := "MOVE"
+@export_storage var back_design_mode := "MOVE"
 
-var back_design_size_action := "EXPAND"
+@export_storage var back_design_size_action := "EXPAND"
 
-var back_design_color_mode := false
+@export_storage var back_design_color_mode := false
 
-var back_design_gradient_enabled_without_box := false
+@export_storage var back_design_gradient_enabled_without_box := false
 
-var box_package_preview: Node3D
+@export_storage var box_package_preview: Node3D
 
-var box_package_research_level := 0
+@export_storage var box_package_research_level := 0
 
-var box_package_preview_mode := false
+@export_storage var box_package_preview_mode := false
 
-var box_package_position_target := "LOGO"
+@export_storage var box_package_position_target := "LOGO"
 
-var box_package_color_mode := false
+@export_storage var box_package_color_mode := false
 
-var box_package_color := Color("#e8edf2")
+@export_storage var box_package_color := Color("#e8edf2")
 
-var box_package_gradient_color := Color("#536dfe")
+@export_storage var box_package_gradient_color := Color("#536dfe")
 
-var box_package_gradient_enabled := false
+@export_storage var box_package_gradient_enabled := false
 
-var box_package_gradient_direction := 0
+@export_storage var box_package_gradient_direction := 0
 
-var box_package_gradient_color_edit_mode := false
+@export_storage var box_package_gradient_color_edit_mode := false
 
-var box_package_logo_scale := 1.0
+@export_storage var box_package_logo_scale := 1.0
 
-var box_package_name_font_size := 46
+@export_storage var box_package_name_font_size := 46
 
-var box_company_name := "YOUR COMPANY"
+@export_storage var box_company_name := "YOUR COMPANY"
 
-var box_company_logo_id := 1
+@export_storage var box_company_logo_id := 1
 
-var box_package_logo_position := Vector2(0.0, 0.66)
+@export_storage var box_package_logo_position := Vector2(0.0, 0.66)
 
-var box_package_name_position := Vector2(0.0, -0.62)
+@export_storage var box_package_name_position := Vector2(0.0, -0.62)
 
-var box_package_logo_sprite: Sprite3D
+@export_storage var box_package_logo_sprite: Sprite3D
 
-var box_package_name_label: Label3D
+@export_storage var box_package_name_label: Label3D
 
 func set_defer_initial_setup(value: bool) -> void:
 	defer_initial_setup = value
