@@ -3,7 +3,7 @@ extends Node3D
 ## Building Engine output. It never modifies an already-finished building.
 
 const ConstructionSkeletonEngineScript = preload("res://scripts/world/construction_skeleton_engine.gd")
-const BuildingEngineScript = preload("res://scripts/world/building_engine.gd")
+const BuildingRuntimeScene: PackedScene = preload("res://scenes/building_runtime.tscn")
 const TestFactoryScene: PackedScene = preload("res://scenes/test_factory.tscn")
 
 const FLOOR_TO_FLOOR_HEIGHT_METRES := 3.8
@@ -193,44 +193,58 @@ func _ensure_completed_building(project: Dictionary) -> bool:
 		push_error("[CampusConstruction] Cannot reveal a finished building without its saved Worksite configuration: " + project_id)
 		return false
 
-	var finished_factory := TestFactoryScene.instantiate() as Node3D
-	if not is_instance_valid(finished_factory):
-		push_error("[CampusConstruction] The existing building generator scene could not be instantiated for " + project_id)
-		return false
-	finished_factory.name = "CampusBuilding_" + _get_project_suffix(project_id)
-	finished_factory.set_meta("building_preview_mode", true)
-	finished_factory.set_meta("campus_completed_building", true)
-	finished_factory.set_meta("building_construction_project_id", project_id)
-	finished_factory.set_meta("finished_building_mesh_mutated_by_construction", false)
-	add_child(finished_factory)
-
-	var building_engine = BuildingEngineScript.new()
-	var apply_result: Dictionary = building_engine.apply_configuration(finished_factory, configuration)
-	if not bool(apply_result.get("ok", false)):
-		var message := str(apply_result.get("error", "The Building Engine rejected the saved configuration."))
-		finished_factory.free()
-		push_error("[CampusConstruction] Finished building generation failed for %s: %s" % [project_id, message])
+	var finished_building := BuildingRuntimeScene.instantiate() as Node3D
+	if not is_instance_valid(finished_building):
+		push_error("[CampusConstruction] The reusable Building Runtime scene could not be instantiated for " + project_id)
 		return false
 
-	var finished_mesh := finished_factory.find_child("TestBuilding01", true, false) as Node3D
-	if not is_instance_valid(finished_mesh):
-		finished_factory.free()
-		push_error("[CampusConstruction] The Building Engine did not produce its finished TestBuilding01 mesh for " + project_id)
-		return false
-
-	finished_factory.position = _get_project_position(project)
-	finished_factory.rotation.y = _get_project_yaw(project)
-	finished_factory.set_meta("campus_plot_id", str(project.get("plot_id", "")))
-	finished_factory.set_meta("building_total_cost", int(project.get("total_building_cost", 0)))
-	finished_factory.set_meta("building_duration_days", float(project.get("duration_days", 0.0)))
-	finished_factory.set_meta("finished_building_visible_after_construction", true)
-	finished_factory.set_meta("building_footprint_metres", Vector2(
+	finished_building.name = "CampusBuilding_" + _get_project_suffix(project_id)
+	finished_building.position = _get_project_position(project)
+	finished_building.rotation.y = _get_project_yaw(project)
+	finished_building.set_meta("campus_completed_building", true)
+	finished_building.set_meta("building_construction_project_id", project_id)
+	finished_building.set_meta("finished_building_mesh_mutated_by_construction", false)
+	finished_building.set_meta("campus_plot_id", str(project.get("plot_id", "")))
+	finished_building.set_meta("building_total_cost", int(project.get("total_building_cost", 0)))
+	finished_building.set_meta("building_duration_days", float(project.get("duration_days", 0.0)))
+	finished_building.set_meta("finished_building_visible_after_construction", true)
+	finished_building.set_meta("building_footprint_metres", Vector2(
 		float(configuration.get("building_width_metres", 0.0)),
 		float(configuration.get("building_depth_metres", 0.0))
 	))
-	_completed_building_roots[project_id] = finished_factory
-	return true
 
+	var campus_player := _campus.get("player") as CharacterBody3D if is_instance_valid(_campus) else null
+	var campus_camera := _campus.get("player_camera") as Camera3D if is_instance_valid(_campus) else null
+	var campus_interaction_manager := _campus.get("world_interaction_manager") as Node if is_instance_valid(_campus) else null
+	var campus_overlay_root := _campus.get("overlay_root") as Control if is_instance_valid(_campus) else null
+	finished_building.call(
+		"configure_campus_building_runtime",
+		configuration,
+		campus_player,
+		campus_camera,
+		campus_interaction_manager,
+		campus_overlay_root
+	)
+	add_child(finished_building)
+
+	if not bool(finished_building.call("is_building_runtime_ready")):
+		var generation_error := str(finished_building.get_meta("building_runtime_generation_error", "The building engine did not finish generating the campus building."))
+		finished_building.free()
+		push_error("[CampusConstruction] Finished building generation failed for %s: %s" % [project_id, generation_error])
+		return false
+
+	var finished_mesh := finished_building.find_child("TestBuilding01", true, false) as Node3D
+	if not is_instance_valid(finished_mesh):
+		finished_building.free()
+		push_error("[CampusConstruction] Building Runtime did not produce its complete building structure for " + project_id)
+		return false
+
+	finished_building.set_meta("building_footprint_metres", Vector2(
+		float(configuration.get("building_width_metres", 0.0)),
+		float(configuration.get("building_depth_metres", 0.0))
+	))
+	_completed_building_roots[project_id] = finished_building
+	return true
 
 func _remove_active_construction(project_id: String) -> void:
 	var construction_root := _active_construction_roots.get(project_id) as Node3D
