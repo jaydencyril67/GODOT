@@ -11,12 +11,18 @@ func _initialize() -> void:
 
 func _run_test() -> void:
 	await _run_test_body()
-	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke"]:
+	# Smoke tests create a large number of render and physics instances. Free
+	# the test roots synchronously so their children unregister before exit.
+	for node_name in ["Company_Campus_Smoke", "Cached_Company_Campus_Smoke", "SmartCache_Campus_Smoke"]:
 		var leftover := root.get_node_or_null(node_name)
 		if is_instance_valid(leftover):
-			leftover.queue_free()
+			leftover.free()
+	# Let deferred renderer/physics teardown complete before SceneTree.quit().
+	RenderingServer.sync()
 	await process_frame
+	await physics_frame
 	await process_frame
+	RenderingServer.sync()
 	quit(1 if _test_failed else 0)
 
 
@@ -1701,13 +1707,15 @@ func _run_test_body() -> void:
 	if cached_setup_messages.has("Preparing campus environment") or not cached_setup_messages.has("Restoring saved campus"):
 		_fail("The cached campus rebuilt its environment instead of reporting a direct restore.")
 		return
-	restored_campus.queue_free()
+	# Release the restored instance and its packed-scene reference before
+	# removing the temporary on-disk snapshot used by this test.
+	restored_campus.free()
+	cached_campus_scene = null
 	cache.call("remove_generated_scene_snapshot", "company-campus-smoke-snapshot")
-	await process_frame
 
 	print("COMPANY_CAMPUS_SMOKE_TEST: PASS")
-	campus.queue_free()
-	await process_frame
+	campus.free()
+	campus_scene = null
 
 
 func _test_fence_endpoint_cleanup() -> bool:
