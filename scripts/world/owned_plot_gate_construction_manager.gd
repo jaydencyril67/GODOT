@@ -90,6 +90,10 @@ func set_clock_paused(should_pause: bool) -> void:
 	set_meta("clock_paused", _clock_paused)
 
 
+func _physics_process(_delta: float) -> void:
+	_sync_gate_leaf_collision_transforms()
+
+
 func update_game_date(game_date_unix: float) -> void:
 	_game_date_unix = game_date_unix
 	var progress := _get_progress_ratio()
@@ -195,6 +199,7 @@ func _sync_installed_gate_models() -> void:
 
 	if not _pending.is_empty():
 		_sync_construction_gate_model()
+	_sync_gate_leaf_collision_transforms()
 	set_meta("installed_plot_gate_count", _gate_roots.size())
 
 
@@ -240,13 +245,25 @@ func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 		if not is_instance_valid(pivot):
 			push_error("[OwnedPlotGate] Missing moving gate hinge pivot: " + pivot_name)
 			continue
+
+		# Keep the moving physics bodies separate from both the visual hinge
+		# hierarchy and the gate's StaticBody3D. A physics body nested under a
+		# rotating visual parent can render at the new pose while its physics
+		# server transform remains at the old pose.
 		var leaf_body := AnimatableBody3D.new()
-		leaf_body.name = "GateLeafCollision_Left" if is_left_leaf else "GateLeafCollision_Right"
+		leaf_body.name = "GateLeafCollision_%s_%s" % [
+			str(gate_body.get_meta("property_id", "UNKNOWN")),
+			"Left" if is_left_leaf else "Right"
+		]
 		leaf_body.collision_layer = 1
 		leaf_body.collision_mask = 1
 		leaf_body.sync_to_physics = true
 		leaf_body.set_meta("blocks_player", true)
 		leaf_body.set_meta("gate_leaf_index", leaf_index)
+		leaf_body.set_meta("gate_leaf_collision", true)
+		leaf_body.set_meta("gate_leaf_plot_id", str(gate_body.get_meta("property_id", "")))
+		leaf_body.set_meta("gate_leaf_pivot", pivot)
+
 		var collision := CollisionShape3D.new()
 		collision.name = "GateLeafCollisionShape"
 		var shape := BoxShape3D.new()
@@ -254,10 +271,36 @@ func _add_gate_leaf_collisions(gate_body: StaticBody3D, model: Node3D) -> void:
 		collision.shape = shape
 		collision.position = Vector3(1.675 if is_left_leaf else -1.675, 1.12, 0.0)
 		leaf_body.add_child(collision)
-		pivot.add_child(leaf_body)
+
+		# The gate body and its moving leaf colliders are siblings under the
+		# campus asset root. Seed the body transform in that shared local space;
+		# _physics_process keeps it aligned with the live hinge transform.
+		leaf_body.transform = gate_body.transform * model.transform * pivot.transform
+		if is_instance_valid(_asset_root):
+			_asset_root.add_child(leaf_body)
+		else:
+			push_error("[OwnedPlotGate] Cannot register a leaf collider without the campus asset root.")
+			leaf_body.free()
+			continue
 		leaf_collision_count += 1
+
 	gate_body.set_meta("gate_leaf_collision_body_count", leaf_collision_count)
 	gate_body.set_meta("gate_leaf_collision_follows_hinge_animation", true)
+
+
+func _sync_gate_leaf_collision_transforms() -> void:
+	if not is_instance_valid(_asset_root):
+		return
+	for child in _asset_root.get_children():
+		var leaf_body := child as AnimatableBody3D
+		if not is_instance_valid(leaf_body) or not bool(leaf_body.get_meta("gate_leaf_collision", false)):
+			continue
+		var pivot := leaf_body.get_meta("gate_leaf_pivot") as Node3D
+		if not is_instance_valid(pivot) or not pivot.is_inside_tree():
+			continue
+		var target_transform := pivot.global_transform
+		if not leaf_body.global_transform.is_equal_approx(target_transform):
+			leaf_body.global_transform = target_transform
 
 
 func _add_gate_interaction_targets(gate_body: StaticBody3D) -> void:
