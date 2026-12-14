@@ -54,6 +54,21 @@ func show_action_prompt(title_text: String, message_text: String, action_text: S
 	_open_overlay()
 
 
+func show_status_prompt(title_text: String, message_text: String, custom_content: Control = null) -> void:
+	_clear_custom_content()
+	_pending_action = Callable()
+	_pending_cancel_action = Callable()
+	_keep_open_on_confirm = false
+	_title.text = title_text.to_upper()
+	_message.text = message_text
+	if is_instance_valid(custom_content):
+		_custom_content = custom_content
+		_content.add_child(_custom_content)
+		_content.move_child(_custom_content, _actions.get_index())
+	_actions.hide()
+	_open_overlay()
+
+
 func show_notice(title_text: String, message_text: String) -> void:
 	_show_notice_with_button(title_text, message_text, "GOT IT")
 
@@ -453,6 +468,7 @@ func _close_custom_picker() -> void:
 func _configure_action_buttons() -> void:
 	if not is_instance_valid(_actions):
 		return
+	_actions.show()
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.alignment = BoxContainer.ALIGNMENT_BEGIN
 	var visible_buttons: Array[Button] = []
