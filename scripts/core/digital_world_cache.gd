@@ -150,55 +150,97 @@ func _decode_generated_scene_node_references(value: Variant, root: Node) -> Vari
 	return value
 
 
-func _capture_generated_scene_node_references(root: Node) -> Dictionary:
+func _generated_scene_relative_node_path(scene_root: Node, target: Node) -> String:
+	if target == scene_root:
+		return "."
+	var segments := PackedStringArray()
+	var cursor: Node = target
+	while cursor != null and cursor != scene_root:
+		segments.push_front(str(cursor.name))
+		cursor = cursor.get_parent()
+	if cursor != scene_root:
+		return ""
+	return "/".join(segments)
+
+
+func _capture_node_script_references(target: Node, scene_root: Node) -> Dictionary:
 	var captured: Dictionary = {}
-	for property_info in root.get_property_list():
+	for property_info in target.get_property_list():
 		var property_name := str(property_info.get("name", ""))
 		var property_type := int(property_info.get("type", TYPE_NIL))
 		if property_name.is_empty() or property_name in ["script", "owner", "multiplayer", "process_thread_group"]:
 			continue
 		if property_type not in [TYPE_OBJECT, TYPE_ARRAY, TYPE_DICTIONARY]:
 			continue
-		var encoded := _encode_generated_scene_node_references(root.get(property_name), root)
+		var encoded := _encode_generated_scene_node_references(target.get(property_name), scene_root)
 		if bool(encoded["contains_nodes"]):
 			captured[property_name] = encoded["encoded"]
 	return captured
 
 
-func restore_generated_scene_node_references(root: Node) -> int:
-	if not is_instance_valid(root):
-		return 0
-	var captured: Variant = root.get_meta("digital_world_cached_node_references") if root.has_meta("digital_world_cached_node_references") else {}
-	if not captured is Dictionary:
-		return 0
+func _capture_generated_scene_node_references(scene_root: Node) -> Dictionary:
+	var captured_nodes: Dictionary = {}
+	var pending_nodes: Array[Node] = [scene_root]
+	while not pending_nodes.is_empty():
+		var current: Node = pending_nodes.pop_back() as Node
+		var node_path := _generated_scene_relative_node_path(scene_root, current)
+		if node_path.is_empty():
+			continue
+		var node_references := _capture_node_script_references(current, scene_root)
+		if not node_references.is_empty():
+			captured_nodes[node_path] = node_references
+		for child in current.get_children():
+			pending_nodes.append(child)
+	return captured_nodes
+
+
+func _restore_node_script_references(target: Node, captured: Dictionary, scene_root: Node) -> int:
 	var restored_count := 0
 	for property_name in captured.keys():
 		var name := str(property_name)
 		var property_exists := false
-		for property_info in root.get_property_list():
+		for property_info in target.get_property_list():
 			if str(property_info.get("name", "")) == name:
 				property_exists = true
 				break
 		if not property_exists:
 			continue
-		var decoded: Variant = _decode_generated_scene_node_references(captured[name], root)
-		var existing: Variant = root.get(name)
+		var decoded: Variant = _decode_generated_scene_node_references(captured[name], scene_root)
+		var existing: Variant = target.get(name)
 		if existing is Array and decoded is Array:
 			var existing_array: Array = existing
 			existing_array.clear()
 			for item in decoded:
 				existing_array.append(item)
-			root.set(name, existing_array)
+			target.set(name, existing_array)
 		elif existing is Dictionary and decoded is Dictionary:
 			var existing_dictionary: Dictionary = existing
 			existing_dictionary.clear()
 			for key in decoded.keys():
 				existing_dictionary[key] = decoded[key]
-			root.set(name, existing_dictionary)
+			target.set(name, existing_dictionary)
 		else:
-			root.set(name, decoded)
+			target.set(name, decoded)
 		restored_count += 1
-	print("[DigitalWorld Cache] Restored %d generated-scene node references for %s." % [restored_count, root.name])
+	return restored_count
+
+
+func restore_generated_scene_node_references(scene_root: Node) -> int:
+	if not is_instance_valid(scene_root) or not scene_root.has_meta("digital_world_cached_node_references"):
+		return 0
+	var captured_nodes: Variant = scene_root.get_meta("digital_world_cached_node_references")
+	if not captured_nodes is Dictionary:
+		return 0
+	var restored_count := 0
+	for node_path_value in captured_nodes.keys():
+		var node_path := NodePath(str(node_path_value))
+		var target := scene_root.get_node_or_null(node_path)
+		if not is_instance_valid(target):
+			continue
+		var captured_properties: Variant = captured_nodes[node_path_value]
+		if captured_properties is Dictionary:
+			restored_count += _restore_node_script_references(target, captured_properties, scene_root)
+	print("[DigitalWorld Cache] Restored %d generated-scene node references across %d nodes for %s." % [restored_count, captured_nodes.size(), scene_root.name])
 	return restored_count
 
 
