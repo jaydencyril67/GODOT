@@ -1,5 +1,7 @@
 extends Node3D
 
+signal account_detection_completed
+
 const PHONE_CREATION_WORKSITE_SCENE_PATH := "res://scenes/phone_creation_worksite.tscn"
 const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn"
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
@@ -672,13 +674,18 @@ func _show_menu() -> void:
 	menu.add_child(menu_rule)
 
 	var new_game := _add_action_button(menu, "NEW GAME", true, _start_new_game)
+	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
+	continue_game.set_meta("requires_account", true)
 	var human_factory_button := _add_action_button(menu, "HUMAN FACTORY", false, _open_human_factory)
 	human_factory_button.name = "LandingHumanFactoryButton"
 	human_factory_button.set_meta("requires_account", false)
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
+	account.set_meta("requires_account", false)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
+	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
+	exit_game.set_meta("requires_account", false)
 	landing_menu_buttons = [new_game, continue_game, human_factory_button, account, settings, exit_game]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
@@ -1885,15 +1892,20 @@ func _set_account_detection_state(state: String) -> void:
 			modal.show_custom_prompt("INTERNET RESTORED", "Your connection is available again.", content, "PLEASE WAIT", Callable())
 
 
-func _run_account_detection() -> void:
+func _run_account_detection(known_connection: Dictionary = {}) -> void:
+	# All callers join the same in-flight operation instead of starting duplicate
+	# health checks or refresh-token requests.
 	if account_detection_in_flight:
+		await account_detection_completed
 		return
 	account_detection_in_flight = true
 	account_state_ready = false
 	_set_account_detection_state("checking")
 	_update_landing_button_states()
 
-	var connection: Dictionary = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
+	var connection := known_connection
+	if connection.is_empty():
+		connection = await api_client.check_service_connection(ACCOUNT_CONNECTION_REQUEST_TIMEOUT_SECONDS)
 	if not bool(connection.get("ok", false)):
 		account_connection_online = false
 		_set_account_detection_state("offline")
@@ -1904,8 +1916,6 @@ func _run_account_detection() -> void:
 			_set_account_detection_state("authenticated")
 			await _finish_authenticated_startup()
 		elif api_client.last_restore_transient_failure and api_client.has_saved_session():
-			# A transient authentication endpoint failure is not proof that the
-			# saved login is invalid. Preserve it and let the live monitor retry.
 			account_connection_online = false
 			_set_account_detection_state("offline")
 		else:
@@ -1914,7 +1924,7 @@ func _run_account_detection() -> void:
 	account_state_ready = true
 	_update_landing_button_states()
 	account_detection_in_flight = false
-	# Keep the detection result visible briefly, then remove the alert completely.
+	account_detection_completed.emit()
 	await get_tree().create_timer(2.4).timeout
 	if current_screen == "menu" and is_instance_valid(confirm_modal):
 		confirm_modal.dismiss()
@@ -1940,7 +1950,9 @@ func _on_account_connection_timer_timeout() -> void:
 				account_state_ready = false
 				_update_landing_button_states()
 				await get_tree().create_timer(1.25).timeout
-				await _run_account_detection()
+				account_connection_poll_running = false
+				await _run_account_detection(connection)
+				return
 		else:
 			account_connection_online = false
 			if was_online:
@@ -2281,30 +2293,18 @@ func _start_google_sign_in() -> void:
 
 
 func _show_account_screen() -> void:
-	# Reuse the shared alert modal; do not create a second overlay or page.
+	# Account UI consumes the result of the one shared startup/session check.
 	if current_screen != "menu" or not is_instance_valid(_ensure_confirm_modal()):
 		return
+	if account_detection_in_flight:
+		await account_detection_completed
 	if not api_client.is_authenticated():
-		if not account_connection_online:
+		if account_detection_state in ["offline", "offline_authenticated", "checking", "restored"]:
 			_show_notice(
-				"CONNECT TO INTERNET",
-				"The account service is not reachable yet. Connect to the Internet; saved login information will remain on this device and account detection will retry automatically."
+				"SERVER UNAVAILABLE",
+				"Digital World could not reach its online account service. Your saved login is preserved and will be checked automatically when the service returns."
 			)
 			return
-		if api_client.has_saved_session():
-			var restored: bool = await api_client.restore_session()
-			if restored:
-				pending_authenticated_action = ""
-				await _finish_authenticated_startup()
-				if api_client.is_authenticated():
-					_show_account_screen()
-				return
-			if api_client.has_saved_session():
-				_show_notice(
-					"SAVED LOGIN PRESERVED",
-					"Your login is still saved on this device. The online server could not be reached yet. Check your connection and try again; you do not need to enter your password again unless the seven-day session has expired."
-				)
-				return
 		pending_authenticated_action = ""
 		auth_mode = "signin"
 		_show_auth_screen()
@@ -2370,30 +2370,18 @@ func _sign_out_account() -> void:
 
 
 func _ensure_account_for_landing_action(action: String) -> bool:
+	# New Game and Continue consume the shared result; they never refresh tokens
+	# independently from the startup/account modal.
+	if account_detection_in_flight:
+		await account_detection_completed
 	if api_client.is_authenticated():
 		return true
-	if not account_connection_online:
+	if account_detection_state in ["offline", "offline_authenticated", "checking", "restored"] or not account_connection_online:
 		_show_notice(
-			"CONNECT TO INTERNET",
-			"The account service is not reachable. Connect to the Internet and try again; any saved login is being preserved and will be checked automatically when the service returns."
+			"SERVER UNAVAILABLE",
+			"Digital World could not reach its online account service. Your saved login is preserved; account detection will retry automatically."
 		)
 		return false
-
-	# A previous startup may have timed out while Render was waking up. Retry the
-	# saved device session before ever asking the player to enter credentials again.
-	if api_client.has_saved_session():
-		var restored: bool = await api_client.restore_session()
-		if restored:
-			pending_authenticated_action = ""
-			await _finish_authenticated_startup()
-			return api_client.is_authenticated()
-		if api_client.has_saved_session():
-			_show_notice(
-				"SAVED LOGIN PRESERVED",
-				"Your login is still saved on this device. The game could not reach the online server yet, which may be waking after inactivity. Check your connection and try again. You do not need to enter your password again unless your seven-day session has expired."
-			)
-			return false
-
 	pending_authenticated_action = action
 	auth_mode = "signin"
 	auth_error_message = ""
