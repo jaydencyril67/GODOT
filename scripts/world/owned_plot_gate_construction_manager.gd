@@ -328,11 +328,17 @@ func _update_gate_leaf_collision_transform(collision: CollisionShape3D) -> void:
 	collision.transform = pivot_transform_in_gate * Transform3D(Basis.IDENTITY, centre_offset)
 	# Push the updated local transform through the CollisionObject shape owner as
 	# well as the node. This keeps every entrance's PhysicsServer shape current.
+	var physics_shape_index := 0
 	for shape_owner_id in gate_body.get_shape_owners():
-		if gate_body.shape_owner_get_owner(shape_owner_id) != collision:
-			continue
-		gate_body.shape_owner_set_transform(shape_owner_id, collision.transform)
-		break
+		var owner_shape_count: int = gate_body.shape_owner_get_shape_count(shape_owner_id)
+		if gate_body.shape_owner_get_owner(shape_owner_id) == collision:
+			gate_body.shape_owner_set_transform(shape_owner_id, collision.transform)
+			if gate_body.is_inside_tree():
+				PhysicsServer3D.body_set_shape_transform(gate_body.get_rid(), physics_shape_index, collision.transform)
+			collision.set_meta("physics_shape_owner_synced", true)
+			return
+		physics_shape_index += owner_shape_count
+	collision.set_meta("physics_shape_owner_synced", false)
 
 
 func _set_gate_leaf_collision_rotation(

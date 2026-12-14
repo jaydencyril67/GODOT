@@ -920,9 +920,9 @@ func _open_project_from_campus() -> void:
 func _on_gate_purchase_requested(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
 	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost: int = int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	var expected_total_cost: int = int(design.get("price", -1)) if not design.is_empty() else -1
 	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match the configured per-entrance catalogue price and entrance count for this plot.")
+		_show_notice("GATE NOT AVAILABLE", "That gate selection does not match the configured plot-level catalogue price.")
 		return
 	if not plot_id.begins_with("LAND-") or not _career_plot_is_accessible(plot_id):
 		_show_notice("PLOT NOT AVAILABLE", "Choose a plot that your company can currently access before commissioning its entrance gate.")
@@ -938,11 +938,10 @@ func _on_gate_purchase_requested(design_id: String, requested_cost: int, request
 	var remaining_balance := balance - float(requested_cost)
 	_show_confirmation(
 		"CONFIRM ENTRANCE GATE PAYMENT",
-		"Commission %s for all %d entrances on %s?\n\nPrice per entrance gate: %s\nTotal plot gate cost: %s\nInstallation duration: %d in-game days for all entrances together\nAvailable balance: %s\nBalance after payment: %s\n\nAll %d gates will be upgraded together. Three construction workers will be distributed across the entrances during installation. No construction machines are used for gate installation." % [
+		"Commission %s for all %d entrances on %s?\n\nOne-time plot gate upgrade price: %s\nAll entrances are included in this plot-level fee.\nInstallation duration: %d in-game days for all entrances together\nAvailable balance: %s\nBalance after payment: %s\n\nAll %d gates will be upgraded together. Three construction workers will be distributed across the entrances during installation. No construction machines are used for gate installation." % [
 			str(design.get("name", "Selected Gate")),
 			entrance_count,
 			plot_id,
-			_format_balance(float(design.get("price", 0))),
 			_format_balance(float(requested_cost)),
 			requested_duration_days,
 			_format_balance(balance),
@@ -967,9 +966,9 @@ func _career_plot_is_accessible(plot_id: String) -> bool:
 func _complete_gate_purchase_payment(design_id: String, requested_cost: int, requested_duration_days: int, plot_id: String) -> void:
 	var design: Dictionary = _get_gate_asset_library_script().get_design(design_id)
 	var entrance_count: int = OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(plot_id)
-	var expected_total_cost: int = int(design.get("price", -1)) * entrance_count if not design.is_empty() else -1
+	var expected_total_cost: int = int(design.get("price", -1)) if not design.is_empty() else -1
 	if design.is_empty() or entrance_count <= 0 or expected_total_cost != requested_cost or int(design.get("duration_days", -1)) != requested_duration_days:
-		_show_notice("PAYMENT CANCELLED", "The selected gate, entrance count or combined plot price is no longer valid. No money was deducted.")
+		_show_notice("PAYMENT CANCELLED", "The selected gate or plot-level price is no longer valid. No money was deducted.")
 		return
 	if not _career_plot_is_accessible(plot_id):
 		_show_notice("PAYMENT CANCELLED", "The selected plot is no longer accessible. No money was deducted.")
@@ -994,7 +993,6 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 		"design_id": design_id,
 		"design_name": str(design.get("name", "Selected Gate")),
 		"cost": requested_cost,
-		"cost_per_gate": int(design.get("price", 0)),
 		"entrance_count": entrance_count,
 		"duration_days": requested_duration_days,
 		"status": "installation_in_progress",
@@ -1019,7 +1017,7 @@ func _complete_gate_purchase_payment(design_id: String, requested_cost: int, req
 	_refresh_owned_gate_installation_state()
 	_show_notice(
 		"GATE PAYMENT CONFIRMED",
-		"%s has been paid in full for %d entrance gates on %s. All entrances will be installed together over %d in-game days. Three workers will be distributed across the gate sites; no machines are used." % [
+		"%s has been paid in full for the plot-wide upgrade covering all %d entrances on %s. Installation will take %d in-game days. Three workers will be distributed across the gate sites; no machines are used." % [
 			_format_balance(float(requested_cost)),
 			entrance_count,
 			plot_id,

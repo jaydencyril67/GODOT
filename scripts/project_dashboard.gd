@@ -818,7 +818,7 @@ func _show_catalogue_worksite(category_id: String) -> void:
 		var action_enabled := false
 		var gate_duration_days := int(selected_design.get("duration_days", 0))
 		var gate_entrance_count := maxi(1, OwnedPlotGateConstructionManagerScript.get_plot_entrance_count(active_plot_id))
-		var gate_total_price := int(selected_design.get("price", 0)) * gate_entrance_count
+		var gate_total_price := int(selected_design.get("price", 0))
 
 		if is_ground_design:
 			var ground_price := int(selected_design.get("price", 0))
@@ -871,8 +871,8 @@ func _show_catalogue_worksite(category_id: String) -> void:
 				cost_text = "INSTALLED AT ALL %d ENTRANCES" % gate_entrance_count
 				action_text = "CURRENT PLOT GATES"
 			else:
-				cost_text = "TOTAL PLOT COST  " + _format_upgrade_cost(gate_total_price) + "  ·  " + str(gate_entrance_count) + " GATES  ·  " + _format_upgrade_cost(int(selected_design.get("price", 0))) + " EACH  ·  " + str(gate_duration_days) + " DAYS"
-				action_text = "UPGRADE ALL GATES"
+				cost_text = "PLOT UPGRADE PRICE  " + _format_upgrade_cost(gate_total_price) + "  ·  " + str(gate_entrance_count) + " ENTRANCES INCLUDED  ·  INSTALLATION " + str(gate_duration_days) + " DAYS"
+				action_text = "PURCHASE GATE"
 				action_enabled = gate_total_price > 0 and gate_duration_days > 0
 		else:
 			upgrade_cost = int(selected_design.get("upgrade_cost", 0))

@@ -443,10 +443,15 @@ func _get_gate_leaf_physics_mismatch(leaf_collision_shapes: Array) -> String:
 				matching_server_shape = true
 				break
 		if not matching_server_shape:
-			return "%s PhysicsServer3D shape transform differs from hinge | expected=%s | registered_shapes=%d" % [
+			var registered_transforms: Array[String] = []
+			for debug_shape_index in range(server_shape_count):
+				registered_transforms.append(str(PhysicsServer3D.body_get_shape_transform(gate_body.get_rid(), debug_shape_index)))
+			return "%s PhysicsServer3D shape transform differs from hinge | expected=%s | registered_shapes=%d | actual=%s | owner_synced=%s" % [
 				collision.name,
 				str(expected_local),
-				server_shape_count
+				server_shape_count,
+				str(registered_transforms),
+				str(collision.get_meta("physics_shape_owner_synced", false))
 			]
 	return "" if leaf_collision_shapes.size() == 2 else "expected two leaf collision shapes"
 
