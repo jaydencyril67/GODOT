@@ -280,6 +280,13 @@ jobs:
           script_path: scripts/tests/research_dashboard_smoke.gd
           pass_marker: "PHONE_CAMERA_PROCESSOR_RESEARCH_DASHBOARD_SMOKE_TEST: PASS"
           log_name: research-dashboard-smoke.log
+      - name: Verify authored Phone Research landing TSCN
+        uses: ./.github/actions/godot-smoke-test
+        with:
+          test_name: Phone Research fixed interface is authored in a reusable TSCN
+          script_path: scripts/tests/phone_research_landing_smoke.gd
+          pass_marker: "PHONE_RESEARCH_LANDING_TSCN_SMOKE_TEST: PASS"
+          log_name: phone-research-landing-smoke.log
   project-dashboard-smoke:
     needs: test-selection
     if: ${{ contains(fromJSON(needs.test-selection.outputs.selected_tests), 'project-dashboard-smoke') }}
