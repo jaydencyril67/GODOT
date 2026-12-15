@@ -37,6 +37,25 @@ func _run_test() -> void:
 			_fail("The OS TSCN is missing the authored status-bar preset " + style_id + ".")
 			return
 
+	# Track the authored shell across setup. Runtime initialization may populate
+	# asset/wallpaper entries, but must not replace fixed TSCN nodes.
+	var authored_fixed_node_names := [
+		"OSCreationWorksiteInterface",
+		"WorksiteRoot",
+		"WorksiteMainContent",
+		"OSControlsStack",
+		"OSPhone3DPreview",
+		"FixedPhone3DViewport",
+		"PhoneScreenInterfaceViewport"
+	]
+	var authored_fixed_node_ids: Dictionary = {}
+	for fixed_node_name in authored_fixed_node_names:
+		var fixed_node := worksite.find_child(fixed_node_name, true, false)
+		if fixed_node == null:
+			_fail("The authored OS Worksite shell is missing " + fixed_node_name + ".")
+			return
+		authored_fixed_node_ids[fixed_node_name] = fixed_node.get_instance_id()
+
 	# Fixed OS interface nodes must remain in the authored scene. The runtime
 	# script may populate data-driven entries, but may never repack or cache TSCN.
 	var os_runtime_source := FileAccess.get_file_as_string("res://scripts/os_creation_worksite.gd")
@@ -109,6 +128,12 @@ func _run_test() -> void:
 	if not bool(worksite.get("setup_complete")):
 		_fail("The OS Worksite did not finish its staged startup preparation while hidden and process-disabled.")
 		return
+
+	for fixed_node_name in authored_fixed_node_ids:
+		var fixed_node := worksite.find_child(str(fixed_node_name), true, false)
+		if fixed_node == null or fixed_node.get_instance_id() != int(authored_fixed_node_ids[fixed_node_name]):
+			_fail("OS startup rebuilt or replaced the authored fixed node " + str(fixed_node_name) + ".")
+			return
 
 	if worksite.process_mode != Node.PROCESS_MODE_DISABLED or worksite.visible:
 		_fail("The startup test did not keep the OS Worksite hidden and process-disabled through preparation.")
