@@ -7224,6 +7224,35 @@ transparent_bg = true
 scaling_3d_scale = 1.25
 size = Vector2i(2, 140)
 
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport"]
+
+[node name="ProcessorPreviewWorld" type="Node3D" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport"]
+
+[node name="ProcessorStudioCamera" type="Camera3D" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport/ProcessorPreviewWorld"]
+position = Vector3(0, 2.45, 6)
+fov = 36.0
+near = 0.05
+far = 100.0
+
+[node name="PhoneStyleStudioKeyLight" type="DirectionalLight3D" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport/ProcessorPreviewWorld"]
+rotation = Vector3(-0.4886922, -0.55850536, 0)
+light_color = Color(1, 0.99215686, 0.972549, 1)
+light_energy = 1.2
+shadow_enabled = false
+
+[node name="PhoneStyleStudioRimLight" type="DirectionalLight3D" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport/ProcessorPreviewWorld"]
+rotation = Vector3(0.31415927, 2.4783675, -0.13962634)
+light_color = Color(0.78039217, 0.73333335, 0.6509804, 1)
+light_energy = 0.78
+shadow_enabled = false
+
+[node name="PhoneStyleStudioFillLight" type="OmniLight3D" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/ProcessorPreviewRegion/ProcessorPreviewColumn/ProcessorPreviewViewport/Processor3DSubViewport/ProcessorPreviewWorld"]
+position = Vector3(-2.2, 1.4, 2.8)
+light_color = Color(0.84705883, 0.81960785, 0.77254903, 1)
+light_energy = 0.38
+omni_range = 8.0
+
 [node name="ProcessorCreationRightPanel" type="VBoxContainer" parent="ProcessorCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent" unique_id=1433819126]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2

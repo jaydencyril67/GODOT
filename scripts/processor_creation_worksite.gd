@@ -325,7 +325,9 @@ func prepare_for_initial_load() -> bool:
 	startup_progress.emit("Preparing the processor 3D preview", 0.0)
 	_apply_responsive_layout()
 	_set_wizard_step(current_wizard_step)
-	await _build_processor_preview_batched()
+	var preview_ready: bool = await _build_processor_preview_batched()
+	if not preview_ready:
+		return false
 	_apply_design()
 	startup_setup_complete = true
 	startup_progress.emit("Preparing the processor 3D preview", 100.0)
@@ -334,6 +336,8 @@ func prepare_for_initial_load() -> bool:
 
 func _bind_authored_interface_nodes() -> void:
 	preview_viewport = find_child("Processor3DSubViewport", true, false) as SubViewport
+	processor_preview_world = preview_viewport.get_node_or_null("ProcessorPreviewWorld") as Node3D if is_instance_valid(preview_viewport) else null
+	preview_camera = processor_preview_world.get_node_or_null("ProcessorStudioCamera") as Camera3D if is_instance_valid(processor_preview_world) else null
 	status_label = find_child("ProcessorDesignStatus", true, false) as Label
 	worksite_body = find_child("WorksiteMainContent", true, false) as BoxContainer
 	preview_region = find_child("ProcessorPreviewRegion", true, false) as Control
@@ -801,12 +805,18 @@ func _on_next_pressed() -> void:
 		_set_wizard_step(current_wizard_step + 1)
 
 
-func _build_processor_preview_batched() -> void:
-	# Match the Phone Creation Worksite preview composition:
-	# a transparent SubViewport reveals the shared charcoal WorksiteBackdrop,
-	# while a procedural studio sky remains available for ambient/reflected light.
-	var environment_node := WorldEnvironment.new()
-	environment_node.name = "WorldEnvironment"
+func _build_processor_preview_batched() -> bool:
+	if not is_instance_valid(preview_viewport) or not is_instance_valid(processor_preview_world) or not is_instance_valid(preview_camera):
+		push_error("Processor Worksite authored preview viewport, world, or camera is missing.")
+		return false
+
+	var environment_node := preview_viewport.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if not is_instance_valid(environment_node):
+		push_error("Processor Worksite authored WorldEnvironment node is missing.")
+		return false
+
+	# Configure the WorldEnvironment already authored in the TSCN. The preview
+	# world, camera and studio lights are persistent scene nodes, not runtime UI.
 	var environment := Environment.new()
 	var studio_sky := Sky.new()
 	var studio_sky_material := ProceduralSkyMaterial.new()
@@ -829,55 +839,13 @@ func _build_processor_preview_batched() -> void:
 	environment.ambient_light_energy = 0.66
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment_node.environment = environment
-	preview_viewport.add_child(environment_node)
 
-	# All 3D preview content is grouped under one world root, just like
-	# PhonePreviewWorld. There is deliberately no physical floor/platform:
-	# the transparent viewport exposes the shared #292B2D worksite backdrop.
-	processor_preview_world = Node3D.new()
-	processor_preview_world.name = "ProcessorPreviewWorld"
-	preview_viewport.add_child(processor_preview_world)
+	# The camera position/lens and lights are scene-authored. Only activate the
+	# camera after the viewport is attached to the active worksite.
+	preview_camera.look_at(Vector3(0.0, 0.015, 0.0), Vector3.UP)
+	preview_camera.make_current()
 
-	var camera := Camera3D.new()
-	camera.name = "ProcessorStudioCamera"
-	# Keep the processor-specific elevated angle so its upper die and package
-	# edges remain visible; only the environment/background is shared.
-	camera.position = Vector3(0.0, 2.45, 6.0)
-	camera.fov = 36.0
-	camera.near = 0.05
-	camera.far = 100.0
-	processor_preview_world.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.015, 0.0), Vector3.UP)
-	camera.make_current()
-	preview_camera = camera
-
-	# Match the Phone Worksite's neutral studio key, soft rim and restrained fill.
-	var key_light := DirectionalLight3D.new()
-	key_light.name = "PhoneStyleStudioKeyLight"
-	key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
-	key_light.light_color = Color("#fffdf8")
-	key_light.light_energy = 1.20
-	key_light.shadow_enabled = false
-	processor_preview_world.add_child(key_light)
-
-	var rim_light := DirectionalLight3D.new()
-	rim_light.name = "PhoneStyleStudioRimLight"
-	rim_light.rotation_degrees = Vector3(18.0, 142.0, -8.0)
-	rim_light.light_color = Color("#C7BBA6")
-	rim_light.light_energy = 0.78
-	rim_light.shadow_enabled = false
-	processor_preview_world.add_child(rim_light)
-
-	var fill_light := OmniLight3D.new()
-	fill_light.name = "PhoneStyleStudioFillLight"
-	fill_light.position = Vector3(-2.2, 1.4, 2.8)
-	fill_light.light_color = Color("#D8D1C5")
-	fill_light.light_energy = 0.38
-	fill_light.omni_range = 8.0
-	processor_preview_world.add_child(fill_light)
-
-	# Construct and retain all thirty models under the world root during
-	# initialization. Selection only toggles visibility after this point.
+	# The selectable processor models remain dynamic and are built in batches.
 	processor_designs.clear()
 	for design_value in ProcessorDesignLibrary.DESIGNS:
 		var design_profile: Dictionary = design_value
@@ -890,7 +858,7 @@ func _build_processor_preview_batched() -> void:
 		Callable(self, "_on_processor_model_batch_progress")
 	)
 	_select_processor_design(0, true)
-
+	return true
 
 func _on_processor_model_batch_progress(_message: String, progress: float) -> void:
 	startup_progress.emit("Building processor preview models", progress)

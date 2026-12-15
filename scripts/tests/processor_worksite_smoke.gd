@@ -25,6 +25,10 @@ func _run_processor_worksite_test() -> void:
 			_fail("Processor Worksite runtime script contains forbidden scene caching/generation code: " + forbidden_token)
 			worksite.free()
 			return
+	if FileAccess.file_exists("res://scripts/tools/repack_processor_worksite_scene.gd"):
+		_fail("Temporary Processor Worksite scene repacking tooling must be removed after authoring.")
+		worksite.free()
+		return
 	var game_script_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	if not game_script_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
 		_fail("Authored processor TSCN scenes must be loaded with deep resource-cache bypass.")
@@ -34,12 +38,26 @@ func _run_processor_worksite_test() -> void:
 	var authored_selection := worksite.find_child("ProcessorSelectionControls", true, false) as VBoxContainer
 	var authored_cpu_slider := worksite.find_child("ProcessorCpuCoreSlider", true, false) as HSlider
 	var authored_gradient_panel := worksite.find_child("ProcessorGradientDirectionControls", true, false) as Control
-	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_selection.get_child_count() != 8:
-		_fail("Processor Worksite's complete eight-step UI is not authored in the PackedScene.")
+	var authored_preview_viewport := worksite.find_child("Processor3DSubViewport", true, false) as SubViewport
+	var authored_preview_environment := authored_preview_viewport.get_node_or_null("WorldEnvironment") as WorldEnvironment if authored_preview_viewport != null else null
+	var authored_preview_world := authored_preview_viewport.get_node_or_null("ProcessorPreviewWorld") as Node3D if authored_preview_viewport != null else null
+	var authored_preview_camera := authored_preview_world.get_node_or_null("ProcessorStudioCamera") as Camera3D if authored_preview_world != null else null
+	var authored_preview_key_light := authored_preview_world.get_node_or_null("PhoneStyleStudioKeyLight") as DirectionalLight3D if authored_preview_world != null else null
+	var authored_preview_rim_light := authored_preview_world.get_node_or_null("PhoneStyleStudioRimLight") as DirectionalLight3D if authored_preview_world != null else null
+	var authored_preview_fill_light := authored_preview_world.get_node_or_null("PhoneStyleStudioFillLight") as OmniLight3D if authored_preview_world != null else null
+	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_preview_viewport == null or authored_preview_environment == null or authored_preview_world == null or authored_preview_camera == null or authored_preview_key_light == null or authored_preview_rim_light == null or authored_preview_fill_light == null or authored_selection.get_child_count() != 8 or authored_preview_world.get_child_count() != 4:
+		_fail("Processor Worksite fixed UI and preview rig must be authored in the PackedScene.")
 		worksite.free()
 		return
 	var authored_interface_id := authored_interface.get_instance_id()
 	var authored_selection_id := authored_selection.get_instance_id()
+	var authored_preview_viewport_id := authored_preview_viewport.get_instance_id()
+	var authored_preview_environment_id := authored_preview_environment.get_instance_id()
+	var authored_preview_world_id := authored_preview_world.get_instance_id()
+	var authored_preview_camera_id := authored_preview_camera.get_instance_id()
+	var authored_preview_key_light_id := authored_preview_key_light.get_instance_id()
+	var authored_preview_rim_light_id := authored_preview_rim_light.get_instance_id()
+	var authored_preview_fill_light_id := authored_preview_fill_light.get_instance_id()
 	var authored_step_count := authored_selection.get_child_count()
 	worksite.call("set_defer_initial_setup", true)
 	worksite.process_mode = Node.PROCESS_MODE_DISABLED
@@ -55,8 +73,8 @@ func _run_processor_worksite_test() -> void:
 		_fail("Processor Worksite CanvasLayer leaked through the hidden startup scene.")
 		worksite.free()
 		return
-	if interface_layer.get_instance_id() != authored_interface_id or authored_selection.get_instance_id() != authored_selection_id or authored_selection.get_child_count() != authored_step_count:
-		_fail("Processor first-load setup rebuilt or duplicated the authored UI hierarchy.")
+	if interface_layer.get_instance_id() != authored_interface_id or authored_selection.get_instance_id() != authored_selection_id or authored_selection.get_child_count() != authored_step_count or authored_preview_viewport.get_instance_id() != authored_preview_viewport_id or authored_preview_environment.get_instance_id() != authored_preview_environment_id or authored_preview_world.get_instance_id() != authored_preview_world_id or authored_preview_camera.get_instance_id() != authored_preview_camera_id or authored_preview_key_light.get_instance_id() != authored_preview_key_light_id or authored_preview_rim_light.get_instance_id() != authored_preview_rim_light_id or authored_preview_fill_light.get_instance_id() != authored_preview_fill_light_id:
+		_fail("Processor first-load setup rebuilt or duplicated authored UI or preview nodes.")
 		worksite.free()
 		return
 	if authored_gradient_panel.visible or worksite.find_children("*", "CanvasLayer", true, false).size() != 1:
