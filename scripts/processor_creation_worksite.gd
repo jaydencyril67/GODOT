@@ -873,7 +873,6 @@ func _select_processor_design(index: int, reset_to_preset: bool = true) -> void:
 				model_root.scale = Vector3.ONE
 
 	var selected_model: Dictionary = processor_models_data[selected_design_index]
-	var selected_profile: Dictionary = processor_designs[selected_design_index]
 	processor_root = selected_model.get("root") as Node3D
 	package_layers.clear()
 	for layer_value in selected_model.get("package_layers", []):
