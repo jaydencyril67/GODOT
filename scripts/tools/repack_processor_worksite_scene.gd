@@ -20,7 +20,6 @@ func _repack_authored_scene() -> void:
 
 	worksite.call("set_defer_initial_setup", true)
 	root.add_child(worksite)
-	await process_frame
 
 	var interface_layer := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
 	var selection_controls := worksite.find_child("ProcessorSelectionControls", true, false) as VBoxContainer
