@@ -1187,14 +1187,3 @@ func _make_button(value: String) -> Button:
 	button.add_theme_color_override("font_hover_color", Color("#F2EDE4"))
 	return button
 
-func _make_arrow_button(value: String) -> Button:
-	var button := Button.new()
-	button.text = value
-	button.custom_minimum_size = Vector2(56, 56)
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 28)
-	button.add_theme_stylebox_override("normal", _make_panel_style(Color("#17191B"), Color("#6E5B42"), 1, 28))
-	button.add_theme_stylebox_override("hover", _make_panel_style(Color("#30291F"), ACCENT, 1, 28))
-	button.add_theme_stylebox_override("pressed", _make_panel_style(Color("#211B14"), ACCENT, 1, 28))
-	button.add_theme_color_override("font_color", TEXT)
-	return button
