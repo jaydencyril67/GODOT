@@ -37,6 +37,52 @@ func _run_test() -> void:
 			_fail("The OS TSCN is missing the authored status-bar preset " + style_id + ".")
 			return
 
+	# Fixed OS interface nodes must remain in the authored scene. The runtime
+	# script may populate data-driven entries, but may never repack or cache TSCN.
+	var os_runtime_source := FileAccess.get_file_as_string("res://scripts/os_creation_worksite.gd")
+	for forbidden_token in ["PackedScene.new()", "ResourceSaver.save(", "save_generated_scene_snapshot", "_load_generated_scene_snapshot", "persistent_cache_snapshot"]:
+		if os_runtime_source.contains(forbidden_token):
+			_fail("OS Worksite runtime script contains forbidden TSCN generation/caching code: " + forbidden_token)
+			return
+
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var prepare_start := game_source.find("func _prepare_os_creation_worksite")
+	var prepare_end := game_source.find("\\nfunc ", prepare_start + 1)
+	if prepare_start < 0 or prepare_end < 0:
+		_fail("The OS Worksite startup loader could not be inspected.")
+		return
+	var prepare_source := game_source.substr(prepare_start, prepare_end - prepare_start)
+	for forbidden_token in ["_load_generated_scene_snapshot", "_save_generated_scene_snapshot", "_restore_cached_scene_node_references", "_os_worksite_snapshot", "OS_WORKSITE_SNAPSHOT_VERSION"]:
+		if prepare_source.contains(forbidden_token):
+			_fail("OS Worksite startup still uses a generated-scene snapshot: " + forbidden_token)
+			return
+	if not prepare_source.contains("_load_feature_scene(OS_CREATION_WORKSITE_SCENE_PATH"):
+		_fail("OS Worksite must load its authored TSCN through the shared load-only scene loader.")
+		return
+
+	var feature_loader_start := game_source.find("func _load_feature_scene")
+	var feature_loader_end := game_source.find("\\nfunc ", feature_loader_start + 1)
+	if feature_loader_start < 0 or feature_loader_end < 0:
+		_fail("The authored-scene loader could not be inspected.")
+		return
+	var feature_loader_source := game_source.substr(feature_loader_start, feature_loader_end - feature_loader_start)
+	if not feature_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
+		_fail("Authored TSCN loading must bypass ResourceLoader caching.")
+		return
+
+	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	var cache_loader_start := cache_source.find("func load_resource")
+	var cache_loader_end := cache_source.find("\\nfunc ", cache_loader_start + 1)
+	if cache_loader_start < 0 or cache_loader_end < 0:
+		_fail("The shared runtime-resource cache loader could not be inspected.")
+		return
+	var cache_loader_source := cache_source.substr(cache_loader_start, cache_loader_end - cache_loader_start)
+	var scene_guard_index := cache_loader_source.find("var is_scene_resource")
+	var runtime_lru_index := cache_loader_source.find("var cached: Resource")
+	if scene_guard_index < 0 or runtime_lru_index < 0 or scene_guard_index >= runtime_lru_index or not cache_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not cache_loader_source.contains("[\\"tscn\\", \\"scn\\"]"):
+		_fail("The shared cache must bypass TSCN/SCN resources before checking the runtime LRU.")
+		return
+
 	# Match production startup: the OS Worksite stays hidden and process-disabled
 	# while its assets are prepared behind the loading screen.
 	worksite.call("set_preparing_for_first_load", true)
