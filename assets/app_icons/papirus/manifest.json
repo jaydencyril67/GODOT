@@ -150,10 +150,10 @@
       "path": "res://assets/app_icons/papirus/entertainment_music/apps_spotify_client.svg"
     },
     {
-      "id": "minecraft",
-      "name": "Minecraft",
-      "category": "games",
-      "path": "res://assets/app_icons/papirus/games/games_minecraft.svg"
+      "id": "browser_brave",
+      "name": "Brave",
+      "category": "browsers_security",
+      "path": "res://assets/app_icons/papirus/browsers_security/apps_browser_brave.svg"
     }
   ]
 }

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://217nhqisiiem"
-path="res://.godot/imported/games_minecraft.svg-a613255aaa509328602a563c0e1f1054.ctex"
+uid="uid://dcj4lexux4ye4"
+path="res://.godot/imported/apps_browser_brave.svg-7a3b68c689dd124157555d646e065ada.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/app_icons/papirus/games/games_minecraft.svg"
-dest_files=["res://.godot/imported/games_minecraft.svg-a613255aaa509328602a563c0e1f1054.ctex"]
+source_file="res://assets/app_icons/papirus/browsers_security/apps_browser_brave.svg"
+dest_files=["res://.godot/imported/apps_browser_brave.svg-7a3b68c689dd124157555d646e065ada.ctex"]
 
 [params]
 

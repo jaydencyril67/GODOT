@@ -15,7 +15,7 @@ const HOME_PAGE_APP_IDS := [
 	[
 		"youtube", "maps", "docs", "duolingo",
 		"paypal", "wallet", "netflix", "spotify_client",
-		"minecraft"
+		"browser_brave"
 	]
 ]
 const DOCK_APP_IDS := ["whatsapp", "gmail", "spotify_client", "youtube"]
