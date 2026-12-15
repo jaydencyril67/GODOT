@@ -152,7 +152,7 @@ func _run_test() -> void:
 		_fail("The lock screen or PIN overlay remained visible after successful unlock.")
 		return
 	if int(home_screen.call("get_loaded_app_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The unlocked home screen did not load exactly 50 Papirus app icons.")
+		_fail("The unlocked home screen did not load exactly 25 Papirus app icons.")
 
 	# Horizontal swipes move between launcher pages; an upward swipe opens
 	# the all-apps drawer, and a downward swipe from its top closes it.

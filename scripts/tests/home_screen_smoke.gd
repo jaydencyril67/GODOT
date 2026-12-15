@@ -81,9 +81,9 @@ func _run_test() -> void:
 			return
 
 	if int(home_screen.call("get_loaded_app_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The app drawer did not load all 50 entries from the Papirus icon manifest.")
+		_fail("The app drawer did not load all 25 entries from the Papirus icon manifest.")
 		return
-	if int(home_screen.call("get_home_page_count")) != 2 or int(home_screen.call("get_home_icon_count")) != 36:
+	if int(home_screen.call("get_home_page_count")) != 2 or int(home_screen.call("get_home_icon_count")) != 29:
 		_fail("The launcher home pages and dock do not expose the expected curated app selection.")
 		return
 	if int(home_screen.call("get_status_bar_icon_count")) != 4:
@@ -106,10 +106,10 @@ func _run_test() -> void:
 	home_screen.call("open_app_drawer")
 	await process_frame
 	if not bool(home_screen.call("is_app_drawer_visible")) or int(home_screen.call("get_app_drawer_result_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The swipe-up app drawer did not expose all 50 Papirus apps.")
+		_fail("The swipe-up app drawer did not expose all 25 Papirus apps.")
 		return
 	if int(home_screen.call("get_app_drawer_loaded_icon_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The app drawer did not render all 50 Papirus SVG textures.")
+		_fail("The app drawer did not render all 25 Papirus SVG textures.")
 		return
 	var drawer_grid := home_screen.find_child("AppDrawerIconGrid", true, false) as GridContainer
 	if not _grid_is_horizontally_centered(drawer_grid):

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const MANIFEST_PATH := "res://assets/app_icons/papirus/manifest.json"
-const EXPECTED_APP_COUNT := 50
+const EXPECTED_APP_COUNT := 25
 
 
 static func get_expected_app_count() -> int:

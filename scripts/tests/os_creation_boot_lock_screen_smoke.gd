@@ -154,11 +154,11 @@ func _run_test() -> void:
 
 	var home_screen := worksite.find_child("OneUIHomeScreenPreview", true, false)
 	if home_screen == null or int(home_screen.call("get_loaded_app_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The OS Worksite did not preload all 50 Papirus apps.")
+		_fail("The OS Worksite did not preload all 25 Papirus apps.")
 		return
 	var app_drawer_grid := home_screen.find_child("AppDrawerIconGrid", true, false) as GridContainer
 	if app_drawer_grid == null or app_drawer_grid.get_child_count() != AppIconLibrary.EXPECTED_APP_COUNT:
-		_fail("The 50-app drawer was not fully built before startup preparation completed.")
+		_fail("The 25-app drawer was not fully built before startup preparation completed.")
 		return
 	if int(home_screen.call("get_app_drawer_loaded_icon_count")) != AppIconLibrary.EXPECTED_APP_COUNT:
 		_fail("Some of the 50 prebuilt app drawer SVG textures did not load.")

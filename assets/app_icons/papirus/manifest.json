@@ -1,7 +1,7 @@
 {
   "collection": "Papirus",
   "version": 1,
-  "total": 50,
+  "total": 25,
   "source_repository": "https://github.com/PapirusDevelopmentTeam/papirus_icons",
   "license": "Papirus icons project license; see source repository",
   "apps": [
@@ -30,22 +30,10 @@
       "path": "res://assets/app_icons/papirus/social/apps_instagram.svg"
     },
     {
-      "id": "linkedin",
-      "name": "Linkedin",
-      "category": "social",
-      "path": "res://assets/app_icons/papirus/social/apps_linkedin.svg"
-    },
-    {
       "id": "reddit",
       "name": "Reddit",
       "category": "social",
       "path": "res://assets/app_icons/papirus/social/apps_reddit.svg"
-    },
-    {
-      "id": "signal",
-      "name": "Signal",
-      "category": "social",
-      "path": "res://assets/app_icons/papirus/social/apps_signal.svg"
     },
     {
       "id": "snapchat",
@@ -90,12 +78,6 @@
       "path": "res://assets/app_icons/papirus/google_essential/google_chrome.svg"
     },
     {
-      "id": "clock",
-      "name": "Clock",
-      "category": "google_essential",
-      "path": "res://assets/app_icons/papirus/google_essential/google_clock.svg"
-    },
-    {
       "id": "drive",
       "name": "Drive",
       "category": "google_essential",
@@ -120,12 +102,6 @@
       "path": "res://assets/app_icons/papirus/google_essential/google_play.svg"
     },
     {
-      "id": "translate",
-      "name": "Translate",
-      "category": "google_essential",
-      "path": "res://assets/app_icons/papirus/google_essential/google_translate.svg"
-    },
-    {
       "id": "youtube",
       "name": "Youtube",
       "category": "google_essential",
@@ -138,34 +114,10 @@
       "path": "res://assets/app_icons/papirus/google_essential/system_maps.svg"
     },
     {
-      "id": "adobe_reader",
-      "name": "Adobe Reader",
-      "category": "productivity_education",
-      "path": "res://assets/app_icons/papirus/productivity_education/apps_adobe_reader.svg"
-    },
-    {
-      "id": "dropbox",
-      "name": "Dropbox",
-      "category": "productivity_education",
-      "path": "res://assets/app_icons/papirus/productivity_education/apps_dropbox.svg"
-    },
-    {
       "id": "duolingo",
       "name": "Duolingo",
       "category": "productivity_education",
       "path": "res://assets/app_icons/papirus/productivity_education/apps_duolingo.svg"
-    },
-    {
-      "id": "microsoft_excel",
-      "name": "Microsoft Excel",
-      "category": "productivity_education",
-      "path": "res://assets/app_icons/papirus/productivity_education/apps_microsoft_excel.svg"
-    },
-    {
-      "id": "microsoft_word",
-      "name": "Microsoft Word",
-      "category": "productivity_education",
-      "path": "res://assets/app_icons/papirus/productivity_education/apps_microsoft_word.svg"
     },
     {
       "id": "docs",
@@ -174,40 +126,16 @@
       "path": "res://assets/app_icons/papirus/productivity_education/google_docs.svg"
     },
     {
-      "id": "sheets",
-      "name": "Sheets",
-      "category": "productivity_education",
-      "path": "res://assets/app_icons/papirus/productivity_education/google_sheets.svg"
-    },
-    {
-      "id": "cash_app",
-      "name": "Cash App",
-      "category": "finance",
-      "path": "res://assets/app_icons/papirus/finance/apps_cash_app.svg"
-    },
-    {
       "id": "paypal",
       "name": "Paypal",
       "category": "finance",
       "path": "res://assets/app_icons/papirus/finance/apps_paypal.svg"
     },
     {
-      "id": "tradingview",
-      "name": "Tradingview",
-      "category": "finance",
-      "path": "res://assets/app_icons/papirus/finance/apps_tradingview.svg"
-    },
-    {
       "id": "wallet",
       "name": "Wallet",
       "category": "finance",
       "path": "res://assets/app_icons/papirus/finance/apps_wallet.svg"
-    },
-    {
-      "id": "amazon_prime_video",
-      "name": "Amazon Prime Video",
-      "category": "entertainment_music",
-      "path": "res://assets/app_icons/papirus/entertainment_music/apps_amazon_prime_video.svg"
     },
     {
       "id": "netflix",
@@ -222,88 +150,10 @@
       "path": "res://assets/app_icons/papirus/entertainment_music/apps_spotify_client.svg"
     },
     {
-      "id": "vlc",
-      "name": "Vlc",
-      "category": "entertainment_music",
-      "path": "res://assets/app_icons/papirus/entertainment_music/apps_vlc.svg"
-    },
-    {
       "id": "minecraft",
       "name": "Minecraft",
       "category": "games",
       "path": "res://assets/app_icons/papirus/games/games_minecraft.svg"
-    },
-    {
-      "id": "pubg",
-      "name": "Pubg",
-      "category": "games",
-      "path": "res://assets/app_icons/papirus/games/games_pubg.svg"
-    },
-    {
-      "id": "airbnb",
-      "name": "Airbnb",
-      "category": "travel_navigation",
-      "path": "res://assets/app_icons/papirus/travel_navigation/apps_airbnb.svg"
-    },
-    {
-      "id": "waze",
-      "name": "Waze",
-      "category": "travel_navigation",
-      "path": "res://assets/app_icons/papirus/travel_navigation/apps_waze.svg"
-    },
-    {
-      "id": "visual_studio_code",
-      "name": "Visual Studio Code",
-      "category": "development",
-      "path": "res://assets/app_icons/papirus/development/apps_visual_studio_code.svg"
-    },
-    {
-      "id": "terminal",
-      "name": "Terminal",
-      "category": "development",
-      "path": "res://assets/app_icons/papirus/development/apps_terminal.svg"
-    },
-    {
-      "id": "firefox",
-      "name": "Firefox",
-      "category": "browsers_security",
-      "path": "res://assets/app_icons/papirus/browsers_security/apps_firefox.svg"
-    },
-    {
-      "id": "browser_brave",
-      "name": "Brave",
-      "category": "browsers_security",
-      "path": "res://assets/app_icons/papirus/browsers_security/apps_browser_brave.svg"
-    },
-    {
-      "id": "vivaldi",
-      "name": "Vivaldi",
-      "category": "browsers_security",
-      "path": "res://assets/app_icons/papirus/browsers_security/apps_vivaldi.svg"
-    },
-    {
-      "id": "solid_explorer",
-      "name": "Solid Explorer",
-      "category": "utilities",
-      "path": "res://assets/app_icons/papirus/utilities/apps_solid_explorer.svg"
-    },
-    {
-      "id": "ibispaint_x",
-      "name": "ibisPaint X",
-      "category": "creative",
-      "path": "res://assets/app_icons/papirus/creative/apps_ibispaint_x.svg"
-    },
-    {
-      "id": "inshot",
-      "name": "InShot",
-      "category": "creative",
-      "path": "res://assets/app_icons/papirus/creative/apps_inshot.svg"
-    },
-    {
-      "id": "metamask",
-      "name": "MetaMask",
-      "category": "finance",
-      "path": "res://assets/app_icons/papirus/finance/apps_metamask.svg"
     }
   ]
 }

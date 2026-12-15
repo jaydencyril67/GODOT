@@ -8,15 +8,14 @@ const LOCK_ICON_PATH := "res://assets/lock-screen/aosp/SVG/ic_lock_locked.svg"
 const HOME_PAGE_APP_IDS := [
 	[
 		"discord", "facebook", "fbmessenger", "instagram",
-		"linkedin", "reddit", "signal", "snapchat",
-		"telegram", "tiktok", "twitter", "whatsapp",
-		"gemini", "chrome", "clock", "drive"
+		"reddit", "snapchat", "telegram", "tiktok",
+		"twitter", "whatsapp", "gemini", "chrome",
+		"drive", "gmail", "photos", "play"
 	],
 	[
-		"gmail", "photos", "play", "translate",
-		"maps", "adobe_reader", "dropbox", "duolingo",
-		"microsoft_excel", "microsoft_word", "docs", "sheets",
-		"cash_app", "paypal", "tradingview", "wallet"
+		"youtube", "maps", "docs", "duolingo",
+		"paypal", "wallet", "netflix", "spotify_client",
+		"minecraft"
 	]
 ]
 const DOCK_APP_IDS := ["whatsapp", "gmail", "spotify_client", "youtube"]
