@@ -27,6 +27,10 @@ window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/shared_character_gltf/plugin.cfg")
+
 [gui]
 
 theme/custom="res://themes/digitalworld_theme.tres"
