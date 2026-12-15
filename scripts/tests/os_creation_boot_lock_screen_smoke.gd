@@ -50,6 +50,14 @@ func _run_test() -> void:
 			_fail("OS Worksite lost a data-driven asset/wallpaper path: " + dynamic_data_token)
 			return
 
+	# The default clock is ON. Seed its authored toggle silently so setup does
+	# not invoke the designer before the first generated lock-screen exists.
+	var clock_signal_index := os_runtime_source.find("clock_enabled_toggle.toggled.connect(_on_clock_enabled_toggled)")
+	var clock_seed_index := os_runtime_source.find("clock_enabled_toggle.set_pressed_no_signal(", clock_signal_index)
+	if clock_signal_index < 0 or clock_seed_index < clock_signal_index:
+		_fail("The clock toggle must seed its initial state without emitting a premature change signal.")
+		return
+
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
 	var prepare_start := game_source.find("func _prepare_os_creation_worksite")
 	var prepare_end := game_source.find("\nfunc ", prepare_start + 1)
