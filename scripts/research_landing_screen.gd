@@ -50,9 +50,32 @@ func _apply_responsive_layout() -> void:
 	grid.add_theme_constant_override("v_separation", 10 if compact else 18)
 	grid.columns = 2
 	for card in grid.get_children():
-		if card is Control:
-			card.custom_minimum_size.y = 108.0 if compact else 170.0
+		if not card is PanelContainer:
+			continue
+		card.custom_minimum_size.y = 108.0 if compact else 170.0
+		var card_style := StyleBoxFlat.new()
+		card_style.bg_color = Color(0.018, 0.065, 0.039, 0.84)
+		card_style.border_color = Color(0.58, 0.46, 0.29, 0.62)
+		card_style.set_border_width_all(1)
+		card_style.border_width_top = 2
+		card_style.set_corner_radius_all(18)
+		card_style.shadow_color = Color(0.0, 0.025, 0.008, 0.48)
+		card_style.shadow_size = 14
+		card_style.shadow_offset = Vector2(0.0, 5.0)
+		card_style.anti_aliasing = true
+		card_style.content_margin_left = 12 if compact else 22
+		card_style.content_margin_right = 12 if compact else 22
+		card_style.content_margin_top = 10 if compact else 20
+		card_style.content_margin_bottom = 10 if compact else 20
+		card.add_theme_stylebox_override("panel", card_style)
+		var card_content := card.get_node("CardContent")
+		card_content.add_theme_constant_override("separation", 4 if compact else 7)
+		card.get_node("CardContent/Index").add_theme_font_size_override("font_size", 8 if compact else 10)
+		card.get_node("CardContent/Title").add_theme_font_size_override("font_size", 15 if compact else 22)
+		card.get_node("CardContent/Descriptor").add_theme_font_size_override("font_size", 8 if compact else 10)
+		card.get_node("CardContent/Description").add_theme_font_size_override("font_size", 9 if compact else 13)
 	for button_path in CATEGORY_BUTTONS.values():
 		var button := get_node(button_path) as Button
 		button.custom_minimum_size.y = 34.0 if compact else 48.0
+		button.add_theme_font_size_override("font_size", 10 if compact else 13)
 	back_button.custom_minimum_size = Vector2(94.0 if compact else 124.0, 40.0 if compact else 48.0)
