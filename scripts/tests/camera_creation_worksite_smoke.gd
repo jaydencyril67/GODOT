@@ -76,6 +76,19 @@ func _run_camera_worksite_test() -> void:
 		worksite.free()
 		return
 
+
+	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var feature_loader_start := game_script.find("func _load_feature_scene(")
+	var feature_loader_end := game_script.find("\n\nfunc ", feature_loader_start + 1)
+	var feature_loader_source := game_script.substr(feature_loader_start, feature_loader_end - feature_loader_start) if feature_loader_start >= 0 and feature_loader_end > feature_loader_start else ""
+	var camera_prepare_start := game_script.find("func _prepare_camera_creation_worksite() -> void:")
+	var camera_prepare_end := game_script.find("\n\nfunc _show_camera_creation_worksite() -> void:", camera_prepare_start)
+	var camera_prepare_source := game_script.substr(camera_prepare_start, camera_prepare_end - camera_prepare_start) if camera_prepare_start >= 0 and camera_prepare_end > camera_prepare_start else ""
+	if not feature_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP") or not camera_prepare_source.contains("_load_feature_scene(CAMERA_CREATION_WORKSITE_SCENE_PATH") or camera_prepare_source.contains("_load_generated_scene_snapshot"):
+		_fail("Production Camera Worksite loading must use the authored TSCN and bypass PackedScene resource caching.")
+		worksite.free()
+		return
+
 	worksite.call("set_defer_initial_setup", true)
 	worksite.process_mode = Node.PROCESS_MODE_DISABLED
 	worksite.hide()
