@@ -71,13 +71,13 @@ func _run_checks() -> void:
 		landing.queue_free()
 		quit(1)
 		return
-	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
-	if not cache_source.contains("CACHE_MODE_IGNORE_DEEP if is_scene_resource") or not cache_source.contains("not is_scene_resource"):
+	var cache_runtime_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	if not cache_runtime_source.contains("CACHE_MODE_IGNORE_DEEP if is_scene_resource") or not cache_runtime_source.contains("not is_scene_resource"):
 		_fail("The shared resource cache must never retain authored or packed scene resources.")
 		landing.queue_free()
 		quit(1)
 		return
-	if cache_source.contains(".tscn") and cache_source.contains("ResourceSaver.save"):
+	if cache_runtime_source.contains(".tscn") and cache_runtime_source.contains("ResourceSaver.save"):
 		_fail("Runtime cache code must not save authored TSCN files.")
 		landing.queue_free()
 		quit(1)
