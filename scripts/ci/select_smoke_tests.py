@@ -33,6 +33,7 @@ ALL_TEST_JOBS = (
     "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
+    "worker-character-assets-animation-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
@@ -285,6 +286,13 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/building_runtime.tscn",
         "scripts/tests/campus_building_construction_smoke.gd",
     ),
+    "worker-character-assets-animation-smoke": (
+        "scripts/world/worker_animation_retargeter.gd",
+        "assets/characters/realistic/Worker.glb",
+        "assets/characters/realistic/OfficeMan.glb",
+        "assets/characters/realistic/OfficeWoman.glb",
+        "scripts/tests/worker_character_assets_animation_smoke.gd",
+    ),
     "smart-cache-manager-smoke": (
         "scripts/core/digital_world_cache.gd",
         "scripts/tests/digital_world_cache_smoke.gd",
@@ -452,6 +460,15 @@ def run_self_tests() -> None:
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
             {"smart-cache-manager-smoke"},
+        ),
+        (
+            [
+                "scripts/world/worker_animation_retargeter.gd",
+                "assets/characters/realistic/OfficeMan.glb",
+                "assets/characters/realistic/OfficeWoman.glb",
+                "scripts/tests/worker_character_assets_animation_smoke.gd",
+            ],
+            {"worker-character-assets-animation-smoke"},
         ),
         (
             ["scripts/realistic_human_character.gd"],

@@ -76,6 +76,9 @@ func _run_test() -> void:
 		return
 
 	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if game_source.contains("HUMAN_FACTORY_SCENE_PATH") or game_source.contains("_open_human_factory") or game_source.contains("LandingHumanFactoryButton"):
+		_fail("The removed Human Factory must not remain in landing-screen navigation.")
+		return
 	var feature_loader_start := game_source.find("func _load_feature_scene(")
 	var feature_loader_end := game_source.find("\nfunc _generated_scene_cache_key", feature_loader_start)
 	if feature_loader_start < 0 or feature_loader_end <= feature_loader_start:
