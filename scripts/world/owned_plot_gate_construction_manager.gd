@@ -1,5 +1,7 @@
 extends Node3D
 
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+
 ## Separate installation controller for player-owned plot entrance gates.
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
@@ -594,21 +596,15 @@ func _ensure_gate_worksite() -> void:
 		desired_gate_ids[gate_id] = true
 		var worksite := _gate_worksite_roots.get(gate_id) as Node3D
 		if not is_instance_valid(worksite):
-			# Load the authored scene without retaining a PackedScene resource cache.
-			# All geometry and station nodes live in the checked-in TSCN; runtime
-			# code only supplies plot/entrance placement data.
-			var worksite_scene := ResourceLoader.load(
+			# Instantiate the checked-in TSCN through the shared deep no-cache loader.
+			# All fixed geometry and station nodes are authored in the scene; runtime
+			# code supplies only plot/entrance placement data.
+			worksite = AuthoredSceneLoader.instantiate_scene(
 				GATE_WORKSITE_SCENE_PATH,
-				"PackedScene",
-				ResourceLoader.CACHE_MODE_IGNORE
-			) as PackedScene
-			if not is_instance_valid(worksite_scene):
-				push_error("[OwnedPlotGate] Authored gate worksite TSCN could not be loaded without cache.")
-				continue
-			worksite = worksite_scene.instantiate() as Node3D
-			worksite_scene = null
+				"Gate installation worksite"
+			) as Node3D
 			if not is_instance_valid(worksite):
-				push_error("[OwnedPlotGate] Authored gate worksite scene could not be instantiated.")
+				push_error("[OwnedPlotGate] Authored gate worksite TSCN could not be instantiated without caching.")
 				continue
 			worksite.name = "Gate_Installation_Worksite" if entrance_index == 0 else "Gate_Installation_Worksite_" + str(frame.get("side", "")).capitalize()
 			worksite.set_meta("worksite_for_plot", _active_plot_id)
