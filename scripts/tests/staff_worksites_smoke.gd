@@ -9,8 +9,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var packed := ResourceLoader.load(STAFF_LAYER_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
-	if packed == null:
+	var second_load := ResourceLoader.load(STAFF_LAYER_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+	if packed == null or second_load == null:
 		_fail("Authored Staff Worksites Layer failed to load.")
+		return
+	if packed == second_load:
+		_fail("Staff Worksites Layer resource must not be reused from the ResourceLoader cache.")
 		return
 	var layer := packed.instantiate() as CanvasLayer
 	if layer == null:

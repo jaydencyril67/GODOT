@@ -711,15 +711,8 @@ func _clear_world() -> void:
 	if is_instance_valid(project_dashboard):
 		project_dashboard.queue_free()
 	project_dashboard = null
-	# Keep the prepared Staff workspaces, but suspend their processing off-screen.
-	if is_instance_valid(staff_ui_layer):
-		staff_ui_layer.hide()
-		staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
-		if is_instance_valid(staff_market_screen):
-			staff_market_screen.hide()
-		if is_instance_valid(staff_management_screen):
-			staff_management_screen.hide()
-	staff_screen = null
+	# Staff worksite scenes are transient; release the authored layer on teardown.
+	_close_staff_overlay()
 
 func _new_screen() -> Control:
 	# Screens are transparent over the active 3D world. Non-3D pages naturally
@@ -3758,12 +3751,9 @@ func _are_career_startup_scenes_ready() -> bool:
 		return false
 	if not bool(phone_creation_worksite.get("startup_setup_complete")):
 		return false
-	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
-		return false
 	if not is_instance_valid(os_creation_worksite):
 		return false
 	return bool(os_creation_worksite.get("setup_complete"))
-
 
 func _finish_campus_loading() -> void:
 	if campus_loading_finish_started:
@@ -5214,36 +5204,12 @@ func _update_staff_office_balance() -> void:
 
 
 func _prepare_staff_scenes_batched() -> void:
-	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
-		_prepare_staff_scenes()
-	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
-		push_error("[DigitalWorld] Authored Staff workspaces could not be prepared.")
-		return
-
-	staff_ui_layer.process_mode = Node.PROCESS_MODE_INHERIT
+	# Staff scenes are intentionally not preloaded or retained during campus startup.
+	_update_campus_loading_range("Staff worksites will load when opened", 100.0, 30.0, 38.0)
 	await get_tree().process_frame
-	var candidates: Array = career.get("staff_candidates", [])
-	var employees: Array = career.get("staff_employees", [])
-	var business_name := str(career.get("company_name", "YOUR COMPANY"))
-	var balance := float(career.get("balance", 0.0))
-	var market_progress_callback := Callable(self, "_update_campus_loading_range").bind(30.0, 34.0)
-	var management_progress_callback := Callable(self, "_update_campus_loading_range").bind(34.0, 38.0)
-	if not staff_market_screen.is_connected("startup_progress", market_progress_callback):
-		staff_market_screen.connect("startup_progress", market_progress_callback)
-	if not staff_management_screen.is_connected("startup_progress", management_progress_callback):
-		staff_management_screen.connect("startup_progress", management_progress_callback)
-	await staff_market_screen.call("refresh_data_batched", "market", candidates, employees, -1, business_name, balance)
-	await staff_management_screen.call("refresh_data_batched", "management", candidates, employees, -1, business_name, balance)
-	staff_market_screen.hide()
-	staff_management_screen.hide()
-	staff_ui_layer.process_mode = Node.PROCESS_MODE_DISABLED
-	_update_campus_loading_range("Preparing authored Staff screens", 100.0, 30.0, 38.0)
-
 
 func _prepare_staff_scenes() -> void:
-	if is_instance_valid(staff_market_screen) and is_instance_valid(staff_management_screen):
-		return
-
+	# Always instantiate a fresh tree from the authored wrapper TSCN.
 	var staff_layer_scene := _load_feature_scene(STAFF_WORKSITES_LAYER_SCENE_PATH, "Staff Worksites Layer")
 	if staff_layer_scene == null:
 		return
@@ -5483,8 +5449,8 @@ func _open_staff_screen(screen_mode: String) -> void:
 			ui_layer.queue_free()
 		ui_layer = null
 		ui_root = null
-	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
-		_prepare_staff_scenes()
+	_close_staff_overlay()
+	_prepare_staff_scenes()
 	if not is_instance_valid(staff_market_screen) or not is_instance_valid(staff_management_screen):
 		push_error("[DigitalWorld] Staff worksite scenes are unavailable; refusing to open an incomplete screen.")
 		return
@@ -5501,12 +5467,12 @@ func _open_staff_screen(screen_mode: String) -> void:
 
 
 func _close_staff_overlay() -> void:
-	if is_instance_valid(staff_market_screen):
-		staff_market_screen.hide()
-	if is_instance_valid(staff_management_screen):
-		staff_management_screen.hide()
+	if is_instance_valid(staff_ui_layer):
+		staff_ui_layer.queue_free()
+	staff_ui_layer = null
+	staff_market_screen = null
+	staff_management_screen = null
 	staff_screen = null
-
 
 func _return_home_from_staff() -> void:
 	_close_staff_overlay()
