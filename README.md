@@ -47,7 +47,7 @@ The R&D workflow is an active foundation. Automatic technical-result generation 
 - **scenes/main.tscn** — Godot startup scene.
 - **scenes/company_campus.tscn** — generated career home world.
 - **scripts/digitalworld_game.gd** — main menu, founder setup, online account flow and cloud career loading/saving, campus generation, phone routing, worksite and staff/research integration.
-- **scripts/core/digital_world_cache.gd** — device-persistent career recovery, durable save outbox, validated CDN asset downloads, shared PackedScene resources, and change-aware refresh signatures.
+- **scripts/core/digital_world_cache.gd** — device-persistent career recovery, durable save outbox, generated-world snapshots, validated CDN asset downloads, and change-aware runtime refresh signatures. Authored TSCN files load directly through Godot's ResourceLoader.
 - **scripts/world/company_campus.gd** — campus world, first-person controls, career HUD, and in-phone app system.
 - **scripts/world/digitalworld_staff_market.gd** — staff recruitment and management scenes.
 - **scripts/digitalworld_research_manager.gd** — project funding, research staffing, engineering-work progress, and technical validation records.
@@ -60,7 +60,9 @@ Players create an account or sign in using email and password, or use Google sig
 
 ## Smart caching and refresh
 
-Digital World stores generated Phone, Processor, Camera, OS, Staff, and Company Campus scenes as compressed PackedScene snapshots in private device storage. These snapshots survive app closure and relaunch. A normal launch restores the saved scene tree; it does not rerun the original geometry, 3D-world, screen-layout, icon-library, or clock-style generation. The live campus Node tree may be released when the player returns to the landing page to protect low-memory Android devices, but its saved scene is restored on Continue rather than rebuilt.
+Digital World stores genuinely generated Processor, Camera, OS, Staff, and Company Campus scenes as compressed PackedScene snapshots in private device storage. These snapshots survive app closure and relaunch. A normal launch restores those generated scene trees rather than repeating their original geometry or world construction. The live campus Node tree may be released when the player returns to the landing page to protect low-memory Android devices, but its saved scene is restored on Continue rather than rebuilt.
+
+The Phone Creation Worksite is not a generated-scene snapshot. Its fixed interface hierarchy, reusable feature panels, and preview rig are authored in TSCN files and loaded directly through Godot's ResourceLoader. Runtime code connects signals, applies current research and selection data, prepares the live phone preview, and instantiates the relevant authored panel when a wizard step is entered. The active panel is released when the player leaves that step; no navigation panel-instance cache is retained. Legacy per-career Phone Worksite snapshots from older builds are removed during Worksite preparation and are never written again.
 
 Generated-scene signatures describe structural layout and schema only. Career values such as research levels, branding, staff records, land ownership, upgrades, construction schedules, and game dates are refreshed separately. Refresh signatures persist across app restarts, so unchanged values are skipped. Changed values update only their owning controls, staff data panels, or construction managers. A legacy snapshot can migrate from its old data-dependent signature when its structural cache version still matches; a real structural/schema change still requires a new snapshot.
 
