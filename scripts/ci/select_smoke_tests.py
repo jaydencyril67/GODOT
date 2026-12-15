@@ -492,7 +492,7 @@ def run_self_tests() -> None:
                 "scenes/staff_worksites_layer.tscn",
                 "scripts/tests/staff_worksites_smoke.gd",
             ],
-            {"staff-worksites-smoke"},
+            {"staff-worksites-smoke", "smart-cache-manager-smoke"},
         ),
         (
             ["scripts/tests/digital_world_cache_smoke.gd"],
