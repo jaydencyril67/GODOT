@@ -59,7 +59,6 @@ const PhoneWorksiteGlassButtonReflectionScene: PackedScene = preload("res://scen
 const PhoneWorksiteScreenTechGlassReflectionScene: PackedScene = preload("res://scenes/phone_worksite_screen_tech_glass_reflection.tscn")
 const PhoneWorksiteDeviceColorSpectrumScene: PackedScene = preload("res://scenes/phone_worksite_device_color_spectrum.tscn")
 const PhoneWorksiteDeviceHueBarScene: PackedScene = preload("res://scenes/phone_worksite_device_hue_bar.tscn")
-const PhoneWorksitePreviewWorldScene: PackedScene = preload("res://scenes/phone_worksite_preview_world.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -797,9 +796,9 @@ func _build_preview_world_batched() -> void:
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	var preview_viewport := preview_container.get_node_or_null("PhonePreviewViewport") as SubViewport
 	if not is_instance_valid(preview_viewport):
-		preview_viewport = await _get_preview_viewport_batched()
-		preview_viewport.name = "PhonePreviewViewport"
-		preview_container.add_child(preview_viewport)
+		push_error("Phone Creation Worksite scene is missing its authored PhonePreviewViewport child.")
+		return
+	await _configure_preview_viewport_batched(preview_viewport)
 	if is_instance_valid(preview_camera):
 		preview_camera.look_at_from_position(Vector3(0.0, 0.0, 4.6), Vector3.ZERO, Vector3.UP)
 	worksite_nested_color_view_opened.connect(_on_nested_color_view_opened)
@@ -4042,9 +4041,10 @@ func _make_glass_panel(fill_color: Color) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
 
-func _get_preview_viewport_batched() -> SubViewport:
-	var viewport := PhoneWorksitePreviewWorldScene.instantiate() as SubViewport
-	viewport.name = "PhonePreviewViewport"
+func _configure_preview_viewport_batched(viewport: SubViewport) -> void:
+	if not is_instance_valid(viewport):
+		push_error("Phone Creation Worksite received an invalid authored preview viewport.")
+		return
 	# The preview rig and its fixed node hierarchy are authored in the scene.
 	# Only the selected device geometry and material data are generated here.
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
@@ -4107,7 +4107,6 @@ func _get_preview_viewport_batched() -> SubViewport:
 	preview_camera.look_at_from_position(Vector3(0.0, 0.0, 4.6), Vector3.ZERO, Vector3.UP)
 	startup_progress.emit("Building Phone Creation preview", 100.0)
 	await get_tree().process_frame
-	return viewport
 
 func _add_tool_button(parent: GridContainer, feature_name: String) -> void:
 	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button

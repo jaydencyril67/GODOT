@@ -130,6 +130,11 @@ func _run_test() -> void:
 		_fail("Phone Creation Worksite is missing its scene-authored preview container.")
 		worksite.free()
 		return
+	var authored_preview_viewport := authored_preview.get_node_or_null("PhonePreviewViewport") as SubViewport
+	if authored_preview_viewport == null:
+		_fail("Phone Creation Worksite main TSCN must own the PhonePreviewViewport child.")
+		worksite.free()
+		return
 
 	# Match production: defer the initial build while the campus loading
 	# overlay is displayed, with the 3D root hidden and processing disabled.
@@ -149,8 +154,8 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	var live_preview_viewport := authored_preview.get_node_or_null("PhonePreviewViewport") as SubViewport
-	if live_preview_viewport == null:
-		_fail("Phone Creation Worksite did not mount its dynamic SubViewport into the authored container.")
+	if live_preview_viewport == null or live_preview_viewport != authored_preview_viewport:
+		_fail("Phone Creation Worksite replaced or lost its scene-authored preview viewport.")
 		worksite.free()
 		return
 
