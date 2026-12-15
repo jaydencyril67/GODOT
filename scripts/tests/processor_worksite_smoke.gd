@@ -72,6 +72,22 @@ func _run_processor_worksite_test() -> void:
 			_fail("Processor preview Sky resource does not use the authored 128px radiance budget.")
 			worksite.free()
 			return
+	if authored_preview_camera != null and (not is_equal_approx(authored_preview_camera.fov, 36.0) or authored_preview_camera.position.distance_to(Vector3(0.0, 2.45, 6.0)) > 0.001):
+		_fail("Processor preview camera lens and position must remain authored in the TSCN.")
+		worksite.free()
+		return
+	if authored_preview_key_light != null and (not is_equal_approx(authored_preview_key_light.light_energy, 1.2) or authored_preview_key_light.shadow_enabled):
+		_fail("Processor preview key light settings must remain authored in the TSCN.")
+		worksite.free()
+		return
+	if authored_preview_rim_light != null and (not is_equal_approx(authored_preview_rim_light.light_energy, 0.78) or authored_preview_rim_light.shadow_enabled):
+		_fail("Processor preview rim light settings must remain authored in the TSCN.")
+		worksite.free()
+		return
+	if authored_preview_fill_light != null and (not is_equal_approx(authored_preview_fill_light.light_energy, 0.38) or not is_equal_approx(authored_preview_fill_light.omni_range, 8.0)):
+		_fail("Processor preview fill light settings must remain authored in the TSCN.")
+		worksite.free()
+		return
 	if authored_interface == null or authored_selection == null or authored_cpu_slider == null or authored_gradient_panel == null or authored_preview_viewport == null or authored_preview_environment == null or authored_preview_world == null or authored_preview_camera == null or authored_preview_key_light == null or authored_preview_rim_light == null or authored_preview_fill_light == null or authored_selection.get_child_count() != 8 or authored_preview_world.get_child_count() != 4:
 		_fail("Processor Worksite fixed UI and preview rig must be authored in the PackedScene.")
 		worksite.free()
