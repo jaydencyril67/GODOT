@@ -14,6 +14,23 @@ func _run_checks() -> void:
 		quit(1)
 		return
 	root.add_child(landing)
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var cache_source := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	if game_source.contains('preload("res://scenes/') or not game_source.contains("ResourceLoader.CACHE_MODE_IGNORE"):
+		_fail("Authored TSCN resources must load directly without scene preloads or shared-cache reuse.")
+		landing.queue_free()
+		quit(1)
+		return
+	if not game_source.contains('if scope != "company-campus"') or not cache_source.contains('path.get_extension().to_lower() == "tscn"'):
+		_fail("SmartCache must exclude authored TSCN resources and generated snapshots.")
+		landing.queue_free()
+		quit(1)
+		return
+	if cache_source.contains('GENERATED_SCENE_ROOT + "/" + index_key + ".tscn"'):
+		_fail("Runtime generated-scene persistence must not write TSCN files.")
+		landing.queue_free()
+		quit(1)
+		return
 	await process_frame
 	for path in [
 		"Frame/Content/TopBar/BackButton",
