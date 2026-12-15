@@ -9243,18 +9243,15 @@ func _show_power_volume_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	# The authored power/volume scene owns the complete fixed panel hierarchy.
+	# Runtime code only binds current values, styles, and behaviour to its nodes.
+	active_feature_panel = PhoneWorksitePowerVolumeLayoutScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "PowerVolumeControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_theme_constant_override("separation", 12)
 	right_tools_content.add_child(active_feature_panel)
 
-	var power_layout := PhoneWorksitePowerVolumeLayoutScene.instantiate() as VBoxContainer
-	power_layout.name = "PowerVolumeLayout"
-	power_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	power_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.add_child(power_layout)
+	var power_layout := active_feature_panel
 	var title := power_layout.get_node("Title") as Label
 	_apply_research_typography(title, 20)
 	title.add_theme_color_override("font_color", Color("#D3AA6B"))
