@@ -9588,7 +9588,7 @@ func _on_home_button_enablement_toggled(enabled: bool) -> void:
 	_refresh_phone_home_button()
 	if home_button_type == "On-screen":
 		_refresh_phone_screen()
-	var toggle := active_feature_panel.get_node_or_null("HomeButtonEnablementRowCenter/HomeButtonEnablementRow/HomeButtonEnablement") if is_instance_valid(active_feature_panel) else null
+	var toggle := active_feature_panel.get_node_or_null("HomeButtonEnablementRowCenter/Row/HomeButtonEnablement") if is_instance_valid(active_feature_panel) else null
 	if is_instance_valid(toggle):
 		toggle.text = "✓" if enabled else ""
 	_refresh_home_button_controls()
