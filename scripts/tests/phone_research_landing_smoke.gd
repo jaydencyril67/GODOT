@@ -36,6 +36,28 @@ func _run_checks() -> void:
 		landing.queue_free()
 		quit(1)
 		return
+	var runtime_scene_consumers := [
+		"res://scripts/digitalworld_game.gd",
+		"res://scripts/lock_screen_designer.gd",
+		"res://scripts/project_dashboard.gd",
+		"res://scripts/world/ground_construction_manager.gd",
+		"res://scripts/world/fence_construction_manager.gd",
+		"res://scripts/world/construction_skeleton_engine.gd",
+		"res://scripts/world/campus_building_construction_manager.gd",
+		"res://scripts/world/owned_plot_gate_construction_manager.gd"
+	]
+	for script_path in runtime_scene_consumers:
+		var script_source := FileAccess.get_file_as_string(script_path)
+		if script_source.contains('preload("res://scenes/'):
+			_fail("Runtime scene consumer still preloads an authored TSCN: " + script_path)
+			landing.queue_free()
+			quit(1)
+			return
+	if not FileAccess.file_exists("res://scripts/core/authored_scene_loader.gd"):
+		_fail("The shared uncached authored-scene loader is missing.")
+		landing.queue_free()
+		quit(1)
+		return
 	await process_frame
 	for path in [
 		"Frame/Content/TopBar/BackButton",
