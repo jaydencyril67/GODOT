@@ -22,6 +22,10 @@ const PhoneWorksiteSoftwareSummaryContentScene: PackedScene = preload("res://sce
 const PhoneWorksiteSoftwareSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_software_specification_entry.tscn")
 const PhoneWorksiteSideButtonConfigurationScene: PackedScene = preload("res://scenes/phone_worksite_side_button_configuration.tscn")
 const PhoneWorksiteCameraMPSliderCardScene: PackedScene = preload("res://scenes/phone_worksite_camera_mp_slider_card.tscn")
+const PhoneWorksiteBackDesignControlsScene: PackedScene = preload("res://scenes/phone_worksite_back_design_controls.tscn")
+const PhoneWorksiteChargerPageHeaderScene: PackedScene = preload("res://scenes/phone_worksite_charger_page_header.tscn")
+const PhoneWorksiteChargerPowerSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_charger_power_slider_row.tscn")
+const PhoneWorksiteChargerOptionButtonScene: PackedScene = preload("res://scenes/phone_worksite_charger_option_button.tscn")
 
 
 func _initialize() -> void:
@@ -233,6 +237,34 @@ func _run_test() -> void:
 		_fail("Phone Worksite camera megapixel slider-card scene is incomplete.")
 		worksite.free()
 		return
+	var back_design_layout := PhoneWorksiteBackDesignControlsScene.instantiate() as VBoxContainer
+	if back_design_layout == null or back_design_layout.get_node_or_null("EditorLayout/BackDesignTopControls/BackDesignModeSize") == null or back_design_layout.get_node_or_null("EditorLayout/BackDesignRoundingSection/Slider") == null or back_design_layout.get_node_or_null("EditorLayout/BackDesignPadWithManagement/PadCenter/PadShell/PadGrid") == null:
+		_fail("Phone Worksite back-design scene is missing its authored editor hierarchy.")
+		worksite.free()
+		return
+	back_design_layout.free()
+
+	var charger_header := PhoneWorksiteChargerPageHeaderScene.instantiate() as HBoxContainer
+	if charger_header == null or charger_header.get_node_or_null("BackButton") == null or charger_header.get_node_or_null("Title") == null:
+		_fail("Phone Worksite charger settings header scene is incomplete.")
+		worksite.free()
+		return
+	charger_header.free()
+
+	var charger_power_row := PhoneWorksiteChargerPowerSliderRowScene.instantiate() as HBoxContainer
+	if charger_power_row == null or charger_power_row.get_node_or_null("Minimum") == null or charger_power_row.get_node_or_null("Slider") == null or charger_power_row.get_node_or_null("Maximum") == null:
+		_fail("Phone Worksite charger power-slider row scene is incomplete.")
+		worksite.free()
+		return
+	charger_power_row.free()
+
+	var charger_option := PhoneWorksiteChargerOptionButtonScene.instantiate() as Button
+	if charger_option == null or charger_option.custom_minimum_size.y < 48.0:
+		_fail("Phone Worksite charger option-button scene is incomplete.")
+		worksite.free()
+		return
+	charger_option.free()
+
 	camera_mp_layout.free()
 	sensor_layout.free()
 

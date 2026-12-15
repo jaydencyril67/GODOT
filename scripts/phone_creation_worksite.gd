@@ -25,6 +25,10 @@ const PhoneWorksiteSoftwareSummaryContentScene: PackedScene = preload("res://sce
 const PhoneWorksiteSoftwareSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_software_specification_entry.tscn")
 const PhoneWorksiteSideButtonConfigurationScene: PackedScene = preload("res://scenes/phone_worksite_side_button_configuration.tscn")
 const PhoneWorksiteCameraMPSliderCardScene: PackedScene = preload("res://scenes/phone_worksite_camera_mp_slider_card.tscn")
+const PhoneWorksiteChargerOptionButtonScene: PackedScene = preload("res://scenes/phone_worksite_charger_option_button.tscn")
+const PhoneWorksiteChargerPowerSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_charger_power_slider_row.tscn")
+const PhoneWorksiteChargerPageHeaderScene: PackedScene = preload("res://scenes/phone_worksite_charger_page_header.tscn")
+const PhoneWorksiteBackDesignControlsScene: PackedScene = preload("res://scenes/phone_worksite_back_design_controls.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -2163,10 +2167,10 @@ func _show_worksite_phone_case_design_controls() -> void:
 func _open_worksite_phone_case_color_controls() -> void:
 	_show_device_color_controls(false, true)
 
+
 func _show_worksite_charger_controls(page: String = "HOME") -> void:
 	if not is_instance_valid(selection_stack):
 		return
-
 	var normalized_page := page.to_upper()
 	if charger_research_level <= 0:
 		normalized_page = "HOME"
@@ -2175,17 +2179,14 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 		return
 	if not ["HOME", "PLUG", "CABLE", "POWER"].has(normalized_page):
 		normalized_page = "HOME"
-
 	var previous_panel := self.get("active_feature_panel") as Control
 	if is_instance_valid(previous_panel):
 		var previous_parent := previous_panel.get_parent()
 		if is_instance_valid(previous_parent):
 			previous_parent.remove_child(previous_panel)
 		previous_panel.queue_free()
-
 	self.set("charger_controls_page", normalized_page)
 	self.set("charger_color_mode", false)
-
 	var panel := PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
 	panel.name = "WorksiteChargerControls_" + normalized_page
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2193,7 +2194,6 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 	panel.add_theme_constant_override("separation", 8)
 	self.set("active_feature_panel", panel)
 	selection_stack.add_child(panel)
-
 	if charger_research_level <= 0:
 		var locked_heading := _label("CHARGER", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
 		locked_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2205,43 +2205,30 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 		return
 
 	if normalized_page != "HOME":
-		var header := HBoxContainer.new()
-		header.add_theme_constant_override("separation", 8)
-		panel.add_child(header)
-
-		var back_button := Button.new()
+		var header := PhoneWorksiteChargerPageHeaderScene.instantiate() as HBoxContainer
+		var back_button := header.get_node("BackButton") as Button
 		back_button.name = "ChargerSettingsBack"
-		back_button.text = "‹"
-		back_button.custom_minimum_size = Vector2(42, 40)
-		back_button.focus_mode = Control.FOCUS_NONE
 		_style_button(back_button, false)
 		back_button.add_theme_font_size_override("font_size", 24)
 		back_button.pressed.connect(_show_worksite_charger_controls.bind("HOME"))
-		header.add_child(back_button)
-
-		var page_title := _label("CHARGER " + normalized_page, 17, Color("#D3AA6B"))
+		var page_title := header.get_node("Title") as Label
+		page_title.text = "CHARGER " + normalized_page
+		page_title.add_theme_font_size_override("font_size", 17)
+		page_title.add_theme_color_override("font_color", Color("#D3AA6B"))
 		page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		page_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		header.add_child(page_title)
-
+		page_title.vertical_alignment = Control.VERTICAL_ALIGNMENT_CENTER
+		panel.add_child(header)
 		match normalized_page:
 			"PLUG":
 				var plug_heading := _label("WALL PLUG STANDARD", 14, Color("#C58A3A"))
 				panel.add_child(plug_heading)
 				for plug_name in ["UK", "EU", "US", "Universal"]:
-					var plug_button := Button.new()
-					plug_button.name = "ChargerPlug_" + plug_name
-					plug_button.text = plug_name + ("   ✓ SELECTED" if str(self.get("charger_plug_type")) == plug_name else "")
-					plug_button.custom_minimum_size = Vector2(0, 48)
-					plug_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-					plug_button.focus_mode = Control.FOCUS_NONE
-					_style_button(plug_button, str(self.get("charger_plug_type")) == plug_name)
-					plug_button.pressed.connect(Callable(self, "_on_charger_plug_selected").bind(plug_name))
+					var selected := str(self.get("charger_plug_type")) == plug_name
+					var plug_button := _create_phone_worksite_charger_option_button("ChargerPlug_" + plug_name, plug_name + ("   ✓ SELECTED" if selected else ""), selected, Callable(self, "_on_charger_plug_selected").bind(plug_name))
 					panel.add_child(plug_button)
 				var plug_note := _label("Changes the physical wall-pin layout on the 3D adapter.", 12, Color("#B8AFA2"))
 				plug_note.autowrap_mode = TextServer.AUTOWRAP_WORD
 				panel.add_child(plug_note)
-
 			"CABLE":
 				var cable_heading := _label("PHYSICAL CHARGING CABLE", 14, Color("#C58A3A"))
 				panel.add_child(cable_heading)
@@ -2251,37 +2238,22 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 					panel.add_child(cable_locked_note)
 					_add_charger_research_button(panel, "ChargerCableResearchButton", "RESEARCH", 360.0)
 				else:
-					_add_worksite_charger_toggle(
-						panel,
-						"ENABLE PHYSICAL CABLE",
-						"charger_cable_enabled",
-						"_on_charger_cable_enabled_toggled",
-					"EnableChargingCableModel"
-					)
+					_add_worksite_charger_toggle(panel, "ENABLE PHYSICAL CABLE", "charger_cable_enabled", "_on_charger_cable_enabled_toggled", "EnableChargingCableModel")
 					var compatible_cable_options: Array = self.call("_charger_cable_options_for_phone")
 					for cable_name_value in compatible_cable_options:
 						var cable_name := str(cable_name_value)
-						var cable_button := Button.new()
-						cable_button.name = "ChargerCable_" + cable_name.replace(" ", "").replace("-", "")
-						cable_button.text = cable_name + ("   ✓ SELECTED" if str(self.get("charger_cable_type")) == cable_name else "")
-						cable_button.custom_minimum_size = Vector2(0, 48)
-						cable_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-						cable_button.focus_mode = Control.FOCUS_NONE
-						_style_button(cable_button, str(self.get("charger_cable_type")) == cable_name)
-						cable_button.pressed.connect(Callable(self, "_on_charger_cable_selected").bind(cable_name))
+						var selected := str(self.get("charger_cable_type")) == cable_name
+						var cable_button := _create_phone_worksite_charger_option_button("ChargerCable_" + cable_name.replace(" ", "").replace("-", ""), cable_name + ("   ✓ SELECTED" if selected else ""), selected, Callable(self, "_on_charger_cable_selected").bind(cable_name))
 						panel.add_child(cable_button)
-
 					var cable_note_text := "A short U-shaped cable with a phone-side connector that matches the selected charging port."
 					if str(self.get("charge_port_type")) == "None":
 						cable_note_text = "Choose a phone charging port first. Compatible cable connectors will appear automatically."
 					var cable_note := _label(cable_note_text, 12, Color("#B8AFA2"))
 					cable_note.autowrap_mode = TextServer.AUTOWRAP_WORD
 					panel.add_child(cable_note)
-
 			"POWER":
 				var wattage_heading := _label("OUTPUT POWER", 14, Color("#C58A3A"))
 				panel.add_child(wattage_heading)
-
 				var available_wattage_maximum := maxi(2, _get_charger_wattage_maximum())
 				charger_wattage = clampi(charger_wattage, 2, available_wattage_maximum)
 				var wattage_value := _label("%d W" % charger_wattage, 32, Color("#ffffff"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -2292,38 +2264,22 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 				var wattage_range := _label("2W — %dW · INDEPENDENT ADAPTER OUTPUT" % available_wattage_maximum, 11, Color("#B8AFA2"), HORIZONTAL_ALIGNMENT_CENTER)
 				wattage_range.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				panel.add_child(wattage_range)
-
-				var slider_row := HBoxContainer.new()
+				var slider_row := PhoneWorksiteChargerPowerSliderRowScene.instantiate() as HBoxContainer
 				slider_row.name = "ChargerWattageVerticalSliderRow"
-				slider_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				slider_row.alignment = BoxContainer.ALIGNMENT_CENTER
-				slider_row.add_theme_constant_override("separation", 12)
-				panel.add_child(slider_row)
-
-				var minimum := _label("2W", 12, Color("#B8AFA2"))
-				minimum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				slider_row.add_child(minimum)
-
-				var wattage_slider := VSlider.new()
+				var minimum := slider_row.get_node("Minimum") as Label
+				minimum.text = "2W"
+				var wattage_slider := slider_row.get_node("Slider") as VSlider
 				wattage_slider.name = "ChargerOutputVerticalSlider"
 				wattage_slider.min_value = 2
 				wattage_slider.max_value = available_wattage_maximum
 				wattage_slider.step = 1
 				wattage_slider.value = clampi(int(self.get("charger_wattage")), 2, available_wattage_maximum)
-				wattage_slider.custom_minimum_size = Vector2(52, 245)
-				wattage_slider.size_flags_vertical = Control.SIZE_EXPAND_FILL
-				wattage_slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				wattage_slider.focus_mode = Control.FOCUS_NONE
-				wattage_slider.tick_count = 0
 				wattage_slider.value_changed.connect(Callable(self, "_on_charger_wattage_changed"))
 				self.call("_style_custom_slider", wattage_slider)
-				slider_row.add_child(wattage_slider)
 				self.set("charger_wattage_slider", wattage_slider)
-
-				var maximum := _label("%dW" % available_wattage_maximum, 12, Color("#B8AFA2"))
-				maximum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				slider_row.add_child(maximum)
-
+				var maximum := slider_row.get_node("Maximum") as Label
+				maximum.text = "%dW" % available_wattage_maximum
+				panel.add_child(slider_row)
 				if charger_research_level < 2:
 					var cable_requirement := _label("Research the physical charging cable before beginning Charger Wattage upgrades.", 12, Color("#B8AFA2"))
 					cable_requirement.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -2337,80 +2293,28 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 				else:
 					var maximum_note := _label("MAXIMUM CHARGER OUTPUT POWER UNLOCKED", 12, Color("#C58A3A"), HORIZONTAL_ALIGNMENT_CENTER)
 					panel.add_child(maximum_note)
-
 	else:
 		var heading := _label("CHARGER ADAPTER", 20, Color("#D3AA6B"), HORIZONTAL_ALIGNMENT_CENTER)
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.add_child(heading)
-
 		var description := _label("Configure the adapter, cable and output power. Drag the centre preview to inspect the product from every angle.", 12, Color("#E5E0D6"))
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD
 		panel.add_child(description)
-
-		_add_worksite_charger_toggle(
-			panel,
-			"ENABLE CHARGER MODEL",
-			"charger_enabled",
-			"_on_charger_enabled_toggled",
-			"EnableChargerPreview"
-		)
+		_add_worksite_charger_toggle(panel, "ENABLE CHARGER MODEL", "charger_enabled", "_on_charger_enabled_toggled", "EnableChargerPreview")
 		if charger_research_level >= 2:
-			_add_worksite_charger_toggle(
-				panel,
-				"ENABLE PHYSICAL CABLE",
-				"charger_cable_enabled",
-				"_on_charger_cable_enabled_toggled",
-				"EnableChargingCableModelHome"
-			)
+			_add_worksite_charger_toggle(panel, "ENABLE PHYSICAL CABLE", "charger_cable_enabled", "_on_charger_cable_enabled_toggled", "EnableChargingCableModelHome")
 		else:
 			_add_charger_research_button(panel, "ChargerCableResearchButton", "RESEARCH", 56.0)
-
-		var plug_option := Button.new()
-		plug_option.name = "OpenChargerPlugSettings"
-		plug_option.text = "PLUG STANDARD     ›     " + str(self.get("charger_plug_type"))
-		plug_option.custom_minimum_size = Vector2(0, 48)
-		plug_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		plug_option.focus_mode = Control.FOCUS_NONE
-		_style_button(plug_option, false)
-		plug_option.pressed.connect(_show_worksite_charger_controls.bind("PLUG"))
+		var plug_option := _create_phone_worksite_charger_option_button("OpenChargerPlugSettings", "PLUG STANDARD     ›     " + str(self.get("charger_plug_type")), false, _show_worksite_charger_controls.bind("PLUG"))
 		panel.add_child(plug_option)
-
 		if charger_research_level >= 2:
-			var cable_option := Button.new()
-			cable_option.name = "OpenChargerCableSettings"
-			cable_option.text = "CABLE TYPE     ›     " + str(self.get("charger_cable_type"))
-			cable_option.custom_minimum_size = Vector2(0, 48)
-			cable_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cable_option.focus_mode = Control.FOCUS_NONE
-			_style_button(cable_option, false)
-			cable_option.pressed.connect(_show_worksite_charger_controls.bind("CABLE"))
+			var cable_option := _create_phone_worksite_charger_option_button("OpenChargerCableSettings", "CABLE TYPE     ›     " + str(self.get("charger_cable_type")), false, _show_worksite_charger_controls.bind("CABLE"))
 			panel.add_child(cable_option)
-
-		var power_option := Button.new()
-		power_option.name = "OpenChargerPowerSettings"
-		power_option.text = "OUTPUT POWER     ›     %d W" % int(self.get("charger_wattage"))
-		power_option.custom_minimum_size = Vector2(0, 48)
-		power_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		power_option.focus_mode = Control.FOCUS_NONE
-		_style_button(power_option, false)
-		power_option.pressed.connect(_show_worksite_charger_controls.bind("POWER"))
+		var power_option := _create_phone_worksite_charger_option_button("OpenChargerPowerSettings", "OUTPUT POWER     ›     %d W" % int(self.get("charger_wattage")), false, _show_worksite_charger_controls.bind("POWER"))
 		panel.add_child(power_option)
-
-		var color_option := Button.new()
-		color_option.name = "OpenChargerFinishSettings"
-		color_option.text = "ADAPTER COLOUR     ›     #" + Color(self.get("charger_body_color")).to_html(false).to_upper()
-		color_option.custom_minimum_size = Vector2(0, 48)
-		color_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		color_option.focus_mode = Control.FOCUS_NONE
-		_style_button(color_option, true)
-		color_option.pressed.connect(_open_worksite_charger_color_controls)
+		var color_option := _create_phone_worksite_charger_option_button("OpenChargerFinishSettings", "ADAPTER COLOUR     ›     #" + Color(self.get("charger_body_color")).to_html(false).to_upper(), true, _open_worksite_charger_color_controls)
 		panel.add_child(color_option)
-
 	step_panels[30] = panel
-
-
-
-
 
 func _show_worksite_power_bank_controls() -> void:
 	if not is_instance_valid(selection_stack):
@@ -2807,6 +2711,14 @@ func _add_worksite_charger_toggle(
 
 func _add_charger_research_button(parent: Control, button_name: String, button_text: String = "RESEARCH", center_height: float = 360.0) -> void:
 	_create_phone_worksite_centered_action_button(parent, button_name + "Center", button_name, button_text, center_height, Vector2(0, 48), true, true, Callable(self, "_emit_phone_worksite_research_requested"))
+func _create_phone_worksite_charger_option_button(button_name: String, button_text: String, selected: bool, callback: Callable) -> Button:
+	var button := PhoneWorksiteChargerOptionButtonScene.instantiate() as Button
+	button.name = button_name
+	button.text = button_text
+	_style_button(button, selected)
+	button.pressed.connect(callback)
+	return button
+
 func _open_worksite_charger_color_controls() -> void:
 	_show_device_color_controls(false, false, true)
 	var color_panel := active_feature_panel
@@ -5250,9 +5162,9 @@ func _on_device_body_color_changed(color: Color) -> void:
 		_refresh_back_design_boxes()
 		_refresh_phone_side_buttons()
 
+
 func _show_back_design_controls() -> void:
 	back_design_color_mode = false
-
 	var panel_host := active_feature_panel.get_parent() as Control if is_instance_valid(active_feature_panel) else right_tools_content
 	if not is_instance_valid(panel_host):
 		panel_host = right_tools_content
@@ -5269,128 +5181,84 @@ func _show_back_design_controls() -> void:
 	var tight := viewport_size.y < 560.0 or viewport_size.x < 520.0
 	var control_height := 40.0 if tight else 44.0
 	var button_font_size := 12 if tight else 13
-
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteBackDesignControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "BackDesignControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	active_feature_panel.add_theme_constant_override("separation", 7 if tight else 9)
 	panel_host.add_child(active_feature_panel)
 
+	var heading := active_feature_panel.get_node("Heading") as Label
+	_apply_research_typography(heading, 16)
+	heading.add_theme_color_override("font_color", Color("#E5E0D6"))
+	var editor_layout := active_feature_panel.get_node("EditorLayout") as VBoxContainer
 	if back_raised_design_research_level <= 0:
 		back_design_selection_button = null
 		back_design_size_label = null
 		back_design_border_label = null
 		back_design_border_slider = null
 		back_design_capacity_label = null
-		var locked_heading := _make_label("BACK RAISED DESIGN", 16, Color("#E5E0D6"))
-		locked_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		active_feature_panel.add_child(locked_heading)
+		editor_layout.visible = false
 		_create_phone_worksite_centered_action_button(active_feature_panel, "BackRaisedDesignResearchControlsCenter", "BackRaisedDesignResearchButton", "RESEARCH", 360.0, Vector2(0, 48 if not tight else 44), true, true, Callable(self, "_request_back_raised_design_research"), "", button_font_size)
 		return
-
-	var heading := _make_label("BACK DESIGN", 16, Color("#E5E0D6"))
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(heading)
-
-	# Match the Rare Camera hierarchy: mode tabs first, then selector,
-	# horizontal adjustment, and the controller with Add/Remove flanking it.
-	var top_controls := HBoxContainer.new()
-	top_controls.name = "BackDesignTopControls"
-	top_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_controls.add_theme_constant_override("separation", 6)
-	active_feature_panel.add_child(top_controls)
-
+	var top_controls := editor_layout.get_node("BackDesignTopControls") as HBoxContainer
 	for mode in ["SIZE", "MOVE"]:
-		var mode_button := Button.new()
-		mode_button.name = "BackDesignMode%s" % mode.capitalize()
-		mode_button.text = mode
+		var mode_button := top_controls.get_node("BackDesignMode" + mode.capitalize()) as Button
 		mode_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-		mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mode_button.focus_mode = Control.FOCUS_NONE
 		_apply_research_typography(mode_button, button_font_size)
 		_style_back_design_button(mode_button, back_design_mode == mode)
 		mode_button.pressed.connect(_set_back_design_mode.bind(mode))
-		top_controls.add_child(mode_button)
-
-	var color_button := Button.new()
-	color_button.name = "BackDesignColorButton"
-	color_button.text = "COLOR"
+	var color_button := top_controls.get_node("BackDesignColorButton") as Button
 	color_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-	color_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_button.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(color_button, button_font_size)
 	_style_back_design_button(color_button, false)
 	color_button.pressed.connect(_show_device_color_controls.bind(true))
-	top_controls.add_child(color_button)
-
-	var research_button := Button.new()
-	research_button.name = "BackDesignResearchButton"
+	var research_button := top_controls.get_node("BackDesignResearchButton") as Button
 	research_button.text = "RESEARCH" if back_raised_design_research_level < ResearchManagerScript.BACK_RAISED_DESIGN_MAX_BOXES else "MAX 20"
 	research_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
-	research_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	research_button.focus_mode = Control.FOCUS_NONE
 	research_button.disabled = back_raised_design_research_level >= ResearchManagerScript.BACK_RAISED_DESIGN_MAX_BOXES
 	research_button.tooltip_text = "Research to unlock more raised boxes, up to 20." if not research_button.disabled else "Maximum of 20 raised boxes unlocked."
 	_apply_research_typography(research_button, button_font_size)
 	_style_back_design_button(research_button, false)
 	research_button.pressed.connect(_request_back_raised_design_research)
-	top_controls.add_child(research_button)
 
-	back_design_selection_button = Button.new()
-	back_design_selection_button.name = "BackDesignBoxSelector"
+	back_design_selection_button = editor_layout.get_node("BackDesignBoxSelector") as Button
 	back_design_selection_button.text = "CHOOSE RAISED BOX  ▼"
 	back_design_selection_button.custom_minimum_size = Vector2(0, control_height)
-	back_design_selection_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back_design_selection_button.focus_mode = Control.FOCUS_NONE
 	_apply_research_typography(back_design_selection_button, button_font_size)
 	_style_back_design_button(back_design_selection_button, true)
 	back_design_selection_button.pressed.connect(_show_back_design_selection_controls)
-	active_feature_panel.add_child(back_design_selection_button)
 
-	back_design_capacity_label = _make_label("RAISED BOXES  0 / 1", 10, Color("#B8AFA2"))
-	back_design_capacity_label.name = "BackDesignCapacityLabel"
+	back_design_capacity_label = editor_layout.get_node("BackDesignCapacityLabel") as Label
+	_apply_research_typography(back_design_capacity_label, 10)
+	back_design_capacity_label.add_theme_color_override("font_color", Color("#B8AFA2"))
 	back_design_capacity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(back_design_capacity_label)
 
-	var rounding_section := VBoxContainer.new()
-	rounding_section.name = "BackDesignRoundingSection"
-	rounding_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rounding_section.add_theme_constant_override("separation", 3)
-	active_feature_panel.add_child(rounding_section)
-	var rounding_header := HBoxContainer.new()
-	rounding_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rounding_section.add_child(rounding_header)
-	var rounding_heading := _make_label("ROUND", 10, Color("#B8AFA2"))
-	rounding_header.add_child(rounding_heading)
-	back_design_border_label = _make_label("NO BOX SELECTED", 10, Color("#E5E0D6"))
+	var rounding_header := editor_layout.get_node("BackDesignRoundingSection/RoundingHeader") as HBoxContainer
+	var rounding_heading := rounding_header.get_node("Heading") as Label
+	back_design_border_label = rounding_header.get_node("Value") as Label
+	_apply_research_typography(rounding_heading, 10)
+	rounding_heading.add_theme_color_override("font_color", Color("#B8AFA2"))
+	_apply_research_typography(back_design_border_label, 10)
+	back_design_border_label.add_theme_color_override("font_color", Color("#E5E0D6"))
 	back_design_border_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back_design_border_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	rounding_header.add_child(back_design_border_label)
-
-	back_design_border_slider = HSlider.new()
-	back_design_border_slider.name = "BackDesignHorizontalRoundingSlider"
+	back_design_border_slider = editor_layout.get_node("BackDesignRoundingSection/Slider") as HSlider
 	back_design_border_slider.min_value = 0.0
 	back_design_border_slider.max_value = 0.45
 	back_design_border_slider.step = 0.01
 	back_design_border_slider.custom_minimum_size = Vector2(0, 24)
-	back_design_border_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back_design_border_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_back_design_slider(back_design_border_slider)
 	back_design_border_slider.value_changed.connect(_on_back_design_border_changed)
-	rounding_section.add_child(back_design_border_slider)
 
-	back_design_size_label = _make_label("ADD A BOX TO BEGIN", 10, Color("#E5E0D6"))
+	back_design_size_label = editor_layout.get_node("BackDesignSizeLabel") as Label
+	_apply_research_typography(back_design_size_label, 10)
+	back_design_size_label.add_theme_color_override("font_color", Color("#E5E0D6"))
 	back_design_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back_design_size_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	active_feature_panel.add_child(back_design_size_label)
 
-	var pad_control_row := PhoneWorksiteControlPadScene.instantiate() as HBoxContainer
-	pad_control_row.name = "BackDesignPadWithManagement"
-	pad_control_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pad_control_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var pad_control_row := editor_layout.get_node("BackDesignPadWithManagement") as HBoxContainer
 	pad_control_row.add_theme_constant_override("separation", 10 if not tight else 14)
-	active_feature_panel.add_child(pad_control_row)
 	_make_editor_icon_button(pad_control_row, "BackDesignAddButton", "+", "Add raised box", Callable(self, "_add_back_design_box"), 64.0 if not tight else 56.0, true)
 	var pad_center := pad_control_row.get_node("PadCenter") as CenterContainer
 	pad_center.name = "BackDesignDirectionControllerCenter"
@@ -5438,7 +5306,6 @@ func _show_back_design_controls() -> void:
 	_add_back_design_pad_spacer(pad)
 	_add_back_design_pad_button(pad, "↓" if not shrinking else "↑", Vector2i(0, -1))
 	_add_back_design_pad_spacer(pad)
-
 	_make_editor_icon_button(pad_control_row, "BackDesignRemoveButton", "−", "Remove selected box", Callable(self, "_remove_selected_back_design_box"), 64.0 if not tight else 56.0, false)
 	_refresh_back_design_panel()
 
