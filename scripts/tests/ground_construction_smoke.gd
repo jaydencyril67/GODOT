@@ -7,6 +7,7 @@ const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_su
 const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
 const CampusGroundBaseScene: PackedScene = preload("res://scenes/campus_ground_base.tscn")
 const CampusLandPlotScene: PackedScene = preload("res://scenes/campus_land_plot.tscn")
+const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GROUNDS := [
@@ -176,6 +177,18 @@ func _run_test() -> void:
 		_fail("Campus land plots must load their ground surface through the authored land-plot TSCN.")
 		return
 	campus_land_plot.free()
+
+	var campus_land_plots := CampusLandPlotsScene.instantiate() as Node3D
+	if not is_instance_valid(campus_land_plots) or campus_land_plots.get_child_count() != 32:
+		_fail("The authored campus land-plots scene must contain all 32 permanent plot instances.")
+		return
+	for plot_index in range(32):
+		var authored_section := campus_land_plots.get_node_or_null("Section_%02d" % (plot_index + 1)) as Node3D
+		var authored_ground := authored_section.get_node_or_null("Plot_Ground") as MeshInstance3D if is_instance_valid(authored_section) else null
+		if not is_instance_valid(authored_ground) or not (authored_ground.mesh is PlaneMesh):
+			_fail("Every authored campus section must contain its own Plot_Ground surface.")
+			return
+	campus_land_plots.free()
 
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()
