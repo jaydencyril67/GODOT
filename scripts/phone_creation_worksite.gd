@@ -2223,7 +2223,7 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 				var plug_heading := _label("WALL PLUG STANDARD", 14, Color("#C58A3A"))
 				panel.add_child(plug_heading)
 				for plug_name in ["UK", "EU", "US", "Universal"]:
-					var selected := str(self.get("charger_plug_type")) == plug_name
+					var selected: bool = str(self.get("charger_plug_type")) == str(plug_name)
 					var plug_button := _create_phone_worksite_charger_option_button("ChargerPlug_" + plug_name, plug_name + ("   ✓ SELECTED" if selected else ""), selected, Callable(self, "_on_charger_plug_selected").bind(plug_name))
 					panel.add_child(plug_button)
 				var plug_note := _label("Changes the physical wall-pin layout on the 3D adapter.", 12, Color("#B8AFA2"))
@@ -2242,7 +2242,7 @@ func _show_worksite_charger_controls(page: String = "HOME") -> void:
 					var compatible_cable_options: Array = self.call("_charger_cable_options_for_phone")
 					for cable_name_value in compatible_cable_options:
 						var cable_name := str(cable_name_value)
-						var selected := str(self.get("charger_cable_type")) == cable_name
+						var selected: bool = str(self.get("charger_cable_type")) == cable_name
 						var cable_button := _create_phone_worksite_charger_option_button("ChargerCable_" + cable_name.replace(" ", "").replace("-", ""), cable_name + ("   ✓ SELECTED" if selected else ""), selected, Callable(self, "_on_charger_cable_selected").bind(cable_name))
 						panel.add_child(cable_button)
 					var cable_note_text := "A short U-shaped cable with a phone-side connector that matches the selected charging port."
