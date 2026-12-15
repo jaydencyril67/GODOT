@@ -1,9 +1,11 @@
 extends Node3D
+
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
 ## Separate installation controller for player-owned plot entrance gates.
 ## It never edits the campus's locked/unowned property gates and has no machinery.
 
 const GateAssetsScript = preload("res://scripts/world/owned_plot_gate_assets.gd")
-const RealisticHumanScene: PackedScene = preload("res://scenes/realistic_human_character.tscn")
+const REALISTIC_HUMAN_SCENE_PATH := "res://scenes/realistic_human_character.tscn"
 const FenceWorkerActorScript = preload("res://scripts/world/fence_worker_actor.gd")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
@@ -679,7 +681,7 @@ func _begin_worker_loading() -> void:
 		set_meta("worker_asset_status", "worker_profiles_unavailable")
 		push_warning("[OwnedPlotGate] The shared construction worker profiles are incomplete.")
 		return
-	_worker_loader = RealisticHumanScene.instantiate() as Node3D
+	_worker_loader = AuthoredSceneLoader.instantiate_scene(REALISTIC_HUMAN_SCENE_PATH, "Realistic Worker Loader") as Node3D
 	if not is_instance_valid(_worker_loader):
 		_workers_failed = true
 		set_meta("worker_asset_status", "worker_asset_loader_unavailable")
