@@ -495,6 +495,20 @@ def run_self_tests() -> None:
             {"staff-worksites-smoke", "smart-cache-manager-smoke"},
         ),
         (
+            [
+                "scripts/world/digitalworld_staff_market.gd",
+                "scripts/world/staff_candidate_card.gd",
+                "scripts/world/staff_employee_card.gd",
+                "scenes/staff_market.tscn",
+                "scenes/staff_management.tscn",
+                "scenes/staff_candidate_card.tscn",
+                "scenes/staff_employee_card.tscn",
+                "scenes/staff_worksites_layer.tscn",
+                "scripts/tests/staff_worksites_smoke.gd",
+            ],
+            {"staff-worksites-smoke"},
+        ),
+        (
             ["scripts/tests/digital_world_cache_smoke.gd"],
             {"smart-cache-manager-smoke"},
         ),
