@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ResearchLandingScene: PackedScene = preload("res://scenes/phone_research.tscn")
+const RESEARCH_LANDING_SCENE_PATH := "res://scenes/phone_research.tscn"
 
 
 func _initialize() -> void:
@@ -8,7 +8,12 @@ func _initialize() -> void:
 
 
 func _run_checks() -> void:
-	var landing := ResearchLandingScene.instantiate() as Control
+	var landing_scene := ResourceLoader.load(RESEARCH_LANDING_SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+	if landing_scene == null:
+		_fail("Phone Research authored TSCN could not be loaded without caching.")
+		quit(1)
+		return
+	var landing := landing_scene.instantiate() as Control
 	if not is_instance_valid(landing):
 		_fail("Phone Research landing scene could not be instantiated.")
 		quit(1)
