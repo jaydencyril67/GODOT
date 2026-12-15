@@ -25,6 +25,11 @@ func _run_processor_worksite_test() -> void:
 			_fail("Processor Worksite runtime script contains forbidden scene caching/generation code: " + forbidden_token)
 			worksite.free()
 			return
+	var game_script_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if not game_script_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
+		_fail("Authored processor TSCN scenes must be loaded with deep resource-cache bypass.")
+		worksite.free()
+		return
 	var authored_interface := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
 	var authored_selection := worksite.find_child("ProcessorSelectionControls", true, false) as VBoxContainer
 	var authored_cpu_slider := worksite.find_child("ProcessorCpuCoreSlider", true, false) as HSlider
