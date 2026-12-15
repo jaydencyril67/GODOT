@@ -45,6 +45,7 @@ const OS_CREATION_WORKSITE_SCENE_PATH := "res://scenes/os_creation_worksite.tscn
 const PROCESSOR_CREATION_WORKSITE_SCENE_PATH := "res://scenes/processor_creation_worksite.tscn"
 const CAMERA_CREATION_WORKSITE_SCENE_PATH := "res://scenes/camera_creation_worksite.tscn"
 const RESEARCH_ALLOCATION_DASHBOARD_SCENE_PATH := "res://scenes/research_allocation_dashboard.tscn"
+const PhoneResearchLandingScene: PackedScene = preload("res://scenes/phone_research.tscn")
 const CAMERA_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/camera_research_dashboard.tscn"
 const PROCESSOR_RESEARCH_DASHBOARD_SCENE_PATH := "res://scenes/processor_research_dashboard.tscn"
 const PROJECT_DASHBOARD_SCENE_PATH := "res://scenes/project_dashboard.tscn"
@@ -4100,148 +4101,23 @@ void fragment() {
 func _show_research_scene() -> void:
 	current_screen = "research"
 
-	# Keep the generated campus resident but inactive behind this app.
-	# It is restored directly when the player returns to Home.
+	# The campus remains resident and inactive behind the authored Research UI.
 	var root := _new_screen()
 	root.name = "ResearchDevelopmentScreen"
 	root.modulate.a = 0.0
 
-	# Match the Create Product page: keep the photo visible and avoid a
-	# scrolling page or extra headings outside the research cards.
-	var vignette := ColorRect.new()
-	vignette.name = "ResearchDevelopmentVignette"
-	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vignette_shader := Shader.new()
-	vignette_shader.code = """
-shader_type canvas_item;
-void fragment() {
-	vec2 p = SCREEN_UV - vec2(0.5);
-	float edge = smoothstep(0.22, 0.88, length(p));
-	float top_shade = smoothstep(0.0, 0.75, SCREEN_UV.y) * 0.12;
-	COLOR = vec4(vec3(0.0), edge * 0.42 + top_shade);
-}
-"""
-	var vignette_material := ShaderMaterial.new()
-	vignette_material.shader = vignette_shader
-	vignette.material = vignette_material
-	root.add_child(vignette)
-
-	var viewport_size := get_viewport().get_visible_rect().size
-	var compact := viewport_size.x < 820.0 or viewport_size.y < 560.0
-	var margin_x := 14 if compact else 48
-	var margin_y := 12 if compact else 24
-	var frame := MarginContainer.new()
-	frame.name = "ResearchDevelopmentFrame"
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.add_theme_constant_override("margin_left", margin_x)
-	frame.add_theme_constant_override("margin_right", margin_x)
-	frame.add_theme_constant_override("margin_top", margin_y)
-	frame.add_theme_constant_override("margin_bottom", margin_y)
-	root.add_child(frame)
-
-	var page := VBoxContainer.new()
-	page.name = "ResearchDevelopmentContent"
-	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 10 if compact else 16)
-	frame.add_child(page)
-
-	var top_bar := HBoxContainer.new()
-	top_bar.name = "ResearchDevelopmentTopBar"
-	top_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.alignment = BoxContainer.ALIGNMENT_END
-	page.add_child(top_bar)
-
-	var back_button := _add_action_button(top_bar, "BACK  ‹", false, _return_home_from_research)
-	back_button.custom_minimum_size = Vector2(94 if compact else 124, 40 if compact else 48)
-	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_style_landing_command_button(back_button, false)
-	_apply_shared_page_typography(back_button, 13 if compact else 15)
-
-	var grid := GridContainer.new()
-	grid.name = "Research_Product_Grid"
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10 if compact else 18)
-	grid.add_theme_constant_override("v_separation", 10 if compact else 18)
-	page.add_child(grid)
-
-	var horizontal_page_width := maxf(0.0, viewport_size.x - float(margin_x * 2))
-	var card_width := maxf(1.0, (horizontal_page_width - (10.0 if compact else 18.0)) * 0.5)
-	var available_grid_height := viewport_size.y - float(margin_y * 2) - (40.0 if compact else 48.0) - (10.0 if compact else 16.0) - (10.0 if compact else 18.0)
-	var card_height := maxf(108.0 if compact else 170.0, available_grid_height * 0.5)
-	var categories := [
-		{"name": "PHONE", "number": "01", "descriptor": "DEVICE ENGINEERING", "description": "Research the materials, dimensions and technology behind your next smartphone."},
-		{"name": "PROCESSOR", "number": "02", "descriptor": "CHIPSET INNOVATION", "description": "Advance processing power, graphics performance and energy efficiency."},
-		{"name": "OPERATING SYSTEM", "number": "03", "descriptor": "SOFTWARE DEVELOPMENT", "description": "Improve the platform, interface and core software experience."},
-		{"name": "CAMERA", "number": "04", "descriptor": "IMAGING TECHNOLOGY", "description": "Explore camera modules, sensors and next-generation image processing."}
-	]
-
-	for category in categories:
-		var card := PanelContainer.new()
-		card.name = str(category["name"]).replace(" ", "_") + "_Research_Card"
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(card_width, card_height)
-		var card_style := StyleBoxFlat.new()
-		card_style.bg_color = Color(0.018, 0.065, 0.039, 0.84)
-		card_style.border_color = Color(0.58, 0.46, 0.29, 0.62)
-		card_style.set_border_width_all(1)
-		card_style.border_width_top = 2
-		card_style.set_corner_radius_all(18)
-		card_style.shadow_color = Color(0.0, 0.025, 0.008, 0.48)
-		card_style.shadow_size = 14
-		card_style.shadow_offset = Vector2(0.0, 5.0)
-		card_style.anti_aliasing = true
-		card_style.content_margin_left = 12 if compact else 22
-		card_style.content_margin_right = 12 if compact else 22
-		card_style.content_margin_top = 10 if compact else 20
-		card_style.content_margin_bottom = 10 if compact else 20
-		card.add_theme_stylebox_override("panel", card_style)
-		grid.add_child(card)
-
-		var content := VBoxContainer.new()
-		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		content.add_theme_constant_override("separation", 4 if compact else 7)
-		card.add_child(content)
-
-		var top_line := HBoxContainer.new()
-		top_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		content.add_child(top_line)
-		var index := _label(str(category["number"]) + "  /  RESEARCH", 8 if compact else 10, Color("#D2A15C"))
-		index.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top_line.add_child(index)
-		top_line.add_child(_label("✦", 12, Color("#D2A15C")))
-
-		var category_title := _label(str(category["name"]), 15 if compact else 22, Color("#f4f6fa"))
-		category_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_apply_menu_3d_label(category_title, 1)
-		content.add_child(category_title)
-		content.add_child(_label(str(category["descriptor"]), 8 if compact else 10, Color("#BFA579")))
-
-		var divider := ColorRect.new()
-		divider.custom_minimum_size = Vector2(0, 1)
-		divider.color = Color(0.58, 0.46, 0.29, 0.30)
-		content.add_child(divider)
-
-		var description := _label(str(category["description"]), 9 if compact else 13, Color("#CFC7BA"))
-		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		content.add_child(description)
-
-		var explore := _add_action_button(content, "OPEN RESEARCH  ›", true, _on_research_category_pressed.bind(str(category["name"])))
-		explore.custom_minimum_size = Vector2(0, 34 if compact else 48)
-		explore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_landing_command_button(explore, true)
-		_apply_shared_page_typography(explore, 10 if compact else 13)
+	var landing_screen := PhoneResearchLandingScene.instantiate() as Control
+	if not is_instance_valid(landing_screen):
+		push_error("[DigitalWorld] Phone Research landing scene could not be instantiated.")
+		return
+	landing_screen.name = "PhoneResearchLanding"
+	landing_screen.back_requested.connect(_return_home_from_research)
+	landing_screen.category_requested.connect(_on_research_category_pressed)
+	root.add_child(landing_screen)
 
 	var entrance := create_tween()
 	entrance.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	entrance.tween_property(root, "modulate:a", 1.0, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
 
 func _on_research_category_pressed(category: String) -> void:
 	var selected_category := category.to_upper()
