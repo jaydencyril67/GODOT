@@ -14,6 +14,10 @@ func _run_test() -> void:
 		cache.name = "SmartCache_Smoke"
 		root.add_child(cache)
 
+	if cache.has_method("load_packed_scene"):
+		_fail("Authored PackedScenes must load through ResourceLoader, not a second SmartCache resource cache.")
+		return
+
 	var user_key := "digital-world-cache-smoke-user"
 	var career_key := "digital-world-cache-smoke-career"
 	var snapshot := {
