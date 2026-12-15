@@ -7,7 +7,6 @@ const GroundPlotSurfaceScene: PackedScene = preload("res://scenes/ground_plot_su
 const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
 const CampusGroundBaseScene: PackedScene = preload("res://scenes/campus_ground_base.tscn")
 const CampusLandPlotScene: PackedScene = preload("res://scenes/campus_land_plot.tscn")
-const CampusLandPlotsScene: PackedScene = preload("res://scenes/campus_land_plots.tscn")
 const FenceWorkerProfilesScript = preload("res://scripts/world/fence_worker_profiles.gd")
 
 const EXPECTED_GROUNDS := [
