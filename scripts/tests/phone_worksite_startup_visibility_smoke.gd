@@ -599,6 +599,29 @@ func _run_test() -> void:
 		worksite.free()
 		return
 
+	# Navigation must instantiate an authored panel for the current step,
+	# then release it when leaving. Returning to the same step must not reuse
+	# the previous panel instance from a navigation cache.
+	worksite.call("_show_thickness_step")
+	var first_thickness_panel := worksite.get("active_feature_panel") as Control
+	if first_thickness_panel == null:
+		_fail("Phone Worksite could not instantiate its authored thickness panel.")
+		worksite.free()
+		return
+	var first_thickness_panel_id := first_thickness_panel.get_instance_id()
+	worksite.call("_show_border_radius_step")
+	await process_frame
+	if is_instance_valid(first_thickness_panel):
+		_fail("Phone Worksite retained a previous step panel after navigation.")
+		worksite.free()
+		return
+	worksite.call("_show_thickness_step")
+	var second_thickness_panel := worksite.get("active_feature_panel") as Control
+	if second_thickness_panel == null or second_thickness_panel.get_instance_id() == first_thickness_panel_id:
+		_fail("Returning to a Phone Worksite step reused a cached panel instance.")
+		worksite.free()
+		return
+
 	worksite.queue_free()
 	await process_frame
 	print("PHONE_WORKSITE_STARTUP_VISIBILITY_SMOKE_TEST: PASS")
