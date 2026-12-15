@@ -190,6 +190,23 @@ func _run_test() -> void:
 			return
 	campus_land_plots.free()
 
+	var campus_script_source := FileAccess.get_file_as_string("res://scripts/world/company_campus.gd")
+	var authored_loader_source := FileAccess.get_file_as_string("res://scripts/core/authored_scene_loader.gd")
+	if not campus_script_source.contains("CAMPUS_GROUND_BASE_SCENE_PATH") or not campus_script_source.contains("CAMPUS_LAND_PLOTS_SCENE_PATH") or not campus_script_source.contains("GROUND_CONSTRUCTION_WORKSITE_SCENE_PATH"):
+		_fail("Campus ground geometry and its construction manager must be sourced from authored TSCN paths.")
+		return
+	for forbidden_token in ["GroundPlotSurfaceScene", "GroundConstructionManagerScene", "PackedScene.new(", "ResourceSaver.save(", "save_generated_scene_snapshot"]:
+		if campus_script_source.contains(forbidden_token):
+			_fail("Campus ground runtime script contains forbidden scene caching or generation code: " + forbidden_token)
+			return
+	if not authored_loader_source.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
+		_fail("Authored Ground TSCN resources must load without retaining a scene-resource cache.")
+		return
+	var game_script_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	if game_script_source.contains("_campus_snapshot_values") or game_script_source.contains("_save_company_campus_snapshot") or game_script_source.contains("_load_generated_scene_snapshot(\"company-campus\""):
+		_fail("The campus ground must not be included in generated-scene snapshot caching.")
+		return
+
 	var profiles := FenceWorkerProfilesScript.get_profiles()
 	var crew_controller := GroundConstructionManagerScript.new()
 	if profiles.size() < crew_controller.get_expected_worker_count():
