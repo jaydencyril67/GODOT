@@ -26,10 +26,10 @@ var research_technologies: Dictionary = {}
 var research_component_levels: Dictionary = {}
 var research_history: Array = []
 
-var page_root: VBoxContainer
-var body: MarginContainer
+@onready var page_root: VBoxContainer = $ResearchManagementFrame/ResearchManagementPage
+@onready var body: MarginContainer = $ResearchManagementFrame/ResearchManagementPage/ResearchManagementBody
 var body_content: VBoxContainer
-var capital_value_label: Label
+@onready var capital_value_label: Label = $ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/CapitalStack/CapitalValue
 var company_name := "YOUR COMPANY"
 var selected_component_index := 0
 var component_buttons: Array[Button] = []
@@ -53,8 +53,8 @@ var estimate_label: Label
 var start_button: Button
 var assigned_staff_ids: Array[String] = []
 var rendered_project_signature := ""
-var frame_container: MarginContainer
-var top_bar_grid: GridContainer
+@onready var frame_container: MarginContainer = $ResearchManagementFrame
+@onready var top_bar_grid: GridContainer = $ResearchManagementFrame/ResearchManagementPage/ResearchTopBar
 
 var active_project_id := ""
 var creation_mode := false
@@ -88,7 +88,7 @@ func _ready() -> void:
 	ui_scale = _calculate_ui_scale()
 	_last_layout_key = _get_layout_key()
 	resized.connect(_on_dashboard_resized)
-	_build_shell()
+	$ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton.pressed.connect(func(): back_requested.emit())
 	_apply_shell_layout()
 	_render_scene()
 
@@ -191,93 +191,6 @@ func _mount_screen_root(content: VBoxContainer) -> void:
 	else:
 		body.add_child(content)
 
-
-func _build_shell() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var background := ColorRect.new()
-	background.name = "ResearchManagementBackground"
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.color = Color("#111315")
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
-
-	var atmosphere := ColorRect.new()
-	atmosphere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	atmosphere.color = Color(0.075, 0.065, 0.052, 0.28)
-	atmosphere.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(atmosphere)
-
-	frame_container = MarginContainer.new()
-	frame_container.name = "ResearchManagementFrame"
-	frame_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(frame_container)
-
-	page_root = VBoxContainer.new()
-	page_root.name = "ResearchManagementPage"
-	page_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame_container.add_child(page_root)
-
-	top_bar_grid = GridContainer.new()
-	top_bar_grid.name = "ResearchTopBar"
-	top_bar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	page_root.add_child(top_bar_grid)
-
-	var back := _button("‹  BACK", false, TEXT_MAIN)
-	back.custom_minimum_size = Vector2(_scaled(116.0), _scaled(48.0))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): back_requested.emit())
-	top_bar_grid.add_child(back)
-
-	var title_stack := VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_stack.add_theme_constant_override("separation", 1)
-	top_bar_grid.add_child(title_stack)
-
-	var section_title := _label("RESEARCH & DEVELOPMENT", 20, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	section_title.add_theme_font_size_override("font_size", _scaled_font(20))
-	section_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	section_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_child(section_title)
-
-	var capital_stack := VBoxContainer.new()
-	capital_stack.custom_minimum_size.x = _scaled(190.0)
-	capital_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capital_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	capital_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	capital_stack.add_theme_constant_override("separation", 1)
-	top_bar_grid.add_child(capital_stack)
-	var capital_caption := _label("AVAILABLE CAPITAL", 10, TEXT_MUTED)
-	capital_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	capital_caption.custom_minimum_size.x = _scaled(180.0)
-	capital_caption.autowrap_mode = TextServer.AUTOWRAP_OFF
-	capital_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capital_stack.add_child(capital_caption)
-	capital_value_label = _label(_format_currency(company_balance), 17, ACCENT)
-	capital_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	capital_value_label.custom_minimum_size.x = _scaled(180.0)
-	capital_value_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	capital_value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capital_stack.add_child(capital_value_label)
-
-	var separator := ColorRect.new()
-	separator.color = Color("#3B3832")
-	separator.custom_minimum_size.y = 1
-	separator.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	separator.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page_root.add_child(separator)
-
-	body = MarginContainer.new()
-	body.name = "ResearchManagementBody"
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page_root.add_child(body)
 
 func _render_scene() -> void:
 	if not is_instance_valid(body):
