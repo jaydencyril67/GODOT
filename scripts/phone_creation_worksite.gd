@@ -37,6 +37,16 @@ const PhoneWorksitePowerBankControlsScene: PackedScene = preload("res://scenes/p
 const PhoneWorksiteChargerPowerSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_charger_power_slider_row.tscn")
 const PhoneWorksiteChargerPageHeaderScene: PackedScene = preload("res://scenes/phone_worksite_charger_page_header.tscn")
 const PhoneWorksiteBackDesignControlsScene: PackedScene = preload("res://scenes/phone_worksite_back_design_controls.tscn")
+const PhoneWorksiteRuntimeButtonScene: PackedScene = preload("res://scenes/phone_worksite_runtime_button.tscn")
+const PhoneWorksiteRuntimeHBoxScene: PackedScene = preload("res://scenes/phone_worksite_runtime_hbox.tscn")
+const PhoneWorksiteRuntimeVBoxScene: PackedScene = preload("res://scenes/phone_worksite_runtime_vbox.tscn")
+const PhoneWorksiteRuntimeControlScene: PackedScene = preload("res://scenes/phone_worksite_runtime_control.tscn")
+const PhoneWorksiteRuntimeColorRectScene: PackedScene = preload("res://scenes/phone_worksite_runtime_color_rect.tscn")
+const PhoneWorksiteRuntimePanelScene: PackedScene = preload("res://scenes/phone_worksite_runtime_panel.tscn")
+const PhoneWorksiteRuntimeLabelScene: PackedScene = preload("res://scenes/phone_worksite_runtime_label.tscn")
+const PhoneWorksiteRuntimeTextureRectScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_rect.tscn")
+const PhoneWorksiteRuntimeGridScene: PackedScene = preload("res://scenes/phone_worksite_runtime_grid.tscn")
+const PhoneWorksiteRuntimeTextureButtonScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_button.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -1788,7 +1798,7 @@ func _show_worksite_box_package_controls() -> void:
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		research_center.custom_minimum_size = Vector2(0, 360)
 		panel.add_child(research_center)
-		var research_button := Button.new()
+		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		research_button.name = "BoxPackageResearchButton"
 		research_button.text = "RESEARCH"
 		research_button.custom_minimum_size = Vector2(0, 48)
@@ -1803,13 +1813,13 @@ func _show_worksite_box_package_controls() -> void:
 
 	# Use the same cardless hierarchy as Back Raised Design:
 	# compact mode controls, direct slider rows, then one centred D-pad.
-	var top_controls := HBoxContainer.new()
+	var top_controls := PhoneWorksiteRuntimeHBoxScene.instantiate() as HBoxContainer
 	top_controls.name = "BoxPackageTopControls"
 	top_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_controls.add_theme_constant_override("separation", 6)
 	panel.add_child(top_controls)
 	for target in ["LOGO", "NAME"]:
-		var target_button := Button.new()
+		var target_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		target_button.name = "BoxPackagePositionTarget_" + target
 		target_button.text = target
 		target_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
@@ -1819,7 +1829,7 @@ func _show_worksite_box_package_controls() -> void:
 		_style_back_design_button(target_button, str(box_package_position_target) == target)
 		target_button.pressed.connect(_on_worksite_box_package_position_target_selected.bind(target))
 		top_controls.add_child(target_button)
-	var color_button := Button.new()
+	var color_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	color_button.name = "EditBoxPackageColor"
 	color_button.text = "COLOR"
 	color_button.custom_minimum_size = Vector2(0, 36 if tight else 39)
@@ -1892,7 +1902,7 @@ func _show_worksite_box_package_controls() -> void:
 	_add_editor_direction_pad_button(position_pad, "↑", Vector2i(0, 1), tight, Callable(self, "_move_box_package_branding"))
 	_add_back_design_pad_spacer(position_pad)
 	_add_editor_direction_pad_button(position_pad, "←", Vector2i(-1, 0), tight, Callable(self, "_move_box_package_branding"))
-	var reset_button := Button.new()
+	var reset_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	reset_button.name = "ResetBoxPackageBrandingPosition"
 	reset_button.text = "↺"
 	var pad_diameter := 64.0 if tight else 72.0
@@ -1912,14 +1922,14 @@ func _show_worksite_box_package_controls() -> void:
 	step_panels[28] = panel
 
 func _add_worksite_box_package_position_spacer(parent: GridContainer) -> void:
-	var spacer := Control.new()
+	var spacer := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	spacer.custom_minimum_size = Vector2(48, 42)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(spacer)
 
 
 func _add_worksite_box_package_position_button(parent: GridContainer, caption: String, direction: Vector2i) -> void:
-	var button := Button.new()
+	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	button.text = caption
 	button.custom_minimum_size = Vector2(48, 42)
 	button.focus_mode = Control.FOCUS_NONE
@@ -1996,7 +2006,7 @@ func _show_worksite_phone_case_controls() -> void:
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		research_center.custom_minimum_size = Vector2(0, 360)
 		panel.add_child(research_center)
-		var research_button := Button.new()
+		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		research_button.name = "PhoneCaseResearchButton"
 		research_button.text = "RESEARCH"
 		research_button.custom_minimum_size = Vector2(0, 48)
@@ -2023,7 +2033,7 @@ func _show_worksite_phone_case_controls() -> void:
 		building_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.add_child(building_heading)
 
-		var shimmer := ColorRect.new()
+		var shimmer := PhoneWorksiteRuntimeColorRectScene.instantiate() as ColorRect
 		shimmer.name = "PhoneCaseBuildShimmer"
 		shimmer.custom_minimum_size = Vector2(0, 12)
 		shimmer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2050,7 +2060,7 @@ void fragment() {
 		var ready_label := _label("CUSTOM CASE FITTED TO CURRENT DEVICE", 13, Color("#C58A3A"))
 		panel.add_child(ready_label)
 
-		var color_button := Button.new()
+		var color_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		color_button.name = "EditPhoneCaseColor"
 		color_button.text = "CHANGE CASE COLOUR"
 		color_button.custom_minimum_size = Vector2(0, 44)
@@ -2060,7 +2070,7 @@ void fragment() {
 		color_button.pressed.connect(_open_worksite_phone_case_color_controls)
 		panel.add_child(color_button)
 
-		var design_button := Button.new()
+		var design_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		design_button.name = "EditPhoneCaseDesign"
 		design_button.text = "CHANGE CASE DESIGN"
 		design_button.custom_minimum_size = Vector2(0, 44)
@@ -2659,7 +2669,7 @@ func _show_worksite_protection_glass_controls() -> void:
 		privacy_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 		panel.add_child(privacy_hint)
 	if bool(self.get("screen_protector_building")):
-		var build_panel := PanelContainer.new()
+		var build_panel := PhoneWorksiteRuntimePanelScene.instantiate() as PanelContainer
 		build_panel.name = "ProtectionGlassBuildLoading"
 		var build_style := StyleBoxFlat.new()
 		build_style.bg_color = Color("#202326")
@@ -2672,7 +2682,7 @@ func _show_worksite_protection_glass_controls() -> void:
 		build_style.content_margin_bottom = 12
 		build_panel.add_theme_stylebox_override("panel", build_style)
 		panel.add_child(build_panel)
-		var loading := VBoxContainer.new()
+		var loading := PhoneWorksiteRuntimeVBoxScene.instantiate() as VBoxContainer
 		loading.add_theme_constant_override("separation", 9)
 		build_panel.add_child(loading)
 		var loading_title := _label("Building protection glass", 16, Color("#EEE9DF"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -3035,7 +3045,7 @@ func _apply_bold_font(control: Control) -> void:
 
 
 func _label(value: String, size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	var label := Label.new()
+	var label := PhoneWorksiteRuntimeLabelScene.instantiate() as Label
 	label.text = value
 	label.horizontal_alignment = alignment
 	label.add_theme_font_size_override("font_size", size)
@@ -4053,7 +4063,7 @@ func _get_extras_research_features() -> Array:
 	]
 
 func _make_staff_style_card() -> PanelContainer:
-	var card := PanelContainer.new()
+	var card := PhoneWorksiteRuntimePanelScene.instantiate() as PanelContainer
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.12, 0.13, 0.14, 0.72)
 	style.border_color = Color(0.58, 0.46, 0.29, 0.72)
@@ -4073,7 +4083,7 @@ func _make_staff_style_card() -> PanelContainer:
 	glass_texture.gradient = glass_gradient
 	glass_texture.fill_from = Vector2(0.0, 0.0)
 	glass_texture.fill_to = Vector2(0.0, 1.0)
-	var reflection := TextureRect.new()
+	var reflection := PhoneWorksiteRuntimeTextureRectScene.instantiate() as TextureRect
 	reflection.name = "Glass_Reflection"
 	reflection.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	reflection.offset_bottom = 70.0
@@ -4149,7 +4159,7 @@ func _make_tools_card(card_name: String, include_controls: bool) -> PanelContain
 	vertical_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tools_panel.add_child(tools_scroll)
 
-	var tools_content := VBoxContainer.new()
+	var tools_content := PhoneWorksiteRuntimeVBoxScene.instantiate() as VBoxContainer
 	tools_content.name = card_name + "Pages"
 	tools_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools_content.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -4178,7 +4188,7 @@ func _make_tools_card(card_name: String, include_controls: bool) -> PanelContain
 		_get_extras_research_features()
 	]
 	for page_index in range(page_feature_lists.size()):
-		var page_grid := GridContainer.new()
+		var page_grid := PhoneWorksiteRuntimeGridScene.instantiate() as GridContainer
 		page_grid.name = card_name + "ButtonPage" + str(page_index + 1)
 		page_grid.columns = 2
 		page_grid.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -4196,7 +4206,7 @@ func _make_tools_card(card_name: String, include_controls: bool) -> PanelContain
 	return tools_panel
 
 func _make_glass_panel(fill_color: Color) -> PanelContainer:
-	var panel := PanelContainer.new()
+	var panel := PhoneWorksiteRuntimePanelScene.instantiate() as PanelContainer
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill_color
 	style.border_color = Color(0.58, 0.46, 0.29, 0.72)
@@ -4334,7 +4344,7 @@ func _get_preview_viewport_batched() -> SubViewport:
 	return viewport
 
 func _add_tool_button(parent: GridContainer, feature_name: String) -> void:
-	var button := Button.new()
+	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	button.text = feature_name
 	button.tooltip_text = feature_name
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -4541,7 +4551,7 @@ func _show_device_color_controls(return_to_back_design: bool = false, for_phone_
 			active_feature_panel.add_child(gradient_research_note)
 	var back_design_toggle_row: HBoxContainer
 	if return_to_back_design and selected_back_design_box >= 0 and selected_back_design_box < back_design_boxes.size():
-		back_design_toggle_row = HBoxContainer.new()
+		back_design_toggle_row = PhoneWorksiteRuntimeHBoxScene.instantiate() as HBoxContainer
 		back_design_toggle_row.name = "BackDesignColorTogglesRow"
 		back_design_toggle_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		back_design_toggle_row.add_theme_constant_override("separation", 18)
@@ -5302,7 +5312,7 @@ func _show_back_design_controls() -> void:
 	_add_back_design_pad_button(pad, "↑" if not shrinking else "↓", Vector2i(0, 1))
 	_add_back_design_pad_spacer(pad)
 	_add_back_design_pad_button(pad, "←" if not shrinking else "→", Vector2i(-1, 0))
-	var size_action_button := Button.new()
+	var size_action_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	size_action_button.name = "BackDesignSizeActionButton"
 	size_action_button.text = ("EXPAND" if back_design_size_action == "EXPAND" else "SHRINK") if back_design_mode == "SIZE" else "MOVE"
 	size_action_button.custom_minimum_size = Vector2(76, 42)
@@ -5337,7 +5347,7 @@ func _apply_worksite_back_hardware_panel_layout() -> void:
 		rear_spacer.queue_free()
 
 func _make_editor_icon_button(parent: Control, node_name: String, caption: String, tooltip: String, pressed_callback: Callable, diameter: float, active: bool) -> Button:
-	var button := Button.new()
+	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	button.name = node_name
 	button.text = caption
 	button.tooltip_text = tooltip
@@ -5352,7 +5362,7 @@ func _make_editor_icon_button(parent: Control, node_name: String, caption: Strin
 	return button
 
 func _make_editor_control_card(parent: Control, card_name: String, heading_text: String, tight: bool) -> VBoxContainer:
-	var panel := PanelContainer.new()
+	var panel := PhoneWorksiteRuntimePanelScene.instantiate() as PanelContainer
 	panel.name = card_name
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var panel_style := StyleBoxFlat.new()
@@ -5367,7 +5377,7 @@ func _make_editor_control_card(parent: Control, card_name: String, heading_text:
 	panel.add_theme_stylebox_override("panel", panel_style)
 	parent.add_child(panel)
 
-	var content := VBoxContainer.new()
+	var content := PhoneWorksiteRuntimeVBoxScene.instantiate() as VBoxContainer
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 7 if tight else 9)
 	panel.add_child(content)
@@ -5378,7 +5388,7 @@ func _make_editor_control_card(parent: Control, card_name: String, heading_text:
 	return content
 
 func _add_back_design_flexible_space(parent: Control) -> void:
-	var spacer := Control.new()
+	var spacer := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5404,7 +5414,7 @@ func _add_back_design_pad_spacer(parent: GridContainer) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var tight := viewport_size.y < 560.0 or viewport_size.x < 520.0
 	var diameter := 64.0 if tight else 72.0
-	var spacer := Control.new()
+	var spacer := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	spacer.custom_minimum_size = Vector2(diameter, diameter)
 	spacer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	spacer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -5417,7 +5427,7 @@ func _add_back_design_pad_button(parent: GridContainer, caption: String, directi
 	_add_editor_direction_pad_button(parent, caption, direction, tight, Callable(self, "_on_back_design_pad_pressed"))
 
 func _add_editor_direction_pad_button(parent: GridContainer, caption: String, direction: Vector2i, tight: bool, pressed_callback: Callable) -> void:
-	var button := Button.new()
+	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	button.text = caption
 	var diameter := 64.0 if tight else 72.0
 	button.custom_minimum_size = Vector2(diameter, diameter)
@@ -5521,7 +5531,7 @@ func _show_back_design_selection_controls() -> void:
 	list.add_theme_constant_override("v_separation", 7)
 	for index in range(back_design_boxes.size()):
 		var box: Dictionary = back_design_boxes[index]
-		var option := Button.new()
+		var option := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		option.name = "BackDesignBoxOption%d" % index
 		option.text = "RAISED BOX  %02d%s" % [int(box["id"]), "   ✓ SELECTED" if index == selected_back_design_box else ""]
 		option.custom_minimum_size.y = 48
@@ -5573,7 +5583,7 @@ func _show_rear_hardware_selection_controls() -> void:
 	var selected_index := _get_rear_hardware_selected_index()
 	for index in range(modules.size()):
 		var module: Dictionary = modules[index]
-		var option := Button.new()
+		var option := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		option.name = "RearHardwareOption%d" % index
 		option.text = "%s  %02d%s" % [rear_hardware_mode, int(module["id"]), "   ✓ SELECTED" if index == selected_index else ""]
 		option.custom_minimum_size.y = 48
@@ -6113,7 +6123,7 @@ func _refresh_screen_type_controls() -> void:
 func _add_screen_enablement_row(parent: Control, row_name: String, toggle_name: String, label_text: String, enabled: bool, callback: Callable) -> void:
 	_create_phone_worksite_enablement_row(parent, row_name, toggle_name, label_text, enabled, callback)
 func _create_component_test_button(button_name: String, button_text: String, callback: Callable) -> Button:
-	var test_button := Button.new()
+	var test_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	test_button.name = button_name
 	test_button.text = button_text
 	test_button.custom_minimum_size = Vector2(0, 44)
@@ -6151,7 +6161,7 @@ func _show_screen_tech_controls() -> void:
 	screen_technology_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	active_feature_panel.add_child(screen_technology_name_label)
 
-	var separator := ColorRect.new()
+	var separator := PhoneWorksiteRuntimeColorRectScene.instantiate() as ColorRect
 	separator.custom_minimum_size = Vector2(0, 1)
 	separator.color = Color(0.78, 0.62, 0.38, 0.30)
 	active_feature_panel.add_child(separator)
@@ -8903,13 +8913,13 @@ func _show_rear_camera_controls() -> void:
 	flash_mode_button.pressed.connect(_set_rear_hardware_mode.bind("FLASH"))
 
 	# Component management follows the mode switchers.
-	var management := HBoxContainer.new()
+	var management := PhoneWorksiteRuntimeHBoxScene.instantiate() as HBoxContainer
 	management.name = "RearHardwareManagementStrip"
 	management.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	management.add_theme_constant_override("separation", 6)
 	active_feature_panel.add_child(management)
 
-	rear_hardware_selection_button = Button.new()
+	rear_hardware_selection_button = PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	rear_hardware_selection_button.name = "RearHardwareItemSelector"
 	rear_hardware_selection_button.text = "CAMERA  ▼" if rear_hardware_mode == "CAMERA" else "FLASH  ▼"
 	rear_hardware_selection_button.custom_minimum_size = Vector2(0, control_height)
@@ -8986,7 +8996,7 @@ func _show_rear_camera_controls() -> void:
 	_add_rear_hardware_pad_button(pad, "↑", Vector2i(0, 1), tight)
 	_add_back_design_pad_spacer(pad)
 	_add_rear_hardware_pad_button(pad, "←", Vector2i(-1, 0), tight)
-	var pad_center_button := Button.new()
+	var pad_center_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	pad_center_button.name = "RearHardwareMoveCenterButton"
 	pad_center_button.text = "MOVE"
 	pad_center_button.custom_minimum_size = Vector2(64, 38)
@@ -12831,7 +12841,7 @@ func _show_rom_controls() -> void:
 	active_feature_panel.add_child(heading)
 
 
-	var selector_spacing := Control.new()
+	var selector_spacing := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
@@ -13097,7 +13107,7 @@ func _show_wireless_charge_controls() -> void:
 		research_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		research_center.custom_minimum_size = Vector2(0, 360)
 		active_feature_panel.add_child(research_center)
-		var research_button := Button.new()
+		var research_button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 		research_button.name = "WirelessChargingResearchButton"
 		research_button.text = "RESEARCH"
 		research_button.custom_minimum_size = Vector2(0, 48)
@@ -13199,7 +13209,7 @@ func _show_bluetooth_controls() -> void:
 	active_feature_panel.add_child(bluetooth_generation_label)
 
 
-	var selector_spacing := Control.new()
+	var selector_spacing := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
@@ -13317,7 +13327,7 @@ func _show_wifi_controls() -> void:
 	active_feature_panel.add_child(wifi_generation_label)
 
 
-	var selector_spacing := Control.new()
+	var selector_spacing := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
@@ -13470,7 +13480,7 @@ func _show_mobile_network_controls() -> void:
 	active_feature_panel.add_child(mobile_network_generation_label)
 
 
-	var selector_spacing := Control.new()
+	var selector_spacing := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	selector_spacing.custom_minimum_size = Vector2(0, 48)
 	active_feature_panel.add_child(selector_spacing)
 
@@ -14321,13 +14331,13 @@ func _update_phone_case_preview_mode() -> void:
 		preview_mouse_dragging=false
 
 func _add_box_package_position_pad_spacer(parent: GridContainer) -> void:
-	var spacer := Control.new()
+	var spacer := PhoneWorksiteRuntimeControlScene.instantiate() as Control
 	spacer.custom_minimum_size = Vector2(48, 40)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(spacer)
 
 func _add_box_package_position_button(parent: GridContainer, caption: String, direction: Vector2i, compact: bool) -> void:
-	var button := Button.new()
+	var button := PhoneWorksiteRuntimeButtonScene.instantiate() as Button
 	button.text = caption
 	button.custom_minimum_size = Vector2(48, 40) if compact else Vector2(54, 44)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -14615,7 +14625,7 @@ func _complete_phone_case_build(token: int) -> void:
 	_show_worksite_phone_case_controls()
 
 func _make_label(caption: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
+	var label := PhoneWorksiteRuntimeLabelScene.instantiate() as Label
 	label.text = caption
 	_apply_research_typography(label, font_size + 2)
 	label.add_theme_color_override("font_color", color)
