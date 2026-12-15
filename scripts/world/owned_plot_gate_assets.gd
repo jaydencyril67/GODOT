@@ -64,9 +64,11 @@ static func apply_assembly_stage(model: Node3D, stage: int) -> void:
 	_apply_component_visibility(model, safe_stage)
 
 static func _apply_component_visibility(node: Node, stage: int) -> void:
-	if node is MeshInstance3D or node is CollisionShape3D:
-		var component_stage := int(node.get_meta("gate_assembly_stage", 4))
+	var component_stage := int(node.get_meta("gate_assembly_stage", 4))
+	if node is MeshInstance3D:
 		node.visible = component_stage <= stage
+	elif node is CollisionShape3D:
+		node.disabled = component_stage > stage
 	elif node is Node3D and (node.name.begins_with("GateLeafPivot_") or node.name.begins_with("GateLeaf_")):
 		node.visible = stage >= 4
 	for child in node.get_children():
