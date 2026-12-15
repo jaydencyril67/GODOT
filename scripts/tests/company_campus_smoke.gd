@@ -903,7 +903,7 @@ func _run_test_body() -> void:
 		_fail("The campus sky is not using the upgraded procedural sky material.")
 		return
 
-	var terrain := campus.get_node_or_null("Terrain") as MeshInstance3D
+	var terrain := campus.get_node_or_null("Campus_Ground_Base/Terrain") as MeshInstance3D
 	if terrain == null or terrain.mesh == null:
 		_fail("The campus grass terrain did not load.")
 		return
@@ -1003,7 +1003,7 @@ func _run_test_body() -> void:
 	if str(road_surface.get_meta("asphalt_style", "")) != "tileable_mineral_aggregate_asphalt" or str(road_surface.get_meta("asphalt_base_color", "")) != "#363A3C" or float(road_surface.get_meta("asphalt_texture_repeat_metres", 0.0)) != 3.0 or str(road_surface.get_meta("asphalt_render_strategy", "")) != "single_merged_mesh_shared_mipmapped_texture":
 		_fail("The campus road mesh is missing its explicit road-grey asphalt style metadata.")
 		return
-	var terrain_surface := campus.get_node_or_null("Terrain") as MeshInstance3D
+	var terrain_surface := campus.get_node_or_null("Campus_Ground_Base/Terrain") as MeshInstance3D
 	var terrain_material := terrain_surface.material_override as StandardMaterial3D if terrain_surface != null else null
 	if terrain_material == null or terrain_material.albedo_color != Color.WHITE or terrain_material.albedo_texture == null or terrain_material.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or terrain_material.uv1_scale != Vector3(800.0 / 3.0, 600.0 / 3.0, 1.0):
 		_fail("The shared campus ground must use a textured dark asphalt-grey surface, not black charcoal.")
