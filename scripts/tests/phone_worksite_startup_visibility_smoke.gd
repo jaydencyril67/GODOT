@@ -364,26 +364,26 @@ func _run_test() -> void:
 		return
 	accessory_layout.free()
 
-	var speaker_layout_complete := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
-	if speaker_layout_complete == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/QualitySeparator") == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/SpeakerQualityValueLabel") == null:
+	var speaker_layout_legacy_check := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
+	if speaker_layout_legacy_check == null or speaker_layout_legacy_check.get_node_or_null("ContentCenter/Content/QualitySeparator") == null or speaker_layout_legacy_check.get_node_or_null("ContentCenter/Content/SpeakerQualityValueLabel") == null:
 		_fail("Phone Worksite speaker controls scene is incomplete.")
 		worksite.free()
 		return
-	speaker_layout_complete.free()
+	speaker_layout_legacy_check.free()
 
-	var box_package_layout_complete := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
-	if box_package_layout_complete == null or box_package_layout_complete.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout_complete.get_node_or_null("EditorLayout/LogoSizeSection/Slider") == null or box_package_layout_complete.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
+	var box_package_layout_legacy_check := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
+	if box_package_layout_legacy_check == null or box_package_layout_legacy_check.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout_legacy_check.get_node_or_null("EditorLayout/LogoSizeSection/Slider") == null or box_package_layout_legacy_check.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
 		_fail("Phone Worksite box-package controls scene is incomplete.")
 		worksite.free()
 		return
-	box_package_layout_complete.free()
+	box_package_layout_legacy_check.free()
 
-	var rear_hardware_layout_complete := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
-	if rear_hardware_layout_complete == null or rear_hardware_layout_complete.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout_complete.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout_complete.get_node_or_null("SizeSection/Slider") == null or rear_hardware_layout_complete.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid") == null:
+	var rear_hardware_layout_legacy_check := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
+	if rear_hardware_layout_legacy_check == null or rear_hardware_layout_legacy_check.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout_legacy_check.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout_legacy_check.get_node_or_null("SizeSection/Slider") == null or rear_hardware_layout_legacy_check.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid") == null:
 		_fail("Phone Worksite rear-hardware controls scene is incomplete.")
 		worksite.free()
 		return
-	rear_hardware_layout_complete.free()
+	rear_hardware_layout_legacy_check.free()
 
 	var gradient_options_layout := PhoneWorksiteGradientOptionsScene.instantiate() as VBoxContainer
 	if gradient_options_layout == null or gradient_options_layout.get_node_or_null("GradientDirection") == null:
