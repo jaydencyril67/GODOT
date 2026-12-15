@@ -480,7 +480,7 @@ def run_self_tests() -> None:
                 "assets/characters/realistic/OfficeMan.glb",
                 "assets/characters/realistic/OfficeWoman.glb",
             ],
-            set(ALL_TEST_JOBS),
+            {"worker-character-assets-animation-smoke"},
         ),
         (
             ["scripts/realistic_human_character.gd"],
