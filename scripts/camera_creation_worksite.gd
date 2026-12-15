@@ -227,7 +227,6 @@ func _prepare_camera_preview_batched() -> void:
 
 	preview_container.stretch = true
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview_viewport.size = Vector2i(640, 640)
 	preview_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	preview_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	preview_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
