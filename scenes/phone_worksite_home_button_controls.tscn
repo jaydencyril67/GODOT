@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_enablement_row.tscn" id="1_enablement"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_level_selector.tscn" id="2_selector"]
+
+[node name="PhoneWorksiteHomeButtonControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+text = "HOME BUTTON"
+
+[node name="HomeButtonEnablementRowCenter" parent="." instance=ExtResource("1_enablement")]
+layout_mode = 2
+
+[node name="HomeButtonEnablementRow" parent="HomeButtonEnablementRowCenter/Row" index="0"]
+unique_name_in_owner = false
+
+[node name="HomeButtonValueLabel" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="HomeButtonLevelControlsCenter" parent="." instance=ExtResource("2_selector")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3

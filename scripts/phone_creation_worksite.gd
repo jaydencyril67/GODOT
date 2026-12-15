@@ -3,6 +3,7 @@ extends Node3D
 const ScreenTechnologySystem = preload("res://scripts/screen_technology_system.gd")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
 const PhoneWorksiteFeaturePanelScene: PackedScene = preload("res://scenes/phone_worksite_feature_panel.tscn")
+const PhoneWorksiteHomeButtonControlsScene: PackedScene = preload("res://scenes/phone_worksite_home_button_controls.tscn")
 const PhoneWorksiteThicknessControlsScene: PackedScene = preload("res://scenes/phone_worksite_thickness_controls.tscn")
 const PhoneWorksiteBorderRadiusControlsScene: PackedScene = preload("res://scenes/phone_worksite_border_radius_controls.tscn")
 const PhoneWorksiteOptionSelectionPanelScene: PackedScene = preload("res://scenes/phone_worksite_option_selection_panel.tscn")
@@ -9487,35 +9488,57 @@ func _show_home_button_controls() -> void:
 		return
 	for child in right_tools_content.get_children():
 		child.queue_free()
-	active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer
+	active_feature_panel = PhoneWorksiteHomeButtonControlsScene.instantiate() as VBoxContainer
 	active_feature_panel.name = "HomeButtonControls"
 	active_feature_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	active_feature_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	active_feature_panel.alignment = BoxContainer.ALIGNMENT_BEGIN
-	active_feature_panel.add_theme_constant_override("separation", 8)
 	right_tools_content.add_child(active_feature_panel)
 
-	var title := _make_label("HOME BUTTON", 19, Color.WHITE)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(title)
+	var title := active_feature_panel.get_node("Title") as Label
+	_apply_research_typography(title, 19)
+	title.add_theme_color_override("font_color", Color.WHITE)
 
-	_add_screen_enablement_row(
-		active_feature_panel,
-		"HomeButtonEnablementRow",
-		"HomeButtonEnablement",
-		"Enable Home Button",
-		home_button_enabled,
-		Callable(self, "_on_home_button_enablement_toggled")
-	)
+	var enablement_center := active_feature_panel.get_node("HomeButtonEnablementRowCenter") as CenterContainer
+	var enablement_row := enablement_center.get_node("HomeButtonEnablementRow") as HBoxContainer
+	var enablement_label := enablement_row.get_node("Caption") as Label
+	enablement_label.text = "Enable Home Button"
+	enablement_label.custom_minimum_size = Vector2(176, 36)
+	enablement_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	enablement_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	enablement_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	enablement_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	enablement_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_apply_research_typography(enablement_label, 14)
+	enablement_label.add_theme_color_override("font_color", Color.WHITE)
+	var enablement_toggle := enablement_row.get_node("HomeButtonEnablement") as Button
+	enablement_toggle.button_pressed = home_button_enabled
+	enablement_toggle.text = "✓" if home_button_enabled else ""
+	enablement_toggle.custom_minimum_size = Vector2(36, 36)
+	enablement_toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
+	enablement_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_apply_research_typography(enablement_toggle, 17)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#805821") if state != "hover" else Color("#805A2A")
+		if state == "pressed" or state == "focus":
+			style.bg_color = Color("#966A2F")
+		style.border_color = Color("#C58A3A")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(5)
+		enablement_toggle.add_theme_stylebox_override(state, style)
+	enablement_toggle.add_theme_color_override("font_color", Color.WHITE)
+	enablement_toggle.toggled.connect(_on_home_button_enablement_toggled)
 
-	home_button_value_label = _make_label("", 16, Color("#C58A3A"))
-	home_button_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	active_feature_panel.add_child(home_button_value_label)
+	home_button_value_label = active_feature_panel.get_node("HomeButtonValueLabel") as Label
+	_apply_research_typography(home_button_value_label, 16)
+	home_button_value_label.add_theme_color_override("font_color", Color("#C58A3A"))
 
-	var selector := _create_phone_worksite_level_selector(active_feature_panel, "HomeButtonLevelControlsCenter", "HomeButtonLevelControls", 30)
-	var controls_center := selector["center"] as CenterContainer
-	var controls := selector["controls"] as HBoxContainer
+	var controls_center := active_feature_panel.get_node("HomeButtonLevelControlsCenter") as CenterContainer
 	controls_center.custom_minimum_size = Vector2(0, 360)
+	var controls := controls_center.get_node("Controls") as HBoxContainer
+	controls.name = "HomeButtonLevelControls"
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 30)
 
 	home_button_decrease_button = controls.get_node("DecreaseButton") as Button
 	home_button_decrease_button.name = "DecreaseHomeButtonButton"
