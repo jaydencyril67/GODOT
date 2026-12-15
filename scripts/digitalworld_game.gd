@@ -53,7 +53,7 @@ const RESEARCH_MANAGER_SCRIPT_PATH := "res://scripts/digitalworld_research_manag
 const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_assets.gd"
 const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
 const STAFF_MARKET_SCENE_PATH := "res://scenes/staff_market.tscn"
-const LandingCampusScene: PackedScene = preload("res://scenes/landing_campus.tscn")
+const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
 const HUMAN_FACTORY_SCENE_PATH := "res://scenes/human_factory.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
@@ -287,6 +287,13 @@ func _restore_cached_scene_node_references(generated_root: Node) -> void:
 
 
 func _load_generated_scene_snapshot(scope: String, values: Dictionary, cache_version: int) -> PackedScene:
+	# Only the procedural Company Campus is a genuine generated-scene snapshot.
+	# Worksites and authored interface scenes must always load from their TSCN.
+	if scope != "company-campus":
+		var stale_cache := _get_smart_cache_node()
+		if stale_cache != null:
+			stale_cache.call("remove_generated_scene_snapshot", _generated_scene_cache_key(scope))
+		return null
 	var cache := _get_smart_cache_node()
 	if cache == null:
 		return null
@@ -299,6 +306,10 @@ func _load_generated_scene_snapshot(scope: String, values: Dictionary, cache_ver
 	) as PackedScene
 
 func _save_generated_scene_snapshot(scope: String, generated_root: Node, values: Dictionary, cache_version: int) -> bool:
+	# Authored TSCN scenes and their runtime UI must never be serialized as
+	# generated snapshots. The procedural Company Campus remains cacheable.
+	if scope != "company-campus":
+		return false
 	var cache := _get_smart_cache_node()
 	if cache == null or not is_instance_valid(generated_root):
 		return false
@@ -852,7 +863,13 @@ func _show_menu() -> void:
 	_clear_world()
 
 	# The curtains, camera, buildings and atmospheric motion are all real 3D.
-	landing_world = LandingCampusScene.instantiate() as Node3D
+	var landing_scene := _load_feature_scene(LANDING_CAMPUS_SCENE_PATH, "Landing Campus")
+	if landing_scene == null:
+		return
+	landing_world = landing_scene.instantiate() as Node3D
+	if not is_instance_valid(landing_world):
+		push_error("[DigitalWorld] Landing Campus scene could not be instantiated.")
+		return
 	landing_world.name = "Landing_Corporate_World"
 	add_child(landing_world)
 
