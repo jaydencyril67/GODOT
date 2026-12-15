@@ -91,13 +91,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scripts/digitalworld_game.gd",
         "scripts/core/digital_world_cache.gd",
         "scripts/core/authored_scene_loader.gd",
-        "scripts/lock_screen_designer.gd",
-        "scripts/project_dashboard.gd",
-        "scripts/world/ground_construction_manager.gd",
-        "scripts/world/fence_construction_manager.gd",
-        "scripts/world/construction_skeleton_engine.gd",
-        "scripts/world/campus_building_construction_manager.gd",
-        "scripts/world/owned_plot_gate_construction_manager.gd",
     ),
     "project-dashboard-smoke": (
         "scripts/project_dashboard.gd",
