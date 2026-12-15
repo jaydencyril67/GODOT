@@ -1763,12 +1763,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	# same live transform changes while allowing real frustum/distance culling.
 	posts.layers = 2
 	pickets.layers = 2
-	var fence_visual_chunks := Node3D.new()
-	fence_visual_chunks.name = "Fence_Visual_Chunks"
+	var fence_visual_chunks := fence_root.get_node_or_null("Fence_Visual_Chunks") as Node3D
+	if not is_instance_valid(fence_visual_chunks):
+		push_error("[Company Campus] The authored Campus Fence scene is missing Fence_Visual_Chunks.")
+		return
 	fence_visual_chunks.set_meta("chunk_count", LAND_PARCEL_COUNT)
 	fence_visual_chunks.set_meta("chunking_strategy", "one_plot_local_multimesh_pair")
 	fence_visual_chunks.set_meta("visibility_range_end_metres", FENCE_CHUNK_VISIBILITY_END)
-	fence_root.add_child(fence_visual_chunks)
 	for plot_index in range(LAND_PARCEL_COUNT):
 		var plot_center := Vector3(
 			SECTION_COLUMN_CENTERS[plot_index % CAMPUS_GRID_COLUMNS],
