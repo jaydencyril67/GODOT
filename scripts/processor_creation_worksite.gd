@@ -51,20 +51,275 @@ class GlassArrowButton extends Button:
 	var points_right := true
 
 	func _ready() -> void:
-	_bind_authored_interface_nodes()
-	if defer_initial_setup:
-		return
-	await prepare_for_initial_load()
+		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(54, 54)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+
+	func _draw() -> void:
+		var centre := size * 0.5
+		var radius := minf(size.x, size.y) * 0.5 - 2.0
+		var fill := Color(0.28, 0.20, 0.11, 0.96) if is_hovered() else Color(0.10, 0.11, 0.12, 0.92)
+		if is_pressed():
+			fill = Color(0.16, 0.11, 0.06, 0.98)
+		draw_circle(centre + Vector2(0, 2), radius + 1.0, Color(0, 0, 0, 0.42))
+		draw_circle(centre, radius, fill)
+		draw_arc(centre, radius - 1.0, PI * 1.08, PI * 1.92, 48, Color(0.94, 0.91, 0.84, 0.78), 1.5, true)
+		draw_arc(centre, radius - 1.5, -PI * 0.08, PI * 0.88, 48, Color(0.79, 0.61, 0.35, 0.36), 1.0, true)
+		var direction := 1.0 if points_right else -1.0
+		var tip := centre + Vector2(direction * 7.0, 0)
+		var upper := centre + Vector2(-direction * 4.5, -7.0)
+		var lower := centre + Vector2(-direction * 4.5, 7.0)
+		draw_line(upper, tip, Color("#F2EDE4"), 2.8, true)
+		draw_line(tip, lower, Color("#F2EDE4"), 2.8, true)
+		draw_line(centre + Vector2(-direction * 5.0, 0), centre + Vector2(direction * 6.0, 0), Color("#F2EDE4"), 2.8, true)
+
+
+class DeviceColorSpectrum extends Control:
+	signal color_changed(color: Color)
+	var hue := 0.0
+	var saturation := 1.0
+	var brightness := 1.0
+	var spectrum_texture: ImageTexture
+	var dragging := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		_rebuild_spectrum()
+		queue_redraw()
+
+	func set_color_value(color: Color) -> void:
+		var next_hue := color.h
+		if not is_equal_approx(hue, next_hue):
+			hue = next_hue
+			_rebuild_spectrum()
+		saturation = color.s
+		brightness = color.v
+		queue_redraw()
+
+	func _rebuild_spectrum() -> void:
+		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in range(128):
+			for x in range(128):
+				image.set_pixel(x, y, Color.from_hsv(hue, float(x) / 127.0, 1.0 - float(y) / 127.0))
+		spectrum_texture = ImageTexture.create_from_image(image)
+
+	func _draw() -> void:
+		var rect := Rect2(Vector2.ZERO, size)
+		if spectrum_texture:
+			draw_texture_rect(spectrum_texture, rect, false)
+		draw_rect(rect, Color("#C58A3A"), false, 1.0)
+		var cursor := Vector2(saturation * size.x, (1.0 - brightness) * size.y)
+		draw_circle(cursor, 7.0, Color("#071522"))
+		draw_arc(cursor, 7.0, 0.0, TAU, 32, Color.WHITE, 2.0, true)
+		draw_circle(cursor, 2.0, Color.WHITE)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_from_position(event.position)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_from_position(event.position)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_from_position(event.position)
+			accept_event()
+
+	func _update_from_position(point: Vector2) -> void:
+		if size.x <= 0.0 or size.y <= 0.0:
+			return
+		saturation = clampf(point.x / size.x, 0.0, 1.0)
+		brightness = 1.0 - clampf(point.y / size.y, 0.0, 1.0)
+		queue_redraw()
+		color_changed.emit(Color.from_hsv(hue, saturation, brightness))
+
+
+class DeviceHueBar extends Control:
+	signal hue_changed(hue: float)
+	var hue := 0.0
+	var dragging := false
+
+	func _ready() -> void:
+		custom_minimum_size = Vector2(0, 33)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+
+	func set_hue(value: float) -> void:
+		hue = fposmod(value, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var segments := 72
+		var segment_width := size.x / float(segments)
+		for i in range(segments):
+			var x := float(i) * segment_width
+			draw_rect(Rect2(x, 2.0, segment_width + 1.0, maxf(1.0, size.y - 4.0)), Color.from_hsv(float(i) / float(segments - 1), 1.0, 1.0))
+		var marker_x := hue * size.x
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color("#071522"), 5.0)
+		draw_line(Vector2(marker_x, 0.0), Vector2(marker_x, size.y), Color.WHITE, 2.0)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventMouseMotion and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+		elif event is InputEventScreenTouch:
+			dragging = event.pressed
+			if dragging:
+				_update_hue(event.position.x)
+				accept_event()
+		elif event is InputEventScreenDrag and dragging:
+			_update_hue(event.position.x)
+			accept_event()
+
+	func _update_hue(x: float) -> void:
+		if size.x <= 0.0:
+			return
+		hue = clampf(x / size.x, 0.0, 1.0)
+		queue_redraw()
+		hue_changed.emit(hue)
+
+
+var preview_viewport: SubViewport
+var processor_preview_world: Node3D
+var processor_root: Node3D
+var preview_camera: Camera3D
+var package_size: OptionButton
+var processor_color := Color("#101214")
+var processor_gradient_color := Color("#536DFE")
+var processor_gradient_enabled := false
+var processor_gradient_direction := 0
+var processor_gradient_color_edit_mode := false
+var processor_color_material: Material
+var processor_solid_material: StandardMaterial3D
+var processor_gradient_material: ShaderMaterial
+var status_label: Label
+var worksite_body: BoxContainer
+var preview_region: Control
+var preview_holder: SubViewportContainer
+var right_panel_column: VBoxContainer
+var selection_scroll: ScrollContainer
+var selection_region: MarginContainer
+var selection_stack: VBoxContainer
+var processor_color_step_host: VBoxContainer
+var processor_color_content: VBoxContainer
+var gradient_direction_button: Button
+var worksite_color_gradient_toggle: TextureButton
+var step_pages: Array[Control] = []
+var progress_number: Label
+var progress_bar: ProgressBar
+var wizard_back_button: Button
+var next_button: Button
+var current_wizard_step := 1
+var processor_technology_step_content: VBoxContainer
+var processor_technology_enable_label: Label
+var processor_technology_enabled_toggle: TextureButton
+var processor_technology_name_label: Label
+var processor_technology_previous_button: Button
+var processor_technology_next_button: Button
+var processor_technology_selected_index := 0
+var processor_technology_enabled_states: Dictionary = {}
+var processor_technology_research_levels: Dictionary = {}
+var processor_technology_level_value_label: Label
+var processor_technology_checked_texture: Texture2D
+var processor_technology_unchecked_texture: Texture2D
+var processor_cpu_core_step_content: VBoxContainer
+var processor_cpu_core_slider: HSlider
+var processor_cpu_core_value_label: Label
+var processor_cpu_core_range_label: Label
+var processor_cpu_core_research_level := 0
+var processor_cpu_core_count := 1
+var processor_instruction_scheduler_step_content: VBoxContainer
+var processor_instruction_scheduler_slider: HSlider
+var processor_instruction_scheduler_value_label: Label
+var processor_instruction_scheduler_range_label: Label
+var processor_instruction_scheduler_research_level := 0
+var processor_instruction_scheduler_selected_level := 0
+var processor_l1_cache_step_content: VBoxContainer
+var processor_l1_cache_slider: HSlider
+var processor_l1_cache_value_label: Label
+var processor_l1_cache_range_label: Label
+var processor_l1_cache_research_level := 0
+var processor_l1_cache_selected_level := 0
+var processor_l2_cache_step_content: VBoxContainer
+var processor_l2_cache_slider: HSlider
+var processor_l2_cache_value_label: Label
+var processor_l2_cache_range_label: Label
+var processor_l2_cache_research_level := 0
+var processor_l2_cache_selected_level := 0
+var processor_l3_cache_step_content: VBoxContainer
+var processor_l3_cache_slider: HSlider
+var processor_l3_cache_value_label: Label
+var processor_l3_cache_range_label: Label
+var processor_l3_cache_research_level := 0
+var processor_l3_cache_selected_level := 0
+var package_layers: Array[MeshInstance3D] = []
+var die_surface: MeshInstance3D
+var die_surfaces: Array[MeshInstance3D] = []
+var processor_designs: Array[Dictionary] = []
+var processor_models_data: Array[Dictionary] = []
+var selected_design_index := 0
+var processor_design_research_level := 0
+var design_decrease_button: Button
+var design_increase_button: Button
+var design_value_label: Label
+var design_position_label: Label
+var drag_active := false
+var processor_design := {
+	"name": "DW SILICON 01",
+	"design_id": "dw_silicon_01",
+	"design_name": "DW SILICON 01",
+	"package_size": "12 × 12 mm",
+	"processor_color": "#101214",
+	"processor_gradient_color": "#536DFE",
+	"processor_gradient_enabled": false,
+	"processor_gradient_direction": 0,
+	"cpu_core_count": 1,
+	"instruction_scheduler_entries": 8,
+	"l1_cache_kb": 2,
+	"l2_cache_kb": 128,
+	"l3_cache_kb": 1024
+}
+
+
 
 func set_defer_initial_setup(value: bool) -> void:
 	defer_initial_setup = value
 
 
 func _ready() -> void:
+	_bind_authored_interface_nodes()
+	var back_arrow := wizard_back_button as GlassArrowButton
+	if is_instance_valid(back_arrow):
+		back_arrow.points_right = false
+		back_arrow.queue_redraw()
+	var next_arrow := next_button as GlassArrowButton
+	if is_instance_valid(next_arrow):
+		next_arrow.points_right = true
+		next_arrow.queue_redraw()
 	if defer_initial_setup:
 		return
 	await prepare_for_initial_load()
-
 
 func prepare_for_initial_load() -> bool:
 	if startup_setup_complete:
