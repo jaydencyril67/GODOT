@@ -156,6 +156,15 @@ func _render_department() -> void:
 	empty_state.text = "NO " + department_view.to_upper() + (" CANDIDATES" if mode == "market" else " STAFF")
 	startup_progress.emit("Loaded " + department_view + " staff data", 100.0)
 
+func _input(event: InputEvent) -> void:
+	if not visible or not is_node_ready():
+		return
+	var scroll := $OuterMargin/Page/CardScroll as ScrollContainer
+	if event is InputEventScreenDrag and scroll.get_global_rect().has_point(event.position):
+		var max_scroll := maxi(0, roundi(scroll.get_h_scroll_bar().max_value - scroll.get_h_scroll_bar().page))
+		scroll.scroll_horizontal = clampi(scroll.scroll_horizontal - roundi(event.relative.x), 0, max_scroll)
+		get_viewport().set_input_as_handled()
+
 func _on_candidate_hire_requested(candidate_id: String) -> void:
 	hire_requested.emit(candidate_id)
 
