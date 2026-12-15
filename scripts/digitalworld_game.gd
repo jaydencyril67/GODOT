@@ -62,9 +62,6 @@ const BuildingCostEngineScript = preload("res://scripts/world/building_cost_engi
 const BuildingConstructionScheduleScript = preload("res://scripts/world/building_construction_schedule.gd")
 const OwnedPlotGateConstructionManagerScript = preload("res://scripts/world/owned_plot_gate_construction_manager.gd")
 const LEGACY_LOCAL_CAREER_PATH := "user://digitalworld_save.cfg"
-# Bump a scope version whenever its generated scene structure changes.
-const CAMPUS_SNAPSHOT_VERSION := 5
-
 const STAFF_SCREEN_SNAPSHOT_VERSION := 3
 const GAME_START_DATE_UNIX := 1577836800.0 # 2020-01-01 00:00:00 UTC
 const ACCOUNT_CONNECTION_CHECK_INTERVAL_SECONDS := 12.0
@@ -202,7 +199,6 @@ var _research_manager_script = null
 var _gate_asset_library_script = null
 var _ground_surface_library_script = null
 var _confirm_modal_script = null
-var _campus_snapshot_hit := false
 
 var _staff_market_snapshot_hit := false
 var _staff_management_snapshot_hit := false
@@ -319,34 +315,6 @@ func _staff_management_refresh_values() -> Dictionary:
 		"balance": float(career.get("balance", 0.0))
 }
 
-
-func _campus_snapshot_values() -> Dictionary:
-	# This signature describes generated structure only. Career values such as
-	# land ownership, upgrades, construction schedules and dates are live state:
-	# they must be reconciled onto the cached world, never force the 3D world to
-	# be regenerated merely because those values changed.
-	return {
-		"schema": CAMPUS_SNAPSHOT_VERSION,
-		"layout": "campus-32-parcel-world-v2",
-		"dimensions": Vector2(800.0, 600.0),
-		"land_parcel_count": 32
-	}
-
-
-func _save_company_campus_snapshot() -> bool:
-	if not is_instance_valid(company_campus):
-		return false
-	if not bool(company_campus.get_meta("campus_generation_complete", false)):
-		return false
-	var saved := _save_generated_scene_snapshot(
-		"company-campus",
-		company_campus,
-		_campus_snapshot_values(),
-		CAMPUS_SNAPSHOT_VERSION
-	)
-	if saved:
-		_campus_snapshot_hit = true
-	return saved
 
 func _get_research_manager_script():
 	if _research_manager_script == null:
@@ -1032,7 +1000,6 @@ func _show_home_scene() -> void:
 		return
 	var campus := campus_scene.instantiate() as Node3D
 	if not is_instance_valid(campus):
-		_campus_snapshot_hit = false
 		push_error("The company campus scene could not be generated.")
 		_show_notice("CAMPUS GENERATION FAILED", "The company campus could not be created. Please restart the game.")
 		return
