@@ -1036,8 +1036,8 @@ func _show_home_scene() -> void:
 	await get_tree().process_frame
 	await _refresh_staff_market_on_startup_batched()
 
-	# Restore the prepared workspaces from their device snapshots. Their
-	# immutable layout is never rebuilt for a normal career-data update.
+	# Load authored worksite scenes and restore only genuinely generated
+	# workspaces from snapshots. Fixed authored interface layouts are never rebuilt.
 	_prepare_phone_creation_worksite()
 	await _apply_phone_startup_settings_batched()
 	var phone_progress_callback := Callable(self, "_update_phone_startup_loading")
@@ -3750,7 +3750,7 @@ func _update_workspace_startup_loading(
 
 
 func _update_phone_startup_loading(message: String, progress: float) -> void:
-	if message == "Building Phone Creation preview":
+	if message == "Preparing Phone Creation preview":
 		_update_workspace_startup_loading(message, progress, 0.0, 30.0, 3.0, 10.0)
 	else:
 		_update_workspace_startup_loading(message, progress, 30.0, 100.0, 3.0, 10.0)
