@@ -152,6 +152,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "camera-creation-smoke": (
         "scripts/camera_creation_worksite.gd",
+        "scripts/core/digital_world_cache.gd",
+        "scripts/digitalworld_game.gd",
         "scripts/camera_preview_studio.gd",
         "scripts/camera_worksite_phone_model.gd",
         "scripts/digitalworld_research_manager.gd",
@@ -162,6 +164,8 @@ RULES: dict[str, tuple[str, ...]] = {
     ),
     "camera-worksite-smoke": (
         "scripts/camera_creation_worksite.gd",
+        "scripts/core/digital_world_cache.gd",
+        "scripts/digitalworld_game.gd",
         "scripts/camera_preview_studio.gd",
         "scripts/camera_worksite_phone_model.gd",
         "scripts/digitalworld_research_manager.gd",

@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/camera_creation_worksite.gd" id="1_worksite"]
 [ext_resource type="Script" path="res://scripts/camera_worksite_glass_arrow_button.gd" id="2_arrow"]
@@ -34,6 +34,29 @@ content_margin_left = 12.0
 content_margin_top = 8.0
 content_margin_right = 12.0
 content_margin_bottom = 8.0
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_camera"]
+sky_top_color = Color(0.466667, 0.45098, 0.423529, 1)
+sky_horizon_color = Color(0.835294, 0.811765, 0.764706, 1)
+ground_bottom_color = Color(0.203922, 0.192157, 0.176471, 1)
+ground_horizon_color = Color(0.443137, 0.423529, 0.388235, 1)
+sky_energy_multiplier = 0.9
+ground_energy_multiplier = 0.72
+sun_angle_max = 0.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_camera"]
+sky_material = SubResource("ProceduralSkyMaterial_camera")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_camera"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+sky = SubResource("Sky_camera")
+ambient_light_source = 1
+ambient_light_color = Color(0.713725, 0.690196, 0.647059, 1)
+ambient_light_energy = 0.66
+reflected_light_source = 2
 
 [node name="CameraCreationWorksite" type="Node3D"]
 script = ExtResource("1_worksite")
@@ -102,6 +125,7 @@ render_target_update_mode = 2
 [node name="CameraStudioPreviewWorld" type="Node3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport"]
 
 [node name="CameraStudioWorldEnvironment" type="WorldEnvironment" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
+environment = SubResource("Environment_camera")
 
 [node name="CameraStudioKeyLight" type="DirectionalLight3D" parent="CameraCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/CameraPreviewRegion/CameraPreviewViewportContainer/CameraPreviewViewport/CameraStudioPreviewWorld"]
 rotation = Vector3(-0.488692, -0.558505, 0)

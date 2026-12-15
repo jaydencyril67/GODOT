@@ -188,10 +188,12 @@ func set_defer_initial_setup(value: bool) -> void:
 
 
 func _ready() -> void:
+	var interface_layer := get_node_or_null("CameraCreationWorksiteInterface") as CanvasLayer
+	if is_instance_valid(interface_layer):
+		interface_layer.visible = not defer_initial_setup
 	if defer_initial_setup:
 		return
 	await prepare_for_initial_load()
-
 
 func set_preview_active(active: bool) -> void:
 	if is_instance_valid(camera_preview_studio) and camera_preview_studio.has_method("set_preview_active"):
@@ -202,9 +204,9 @@ func prepare_for_initial_load() -> bool:
 	if startup_setup_complete:
 		return true
 	startup_progress.emit("Building Camera Worksite preview", 0.0)
-	await _build_preview_world_batched()
+	await _prepare_camera_preview_batched()
 	startup_progress.emit("Building Camera Worksite interface", 0.0)
-	await _build_interface_batched()
+	await _bind_authored_interface_batched()
 	_set_wizard_step(1)
 	_initialize_rear_view()
 	startup_setup_complete = true
@@ -213,7 +215,7 @@ func prepare_for_initial_load() -> bool:
 
 
 
-func _build_preview_world_batched() -> void:
+func _prepare_camera_preview_batched() -> void:
 	preview_region = find_child("CameraPreviewRegion", true, false) as Control
 	preview_container = find_child("CameraPreviewViewportContainer", true, false) as SubViewportContainer
 	preview_viewport = find_child("CameraPreviewViewport", true, false) as SubViewport
@@ -239,10 +241,10 @@ func _build_preview_world_batched() -> void:
 	startup_progress.emit("Binding Camera Worksite preview", 12.0)
 	await get_tree().process_frame
 
-	_build_preview_environment()
+	_bind_preview_environment()
 	startup_progress.emit("Preparing Camera Worksite lighting", 35.0)
 	await get_tree().process_frame
-	_build_preview_lighting()
+	_bind_preview_lighting()
 
 	phone_model = CameraLessPhoneModelScript.new() as Node3D
 	if phone_model == null:
@@ -262,7 +264,6 @@ func _build_preview_world_batched() -> void:
 	add_child(camera_preview_studio)
 	phone_model.call("set_screen_texture", camera_preview_studio.call("get_screen_texture"))
 
-	preview_camera.current = true
 	_apply_preview_render_budget()
 	startup_progress.emit("Camera Worksite preview ready", 100.0)
 	await get_tree().process_frame
@@ -274,44 +275,23 @@ func _create_inactive_screen_texture() -> Texture2D:
 
 
 
-func _build_preview_environment() -> void:
+func _bind_preview_environment() -> void:
 	var environment_node := preview_world.get_node_or_null("CameraStudioWorldEnvironment") as WorldEnvironment
-	if environment_node == null:
-		push_error("Camera Worksite authored WorldEnvironment is missing from camera_creation_worksite.tscn.")
+	if environment_node == null or environment_node.environment == null:
+		push_error("Camera Worksite authored WorldEnvironment is missing or unconfigured in camera_creation_worksite.tscn.")
 		return
+	var studio_sky := environment_node.environment.sky
+	if studio_sky == null or not (studio_sky.sky_material is ProceduralSkyMaterial):
+		push_error("Camera Worksite authored preview sky is missing from camera_creation_worksite.tscn.")
 
-	var environment := Environment.new()
-	var studio_sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#77736C")
-	sky_material.sky_horizon_color = Color("#D5CFC3")
-	sky_material.ground_horizon_color = Color("#716C63")
-	sky_material.ground_bottom_color = Color("#34312D")
-	sky_material.sky_energy_multiplier = 0.9
-	sky_material.ground_energy_multiplier = 0.72
-	sky_material.sun_angle_max = 0.0
-	sky_material.sun_curve = 0.08
-	studio_sky.sky_material = sky_material
-	studio_sky.radiance_size = Sky.RADIANCE_SIZE_128
-
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.0, 0.0, 0.0, 0.0)
-	environment.sky = studio_sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#B6B0A5")
-	environment.ambient_light_energy = 0.66
-	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	environment_node.environment = environment
-
-
-func _build_preview_lighting() -> void:
+func _bind_preview_lighting() -> void:
 	var key_light := preview_world.get_node_or_null("CameraStudioKeyLight") as DirectionalLight3D
 	var rim_light := preview_world.get_node_or_null("CameraStudioRimLight") as DirectionalLight3D
 	var fill_light := preview_world.get_node_or_null("CameraStudioFillLight") as OmniLight3D
 	if key_light == null or rim_light == null or fill_light == null:
 		push_error("Camera Worksite authored studio lights are incomplete in camera_creation_worksite.tscn.")
 
-func _build_interface_batched() -> void:
+func _bind_authored_interface_batched() -> void:
 	var interface_layer := get_node_or_null("CameraCreationWorksiteInterface") as CanvasLayer
 	if interface_layer == null:
 		push_error("Camera Worksite interface layer is missing from camera_creation_worksite.tscn.")
@@ -347,13 +327,13 @@ func _build_interface_batched() -> void:
 	wizard_back_button.pressed.connect(_on_wizard_back_pressed)
 	next_button.pressed.connect(_on_next_pressed)
 
-	_build_camera_preview_controls()
-	_build_camera_technology_level_footer()
-	_build_rear_hardware_step_controls()
-	_build_rear_camera_mp_step_controls()
-	_build_front_camera_step_controls()
-	_build_front_camera_mp_step_controls()
-	_build_camera_sensor_step_controls()
+	_bind_camera_preview_controls()
+	_bind_camera_technology_level_footer()
+	_bind_rear_hardware_step_controls()
+	_bind_rear_camera_mp_step_controls()
+	_bind_front_camera_step_controls()
+	_bind_front_camera_mp_step_controls()
+	_bind_camera_sensor_step_controls()
 
 	var progress_fill := StyleBoxFlat.new()
 	progress_fill.bg_color = Color("#C58A3A")
@@ -389,7 +369,7 @@ func _build_interface_batched() -> void:
 	startup_progress.emit("Bound authored Camera Worksite interface", 100.0)
 	await get_tree().process_frame
 
-func _build_camera_technology_level_footer() -> void:
+func _bind_camera_technology_level_footer() -> void:
 	technology_level_value_label = find_child("CameraTechnologyLevelValue", true, false) as Label
 	if technology_level_value_label == null:
 		push_error("Camera Worksite Technology Level value label is missing from the authored scene.")
@@ -532,7 +512,7 @@ func _on_back_pressed() -> void:
 
 
 
-func _build_rear_hardware_step_controls() -> void:
+func _bind_rear_hardware_step_controls() -> void:
 	rear_hardware_step_content = find_child("RareCameraStepControls", true, false) as VBoxContainer
 	rear_hardware_mode_switchers = find_child("RearHardwareModeSwitchers", true, false) as HBoxContainer
 	rear_hardware_camera_mode_button = find_child("RearHardwareModeCamera", true, false) as Button
@@ -610,7 +590,7 @@ func set_rear_flash_count_research_level(level: int) -> void:
 		_refresh_rear_hardware_panel()
 
 
-func _build_rear_camera_mp_step_controls() -> void:
+func _bind_rear_camera_mp_step_controls() -> void:
 	rear_camera_mp_step_content = find_child("RearCameraMegapixelStepControls", true, false) as VBoxContainer
 	if rear_camera_mp_step_content == null:
 		push_error("Camera Worksite rear camera MP step is missing from the authored scene.")
@@ -716,7 +696,7 @@ func _get_rear_camera_mp_maximum() -> int:
 	return ResearchManagerScript.get_rear_camera_mp_max_for_level(rear_camera_mp_research_level)
 
 
-func _build_front_camera_step_controls() -> void:
+func _bind_front_camera_step_controls() -> void:
 	front_camera_step_content = find_child("FrontCameraStepControls", true, false) as VBoxContainer
 	front_camera_enable_button = find_child("FrontCameraEnablement", true, false) as Button
 	front_camera_style_label = find_child("FrontCameraStyleValue", true, false) as Label
@@ -789,7 +769,7 @@ func set_front_camera_research_level(level: int) -> void:
 	_refresh_front_camera_mp_controls()
 
 
-func _build_front_camera_mp_step_controls() -> void:
+func _bind_front_camera_mp_step_controls() -> void:
 	front_camera_mp_step_content = find_child("FrontCameraMegapixelStepControls", true, false) as VBoxContainer
 	if front_camera_mp_step_content == null:
 		push_error("Camera Worksite front camera MP step is missing from the authored scene.")
@@ -893,7 +873,7 @@ func _get_front_camera_mp_maximum() -> int:
 	return ResearchManagerScript.get_front_camera_mp_max_for_level(front_camera_mp_research_level)
 
 
-func _build_camera_preview_controls() -> void:
+func _bind_camera_preview_controls() -> void:
 	camera_preview_control_buttons.clear()
 	camera_preview_scene_label = find_child("CameraPreviewSceneLabel", true, false) as Label
 	camera_preview_night_button = find_child("CameraPreviewNightModeButton", true, false) as Button
@@ -1001,7 +981,7 @@ func _is_camera_preview_control_at(position_value: Vector2) -> bool:
 	return false
 
 
-func _build_camera_sensor_step_controls() -> void:
+func _bind_camera_sensor_step_controls() -> void:
 	camera_sensor_step_content = find_child("CameraSensorStepControls", true, false) as VBoxContainer
 	camera_sensor_camera_switcher = find_child("CameraSensorCameraSwitcher", true, false) as HBoxContainer
 	camera_sensor_rear_camera_button = find_child("CameraSensorRearCameraButton", true, false) as Button

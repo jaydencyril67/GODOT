@@ -42,7 +42,7 @@ func _run_camera_worksite_test() -> void:
 		"WizardProgressBar",
 		"WorksiteBackButton",
 		"WizardBackIconButton",
-		"NextStepIconButton"
+		"NextStepIconButton",
 		"CameraStudioWorldEnvironment",
 		"CameraStudioKeyLight",
 		"CameraStudioRimLight",
@@ -61,13 +61,18 @@ func _run_camera_worksite_test() -> void:
 		return
 
 
-	if camera_worksite_script.contains("CanvasLayer.new()") or camera_worksite_script.contains("SubViewportContainer.new()") or camera_worksite_script.contains("SubViewport.new()") or camera_worksite_script.contains("WorldEnvironment.new()") or camera_worksite_script.contains("DirectionalLight3D.new()") or camera_worksite_script.contains("OmniLight3D.new()") or camera_worksite_script.contains("Camera3D.new()"):
+	if camera_worksite_script.contains("CanvasLayer.new()") or camera_worksite_script.contains("SubViewportContainer.new()") or camera_worksite_script.contains("SubViewport.new()") or camera_worksite_script.contains("Environment.new()") or camera_worksite_script.contains("Sky.new()") or camera_worksite_script.contains("ProceduralSkyMaterial.new()") or camera_worksite_script.contains("WorldEnvironment.new()") or camera_worksite_script.contains("DirectionalLight3D.new()") or camera_worksite_script.contains("OmniLight3D.new()") or camera_worksite_script.contains("Camera3D.new()"):
 		_fail("Camera Worksite fixed interface and preview nodes must be authored in the TSCN, not generated at runtime.")
 		worksite.free()
 		return
 	var game_script := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
-	if game_script.contains("_camera_worksite_snapshot_values") or game_script.contains("_camera_worksite_snapshot_hit") or game_script.contains("_load_generated_scene_snapshot(\"camera-worksite\"") or game_script.contains("_save_generated_scene_snapshot(\"camera-worksite\""):
+	if game_script.contains("_camera_worksite_snapshot_values") or game_script.contains("_camera_worksite_snapshot_hit") or game_script.contains("_load_generated_scene_snapshot(\"camera-worksite\"") or game_script.contains("_save_generated_scene_snapshot(\"camera-worksite\"") or not game_script.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
 		_fail("Camera Worksite must load its authored TSCN directly without generated-scene caching.")
+		worksite.free()
+		return
+	var cache_script := FileAccess.get_file_as_string("res://scripts/core/digital_world_cache.gd")
+	if not cache_script.contains('path.get_extension().to_lower() in ["tscn", "scn"]') or not cache_script.contains("ResourceLoader.CACHE_MODE_IGNORE_DEEP"):
+		_fail("SmartCache must bypass authored TSCN and SCN resources instead of storing them in its runtime cache.")
 		worksite.free()
 		return
 
