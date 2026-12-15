@@ -11,6 +11,20 @@ func _run_processor_worksite_test() -> void:
 	if worksite == null:
 		_fail("Processor Creation Worksite scene failed to instantiate.")
 		return
+
+	# The authored TSCN owns the complete fixed interface. Runtime code may
+	# update data and construct the live 3D chip preview, but must never cache,
+	# repack, or write scene resources.
+	var worksite_script_source := FileAccess.get_file_as_string("res://scripts/processor_creation_worksite.gd")
+	if worksite_script_source.is_empty():
+		_fail("Processor Worksite script source could not be inspected for scene-generation regressions.")
+		worksite.free()
+		return
+	for forbidden_token in ["persistent_cache_snapshot", "PackedScene.new()", "ResourceSaver", "save_generated_scene_snapshot"]:
+		if worksite_script_source.contains(forbidden_token):
+			_fail("Processor Worksite runtime script contains forbidden scene caching/generation code: " + forbidden_token)
+			worksite.free()
+			return
 	var authored_interface := worksite.get_node_or_null("ProcessorCreationWorksiteInterface") as CanvasLayer
 	var authored_selection := worksite.find_child("ProcessorSelectionControls", true, false) as VBoxContainer
 	var authored_cpu_slider := worksite.find_child("ProcessorCpuCoreSlider", true, false) as HSlider
