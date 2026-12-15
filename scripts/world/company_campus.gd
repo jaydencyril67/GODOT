@@ -215,8 +215,6 @@ const FENCE_COLLISION_PICKETS_PER_SPAN := 10
 @export_storage var mouse_look_active := false
 
 
-@export_storage var persistent_cache_snapshot := false
-
 func configure_career_hud(
 	company_name: String,
 	insignia_texture: Texture2D,
@@ -461,111 +459,7 @@ func _refresh_explore_section_buttons() -> void:
 		button.tooltip_text = "%s - %s" % [parcel_id, "Access available" if accessible else "Locked: acquire or rent this land"]
 
 
-func _restore_persistent_node_references() -> void:
-	var cache := get_node_or_null("/root/SmartCache")
-	if cache != null:
-		cache.call("restore_generated_scene_node_references", self)
-	# PackedScene reliably restores the generated nodes, but live Node object
-	# references held by script fields are not guaranteed to survive packing.
-	# Rebind these fields by their stable in-scene names before the fast path.
-	player = find_child("PlayerCharacter", true, false) as CharacterBody3D
-	player_camera = find_child("PlayerCamera", true, false) as Camera3D
-	player_collision_shape = find_child("Humanoid_Collision", true, false) as CollisionShape3D
-	interaction_proximity_sensor = find_child("InteractionProximitySensor", true, false) as Area3D
-	world_interaction_manager = find_child("WorldInteractionManager", true, false)
-
-	movement_joystick = find_child("MovementJoystick", true, false) as Control
-	sprint_button = find_child("SprintButton", true, false) as Button
-	jump_button = find_child("JumpButton", true, false) as Button
-	bend_button = find_child("BendButton", true, false) as Button
-	world_interaction_button = find_child("WorldInteractionButton", true, false) as Button
-	building_placement_confirm_button = find_child("BuildingPlacementConfirmButton", true, false) as Button
-	building_placement_cancel_button = find_child("BuildingPlacementCancelButton", true, false) as Button
-	building_placement_rotate_left_button = find_child("BuildingPlacementRotateLeftButton", true, false) as Button
-	building_placement_rotate_right_button = find_child("BuildingPlacementRotateRightButton", true, false) as Button
-	building_entrance_pink_button = find_child("BuildingEntrancePinkButton", true, false) as Button
-	building_entrance_yellow_button = find_child("BuildingEntranceYellowButton", true, false) as Button
-	building_entrance_hint_label = find_child("BuildingEntranceChoiceHint", true, false) as Label
-	building_placement_hint_label = find_child("BuildingPlacementHint", true, false) as Label
-
-	overlay_root = find_child("CampusOverlay", true, false) as Control
-	phone_button = find_child("PhoneButton", true, false) as Button
-	phone_device = find_child("PhoneDevice", true, false) as SubViewportContainer
-	phone_viewport = find_child("CampusPhoneModelViewport", true, false) as SubViewport
-	phone_model = find_child("CampusOSWorksiteHandsetModel", true, false) as Node3D
-	phone_screen_ui = find_child("PhoneScreenUI", true, false) as Panel
-	phone_home_view = find_child("PhoneHomeScreen", true, false) as Control
-	explore_app_view = find_child("ExploreAppScreen", true, false) as Control
-	explore_status_label = find_child("ExploreStatusLabel", true, false) as Label
-
-	phone_control_buttons.clear()
-	for button_name in ["PhoneActionButton1", "PhoneActionButton2", "PhoneButton", "PhoneActionButton4"]:
-		var phone_control := find_child(button_name, true, false) as Button
-		if phone_control != null:
-			phone_control_buttons.append(phone_control)
-
-	phone_app_views.clear()
-	if is_instance_valid(phone_screen_ui):
-		for child in phone_screen_ui.get_children():
-			if child is Control and str(child.name).ends_with("AppScreen"):
-				var view_id := str(child.name).trim_suffix("AppScreen").to_lower()
-				phone_app_views[view_id] = child
-	if is_instance_valid(explore_app_view):
-		phone_app_views["explore"] = explore_app_view
-
-	career_company_label = find_child("CampusCompanyName", true, false) as Label
-	career_identity_card = find_child("CampusCompanyIdentityCard", true, false) as PanelContainer
-	career_balance_label = find_child("CampusBalanceValue", true, false) as Label
-	career_date_label = find_child("CampusDateValue", true, false) as Label
-	career_clock_button = find_child("CampusGameClockControl", true, false) as Button
-
-	building_placement_manager = find_child("CampusBuildingPlacementManager", true, false)
-	building_construction_manager = find_child("CampusBuildingConstructionManager", true, false) as Node3D
-	fence_construction_manager = find_child("Fence_Construction_Manager", true, false)
-	owned_plot_gate_construction_manager = find_child("Owned_Plot_Gate_Construction_Manager", true, false)
-	ground_construction_manager = find_child("Ground_Construction_Manager", true, false)
-
-
-func _restore_persistent_generation() -> bool:
-	_restore_persistent_node_references()
-	# Reuse the serialized geometry, controls, collisions and generated managers.
-	if not is_instance_valid(player) or not is_instance_valid(player_camera) or not is_instance_valid(player_collision_shape):
-		push_warning("[Company Campus] Cached snapshot is missing its player references; rebuilding it.")
-		return false
-	if not is_instance_valid(overlay_root) or not is_instance_valid(movement_joystick) or not is_instance_valid(phone_device):
-		push_warning("[Company Campus] Cached snapshot is missing its control references; rebuilding it.")
-		return false
-	if get_node_or_null("Campus_Sections") == null or get_node_or_null("Campus_Tree_Visual_Chunks") == null:
-		push_warning("[Company Campus] Cached snapshot is missing generated geometry; rebuilding it.")
-		return false
-
-	# The packed scene is immutable generated content. Rebind construction-manager
-	# runtime arrays to its existing nodes before applying current career values.
-	if is_instance_valid(fence_construction_manager):
-		fence_construction_manager.call("restore_persistent_state")
-	configure_land_parcels(land_parcels, active_land_parcel_id)
-	configure_fence_upgrade_state(configured_fence_level, configured_pending_fence_upgrade, configured_game_date_unix, configured_fence_section_index)
-	if is_instance_valid(fence_construction_manager):
-		fence_construction_manager.call("set_clock_paused", configured_game_clock_paused)
-	configure_owned_plot_gate_state(configured_owned_plot_gates, configured_pending_owned_plot_gate, configured_game_date_unix)
-	configure_ground_upgrade_state(land_parcels, configured_pending_ground_upgrade, configured_game_date_unix)
-	configure_building_construction_state(_configured_building_projects, _configured_building_game_date_unix)
-
-	set_meta("campus_generation_complete", true)
-	player_camera.make_current()
-	_synchronize_plot_grass_chunks_with_ground_surfaces()
-	if not _configured_building_projects.is_empty():
-		_ensure_building_construction_manager()
-	setup_progress.emit("Restoring saved campus", 100.0)
-	setup_completed.emit()
-	print("[Company Campus] Restored generated campus from persistent cache; live career state refreshed without rebuilding geometry.")
-	return true
-
-
 func _ready() -> void:
-	if persistent_cache_snapshot and _restore_persistent_generation():
-		return
-	persistent_cache_snapshot = false
 	_ensure_default_land_parcels()
 	set_meta("career_home_scene", true)
 	set_meta("map_dimensions", Vector2(CAMPUS_WIDTH, CAMPUS_DEPTH))
