@@ -29,6 +29,12 @@ func _run_test() -> void:
 		_fail("Phone Creation Worksite could not be instantiated.")
 		return
 
+	var authored_preview := worksite.get_node_or_null("PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/RotatablePhonePreview") as SubViewportContainer
+	if authored_preview == null:
+		_fail("Phone Creation Worksite is missing its scene-authored preview container.")
+		worksite.free()
+		return
+
 	# Match production: defer the initial build while the campus loading
 	# overlay is displayed, with the 3D root hidden and processing disabled.
 	worksite.call("set_defer_initial_setup", true)
@@ -39,6 +45,16 @@ func _run_test() -> void:
 	var setup_succeeded: bool = await worksite.call("prepare_for_initial_load")
 	if not setup_succeeded or not bool(worksite.get("startup_setup_complete")):
 		_fail("Phone Creation Worksite did not finish its deferred startup preparation.")
+		worksite.free()
+		return
+
+	if worksite.get("preview_container") != authored_preview:
+		_fail("Phone Creation Worksite did not reuse its scene-authored preview container.")
+		worksite.free()
+		return
+	var live_preview_viewport := authored_preview.get_node_or_null("PhonePreviewViewport") as SubViewport
+	if live_preview_viewport == null:
+		_fail("Phone Creation Worksite did not mount its dynamic SubViewport into the authored container.")
 		worksite.free()
 		return
 
@@ -180,9 +196,38 @@ func _run_test() -> void:
 		return
 	sensor_layout.free()
 
+	# The summary is data-driven: fresh selections populate scene-authored
+	# rows with current values instead of fixed text stored in the TSCN.
+	worksite.call("_update_ram_selection_display", "LPDDR5", "16 GB", "512 GB")
+	var dynamic_ram_entry: VBoxContainer = null
+	var dynamic_storage_entry: VBoxContainer = null
+	for column_path in [
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutLeftColumn",
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/SpecificationReadoutScroll/ProgressiveSpecificationReadout/SpecificationReadoutRightColumn"
+	]:
+		var column := interface_layer.get_node(column_path) as VBoxContainer
+		var ram_candidate := column.get_node_or_null("SpecificationEntry_RAM") as VBoxContainer
+		var storage_candidate := column.get_node_or_null("SpecificationEntry_INTERNAL_STORAGE") as VBoxContainer
+		if ram_candidate != null:
+			dynamic_ram_entry = ram_candidate
+		if storage_candidate != null:
+			dynamic_storage_entry = storage_candidate
+	if dynamic_ram_entry == null or dynamic_storage_entry == null:
+		_fail("Phone Worksite did not create data-driven scene-backed specification rows.")
+		worksite.free()
+		return
+	var dynamic_ram_caption := dynamic_ram_entry.get_node("Caption") as Label
+	var dynamic_ram_value := dynamic_ram_entry.get_node("Value") as Label
+	var dynamic_storage_value := dynamic_storage_entry.get_node("Value") as Label
+	if dynamic_ram_caption.text != "RAM" or dynamic_ram_value.text != "16 GB" or dynamic_storage_value.text != "512 GB":
+		_fail("Phone Worksite specification rows did not receive the current dynamic selection values.")
+		worksite.free()
+		return
+
 	for required_path in [
 		"WorksiteRoot/WorksiteBackdrop",
 		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion",
+		"WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/RotatablePhonePreview",
 		"WorksiteRoot/WorksiteBackButton",
 		"WorksiteRoot/WorksiteProgress/ProgressNumber",
 		"WorksiteRoot/WorksiteProgress/WizardProgressBar",

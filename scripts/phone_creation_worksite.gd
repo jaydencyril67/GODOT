@@ -19,6 +19,7 @@ const PhoneWorksiteTextureToggleRowScene: PackedScene = preload("res://scenes/ph
 const PhoneWorksiteValueSliderSectionScene: PackedScene = preload("res://scenes/phone_worksite_value_slider_section.tscn")
 const PhoneWorksiteModeSwitcherRowScene: PackedScene = preload("res://scenes/phone_worksite_mode_switcher_row.tscn")
 const PhoneWorksiteSensorLayoutScene: PackedScene = preload("res://scenes/phone_worksite_sensor_layout.tscn")
+const PhoneWorksiteSpecificationEntryScene: PackedScene = preload("res://scenes/phone_worksite_specification_entry.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -883,6 +884,12 @@ func _ready() -> void:
 	await prepare_for_initial_load()
 
 
+func set_defer_initial_setup(value: bool) -> void:
+	# Configure this before adding the Worksite to the tree so expensive
+	# preview setup can run after the campus loading overlay is shown.
+	defer_initial_setup = value
+
+
 func prepare_for_initial_load() -> bool:
 	if startup_setup_complete:
 		return true
@@ -905,15 +912,23 @@ func set_company_branding(company_name: String, logo_id: int) -> void:
 		_refresh_box_package_branding()
 
 func _build_preview_world_batched() -> void:
-	# Worksite owns the live preview viewport directly. There is no nested
-	# editor node, preview-engine scene, or second editor interface.
-	preview_container = SubViewportContainer.new()
-	preview_container.name = "RotatablePhonePreview"
+	# The preview container is fixed scene structure. Only the live SubViewport
+	# and its 3D world are dynamic and attached during startup.
+	preview_container = get_node_or_null(
+		"PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion/RotatablePhonePreview"
+	) as SubViewportContainer
+	if not is_instance_valid(preview_container):
+		push_error("Phone Creation Worksite scene is missing its authored RotatablePhonePreview container.")
+		return
 	preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_container.stretch = true
 	preview_container.mouse_filter = Control.MOUSE_FILTER_STOP
-	preview_container.add_child(await _get_preview_viewport_batched())
+	var preview_viewport := preview_container.get_node_or_null("PhonePreviewViewport") as SubViewport
+	if not is_instance_valid(preview_viewport):
+		preview_viewport = await _get_preview_viewport_batched()
+		preview_viewport.name = "PhonePreviewViewport"
+		preview_container.add_child(preview_viewport)
 	if is_instance_valid(preview_camera):
 		preview_camera.look_at_from_position(Vector3(0.0, 0.0, 4.6), Vector3.ZERO, Vector3.UP)
 	worksite_nested_color_view_opened.connect(_on_nested_color_view_opened)
@@ -993,10 +1008,7 @@ func _build_interface_batched() -> void:
 	if is_instance_valid(viewport_container):
 		# Mount the Worksite-owned SubViewportContainer directly in the preview
 		# region. The Worksite handles rotation, fold gestures and mesh rebuilds.
-		var original_parent := viewport_container.get_parent()
-		if is_instance_valid(original_parent):
-			original_parent.remove_child(viewport_container)
-		preview_region.add_child(viewport_container)
+		# This container is already a child of PhonePreviewRegion in the scene.
 		viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		viewport_container.mouse_filter = Control.MOUSE_FILTER_STOP
 		viewport_container.offset_left = 0
@@ -1518,32 +1530,39 @@ func _update_ram_selection_display(
 
 
 func _add_specification_readout_entry(caption_text: String, value_text: String) -> void:
-	# Each grid cell stacks its highlighted subject above its larger white value.
-	# GridContainer keeps these subject/value pairs arranged left-to-right in
-	# two columns, then continues on the next row.
-	var entry := VBoxContainer.new()
-	entry.add_theme_constant_override("separation", 3)
-	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The row's fixed structure lives in a reusable TSCN. Only the changing
+	# specification caption and selected value are supplied by the Worksite.
+	var entry := PhoneWorksiteSpecificationEntryScene.instantiate() as VBoxContainer
+	if not is_instance_valid(entry):
+		push_error("Phone Worksite specification-entry scene could not be instantiated.")
+		return
+	entry.name = "SpecificationEntry_" + caption_text.replace(" ", "_")
 
-	var subject := _label(caption_text, 18, Color("#C58A3A"))
+	var subject := entry.get_node("Caption") as Label
+	subject.text = caption_text
+	subject.add_theme_font_size_override("font_size", 18)
+	subject.add_theme_color_override("font_color", Color("#C58A3A"))
 	subject.autowrap_mode = TextServer.AUTOWRAP_OFF
 	subject.clip_text = true
 	subject.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	subject.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	entry.add_child(subject)
+	_apply_bold_font(subject)
 
-	var body := _label(value_text, 24, Color("#ffffff"))
+	var body := entry.get_node("Value") as Label
+	body.text = value_text
+	body.add_theme_font_size_override("font_size", 24)
+	body.add_theme_color_override("font_color", Color("#ffffff"))
 	body.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.clip_text = true
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.custom_minimum_size.x = 0
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	entry.add_child(body)
+	_apply_bold_font(body)
 
 	var target_column := specification_readout_left if specification_readout_entry_count % 2 == 0 else specification_readout_right
 	target_column.add_child(entry)
 	specification_readout_entry_count += 1
+
 
 func _update_step_progress(step: int) -> void:
 	var progress_value := clampi(step + 1, 1, 35)
@@ -2688,7 +2707,7 @@ func _show_worksite_protection_glass_controls() -> void:
 	var description := _label("Install precision-cut tempered glass fitted to the active display, curves and front-camera layout.", 12, Color("#E5E0D6"))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD
 	panel.add_child(description)
-	var enablement := _create_phone_worksite_texture_toggle_row(panel, "ProtectionGlassEnableRow", "EnableProtectionGlass", "INSTALL PROTECTION GLASS", bool(self.get("screen_protector_enabled")), not screen_is_enabled or glass_research_level < 1, Callable(self, "_on_screen_protector_toggled"))
+	var enablement := _create_phone_worksite_texture_toggle_row(panel, "ProtectionGlassEnableRow", "EnableProtectionGlass", "INSTALL PROTECTION GLASS", bool(self.get("screen_protector_enabled")), not screen_enabled or glass_research_level < 1, Callable(self, "_on_screen_protector_toggled"))
 	var enable_row := enablement["row"] as HBoxContainer
 	var enable_label := enablement["caption"] as Label
 	var protector_toggle := enablement["toggle"] as TextureButton
@@ -2698,7 +2717,7 @@ func _show_worksite_protection_glass_controls() -> void:
 		panel.add_child(research_hint)
 		step_panels[31] = panel
 		return
-	if not screen_is_enabled:
+	if not screen_enabled:
 		var screen_hint := _label("Enable the phone screen first. Protection glass fits the active display surfaces.", 12, Color("#D3AA6B"))
 		screen_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
 		panel.add_child(screen_hint)

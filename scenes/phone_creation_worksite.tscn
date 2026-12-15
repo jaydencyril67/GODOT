@@ -83,6 +83,16 @@ max_value = 37.0
 value = 1.0
 show_percentage = false
 
+[node name="RotatablePhonePreview" type="SubViewportContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+stretch = true
+
 [node name="SpecificationReadoutScroll" type="ScrollContainer" parent="PhoneCreationWorksiteInterface/WorksiteRoot/WorksiteMainContent/PhonePreviewRegion"]
 layout_mode = 1
 anchors_preset = 15
