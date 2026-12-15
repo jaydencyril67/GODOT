@@ -5,6 +5,7 @@ const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.
 const ClockFaceAssetLibrary = preload("res://scripts/ui/xmorph_clock_face_asset_library.gd")
 const AppIconLibrary = preload("res://scripts/app_icon_library.gd")
 const ProceduralWallpaperLibrary = preload("res://scripts/os/procedural_wallpaper_library.gd")
+const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_test")
