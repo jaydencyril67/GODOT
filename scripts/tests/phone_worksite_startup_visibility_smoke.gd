@@ -68,6 +68,50 @@ func _run_test() -> void:
 	# must be authored scenes. Runtime data may populate them, but must not
 	# rebuild their static Control/preview-rig node structures in GDScript.
 	var worksite_source := FileAccess.get_file_as_string("res://scripts/phone_creation_worksite.gd")
+	if worksite_source.contains("step_panels") or worksite_source.contains("navigation_panel_cache"):
+		_fail("Phone Worksite still retains a runtime cache of authored navigation panels.")
+		return
+
+	var game_source := FileAccess.get_file_as_string("res://scripts/digitalworld_game.gd")
+	var feature_loader_start := game_source.find("func _load_feature_scene(")
+	var feature_loader_end := game_source.find("\nfunc _generated_scene_cache_key", feature_loader_start)
+	if feature_loader_start < 0 or feature_loader_end <= feature_loader_start:
+		_fail("The authored feature-scene loader could not be located.")
+		return
+	var feature_loader_source := game_source.substr(feature_loader_start, feature_loader_end - feature_loader_start)
+	if not feature_loader_source.contains("ResourceLoader.load(scene_path") or feature_loader_source.contains("load_packed_scene"):
+		_fail("Authored TSCN files must load directly instead of passing through the generated-scene cache.")
+		return
+
+	var phone_prepare_start := game_source.find("func _prepare_phone_creation_worksite()")
+	var phone_prepare_end := game_source.find("\nfunc _show_phone_creation_worksite()", phone_prepare_start)
+	if phone_prepare_start < 0 or phone_prepare_end <= phone_prepare_start:
+		_fail("The Phone Worksite preparation path could not be located.")
+		return
+	var phone_prepare_source := game_source.substr(phone_prepare_start, phone_prepare_end - phone_prepare_start)
+	if not phone_prepare_source.contains("_load_feature_scene(PHONE_CREATION_WORKSITE_SCENE_PATH") or phone_prepare_source.contains("_load_generated_scene_snapshot") or phone_prepare_source.contains("_save_generated_scene_snapshot"):
+		_fail("Phone Creation must load its authored TSCN and must not restore or save a generated-scene snapshot.")
+		return
+
+	var continue_start := game_source.find("func _show_city()")
+	var continue_end := game_source.find("\nfunc _load_game_pressed()", continue_start)
+	if continue_start < 0 or continue_end <= continue_start:
+		_fail("The Continue-to-loading-screen flow could not be located.")
+		return
+	var continue_source := game_source.substr(continue_start, continue_end - continue_start)
+	if not continue_source.contains("_show_campus_loading_screen()") or not continue_source.contains("_show_home_scene()"):
+		_fail("Continue must show the loading screen before preparing the Phone Worksite and campus.")
+		return
+
+	var startup_start := game_source.find("func _show_home_scene()")
+	var startup_end := game_source.find("\nfunc _open_human_factory()", startup_start)
+	if startup_start < 0 or startup_end <= startup_start:
+		_fail("The career startup preparation flow could not be located.")
+		return
+	var startup_source := game_source.substr(startup_start, startup_end - startup_start)
+	if not startup_source.contains("_prepare_phone_creation_worksite()") or not startup_source.contains("prepare_for_initial_load"):
+		_fail("Career startup must instantiate the authored Phone Worksite scene and prepare only its live preview/runtime data.")
+		return
 	var runtime_node_constructor := RegEx.new()
 	if runtime_node_constructor.compile("\\b(?:Control|Button|Label|HBoxContainer|VBoxContainer|GridContainer|PanelContainer|ColorRect|TextureRect|TextureButton|CenterContainer|ScrollContainer|SubViewport|WorldEnvironment|Camera3D|DirectionalLight3D|OmniLight3D)\\.new\\(") != OK:
 		_fail("Phone Worksite scene-architecture guard could not compile.")
