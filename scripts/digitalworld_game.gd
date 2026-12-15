@@ -54,7 +54,6 @@ const GATE_ASSET_LIBRARY_SCRIPT_PATH := "res://scripts/world/owned_plot_gate_ass
 const GROUND_SURFACE_LIBRARY_SCRIPT_PATH := "res://scripts/world/ground_surface_library.gd"
 const STAFF_MARKET_SCENE_PATH := "res://scenes/staff_market.tscn"
 const LANDING_CAMPUS_SCENE_PATH := "res://scenes/landing_campus.tscn"
-const HUMAN_FACTORY_SCENE_PATH := "res://scenes/human_factory.tscn"
 const COMPANY_CAMPUS_SCENE_PATH := "res://scenes/company_campus.tscn"
 const WORLD_GLOBE_SCENE_PATH := "res://scenes/world_globe.tscn"
 const CONFIRM_MODAL_SCRIPT_PATH := "res://scripts/ui/digitalworld_confirm_modal.gd"
@@ -107,7 +106,6 @@ var ui_root: Control
 var create_ui_layer: CanvasLayer
 var create_ui_root: Control
 var landing_world: Node3D
-var human_factory: Node3D
 var company_campus: Node3D
 var campus_phone_return_active := false
 var world_globe: Node3D
@@ -791,9 +789,6 @@ func _clear_world() -> void:
 	if is_instance_valid(landing_world):
 		landing_world.queue_free()
 	landing_world = null
-	if is_instance_valid(human_factory):
-		human_factory.queue_free()
-	human_factory = null
 	if is_instance_valid(world_globe):
 		world_globe.queue_free()
 	world_globe = null
@@ -953,16 +948,13 @@ func _show_menu() -> void:
 	new_game.set_meta("requires_account", true)
 	var continue_game := _add_action_button(menu, "CONTINUE", false, _load_game_pressed)
 	continue_game.set_meta("requires_account", true)
-	var human_factory_button := _add_action_button(menu, "HUMAN FACTORY", false, _open_human_factory)
-	human_factory_button.name = "LandingHumanFactoryButton"
-	human_factory_button.set_meta("requires_account", false)
 	var account := _add_action_button(menu, "ACCOUNT", false, _show_account_screen)
 	account.set_meta("requires_account", false)
 	var settings := _add_action_button(menu, "SETTINGS", false, _show_settings)
 	settings.set_meta("requires_account", false)
 	var exit_game := _add_action_button(menu, "EXIT", false, _confirm_exit)
 	exit_game.set_meta("requires_account", false)
-	landing_menu_buttons = [new_game, continue_game, human_factory_button, account, settings, exit_game]
+	landing_menu_buttons = [new_game, continue_game, account, settings, exit_game]
 	for button in landing_menu_buttons:
 		button.custom_minimum_size = Vector2(0, 42 if compact else 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1106,29 +1098,6 @@ func _show_home_scene() -> void:
 	campus.visible = false
 	company_campus = campus
 	add_child(company_campus)
-
-func _open_human_factory() -> void:
-	# The Human Factory is a standalone, account-free character-testing workspace.
-	current_screen = "human_factory"
-	_clear_world()
-	if is_instance_valid(ui_layer):
-		ui_layer.queue_free()
-	ui_layer = null
-	ui_root = null
-	var factory_scene := _load_feature_scene(HUMAN_FACTORY_SCENE_PATH, "Human Factory")
-	if factory_scene == null:
-		_show_menu()
-		return
-	var factory := factory_scene.instantiate() as Node3D
-	if not is_instance_valid(factory):
-		push_error("The Human Factory scene could not be instantiated.")
-		_show_notice("HUMAN FACTORY UNAVAILABLE", "The standalone Human Factory could not be opened.")
-		_show_menu()
-		return
-	factory.name = "DigitalWorld_Human_Factory"
-	factory.connect("back_requested", Callable(self, "_show_menu"))
-	human_factory = factory
-	add_child(human_factory)
 
 
 func _open_worksite_from_campus(_worksite_id: String) -> void:

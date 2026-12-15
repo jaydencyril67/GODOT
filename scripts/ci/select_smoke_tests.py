@@ -33,7 +33,6 @@ ALL_TEST_JOBS = (
     "company-campus-smoke",
     "fence-construction-workers-smoke",
     "api-client-session-smoke",
-    "human-factory-native-animation-smoke",
     "construction-skeleton-engine-smoke",
     "building-construction-integration-smoke",
     "smart-cache-manager-smoke",
@@ -282,14 +281,6 @@ RULES: dict[str, tuple[str, ...]] = {
         "scenes/building_runtime.tscn",
         "scripts/tests/campus_building_construction_smoke.gd",
     ),
-    "human-factory-native-animation-smoke": (
-        "scripts/world/human_factory.gd",
-        "scenes/human_factory.tscn",
-        "assets/characters/realistic/Worker.glb",
-        "assets/characters/realistic/OfficeMan.glb",
-        "assets/characters/realistic/OfficeWoman.glb",
-        "scripts/tests/human_factory_native_animation_smoke.gd",
-    ),
     "smart-cache-manager-smoke": (
         "scripts/core/digital_world_cache.gd",
         "scripts/tests/digital_world_cache_smoke.gd",
@@ -459,10 +450,6 @@ def run_self_tests() -> None:
             {"smart-cache-manager-smoke"},
         ),
         (
-            ["scripts/world/human_factory.gd"],
-            {"human-factory-native-animation-smoke"},
-        ),
-        (
             ["scripts/realistic_human_character.gd"],
             {
                 "company-campus-smoke",
@@ -485,10 +472,6 @@ def run_self_tests() -> None:
         (
             ["assets/characters/realistic/Worker.glb"],
             set(ALL_TEST_JOBS),
-        ),
-        (
-            ["scripts/tests/human_factory_native_animation_smoke.gd"],
-            {"human-factory-native-animation-smoke"},
         ),
         (
             ["project.godot"],

@@ -131,7 +131,7 @@ func _run_test() -> void:
 		return
 
 	var startup_start := game_source.find("func _show_home_scene()")
-	var startup_end := game_source.find("\nfunc _open_human_factory()", startup_start)
+	var startup_end := game_source.find("\nfunc ", startup_start + 1)
 	if startup_start < 0 or startup_end <= startup_start:
 		_fail("The career startup preparation flow could not be located.")
 		return
