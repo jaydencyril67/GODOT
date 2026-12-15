@@ -2722,8 +2722,7 @@ func _apply_preview_render_budget() -> void:
 	preview_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	preview_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	if preview_viewport.size.x <= 0 or preview_viewport.size.y <= 0:
-		preview_viewport.size = Vector2i(640, 640)
-
+	
 
 func _apply_responsive_layout() -> void:
 	if not is_instance_valid(worksite_body) or not is_instance_valid(preview_region) or not is_instance_valid(selection_scroll) or not is_instance_valid(right_panel_column):

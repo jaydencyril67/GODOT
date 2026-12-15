@@ -734,8 +734,8 @@ func _run_camera_worksite_test() -> void:
 		return
 
 	worksite.call("_on_next_pressed")
-	var empty_front_mp_message := front_mp_panel.get_child(1) as Label if front_mp_panel != null and front_mp_panel.get_child_count() > 1 else null
-	if int(worksite.get("current_wizard_step")) != 4 or progress_bar.value != 4 or not front_mp_panel.visible or front_camera_panel.visible or empty_front_mp_message == null or empty_front_mp_message.text != "Enable the front camera in Step 3 first":
+	var empty_front_mp_message := front_mp_panel.get_node_or_null("FrontCameraMPHint") as Label if front_mp_panel != null else null
+	if int(worksite.get("current_wizard_step")) != 4 or progress_bar.value != 4 or not front_mp_panel.visible or front_camera_panel.visible or empty_front_mp_message == null or not empty_front_mp_message.visible or empty_front_mp_message.text != "Enable the front camera in Step 3 first":
 		_fail("Step 4 should prompt the user to enable the front camera before setting its megapixels.")
 		worksite.free()
 		return
