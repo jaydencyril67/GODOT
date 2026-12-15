@@ -34,6 +34,23 @@ const PhoneWorksiteRearHardwareControlsScene: PackedScene = preload("res://scene
 const PhoneWorksiteGradientOptionsScene: PackedScene = preload("res://scenes/phone_worksite_gradient_options.tscn")
 const PhoneWorksiteColorPickerColumnsScene: PackedScene = preload("res://scenes/phone_worksite_color_picker_columns.tscn")
 const PhoneWorksiteBuildShimmerScene: PackedScene = preload("res://scenes/phone_worksite_build_shimmer.tscn")
+const PhoneWorksiteRuntimeButtonScene: PackedScene = preload("res://scenes/phone_worksite_runtime_button.tscn")
+const PhoneWorksiteRuntimeHBoxScene: PackedScene = preload("res://scenes/phone_worksite_runtime_hbox.tscn")
+const PhoneWorksiteRuntimeVBoxScene: PackedScene = preload("res://scenes/phone_worksite_runtime_vbox.tscn")
+const PhoneWorksiteRuntimeControlScene: PackedScene = preload("res://scenes/phone_worksite_runtime_control.tscn")
+const PhoneWorksiteRuntimeColorRectScene: PackedScene = preload("res://scenes/phone_worksite_runtime_color_rect.tscn")
+const PhoneWorksiteRuntimePanelScene: PackedScene = preload("res://scenes/phone_worksite_runtime_panel.tscn")
+const PhoneWorksiteRuntimeLabelScene: PackedScene = preload("res://scenes/phone_worksite_runtime_label.tscn")
+const PhoneWorksiteRuntimeTextureRectScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_rect.tscn")
+const PhoneWorksiteRuntimeGridScene: PackedScene = preload("res://scenes/phone_worksite_runtime_grid.tscn")
+const PhoneWorksiteRuntimeTextureButtonScene: PackedScene = preload("res://scenes/phone_worksite_runtime_texture_button.tscn")
+const PhoneWorksiteRuntimeCenterScene: PackedScene = preload("res://scenes/phone_worksite_runtime_center.tscn")
+const PhoneWorksiteRuntimeScrollScene: PackedScene = preload("res://scenes/phone_worksite_runtime_scroll.tscn")
+const PhoneWorksiteGlassButtonReflectionScene: PackedScene = preload("res://scenes/phone_worksite_glass_button_reflection.tscn")
+const PhoneWorksiteScreenTechGlassReflectionScene: PackedScene = preload("res://scenes/phone_worksite_screen_tech_glass_reflection.tscn")
+const PhoneWorksiteDeviceColorSpectrumScene: PackedScene = preload("res://scenes/phone_worksite_device_color_spectrum.tscn")
+const PhoneWorksiteDeviceHueBarScene: PackedScene = preload("res://scenes/phone_worksite_device_hue_bar.tscn")
+const PhoneWorksitePreviewWorldScene: PackedScene = preload("res://scenes/phone_worksite_preview_world.tscn")
 
 
 func _initialize() -> void:
@@ -41,6 +58,65 @@ func _initialize() -> void:
 
 
 func _run_test() -> void:
+	# The Worksite's reusable visual components and fixed 3D preview hierarchy
+	# must be authored scenes. Runtime data may populate them, but must not
+	# rebuild their static Control/preview-rig node structures in GDScript.
+	var worksite_source := FileAccess.get_file_as_string("res://scripts/phone_creation_worksite.gd")
+	var runtime_node_constructor := RegEx.new()
+	if runtime_node_constructor.compile("\\b(?:Control|Button|Label|HBoxContainer|VBoxContainer|GridContainer|PanelContainer|ColorRect|TextureRect|TextureButton|CenterContainer|ScrollContainer|SubViewport|WorldEnvironment|Camera3D|DirectionalLight3D|OmniLight3D)\\.new\\(") != OK:
+		_fail("Phone Worksite scene-architecture guard could not compile.")
+		return
+	if runtime_node_constructor.search(worksite_source) != null:
+		_fail("Phone Worksite still constructs fixed UI or preview-rig nodes directly in GDScript.")
+		return
+
+	var reusable_component_scenes: Array[PackedScene] = [
+		PhoneWorksiteRuntimeButtonScene,
+		PhoneWorksiteRuntimeHBoxScene,
+		PhoneWorksiteRuntimeVBoxScene,
+		PhoneWorksiteRuntimeControlScene,
+		PhoneWorksiteRuntimeColorRectScene,
+		PhoneWorksiteRuntimePanelScene,
+		PhoneWorksiteRuntimeLabelScene,
+		PhoneWorksiteRuntimeTextureRectScene,
+		PhoneWorksiteRuntimeGridScene,
+		PhoneWorksiteRuntimeTextureButtonScene,
+		PhoneWorksiteRuntimeCenterScene,
+		PhoneWorksiteRuntimeScrollScene,
+		PhoneWorksiteGlassButtonReflectionScene,
+		PhoneWorksiteScreenTechGlassReflectionScene,
+		PhoneWorksiteDeviceColorSpectrumScene,
+		PhoneWorksiteDeviceHueBarScene,
+	]
+	for component_scene in reusable_component_scenes:
+		var component_instance := component_scene.instantiate()
+		if component_instance == null:
+			_fail("A reusable Phone Worksite component scene failed to instantiate.")
+			return
+		component_instance.free()
+
+	var preview_rig := PhoneWorksitePreviewWorldScene.instantiate() as SubViewport
+	if preview_rig == null:
+		_fail("Phone Worksite authored preview-rig scene did not instantiate as a SubViewport.")
+		return
+	for preview_path in [
+		"PhonePreviewWorld/WorldEnvironment",
+		"PhonePreviewWorld/Plain_Phone_Body",
+		"PhonePreviewWorld/ChargerAccessoryPreview",
+		"PhonePreviewWorld/SmartwatchAccessoryPreview",
+		"PhonePreviewWorld/PowerBankAccessoryPreview",
+		"PhonePreviewWorld/WirelessEarbudsAccessoryPreview",
+		"PhonePreviewWorld/KeyLight",
+		"PhonePreviewWorld/RimLight",
+		"PhonePreviewWorld/FillLight",
+		"PhonePreviewWorld/PreviewCamera",
+	]:
+		if preview_rig.get_node_or_null(preview_path) == null:
+			_fail("Phone Worksite preview-rig scene is missing: " + preview_path)
+			preview_rig.free()
+			return
+	preview_rig.free()
+
 	var worksite := PhoneWorksiteScene.instantiate() as Node3D
 	if worksite == null:
 		_fail("Phone Creation Worksite could not be instantiated.")
