@@ -1,6 +1,6 @@
 extends SceneTree
 
-const PhoneResearchDashboardScene: PackedScene = preload("res://scenes/research_allocation_dashboard.tscn")
+const PhoneResearchDashboardScene: PackedScene = preload("res://scenes/phone_research_dashboard.tscn")
 const CameraResearchDashboardScene: PackedScene = preload("res://scenes/camera_research_dashboard.tscn")
 const ProcessorResearchDashboardScene: PackedScene = preload("res://scenes/processor_research_dashboard.tscn")
 const ResearchManagerScript = preload("res://scripts/digitalworld_research_manager.gd")
