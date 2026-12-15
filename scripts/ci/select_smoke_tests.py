@@ -504,7 +504,7 @@ def run_self_tests() -> None:
         ),
         (
             ["assets/characters/realistic/Worker.glb"],
-            set(ALL_TEST_JOBS),
+            {"worker-character-assets-animation-smoke"},
         ),
         (
             ["project.godot"],
