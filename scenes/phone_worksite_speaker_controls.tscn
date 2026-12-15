@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteSpeakerControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+text = "PHONE SPEAKERS"
+
+[node name="ContentCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 360)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="ContentCenter"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="SpeakerCountValue" type="Label" parent="ContentCenter/Content"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="QualitySeparator" type="HSeparator" parent="ContentCenter/Content"]
+layout_mode = 2
+
+[node name="QualityHeading" type="Label" parent="ContentCenter/Content"]
+layout_mode = 2
+text = "SPEAKER QUALITY"
+horizontal_alignment = 1
+
+[node name="SpeakerQualityValueLabel" type="Label" parent="ContentCenter/Content"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="QualityDescription" type="Label" parent="ContentCenter/Content"]
+layout_mode = 2
+autowrap_mode = 3
+horizontal_alignment = 1

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="PhoneWorksiteBuildShimmer" type="ColorRect"]
+custom_minimum_size = Vector2(0, 12)
+size_flags_horizontal = 3
+mouse_filter = 2

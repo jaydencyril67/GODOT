@@ -1,0 +1,73 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_texture_toggle_row.tscn" id="1_toggle"]
+
+[node name="PhoneWorksitePowerBankControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+text = "POWER BANK"
+
+[node name="Description" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="EnableRow" parent="." instance=ExtResource("1_toggle")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CapacitySection" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="CapacitySection"]
+layout_mode = 2
+text = "BATTERY CAPACITY"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="CapacitySection"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "5,000 mAh"
+
+[node name="Slider" type="VSlider" parent="CapacitySection"]
+layout_mode = 2
+custom_minimum_size = Vector2(76, 270)
+size_flags_horizontal = 4
+size_flags_vertical = 3
+focus_mode = 0
+mouse_filter = 0
+
+[node name="Range" type="HBoxContainer" parent="CapacitySection"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="Minimum" type="Label" parent="CapacitySection/Range"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "5,000 mAh"
+
+[node name="Maximum" type="Label" parent="CapacitySection/Range"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+text = "50,000 mAh"
+
+[node name="ColorButton" type="Button" parent="CapacitySection"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+focus_mode = 0
+text = "CUSTOMIZE POWER BANK COLOUR"
+
+[node name="DisabledNote" type="Label" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 3

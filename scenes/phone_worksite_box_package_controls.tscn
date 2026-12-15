@@ -1,0 +1,77 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_value_slider_section.tscn" id="1_slider"]
+[ext_resource type="PackedScene" path="res://scenes/phone_worksite_control_pad.tscn" id="2_pad"]
+
+[node name="PhoneWorksiteBoxPackageControls" type="VBoxContainer"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 2
+text = "BOX PACKAGE"
+horizontal_alignment = 1
+
+[node name="ResearchCenter" type="CenterContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 360)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ResearchButton" type="Button" parent="ResearchCenter"]
+layout_mode = 2
+text = "RESEARCH"
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="EditorLayout" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TopControls" type="HBoxContainer" parent="EditorLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="PositionTargetLogo" type="Button" parent="EditorLayout/TopControls"]
+layout_mode = 2
+text = "LOGO"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="PositionTargetName" type="Button" parent="EditorLayout/TopControls"]
+layout_mode = 2
+text = "NAME"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="ColorButton" type="Button" parent="EditorLayout/TopControls"]
+layout_mode = 2
+text = "COLOR"
+custom_minimum_size = Vector2(0, 39)
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="LogoSizeSection" parent="EditorLayout" instance=ExtResource("1_slider")]
+layout_mode = 2
+
+[node name="NameSizeSection" parent="EditorLayout" instance=ExtResource("1_slider")]
+layout_mode = 2
+
+[node name="PositionPadLayout" parent="EditorLayout" instance=ExtResource("2_pad")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+
+[node name="ResetPositionButton" type="Button" parent="EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid"]
+layout_mode = 2
+text = "↺"
+custom_minimum_size = Vector2(64, 64)
+size_flags_horizontal = 4
+size_flags_vertical = 4
+focus_mode = 0

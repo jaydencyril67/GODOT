@@ -26,6 +26,14 @@ const PhoneWorksiteBackDesignControlsScene: PackedScene = preload("res://scenes/
 const PhoneWorksiteChargerPageHeaderScene: PackedScene = preload("res://scenes/phone_worksite_charger_page_header.tscn")
 const PhoneWorksiteChargerPowerSliderRowScene: PackedScene = preload("res://scenes/phone_worksite_charger_power_slider_row.tscn")
 const PhoneWorksiteChargerOptionButtonScene: PackedScene = preload("res://scenes/phone_worksite_charger_option_button.tscn")
+const PhoneWorksitePowerBankControlsScene: PackedScene = preload("res://scenes/phone_worksite_power_bank_controls.tscn")
+const PhoneWorksiteAccessoryControlsScene: PackedScene = preload("res://scenes/phone_worksite_accessory_controls.tscn")
+const PhoneWorksiteSpeakerControlsScene: PackedScene = preload("res://scenes/phone_worksite_speaker_controls.tscn")
+const PhoneWorksiteBoxPackageControlsScene: PackedScene = preload("res://scenes/phone_worksite_box_package_controls.tscn")
+const PhoneWorksiteRearHardwareControlsScene: PackedScene = preload("res://scenes/phone_worksite_rear_hardware_controls.tscn")
+const PhoneWorksiteGradientOptionsScene: PackedScene = preload("res://scenes/phone_worksite_gradient_options.tscn")
+const PhoneWorksiteColorPickerColumnsScene: PackedScene = preload("res://scenes/phone_worksite_color_picker_columns.tscn")
+const PhoneWorksiteBuildShimmerScene: PackedScene = preload("res://scenes/phone_worksite_build_shimmer.tscn")
 
 
 func _initialize() -> void:
@@ -263,6 +271,62 @@ func _run_test() -> void:
 		_fail("Phone Worksite charger option-button scene is incomplete.")
 		worksite.free()
 		return
+	var power_bank_layout := PhoneWorksitePowerBankControlsScene.instantiate() as VBoxContainer
+	if power_bank_layout == null or power_bank_layout.get_node_or_null("EnableRow/Toggle") == null or power_bank_layout.get_node_or_null("CapacitySection/Slider") == null or power_bank_layout.get_node_or_null("CapacitySection/Range/Maximum") == null:
+		_fail("Phone Worksite power-bank controls scene is incomplete.")
+		worksite.free()
+		return
+	power_bank_layout.free()
+
+	var accessory_layout := PhoneWorksiteAccessoryControlsScene.instantiate() as VBoxContainer
+	if accessory_layout == null or accessory_layout.get_node_or_null("EnableRow/Toggle") == null or accessory_layout.get_node_or_null("ColorButton") == null or accessory_layout.get_node_or_null("DisabledNote") == null:
+		_fail("Phone Worksite accessory controls scene is incomplete.")
+		worksite.free()
+		return
+	accessory_layout.free()
+
+	var speaker_layout := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
+	if speaker_layout == null or speaker_layout.get_node_or_null("ContentCenter/Content/QualitySeparator") == null or speaker_layout.get_node_or_null("ContentCenter/Content/SpeakerQualityValueLabel") == null:
+		_fail("Phone Worksite speaker controls scene is incomplete.")
+		worksite.free()
+		return
+	speaker_layout.free()
+
+	var box_package_layout := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
+	if box_package_layout == null or box_package_layout.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout.get_node_or_null("EditorLayout/LogoSizeSection/Slider") == null or box_package_layout.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
+		_fail("Phone Worksite box-package controls scene is incomplete.")
+		worksite.free()
+		return
+	box_package_layout.free()
+
+	var rear_hardware_layout := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
+	if rear_hardware_layout == null or rear_hardware_layout.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout.get_node_or_null("SizeSection/Slider") == null or rear_hardware_layout.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid") == null:
+		_fail("Phone Worksite rear-hardware controls scene is incomplete.")
+		worksite.free()
+		return
+	rear_hardware_layout.free()
+
+	var gradient_options_layout := PhoneWorksiteGradientOptionsScene.instantiate() as VBoxContainer
+	if gradient_options_layout == null or gradient_options_layout.get_node_or_null("GradientDirection") == null:
+		_fail("Phone Worksite gradient-options scene is incomplete.")
+		worksite.free()
+		return
+	gradient_options_layout.free()
+
+	var picker_columns_layout := PhoneWorksiteColorPickerColumnsScene.instantiate() as HBoxContainer
+	if picker_columns_layout == null:
+		_fail("Phone Worksite colour-picker column scene is incomplete.")
+		worksite.free()
+		return
+	picker_columns_layout.free()
+
+	var shimmer_layout := PhoneWorksiteBuildShimmerScene.instantiate() as ColorRect
+	if shimmer_layout == null or shimmer_layout.custom_minimum_size.y < 12.0:
+		_fail("Phone Worksite build-shimmer scene is incomplete.")
+		worksite.free()
+		return
+	shimmer_layout.free()
+
 	charger_option.free()
 
 	camera_mp_layout.free()
