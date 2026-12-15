@@ -280,6 +280,10 @@ func _run_test() -> void:
 		worksite.free()
 		return
 	power_layout.free()
+	if worksite_source.contains("active_feature_panel = PhoneWorksiteFeaturePanelScene.instantiate() as VBoxContainer\n\tactive_feature_panel.name = \"PowerVolumeControls\""):
+		_fail("Power/Volume panel still wraps its authored layout in a generic runtime feature-panel scene.")
+		worksite.free()
+		return
 
 	var side_layout := PhoneWorksiteSideButtonLayoutScene.instantiate() as VBoxContainer
 	if side_layout == null or side_layout.get_node_or_null("EnableRow/EnableToggle") == null or side_layout.get_node_or_null("NavigationCenter/Navigation/SelectedFeature") == null or side_layout.get_node_or_null("PositionControls/PositionRow/IncreasePositionButton") == null:
