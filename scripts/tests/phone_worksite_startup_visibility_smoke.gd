@@ -99,8 +99,11 @@ func _run_test() -> void:
 		_fail("The Continue-to-loading-screen flow could not be located.")
 		return
 	var continue_source := game_source.substr(continue_start, continue_end - continue_start)
-	if not continue_source.contains("_show_campus_loading_screen()") or not continue_source.contains("_show_home_scene()"):
-		_fail("Continue must show the loading screen before preparing the Phone Worksite and campus.")
+	if not continue_source.contains("_show_campus_loading_screen()") or not continue_source.contains("await _show_home_scene()"):
+		_fail("Continue must keep the loading screen active while career startup preparation is awaited.")
+		return
+	if game_source.contains("\n\t_show_city()"):
+		_fail("New Game and Continue must await the initial career loading sequence.")
 		return
 
 	var startup_start := game_source.find("func _show_home_scene()")
