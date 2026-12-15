@@ -343,7 +343,7 @@ func _bind_authored_interface() -> bool:
 			return false
 		step_panel.visible = false
 		_step_content_panels[step_index] = step_panel
-	_step_content_panels_built = true
+	_step_content_panels_built = false
 
 	if not root_control.resized.is_connected(_apply_responsive_layout):
 		root_control.resized.connect(_apply_responsive_layout)
