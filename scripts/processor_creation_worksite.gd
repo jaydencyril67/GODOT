@@ -1292,7 +1292,6 @@ void fragment() {
 
 
 func _save_design() -> void:
-	var selected_profile: Dictionary = processor_designs[selected_design_index]
 	processor_design = {
 		"name": str(selected_profile.get("name", "DW SILICON 01")),
 		"design_id": str(selected_profile.get("id", "dw_silicon_01")),
