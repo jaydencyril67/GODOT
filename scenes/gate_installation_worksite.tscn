@@ -1,0 +1,154 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Material_Steel"]
+albedo_color = Color(0.4, 0.458824, 0.482353, 1)
+metallic = 0.72
+roughness = 0.46
+
+[sub_resource type="StandardMaterial3D" id="Material_Timber"]
+albedo_color = Color(0.568627, 0.388235, 0.239216, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Material_Safety"]
+albedo_color = Color(0.835294, 0.541176, 0.14902, 1)
+metallic = 0.02
+roughness = 0.78
+
+[sub_resource type="BoxMesh" id="Mesh_Pallet"]
+size = Vector3(1.25, 0.13, 0.92)
+
+[sub_resource type="BoxMesh" id="Mesh_Runner"]
+size = Vector3(0.12, 0.18, 0.84)
+
+[sub_resource type="BoxMesh" id="Mesh_ToolCase"]
+size = Vector3(0.52, 0.28, 0.34)
+
+[sub_resource type="BoxMesh" id="Mesh_SafetyMarker"]
+size = Vector3(0.16, 0.44, 0.16)
+
+[node name="GateInstallationWorksite" type="Node3D"]
+metadata/scene_role = "authored_gate_installation_worksite"
+metadata/dynamic_data_only = true
+
+[node name="GateSupplyStation_01" type="Node3D" parent="."]
+metadata/worker_supply_station = true
+metadata/assigned_worker_index = 0
+metadata/supply_role = "RAIL & FRAME HANDLING"
+
+[node name="GateMaterialPallet" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("Mesh_Pallet")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Left" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(-0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Center" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Right" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="ToolCase" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(0, 0.31, -0.1)
+mesh = SubResource("Mesh_ToolCase")
+surface_material_override/0 = SubResource("Material_Steel")
+cast_shadow = 0
+
+[node name="SafetyMarker" type="MeshInstance3D" parent="GateSupplyStation_01"]
+position = Vector3(0.56, 0.22, 0.48)
+mesh = SubResource("Mesh_SafetyMarker")
+surface_material_override/0 = SubResource("Material_Safety")
+cast_shadow = 0
+
+[node name="GateSupplyStation_02" type="Node3D" parent="."]
+metadata/worker_supply_station = true
+metadata/assigned_worker_index = 1
+metadata/supply_role = "HINGE & FASTENER INSTALLATION"
+
+[node name="GateMaterialPallet" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("Mesh_Pallet")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Left" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(-0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Center" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Right" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="ToolCase" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(0, 0.31, -0.1)
+mesh = SubResource("Mesh_ToolCase")
+surface_material_override/0 = SubResource("Material_Steel")
+cast_shadow = 0
+
+[node name="SafetyMarker" type="MeshInstance3D" parent="GateSupplyStation_02"]
+position = Vector3(0.56, 0.22, 0.48)
+mesh = SubResource("Mesh_SafetyMarker")
+surface_material_override/0 = SubResource("Material_Safety")
+cast_shadow = 0
+
+[node name="GateSupplyStation_03" type="Node3D" parent="."]
+metadata/worker_supply_station = true
+metadata/assigned_worker_index = 2
+metadata/supply_role = "HARDWARE & FINISHING"
+
+[node name="GateMaterialPallet" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("Mesh_Pallet")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Left" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(-0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Center" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="PalletRunner_Right" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(0.44, 0.02, 0)
+mesh = SubResource("Mesh_Runner")
+surface_material_override/0 = SubResource("Material_Timber")
+cast_shadow = 0
+
+[node name="ToolCase" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(0, 0.31, -0.1)
+mesh = SubResource("Mesh_ToolCase")
+surface_material_override/0 = SubResource("Material_Steel")
+cast_shadow = 0
+
+[node name="SafetyMarker" type="MeshInstance3D" parent="GateSupplyStation_03"]
+position = Vector3(0.56, 0.22, 0.48)
+mesh = SubResource("Mesh_SafetyMarker")
+surface_material_override/0 = SubResource("Material_Safety")
+cast_shadow = 0
