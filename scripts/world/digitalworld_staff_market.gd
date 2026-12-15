@@ -5,8 +5,8 @@ signal hire_requested(candidate_id: String)
 signal dismiss_requested(employee_id: String)
 signal startup_progress(message: String, progress: float)
 
-const CANDIDATE_CARD_SCENE: PackedScene = preload("res://scenes/staff_candidate_card.tscn")
-const EMPLOYEE_CARD_SCENE: PackedScene = preload("res://scenes/staff_employee_card.tscn")
+const CANDIDATE_CARD_SCENE_PATH := "res://scenes/staff_candidate_card.tscn"
+const EMPLOYEE_CARD_SCENE_PATH := "res://scenes/staff_employee_card.tscn"
 
 @export var default_mode := "market"
 var mode := "market"
@@ -113,26 +113,34 @@ func _render_department() -> void:
 	var card_width := _card_width(compact)
 	var visible_count := 0
 	if mode == "market":
+		var candidate_card_scene := ResourceLoader.load(CANDIDATE_CARD_SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+		if candidate_card_scene == null:
+			push_error("[Staff] Candidate card scene could not be loaded: " + CANDIDATE_CARD_SCENE_PATH)
+			return
 		for candidate_value in candidates:
 			if not (candidate_value is Dictionary):
 				continue
 			var candidate: Dictionary = candidate_value
 			if str(candidate.get("department", "")) != department_view:
 				continue
-			var card := CANDIDATE_CARD_SCENE.instantiate()
+			var card := candidate_card_scene.instantiate()
 			card.custom_minimum_size.x = card_width
 			card_container.add_child(card)
 			card.configure(candidate, capacity != 0 and (capacity < 0 or employees.size() < capacity))
 			card.hire_requested.connect(func(candidate_id: String): hire_requested.emit(candidate_id))
 			visible_count += 1
 	else:
+		var employee_card_scene := ResourceLoader.load(EMPLOYEE_CARD_SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+		if employee_card_scene == null:
+			push_error("[Staff] Employee card scene could not be loaded: " + EMPLOYEE_CARD_SCENE_PATH)
+			return
 		for employee_value in employees:
 			if not (employee_value is Dictionary):
 				continue
 			var employee: Dictionary = employee_value
 			if str(employee.get("department", "")) != department_view:
 				continue
-			var card := EMPLOYEE_CARD_SCENE.instantiate()
+			var card := employee_card_scene.instantiate()
 			card.custom_minimum_size.x = card_width
 			card_container.add_child(card)
 			card.configure(employee)
