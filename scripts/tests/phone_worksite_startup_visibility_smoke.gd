@@ -364,26 +364,26 @@ func _run_test() -> void:
 		return
 	accessory_layout.free()
 
-	var speaker_layout := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
-	if speaker_layout == null or speaker_layout.get_node_or_null("ContentCenter/Content/QualitySeparator") == null or speaker_layout.get_node_or_null("ContentCenter/Content/SpeakerQualityValueLabel") == null:
+	var speaker_layout_complete := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
+	if speaker_layout_complete == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/QualitySeparator") == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/SpeakerQualityValueLabel") == null:
 		_fail("Phone Worksite speaker controls scene is incomplete.")
 		worksite.free()
 		return
-	speaker_layout.free()
+	speaker_layout_complete.free()
 
-	var box_package_layout := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
-	if box_package_layout == null or box_package_layout.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout.get_node_or_null("EditorLayout/LogoSizeSection/Slider") == null or box_package_layout.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
+	var box_package_layout_complete := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
+	if box_package_layout_complete == null or box_package_layout_complete.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout_complete.get_node_or_null("EditorLayout/LogoSizeSection/Slider") == null or box_package_layout_complete.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
 		_fail("Phone Worksite box-package controls scene is incomplete.")
 		worksite.free()
 		return
-	box_package_layout.free()
+	box_package_layout_complete.free()
 
-	var rear_hardware_layout := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
-	if rear_hardware_layout == null or rear_hardware_layout.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout.get_node_or_null("SizeSection/Slider") == null or rear_hardware_layout.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid") == null:
+	var rear_hardware_layout_complete := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
+	if rear_hardware_layout_complete == null or rear_hardware_layout_complete.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout_complete.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout_complete.get_node_or_null("SizeSection/Slider") == null or rear_hardware_layout_complete.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid") == null:
 		_fail("Phone Worksite rear-hardware controls scene is incomplete.")
 		worksite.free()
 		return
-	rear_hardware_layout.free()
+	rear_hardware_layout_complete.free()
 
 	var gradient_options_layout := PhoneWorksiteGradientOptionsScene.instantiate() as VBoxContainer
 	if gradient_options_layout == null or gradient_options_layout.get_node_or_null("GradientDirection") == null:
@@ -462,47 +462,47 @@ func _run_test() -> void:
 			return
 
 
-	var phone_case_layout := PhoneWorksitePhoneCaseControlsScene.instantiate() as VBoxContainer
-	if phone_case_layout == null or phone_case_layout.get_node_or_null("EnableRow/Toggle") == null or phone_case_layout.get_node_or_null("BuildingProgress/Shimmer") == null or phone_case_layout.get_node_or_null("ReadyGroup/DesignButton") == null:
+	var phone_case_layout_complete := PhoneWorksitePhoneCaseControlsScene.instantiate() as VBoxContainer
+	if phone_case_layout_complete == null or phone_case_layout_complete.get_node_or_null("EnableRow/Toggle") == null or phone_case_layout_complete.get_node_or_null("BuildingProgress/Shimmer") == null or phone_case_layout_complete.get_node_or_null("ReadyGroup/DesignButton") == null:
 		_fail("Phone Worksite phone-case composite scene is incomplete.")
 		worksite.free()
 		return
-	phone_case_layout.free()
+	phone_case_layout_complete.free()
 
-	var protection_glass_layout := PhoneWorksiteProtectionGlassControlsScene.instantiate() as VBoxContainer
-	if protection_glass_layout == null or protection_glass_layout.get_node_or_null("ResearchCenter/ResearchButton") == null or protection_glass_layout.get_node_or_null("EnableRow/Toggle") == null or protection_glass_layout.get_node_or_null("GlassTypeSection/TypeOptions/PrivacyGlassButton") == null or protection_glass_layout.get_node_or_null("BuildPanel/BuildContent/Shimmer") == null:
+	var protection_glass_layout_complete := PhoneWorksiteProtectionGlassControlsScene.instantiate() as VBoxContainer
+	if protection_glass_layout_complete == null or protection_glass_layout_complete.get_node_or_null("ResearchCenter/ResearchButton") == null or protection_glass_layout_complete.get_node_or_null("EnableRow/Toggle") == null or protection_glass_layout_complete.get_node_or_null("GlassTypeSection/TypeOptions/PrivacyGlassButton") == null or protection_glass_layout_complete.get_node_or_null("BuildPanel/BuildContent/Shimmer") == null:
 		_fail("Phone Worksite protection-glass composite scene is incomplete.")
 		worksite.free()
 		return
-	protection_glass_layout.free()
+	protection_glass_layout_complete.free()
 
-	var wireless_charge_layout := PhoneWorksiteWirelessChargeControlsScene.instantiate() as VBoxContainer
-	if wireless_charge_layout == null or wireless_charge_layout.get_node_or_null("ResearchCenter/ResearchButton") == null or wireless_charge_layout.get_node_or_null("SpeedValue") == null or wireless_charge_layout.get_node_or_null("SliderRow/Slider") == null:
+	var wireless_charge_layout_complete := PhoneWorksiteWirelessChargeControlsScene.instantiate() as VBoxContainer
+	if wireless_charge_layout_complete == null or wireless_charge_layout_complete.get_node_or_null("ResearchCenter/ResearchButton") == null or wireless_charge_layout_complete.get_node_or_null("SpeedValue") == null or wireless_charge_layout_complete.get_node_or_null("SliderRow/Slider") == null:
 		_fail("Phone Worksite wireless-charging composite scene is incomplete.")
 		worksite.free()
 		return
-	wireless_charge_layout.free()
+	wireless_charge_layout_complete.free()
 
-	var box_package_layout := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
-	if box_package_layout == null or box_package_layout.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/MoveUpButton") == null or box_package_layout.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
+	var box_package_layout_complete := PhoneWorksiteBoxPackageControlsScene.instantiate() as VBoxContainer
+	if box_package_layout_complete == null or box_package_layout_complete.get_node_or_null("EditorLayout/TopControls/PositionTargetLogo") == null or box_package_layout_complete.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/MoveUpButton") == null or box_package_layout_complete.get_node_or_null("EditorLayout/PositionPadLayout/PadCenter/PadShell/PadGrid/ResetPositionButton") == null:
 		_fail("Phone Worksite box-package scene is missing its authored D-pad.")
 		worksite.free()
 		return
-	box_package_layout.free()
+	box_package_layout_complete.free()
 
-	var rear_hardware_layout := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
-	if rear_hardware_layout == null or rear_hardware_layout.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout.get_node_or_null("PadControlRow/AddButton") == null or rear_hardware_layout.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid/MoveUpButton") == null or rear_hardware_layout.get_node_or_null("PadControlRow/RemoveButton") == null:
+	var rear_hardware_layout_complete := PhoneWorksiteRearHardwareControlsScene.instantiate() as VBoxContainer
+	if rear_hardware_layout_complete == null or rear_hardware_layout_complete.get_node_or_null("ModeSwitchers/CameraButton") == null or rear_hardware_layout_complete.get_node_or_null("ManagementStrip/ItemSelector") == null or rear_hardware_layout_complete.get_node_or_null("PadControlRow/AddButton") == null or rear_hardware_layout_complete.get_node_or_null("PadControlRow/PadCenter/PadShell/PadGrid/MoveUpButton") == null or rear_hardware_layout_complete.get_node_or_null("PadControlRow/RemoveButton") == null:
 		_fail("Phone Worksite rear-hardware scene is missing its authored D-pad and management buttons.")
 		worksite.free()
 		return
-	rear_hardware_layout.free()
+	rear_hardware_layout_complete.free()
 
-	var speaker_layout := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
-	if speaker_layout == null or speaker_layout.get_node_or_null("ContentCenter/Content/SpeakerCountSelectorHost") == null or speaker_layout.get_node_or_null("ContentCenter/Content/SpeakerQualitySelectorHost") == null:
+	var speaker_layout_complete := PhoneWorksiteSpeakerControlsScene.instantiate() as VBoxContainer
+	if speaker_layout_complete == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/SpeakerCountSelectorHost") == null or speaker_layout_complete.get_node_or_null("ContentCenter/Content/SpeakerQualitySelectorHost") == null:
 		_fail("Phone Worksite speaker scene is missing selector hosts in the correct order.")
 		worksite.free()
 		return
-	speaker_layout.free()
+	speaker_layout_complete.free()
 
 	worksite.process_mode = Node.PROCESS_MODE_INHERIT
 	worksite.show()
