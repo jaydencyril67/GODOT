@@ -466,11 +466,16 @@ def run_self_tests() -> None:
         (
             [
                 "scripts/world/worker_animation_retargeter.gd",
-                "assets/characters/realistic/OfficeMan.glb",
-                "assets/characters/realistic/OfficeWoman.glb",
                 "scripts/tests/worker_character_assets_animation_smoke.gd",
             ],
             {"worker-character-assets-animation-smoke"},
+        ),
+        (
+            [
+                "assets/characters/realistic/OfficeMan.glb",
+                "assets/characters/realistic/OfficeWoman.glb",
+            ],
+            set(ALL_TEST_JOBS),
         ),
         (
             ["scripts/realistic_human_character.gd"],
