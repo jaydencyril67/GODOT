@@ -53,6 +53,7 @@ const PhoneWorksiteGlassButtonReflectionScene: PackedScene = preload("res://scen
 const PhoneWorksiteScreenTechGlassReflectionScene: PackedScene = preload("res://scenes/phone_worksite_screen_tech_glass_reflection.tscn")
 const PhoneWorksiteDeviceColorSpectrumScene: PackedScene = preload("res://scenes/phone_worksite_device_color_spectrum.tscn")
 const PhoneWorksiteDeviceHueBarScene: PackedScene = preload("res://scenes/phone_worksite_device_hue_bar.tscn")
+const PhoneWorksitePreviewWorldScene: PackedScene = preload("res://scenes/phone_worksite_preview_world.tscn")
 
 @export_storage var charging_speed_step_visited := false
 @export_storage var wireless_charge_step_visited := false
@@ -4061,21 +4062,19 @@ func _make_glass_panel(fill_color: Color) -> PanelContainer:
 	return panel
 
 func _get_preview_viewport_batched() -> SubViewport:
-	var viewport := SubViewport.new()
+	var viewport := PhoneWorksitePreviewWorldScene.instantiate() as SubViewport
 	viewport.name = "PhonePreviewViewport"
-	# SubViewportContainer.stretch sizes this viewport to the actual preview panel.
-	# Render the 3D buffer slightly above panel resolution, then downsample for
-	# cleaner edges without re-enabling the MSAA mode that caused mobile flicker.
+	# The preview rig and its fixed node hierarchy are authored in the scene.
+	# Only the selected device geometry and material data are generated here.
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = 1.25
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	viewport.own_world_3d = true
 
-	var environment_node := WorldEnvironment.new()
+	var preview_world := viewport.get_node("PhonePreviewWorld") as Node3D
+	var environment_node := preview_world.get_node("WorldEnvironment") as WorldEnvironment
 	var environment := Environment.new()
-	# Keep the preview background navy, but use a separate studio sky for
-	# image-based ambient light and PBR reflections on the frame and glass.
 	var studio_sky := Sky.new()
 	var studio_sky_material := ProceduralSkyMaterial.new()
 	studio_sky_material.sky_top_color = Color("#35383A")
@@ -4088,7 +4087,6 @@ func _get_preview_viewport_batched() -> SubViewport:
 	studio_sky_material.sun_curve = 0.08
 	studio_sky.sky_material = studio_sky_material
 	studio_sky.radiance_size = Sky.RADIANCE_SIZE_128
-
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.035, 0.13, 0.22, 0.0)
 	environment.sky = studio_sky
@@ -4096,24 +4094,13 @@ func _get_preview_viewport_batched() -> SubViewport:
 	environment.ambient_light_energy = 0.42
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment_node.environment = environment
-	viewport.add_child(environment_node)
 
-	var preview_world := Node3D.new()
-	preview_world.name = "PhonePreviewWorld"
-	viewport.add_child(preview_world)
 	startup_progress.emit("Building Phone Creation preview", 15.0)
 	await get_tree().process_frame
 
-	phone_body = MeshInstance3D.new()
-	phone_body.name = "Plain_Phone_Body"
+	phone_body = preview_world.get_node("Plain_Phone_Body") as MeshInstance3D
 	phone_body.mesh = _create_phone_chassis_mesh(0.0, PackedVector2Array())
-	var body_material := _create_device_body_material()
-
-	# The phone body is generated dynamically from a triangulated outline.
-	# Keep both sides drawable so a winding/triangulation edge case at the
-	# unrounded (level 0) rectangle cannot make the chassis vanish while rotating.
-	# Depth testing still ensures only the nearest visible surface is shown.
-	phone_body.material_override = body_material
+	phone_body.material_override = _create_device_body_material()
 	_refresh_phone_side_buttons()
 	_refresh_phone_home_button()
 	_refresh_phone_screen()
@@ -4121,24 +4108,11 @@ func _get_preview_viewport_batched() -> SubViewport:
 	# shadow to cast. Prevent the custom rounded perimeter from self-shadowing
 	# and producing large shadow-map artifacts as its radius changes.
 	phone_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	preview_world.add_child(phone_body)
-	_build_phone_case_preview(phone_body)
-	charger_preview = Node3D.new()
-	charger_preview.name = "ChargerAccessoryPreview"
-	charger_preview.visible = false
-	preview_world.add_child(charger_preview)
-	smartwatch_preview = Node3D.new()
-	smartwatch_preview.name = "SmartwatchAccessoryPreview"
-	smartwatch_preview.visible = false
-	preview_world.add_child(smartwatch_preview)
-	power_bank_preview = Node3D.new()
-	power_bank_preview.name = "PowerBankAccessoryPreview"
-	power_bank_preview.visible = false
-	preview_world.add_child(power_bank_preview)
-	wireless_earbuds_preview = Node3D.new()
-	wireless_earbuds_preview.name = "WirelessEarbudsAccessoryPreview"
-	wireless_earbuds_preview.visible = false
-	preview_world.add_child(wireless_earbuds_preview)
+
+	charger_preview = preview_world.get_node("ChargerAccessoryPreview") as Node3D
+	smartwatch_preview = preview_world.get_node("SmartwatchAccessoryPreview") as Node3D
+	power_bank_preview = preview_world.get_node("PowerBankAccessoryPreview") as Node3D
+	wireless_earbuds_preview = preview_world.get_node("WirelessEarbudsAccessoryPreview") as Node3D
 	_build_box_package_preview(preview_world)
 	_rebuild_charger_preview()
 	_rebuild_smartwatch_preview()
@@ -4148,34 +4122,8 @@ func _get_preview_viewport_batched() -> SubViewport:
 	startup_progress.emit("Building Phone Creation preview", 65.0)
 	await get_tree().process_frame
 
-	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
-	key_light.light_color = Color("#EEE9DF")
-	key_light.light_energy = 0.82
-	# The preview parts do not cast shadows, so a shadow map adds cost without
-	# improving the product silhouette.
-	key_light.shadow_enabled = false
-	preview_world.add_child(key_light)
-
-	var rim_light := DirectionalLight3D.new()
-	rim_light.rotation_degrees = Vector3(18.0, 142.0, -8.0)
-	rim_light.light_color = Color("#C7BBA6")
-	rim_light.light_energy = 0.28
-	rim_light.shadow_enabled = false
-	preview_world.add_child(rim_light)
-
-	var fill_light := OmniLight3D.new()
-	fill_light.position = Vector3(-2.2, 1.4, 2.8)
-	fill_light.light_color = Color("#C7BBA6")
-	fill_light.light_energy = 0.16
-	fill_light.omni_range = 8.0
-	preview_world.add_child(fill_light)
-
-	preview_camera = Camera3D.new()
-	preview_camera.position = Vector3(0.0, 0.0, 4.6)
-	preview_camera.current = true
-	preview_camera.fov = 38.0
-	preview_world.add_child(preview_camera)
+	preview_camera = preview_world.get_node("PreviewCamera") as Camera3D
+	preview_camera.look_at_from_position(Vector3(0.0, 0.0, 4.6), Vector3.ZERO, Vector3.UP)
 	startup_progress.emit("Building Phone Creation preview", 100.0)
 	await get_tree().process_frame
 	return viewport
