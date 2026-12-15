@@ -1,5 +1,7 @@
 extends Control
 
+const AuthoredSceneLoader = preload("res://scripts/core/authored_scene_loader.gd")
+
 signal pin_unlocked
 
 const SVG_ROOT := "res://assets/lock-screen/aosp/SVG"
@@ -8,12 +10,12 @@ const LayoutLibrary = preload("res://scripts/lock_screen_layout_library.gd")
 const LockScreenAssetLibrary = preload("res://scripts/lock_screen_asset_library.gd")
 const ClockFaceAssetLibrary = preload("res://scripts/ui/xmorph_clock_face_asset_library.gd")
 const StatusBarAssetLibrary = preload("res://scripts/status_bar_asset_library.gd")
-const NotificationCardScene = preload("res://scenes/system_ui/lock_screen_notification_card.tscn")
-const MediaPlayerCardScene = preload("res://scenes/system_ui/lock_screen_media_player_card.tscn")
-const LockScreenClockScene = preload("res://scenes/system_ui/lock_screen_clock.tscn")
-const LockScreenStatusBarScene = preload("res://scenes/system_ui/lock_screen_status_bar.tscn")
-const FingerprintPromptScene = preload("res://scenes/system_ui/lock_screen_fingerprint_prompt.tscn")
-const LockScreenShortcutScene = preload("res://scenes/system_ui/lock_screen_shortcut.tscn")
+const NOTIFICATION_CARD_SCENE_PATH := "res://scenes/system_ui/lock_screen_notification_card.tscn"
+const MEDIA_PLAYER_CARD_SCENE_PATH := "res://scenes/system_ui/lock_screen_media_player_card.tscn"
+const LOCK_SCREEN_CLOCK_SCENE_PATH := "res://scenes/system_ui/lock_screen_clock.tscn"
+const LOCK_SCREEN_STATUS_BAR_SCENE_PATH := "res://scenes/system_ui/lock_screen_status_bar.tscn"
+const FINGERPRINT_PROMPT_SCENE_PATH := "res://scenes/system_ui/lock_screen_fingerprint_prompt.tscn"
+const LOCK_SCREEN_SHORTCUT_SCENE_PATH := "res://scenes/system_ui/lock_screen_shortcut.tscn"
 const PIN_BACKSPACE_ICON_PATH := "res://assets/system-ui/godot/pin-entry/pin_backspace.svg"
 const PIN_LENGTH := 6
 const MEDIA_PLAYER_MIN_SLOT_HEIGHT := 0.175
@@ -1001,7 +1003,9 @@ func _add_glow(glow: Dictionary, tint: Color) -> void:
 
 
 func _add_status_bar(design: Dictionary, palette: Dictionary) -> void:
-	var status_bar: Control = LockScreenStatusBarScene.instantiate() as Control
+	var status_bar := AuthoredSceneLoader.instantiate_scene(LOCK_SCREEN_STATUS_BAR_SCENE_PATH, "Lock Screen Status Bar") as Control
+	if not is_instance_valid(status_bar):
+		return
 	status_bar.name = "LockScreenStatusBar"
 	add_child(status_bar)
 	status_bar.call("configure", design, palette)
@@ -1019,14 +1023,18 @@ func set_status_bar_style(style_id: String) -> bool:
 	return bool(status_bar.call("set_style", style_id))
 
 func _add_clock(design: Dictionary, palette: Dictionary) -> void:
-	var clock: Control = LockScreenClockScene.instantiate() as Control
+	var clock := AuthoredSceneLoader.instantiate_scene(LOCK_SCREEN_CLOCK_SCENE_PATH, "Lock Screen Clock") as Control
+	if not is_instance_valid(clock):
+		return
 	clock.name = "GeneratedLockScreenClockComponent"
 	add_child(clock)
 	clock.call("configure", design, palette)
 	clock.visible = bool(design.get("show_clock", true))
 
 func _add_notification(notification_data: Dictionary, palette: Dictionary) -> void:
-	var card: Control = NotificationCardScene.instantiate() as Control
+	var card := AuthoredSceneLoader.instantiate_scene(NOTIFICATION_CARD_SCENE_PATH, "Lock Screen Notification Card") as Control
+	if not is_instance_valid(card):
+		return
 	card.name = "GeneratedNotification"
 	_set_normalized_rect(card, notification_data["rect"])
 	add_child(card)
@@ -1034,7 +1042,9 @@ func _add_notification(notification_data: Dictionary, palette: Dictionary) -> vo
 	card.visible = bool(_last_design.get("show_notifications", false))
 
 func _add_media_player(media: Dictionary, palette: Dictionary) -> void:
-	var card: Control = MediaPlayerCardScene.instantiate() as Control
+	var card := AuthoredSceneLoader.instantiate_scene(MEDIA_PLAYER_CARD_SCENE_PATH, "Lock Screen Media Player Card") as Control
+	if not is_instance_valid(card):
+		return
 	card.name = "GeneratedLockScreenMediaPlayer"
 	_set_normalized_rect(card, media["rect"])
 	add_child(card)
@@ -1061,7 +1071,9 @@ func _sync_shortcut_node(kind: String, enabled: bool) -> void:
 		var shortcut: Dictionary = shortcut_value
 		if str(shortcut.get("kind", "")) != kind:
 			continue
-		var button: Control = LockScreenShortcutScene.instantiate() as Control
+		var button := AuthoredSceneLoader.instantiate_scene(LOCK_SCREEN_SHORTCUT_SCENE_PATH, "Lock Screen Shortcut") as Control
+		if not is_instance_valid(button):
+			return
 		button.name = node_name
 		_set_normalized_rect(button, shortcut.get("rect", Rect2()))
 		add_child(button)
@@ -1069,7 +1081,9 @@ func _sync_shortcut_node(kind: String, enabled: bool) -> void:
 		return
 
 func _add_fingerprint(design: Dictionary, palette: Dictionary) -> void:
-	var fingerprint: Control = FingerprintPromptScene.instantiate() as Control
+	var fingerprint := AuthoredSceneLoader.instantiate_scene(FINGERPRINT_PROMPT_SCENE_PATH, "Lock Screen Fingerprint Prompt") as Control
+	if not is_instance_valid(fingerprint):
+		return
 	fingerprint.name = "GeneratedLockScreenFingerprint"
 	_set_normalized_rect(fingerprint, _find_component_rect(design, "fingerprint"))
 	add_child(fingerprint)
