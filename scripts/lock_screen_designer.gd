@@ -879,7 +879,9 @@ func _build_pin_entry_screen() -> void:
 	keypad.add_child(_make_pin_backspace_button(muted_color, glass_color))
 
 	if bool(_last_design.get("show_fingerprint", false)):
-		var fingerprint_prompt: Control = FingerprintPromptScene.instantiate() as Control
+		var fingerprint_prompt := AuthoredSceneLoader.instantiate_scene(FINGERPRINT_PROMPT_SCENE_PATH, "Lock Screen Fingerprint Prompt") as Control
+		if not is_instance_valid(fingerprint_prompt):
+			return
 		fingerprint_prompt.name = "PinFingerprintOption"
 		_set_normalized_rect(fingerprint_prompt, Rect2(Vector2(0.22, 0.835), Vector2(0.56, 0.055)))
 		_pin_entry_layer.add_child(fingerprint_prompt)
