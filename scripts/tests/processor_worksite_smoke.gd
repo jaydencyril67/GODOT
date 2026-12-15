@@ -12,6 +12,19 @@ func _run_processor_worksite_test() -> void:
 		_fail("Processor Creation Worksite scene failed to instantiate.")
 		return
 
+	# The root node stores only its script binding. Runtime references and
+	# startup flags are rebound from the authored tree rather than serialized.
+	var scene_source := FileAccess.get_file_as_string("res://scenes/processor_creation_worksite.tscn")
+	var root_node_start := scene_source.find("[node name=\"ProcessorCreationWorksite\"")
+	var root_node_end := scene_source.find("\\n[node name=\"", root_node_start + 1)
+	if root_node_start < 0 or root_node_end < 0:
+		_fail("Processor Worksite root node block could not be inspected in the authored TSCN.")
+		return
+	var root_node_source := scene_source.substr(root_node_start, root_node_end - root_node_start)
+	for forbidden_root_state in ["defer_initial_setup", "startup_setup_complete", "preview_viewport", "processor_preview_world", "processor_root"]:
+		if root_node_source.contains(forbidden_root_state):
+			_fail("Processor TSCN root still serializes runtime-only state: " + forbidden_root_state)
+			return
 	# The authored TSCN owns the complete fixed interface. Runtime code may
 	# update data and construct the live 3D chip preview, but must never cache,
 	# repack, or write scene resources.
