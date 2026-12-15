@@ -89,6 +89,7 @@ func _ready() -> void:
 	_last_layout_key = _get_layout_key()
 	resized.connect(_on_dashboard_resized)
 	$ResearchManagementFrame/ResearchManagementPage/ResearchTopBar/BackButton.pressed.connect(func(): back_requested.emit())
+	capital_value_label.text = _format_currency(company_balance)
 	_apply_shell_layout()
 	_render_scene()
 
