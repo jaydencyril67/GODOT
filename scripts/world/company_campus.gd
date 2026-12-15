@@ -1598,7 +1598,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 
 	_build_asphalt_road_network()
 
-	var fence_root := Node3D.new()
+	var fence_root := AuthoredSceneLoader.instantiate_scene(
+		"res://scenes/campus_fence.tscn",
+		"Campus Fence"
+	) as Node3D
+	if not is_instance_valid(fence_root):
+		push_error("[Company Campus] The authored Campus Fence scene could not be loaded.")
+		return
 	fence_root.name = "Campus_Wooden_Fences"
 	fence_root.set_meta("wooden_fence", true)
 	fence_root.set_meta("fence_upgrade_system_configured", true)
@@ -1611,10 +1617,11 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("active_construction_section_index", configured_fence_section_index)
 	add_child(fence_root)
 
-	var gates_root := Node3D.new()
-	gates_root.name = "Property_Gates"
+	var gates_root := fence_root.get_node_or_null("Property_Gates") as Node3D
+	if not is_instance_valid(gates_root):
+		push_error("[Company Campus] The authored Campus Fence scene is missing Property_Gates.")
+		return
 	gates_root.set_meta("gate_system", "individual_plot_internal_perimeter_entrances")
-	fence_root.add_child(gates_root)
 	_ensure_property_gate_resources()
 
 	var post_material := StandardMaterial3D.new()
@@ -1636,13 +1643,14 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 		plot_picket_transforms.append([])
 	var fence_segment_data: Array[Dictionary] = []
 
-	var fence_collisions := StaticBody3D.new()
-	fence_collisions.name = "Fence_Collisions"
+	var fence_collisions := fence_root.get_node_or_null("Fence_Collisions") as StaticBody3D
+	if not is_instance_valid(fence_collisions):
+		push_error("[Company Campus] The authored Campus Fence scene is missing Fence_Collisions.")
+		return
 	fence_collisions.collision_layer = 1
 	fence_collisions.collision_mask = 1
 	fence_collisions.set_meta("blocks_player", true)
 	fence_collisions.set_meta("collision_layer", 1)
-	fence_root.add_child(fence_collisions)
 
 	var locked_gate_count := 0
 	var segment_index := 0
@@ -1800,7 +1808,13 @@ func _build_campus_sections_batched(progress_start: float, progress_end: float) 
 	fence_root.set_meta("construction_segment_count", fence_segment_data.size())
 	_refresh_property_gate_counts(gates_root)
 
-	fence_construction_manager = FenceConstructionManagerScript.new()
+	fence_construction_manager = AuthoredSceneLoader.instantiate_scene(
+		"res://scenes/fence_construction_worksite.tscn",
+		"Fence Construction Worksite"
+	) as Node
+	if not is_instance_valid(fence_construction_manager):
+		push_error("[Company Campus] The authored Fence Construction Worksite could not be loaded.")
+		return
 	fence_construction_manager.name = "Fence_Construction_Manager"
 	add_child(fence_construction_manager)
 	fence_construction_manager.call(
