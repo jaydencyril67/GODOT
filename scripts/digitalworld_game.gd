@@ -3391,17 +3391,17 @@ func _create_company() -> void:
 	if api_client.career_id.is_empty():
 		profile_status.text = "The server did not confirm your new company record. Please try again."
 		return
-	_show_city()
+	await _show_city()
 
 func _show_city() -> void:
-	# Generate the campus from the initial career preparation screen.
+	# Keep the loading screen active while authored workspaces are prepared and the campus is restored or generated.
 	campus_loading_finish_started = false
 	campus_loading_progress_value = 0.0
 	_show_campus_loading_screen()
 	await RenderingServer.frame_post_draw
 	if not api_client.career_cache_read_only:
 		_process_pending_monthly_expenses()
-	_show_home_scene()
+	await _show_home_scene()
 
 
 func _load_game_pressed() -> void:
@@ -3418,7 +3418,7 @@ func _load_game_pressed() -> void:
 			"Digital World restored your last verified career from this device. This temporary copy is read-only until cloud services reconnect. Tap CONTINUE again after closing this notice to enter."
 		)
 		return
-	_show_city()
+	await _show_city()
 
 
 func _apply_home_bold_typography(control: Control, font_size: int) -> void:
